@@ -38,7 +38,7 @@ López-Pernas 2026), follows the same discipline: its engines are
 verified against R, Python, SPSS, Mplus, NIST reference datasets and
 published results, and each comparison records the reference value, the
 computed value and its tolerance. This article states how the contract
-is met for latents 1.4.7 and what evidence supports it.
+is met for latents 1.4.8 and what evidence supports it.
 
 At this build, 40,098 current checks compare latents with 4 commercial
 programs, 18 R packages and 18 published analyses on 672 distinct
@@ -229,8 +229,8 @@ and differentiated numerically (1,282 checks).
 
 A wrong answer returned without warning is the most damaging failure of
 statistical software. latents defines 103 classes of condition, each
-documented with the input that raises it. Of the 1,542 assertions in its
-test suites that an input is refused, 1,340 require a specific class, so
+documented with the input that raises it. Of the 1,543 assertions in its
+test suites that an input is refused, 1,341 require a specific class, so
 a refusal for the wrong reason fails. A refusal-parity suite passes each
 degenerate input through every function that accepts it and requires the
 same class from each (58 checks).
