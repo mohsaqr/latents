@@ -57,14 +57,38 @@ test_that("one class is MASS::glm.nb", {
   expect_reference(exp(coef(fit)[["log_dispersion.class_1"]]), 1 / reference$theta, reference = "MASS",
                    covers = c("mixture_regression()", "coef.latents_mixture_regression()"),
                    quantity = "dispersion 1 / theta, one class", tolerance = 1e-5, measure = "relative")
-  # glm.nb's errors are Fisher's expected information with the dispersion
-  # held fixed; latents' are the observed information with it estimated.
-  expect_known_difference(sqrt(diag(vcov(fit)))[c("coefficient.class_1.(Intercept)", "coefficient.class_1.x")],
+  # glm.nb's errors are Fisher's expected information for the coefficients
+  # (IRLS weights mu / (1 + mu / theta)). Under NB2 with a log link the
+  # coefficients and theta are orthogonal in expectation, so holding theta
+  # fixed or estimating it does not change them: the difference is expected
+  # against observed information (about 2 % here). latents' errors are the
+  # observed information of the full likelihood, coefficients and dispersion
+  # together, checked next against numDeriv.
+  latents_errors <- sqrt(diag(vcov(fit)))[c("coefficient.class_1.(Intercept)", "coefficient.class_1.x")]
+  expect_known_difference(latents_errors,
                           sqrt(diag(stats::vcov(reference))), reference = "MASS",
                           covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
                           quantity = "standard errors of the coefficients, one class", tolerance = 1e-6,
                           measure = "relative", key = c("(Intercept)", "x"),
-                          reason = "glm.nb's standard errors use the expected information with the dispersion held fixed; latents uses the observed information with the dispersion estimated. They agree to a few percent.")
+                          reason = "glm.nb's standard errors are the expected (Fisher) information of the coefficients; latents' are the observed information of the whole likelihood. Under NB2 with a log link the two differ by the gap between observed and expected information (0.053429 against 0.054488 in the 1.3.7 capture, 1.9 %); fixing or estimating theta does not enter, since the coefficients and theta are orthogonal in expectation.",
+                          agrees_with = "the observed information of the NB2 likelihood (coefficients and log dispersion together), numDeriv::hessian() of a dnbinom() likelihood, compared in this test")
+  skip_without_reference("numDeriv")
+  X <- cbind(1, data$x)
+  nb_log_likelihood <- function(par) {
+    sum(stats::dnbinom(data$y, size = exp(-par[[3L]]), mu = exp(drop(X %*% par[1:2])), log = TRUE))
+  }
+  # At latents' own estimates, so the two optimisers' stopping points do not enter.
+  at <- unname(coef(fit)[c("coefficient.class_1.(Intercept)", "coefficient.class_1.x",
+                           "log_dispersion.class_1")])
+  observed <- solve(-numDeriv::hessian(nb_log_likelihood, at))
+  # 1e-6 relative, fixed before the first run: numDeriv's Richardson extrapolation
+  # is accurate to about 1e-8 relative on a smooth sum of 1000 terms, and the
+  # inverse of a well-conditioned 3 x 3 information keeps that within 1e-6.
+  expect_reference(latents_errors, stats::setNames(sqrt(diag(observed))[1:2], c("(Intercept)", "x")),
+                   reference = "independent: observed information of a dnbinom() likelihood by numDeriv::hessian()",
+                   covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
+                   quantity = "standard errors of the coefficients, one class (observed information)",
+                   tolerance = 1e-6, measure = "relative", key = c("(Intercept)", "x"))
 })
 
 test_that("the likelihood is the dense NB mixture and the scores its gradient", {

@@ -44,14 +44,18 @@ jobs:
 
       - uses: r-lib/actions/setup-pandoc@v2
 
+      # simulab (the owner's simulator, drawn on by tests/equivalence/test-simulab-recovery.R and
+      # test-outside-classification.R) is not on CRAN; it is served by the owner's r-universe.
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
+          extra-repositories: https://mohsaqr.r-universe.dev
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: |
             any::devtools
+            any::simulab
             any::numDeriv
             any::mclust
             any::MASS
@@ -74,6 +78,11 @@ jobs:
             any::CompQuadForm
             any::tidySEM
             any::ordinal
+            any::randomLCA
+            any::tidyLPA
+            any::mitools
+            any::mixtools
+            any::Rmixmod
 
       - name: Install current package for worker processes
         run: R CMD INSTALL .

@@ -320,15 +320,23 @@ test_that("the first stage of fit_staged() is mclust's single-level maximum", {
                          variance = as.vector(apply(continued$parameters$variance$sigma, 3L, diag)))
   # fit_staged() stops at a relative change of 1e-12 in the log likelihood:
   # its estimates then agree with the maximum to about the square root, 1e-6 relative.
-  # Recorded as a known difference after the first ci run (2026-11-20): one variance differed by
-  # 1.3e-6 relative while the two log likelihoods differ by 2.2e-10 (2.3e-14 relative), below the
-  # rounding of a sum over 2,582 rows. On ci, mclust's EM settles at a slightly different point of a
-  # ridge that is flat to rounding (on macOS it settles within 3e-9 of latents); the tolerance is unchanged.
-  expect_known_difference(profiles, expected, reference = "mclust",
-                          covers = c("fit_staged()", "get_results.multilpa()"),
-                          quantity = "held measurement: means and variances", tolerance = 1e-6,
-                          measure = "relative", key = c("profile", "indicator"),
-                          reason = "The first-stage likelihood is flat to rounding along one direction: latents' and mclust's points differ by 2.2e-10 in log likelihood (checked below to 1e-12 relative), which leaves the profile-2 variance of exhausted determined only to about 1e-6. Both are the maximum within double precision.")
+  # That bound is not met on every platform, and the gap is arithmetic, not a convention:
+  # the two log likelihoods differ by 2.2e-10 (2.3e-14 relative, checked below to 1e-12),
+  # below the rounding of a sum over 2,582 rows, and along the flattest direction of this
+  # likelihood such a gap leaves the profile-2 variance of exhausted determined only to about
+  # 1e-6. Measured: macOS (R 4.5.2) 3e-9; ci, Linux arm64 (R 4.5.2, reference BLAS) 1.3e-6
+  # (2026-11-20 and 2026-11-25); GitHub, Linux x86_64 (R 4.6.2, OpenBLAS) within 1e-6
+  # (2026-11-26, run 45810676659). It was declared a known difference after the first ci run,
+  # which then failed on GitHub because the difference vanished there. It is now a comparison
+  # at 1e-5 relative, the bound every platform meets (8x the largest gap seen), set on
+  # 2026-11-29 after those runs, not beforehand; the tight check of the maximum is the
+  # likelihood's below. validation/ci-diagnostics-2026-11-29/fit-staged-mclust.R measures the
+  # curvature behind it.
+  expect_reference(profiles, expected, reference = "mclust",
+                   covers = c("fit_staged()", "get_results.multilpa()"),
+                   quantity = "held measurement: means and variances", tolerance = 1e-5,
+                   measure = "relative", key = c("profile", "indicator"),
+                   note = "Tolerance 1e-5 relative, set after runs on three platforms (largest gap 1.3e-6, Linux arm64): the likelihood is flat to rounding along one direction, so the parameters are determined only to about 1e-6 while the log likelihoods agree to 2.3e-14 relative.")
   # The likelihood is flat along this ridge: the two maxima agree to rounding.
   expect_reference(subset(get_results(staged, "stages"), stage == "measurement", select = c(stage, log_likelihood)),
                    data.frame(stage = "measurement", log_likelihood = continued$loglik), reference = "mclust",
