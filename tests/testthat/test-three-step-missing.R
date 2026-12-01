@@ -1,7 +1,10 @@
 skip_on_cran()
 
 # A distal outcome missing for some units: `missing = "exclude"` leaves those
-# units out of step three, as Latent GOLD's `missing excludeall` does.
+# units out of step three's class estimates. The classification errors (and
+# the ML model's class sizes) describe step one, so they are those of every
+# classified unit, as in Mplus's BCH, DU3STEP and DE3STEP (1.4.9; before, they
+# were those of the units with the outcome).
 
 .missing_data <- function(seed = 11L, n_groups = 60L, per = 8L) {
   set.seed(seed)
@@ -22,15 +25,17 @@ skip_on_cran()
            n_group_classes = n_group_classes, n_starts = 6, seed = 1)
 }
 
-# BCH by its definition (Bolck, Croon & Hagenaars, 2004; Vermunt, 2010), from
-# the posteriors and modal classes of the units analysed.
+# BCH by its definition (Bolck, Croon & Hagenaars, 2004; Vermunt, 2010): the
+# classification errors from the posteriors and modal classes of every unit,
+# the class means from the units whose outcome `y` is observed.
 .bch_by_hand <- function(posteriors, modal, y) {
   classes <- seq_len(ncol(posteriors))
   errors <- vapply(classes, function(assigned) {
     colSums(posteriors * (modal == assigned)) / colSums(posteriors)
   }, numeric(length(classes)))
-  weights <- solve(errors)[modal, , drop = FALSE]
-  unname(as.vector(crossprod(weights, y)) / colSums(weights))
+  observed <- !is.na(y)
+  weights <- solve(errors)[modal[observed], , drop = FALSE]
+  unname(as.vector(crossprod(weights, y[observed])) / colSums(weights))
 }
 
 test_that("the default still refuses a missing outcome", {
@@ -68,12 +73,64 @@ test_that("excluded rows leave step three and the BCH means follow the definitio
   data$y[dropped] <- NA
   result <- three_step(fit, data, "y", missing = "exclude")
 
-  kept <- setdiff(seq_len(nrow(data)), dropped)
-  expected <- .bch_by_hand(fit$subject_posteriors[kept, , drop = FALSE],
-                           fit$subject_profiles[kept], data$y[kept])
+  expected <- .bch_by_hand(fit$subject_posteriors, fit$subject_profiles, data$y)
   expect_equal(result$estimate, expected, tolerance = 1e-10)
   # The fit is unchanged: step one is not refitted on the reduced data.
   expect_identical(nrow(fit$subject_posteriors), nrow(data))
+  # The classification errors are step one's, of every unit: taking them from
+  # the units with the outcome alone gives other means.
+  kept <- setdiff(seq_len(nrow(data)), dropped)
+  outcome_only <- .bch_by_hand(fit$subject_posteriors[kept, , drop = FALSE],
+                               fit$subject_profiles[kept], data$y[kept])
+  expect_gt(max(abs(result$estimate - outcome_only)), 1e-8)
+})
+
+test_that("the ML model's errors and class sizes are step one's, of every unit", {
+  data <- .missing_data()
+  fit <- .missing_fit(data)
+  dropped <- c(2L, 17L, 33L, 101L, 250L, 251L, 400L, 401L, 402L, 470L)
+  data$y[dropped] <- NA
+  result <- three_step(fit, data, "y", method = "ml", missing = "exclude")
+  # The step-three likelihood from its definition (Vermunt, 2010), maximised
+  # by optim: sizes and errors from every unit, the outcome from the rest.
+  posteriors <- fit$subject_posteriors
+  modal <- fit$subject_profiles
+  errors <- vapply(1:2, function(assigned)
+    colSums(posteriors * (modal == assigned)) / colSums(posteriors), numeric(2))
+  sizes <- colMeans(posteriors)
+  observed <- !is.na(data$y)
+  negative <- function(theta) {
+    density <- vapply(1:2, function(class) sizes[class] * errors[class, modal[observed]] *
+      stats::dnorm(data$y[observed], theta[class], exp(theta[2L + class])), numeric(sum(observed)))
+    -sum(log(rowSums(density)))
+  }
+  found <- stats::optim(c(0, 5, 0, 0), negative, method = "BFGS",
+                        control = list(reltol = 1e-15, maxit = 2000))
+  # Two optimisers of one likelihood.
+  expect_equal(result$estimate, found$par[1:2], tolerance = 1e-5)
+  expect_equal(result$variance, exp(found$par[3:4])^2, tolerance = 1e-4)
+})
+
+test_that("which units lack the outcome does not change the classification errors used", {
+  # Invariance: the BCH weights of a unit depend on step one only, so a unit's
+  # weight row is the same whichever other units lack the outcome.
+  data <- .missing_data()
+  fit <- .missing_fit(data)
+  first <- second <- data
+  first$y[c(1L, 2L, 3L)] <- NA
+  second$y[c(400L, 401L)] <- NA
+  inverse <- solve(vapply(1:2, function(assigned)
+    colSums(fit$subject_posteriors * (fit$subject_profiles == assigned)) /
+      colSums(fit$subject_posteriors), numeric(2)))
+  by_hand <- function(y) {
+    observed <- !is.na(y)
+    weights <- inverse[fit$subject_profiles[observed], , drop = FALSE]
+    unname(as.vector(crossprod(weights, y[observed])) / colSums(weights))
+  }
+  expect_equal(three_step(fit, first, "y", missing = "exclude")$estimate, by_hand(first$y),
+               tolerance = 1e-10)
+  expect_equal(three_step(fit, second, "y", missing = "exclude")$estimate, by_hand(second$y),
+               tolerance = 1e-10)
 })
 
 test_that("class differences use only the units with the outcome", {
@@ -82,9 +139,7 @@ test_that("class differences use only the units with the outcome", {
   dropped <- c(4L, 90L, 91L, 300L)
   data$y[dropped] <- NA
   with_na <- three_step(fit, data, "y", missing = "exclude", contrast = "pairs")
-  kept <- setdiff(seq_len(nrow(data)), dropped)
-  expected <- .bch_by_hand(fit$subject_posteriors[kept, , drop = FALSE],
-                           fit$subject_profiles[kept], data$y[kept])
+  expected <- .bch_by_hand(fit$subject_posteriors, fit$subject_profiles, data$y)
   expect_equal(with_na$estimate, expected[2] - expected[1], tolerance = 1e-10)
 })
 
@@ -99,10 +154,8 @@ test_that("person-level outcomes: groups missing the outcome leave step three", 
   expect_true(all(is.finite(result$estimate)))
   expect_true(all(is.finite(result$standard_error)))
 
-  kept_groups <- setdiff(seq_len(60L), missing_groups)
-  first_rows <- match(kept_groups, data$g)
-  expected <- .bch_by_hand(fit$group_posteriors[kept_groups, , drop = FALSE],
-                           fit$group_classes[kept_groups],
+  first_rows <- match(seq_len(60L), data$g)
+  expected <- .bch_by_hand(fit$group_posteriors, fit$group_classes,
                            data$person_y[first_rows])
   expect_equal(result$estimate, expected, tolerance = 1e-10)
 
@@ -131,10 +184,8 @@ test_that("a categorical outcome with missing values is analysed on the rest", {
   expect_equal(as.vector(totals), c(1, 1), tolerance = 1e-10)
   # Each class's probability of TRUE is the BCH mean of the indicator over
   # the units that have the outcome, and only those.
-  kept <- which(!is.na(data$passed))
-  expected <- .bch_by_hand(fit$subject_posteriors[kept, , drop = FALSE],
-                           fit$subject_profiles[kept],
-                           as.numeric(data$passed[kept]))
+  expected <- .bch_by_hand(fit$subject_posteriors, fit$subject_profiles,
+                           as.numeric(data$passed))
   estimates <- as.data.frame(result)
   expect_equal(subset(estimates, category == "TRUE")$estimate, expected,
                tolerance = 1e-10)

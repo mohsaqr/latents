@@ -1,9 +1,16 @@
-# latents 1.4.8
+# latents 1.4.9
 
 Changes since the CRAN release 1.1.9.
 
 ## Refit a model made with 1.1.9 if
 
+* you used `three_step(missing = "exclude")` with an outcome missing for
+  some units (1.4.8 and earlier development versions). The classification
+  errors, and the class sizes the ML model holds fixed, are now those of
+  every classified unit, as in Mplus's BCH, DU3STEP and DE3STEP; they were
+  those of the units with the outcome. Estimates change slightly (0.02 to
+  0.05 standard errors in the verification case); with no missing outcome
+  nothing changes;
 * it is a two-step model with covariates and categorical indicators
   (`fixed = "measurement"`). Its standard errors now hold the response
   probabilities, as documented, and can be substantially smaller;

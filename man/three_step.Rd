@@ -153,9 +153,11 @@ See \emph{Step-one uncertainty}.}
 \item \code{"error"} (default): a missing outcome value raises
 \code{latents_bad_argument};
 \item \code{"exclude"}: the units without the outcome are left out of step
-three, as Latent GOLD's \verb{missing excludeall} does. The step-one fit
-and its posteriors are unchanged, and the classification errors,
-weights and standard errors are those of the units analysed. This
+three's class estimates. The step-one fit and its posteriors are
+unchanged. The classification errors, and the class sizes the ML model
+holds fixed, describe step one and are those of every classified unit,
+with or without the outcome, as in Mplus's BCH, DU3STEP and DE3STEP;
+the estimates and standard errors are of the units analysed. This
 assumes the outcome is missing at random given the classes. At
 \code{level = "groups"} a group's outcome must be missing on all its rows
 or on none.

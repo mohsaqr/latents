@@ -182,20 +182,37 @@
 #' `w_i` the unit's sampling weight (1 without weights), so under weights it
 #' is the population's error matrix (review 2026-10-26 round 2, S-4).
 #'
+#' The classification errors describe step one, so they are estimated from
+#' every unit step one classified: when units have left step three for want of
+#' the outcome (`pieces$step_one`, set by [three_step()]), they still count
+#' here, as in Mplus's BCH, DU3STEP and DE3STEP.
+#'
 #' @param pieces The list from `.multilpa_level_assignments()`.
 #' @return A square matrix whose rows sum to one.
 #' @noRd
 .multilpa_error_matrix <- function(pieces) {
   classes <- seq_len(pieces$n_classes)
-  weighted <- pieces$posteriors * (pieces$weights %||% 1)
+  source <- pieces$step_one %||% pieces
+  weighted <- source$posteriors * (source$weights %||% 1)
   totals <- colSums(weighted)
   ## vapply() drops to a vector when there is only one class, so the shape is
   ## forced; a one-class model is degenerate but must not error here.
   result <- matrix(vapply(classes, function(assigned) {
-    colSums(weighted * (pieces$modal == assigned)) / totals
+    colSums(weighted * (source$modal == assigned)) / totals
   }, numeric(pieces$n_classes)), nrow = pieces$n_classes,
   dimnames = list(paste0("true_", classes), paste0("assigned_", classes)))
   result
+}
+
+#' The class sizes step three holds fixed: the average step-one posterior
+#'
+#' Like the classification errors, they describe step one and are taken over
+#' every unit it classified, including units without the outcome.
+#' @param pieces The list from `.multilpa_level_assignments()`.
+#' @return One share per class.
+#' @noRd
+.multilpa_step_sizes <- function(pieces) {
+  colMeans((pieces$step_one %||% pieces)$posteriors)
 }
 
 #' The BCH inverse-classification-error weights
@@ -381,9 +398,11 @@
 #'   * `"error"` (default): a missing outcome value raises
 #'     `latents_bad_argument`;
 #'   * `"exclude"`: the units without the outcome are left out of step
-#'     three, as Latent GOLD's `missing excludeall` does. The step-one fit
-#'     and its posteriors are unchanged, and the classification errors,
-#'     weights and standard errors are those of the units analysed. This
+#'     three's class estimates. The step-one fit and its posteriors are
+#'     unchanged. The classification errors, and the class sizes the ML model
+#'     holds fixed, describe step one and are those of every classified unit,
+#'     with or without the outcome, as in Mplus's BCH, DU3STEP and DE3STEP;
+#'     the estimates and standard errors are of the units analysed. This
 #'     assumes the outcome is missing at random given the classes. At
 #'     `level = "groups"` a group's outcome must be missing on all its rows
 #'     or on none.
@@ -632,11 +651,15 @@ three_step <- function(x, data, outcome,
     values <- .multilpa_outcome_values(x, data, outcome, level)[pieces$kept]
   }
   if (identical(missing, "exclude")) {
-    # Units without the outcome leave step three, as Latent GOLD's
-    # `missing excludeall` drops them; the step-one posteriors they were
-    # classified by are untouched. The classification errors are those of the
-    # units analysed, as for the unclassified units above.
+    # Units without the outcome leave the class estimates of step three; the
+    # step-one posteriors they were classified by are untouched. The
+    # classification errors and the class sizes describe step one, so they
+    # stay those of every classified unit (`step_one`), as in Mplus.
     observed <- !is.na(values)
+    if (!all(observed)) {
+      pieces$step_one <- pieces[intersect(c("posteriors", "modal", "weights", "kept"),
+                                          names(pieces))]
+    }
     pieces <- .multilpa_subset_pieces(pieces, observed)
     values <- values[observed]
   }
@@ -778,10 +801,15 @@ three_step <- function(x, data, outcome,
       posterior <- .multilpa_expectation(prepared$x, x$group_index, parameters,
                                          prepared$codes, unname(x$sampling_weights),
                                          x$extra_data)
+      at_units <- function(units) if (identical(level, "individuals")) {
+        posterior$subject_posteriors[units, , drop = FALSE]
+      } else posterior$group_posteriors[units, , drop = FALSE]
       updated <- pieces
-      updated$posteriors <- if (identical(level, "individuals")) {
-        posterior$subject_posteriors[pieces$kept, , drop = FALSE]
-      } else posterior$group_posteriors[pieces$kept, , drop = FALSE]
+      updated$posteriors <- at_units(pieces$kept)
+      # The units that give the classification errors move with step one too.
+      if (!is.null(pieces$step_one)) {
+        updated$step_one$posteriors <- at_units(pieces$step_one$kept)
+      }
       estimator(updated)
     }
     size <- length(at(theta))

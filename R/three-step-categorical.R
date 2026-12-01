@@ -76,7 +76,7 @@
       transform <- jacobian %*% solve(.multilpa_step_categorical_information(fit, indicators))
       clustered <- correction(clustered, function(updated) {
         weights <- t(.multilpa_error_matrix(updated)[, updated$modal, drop = FALSE]) *
-          matrix(colMeans(updated$posteriors), length(codes), n_classes, byrow = TRUE)
+          matrix(.multilpa_step_sizes(updated), length(codes), n_classes, byrow = TRUE)
         joint <- weights * tcrossprod(indicators, probabilities)
         fit$responsibilities <- joint / rowSums(joint)
         colSums(.multilpa_step_categorical_scores(fit, indicators))
@@ -174,7 +174,7 @@
                                            max_iter = 20000L) {
   # The probability that a unit of each class is assigned where this one was.
   errors <- t(.multilpa_error_matrix(pieces)[, pieces$modal, drop = FALSE])
-  sizes <- colMeans(pieces$posteriors)
+  sizes <- .multilpa_step_sizes(pieces)
   e_step <- function(sizes, probabilities) {
     joint <- errors * tcrossprod(indicators, probabilities) *
       matrix(sizes, nrow(indicators), length(sizes), byrow = TRUE)

@@ -1,6 +1,6 @@
 Package: latents
 Title: Multilevel Latent Profile, Class and Transition Models
-Version: 1.4.8
+Version: 1.4.9
 Authors@R: c(
     person("Mohammed", "Saqr", , "saqr@saqr.me", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0001-5881-3109")),
@@ -29,5 +29,5 @@ Suggests: testthat (>= 3.0.0), knitr, rmarkdown, tna, mclust, mice, ggplot2,
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 LazyData: true
+Config/roxygen2/version: 8.1.1

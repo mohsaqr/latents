@@ -109,6 +109,127 @@
       "authority": "open-source"
     }
   },
+  "related": {
+    "test-direct-effects.R": [
+      {
+        "collection": "kits",
+        "case": "latentgold-extra-direct-effects",
+        "code": ["latentgold/direct.lgs"],
+        "code_sha256": {"latentgold/direct.lgs": "7cb5afb038f9271f416adbf32c86e02afe2ef753e717113346391739c705648e"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of the numbers typed into this test"
+      }
+    ],
+    "test-local-dependence.R": [
+      {
+        "collection": "kits",
+        "case": "latentgold-extra-local-dependence",
+        "code": ["latentgold/ld_joint.lgs"],
+        "code_sha256": {"latentgold/ld_joint.lgs": "94d81f0aac2710223745e979a3cb4b51c3f1ada5f6530717d49bff7ecdacf58f"},
+        "label": "Latent GOLD 6.1 syntax, listings and data: the binary pair"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-extra-local-dependence-continuous",
+        "code": ["latentgold/cov_pair.lgs"],
+        "code_sha256": {"latentgold/cov_pair.lgs": "2ec6157176611b7726f4a32907256d67f3aebc2784f6052b552c0a95ee1b92b9"},
+        "label": "Latent GOLD 6.1 syntax, listing and data: the continuous pair"
+      }
+    ],
+    "test-lmr.R": [
+      {
+        "collection": "kits",
+        "case": "latentgold-extra-vlmr",
+        "code": ["latentgold/null2_equal.lgs"],
+        "code_sha256": {"latentgold/null2_equal.lgs": "5fcc6923b3ffc9a337ac78267334642ff65e5bb2b682dd321d3d83f24335ec05"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of the VLMR numbers typed into this test"
+      }
+    ],
+    "test-extra-indicators.R": [
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o01",
+        "code": ["latentgold/o01.lgs"],
+        "code_sha256": {"latentgold/o01.lgs": "bf915936a8a0a53b6fee11c89e498a8f581864fb62de216d29937b66c6bd671d"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o01"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o02",
+        "code": ["latentgold/o02.lgs"],
+        "code_sha256": {"latentgold/o02.lgs": "df6fec8e2d4c23c4150c4f62e08a0a3cc4617eb9f0695794a5453befdb69f64b"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o02"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o03",
+        "code": ["latentgold/o03.lgs"],
+        "code_sha256": {"latentgold/o03.lgs": "d7a584e4d383c2f6780a7edc069465b39b8f5904d3384ee49f2d92780a160142"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o03"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o04",
+        "code": ["latentgold/o04.lgs"],
+        "code_sha256": {"latentgold/o04.lgs": "a384af6fb150dee5f9f94f3b320fcbc74d6945cd64df8fe6207ba0d9fda95089"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o04"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o05",
+        "code": ["latentgold/o05.lgs"],
+        "code_sha256": {"latentgold/o05.lgs": "71aac5edb7788e132a0019724806d3ea81688eddb5b0ea261b02f823f5453918"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o05"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o06",
+        "code": ["latentgold/o06.lgs"],
+        "code_sha256": {"latentgold/o06.lgs": "1bd5a9999edbbd49a5051cbcd2891a387aabe8a1b758ab27d37e492b3b908133"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o06"
+      },
+      {
+        "collection": "kits",
+        "case": "latentgold-ordinal-o07",
+        "code": ["latentgold/o07.lgs"],
+        "code_sha256": {"latentgold/o07.lgs": "b56f368f09c0decc472d851c438fb497a3498544219b10e8e95908d52b61b087"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case o07"
+      }
+    ],
+    "test-three-step-ml.R": [
+      {
+        "collection": "kits",
+        "case": "latentgold-c09_three_step",
+        "code": ["latentgold/c09_distal_ml_varying.lgs", "latentgold/c09_distal_ml_equal.lgs"],
+        "code_sha256": {"latentgold/c09_distal_ml_varying.lgs": "cefb2b21dd4dc4d8f65797df8a77135ab929575243532fb0fbc576f7adffc36c", "latentgold/c09_distal_ml_equal.lgs": "e6c724001422f089d4fb3f21e87193ed5fc671310c8d5e4fe5f3229dceae6748"},
+        "label": "Latent GOLD 6.1 syntax, listing and data of case c09 (step3 modal ml)"
+      }
+    ],
+    "test-lta-general.R": [
+      {
+        "collection": "kits",
+        "case": "lta-extensions-mplus_measurement",
+        "code": ["mplus/mplus-demo-lta-classvarying-measurement.inp.txt"],
+        "code_sha256": {"mplus/mplus-demo-lta-classvarying-measurement.inp.txt": "088a2654ef83600d124f66ca7675b8ccd527677c409f41a6c16bad7547aa0d88"},
+        "label": "The Mplus run of the occasion-specific measurement model"
+      }
+    ],
+    "test-mplus-classification.R": [
+      {
+        "collection": "kits",
+        "case": "features-vlmr-eei_k3poor_01",
+        "code": ["mplus/eei_k3poor_01_k3.inp"],
+        "code_sha256": {"mplus/eei_k3poor_01_k3.inp": "4ca7fbb59399b7f8c271581f6bc13a6197beeebdbf04c4c207e103c42257b8f3"},
+        "label": "Mplus 9 input, output and data of eei_k3poor_01 (run eei_k3poor_01_k3)"
+      },
+      {
+        "collection": "kits",
+        "case": "features-vlmr-lca_k3_01",
+        "code": ["mplus/lca_k3_01_k3.inp"],
+        "code_sha256": {"mplus/lca_k3_01_k3.inp": "df553b4dc334924cf808f014cb71b7f251af42a8fd401d468e34bb2afab226ea"},
+        "label": "Mplus 9 input, output and data of lca_k3_01 (run lca_k3_01_k3)"
+      }
+    ]
+  },
   "exports": {
     "covered": [
       "$.multilpa_enumeration()",

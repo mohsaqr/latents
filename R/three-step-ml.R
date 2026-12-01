@@ -39,7 +39,7 @@
   outcome_scale <- stats::sd(values)
   values <- (values - outcome_center) / outcome_scale
   errors <- .multilpa_error_matrix(pieces)
-  prior <- colMeans(pieces$posteriors)
+  prior <- .multilpa_step_sizes(pieces)
   # Each unit's fixed weight on each class: the class's share times the
   # probability that a unit of that class is assigned where this one was.
   weights <- t(errors[, pieces$modal, drop = FALSE]) *
@@ -512,7 +512,7 @@
     # At the selected stationary point, d theta3 = I33^-1 d score3.
     # Recompute both D and the fixed sizes; neither is data in step one.
     clustered <- correction(clustered, function(updated) {
-      prior <- colMeans(updated$posteriors)
+      prior <- .multilpa_step_sizes(updated)
       template$weights <- t(.multilpa_error_matrix(updated)[, updated$modal, drop = FALSE]) *
         matrix(prior, length(values), pieces$n_classes, byrow = TRUE)
       colSums(.multilpa_step_ml_scores(template, standardized, variance, coordinates))
