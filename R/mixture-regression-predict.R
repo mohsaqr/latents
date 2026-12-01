@@ -412,9 +412,10 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
   table$position <- length(terms) + 1L - match(table$term, terms) + offset
   # "class_2" reads "class 2", or the name given with label_profiles(); a
   # term shared by the classes ("common") keeps its word.
-  number <- suppressWarnings(as.integer(sub("^class_", "", classes)))
+  class_rows <- grepl("^class_[0-9]+$", classes)
+  number <- rep(NA_integer_, length(classes))
+  number[class_rows] <- as.integer(sub("^class_", "", classes[class_rows]))
   shown <- sub("_", " ", classes)
-  class_rows <- !is.na(number)
   shown[class_rows] <- .latents_names(x, "profiles", paste(
     "class", seq_len(x$spec$n_classes)))[number[class_rows]]
   table$class_label <- factor(shown[match(table$class, classes)], levels = shown)

@@ -204,8 +204,9 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   }
   given <- names(values)
   if (is.null(given)) return(unname(values))
-  number <- suppressWarnings(as.integer(sub("^((group_)?class|profile)_", "", given)))
   readable <- grepl("^(((group_)?class|profile)_)?[0-9]+$", given)
+  number <- rep(NA_integer_, length(given))
+  number[readable] <- as.integer(sub("^((group_)?class|profile)_", "", given[readable]))
   if (!all(readable) || !setequal(number, seq_len(n))) {
     refuse(sprintf(
       "The names of `%s` must be the numbers 1 to %d, each once (as \"1\" or \"profile_1\"); they are %s.",
@@ -344,8 +345,9 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   swap <- function(columns, pattern, names) {
     if (is.null(names)) return(columns)
     wide <- grepl(pattern, columns)
-    number <- suppressWarnings(as.integer(sub("^.*_", "", columns[wide])))
-    known <- !is.na(number) & number >= 1L & number <= length(names)
+    # The pattern ends in digits, so every matched column has a number.
+    number <- as.integer(sub("^.*_", "", columns[wide]))
+    known <- number >= 1L & number <= length(names)
     columns[wide][known] <- paste0(sub(pattern, "\\1", columns[wide][known]),
                                    names[number[known]])
     columns

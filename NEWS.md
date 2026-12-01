@@ -1,4 +1,4 @@
-# latents 1.4.11
+# latents 1.4.12
 
 Changes since the CRAN release 1.1.9.
 
