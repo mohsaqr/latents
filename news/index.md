@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.10
+## latents 1.4.12
 
 Changes since the CRAN release 1.1.9.
 
@@ -52,6 +52,29 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  and
+  [`label_groups()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  give the profiles (classes) and the group classes of a fitted model
+  names and, optionally, colours:
+  `label_profiles(fit, c("Engaged", "Passive"), colours = c("#009E73", "#D55E00"))`.
+  The tables of
+  [`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md)
+  and of the verbs built on it,
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md),
+  [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
+  [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md),
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`descriptives()`](https://pak.dynasite.org/latents/reference/descriptives.md),
+  the transition networks and every plot then show the names in place of
+  the numbers, and a plot draws each profile in its colour. The names
+  are for display: the estimates, the order of the profiles and the
+  names of columns and of [`coef()`](https://rdrr.io/r/stats/coef.html)
+  are unchanged, and a fit that was not labelled returns exactly what it
+  returned before.
+  [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md)
+  moves the names with the profiles.
 - New dataset `engagement_momentum`: simulated engagement states and
   trajectories over a study programme, with three states, three student
   trajectories and course grades, for the engagement case studies.

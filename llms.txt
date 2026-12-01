@@ -1692,6 +1692,10 @@ Every table of a fitted model, retrieved by name.
 - [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md)
   : Renumber one fit's profiles and group classes to match the most
   similar ones of another fit
+- [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  [`label_groups()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  : Name the profiles or the group classes of a fitted model, and give
+  them colours
 - [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md)
   : Compute standard errors, confidence intervals and tests for the
   estimates of a fitted model
@@ -1892,6 +1896,8 @@ Coefficients, covariance, intervals and likelihood of a fit.
 - [Tree plots of how classes split as their number increases with the
   latents R
   package](https://pak.dynasite.org/latents/articles/tree-plot.md):
+- [Naming and colouring profiles and group classes with the latents R
+  package](https://pak.dynasite.org/latents/articles/labelling.md):
 - [Evaluating a multilevel latent profile model with the latents R
   package](https://pak.dynasite.org/latents/articles/evaluation.md):
 - [Covariates and distal outcomes of latent profiles and classes with

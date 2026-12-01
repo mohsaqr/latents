@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.10</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.12</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -56,6 +56,7 @@
     <li><a class="dropdown-item" href="../articles/workflow-lca.html">A complete latent class analysis workflow with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/model-selection.html">Selecting the number of classes in mixture models with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/tree-plot.html">Tree plots of how classes split as their number increases with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/labelling.html">Naming and colouring profiles and group classes with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/evaluation.html">Evaluating a multilevel latent profile model with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/covariates.html">Covariates and distal outcomes of latent profiles and classes with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
@@ -122,7 +123,7 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.4.10, a software package for latent class, latent
+of latents version 1.4.12, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
@@ -196,7 +197,7 @@ Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
 documents the application of these principles to latents version
-1.4.10.</p>
+1.4.12.</p>
 <p>The verification framework follows six principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
@@ -591,8 +592,8 @@ contribute 1,282 checks.</p>
 <h3 id="invalid-input-testing">7. Invalid-input testing<a class="anchor" aria-label="anchor" href="#invalid-input-testing"></a>
 </h3>
 <p>Invalid inputs are rejected through classed conditions, of which
-latents defines 103. Of the 1,546 assertions in the test suites that
-require an input to be rejected, 1,344 specify the expected class, so a
+latents defines 103. Of the 1,548 assertions in the test suites that
+require an input to be rejected, 1,346 specify the expected class, so a
 rejection for the wrong reason fails the assertion. The tests therefore
 verify that an invalid input is refused and that the software identifies
 the nature of the failure.</p>
@@ -910,7 +911,7 @@ mixtools and lcmm.</p>
 <p>The verification covers every exported function that estimates a
 model or computes a statistic from a model. Plots, printed summaries and
 argument handling are covered by the unit tests in
-<code>tests/testthat/</code>, which comprise 270 files and examine the
+<code>tests/testthat/</code>, which comprise 271 files and examine the
 structure of the output and the refusal of invalid inputs.</p>
 <p>Several limits qualify the results. The Mplus comparisons use the
 demonstration version, which permits at most six dependent variables, so

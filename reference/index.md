@@ -112,6 +112,10 @@ Every table of a fitted model, retrieved by name.
 - [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md)
   : Renumber one fit's profiles and group classes to match the most
   similar ones of another fit
+- [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  [`label_groups()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  : Name the profiles or the group classes of a fitted model, and give
+  them colours
 - [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md)
   : Compute standard errors, confidence intervals and tests for the
   estimates of a fitted model

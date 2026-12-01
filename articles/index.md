@@ -22,6 +22,8 @@
 - [Tree plots of how classes split as their number increases with the
   latents R
   package](https://pak.dynasite.org/latents/articles/tree-plot.md):
+- [Naming and colouring profiles and group classes with the latents R
+  package](https://pak.dynasite.org/latents/articles/labelling.md):
 - [Evaluating a multilevel latent profile model with the latents R
   package](https://pak.dynasite.org/latents/articles/evaluation.md):
 - [Covariates and distal outcomes of latent profiles and classes with

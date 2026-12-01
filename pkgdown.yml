@@ -12,6 +12,7 @@ articles:
   articles/enumeration: enumeration.html
   articles/evaluation: evaluation.html
   articles/growth-mixture: growth-mixture.html
+  articles/labelling: labelling.html
   lca: lca.html
   lpa: lpa.html
   articles/lta: lta.html
@@ -22,7 +23,7 @@ articles:
   articles/verification: verification.html
   articles/workflow-lca: workflow-lca.html
   articles/workflow-lpa: workflow-lpa.html
-last_built: 2026-12-01T17:51Z
+last_built: 2026-12-01T20:47Z
 urls:
   reference: https://pak.dynasite.org/latents/reference
   article: https://pak.dynasite.org/latents/articles
