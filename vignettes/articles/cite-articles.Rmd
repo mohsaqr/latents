@@ -51,3 +51,7 @@ Saqr, M., & López-Pernas, S. (2026). *Case study: Evaluating multilevel latent 
 Saqr, M., & López-Pernas, S. (2026). *Case study: Covariates and staged estimation in course engagement profiles with the latents R package*. latents. <https://doi.org/10.5281/zenodo.24532399> · [HTML](case-engagement-covariates.html) · [PDF](../pdf/case-engagement-covariates.pdf)
 
 Saqr, M., & López-Pernas, S. (2026). *Case study: Latent transition analysis of course engagement with the latents R package*. latents. <https://doi.org/10.5281/zenodo.24532408> · [HTML](case-engagement-transitions.html) · [PDF](../pdf/case-engagement-transitions.pdf)
+
+## Verification
+
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of finite mixture models within the latents R package*. latents. <https://doi.org/10.5281/zenodo.24726160> · [HTML](verification.html) · [PDF](../pdf/verification.pdf)
