@@ -1,0 +1,132 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-mclust-noise.R","mclust-noise","the hypervolume is mclust's hypvol()",1,0,FALSE,FALSE,0,0.016,0,0.015,1
+"test-mclust-noise.R","mclust-noise","a noise fit reproduces mclust's EM for all fourteen structures",6,0,FALSE,FALSE,0,0.907,0,0.922,6
+"test-mclust-noise.R","mclust-noise","noise and prior together reproduce mclust's EM",2,0,FALSE,FALSE,0,0.287,0.005,0.303,2
+"test-mclust-noise.R","mclust-noise","from Mclust's own noise initialization the fits agree",3,0,FALSE,FALSE,0,0.0330000000000001,0,0.0349999999999999,3
+"test-mclust-noise.R","mclust-noise","an observation assigned to noise is profile 0, as in mclust",2,0,FALSE,FALSE,0,0.018,0.001,0.02,2
+"test-mclust-prior.R","mclust-prior","each MAP M-step is mclust's EM step from the same posteriors",20,0,FALSE,FALSE,0,0.0269999999999999,0.001,0.0269999999999999,20
+"test-mclust-prior.R","mclust-prior","the whole MAP EM reproduces mclust::me from the same start",31,0,FALSE,FALSE,0,15.429,0.005,15.454,31
+"test-mclust.R","mclust","every M-step reproduces mclust's own, or beats it",16,0,FALSE,FALSE,0,0.0390000000000015,0.001,0.0410000000000004,16
+"test-mclust.R","mclust","the parameter counts are the ones mclust reports",14,0,FALSE,FALSE,0,4.729,0.025,4.756,14
+"test-mclust.R","mclust","the likelihood is the mixture likelihood, at mclust's own estimate",1,0,FALSE,FALSE,0,0.333000000000002,0.002,0.336000000000002,1
+"test-mclust.R","mclust","full covariance mixture limits reproduce mclust VVV and EEE",10,0,FALSE,FALSE,0,0.0699999999999967,0.001,0.0740000000000016,10
+"test-missing-features.R","missing-features","the kit's data hold the missing values its cases describe",3,0,FALSE,FALSE,0,0.00499999999999901,0,0.00499999999999901,3
+"test-missing-features.R","missing-features","three-step: step one's likelihood and posteriors are the observed-data ones",2,0,FALSE,FALSE,0,6.53,0.00599999999999999,6.559,2
+"test-missing-features.R","missing-features","three-step: BCH, modal and proportional means with the outcome missing for some units",4,0,FALSE,FALSE,0,6.51,0.002,6.527,4
+"test-missing-features.R","missing-features","three-step: the ML step-three model agrees with the independent optimiser",2,0,FALSE,FALSE,0,7.65,0.00800000000000001,7.661,2
+"test-missing-features.R","missing-features","direct effects: the likelihood and posteriors are the observed-data ones",4,0,FALSE,FALSE,0,4.051,0.002,4.055,4
+"test-missing-features.R","missing-features","ordinal items: the likelihood and posteriors are the observed-data ones",2,0,FALSE,FALSE,0,3.489,0.000999999999999987,3.49299999999999,2
+"test-missing-features.R","missing-features","two-level mixed indicators: the likelihood and posteriors are the observed-data ones",4,0,FALSE,FALSE,0,3.467,0.002,3.47000000000001,4
+"test-missing-features.R","missing-features","two-level nominal items: the observed-data likelihood, and glca's maximum",8,0,FALSE,FALSE,0,2.435,0.002,2.442,8
+"test-missing-features.R","missing-features","mixture_regression(missing = ""omit"") is mixtools on the complete cases",5,0,FALSE,FALSE,0,3.88800000000001,0.025,3.933,5
+"test-missing-features.R","missing-features","a growth mixture with missing occasions is lcmm::hlme on the same rows",8,0,FALSE,FALSE,0,3.271,0.022,3.29199999999999,8
+"test-missing-features.R","missing-features","Latent GOLD 6.1 (missing includeall): likelihood, parameters and posteriors of the five mixture cases",21,0,FALSE,FALSE,0,18.176,0.014,18.23,21
+"test-missing-features.R","missing-features","Latent GOLD 6.1: step three with the outcome missing for some units",5,0,FALSE,FALSE,0,7.38900000000001,0.00800000000000001,7.407,5
+"test-missing-features.R","missing-features","Mplus 9.1.1 Demo: step one and the direct effect under its default FIML",15,0,FALSE,FALSE,0,9.658,0.014,9.69500000000001,15
+"test-missing-features.R","missing-features","Mplus 9.1.1 Demo: BCH, DU3STEP and DE3STEP with the outcome missing for some units",6,0,FALSE,FALSE,0,7.187,0.00399999999999998,7.19799999999999,6
+"test-missing-patterns.R","missing-patterns","the five patterns' data are what the kit describes",2,0,FALSE,FALSE,0,0.00400000000000489,0,0.00400000000000489,2
+"test-missing-patterns.R","missing-patterns","likelihood, sample size, BIC, entropy and AvePP reproduce Mplus",50,0,FALSE,FALSE,0,37.917,0.028,38.075,50
+"test-missing-patterns.R","missing-patterns","likelihood and every row's posteriors reproduce Latent GOLD",20,0,FALSE,FALSE,0,37.727,0.02,37.811,20
+"test-missing-patterns.R","missing-patterns","class counts reproduce Mplus's counts based on posterior probabilities",5,0,FALSE,FALSE,0,37.775,0.016,37.852,5
+"test-missing-patterns.R","missing-patterns","the programs' sample sizes differ only by the rows with nothing observed",4,0,FALSE,FALSE,0,0.00899999999998613,0,0.00899999999998613,4
+"test-missing-patterns.R","missing-patterns","m5's group level reproduces Mplus: clusters, posteriors and statistics",11,0,FALSE,FALSE,0,6.98699999999999,0.005,6.994,11
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","flexmix exposes a working bootstrap likelihood-ratio test",4,0,FALSE,FALSE,0,0.134000000000015,0,0.135000000000019,4
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Gaussian rows",2,0,FALSE,FALSE,0,0.316000000000003,0.002,0.318000000000012,2
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Gaussian rows with a concomitant model",2,0,FALSE,FALSE,0,0.643000000000001,0.001,0.644000000000005,2
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Gaussian, one class per group",2,0,FALSE,FALSE,0,0.104000000000013,0,0.103999999999985,2
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","binomial, one class per group",3,0,FALSE,FALSE,0,0.514999999999986,0,0.515999999999991,3
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","binomial, one class per group, with a concomitant model",3,0,FALSE,FALSE,0,0.615000000000009,0.001,0.617000000000019,3
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Poisson rows and Poisson per group",6,0,FALSE,FALSE,0,0.838999999999999,0,0.84099999999998,6
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Poisson with a coefficient shared across classes",2,0,FALSE,FALSE,0,0.893000000000001,0,0.899000000000001,2
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","Gaussian with equal variances",1,0,FALSE,FALSE,0,0.272999999999996,0,0.290999999999997,1
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","the parameter count is flexmix's",1,0,FALSE,FALSE,0,0.512,0.001,0.51600000000002,1
+"test-mixture-regression-flexmix.R","mixture-regression-flexmix","bic_rows is flexmix's BIC, penalised by rows",2,0,FALSE,FALSE,0,0.655000000000001,0,0.655000000000001,2
+"test-ml-three-step-runtime.R","ml-three-step-runtime","ML3 uses serial execution when requested or on unsafe platforms",2,0,FALSE,FALSE,0,0.00399999999999068,0.001,0.00600000000000023,2
+"test-ml-three-step-runtime.R","ml-three-step-runtime","ML3 automatically avoids Accelerate forks and retains safe-fork controls",4,0,FALSE,FALSE,0,0.00600000000000023,0,0.007000000000005,4
+"test-ml-three-step-runtime.R","ml-three-step-runtime","actual fixed-seed ML3 case fits are identical across runtime routes",4,0,FALSE,FALSE,0,0.988,0.01,1.101,4
+"test-moeclust-covariate-structures.R","moeclust-covariate-structures","covariate models match MoEClust in every covariance structure",55,0,FALSE,FALSE,0,61.132,0.079,61.689,55
+"test-montecarlo-extended.R","montecarlo-extended","the extended kit holds 4 configurations of 10, each with its outputs",62,0,FALSE,FALSE,0,0.0649999999999977,0.024,0.0999999999999659,62
+"test-montecarlo-extended.R","montecarlo-extended","two-level full-covariance models reproduce Mplus",141,0,FALSE,FALSE,0,0.381000000000029,0.0509999999999999,0.544999999999959,141
+"test-montecarlo-extended.R","montecarlo-extended","every extended case reproduces Latent GOLD, every row included",200,0,FALSE,FALSE,0,0.478999999999985,0.027,0.576999999999998,200
+"test-montecarlo.R","montecarlo","the kit holds 8 configurations of 15 replicates, each with both outputs",5,0,FALSE,FALSE,0,0.0219999999999914,0.00600000000000001,0.0389999999999873,5
+"test-montecarlo.R","montecarlo","every case reproduces Mplus",1410,0,FALSE,FALSE,0,5.23400000000004,0.151,6.05599999999998,1410
+"test-montecarlo.R","montecarlo","two-level cases reproduce Mplus at the group level",121,0,FALSE,FALSE,0,1.49200000000002,0.0449999999999999,1.53700000000003,121
+"test-montecarlo.R","montecarlo","every case reproduces Latent GOLD, rows with nothing observed included",600,0,FALSE,FALSE,0,1.12799999999999,0.0469999999999999,1.38200000000001,600
+"test-montecarlo.R","montecarlo","Mplus finds no higher maximum than the package",1,0,FALSE,FALSE,0,0.905999999999949,0.022,0.927999999999997,1
+"test-montecarlo.R","montecarlo","Latent GOLD finds no higher maximum than the package",1,0,FALSE,FALSE,0,0.490999999999985,0.00600000000000001,0.497000000000014,1
+"test-montecarlo.R","montecarlo","the retained global-maximum audit covers every case and found no lower maximum",4,0,FALSE,FALSE,0,0.0220000000000482,0,0.0270000000000437,4
+"test-montecarlo.R","montecarlo","criteria, the AvePP matrix and OCC follow from Mplus's own quantities",1200,0,FALSE,FALSE,0,5.43599999999998,0.044,5.49799999999999,1200
+"test-montecarlo.R","montecarlo","predict() on the data reproduces Mplus's posteriors",90,0,FALSE,FALSE,0,0.93199999999996,0.016,0.949999999999989,90
+"test-montecarlo.R","montecarlo","drop_empty = FALSE counts every row, as Latent GOLD does",30,0,FALSE,FALSE,0,45.939,0.032,46.2470000000001,30
+"test-mplus-categorical.R","mplus-categorical","thresholds and their standard errors reproduce a genuine Mplus run",3,0,FALSE,FALSE,0,0.242999999999995,0.00300000000000011,0.247000000000071,3
+"test-mplus-categorical.R","mplus-categorical","categorical fits reproduce genuine Mplus two-level results",6,0,FALSE,FALSE,0,1.11799999999999,0,1.12,6
+"test-mplus-classification.R","mplus-classification","single-level entropy and AvePP reproduce published Mplus examples",6,0,FALSE,FALSE,0,1.51999999999998,0.004,1.53200000000004,6
+"test-mplus-classification.R","mplus-classification","two-level FIML entropy and AvePP reproduce genuine Mplus at each level",6,0,FALSE,FALSE,0,1.63599999999997,0.002,1.71000000000004,6
+"test-mplus-classification.R","mplus-classification","the parser reads a two-level output's levels by name",3,0,FALSE,FALSE,0,0.00599999999997181,0,0.00900000000001455,3
+"test-mplus-covariates.R","mplus-covariates","one-step covariate model agrees with genuine multilevel Mplus ML",12,0,FALSE,FALSE,0,0.19599999999997,0.002,0.294999999999959,12
+"test-mplus-covariates.R","mplus-covariates","standard errors reproduce a genuine Mplus covariate run",8,0,FALSE,FALSE,0,0.451000000000022,0.00100000000000011,0.520000000000095,8
+"test-mplus-covariates.R","mplus-covariates","the group-class contrast matches Mplus through vcov()",2,0,FALSE,FALSE,0,0.461999999999989,0,0.465000000000032,2
+"test-mplus-growth.R","mplus-growth","mplus-growth compares every case, and its register explains only what occurs",4,0,FALSE,FALSE,1,387.626,0.284,388.706,3
+"test-mplus-growth.R","mplus-growth","mplus-growth agrees with Mplus",2,0,FALSE,FALSE,0,0.00200000000006639,0.00099999999999989,0.00300000000004275,2
+"test-mplus-inference.R","mplus-inference","ordinary ML Hessian standard errors reproduce genuine Mplus9 results",6,0,FALSE,FALSE,0,0.158999999999992,0.00099999999999989,0.171000000000049,6
+"test-mplus-inference.R","mplus-inference","full-covariance FIML Hessian standard errors reproduce genuine Mplus9",4,0,FALSE,FALSE,0,0.257999999999925,0,0.264999999999986,4
+"test-mplus-lmr.R","mplus-lmr","the Lo-Mendell-Rubin adjustment reproduces genuine Mplus TECH11",2,0,FALSE,FALSE,0,0.00199999999995271,0.00100000000000011,0.00300000000004275,2
+"test-mplus-missing-full.R","mplus-missing-full","full covariance with missing indicators reproduces genuine two-level Mplus",28,0,FALSE,FALSE,0,1.63999999999999,0.00299999999999989,1.69699999999989,28
+"test-mplus-mixture-weights.R","mplus-mixture-weights","a weighted mixture reproduces Mplus's pseudo likelihood, posteriors and robust SEs",9,0,FALSE,FALSE,0,0.95799999999997,0.002,1.02099999999996,9
+"test-mplus-person-scaling.R","mplus-person-scaling","person centring and scaling reproduce Mplus on within-person z-scores",5,0,FALSE,FALSE,0,2.447,0.004,2.53599999999994,5
+"test-mplus-public-parser.R","mplus-public-parser","the public Mplus parser handles known synthetic output and label reversal",12,0,FALSE,FALSE,0,0.02800000000002,0.00099999999999989,0.02800000000002,12
+"test-mplus-public.R","mplus-public","single-level equal and varying LPA reproduce published Mplus examples",22,0,FALSE,FALSE,0,1.51999999999998,0.0110000000000001,1.54399999999998,22
+"test-mplus-published.R","mplus-published","the Mplus published kit's data are the files UCLA posted",2,0,FALSE,FALSE,0,0.000999999999976353,0.00099999999999989,0.00300000000004275,2
+"test-mplus-published.R","mplus-published","mplus-published compares every case, and its register explains only what occurs",4,0,FALSE,FALSE,1,314.492,0.168,314.916,3
+"test-mplus-published.R","mplus-published","mplus-published agrees with Mplus",2,0,FALSE,FALSE,0,0.000999999999976353,0.00099999999999989,0.00199999999995271,2
+"test-mplus-random-intercept.R","mplus-random-intercept","one-profile random intercept matches genuine Mplus output",5,0,FALSE,FALSE,0,0.153999999999996,0.00099999999999989,0.156000000000176,5
+"test-mplus-robust.R","mplus-robust","robust standard errors reproduce genuine Mplus MLR results",6,0,FALSE,FALSE,0,0.0480000000000018,0,0.0729999999998654,6
+"test-mplus-standardize.R","mplus-standardize","grand scaling matches Mplus STANDARDIZE with the population SD",7,0,FALSE,FALSE,0,1.75600000000009,0.004,1.86299999999983,7
+"test-mplus-tech14.R","mplus-tech14","the bootstrap LRT statistic and parameter difference match TECH14",9,0,FALSE,FALSE,0,3.40499999999997,0.00800000000000001,3.46100000000001,9
+"test-mplus-tech14.R","mplus-tech14","bootstrap_lrt()'s p-value agrees with TECH14 where the null is true",4,0,FALSE,FALSE,0,1038.69,0.795,1041.171,4
+"test-mplus-twolevel-public.R","mplus-twolevel-public","matched multilevel fits reproduce Mplus on public continuous data",36,0,FALSE,FALSE,0,2.3090000000002,0.004,2.32200000000012,36
+"test-mplus-twolevel-synthetic.R","mplus-twolevel-synthetic","native multilevel LPA reproduces Mplus9 on two synthetic variance models",28,0,FALSE,FALSE,0,0.752000000000407,0.00099999999999989,0.755000000000109,28
+"test-mplus-ug.R","mplus-ug","the Mplus User's Guide listings are the files statmodel.com posted",2,0,FALSE,FALSE,0,0.00900000000001455,0,0.0149999999998727,2
+"test-mplus-ug.R","mplus-ug","mplus-ug compares every case, and its register explains only what occurs",4,0,FALSE,FALSE,1,669.293,0.338,669.702,3
+"test-mplus-ug.R","mplus-ug","mplus-ug agrees with Mplus",2,0,FALSE,FALSE,0,0.00299999999970169,0,0.00199999999995271,2
+"test-numerical-equivalence.R","numerical-equivalence","exhaustive reference agrees with an analytically solvable model",8,0,FALSE,FALSE,0,0.0549999999998363,0,0.0549999999998363,8
+"test-numerical-equivalence.R","numerical-equivalence","fitted likelihood and posteriors match exhaustive latent assignments",7,0,FALSE,FALSE,1,0.0170000000002801,0.00100000000000033,0.0190000000002328,6
+"test-numerical-equivalence.R","numerical-equivalence","one EM update matches an independent exhaustive E-step and M-step",11,0,FALSE,FALSE,1,0.0340000000001055,0,0.0369999999998072,10
+"test-numerical-equivalence.R","numerical-equivalence","EM agrees with independent direct numerical maximum likelihood",7,0,FALSE,FALSE,0,0.328999999999724,0,0.331000000000131,7
+"test-numerical-equivalence.R","numerical-equivalence","single group class reproduces mclust diagonal Gaussian mixtures",8,0,FALSE,FALSE,0,0.0320000000001528,0,0.0340000000001055,8
+"test-pool-packages.R","pool-packages","pool-packages compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,4.44999999999982,0.0150000000000001,4.5010000000002,3
+"test-pool-packages.R","pool-packages","pool-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,2
+"test-proctraj-published.R","proctraj-published","proctraj-published compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,2.83200000000033,0.00699999999999967,2.85300000000007,3
+"test-proctraj-published.R","proctraj-published","proctraj-published agrees with SAS",2,0,FALSE,FALSE,0,0.00100000000020373,0.00100000000000033,0.00199999999995271,2
+"test-regression-packages.R","regression-packages","regression-packages compares every case, and its register explains only what occurs",8,0,FALSE,FALSE,2,22.8440000000001,0.0539999999999998,22.9140000000002,6
+"test-regression-packages.R","regression-packages","regression-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00299999999970169,0,0.00299999999970169,2
+"test-regression-packages.R","regression-packages","regression-packages agrees with the published analyses",2,0,FALSE,FALSE,0,0.00199999999995271,0.00099999999999989,0.00199999999995271,2
+"test-review-1026-oracles.R","review-1026-oracles","lta() agrees with depmixS4 at the same parameters",2,0,FALSE,FALSE,0,0.14200000000028,0.00499999999999989,0.148000000000138,2
+"test-review-1026-oracles.R","review-1026-oracles","one class reproduces the linear mixed model of nlme::lme (ML)",5,0,FALSE,FALSE,0,0.462999999999738,0.0150000000000001,0.477999999999611,5
+"test-review-1026-oracles.R","review-1026-oracles","an outcome in small units fits like the same outcome in ordinary units",1,0,FALSE,FALSE,0,0.474999999999909,0.0139999999999998,0.489000000000033,1
+"test-review-1026-oracles.R","review-1026-oracles","sufficient-statistic density equals the dense Gaussian density of the ratings",2,0,FALSE,FALSE,0,0.0540000000000873,0.00300000000000011,0.0570000000002437,2
+"test-review-1026-oracles.R","review-1026-oracles","FIML densities and conditional moments are the multivariate normal ones",176,0,FALSE,FALSE,0,0.190000000000055,0.0180000000000002,0.208000000000084,176
+"test-review-1026-oracles.R","review-1026-oracles","Poisson offset stays within 1e-7 of the exact log ratio at counts near 1e17",2,0,FALSE,FALSE,0,0.118999999999687,0.00299999999999967,0.126999999999953,2
+"test-review-1026-oracles.R","review-1026-oracles","negative-binomial dispersion derivatives match exact Rmpfr values",1,0,FALSE,FALSE,0,0.603999999999814,0.0210000000000004,0.625,1
+"test-review-1026-oracles.R","review-1026-oracles","latent class fit agrees with poLCA and is an EM fixed point",5,0,FALSE,FALSE,0,0.391000000000076,0.0139999999999998,0.404999999999745,5
+"test-review-1026-oracles.R","review-1026-oracles","the CR1 sandwich composition equals sandwich::vcovCL(type = 'HC0')",3,0,FALSE,FALSE,0,0.0100000000002183,0.00099999999999989,0.0109999999999673,3
+"test-sas-published.R","sas-published","the SAS published kit's data are the files posted and transcribed",2,0,FALSE,FALSE,0,0.00300000000015643,0.00099999999999989,0.00799999999981083,2
+"test-sas-published.R","sas-published","sas-published compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,97.9809999999998,1.112,99.2309999999998,3
+"test-sas-published.R","sas-published","sas-published agrees with SAS",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000015643,2
+"test-stata-published.R","stata-published","stata-published compares every case, and its register explains only what occurs",6,0,FALSE,FALSE,3,42,0.0729999999999995,42.1109999999999,3
+"test-stata-published.R","stata-published","stata-published agrees with Stata",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000015643,2
+"test-stata-published.R","stata-published","stata-published agrees with the published analyses",2,0,FALSE,FALSE,0,0.00300000000015643,0,0.00299999999970169,2
+"test-structure-inference.R","structure-inference","single-level Wald SEs of all fourteen structures match numDeriv",42,0,FALSE,FALSE,0,5.83800000000019,0.0130000000000008,5.86499999999978,42
+"test-structure-inference.R","structure-inference","two-level Wald SEs of all fourteen structures match numDeriv",42,0,FALSE,FALSE,0,7.55700000000024,0.0259999999999998,7.59700000000021,42
+"test-supporting-fork-preflight.R","supporting-fork-preflight","supporting fork guards preserve the complete scientific AST",27,0,FALSE,FALSE,0,0.0440000000003238,0,0.0440000000003238,27
+"test-supporting-fork-preflight.R","supporting-fork-preflight","supporting preflight refuses unsafe forks and preserves safe requests",6,0,FALSE,FALSE,0,0.012000000000171,0,0.0109999999999673,6
+"test-supporting-fork-preflight.R","supporting-fork-preflight","the historical kit refuses unsafe forks before deleting its data",3,0,FALSE,FALSE,0,0.00500000000010914,0,0.00500000000010914,3
+"test-supporting-fork-preflight.R","supporting-fork-preflight","search scripts locate the common guard from their script location",4,0,FALSE,FALSE,0,0.00799999999981083,0,0.00799999999981083,4
+"test-tidylpa-classification.R","tidylpa-classification","relative entropy and AvePP equal tidyLPA's on the same posteriors",9,0,FALSE,FALSE,0,1.37100000000009,0.00899999999999945,1.38799999999992,9
+"test-tidylpa-classification.R","tidylpa-classification","tidyLPA's formulas take every row, so they agree on complete data only",2,0,FALSE,FALSE,0,0.0950000000002547,0.00100000000000033,0.0969999999997526,2
+"test-tidysem-bch.R","tidysem-bch","the correction agrees with an independent implementation",2,0,FALSE,FALSE,0,0.0850000000000364,0,0.0860000000002401,2
+"test-vlmr-runtime.R","vlmr-runtime","VLMR uses serial execution when requested or on unsafe platforms",2,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,2
+"test-vlmr-runtime.R","vlmr-runtime","VLMR automatically avoids Accelerate forks and preserves safe worker controls",4,0,FALSE,FALSE,0,0.00399999999990541,0.00100000000000033,0.00500000000010914,4
+"test-vlmr-runtime.R","vlmr-runtime","a real seeded VLMR fit and reference preserve results across runtime routes",8,0,FALSE,FALSE,0,5.18399999999974,0.00800000000000001,5.19699999999966,8
+"test-workflow-dependencies.R","workflow-dependencies","the equivalence job installs every package tests/equivalence calls",3,0,FALSE,FALSE,0,0.0709999999999127,0.000999999999999446,0.0720000000001164,3
+"test-workflow-dependencies.R","workflow-dependencies","the job reader finds a package that is missing",3,0,FALSE,FALSE,0,0.00799999999981083,0,0.00799999999981083,3

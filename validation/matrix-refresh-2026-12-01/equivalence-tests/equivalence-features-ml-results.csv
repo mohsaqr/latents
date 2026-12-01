@@ -1,0 +1,12 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-features-ml-three-step.R","features-ml-three-step","the kit's posteriors are latents' own fit, refitted to the same maximum",584,0,FALSE,FALSE,0,0.592,0.0629999999999999,0.663000000000011,584
+"test-features-ml-three-step.R","features-ml-three-step","step three matches Latent GOLD on latents' posteriors",155,0,FALSE,FALSE,0,749.624,0.471,751.88,155
+"test-features-ml-three-step.R","features-ml-three-step","Latent GOLD's model-based and design-based variances match the reference and latents",5,0,FALSE,FALSE,0,695.256,0.4,696.107,5
+"test-features-ml-three-step.R","features-ml-three-step","the independent reference agrees on every kit case",432,0,FALSE,FALSE,0,1140.908,0.651,1141.577,432
+"test-features-ml-three-step.R","features-ml-three-step","the independent reference agrees on the sweep of 120 datasets",733,0,FALSE,FALSE,0,1387.392,1.011,1388.513,733
+"test-features-ml-three-step.R","features-ml-three-step","on the sweep's multimodal cases latents reaches the best known maximum",2,0,FALSE,FALSE,0,46.5709999999999,0.0420000000000003,46.6939999999995,2
+"test-features-ml-three-step.R","features-ml-three-step","a class mean carried by a single unit does not report certainty",1,0,FALSE,FALSE,0,0.164000000000215,0.00099999999999989,0.166000000000167,1
+"test-features-ml-three-step.R","features-ml-three-step","Latent GOLD end to end: its own step one, then step three",26,0,FALSE,FALSE,0,21.8540000000003,0.0230000000000001,21.8999999999996,26
+"test-features-ml-three-step.R","features-ml-three-step","Mplus DU3STEP and DE3STEP follow the fixed-size convention without CR1",38,0,FALSE,FALSE,0,38.8159999999998,0.0339999999999998,38.951,38
+"test-features-ml-three-step.R","features-ml-three-step","edge cases: transformed outcomes, perfect classification, refusals",16,0,FALSE,FALSE,0,249.793,0.133,250.475,16
+"test-features-ml-three-step.R","features-ml-three-step","two-level fits: groups as units, and clustered against independent",25,0,FALSE,FALSE,0,2.44700000000012,0.00300000000000011,2.44999999999982,25

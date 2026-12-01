@@ -1,0 +1,41 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-boundary-polca.R","boundary-polca","the categorical boundary flag agrees with poLCA at the same maximum",11,0,FALSE,FALSE,0,12.041,0.029,12.079,11
+"test-boundary-polca.R","boundary-polca","the interior two-class solution equals poLCA's estimates",6,0,FALSE,FALSE,0,0.411999999999999,0,0.413,6
+"test-claims.R","claims","the registry has its columns and no duplicate claims",3,0,FALSE,FALSE,0,0.00400000000000134,0,0.00300000000000011,3
+"test-claims.R","claims","every registered behavior retains its documentation anchor",88,0,FALSE,FALSE,0,0.0959999999999983,0.006,0.101999999999999,88
+"test-claims.R","claims","every backed claim names a test that exists",86,0,FALSE,FALSE,0,0.0679999999999996,0.002,0.0710000000000015,86
+"test-claims.R","claims","unbacked claims are explained and do not grow unnoticed",2,0,FALSE,FALSE,0,0.00200000000000067,0,0.00300000000000011,2
+"test-cvs-report.R","cvs-report","testthat results keep each block's outcome",12,0,FALSE,FALSE,0,0.0969999999999995,0.001,0.097999999999999,12
+"test-cvs-report.R","cvs-report","harness quantities keep their difference, tolerance and reference",12,0,FALSE,FALSE,0,0.0129999999999999,0,0.0140000000000011,12
+"test-cvs-report.R","cvs-report","every other reason the harness fails a run reaches CVS as a failure",6,0,FALSE,FALSE,0,0.020999999999999,0,0.0219999999999985,6
+"test-cvs-report.R","cvs-report","sweep statuses map to CVS statuses, and an unknown one stops",6,0,FALSE,FALSE,0,0.0349999999999984,0,0.0339999999999989,6
+"test-cvs-report.R","cvs-report","a report goes to the inbox and to tmp/cvs, or only to tmp/cvs when reporting is off",20,0,FALSE,FALSE,0,0.0640000000000001,0.003,0.0670000000000002,20
+"test-cvs-report.R","cvs-report","simulation recovery is an internal check in CVS, never a source",2,0,FALSE,FALSE,0,0.00300000000000011,0,0.00199999999999889,2
+"test-cvs-report.R","cvs-report","each kind of reference maps to its CVS axis and authority",4,0,FALSE,FALSE,0,0.00400000000000134,0,0.00399999999999956,4
+"test-cvs-report.R","cvs-report","an unknown commercial program stops with a classed error",5,0,FALSE,FALSE,0,0.0329999999999995,0.001,0.0339999999999989,5
+"test-cvs-report.R","cvs-report","assertions are tagged by the matrix's rules, and the untaggable are left as they are",14,0,FALSE,FALSE,0,0.016,0.001,0.0180000000000007,14
+"test-cvs-report.R","cvs-report","tagging only adds fields: nothing is dropped, renamed or reordered",3,0,FALSE,FALSE,0,0.0149999999999988,0.001,0.016,3
+"test-cvs-report.R","cvs-report","a saved report is tagged again with its own name, run, start and version",6,0,FALSE,FALSE,0,0.0129999999999999,0.001,0.0129999999999999,6
+"test-cvs-report.R","cvs-report","sweep checks reach CVS tagged with the reference their run recorded",4,0,FALSE,FALSE,0,0.00900000000000034,0.001,0.00999999999999979,4
+"test-cvs-report.R","cvs-report","the sweep's rules give every reference check a reference and stop on an unnamed check",4,0,FALSE,FALSE,0,0.00700000000000145,0,0.00799999999999912,4
+"test-cvs-report.R","cvs-report","every attribution rule of a reported test names references on one CVS axis",2,0,FALSE,FALSE,0,0.0600000000000005,0,0.0600000000000005,2
+"test-depmixs4-standard-errors.R","depmixs4-standard-errors","transition standard errors agree with depmixS4's numerical ones",15,0,FALSE,FALSE,0,2.362,0.00599999999999999,2.38,15
+"test-direct-effects-search-protocol.R","direct-effects-search-protocol","both search controls are fixed before reading any reference",13,0,FALSE,FALSE,0,0.0210000000000008,0,0.0210000000000008,13
+"test-direct-effects-search-protocol.R","direct-effects-search-protocol","selection reports defaults and rejects boundary or unconverged higher attempts",11,0,FALSE,FALSE,0,0.0129999999999981,0,0.0120000000000005,11
+"test-direct-effects-search-protocol.R","direct-effects-search-protocol","failed attempts remain visible and no admissible fit fails validation",5,0,FALSE,FALSE,0,0.0240000000000009,0,0.0240000000000009,5
+"test-enumeration-identity.R","enumeration-identity","every enumerate_lca() candidate is the lca() fit, with compare_models()'s criteria",12,0,FALSE,FALSE,0,5.374,0.011,5.396,12
+"test-enumeration-identity.R","enumeration-identity","every enumerate_lpa() candidate is the lpa() fit, with compare_models()'s criteria",24,0,FALSE,FALSE,0,10.427,0.024,10.477,24
+"test-enumeration-identity.R","enumeration-identity","every enumerate_classes() candidate is the multilpa() fit, with compare_models()'s criteria",48,0,FALSE,FALSE,0,11.13,0.026,11.197,48
+"test-enumeration-latentgold.R","enumeration-latentgold","compare_models() criteria for lca() at one to four classes match Latent GOLD",31,0,FALSE,FALSE,0,0.204999999999998,0.001,0.210000000000001,31
+"test-enumeration-latentgold.R","enumeration-latentgold","compare_models() criteria for VVI lpa() at one to four profiles match Latent GOLD",31,0,FALSE,FALSE,0,0.120000000000005,0,0.122999999999998,31
+"test-enumeration-mplus.R","enumeration-mplus","every candidate of a grid reproduces Mplus at its number of classes",46,0,FALSE,FALSE,0,24.932,0.014,24.968,46
+"test-enumeration-mplus.R","enumeration-mplus","compare_models() BIC weights follow Mplus's BIC",2,0,FALSE,FALSE,0,14.57,0.011,14.586,2
+"test-enumeration-mplus.R","enumeration-mplus","a grid fitted on two cores is identical to one fitted on one",1,0,FALSE,FALSE,0,5.291,0.411,10.847,1
+"test-enumeration-packages.R","enumeration-packages","enumeration-packages compares every case, and its register explains only what occurs",484,0,FALSE,FALSE,480,1993.299,3.94,2004.357,4
+"test-enumeration-packages.R","enumeration-packages","enumeration-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00200000000040745,0,0.000999999999748979,2
+"test-external-scripts.R","external-scripts","weights agree with Mplus TYPE = COMPLEX and the weighted closed form",1,0,FALSE,FALSE,0,0.00300000000015643,0,0.679999999999836,1
+"test-external-scripts.R","external-scripts","BCH weights and corrected means agree with tidySEM",1,0,FALSE,FALSE,0,0.286000000000058,0.0190000000000001,1.58400000000029,1
+"test-external-scripts.R","external-scripts","Houle et al. (2026) likelihood and fit-index arithmetic agree",2,0,FALSE,FALSE,0,0.00399999999990541,0,1.17500000000018,2
+"test-external-scripts.R","external-scripts","latent transition extensions agree with Mplus",7,0,FALSE,FALSE,0,0.00799999999981083,0.00300000000000011,113.085,7
+"test-external-scripts.R","external-scripts","latent transition extensions agree with depmixS4 and LMest",5,0,FALSE,FALSE,0,0.00599999999985812,0.000999999999999446,37.125,5
+"test-external-scripts.R","external-scripts","ordinal and count indicators agree with Latent GOLD",5,0,FALSE,FALSE,0,0.00599999999985812,0.00100000000000033,59.1910000000003,5

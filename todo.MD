@@ -15,6 +15,77 @@ Evidence for existing claims: `validation/MATH_AUDIT.md`,
 
 ---
 
+## Next (set 2026-12-01, after 1.4.12): what Mplus users expect
+
+Set with the owner after a survey of the Mplus User's Guide mixture examples
+(`equivalence/mplus-ug/CATALOGUE.md`: 13 compared, 31 need a feature, 8 out of
+scope). Order: what is essential, then what is small, then the presets.
+Popularity and demand are the owner's and the agent's estimates on 1-10, not
+measured. Every item is compared with its Mplus example before it ships, and
+with Latent GOLD where it fits the model.
+
+**Before any of it:** the verification table is rebuilt on 1.4.12 and pushed.
+A saved result counts only while every file under `R/` is unchanged, so no
+source change starts before that.
+
+### A. Essential
+
+Without these an ordinary analysis gives an answer that cannot be compared
+with Mplus, or cannot be done.
+
+| # | Item | Why | Mplus example | Pop. | Demand | Size |
+|---|---|---|---|---|---|---|
+| A1 | Occasion-specific residual variances in growth mixtures (`mixture_regression(random = )`), as an option; our default stays | Mplus's default; the same model gives different answers today | 8.1, 8.2, 8.6 | 8 | 8 | S |
+| A2 | Known classes: an observed grouping as a class variable (`known_class =`) in `lpa()`, `lca()`, then growth and `lta()` | multiple-group mixtures and measurement invariance across groups | 7.21, 8.8, 8.13 | 7 | 7 | M |
+| A3 | Direct effects of a covariate on categorical indicators (`direct_effects` beyond continuous indicators) | the item-bias check of a class model with covariates | 7.12 | 6 | 7 | M |
+
+### B. Small
+
+Each is a restriction of a model that already exists.
+
+| # | Item | Mplus example | Size |
+|---|---|---|---|
+| B1 | Ordinal thresholds shared by the classes in trajectory models | 8.10, 10.11 | S |
+| B2 | `local_dependence` in chosen classes only | 7.16 | S |
+| B3 | Fixed and equal parameters in `lca()` (the simple constraints; no constraint language) | 7.13 | M |
+
+### C. Presets of another program's defaults
+
+`defaults = "mplus"` and `defaults = "latentgold"` on the fitting functions,
+starting with `lpa()`, `lca()` and growth mixtures. Needs A1.
+
+- It sets the defaults of the other arguments; an argument the caller gives
+  wins. The fit records the preset and prints it.
+- Model conventions (they change the estimates): profile variances equal
+  across profiles (Mplus) or free (Latent GOLD, latents); growth residual
+  variances per occasion (Mplus); posterior-mode estimation with Latent
+  GOLD's default priors.
+- Reporting conventions (same fit, other numbers): robust standard errors
+  without the n/(n-1) factor (Mplus), the entropy statistic (Latent GOLD's
+  definition), the reference class of covariate tables.
+- A setting enters a preset only when a kit compares it with that program,
+  named with the program's version (Mplus 9.1, Latent GOLD 6.1). The entries
+  above are to be confirmed against the kits first.
+- The promise is the model that program fits by default, not the same digits.
+- Open: whether reporting conventions can also be changed on an existing fit.
+  First version: the fitting argument only.
+
+### Later, each a decision of its own
+
+| Item | Pop. | Demand | Difficulty | Note |
+|---|---|---|---|---|
+| Continuous-time transitions in `lta()` | 4 | 6 | 6 | needed for experience-sampling data with unequal gaps |
+| Random intercept with a binary or count outcome (item 7 of the 2026-10-17 list, G6) | 6 | 6 | 9 | one or two random effects only; adaptive quadrature |
+| Factor-analytic covariance per class (mixture of factor analysers) | 4 | 5 | 6 | with continuous time, the lmfa workflow of Vogelsmeier, Vermunt and De Roover; read the `lmfa` package and papers before any design |
+| Zero-inflated and censored outcomes | 4 | 4 | 5 | 7.2, 7.11, 8.3, 8.5, 8.11 |
+
+### Not planned
+
+Several latent class variables in one model (7.14, 8.7), general factor
+mixture and SEM mixture models (7.17, 7.20, 7.26, 7.27, 10.4, 10.5).
+`lta()` covers the common case of the first; the second is another package's
+machinery and its solutions are unstable.
+
 ## Next (set 2026-10-17, after 0.9.37)
 
 Owner priority remains growth, transitions and `lta()`. Each item ships with
