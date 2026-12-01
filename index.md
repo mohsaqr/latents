@@ -43,6 +43,12 @@
 - [Latent transition analysis of course
   engagement](https://pak.dynasite.org/latents/articles/case-engagement-transitions.html)
 
+**Verification**
+
+- [Verification and validation against Latent GOLD, Mplus, R packages
+  and simulated
+  data](https://pak.dynasite.org/latents/articles/verification.html)
+
 ## Overview
 
 The `latents` R package provides functions for fitting multilevel latent
@@ -1563,3 +1569,11 @@ analysis of course engagement with the latents R package*. latents.
 [HTML](https://pak.dynasite.org/latents/articles/case-engagement-transitions.html)
 ·
 [PDF](https://pak.dynasite.org/latents/pdf/case-engagement-transitions.pdf)
+
+### Verification
+
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of
+finite mixture models within the latents R package*. latents.
+<https://doi.org/10.5281/zenodo.24726160> ·
+[HTML](https://pak.dynasite.org/latents/articles/verification.html) ·
+[PDF](https://pak.dynasite.org/latents/pdf/verification.pdf)

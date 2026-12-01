@@ -38,8 +38,9 @@
 
 ### Verification
 
-- [Verification and
-  validation](https://pak.dynasite.org/latents/articles/verification.md):
+- [Verification and validation of finite mixture models within the
+  latents R
+  package](https://pak.dynasite.org/latents/articles/verification.md):
 
 ### Case studies
 

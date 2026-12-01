@@ -214,12 +214,14 @@ three_step(
     `latents_bad_argument`;
 
   - `"exclude"`: the units without the outcome are left out of step
-    three, as Latent GOLD's `missing excludeall` does. The step-one fit
-    and its posteriors are unchanged, and the classification errors,
-    weights and standard errors are those of the units analysed. This
-    assumes the outcome is missing at random given the classes. At
-    `level = "groups"` a group's outcome must be missing on all its rows
-    or on none.
+    three's class estimates. The step-one fit and its posteriors are
+    unchanged. The classification errors, and the class sizes the ML
+    model holds fixed, describe step one and are those of every
+    classified unit, with or without the outcome, as in Mplus's BCH,
+    DU3STEP and DE3STEP; the estimates and standard errors are of the
+    units analysed. This assumes the outcome is missing at random given
+    the classes. At `level = "groups"` a group's outcome must be missing
+    on all its rows or on none.
 
   An outcome missing for every unit is refused under either value.
 
@@ -390,6 +392,6 @@ three_step(fit, example_data, "y_seen", missing = "exclude")
 #> 
 #> Class    Mean            95% CI    SE  Effective n
 #> -----  ------  ----------------  ----  -----------
-#>     1  -0.012  [-0.435,  0.412]  0.22       167.09
-#>     2   9.949  [ 9.496, 10.402]  0.23       162.74
+#>     1  -0.020  [-0.445,  0.406]  0.22       166.78
+#>     2   9.909  [ 9.462, 10.357]  0.23       164.20
 ```

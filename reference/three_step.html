@@ -35,7 +35,7 @@ effects of class membership."><meta property="og:image" content="https://pak.dyn
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.8</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.10</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,7 +66,7 @@ effects of class membership."><meta property="og:image" content="https://pak.dyn
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
-    <li><a class="dropdown-item" href="../articles/verification.html">Verification and validation</a></li>
+    <li><a class="dropdown-item" href="../articles/verification.html">Verification and validation of finite mixture models within the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Case studies</h6></li>
     <li><a class="dropdown-item" href="../articles/case-engagement-profiles.html">Case study: Multilevel latent profile analysis of course engagement with the latents R package</a></li>
@@ -258,9 +258,11 @@ a measurement block fixed are refused.</p></li>
 <dd><p>What to do with units whose outcome is missing:</p><ul><li><p><code>"error"</code> (default): a missing outcome value raises
 <code>latents_bad_argument</code>;</p></li>
 <li><p><code>"exclude"</code>: the units without the outcome are left out of step
-three, as Latent GOLD's <code>missing excludeall</code> does. The step-one fit
-and its posteriors are unchanged, and the classification errors,
-weights and standard errors are those of the units analysed. This
+three's class estimates. The step-one fit and its posteriors are
+unchanged. The classification errors, and the class sizes the ML model
+holds fixed, describe step one and are those of every classified unit,
+with or without the outcome, as in Mplus's BCH, DU3STEP and DE3STEP;
+the estimates and standard errors are of the units analysed. This
 assumes the outcome is missing at random given the classes. At
 <code>level = "groups"</code> a group's outcome must be missing on all its rows
 or on none.</p></li>
@@ -435,8 +437,8 @@ correction uses.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Mean            95% CI    SE  Effective n</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----  ------  ----------------  ----  -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     1  -0.012  [-0.435,  0.412]  0.22       167.09</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     2   9.949  [ 9.496, 10.402]  0.23       162.74</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     1  -0.020  [-0.445,  0.406]  0.22       166.78</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     2   9.909  [ 9.462, 10.357]  0.23       164.20</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

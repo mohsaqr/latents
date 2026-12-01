@@ -123,3 +123,11 @@ analysis of course engagement with the latents R package*. latents.
 [HTML](https://pak.dynasite.org/latents/articles/case-engagement-transitions.md)
 ·
 [PDF](https://pak.dynasite.org/latents/pdf/case-engagement-transitions.pdf)
+
+## Verification
+
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of
+finite mixture models within the latents R package*. latents.
+<https://doi.org/10.5281/zenodo.24726160> ·
+[HTML](https://pak.dynasite.org/latents/articles/verification.md) ·
+[PDF](https://pak.dynasite.org/latents/pdf/verification.pdf)
