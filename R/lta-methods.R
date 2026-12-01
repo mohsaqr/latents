@@ -464,12 +464,14 @@ get_results.multilpa_lta <- function(x, what = "transitions", level = 0.95,
     .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type"),
     missing(vcov_type), bootstrap = TRUE)
   if (identical(what, "all")) {
-    return(stats::setNames(lapply(.lta_tables(x), function(name) {
+    return(.latents_relabel(stats::setNames(lapply(.lta_tables(x), function(name) {
       .lta_table(x, name, level, vcov_type)
-    }), .lta_tables(x)))
+    }), .lta_tables(x)), x))
   }
-  if (identical(what, "assignments")) return(do.call(.lta_assignments, c(list(x), extra)))
-  .lta_table(x, what, level, vcov_type, extra)
+  if (identical(what, "assignments")) {
+    return(.latents_relabel(do.call(.lta_assignments, c(list(x), extra)), x))
+  }
+  .latents_relabel(.lta_table(x, what, level, vcov_type, extra), x)
 }
 
 #' @noRd
@@ -502,7 +504,7 @@ print.multilpa_lta <- function(x, ...) {
               x$n_parameters, x$bic, if (x$converged) "yes" else "no"))
   .latents_print_extra(x)
   .latents_print_weights(x)
-  .latents_print_gaussian_diagnostics(x$gaussian_diagnostics)
+  .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   cat(paste("Tables: get_results(x, what = ), e.g. \"transitions\",",
             "\"transition_coefficients\", \"profiles\"; summary(x).\n"))
   invisible(x)
@@ -705,8 +707,8 @@ parameter_inference.multilpa_lta <-function(x, data = NULL, level = 0.95,
   fit$noise <- FALSE
   # The stayer class keeps its own name in the views, as in the tables.
   class_names <- names(fit$group_probabilities)
-  fit$group_class_labels <- ifelse(class_names == "stayers", "Stayers",
-                                   sprintf("Class %d", seq_along(class_names)))
+  fit$group_class_labels <- .latents_names(fit, "groups", ifelse(
+    class_names == "stayers", "Stayers", sprintf("Group class %d", seq_along(class_names))))
   fit
 }
 
@@ -759,10 +761,20 @@ plot.multilpa_lta <-function(x, main = NULL, subtitle = NULL,
   # One panel per group class (and occasion), in numeric occasion order --
   # as plain strings "occasion 10" would sort before "occasion 2" -- with the
   # occasion on its own line so narrow panels do not cut the label.
-  panels <- if (all(is.na(frame$occasion))) frame$group_class else
-    paste0(frame$group_class, "\noccasion ", frame$occasion)
+  # Names given with label_profiles() and label_groups() replace the
+  # numbered ones; the order of rows, columns and panels stays the numbers'.
+  named <- .latents_relabel(frame, x)
+  by_number <- function(ids, names) {
+    factor(names, levels = unique(names[order(as.integer(sub("^.*_", "", ids)))]))
+  }
+  panels <- if (all(is.na(frame$occasion))) named$group_class else
+    paste0(named$group_class, "\noccasion ", frame$occasion)
   ordering <- order(frame$group_class, as.numeric(frame$occasion))
   frame$panel <- factor(panels, levels = unique(panels[ordering]))
+  if (!is.null(.latents_labelling(x)$profiles)) {
+    frame$to <- by_number(frame$to, named$to)
+    frame$from <- by_number(frame$from, named$from)
+  }
   # The same white-to-blue probability ramp and legible ink as the profile
   # models' transition view (.gg_view_transitions()).
   frame$text_colour <- .gg_ink(.gg_probability_fill(frame$probability))

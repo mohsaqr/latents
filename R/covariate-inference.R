@@ -1132,7 +1132,7 @@ confint.multilpa_covariates <-function(object, parm, level = 0.95, data = NULL,
               inherits(object, "multilpa_covariates"))
   if (!is.null(data)) .latents_check_data_frame(data, substitute(data))
   .multilpa_reject_inference_arguments(list(...), "confint()")
-  inference <- parameter_inference(object, data, level = level, ...)
+  inference <- .latents_inference(object, data, level = level, ...)
   ## Every coefficient coef() reports can be named; only those the table
   ## carries were estimated. A block held by `fixed` has no row there, so the
   ## intervals are named from the rows themselves, never from the full list.

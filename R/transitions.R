@@ -1367,7 +1367,7 @@ print.multilpa_transitions <- function(x, rows = 20L, ...) {
               x$log_likelihood, x$n_parameters, x$bic_groups))
   cat(sprintf("Converged: %s after %d iterations; best of %d starts\n",
               x$converged, x$iterations, nrow(x$starts)))
-  .latents_print_gaussian_diagnostics(x$gaussian_diagnostics)
+  .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   .multilpa_print_primary(x, rows = rows)
   invisible(x)
 }

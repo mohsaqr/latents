@@ -742,7 +742,7 @@ plot_views <- function(x = NULL) {
   # interval instead of one bound-active probability removing them all.
   tryCatch(
     {
-      inference <- parameter_inference(x, .multilpa_resolve_data(x, data),
+      inference <- .latents_inference(x, .multilpa_resolve_data(x, data),
                                        boundary = "fix")
       inference <- inference[inference$level == "measurement", , drop = FALSE]
       attr(inference, "held") <- length(attr(inference, "fixed_at_bound") %||%

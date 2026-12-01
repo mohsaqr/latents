@@ -304,7 +304,7 @@ print.multilpa_diagnostics <-function(x, ...) {
     # A class to which no unit is assigned has no average posterior; the
     # minimum is over the classes that have members, and the empty ones are
     # named rather than turning the whole level into NA.
-    empty <- rows$class[is.na(rows$average_posterior)]
+    empty <- .latents_relabel(rows, fit)$class[is.na(rows$average_posterior)]
     if (length(empty) == nrow(rows)) return(sprintf("%s none assigned", level))
     lowest <- sprintf("%s %.3f", level, min(rows$average_posterior, na.rm = TRUE))
     if (length(empty) == 0L) return(lowest)
@@ -319,7 +319,7 @@ print.multilpa_diagnostics <-function(x, ...) {
     worst <- x$residuals[which.max(abs(x$residuals$residual)), , drop = FALSE]
     line("Largest residual",
          sprintf("%.3f  (%s, %s; %s)", worst$residual, worst$indicator_1,
-                 worst$indicator_2, worst$profile))
+                 worst$indicator_2, .latents_relabel(worst, fit)$profile))
   }
   cat("\nTables: get_results(x, what = \"entropy\" | \"classification\" |",
       "\n        \"average_posteriors\" | \"residuals\" | \"replication\" | \"all\").",

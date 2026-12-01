@@ -82,6 +82,11 @@
 #' @noRd
 .latents_cells <- function(x, spec) {
   values <- x[[spec$column[1L]]]
+  # A class column holds names once the fit is labelled (label_profiles()),
+  # whatever number format its display plan gave it.
+  if (is.character(values) && !spec$format %in% c("text", "label")) {
+    return(ifelse(is.na(values), "", values))
+  }
   fixed <- function(v, decimals) {
     ifelse(is.na(v), "", formatC(v, format = "f", digits = decimals))
   }

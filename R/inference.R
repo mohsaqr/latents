@@ -1031,6 +1031,21 @@ parameter_inference <- function(x, data = NULL, level = 0.95, step = 1e-4,
                                 method = c("wald", "bootstrap"), iter = 199L,
                                 n_starts = 10L, max_iter = 1000L, tol = 1e-8,
                                 seed = NULL, boundary = c("error", "fix")) {
+  # The methods build the table with numbered classes, which the package's
+  # own readers match on; the names of label_profiles() and label_groups()
+  # go in here, on its way to the caller. The call is passed on as written,
+  # so an argument left out is still missing in the method.
+  call <- match.call()
+  call[[1L]] <- .latents_inference
+  .latents_relabel(eval(call, parent.frame()), x)
+}
+
+#' `parameter_inference()` with numbered classes, for the package's own use
+#' @param x A fitted model.
+#' @param ... The arguments of [parameter_inference()].
+#' @return The method's table, its classes numbered.
+#' @noRd
+.latents_inference <- function(x, ...) {
   UseMethod("parameter_inference")
 }
 
@@ -1405,7 +1420,7 @@ vcov.multilpa <- function(object, data = NULL, scale = c("natural", "unconstrain
   scale <- .latents_match_formal(scale)
   # `data` is no longer required: a fit carries the columns it was built from,
   # and `parameter_inference()` falls back to them.
-  information <- parameter_inference(object, data, ...)
+  information <- .latents_inference(object, data, ...)
   if (scale == "natural") return(attr(information, "covariance"))
   covariance <- attr(information, "covariance_unconstrained")
   # The bootstrap refits each resample in its own coordinates and reads the
@@ -1436,7 +1451,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   ## percentile interval this table already carries, and reaching it through
   ## the covariance would rebuild it as `estimate +/- z * se`, a different
   ## interval from the one `parameter_inference()` reports for the same fit.
-  information <- parameter_inference(object, data = data, level = level, ...)
+  information <- .latents_inference(object, data = data, level = level, ...)
   covariance <- attr(information, "covariance")
   ## A held measurement coefficient is reported by coef() -- it is part of the
   ## model -- but it was not estimated here and has no interval. The default is

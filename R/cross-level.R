@@ -519,11 +519,11 @@ get_results.multilpa_cross_level <- function(x, what = "profiles", ...) {
     "The cross-level tables take no further arguments.")
   what <- .latents_match_arg(what, c(.cross_level_tables(), "all"))
   if (identical(what, "all")) {
-    return(stats::setNames(lapply(.cross_level_tables(), function(name) {
+    return(.latents_relabel(stats::setNames(lapply(.cross_level_tables(), function(name) {
       .cross_level_table(x, name)
-    }), .cross_level_tables()))
+    }), .cross_level_tables()), x))
   }
-  .cross_level_table(x, what)
+  .latents_relabel(.cross_level_table(x, what), x)
 }
 
 #' Build one table of a cross-level fit
@@ -614,7 +614,7 @@ print.multilpa_cross_level <- function(x, ...) {
     x$n_used_groups %||% x$n_groups, x$n_used_obs %||% x$n_obs,
     x$log_likelihood, x$n_parameters, if (x$converged) "yes" else "no"))
   .latents_print_weights(x)
-  .latents_print_gaussian_diagnostics(x$gaussian_diagnostics)
+  .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   cat(paste("Tables: get_results(x, what = ), e.g. \"profiles\", \"composition\",",
             "\"group_classes\", \"groups\"; summary(x).\n"))
   invisible(x)
@@ -662,9 +662,13 @@ plot.multilpa_cross_level <-function(x, what = c("profiles", "group_means",
   what <- .latents_match_formal(what)
   .gg_require()
   if (identical(what, "composition")) {
-    frame <- .cross_level_table(x, "composition")
-    profiles <- unique(frame$profile)
-    colours <- stats::setNames(rep_len(.gg_okabe_ito, length(profiles)), profiles)
+    # Names from label_profiles() and label_groups(), in the numbers' order.
+    frame <- .latents_relabel(.cross_level_table(x, "composition"), x)
+    frame$profile <- factor(frame$profile, levels = unique(frame$profile))
+    frame$group_class <- factor(frame$group_class, levels = unique(frame$group_class))
+    profiles <- levels(frame$profile)
+    colours <- stats::setNames(.latents_colours(
+      x, "profiles", rep_len(.gg_okabe_ito, length(profiles))), profiles)
     return(ggplot2::ggplot(frame, ggplot2::aes(x = group_class, y = share,
                                                fill = profile)) +
       ggplot2::geom_col(colour = "grey20", linewidth = 0.3) +
@@ -678,10 +682,14 @@ plot.multilpa_cross_level <-function(x, what = c("profiles", "group_means",
                    "Posterior-weighted description", NULL))
   }
   chosen <- if (identical(what, "profiles")) "individual" else "group"
-  frame <- subset(.cross_level_table(x, "profiles"), level == chosen)
+  frame <- .latents_relabel(subset(.cross_level_table(x, "profiles"), level == chosen), x)
   frame$indicator <- factor(frame$indicator, levels = x$vars)
-  series <- unique(frame$profile)
-  colours <- stats::setNames(rep_len(.gg_okabe_ito, length(series)), series)
+  frame$profile <- factor(frame$profile, levels = unique(frame$profile))
+  series <- levels(frame$profile)
+  colours <- stats::setNames(.latents_colours(
+    x, if (chosen == "individual") "profiles" else "groups",
+    rep_len(if (chosen == "individual") .gg_okabe_ito else .gg_group_palette,
+            length(series))), series)
   shapes <- stats::setNames(rep_len(.gg_shapes, length(series)), series)
   ggplot2::ggplot(frame, ggplot2::aes(x = indicator, y = mean, colour = profile,
                                       fill = profile, shape = profile,

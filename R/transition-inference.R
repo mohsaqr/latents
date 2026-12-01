@@ -715,7 +715,7 @@ vcov.multilpa_transitions <-function(object, data = NULL, step = 1e-4,
 #' @export
 confint.multilpa_transitions <-function(object, parm, level = 0.95, data = NULL,
                                          ...) {
-  inference <- parameter_inference(object, data = data, level = level, ...)
+  inference <- .latents_inference(object, data = data, level = level, ...)
   names_used <- .multilpa_parameter_names(inference)
   bounds <- cbind(inference$conf_low, inference$conf_high)
   dimnames(bounds) <- list(names_used, paste0(

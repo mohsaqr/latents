@@ -167,15 +167,20 @@
   rank[ordering] <- seq_len(n_classes)
   groups <- identical(level, "groups")
   class_word <- if (groups) "group class" else "class"
-  label <- sprintf("%s %d (%s)", .gg_capitalize(class_word), seq_len(n_classes),
-                   .gg_percent(share))
+  level_key <- if (groups) "groups" else "profiles"
+  class_names <- .latents_names(x, level_key, sprintf(
+    "%s %d", .gg_capitalize(class_word), seq_len(n_classes)))
+  label <- sprintf("%s (%s)", class_names, .gg_percent(share))
   key <- data.frame(class = seq_len(n_classes), rank = rank, share = share,
                     count = unname(counts),
                     label = factor(label, levels = label[ordering]),
-                    colour = rep_len(.gg_okabe_ito, n_classes)[rank],
+                    colour = .latents_colours(x, level_key, rep_len(
+                      if (groups) .gg_group_palette else .gg_okabe_ito, n_classes)[rank]),
                     shape = rep_len(.gg_shapes, n_classes)[rank],
                     stringsAsFactors = FALSE)
   list(posteriors = posteriors, weights = pieces$weights, key = key,
+       class_names = class_names,
+       assigned_names = .latents_names(x, level_key, as.character(seq_len(n_classes))),
        class_word = class_word, unit_word = if (groups) "group" else "unit",
        level = level, total = sum(counts))
 }
@@ -277,14 +282,13 @@
   k <- ncol(averages)
   assigned <- tabulate(max.col(posteriors, ties.method = "first"), k)
   display <- order(key$rank)
-  title_word <- .gg_capitalize(unit$class_word)
   cells <- expand.grid(column = seq_len(k), row = seq_len(k))
   cells$average_posterior <- averages[cbind(cells$row, cells$column)]
-  assigned_levels <- sprintf("Assigned %d (n = %d)", seq_len(k), assigned)
+  assigned_levels <- sprintf("Assigned %s (n = %d)", unit$assigned_names, assigned)
   cells$assigned_label <- factor(assigned_levels[cells$row],
                                  levels = rev(assigned_levels[display]))
-  cells$posterior_label <- factor(sprintf("%s %d", title_word, cells$column),
-                                  levels = sprintf("%s %d", title_word, display))
+  cells$posterior_label <- factor(unit$class_names[cells$column],
+                                  levels = unit$class_names[display])
   cells$text_colour <- .gg_ink(.gg_probability_fill(cells$average_posterior))
   cells$label <- ifelse(is.na(cells$average_posterior), "",
                         sprintf("%.2f", cells$average_posterior))

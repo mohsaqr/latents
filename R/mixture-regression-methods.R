@@ -581,11 +581,11 @@ get_results.latents_mixture_regression <- function(x, what = "coefficients", lev
   .mixture_require_level(level)
   if (identical(what, "all")) {
     tables <- setdiff(.mixture_tables(), "recovery")
-    return(stats::setNames(lapply(tables, function(name) {
+    return(.latents_relabel(stats::setNames(lapply(tables, function(name) {
       .mixture_table(x, name, level, vcov_type)
-    }), tables))
+    }), tables), x))
   }
-  .mixture_table(x, what, level, vcov_type, data, truth, by)
+  .latents_relabel(.mixture_table(x, what, level, vcov_type, data, truth, by), x)
 }
 
 #' @noRd
@@ -640,9 +640,9 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
               fit$converged, fit$iterations, fit$n_best_replicated,
               sum(x$starts$stage == "completed"), fit$n_starts))
   if (!is.null(x$inference)) {
-    print(.mixture_table(x, "classes"))
+    print(.latents_relabel(.mixture_table(x, "classes"), x))
     cat("\n")
-    print(.mixture_table(x, "coefficients"))
+    print(.latents_relabel(.mixture_table(x, "coefficients"), x))
   } else if (identical(spec$family, "ordinal")) {
     print(rbind(x$params$thresholds, x$params$beta), digits = digits)
   } else {
@@ -659,9 +659,9 @@ summary.latents_mixture_regression <- function(object, level = 0.95, vcov_type =
                                    "It takes `level` and `vcov_type`.")
   .mixture_require_level(level)
   tables <- c("fit", "coefficients", "classes", "membership", "group_classes")
-  structure(stats::setNames(lapply(tables, function(name) {
+  structure(.latents_relabel(stats::setNames(lapply(tables, function(name) {
     .mixture_table(object, name, level, vcov_type)
-  }), tables), class = "summary_latents_mixture_regression")
+  }), tables), object), class = "summary_latents_mixture_regression")
 }
 
 #' @noRd

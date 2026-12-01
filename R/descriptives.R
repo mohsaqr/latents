@@ -225,8 +225,8 @@ descriptives.multilpa <-function(x, by = NULL, ...) {
   # The assignment is metadata, not a measurement: it is carried beside the
   # frame rather than written into it, so an indicator the caller named
   # `profile` or `group_class` keeps its own values.
-  .multilpa_describe_by(frame, x$vars, id,
-                        .multilpa_assignment_values(x, by), by)
+  .latents_relabel(.multilpa_describe_by(frame, x$vars, id,
+                                         .multilpa_assignment_values(x, by), by), x)
 }
 
 #' @noRd

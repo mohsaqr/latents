@@ -342,6 +342,8 @@
             "`order` must be a permutation of the profiles" =
               identical(sort(as.integer(order)), seq_len(x$n_profiles)))
   x <- .multilpa_permute_extra(x, order)
+  # Names given with label_profiles() move with their profiles.
+  x <- .latents_permute_labelling(x, "profiles", order)
   labels <- paste0("profile_", seq_len(x$n_profiles))
   x$means <- x$means[order, , drop = FALSE]
   rownames(x$means) <- labels
@@ -397,6 +399,7 @@
   stopifnot(inherits(x, "multilpa"),
             "`order` must be a permutation of the group classes" =
               identical(sort(as.integer(order)), seq_len(x$n_group_classes)))
+  x <- .latents_permute_labelling(x, "groups", order)
   labels <- paste0("group_class_", seq_len(x$n_group_classes))
   x$profile_probabilities <- x$profile_probabilities[order, , drop = FALSE]
   rownames(x$profile_probabilities) <- labels
@@ -436,6 +439,8 @@
             identical(sort(as.integer(profile_order)), seq_len(x$n_profiles)),
             identical(sort(as.integer(group_order)), seq_len(x$n_group_classes)))
   x <- .multilpa_permute_extra(x, profile_order)
+  x <- .latents_permute_labelling(x, "profiles", profile_order)
+  x <- .latents_permute_labelling(x, "groups", group_order)
   n_profiles <- x$n_profiles
   n_groups <- x$n_group_classes
   profiles <- paste0("profile_", seq_len(n_profiles))

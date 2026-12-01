@@ -46,8 +46,9 @@ predict.multilpa <- function(object, newdata = NULL,
   expectation <- .multilpa_expectation(prepared$x, prepared$group_index,
                                        parameters, prepared$codes,
                                        extra = prepared$extra)
-  .multilpa_prediction_table(object, prepared, expectation,
-                             posteriors = identical(type, "posterior"))
+  .latents_relabel(.multilpa_prediction_table(object, prepared, expectation,
+                                              posteriors = identical(type, "posterior")),
+                   object)
 }
 
 #' @noRd

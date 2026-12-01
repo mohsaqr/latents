@@ -676,10 +676,13 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   catalogue <- .multilpa_catalogue(x)
   if (is.null(what)) what <- .multilpa_primary_table(x, names(catalogue))
   what <- .multilpa_match_table(what, names(catalogue))
-  if (identical(what, "all")) return(.multilpa_all_tables(x, catalogue, extra))
+  if (identical(what, "all")) {
+    return(.latents_relabel(.multilpa_all_tables(x, catalogue, extra), x))
+  }
   entry <- catalogue[[what]]
   .multilpa_check_table_arguments(what, entry$args, extra)
-  do.call(entry$build, c(list(x), extra[intersect(names(extra), entry$args)]))
+  .latents_relabel(
+    do.call(entry$build, c(list(x), extra[intersect(names(extra), entry$args)])), x)
 }
 
 #' The primary table of an object: what `get_results(x)` and
@@ -1262,7 +1265,12 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   line <- function(level, label, prefix) {
     rows <- sizes[sizes$level == level, , drop = FALSE]
     if (nrow(rows) == 0L) return(invisible(NULL))
-    cat(sprintf("%-14s%s\n", label, paste(sprintf("%s%s %.1f%% (%.0f)", prefix, rows$class,
+    # A named class is printed by its name, as everywhere else; which number
+    # it is, is said once in the line of names under the sizes.
+    given <- .latents_labelling(x)[[if (identical(level, "groups")) "groups" else "profiles"]]
+    named <- !is.null(given) & rows$class >= 1L & rows$class <= length(given)
+    ids <- ifelse(named, given[pmax(rows$class, 1L)], sprintf("%s%s", prefix, rows$class))
+    cat(sprintf("%-14s%s\n", label, paste(sprintf("%s %.1f%% (%.0f)", ids,
                                                    100 * rows$effective_proportion,
                                                    rows$effective_count),
                                            collapse = "   ")))
@@ -1272,7 +1280,28 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   if (!isTRUE(x$single_level) && !identical(as.integer(x$n_group_classes), 1L)) {
     line("groups", "Group classes", "group_class_")
   }
+  # The numbers behind the names, which coef() and vcov() still use.
+  labelling <- .latents_labelling(x)
+  said <- function(given, prefix) {
+    if (is.null(given)) return(NULL)
+    sprintf("%s%d = %s", prefix, seq_along(given), given)
+  }
+  key <- c(said(labelling$profiles, "profile_"),
+           if (!isTRUE(x$single_level)) said(labelling$groups, "group_class_"))
+  if (length(key) > 0L) cat(sprintf("%-14s%s\n", "Names", paste(key, collapse = ", ")))
   invisible(NULL)
+}
+
+#' The heading of a profile's column in a printed table: its name, or
+#' `profile_k` for an unnamed fit
+#' @param x The fit.
+#' @param number Profile numbers.
+#' @return A character vector as long as `number`.
+#' @noRd
+.multilpa_profile_heading <- function(x, number) {
+  given <- .latents_labelling(x)$profiles
+  named <- !is.null(given) & number >= 1L & number <= length(given)
+  ifelse(named, given[pmax(number, 1L)], paste0("profile_", number))
 }
 
 #' Print a fit's primary table under its header
@@ -1313,7 +1342,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     indicators <- names(wide)[-1L]
     means <- data.frame(indicator = indicators, stringsAsFactors = FALSE)
     invisible(lapply(seq_len(nrow(wide)), function(index) {
-      means[[paste0("profile_", wide[[1L]][[index]])]] <<-
+      means[[.multilpa_profile_heading(x, wide[[1L]][[index]])]] <<-
         round(vapply(wide[index, -1L], as.numeric, numeric(1)), 3L)
     }))
     cat("\nMeans\n")
@@ -1331,6 +1360,9 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     # indicator category, one column per class, under the class sizes.
     .multilpa_print_class_sizes(x)
     wide <- .multilpa_wide_responses(x)
+    headed <- grepl("^profile_[0-9]+$", names(wide))
+    names(wide)[headed] <- .multilpa_profile_heading(
+      x, as.integer(sub("^profile_", "", names(wide)[headed])))
     numeric_columns <- vapply(wide, is.numeric, logical(1))
     wide[numeric_columns] <- lapply(wide[numeric_columns], round, digits = 3L)
     cat("\nResponse probabilities\n")

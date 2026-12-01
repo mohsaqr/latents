@@ -94,7 +94,7 @@ test_that("a mover-stayer fit's sequences name the stayer class", {
              mover_stayer = TRUE, n_starts = 3, seed = 1)
   expect_s3_class(fit, "multilpa_lta")
   plot <- plot_sequences(fit)
-  expect_setequal(levels(plot$data$class_label), c("Class 1", "Stayers"))
+  expect_setequal(levels(plot$data$class_label), c("Group class 1", "Stayers"))
 })
 
 test_that("plot(fit) still draws the transitions by default", {

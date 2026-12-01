@@ -181,7 +181,7 @@ pool_imputations <- function(imputed, vars, id, n_profiles, ..., level = 0.95,
   aligned <- lapply(alignments, `[[`, "fit")
   tables <- lapply(seq_along(aligned), function(index) {
     .multilpa_pool_step(index, "inference", {
-      parameter_inference(aligned[[index]], vcov_type = vcov_type,
+      .latents_inference(aligned[[index]], vcov_type = vcov_type,
                           adjust = "none")
     })
   })

@@ -1,4 +1,4 @@
-# latents 1.4.10
+# latents 1.4.11
 
 Changes since the CRAN release 1.1.9.
 
@@ -46,6 +46,17 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `label_profiles()` and `label_groups()` give the profiles (classes) and
+  the group classes of a fitted model names and, optionally, colours:
+  `label_profiles(fit, c("Engaged", "Passive"), colours = c("#009E73", "#D55E00"))`.
+  The tables of `get_results()` and of the verbs built on it, `summary()`,
+  `diagnostics()`, `three_step()`, `r3step()`, `predict()`, `descriptives()`,
+  the transition networks and every plot then show the names in place of
+  the numbers, and a plot draws each profile in its colour. The names are
+  for display: the estimates, the order of the profiles and the names of
+  columns and of `coef()` are unchanged, and a fit that was not labelled
+  returns exactly what it returned before. `align_labels()` moves the names
+  with the profiles.
 * New dataset `engagement_momentum`: simulated engagement states and
   trajectories over a study programme, with three states, three student
   trajectories and course grades, for the engagement case studies.

@@ -554,9 +554,10 @@ three_step <- function(x, data, outcome,
   variance_given <- !missing(variance)
   step_one <- .latents_match_formal(step_one)
   missing <- .latents_match_formal(missing)
+  labelled_fit <- x
   finish <- function(result) {
     attr(result, "step_one") <- step_one
-    result
+    .latents_relabel(result, labelled_fit)
   }
   if (identical(step_one, "estimated") &&
       (.trajectory_is_fit(x) || inherits(x, c("multilpa_transitions", "multilpa_lta")))) {
@@ -1235,9 +1236,10 @@ r3step <- function(x, data, covariates = character(),
   vcov_type <- .latents_match_formal(vcov_type)
   adjust <- .latents_match_formal(adjust)
   if (length(initial_covariates) > 0L || length(transition_covariates) > 0L) {
-    return(.r3step_transitions(x, data, covariates, level, ci_level, vcov_type,
-                               adjust, by_group_class, initial_covariates,
-                               transition_covariates))
+    return(.latents_relabel(
+      .r3step_transitions(x, data, covariates, level, ci_level, vcov_type,
+                          adjust, by_group_class, initial_covariates,
+                          transition_covariates), x))
   }
   trajectory <- .trajectory_is_fit(x)
   if (!trajectory) .multilpa_refuse_noise(x, "r3step()")
@@ -1314,9 +1316,9 @@ r3step <- function(x, data, covariates = character(),
         alternative = paste("`vcov_type = \"observed\"` uses the model-based",
                             "information instead."))
     }
-    return(.multilpa_r3step_by_group_class(
+    return(.latents_relabel(.multilpa_r3step_by_group_class(
       x, design[, -1L, drop = FALSE], pieces, errors, ci_level, vcov_type,
-      adjust))
+      adjust), x))
   }
   ## The search runs on orthonormal coordinates of the design, which move with
   ## neither the units nor the origin of a covariate; a covariate held far from
@@ -1399,9 +1401,10 @@ r3step <- function(x, data, covariates = character(),
   }
   ## Back to the covariates' own units and origin, one logit column at a time.
   natural <- kronecker(diag(n_free), backsolve(basis, diag(ncol(design))))
-  .multilpa_r3step_frame(as.vector(natural %*% fitted$par),
-                         natural %*% covariance %*% t(natural), terms, n_free,
-                         pieces$n_classes, level, ci_level, vcov_type, adjust)
+  .latents_relabel(
+    .multilpa_r3step_frame(as.vector(natural %*% fitted$par),
+                           natural %*% covariance %*% t(natural), terms, n_free,
+                           pieces$n_classes, level, ci_level, vcov_type, adjust), x)
 }
 
 #' Refuse a membership regression on a single class

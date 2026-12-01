@@ -871,11 +871,11 @@ get_results.latents_growth_mixture <- function(x, what = "coefficients", level =
   what <- .multilpa_match_table(what, c(.growth_tables(x), "recovery"))
   .mixture_require_level(level)
   if (identical(what, "all")) {
-    return(stats::setNames(lapply(.growth_tables(x), function(w) {
+    return(.latents_relabel(stats::setNames(lapply(.growth_tables(x), function(w) {
       .growth_table(x, w, level, vcov_type, time)
-    }), .growth_tables(x)))
+    }), .growth_tables(x)), x))
   }
-  .growth_table(x, what, level, vcov_type, time, data, truth)
+  .latents_relabel(.growth_table(x, what, level, vcov_type, time, data, truth), x)
 }
 
 #' @noRd
@@ -945,9 +945,9 @@ summary.latents_growth_mixture <- function(object, level = 0.95, vcov_type = NUL
   .mixture_require_level(level)
   tables <- c("fit", "classes", if (!is.null(object$spec$cluster)) "group_classes",
               "coefficients", "random", "membership")
-  structure(stats::setNames(lapply(tables, function(w) {
+  structure(.latents_relabel(stats::setNames(lapply(tables, function(w) {
     .growth_table(object, w, level, vcov_type)
-  }), tables), class = "summary_latents_growth_mixture")
+  }), tables), object), class = "summary_latents_growth_mixture")
 }
 
 #' @noRd

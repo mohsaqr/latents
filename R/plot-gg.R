@@ -29,6 +29,11 @@ utils::globalVariables(c(
 # The fill of an occasion that observes nothing on a dense sequence grid.
 .gg_empty_fill <- "#EBEBEB"
 .gg_class_palette <- setdiff(.gg_okabe_ito, .gg_reserved_grey)
+# Group classes have a palette of their own, so a group class is never drawn
+# in the colour of a profile: Tol's "muted" scheme (colour-blind safe), its
+# darker and earthier colours first, which are the furthest from Okabe-Ito.
+.gg_group_palette <- c("#332288", "#882255", "#999933", "#DDCC77", "#117733",
+                       "#CC6677", "#AA4499", "#44AA99", "#88CCEE")
 .gg_shapes <- c(21L, 22L, 24L, 23L, 25L)
 
 #' Stop unless ggplot2 is installed
@@ -126,7 +131,9 @@ utils::globalVariables(c(
   ordering <- order(-round(share, 12), seq_len(n_profiles))
   rank <- integer(n_profiles)
   rank[ordering] <- seq_len(n_profiles)
-  label <- sprintf("Profile %d (%s)", seq_len(n_profiles), .gg_percent(share))
+  label <- sprintf("%s (%s)",
+                   .latents_names(x, "profiles", sprintf("Profile %d", seq_len(n_profiles))),
+                   .gg_percent(share))
   data.frame(
     profile = seq_len(n_profiles),
     rank = rank,
@@ -134,8 +141,10 @@ utils::globalVariables(c(
     count = counts[seq_len(n_profiles)],
     label = factor(label, levels = label[ordering]),
     # With a noise component, the palette's grey is kept for noise alone.
-    colour = rep_len(if (isTRUE(x$noise)) .gg_class_palette else .gg_okabe_ito,
-                     n_profiles)[rank],
+    # A colour given with label_profiles() stays with its profile; without
+    # one, colours follow the size rank.
+    colour = .latents_colours(x, "profiles", rep_len(
+      if (isTRUE(x$noise)) .gg_class_palette else .gg_okabe_ito, n_profiles)[rank]),
     shape = rep_len(.gg_shapes, n_profiles)[rank],
     stringsAsFactors = FALSE
   )
@@ -918,14 +927,15 @@ utils::globalVariables(c(
     position = cells$position,
     mean = probabilities[cbind(cells$class, profile_order[cells$position])],
     class = cells$class)
-  class_labels <- sprintf("Class %d (%s)", seq_len(n_classes),
-                          .gg_percent(x$group_probabilities))
+  class_labels <- sprintf(
+    "%s (%s)", .latents_names(x, "groups", sprintf("Group class %d", seq_len(n_classes))),
+    .gg_percent(x$group_probabilities))
   frame$profile_label <- factor(class_labels[frame$class],
                                 levels = class_labels)
   frame$rank <- frame$class
   class_key <- data.frame(
     label = factor(class_labels, levels = class_labels),
-    colour = rep_len(.gg_okabe_ito, n_classes),
+    colour = .latents_colours(x, "groups", rep_len(.gg_group_palette, n_classes)),
     shape = rep_len(.gg_shapes, n_classes), rank = seq_len(n_classes))
   frame$lower <- NA_real_
   frame$upper <- NA_real_
@@ -1040,14 +1050,16 @@ utils::globalVariables(c(
     ranks <- unique(dominant$rank)
     blocks <- c(sort(ranks), if (anyNA(ranks)) NA_real_)
     block_profiles <- key$profile[match(blocks, key$rank)]
+    profile_names <- .latents_names(x, "profiles", as.character(seq_len(x$n_profiles)))
     names_of <- ifelse(is.na(blocks), "Unclassified",
                        ifelse(block_profiles %in% 0L, "Mostly noise",
-                              sprintf("Mostly %d", block_profiles)))
+                              sprintf("Mostly %s", profile_names[pmax(block_profiles, 1L)])))
     factor(names_of[match(dominant$rank[cells$row], blocks)], levels = names_of)
   } else {
     # A fit may name its classes (a mover-stayer fit calls one "Stayers").
-    class_names <- x$group_class_labels %||%
-      sprintf("Class %d", seq_len(max(classes)))
+    n_named <- max(classes, x$n_group_classes %||% 0L)
+    class_names <- .latents_names(x, "groups", x$group_class_labels %||%
+                                    sprintf("Group class %d", seq_len(n_named)))
     factor(class_names[classes[cells$row]],
            levels = class_names[sort(unique(classes))])
   }
@@ -1120,18 +1132,20 @@ utils::globalVariables(c(
   cells$probability <- probabilities[cbind(cells$from, cells$to, cells$class)]
   unestimated <- if (is.null(empty)) rep(FALSE, nrow(cells)) else
     as.logical(empty[cbind(cells$from, cells$class)])
+  # Rows read "Profile 2" and columns "2"; a named fit shows the name in both.
+  from_names <- .latents_names(x, "profiles", sprintf("Profile %d", seq_len(n_profiles)))
+  to_names <- .latents_names(x, "profiles", sprintf("%d", seq_len(n_profiles)))
   cells$row_label <- ifelse(unestimated,
-                            sprintf("(Profile %d)", cells$from),
-                            sprintf("Profile %d", cells$from))
+                            sprintf("(%s)", from_names[cells$from]),
+                            from_names[cells$from])
   row_levels <- unique(cells$row_label[order(-cells$from)])
   cells$row_label <- factor(cells$row_label, levels = row_levels)
-  cells$column_label <- factor(sprintf("%d", cells$to),
-                               levels = sprintf("%d", seq_len(n_profiles)))
-  cells$class_label <- factor(
-    sprintf("Group class %d (%s of groups)", cells$class,
-            .gg_percent(x$group_probabilities[cells$class])),
-    levels = sprintf("Group class %d (%s of groups)", seq_len(n_classes),
-                     .gg_percent(x$group_probabilities)))
+  cells$column_label <- factor(to_names[cells$to], levels = to_names)
+  panel_names <- sprintf(
+    "%s (%s of groups)",
+    .latents_names(x, "groups", sprintf("Group class %d", seq_len(n_classes))),
+    .gg_percent(x$group_probabilities))
+  cells$class_label <- factor(panel_names[cells$class], levels = panel_names)
   cells$text_colour <- .gg_ink(.gg_probability_fill(cells$probability))
   ggplot2::ggplot(cells, ggplot2::aes(column_label, row_label,
                                       fill = probability)) +
@@ -1199,12 +1213,14 @@ utils::globalVariables(c(
   ordering <- order(-share, seq_len(n_classes))
   rank <- integer(n_classes)
   rank[ordering] <- seq_len(n_classes)
-  label <- sprintf("Group class %d (%s)", seq_len(n_classes), .gg_percent(share))
+  label <- sprintf("%s (%s)",
+                   .latents_names(x, "groups", sprintf("Group class %d", seq_len(n_classes))),
+                   .gg_percent(share))
   key <- if (n_classes) data.frame(
     profile = seq_len(n_classes), rank = rank, share = share,
     count = unname(counts),
     label = factor(label, levels = label[ordering]),
-    colour = rep_len(.gg_okabe_ito, n_classes)[rank],
+    colour = .latents_colours(x, "groups", rep_len(.gg_group_palette, n_classes)[rank]),
     shape = rep_len(.gg_shapes, n_classes)[rank],
     stringsAsFactors = FALSE)
   posteriors <- .multilpa_classified_group_posteriors(x)
@@ -1406,11 +1422,14 @@ utils::globalVariables(c(
   display <- order(key$rank)
   cells <- expand.grid(column = seq_len(k), row = seq_len(k))
   cells$average_posterior <- averages[cbind(cells$row, cells$column)]
-  assigned_levels <- sprintf("Assigned %d (n = %d)", seq_len(k), assigned)
+  level_key <- if (identical(level, "groups")) "groups" else "profiles"
+  assigned_levels <- sprintf(
+    "Assigned %s (n = %d)", .latents_names(x, level_key, as.character(seq_len(k))), assigned)
   cells$assigned_label <- factor(assigned_levels[cells$row],
                                  levels = rev(assigned_levels[display]))
-  cells$posterior_label <- factor(sprintf("%s %d", class_title, cells$column),
-                                  levels = sprintf("%s %d", class_title, display))
+  posterior_levels <- .latents_names(x, level_key, sprintf("%s %d", class_title, seq_len(k)))
+  cells$posterior_label <- factor(posterior_levels[cells$column],
+                                  levels = posterior_levels[display])
   cells$text_colour <- .gg_ink(.gg_probability_fill(cells$average_posterior))
   cells$label <- ifelse(is.na(cells$average_posterior), "",
                         sprintf("%.2f", cells$average_posterior))

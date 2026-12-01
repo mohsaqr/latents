@@ -1,0 +1,121 @@
+---
+title: "Naming and colouring profiles and group classes with the latents R package"
+author:
+  - name: Mohammed Saqr
+    url: https://saqr.me
+    affiliation: University of Eastern Finland
+  - name: Sonsoles López-Pernas
+    url: https://sonsoles.me
+    affiliation: University of Eastern Finland
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Naming and colouring profiles and group classes with the latents R package}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r options, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 4.5, fig.align = "center", dpi = 96)
+old_options <- options(digits = 3, width = 100)
+```
+
+`label_profiles()` and `label_groups()` give the profiles and the group
+classes of a fitted model names and, optionally, colours. The names are for
+display: the estimates and the order of the classes do not change.
+
+## Fit and read the numbers
+
+```{r fit}
+library(latents)
+
+indicators <- c("browse", "lectures", "forum_read", "forum_post", "attendance")
+fit <- multilpa(course_engagement, indicators, "student", n_profiles = 3,
+                n_group_classes = 2, n_starts = 4, seed = 1)
+fit
+```
+
+Profile 2 is low on every indicator, profile 3 is high, and profile 1 lies
+between them.
+
+```{r composition}
+get_results(fit, "profile_probabilities")
+```
+
+Group class 1 is mostly profile 2; group class 2 spreads over the three.
+
+## Name them
+
+Names are given in the order of the numbers.
+
+```{r label}
+named <- label_profiles(fit, c("Moderate", "Disengaged", "Engaged"))
+named <- label_groups(named, c("Stable low", "Mixed"))
+named
+```
+
+They can also be given by number, in any order:
+`label_profiles(fit, c("2" = "Disengaged", "3" = "Engaged", "1" = "Moderate"))`.
+
+Every table shows the names.
+
+```{r tables}
+get_results(named, "profile_probabilities")
+get_results(named, "classification")
+head(get_results(named, "assignments"))
+```
+
+On a named fit these columns hold text, so a comparison is written
+`profile == "Engaged"`.
+
+## Colour them
+
+Without colours, profiles are coloured by size from the Okabe-Ito palette
+and group classes from a separate palette, so a group class never has the
+colour of a profile. `colours` fixes the colour of each profile in every
+plot.
+
+```{r colours}
+named <- label_profiles(named, colours = c("#E69F00", "#D55E00", "#009E73"))
+```
+
+```{r plot-profiles}
+plot_profiles(named)
+```
+
+```{r plot-prevalence}
+plot(named, what = "probabilities")
+```
+
+```{r plot-avepp}
+plot_avepp(named)
+```
+
+## Where the names appear
+
+In every table and plot of the fit, and in `summary()`, `diagnostics()`,
+`descriptives()`, `predict()`, `three_step()`, `r3step()`,
+`parameter_inference()` and, for a transition model, `get_tna()`.
+
+```{r inference}
+head(parameter_inference(named))
+```
+
+```{r descriptives}
+descriptives(named, by = "profile")
+```
+
+`align_labels()` moves the names with the classes when it reorders them.
+
+## Where the numbers stay
+
+`coef()`, `vcov()` and `confint()` keep the numbered parameter names
+(`profile_1`). A new fit, from `update()`, an enumeration or a bootstrap, is
+not named: name a solution after reading it.
+
+```{r restore, include = FALSE}
+options(old_options)
+```

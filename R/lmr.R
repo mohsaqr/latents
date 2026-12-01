@@ -22,7 +22,7 @@
 #'   `n_parameters` and the counted independent `n_units`.
 #' @noRd
 .latents_vuong_parts <- function(fit) {
-  inference <- parameter_inference(fit, vcov_type = "robust")
+  inference <- .latents_inference(fit, vcov_type = "robust")
   scores <- attr(inference, "group_scores_conditioned") %||%
     attr(inference, "group_scores")
   information <- attr(inference, "hessian_conditioned") %||%

@@ -19,11 +19,14 @@ utils::globalVariables(c("trajectory_time", "observed", "predicted", "class_mean
   ordering <- order(-share, seq_len(n_classes))
   rank <- integer(n_classes)
   rank[ordering] <- seq_len(n_classes)
-  label <- sprintf("Class %d (%s)", seq_len(n_classes), .gg_percent(share))
+  label <- sprintf("%s (%s)",
+                   .latents_names(x, "profiles", sprintf("Class %d", seq_len(n_classes))),
+                   .gg_percent(share))
   data.frame(class = .growth_class_names(x), rank = rank, share = share,
              label = factor(label, levels = label[ordering]),
              # The grey is kept for terms shared by every class.
-             colour = rep_len(.gg_class_palette, n_classes)[rank],
+             colour = .latents_colours(x, "profiles",
+                                       rep_len(.gg_class_palette, n_classes)[rank]),
              linetype = rep_len(c("solid", "dashed", "dotdash", "longdash", "twodash",
                                   "dotted"), n_classes)[rank],
              shape = rep_len(.gg_shapes, n_classes)[rank],
@@ -272,7 +275,8 @@ plot.latents_growth_mixture <-function(x, what = c("trajectories", "individuals"
   # The identifier is named as in the assignment table, so an `id` column
   # called `class` reads "id_class 1001", not "class 1001" beside "class 1".
   labels <- sprintf("%s %s \u00b7 %s, p = %.2f", output_id, ids,
-                    sub("class_", "class ", rows$class[first]), probability[first])
+                    .latents_names(x, "profiles", sub("class_", "class ", key$class))[
+                      match(rows$class[first], key$class)], probability[first])
   # Facets follow native IDs, not their rounded printed representation.
   labels <- make.unique(labels)
   ordering <- order(labels)
@@ -296,7 +300,7 @@ plot.latents_growth_mixture <-function(x, what = c("trajectories", "individuals"
 
 #' @noRd
 .growth_plot_coefficients <- function(x, key, level, main, subtitle) {
-  table <- as.data.frame(get_results(x, "coefficients", level = level))
+  table <- as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
   class_rows <- table$class != "common"
   shared <- "Shared by all classes"
   table$class_label <- ifelse(class_rows,
@@ -448,7 +452,7 @@ plot.latents_growth_mixture <-function(x, what = c("trajectories", "individuals"
     shares <- posterior[i, stack_order]
     below <- rev(cumsum(rev(shares))) - shares
     data.frame(position = position[i], class_label = key$label[modal[i]],
-               name = sub(" \\(.*", "", levels(key$label)),
+               name = sub(" \\([^()]*\\)$", "", levels(key$label)),
                centre = below + shares / 2, share = shares,
                stringsAsFactors = FALSE)
   }))
@@ -462,7 +466,7 @@ plot.latents_growth_mixture <-function(x, what = c("trajectories", "individuals"
   }, numeric(1))
   subtitle_text <- paste0("One bar per person, split by their class probabilities. ",
                           "Average probability of the assigned class: ",
-                          paste(sprintf("%s %.2f", sub(" \\(.*", "", key$label), average),
+                          paste(sprintf("%s %.2f", sub(" \\([^()]*\\)$", "", key$label), average),
                                 collapse = ", "))
   ggplot2::ggplot(long, ggplot2::aes(position, probability, fill = posterior_class)) +
     ggplot2::geom_col(width = 1, colour = NA) +

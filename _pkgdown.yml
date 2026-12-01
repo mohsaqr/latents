@@ -60,6 +60,7 @@ reference:
   - bootstrap_lrt
   - sensitivity
   - align_labels
+  - label_profiles
   - starts_with("parameter_inference")
   - pool_imputations
 
@@ -158,6 +159,7 @@ articles:
   - articles/workflow-lca
   - articles/model-selection
   - articles/tree-plot
+  - articles/labelling
   - articles/evaluation
   - articles/covariates
   - articles/mixture-regression

@@ -342,7 +342,7 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
       "one with `predictor`."), class = "latents_bad_argument", call = NULL))
   }
   k <- spec$n_classes
-  classes <- paste("class", seq_len(k))
+  classes <- .latents_names(x, "profiles", paste("class", seq_len(k)))
   modal <- max.col(x$expectation$tau, ties.method = "first")
   observed <- if (identical(spec$family, "binomial") && any(spec$trials > 1)) {
     spec$y / spec$trials
@@ -367,7 +367,7 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
     ggplot2::geom_point(size = 1.8, alpha = 0.45) +
     ggplot2::geom_line(data = curves, ggplot2::aes(linetype = class_label),
                        linewidth = 1) +
-    .mixture_class_scales(classes) +
+    .mixture_class_scales(classes, x = x) +
     .gg_theme() + .gg_top_legend() +
     ggplot2::labs(x = predictor, y = spec$response_name) +
     .gg_titles(main, subtitle, sprintf("%d-class mixture regression", k),
@@ -410,8 +410,14 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
   # Classes side by side within each term, the first term at the top.
   offset <- (match(table$class, classes) - (length(classes) + 1) / 2) * 0.18
   table$position <- length(terms) + 1L - match(table$term, terms) + offset
-  table$class_label <- factor(sub("_", " ", table$class),
-                              levels = sub("_", " ", classes))
+  # "class_2" reads "class 2", or the name given with label_profiles(); a
+  # term shared by the classes ("common") keeps its word.
+  number <- suppressWarnings(as.integer(sub("^class_", "", classes)))
+  shown <- sub("_", " ", classes)
+  class_rows <- !is.na(number)
+  shown[class_rows] <- .latents_names(x, "profiles", paste(
+    "class", seq_len(x$spec$n_classes)))[number[class_rows]]
+  table$class_label <- factor(shown[match(table$class, classes)], levels = shown)
   ggplot2::ggplot(table, ggplot2::aes(estimate, position, colour = class_label,
                                       fill = class_label, shape = class_label)) +
     ggplot2::geom_vline(xintercept = 0, linetype = "dotted", colour = "#999999") +
@@ -419,7 +425,8 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
                                        yend = position), linewidth = 0.8,
                          show.legend = FALSE) +
     ggplot2::geom_point(size = 2.8, colour = "grey20") +
-    .mixture_class_scales(levels(table$class_label), lines = FALSE) +
+    .mixture_class_scales(levels(table$class_label), lines = FALSE, x = x,
+                          number = number) +
     ggplot2::scale_y_continuous(breaks = rev(seq_along(terms)), labels = terms) +
     .gg_theme() + .gg_top_legend() +
     ggplot2::labs(x = sprintf("Estimate with %g%% interval", 100 * level), y = NULL) +
@@ -432,7 +439,7 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
   posterior <- if (identical(spec$nesting, "group")) x$expectation$group_tau else
     x$expectation$tau
   k <- spec$n_classes
-  classes <- paste("class", seq_len(k))
+  classes <- .latents_names(x, "profiles", paste("class", seq_len(k)))
   modal <- max.col(posterior, ties.method = "first")
   certainty <- posterior[cbind(seq_len(nrow(posterior)), modal)]
   # A deterministic spread (golden-ratio offsets of each unit's rank within its
@@ -445,7 +452,7 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
                                       fill = class_label, shape = class_label)) +
     ggplot2::geom_hline(yintercept = 1 / k, linetype = "dotted", colour = "#999999") +
     ggplot2::geom_point(size = 1.6, alpha = 0.6) +
-    .mixture_class_scales(classes, lines = FALSE) +
+    .mixture_class_scales(classes, lines = FALSE, x = x) +
     ggplot2::scale_x_continuous(breaks = seq_len(k), labels = classes) +
     ggplot2::scale_y_continuous(limits = c(0, 1)) +
     .gg_theme() + .gg_top_legend() +
@@ -457,10 +464,20 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
 #' Colour, fill, shape and line-type scales for mixture classes
 #' @param classes Class labels, in order.
 #' @param lines Whether to add the line-type scale.
+#' @param x The fit, whose colours from `label_profiles()` are used.
+#' @param number The class number behind each label (`NA` for a label that is
+#'   not a class); by default the labels are classes 1, 2, ... in order.
 #' @return A list of ggplot2 scales.
 #' @noRd
-.mixture_class_scales <- function(classes, lines = TRUE) {
-  colours <- stats::setNames(rep_len(.gg_okabe_ito, length(classes)), classes)
+.mixture_class_scales <- function(classes, lines = TRUE, x = NULL,
+                                  number = seq_along(classes)) {
+  colours <- rep_len(.gg_okabe_ito, length(classes))
+  given <- .latents_labelling(x)$profiles_colours
+  if (!is.null(given)) {
+    known <- !is.na(number) & number <= length(given)
+    colours[known] <- given[number[known]]
+  }
+  colours <- stats::setNames(colours, classes)
   scales <- list(
     ggplot2::scale_colour_manual(values = colours),
     ggplot2::scale_fill_manual(values = colours),

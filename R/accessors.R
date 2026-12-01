@@ -656,7 +656,7 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
 #' @return The inference table, restricted to measurement parameters.
 #' @noRd
 .multilpa_measurement_errors <- function(x, data, boundary = "error") {
-  inference <- parameter_inference(x, data, boundary = boundary)
+  inference <- .latents_inference(x, data, boundary = boundary)
   inference[inference$level == "measurement", , drop = FALSE]
 }
 

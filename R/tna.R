@@ -218,7 +218,7 @@ get_group_tna.multilpa_transitions <- function(x, label = "Group class", ...) {
     .multilpa_warn_tna_empty_rows()
   }
   states <- .multilpa_state_labels(x)
-  names <- sprintf("%s %d", label, seq_len(x$n_group_classes))
+  names <- .latents_names(x, "groups", sprintf("%s %d", label, seq_len(x$n_group_classes)))
   models <- stats::setNames(lapply(seq_len(x$n_group_classes), function(class) {
     probabilities <- matrix(x$transition_probabilities[, , class],
                             length(states), length(states),
@@ -273,8 +273,8 @@ get_group_tna.multilpa_lta <-function(x, label = "Group class", ...) {
       "the rows of get_results(fit, \"transitions\") whose `estimated` is FALSE")
   }
   classes <- names(x$group_probabilities)
-  names <- ifelse(classes == "stayers", "Stayers",
-                  sprintf("%s %d", label, seq_along(classes)))
+  names <- .latents_names(x, "groups", ifelse(
+    classes == "stayers", "Stayers", sprintf("%s %d", label, seq_along(classes))))
   models <- stats::setNames(lapply(networks, function(network) {
     tna::tna(network$probabilities, inits = network$initial, ...)
   }), names)
@@ -304,14 +304,16 @@ get_group_tna.multilpa_lta <-function(x, label = "Group class", ...) {
   lapply(names(x$group_probabilities), function(class) {
     rows <- transitions[transitions$group_class == class, , drop = FALSE]
     starts <- initial[initial$group_class == class, , drop = FALSE]
+    # The states carry the names given with label_profiles().
+    shown <- .latents_names(x, "profiles", states)
     probabilities <- matrix(0, length(states), length(states),
-                            dimnames = list(states, states))
+                            dimnames = list(shown, shown))
     probabilities[cbind(match(rows$from, states), match(rows$to, states))] <-
       rows$probability
     origin <- rows[!duplicated(rows$from), , drop = FALSE]
     list(probabilities = probabilities,
          initial = stats::setNames(starts$probability[match(states, starts$profile)],
-                                   states),
+                                   shown),
          origin_count = origin$origin_expected_count[match(states, origin$from)])
   })
 }
@@ -361,7 +363,8 @@ get_group_tna.multilpa_lta <-function(x, label = "Group class", ...) {
 #' @noRd
 .multilpa_state_labels <- function(x) {
   labels <- dimnames(x$transition_probabilities)[[1L]]
-  if (is.null(labels)) sprintf("profile_%d", seq_len(x$n_profiles)) else labels
+  .latents_names(x, "profiles", if (is.null(labels))
+    sprintf("profile_%d", seq_len(x$n_profiles)) else labels)
 }
 
 #' The transition model marginal over latent group classes
@@ -442,7 +445,8 @@ get_group_tna.multilpa <-function(x, label = "Group class", ...) {
                      is.character(label) && length(label) == 1L && !is.na(label))
   sequences <- .multilpa_modal_sequences(x)
   grouped <- cbind(sequences$states,
-                   .group = sprintf("%s %d", label, sequences$group_class))
+                   .group = .latents_names(x, "groups", sprintf(
+                     "%s %d", label, seq_len(x$n_group_classes)))[sequences$group_class])
   tna::group_tna(grouped, group = ".group", ...)
 }
 
@@ -471,11 +475,11 @@ get_group_tna.multilpa_covariates <-get_group_tna.multilpa
 #' @noRd
 .multilpa_modal_sequences <- function(x) {
   # The sequence table already leaves the unclassified rows out.
-  sequences <- get_results(x, "sequences")
+  sequences <- get_results(.latents_unlabelled(x), "sequences")
   sequences <- sequences[order(sequences$group, sequences$time), , drop = FALSE]
   ids <- unique(sequences$group)
   groups <- factor(match(sequences$group, ids), levels = seq_along(ids))
-  by_group <- split(sprintf("profile_%d", sequences$profile), groups)
+  by_group <- split(.multilpa_profile_heading(x, sequences$profile), groups)
   width <- max(lengths(by_group))
   states <- as.data.frame(
     do.call(rbind, lapply(by_group, function(profiles) {

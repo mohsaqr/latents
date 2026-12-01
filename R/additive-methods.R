@@ -224,11 +224,11 @@ get_results.multilpa_additive <- function(x, what = "parameters", level = 0.95,
   adjust <- .latents_match_formal(adjust)
   .mixture_require_level(level)
   if (identical(what, "all")) {
-    return(stats::setNames(lapply(.additive_tables(), function(name) {
+    return(.latents_relabel(stats::setNames(lapply(.additive_tables(), function(name) {
       .additive_table(x, name, level, vcov_type, adjust)
-    }), .additive_tables()))
+    }), .additive_tables()), x))
   }
-  .additive_table(x, what, level, vcov_type, adjust, data, truth)
+  .latents_relabel(.additive_table(x, what, level, vcov_type, adjust, data, truth), x)
 }
 
 #' @noRd
@@ -381,9 +381,9 @@ summary.multilpa_additive <- function(object, level = 0.95,
   vcov_type <- .latents_weighted_vcov(.latents_is_weighted(object),
                                       .latents_match_formal(vcov_type), missing(vcov_type))
   tables <- c("fit", "parameters", "group_classes")
-  structure(stats::setNames(lapply(tables, function(name) {
+  structure(.latents_relabel(stats::setNames(lapply(tables, function(name) {
     .additive_table(object, name, level, vcov_type)
-  }), tables), class = "summary_multilpa_additive")
+  }), tables), object), class = "summary_multilpa_additive")
 }
 
 #' @noRd
@@ -418,15 +418,15 @@ get_results.summary_multilpa_additive <- function(x, what = "parameters", ...) {
 .additive_key <- function(x) {
   class_names <- names(x$group_probabilities)
   share <- unname(x$group_probabilities)
-  label <- sprintf("Group class %d (%s)", seq_along(class_names),
-                   .gg_percent(share))
+  label <- sprintf("%s (%s)", .latents_names(
+    x, "groups", sprintf("Group class %d", seq_along(class_names))), .gg_percent(share))
   # A block shared by every class is drawn once, in grey, with its own shape;
   # the classes never take that grey or that shape.
   label <- c(label, "All group classes (shared)")
   data.frame(group_class = c(class_names, "shared"),
              label = factor(label, levels = label),
-             colour = c(rep_len(.gg_class_palette, length(class_names)),
-                        .gg_reserved_grey),
+             colour = c(.latents_colours(x, "groups", rep_len(
+               .gg_group_palette, length(class_names))), .gg_reserved_grey),
              shape = c(rep_len(setdiff(.gg_shapes, 23L), length(class_names)), 23L),
              stringsAsFactors = FALSE)
 }
