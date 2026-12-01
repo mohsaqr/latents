@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,17 +123,17 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.4.12, a software package for latent class, latent
+of latents version 1.4.13, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
 parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.</p>
-<p>At the current build, 40,098 current checks compare latents with 4
-commercial programs, 18 R packages and 18 published analyses across 672
+<p>At the current build, 40,196 current checks compare latents with 4
+commercial programs, 19 R packages and 18 published analyses across 672
 distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 16,781 checks address properties that do not require
+datasets. A further 16,799 checks address properties that do not require
 a second software implementation.</p>
 <div class="section level2">
 <h2 id="challenges-of-verifying-mixture-models">Challenges of verifying mixture models<a class="anchor" aria-label="anchor" href="#challenges-of-verifying-mixture-models"></a>
@@ -197,7 +197,7 @@ Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
 documents the application of these principles to latents version
-1.4.12.</p>
+1.4.13.</p>
 <p>The verification framework follows six principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
@@ -315,7 +315,7 @@ the examination of the evidence by researchers.</p>
 </ol>
 <p>Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 16,781 current checks and are reported separately from
+They contribute 16,799 current checks and are reported separately from
 the independent reference sources.</p>
 <div class="section level3">
 <h3 id="commercial-statistical-software">1. Commercial statistical software<a class="anchor" aria-label="anchor" href="#commercial-statistical-software"></a>
@@ -330,21 +330,21 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the <code>gsem</code> manual. SAS comparisons use output
 from PROC LCA, PROC FMM and PROC TRAJ as reported in documentation and
 tutorials.</p>
-<p>The commercial programs account for 28,919 current checks. Of these,
-3,368 come from the retained runs of the programs, and the others from
+<p>The commercial programs account for 29,029 current checks. Of these,
+3,370 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 17 registers
 of explained differences hold 48 entries.</p>
 </div>
 <div class="section level3">
 <h3 id="r-packages">2. R packages<a class="anchor" aria-label="anchor" href="#r-packages"></a>
 </h3>
-<p>18 R packages estimate models that latents also implements, among
+<p>19 R packages estimate models that latents also implements, among
 them poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
 mixtools and lcmm. A harness of 24 suites runs latents and the
 corresponding packages on shared datasets and compares every output
 column, which contributes 10,837 current checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 14,709 checks.</p>
+implementation at a time and contributes 14,787 checks.</p>
 <p>The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
 subject-specific predictions are compared on every person of the fitted
@@ -383,13 +383,13 @@ validated.</caption>
 <td align="left">Mplus</td>
 <td align="left">commercial program</td>
 <td align="right">10</td>
-<td align="right">18,157</td>
+<td align="right">18,178</td>
 </tr>
 <tr class="even">
 <td align="left">Latent GOLD</td>
 <td align="left">commercial program</td>
 <td align="right">10</td>
-<td align="right">10,370</td>
+<td align="right">10,459</td>
 </tr>
 <tr class="odd">
 <td align="left">SAS</td>
@@ -425,37 +425,49 @@ validated.</caption>
 <td align="left">glca</td>
 <td align="left">R package</td>
 <td align="right">3</td>
-<td align="right">611</td>
+<td align="right">619</td>
 </tr>
 <tr class="odd">
 <td align="left">multilevLCA</td>
 <td align="left">R package</td>
 <td align="right">2</td>
-<td align="right">574</td>
+<td align="right">576</td>
 </tr>
 <tr class="even">
+<td align="left">lcmm</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">546</td>
+</tr>
+<tr class="odd">
 <td align="left">flexmix</td>
 <td align="left">R package</td>
 <td align="right">2</td>
 <td align="right">532</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">LMest</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">395</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">mitools</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">166</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">MoEClust</td>
 <td align="left">R package</td>
 <td align="right">2</td>
 <td align="right">80</td>
+</tr>
+<tr class="odd">
+<td align="left">mixtools</td>
+<td align="left">R package</td>
+<td align="right">3</td>
+<td align="right">79</td>
 </tr>
 <tr class="even">
 <td align="left">Rmixmod</td>
@@ -464,60 +476,54 @@ validated.</caption>
 <td align="right">78</td>
 </tr>
 <tr class="odd">
-<td align="left">mixtools</td>
-<td align="left">R package</td>
-<td align="right">3</td>
-<td align="right">74</td>
-</tr>
-<tr class="even">
 <td align="left">mice</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">62</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">sandwich</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">56</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">BayesLCA</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">33</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">randomLCA</td>
 <td align="left">R package</td>
 <td align="right">2</td>
 <td align="right">32</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">EMCluster</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">30</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">mitml</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">20</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">seqHMM</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">8</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">Published analyses</td>
 <td align="left">published</td>
 <td align="right">7</td>
 <td align="right">178</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">simulab (known parameters)</td>
 <td align="left">simulation recovery</td>
 <td align="right">11</td>
@@ -670,7 +676,7 @@ agrees.</caption>
 <td align="right">213</td>
 <td align="right">100</td>
 <td align="right">9</td>
-<td align="right">15,797</td>
+<td align="right">15,839</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -680,7 +686,7 @@ agrees.</caption>
 <td align="right">85</td>
 <td align="right">40</td>
 <td align="right">5</td>
-<td align="right">8,020</td>
+<td align="right">8,045</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
@@ -690,7 +696,7 @@ agrees.</caption>
 <td align="right">71</td>
 <td align="right">100</td>
 <td align="right">10</td>
-<td align="right">6,779</td>
+<td align="right">6,804</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -700,7 +706,7 @@ agrees.</caption>
 <td align="right">18</td>
 <td align="right">40</td>
 <td align="right">4</td>
-<td align="right">5,410</td>
+<td align="right">5,439</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
@@ -720,17 +726,17 @@ agrees.</caption>
 <td align="right">7</td>
 <td align="right">100</td>
 <td align="right">6</td>
-<td align="right">1,046</td>
+<td align="right">1,052</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>mixture_regression(random =)</code></td>
-<td align="right">no</td>
+<td align="right">7</td>
 <td align="right">5</td>
 <td align="right">3</td>
 <td align="right">50</td>
-<td align="right">3</td>
-<td align="right">953</td>
+<td align="right">4</td>
+<td align="right">970</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -740,7 +746,7 @@ agrees.</caption>
 <td align="right">79</td>
 <td align="right">100</td>
 <td align="right">4</td>
-<td align="right">2,849</td>
+<td align="right">2,866</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
@@ -757,7 +763,7 @@ agrees.</caption>
 <td align="left"><code>enumerate_*() / compare_models()</code></td>
 <td align="right">6</td>
 <td align="right">2</td>
-<td align="right">2</td>
+<td align="right">yes</td>
 <td align="right">60</td>
 <td align="right">10</td>
 <td align="right">341</td>

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.12</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -66,10 +66,10 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.4.12" id="latents-1412">latents 1.4.12<a class="anchor" aria-label="anchor" href="#latents-1412"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.4.13" id="latents-1413">latents 1.4.13<a class="anchor" aria-label="anchor" href="#latents-1413"></a></h2>
 <p>Changes since the CRAN release 1.1.9.</p>
 <div class="section level3">
-<h3 id="refit-a-model-made-with-if-1-4-12">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-4-12"></a></h3>
+<h3 id="refit-a-model-made-with-if-1-4-13">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-4-13"></a></h3>
 <ul><li>you used <code>three_step(missing = "exclude")</code> with an outcome missing for some units (1.4.8 and earlier development versions). The classification errors, and the class sizes the ML model holds fixed, are now those of every classified unit, as in Mplus’s BCH, DU3STEP and DE3STEP; they were those of the units with the outcome. Estimates change slightly (0.02 to 0.05 standard errors in the verification case); with no missing outcome nothing changes;</li>
 <li>it is a two-step model with covariates and categorical indicators (<code>fixed = "measurement"</code>). Its standard errors now hold the response probabilities, as documented, and can be substantially smaller;</li>
 <li>you compared a staged fit with a jointly estimated one in <code><a href="../reference/compare_models.html">compare_models()</a></code>. Criteria now count the staged fit’s measurement parameters, which can reverse the ranking;</li>
@@ -79,7 +79,7 @@
 <li>it is an <code><a href="../reference/lta.html">lta()</a></code> fit with homogeneous transitions and <code>drop_empty = FALSE</code>. Its BIC now counts every row with a positive weight, as the general transition engine’s does.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="warnings-1-4-12">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-4-12"></a></h3>
+<h3 id="warnings-1-4-13">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-4-13"></a></h3>
 <ul><li>A cross-level fit with group classes warns that its likelihood counts the ratings twice, so its criteria favour group classes and the full form even on data with no group structure.</li>
 <li>Enumerations name the candidates that reached their best log likelihood from one start only; refit those with more <code>n_starts</code> before comparing their criteria.</li>
 <li>A transition row with fewer than one expected outgoing move warns and is marked unsupported; its Wald tests are refused.</li>
@@ -87,7 +87,7 @@
 <code><a href="../reference/descriptives.html">descriptives()</a></code> warns that it describes the recorded rows without weights.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-1-4-12">New features<a class="anchor" aria-label="anchor" href="#new-features-1-4-12"></a></h3>
+<h3 id="new-features-1-4-13">New features<a class="anchor" aria-label="anchor" href="#new-features-1-4-13"></a></h3>
 <ul><li>
 <code><a href="../reference/label_profiles.html">label_profiles()</a></code> and <code><a href="../reference/label_profiles.html">label_groups()</a></code> give the profiles (classes) and the group classes of a fitted model names and, optionally, colours: <code>label_profiles(fit, c("Engaged", "Passive"), colours = c("#009E73", "#D55E00"))</code>. The tables of <code><a href="../reference/get_results.html">get_results()</a></code> and of the verbs built on it, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="../reference/diagnostics.html">diagnostics()</a></code>, <code><a href="../reference/three_step.html">three_step()</a></code>, <code><a href="../reference/r3step.html">r3step()</a></code>, <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="../reference/descriptives.html">descriptives()</a></code>, the transition networks and every plot then show the names in place of the numbers, and a plot draws each profile in its colour. The names are for display: the estimates, the order of the profiles and the names of columns and of <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code> are unchanged, and a fit that was not labelled returns exactly what it returned before. <code><a href="../reference/align_labels.html">align_labels()</a></code> moves the names with the profiles.</li>
 <li>New dataset <code>engagement_momentum</code>: simulated engagement states and trajectories over a study programme, with three states, three student trajectories and course grades, for the engagement case studies.</li>
@@ -118,7 +118,7 @@
 <li>Every vignette and article except the verification report has a PDF version; the Resources page on the website lists them all.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-1-4-12">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-12"></a></h3>
+<h3 id="bug-fixes-1-4-13">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-13"></a></h3>
 <ul><li>
 <code>compare_models(test = "lrt")</code> accepted pairs that are not nested; they are now refused. Comparing shared with group-class slopes failed.</li>
 <li>

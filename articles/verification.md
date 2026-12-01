@@ -12,7 +12,7 @@ demonstrate that a method recovers the parameters of the process that
 generated the data.
 
 This article presents a systematic verification and validation study of
-latents version 1.4.12, a software package for latent class, latent
+latents version 1.4.13, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
@@ -20,10 +20,10 @@ parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.
 
-At the current build, 40,098 current checks compare latents with 4
-commercial programs, 18 R packages and 18 published analyses across 672
+At the current build, 40,196 current checks compare latents with 4
+commercial programs, 19 R packages and 18 published analyses across 672
 distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 16,781 checks address properties that do not require
+datasets. A further 16,799 checks address properties that do not require
 a second software implementation.
 
 ## Challenges of verifying mixture models
@@ -87,7 +87,7 @@ tolerances, and simulation-based validation. It also underpins CarmNote,
 Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
-documents the application of these principles to latents version 1.4.12.
+documents the application of these principles to latents version 1.4.13.
 
 The verification framework follows six principles. First, independence:
 references must be independently implemented, with each function
@@ -204,7 +204,7 @@ the examination of the evidence by researchers.
 
 Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 16,781 current checks and are reported separately from
+They contribute 16,799 current checks and are reported separately from
 the independent reference sources.
 
 ### 1. Commercial statistical software
@@ -219,20 +219,20 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the `gsem` manual. SAS comparisons use output from PROC LCA,
 PROC FMM and PROC TRAJ as reported in documentation and tutorials.
 
-The commercial programs account for 28,919 current checks. Of these,
-3,368 come from the retained runs of the programs, and the others from
+The commercial programs account for 29,029 current checks. Of these,
+3,370 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 17 registers
 of explained differences hold 48 entries.
 
 ### 2. R packages
 
-18 R packages estimate models that latents also implements, among them
+19 R packages estimate models that latents also implements, among them
 poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
 mixtools and lcmm. A harness of 24 suites runs latents and the
 corresponding packages on shared datasets and compares every output
 column, which contributes 10,837 current checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 14,709 checks.
+implementation at a time and contributes 14,787 checks.
 
 The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
@@ -252,21 +252,22 @@ to analyses that their authors have already presented and defended.
 
 | Reference | Kind | Function families | Current checks |
 |:---|:---|---:|---:|
-| Mplus | commercial program | 10 | 18,157 |
-| Latent GOLD | commercial program | 10 | 10,370 |
+| Mplus | commercial program | 10 | 18,178 |
+| Latent GOLD | commercial program | 10 | 10,459 |
 | SAS | commercial program | 5 | 296 |
 | Stata | commercial program | 2 | 96 |
 | mclust | R package | 4 | 3,027 |
 | depmixS4 | R package | 5 | 2,448 |
 | poLCA | R package | 2 | 1,976 |
-| glca | R package | 3 | 611 |
-| multilevLCA | R package | 2 | 574 |
+| glca | R package | 3 | 619 |
+| multilevLCA | R package | 2 | 576 |
+| lcmm | R package | 1 | 546 |
 | flexmix | R package | 2 | 532 |
 | LMest | R package | 1 | 395 |
 | mitools | R package | 1 | 166 |
 | MoEClust | R package | 2 | 80 |
+| mixtools | R package | 3 | 79 |
 | Rmixmod | R package | 3 | 78 |
-| mixtools | R package | 3 | 74 |
 | mice | R package | 1 | 62 |
 | sandwich | R package | 1 | 56 |
 | BayesLCA | R package | 1 | 33 |
@@ -383,16 +384,16 @@ requirements through their core functions.
 
 | Function | R | Mplus | Latent GOLD | simulab recovery | Sources | Checks | Failed |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 81 | 212 | 213 | 100 | 9 | 15,797 | 0 |
-| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 3 | 56 | 85 | 40 | 5 | 8,020 | 0 |
-| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 75 | 77 | 71 | 100 | 10 | 6,779 | 0 |
-| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 8 | 16 | 18 | 40 | 4 | 5,410 | 0 |
+| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 81 | 212 | 213 | 100 | 9 | 15,839 | 0 |
+| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 3 | 56 | 85 | 40 | 5 | 8,045 | 0 |
+| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 75 | 77 | 71 | 100 | 10 | 6,804 | 0 |
+| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 8 | 16 | 18 | 40 | 4 | 5,439 | 0 |
 | [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 22 | 4 | 6 | 100 | 5 | 2,870 | 0 |
-| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 14 | 1 | 7 | 100 | 6 | 1,046 | 0 |
-| `mixture_regression(random =)` | no | 5 | 3 | 50 | 3 | 953 | 0 |
-| `three_step() / r3step()` | 3 | 70 | 79 | 100 | 4 | 2,849 | 0 |
+| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 14 | 1 | 7 | 100 | 6 | 1,052 | 0 |
+| `mixture_regression(random =)` | 7 | 5 | 3 | 50 | 4 | 970 | 0 |
+| `three_step() / r3step()` | 3 | 70 | 79 | 100 | 4 | 2,866 | 0 |
 | `bootstrap_lrt() / VLMR` | 1 | 63 | 62 | 30 | 4 | 5,492 | 0 |
-| `enumerate_*() / compare_models()` | 6 | 2 | 2 | 60 | 10 | 341 | 0 |
+| `enumerate_*() / compare_models()` | 6 | 2 | yes | 60 | 10 | 341 | 0 |
 | [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 2 | via core fits (56) | via core fits (85) | 30 | 3 | 766 | 0 |
 
 Required references by function: datasets on which each agrees. {.table}
