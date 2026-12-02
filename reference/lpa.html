@@ -31,7 +31,7 @@ continuous and discrete indicators."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -251,9 +251,10 @@ value (<code>latents_bad_data</code>). <code><a href="https://rdrr.io/r/stats/co
 (<a href="known-class-coefficients.html">known-class-coefficients</a>) agree with <code><a href="parameter_inference.html">parameter_inference()</a></code>;
 <code><a href="diagnostics.html">diagnostics()</a></code> reports classification and local independence in every
 known class and over all units; <code><a href="label_profiles.html">label_profiles()</a></code> names the profiles
-except under <code>"none"</code>. <code><a href="enumerate_lpa.html">enumerate_lpa()</a></code>, <code><a href="three_step.html">three_step()</a></code>, <code><a href="r3step.html">r3step()</a></code>,
-<code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code>, <code><a href="sensitivity.html">sensitivity()</a></code> and the bootstrap of
-<code><a href="parameter_inference.html">parameter_inference()</a></code> refuse the fit, saying why; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
+except under <code>"none"</code>; <code><a href="three_step.html">three_step()</a></code> and <code><a href="r3step.html">r3step()</a></code> take it except under
+<code>"none"</code>, with the classification errors pooled over the known classes.
+<code><a href="enumerate_lpa.html">enumerate_lpa()</a></code>, <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code>, <code><a href="sensitivity.html">sensitivity()</a></code> and the bootstrap
+of <code><a href="parameter_inference.html">parameter_inference()</a></code> refuse the fit, saying why; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the
 profile means in every known class.</p>
     </div>
     <div class="section level2">

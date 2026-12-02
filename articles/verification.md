@@ -12,7 +12,7 @@ demonstrate that a method recovers the parameters of the process that
 generated the data.
 
 This article presents a systematic verification and validation study of
-latents version 1.4.18, a software package for latent class, latent
+latents version 1.4.19, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
@@ -87,7 +87,7 @@ tolerances, and simulation-based validation. It also underpins CarmNote,
 Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
-documents the application of these principles to latents version 1.4.18.
+documents the application of these principles to latents version 1.4.19.
 
 The verification framework follows six principles. First, independence:
 references must be independently implemented, with each function
@@ -339,8 +339,8 @@ contribute 1,282 checks.
 ### 7. Invalid-input testing
 
 Invalid inputs are rejected through classed conditions, of which latents
-defines 104. Of the 1,632 assertions in the test suites that require an
-input to be rejected, 1,426 specify the expected class, so a rejection
+defines 104. Of the 1,647 assertions in the test suites that require an
+input to be rejected, 1,441 specify the expected class, so a rejection
 for the wrong reason fails the assertion. The tests therefore verify
 that an invalid input is refused and that the software identifies the
 nature of the failure.
@@ -514,7 +514,7 @@ lcmm.
 The verification covers every exported function that estimates a model
 or computes a statistic from a model. Plots, printed summaries and
 argument handling are covered by the unit tests in `tests/testthat/`,
-which comprise 279 files and examine the structure of the output and the
+which comprise 280 files and examine the structure of the output and the
 refusal of invalid inputs.
 
 Several limits qualify the results. The Mplus comparisons use the

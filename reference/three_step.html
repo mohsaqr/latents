@@ -35,7 +35,7 @@ effects of class membership."><meta property="og:image" content="https://pak.dyn
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -142,14 +142,18 @@ membership covariates. Accepted:</p><ul><li><p>a profile or class fit from <code
 invariant measurement and continuous or categorical indicators;</p></li>
 <li><p>a trajectory model that classifies persons: <code><a href="mixture_regression.html">mixture_regression()</a></code>
 with <code>class_level = "group"</code>, with or without <code>random</code>, fitted
-without <code>membership</code> covariates and without <code>cluster</code>.</p></li>
+without <code>membership</code> covariates and without <code>cluster</code>;</p></li>
+<li><p>a fit with known classes (<code><a href="lpa.html">lpa()</a></code> or <code><a href="lca.html">lca()</a></code> with <code>known_class</code>)
+whose profiles are shared, <code>invariance</code> <code>"full"</code>, <code>"measurement"</code> or
+<code>"means"</code>: see <em>Known classes</em>.</p></li>
 </ul><p>Refused with <code>latents_unsupported_three_step</code>: a fit with membership
 covariates; the other <code><a href="multilpa.html">multilpa()</a></code> families (additive, dispersion and
 cross-level); an <code><a href="lta.html">lta()</a></code> fit with occasion-specific, second-order or
 covariate transitions, initial covariates, occasion-specific
 measurement, a stayer class, or ordinal or count indicators; a mixture
-regression that classifies observations; and a multilevel growth
-mixture (<code>cluster</code>). A fit with sampling weights raises
+regression that classifies observations; a multilevel growth
+mixture (<code>cluster</code>); and a fit with known classes under
+<code>invariance = "none"</code>. A fit with sampling weights raises
 <code>latents_unsupported_weights</code>, and one with a noise component
 <code>latents_unsupported_noise</code>.</p></dd>
 
@@ -295,6 +299,9 @@ classes, <code>(K - 1)(C - 1)</code> for <code>C</code> categories) and <code>p_
 </ul><p>The attributes <code>vcov_type</code> and <code>step_one</code> record those choices;
 <code>adjust</code> is recorded on a pairs result and <code>variance</code> on a numeric ML
 result with <code>contrast = "none"</code>.</p>
+<p>For a fit with known classes the table starts with a <code>known_class</code>
+column: <code>NA</code> on the rows over every unit, then the same rows for each
+known class (not under <code>"ml"</code>). See <em>Known classes</em>.</p>
 <p>Errors: <code>latents_unsupported_three_step</code>,
 <code>latents_unsupported_weights</code> and <code>latents_unsupported_noise</code> for a
 fit the correction does not cover (see <code>x</code>); <code>latents_bad_outcome</code>
@@ -381,6 +388,38 @@ Neither option includes the uncertainty of having selected the class
 solution.</p>
     </div>
     <div class="section level2">
+    <h2 id="known-classes">Known classes<a class="anchor" aria-label="anchor" href="#known-classes"></a></h2>
+
+
+<p>On a fit with known classes the classification errors are pooled over
+the known classes: one error matrix from every classified unit of every
+known class, each unit's posteriors those under its own known class, and
+for ML one set of class sizes, the average posteriors over every unit.
+These are the errors whose inverse Mplus's BCH weights use under
+<code>KNOWNCLASS</code> (<code>SAVEDATA: SAVE = BCHWEIGHTS</code>) and whose logits its manual
+three-step model fixes (Asparouhov and Muthen 2014). When the known
+classes are classified with different accuracy, weights conditioned on the
+known class would differ from these; they are not offered.</p>
+<p>The first rows (<code>known_class</code> <code>NA</code>) relate the outcome to the profiles
+over every unit. With <code>"bch"</code>, <code>"proportional"</code> and <code>"modal"</code>, the same
+analysis follows on the units of each known class, with the pooled
+errors, as a user of Mplus's BCH weights would run it in each known
+class; contrasts and the <code>adjust</code> correction are within each set of rows.
+The ML model gives the rows over every unit only: within a known class it
+would also need that class's sizes, which it does not choose. A known
+class has no group classes and no step-one correction:
+<code>level = "groups"</code> raises <code>latents_bad_argument</code> and
+<code>step_one = "estimated"</code> raises <code>latents_unsupported_three_step</code>. Under
+<code>invariance = "none"</code> each known class numbers its own profiles, so
+pooling their errors is meaningless, and the fit is refused.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Asparouhov, T., &amp; Muthen, B. (2014). Auxiliary variables in mixture
+modeling: Using the BCH method in Mplus to estimate a distal outcome model
+and an arbitrary secondary model. <em>Mplus Web Notes</em>, 21.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="r3step.html">r3step()</a></code> for covariates of class membership; <code><a href="fit_staged.html">fit_staged()</a></code>;
 <code>get_results(x, "classification_errors")</code> for the error matrix the
@@ -440,6 +479,22 @@ correction uses.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----  ------  ----------------  ----  -----------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1  -0.020  [-0.445,  0.406]  0.22       166.78</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     2   9.909  [ 9.462, 10.357]  0.23       164.20</span>
+<span class="r-in"><span><span class="co"># Known classes: over every unit, then in each half, errors pooled.</span></span></span>
+<span class="r-in"><span><span class="va">example_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">example_data</span>, half <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"first"</span>, <span class="st">"second"</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">200</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">known</span> <span class="op">&lt;-</span> <span class="fu"><a href="lpa.html">lpa</a></span><span class="op">(</span><span class="va">example_data</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, n_profiles <span class="op">=</span> <span class="fl">2</span>, known_class <span class="op">=</span> <span class="st">"half"</span>,</span></span>
+<span class="r-in"><span>             n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">three_step</span><span class="op">(</span><span class="va">known</span>, <span class="va">example_data</span>, <span class="st">"y"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Distal outcome by class (bch, 95% CI)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Classification errors pooled over the known classes; a blank known class is every unit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Known class  Class     Mean              95% CI    SE  Effective n</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -----------  -----  -------  ------------------  ----  -----------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  1   0.0053  [-0.3513,  0.3618]  0.18       184.09</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                  2   9.9395  [ 9.5105, 10.3685]  0.22       169.91</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> first            1   0.0207  [-0.4008,  0.4421]  0.22       102.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> first            2  10.0943  [ 9.4384, 10.7501]  0.33        74.40</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> second           1  -0.0137  [-0.6181,  0.5907]  0.31        81.60</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> second           2   9.8155  [ 9.2463, 10.3848]  0.29        95.55</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

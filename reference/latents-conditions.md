@@ -451,7 +451,8 @@ analysis.
   fit; or a mixture regression with observation classes. Also raised by
   `three_step(step_one = "estimated")` for a transition fit, a
   trajectory model, a staged fit or a fit holding a measurement block
-  fixed.
+  fixed, and for a fit with known classes by `invariance = "none"` or
+  `step_one = "estimated"`.
 
 - `latents_unsupported_bootstrap`:
 

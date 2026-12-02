@@ -64,7 +64,19 @@ r3step(
     [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
     with `class_level = "group"`, with or without `random`, fitted
     without `membership` covariates and without `cluster`: takes
-    `covariates`.
+    `covariates`;
+
+  - a fit with known classes
+    ([`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) or
+    [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) with
+    `known_class`) whose profiles are shared (`invariance` other than
+    `"none"`): takes `covariates`. One regression over every unit, with
+    the classification errors pooled over the known classes as in
+    [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
+    (see its *Known classes*) and Mplus's manual three-step; an
+    indicator of the known class can be one of the `covariates`.
+    `level = "groups"` and `by_group_class = TRUE` raise
+    `latents_bad_argument`.
 
   Refused with `latents_unsupported_three_step`: a fit with membership
   covariates; the other
@@ -74,9 +86,10 @@ r3step(
   initial or transition covariates, a stayer class or, for
   `initial_covariates` and `transition_covariates`, occasion-specific
   measurement or more than one group class; a mixture regression that
-  classifies observations; and a multilevel growth mixture (`cluster`).
-  A fit with sampling weights raises `latents_unsupported_weights`, and
-  one with a noise component `latents_unsupported_noise`.
+  classifies observations; a multilevel growth mixture (`cluster`); and
+  a fit with known classes under `invariance = "none"`. A fit with
+  sampling weights raises `latents_unsupported_weights`, and one with a
+  noise component `latents_unsupported_noise`.
 
 - data:
 

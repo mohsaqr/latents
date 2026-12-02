@@ -58,7 +58,13 @@ three_step(
   - a trajectory model that classifies persons:
     [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
     with `class_level = "group"`, with or without `random`, fitted
-    without `membership` covariates and without `cluster`.
+    without `membership` covariates and without `cluster`;
+
+  - a fit with known classes
+    ([`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) or
+    [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) with
+    `known_class`) whose profiles are shared, `invariance` `"full"`,
+    `"measurement"` or `"means"`: see *Known classes*.
 
   Refused with `latents_unsupported_three_step`: a fit with membership
   covariates; the other
@@ -68,9 +74,10 @@ three_step(
   occasion-specific, second-order or covariate transitions, initial
   covariates, occasion-specific measurement, a stayer class, or ordinal
   or count indicators; a mixture regression that classifies
-  observations; and a multilevel growth mixture (`cluster`). A fit with
-  sampling weights raises `latents_unsupported_weights`, and one with a
-  noise component `latents_unsupported_noise`.
+  observations; a multilevel growth mixture (`cluster`); and a fit with
+  known classes under `invariance = "none"`. A fit with sampling weights
+  raises `latents_unsupported_weights`, and one with a noise component
+  `latents_unsupported_noise`.
 
 - data:
 
@@ -254,6 +261,10 @@ The attributes `vcov_type` and `step_one` record those choices; `adjust`
 is recorded on a pairs result and `variance` on a numeric ML result with
 `contrast = "none"`.
 
+For a fit with known classes the table starts with a `known_class`
+column: `NA` on the rows over every unit, then the same rows for each
+known class (not under `"ml"`). See *Known classes*.
+
 Errors: `latents_unsupported_three_step`, `latents_unsupported_weights`
 and `latents_unsupported_noise` for a fit the correction does not cover
 (see `x`); `latents_bad_outcome` for an outcome that is an indicator of
@@ -332,6 +343,37 @@ needed by this correction; use `step_one = "fixed"` to report inference
 conditional on that measurement. Neither option includes the uncertainty
 of having selected the class solution.
 
+## Known classes
+
+On a fit with known classes the classification errors are pooled over
+the known classes: one error matrix from every classified unit of every
+known class, each unit's posteriors those under its own known class, and
+for ML one set of class sizes, the average posteriors over every unit.
+These are the errors whose inverse Mplus's BCH weights use under
+`KNOWNCLASS` (`SAVEDATA: SAVE = BCHWEIGHTS`) and whose logits its manual
+three-step model fixes (Asparouhov and Muthen 2014). When the known
+classes are classified with different accuracy, weights conditioned on
+the known class would differ from these; they are not offered.
+
+The first rows (`known_class` `NA`) relate the outcome to the profiles
+over every unit. With `"bch"`, `"proportional"` and `"modal"`, the same
+analysis follows on the units of each known class, with the pooled
+errors, as a user of Mplus's BCH weights would run it in each known
+class; contrasts and the `adjust` correction are within each set of
+rows. The ML model gives the rows over every unit only: within a known
+class it would also need that class's sizes, which it does not choose. A
+known class has no group classes and no step-one correction:
+`level = "groups"` raises `latents_bad_argument` and
+`step_one = "estimated"` raises `latents_unsupported_three_step`. Under
+`invariance = "none"` each known class numbers its own profiles, so
+pooling their errors is meaningless, and the fit is refused.
+
+## References
+
+Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
+modeling: Using the BCH method in Mplus to estimate a distal outcome
+model and an arbitrary secondary model. *Mplus Web Notes*, 21.
+
 ## See also
 
 [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md) for
@@ -394,4 +436,20 @@ three_step(fit, example_data, "y_seen", missing = "exclude")
 #> -----  ------  ----------------  ----  -----------
 #>     1  -0.020  [-0.445,  0.406]  0.22       166.78
 #>     2   9.909  [ 9.462, 10.357]  0.23       164.20
+# Known classes: over every unit, then in each half, errors pooled.
+example_data <- transform(example_data, half = rep(c("first", "second"), each = 200))
+known <- lpa(example_data, c("a", "b"), n_profiles = 2, known_class = "half",
+             n_starts = 2, seed = 1)
+three_step(known, example_data, "y")
+#> Distal outcome by class (bch, 95% CI)
+#> Classification errors pooled over the known classes; a blank known class is every unit
+#> 
+#> Known class  Class     Mean              95% CI    SE  Effective n
+#> -----------  -----  -------  ------------------  ----  -----------
+#>                  1   0.0053  [-0.3513,  0.3618]  0.18       184.09
+#>                  2   9.9395  [ 9.5105, 10.3685]  0.22       169.91
+#> first            1   0.0207  [-0.4008,  0.4421]  0.22       102.52
+#> first            2  10.0943  [ 9.4384, 10.7501]  0.33        74.40
+#> second           1  -0.0137  [-0.6181,  0.5907]  0.31        81.60
+#> second           2   9.8155  [ 9.2463, 10.3848]  0.29        95.55
 ```

@@ -39,7 +39,7 @@ effects."><meta property="og:image" content="https://pak.dynasite.org/latents/lo
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.19</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -152,14 +152,22 @@ or ordinal or count indicators, and invariant measurement: takes
 <li><p>a trajectory model that classifies persons: <code><a href="mixture_regression.html">mixture_regression()</a></code>
 with <code>class_level = "group"</code>, with or without <code>random</code>, fitted
 without <code>membership</code> covariates and without <code>cluster</code>: takes
-<code>covariates</code>.</p></li>
+<code>covariates</code>;</p></li>
+<li><p>a fit with known classes (<code><a href="lpa.html">lpa()</a></code> or <code><a href="lca.html">lca()</a></code> with <code>known_class</code>)
+whose profiles are shared (<code>invariance</code> other than <code>"none"</code>): takes
+<code>covariates</code>. One regression over every unit, with the classification
+errors pooled over the known classes as in <code><a href="three_step.html">three_step()</a></code> (see its
+<em>Known classes</em>) and Mplus's manual three-step; an indicator of the
+known class can be one of the <code>covariates</code>. <code>level = "groups"</code> and
+<code>by_group_class = TRUE</code> raise <code>latents_bad_argument</code>.</p></li>
 </ul><p>Refused with <code>latents_unsupported_three_step</code>: a fit with membership
 covariates; the other <code><a href="multilpa.html">multilpa()</a></code> families (additive, dispersion and
 cross-level); an <code><a href="lta.html">lta()</a></code> fit with initial or transition covariates, a
 stayer class or, for <code>initial_covariates</code> and <code>transition_covariates</code>,
 occasion-specific measurement or more than one group class; a mixture
-regression that classifies observations; and a multilevel growth
-mixture (<code>cluster</code>). A fit with sampling weights raises
+regression that classifies observations; a multilevel growth
+mixture (<code>cluster</code>); and a fit with known classes under
+<code>invariance = "none"</code>. A fit with sampling weights raises
 <code>latents_unsupported_weights</code>, and one with a noise component
 <code>latents_unsupported_noise</code>.</p></dd>
 

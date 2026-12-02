@@ -200,10 +200,12 @@ agree with
 reports classification and local independence in every known class and
 over all units;
 [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
-names the profiles except under `"none"`.
+names the profiles except under `"none"`;
+[`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
+and [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md)
+take it except under `"none"`, with the classification errors pooled
+over the known classes.
 [`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md),
-[`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
-[`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md),
 [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md),
 [`sensitivity()`](https://pak.dynasite.org/latents/reference/sensitivity.md)
 and the bootstrap of
