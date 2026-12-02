@@ -35,7 +35,7 @@ using the structured measurement models described in multilpa()."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,6 +149,12 @@ that makes them reproducible.</p></li>
 <li><p><code>min_probability</code>: the lower bound on a response probability (default
 <code>1e-10</code>).</p></li>
 <li><p><code>profile_covariates</code>: covariates that predict class membership.</p></li>
+<li><p><code>direct_effects</code>: covariates that act on an indicator within the
+classes, written <code>"indicator ~ covariate"</code>: the covariate moves the
+log odds of each category against the first by the same amount in
+every class (item bias), and <code>"responses"</code> reports the probabilities
+at covariate zero; <code>get_results(fit, "direct_effects")</code> has the
+effects. See <em>Direct effects on categorical indicators</em>.</p></li>
 </ul><p><code>id</code> and <code>n_group_classes</code> are not accepted (they belong to the
 two-level model), and neither is <code>n_profiles</code>: the number of classes is
 <code>n_classes</code>.</p></dd>
@@ -185,6 +191,47 @@ parameters than the table of response patterns has free cells,
 <code>latents_unconverged</code> when the reported start did not converge, and
 <code>latents_small_classes</code> when a class is nearly empty. <code><a href="multilpa.html">multilpa()</a></code>
 raises the others, and <a href="latents-conditions.html">latents-conditions</a> lists them all.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="direct-effects-on-categorical-indicators">Direct effects on categorical indicators<a class="anchor" aria-label="anchor" href="#direct-effects-on-categorical-indicators"></a></h2>
+
+
+<p><code>direct_effects = "u ~ z"</code> makes a covariate act on an item within the
+classes, by the same amount in every class, so that what the covariate
+explains is not read as a difference between the classes (differential
+item functioning; Bandeen-Roche et al. 1997). For an item with
+categories <code>1..C</code> (binary or nominal),
+<code>log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z</code>: the first
+category is the reference, with one effect per covariate and
+non-reference category. Covariates are numeric and observed in every row.</p><ul><li><p>A binary item's effect is the slope of <code>glm(u ~ z, family = binomial)</code>
+and of Mplus's <code>u ON z</code> for a <code>CATEGORICAL</code> item; Mplus's threshold is
+<code>tau_k = -a_k2</code>, the <code>threshold</code> column of <code>"responses"</code>. For an Mplus
+<code>NOMINAL</code> item, measured against its last category, <code>u#c ON z</code> is
+<code>b_c - b_C</code>.</p></li>
+<li><p><code>"responses"</code> reports the probabilities at <code>z = 0</code>, as the profile
+means of a continuous indicator with a direct effect are at <code>z = 0</code>;
+posteriors, assignments, residuals and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> use each row's own
+covariate values. <code>"direct_effects"</code> has one row per effect with a
+<code>category</code> column, the category whose log odds against the first the
+effect moves.</p></li>
+<li><p>The effects combine with <code>profile_covariates</code> (Mplus User's Guide
+example 7.12), two-level fits, <code>missing = "fiml"</code> (an unobserved item
+contributes nothing), sampling weights, <code>local_dependence</code> between
+other items and continuous indicators; not with <code>time</code>, <code>prior</code>,
+<code>noise</code>, <code>fixed</code> or <code>start</code> (<code>latents_bad_argument</code>), and ordinal and
+count items take none.</p></li>
+<li><p>Each item's M-step is a weighted multinomial logistic regression with
+class intercepts and common slopes, solved by Newton steps that never
+lower the expected log likelihood. An effect beyond 20 logits per
+standard deviation of its covariate, or a class logit at the
+covariates' means beyond 15, is at the edge of the parameter space: the
+fit warns (<code>latents_extreme_coefficients</code>) and Wald inference is
+refused (<code>latents_boundary_fit</code>). A covariate whose zero lies so far
+from its values that the probabilities at zero underflow (a logit
+beyond 700) fails every start (<code>latents_all_starts_failed</code>); centre it.</p></li>
+</ul><p>Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., &amp; Rathouz, P. J.
+(1997). Latent variable regression for multiple discrete outcomes.
+<em>Journal of the American Statistical Association</em>, 92, 1375-1386.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

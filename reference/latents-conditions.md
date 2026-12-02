@@ -752,7 +752,11 @@ explicitly.
   A membership logit coefficient is extreme after adjustment for
   covariate location and scale. This may indicate separation or sparse
   class membership and requires inspection before interpreting the
-  coefficient or its standard error.
+  coefficient or its standard error. Raised too when a direct effect on
+  a categorical indicator, or a class's logit on such an indicator, is
+  extreme (see *Direct effects on categorical indicators* in
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md)); Wald
+  inference is then refused with `latents_boundary_fit`.
 
 - `latents_empty_transition_row`:
 

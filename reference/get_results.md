@@ -129,7 +129,12 @@ model families*.
   and their `ratio`; a continuous pair one row per profile with
   `covariance` and `correlation`. Direct effects have one row per
   effect: `indicator`, `covariate`, `estimate`, `standard_error`,
-  `statistic`, `p_value`, `conf_low`, `conf_high`.
+  `statistic`, `p_value`, `conf_low`, `conf_high`. With an effect on a
+  categorical indicator, one row per effect and non-reference category,
+  and a `category` column after `covariate`: the category whose log odds
+  against the first category the effect moves (`NA` for an effect on a
+  continuous indicator). The `"responses"` of such an indicator are its
+  probabilities at a covariate value of zero.
 
 - `"counts"`:
 
@@ -532,7 +537,7 @@ with `random`):
 
   One row per class: `share` with its standard error and interval,
   `expected_persons`, `assigned_persons`, `average_posterior`,
-  `residual_sd`.
+  `residual_sd` (`NA` with occasion-specific residual variances).
 
 - `"random"`:
 
@@ -578,6 +583,15 @@ with `random`):
 
   Only in a multilevel growth mixture: its group classes and its
   clusters.
+
+- `"residual_variances"`:
+
+  Only with occasion-specific residual variances
+  (`variance = "occasion"` or `"occasion_by_class"`): one row per
+  occasion, and per class when each class has its own, with `class`
+  (`"all"` when shared), `occasion`, the time column's value,
+  `n_observations`, the variance as `estimate`, `std_error`, `conf_low`,
+  `conf_high` (on the log scale) and `boundary`.
 
 - `"recovery"`:
 

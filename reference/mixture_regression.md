@@ -28,7 +28,7 @@ mixture_regression(
   common = NULL,
   membership = ~1,
   group_membership = ~1,
-  variance = c("varying", "equal"),
+  variance = c("varying", "equal", "occasion", "occasion_by_class"),
   n_starts = 10L,
   max_iter = 1000L,
   tol = 1e-08,
@@ -134,7 +134,16 @@ mixture_regression(
     deviation (or negative-binomial dispersion);
 
   - `"equal"`: one value shared by all classes, so the classes differ
-    only in their coefficients.
+    only in their coefficients;
+
+  - `"occasion"`: with `random` only, one residual variance per occasion
+    (a distinct value of the time column, `residual_time`), shared by
+    all classes: Mplus's default for a growth mixture;
+
+  - `"occasion_by_class"`: with `random` only, one residual variance per
+    occasion and class.
+
+  See *Growth mixture models* for the occasions.
 
 - n_starts:
 
@@ -277,10 +286,12 @@ mixture_regression(
 
 - residual_time:
 
-  Numeric time column of the residual process; default the first numeric
-  variable in `random`, otherwise in the predictors. Brownian motion
-  needs non-negative times. Given without `residual_correlation`, it is
-  an error.
+  Numeric time column of the residual process, or, with
+  `variance = "occasion"` or `"occasion_by_class"`, the column whose
+  distinct values are the occasions; default the first numeric variable
+  in `random`, otherwise in the predictors. Brownian motion needs
+  non-negative times. Given without `residual_correlation` or an
+  occasion `variance`, it is an error.
 
 ## Value
 
@@ -311,7 +322,9 @@ returns its tables by name, among them:
 A regression mixture also has `"fitted"`, `"classification"`, `"groups"`
 and `"group_classes"`; a growth mixture has `"random"` (the
 random-effect variances), `"random_effects"`, `"trajectories"` and
-`"individual"`. [`predict()`](https://rdrr.io/r/stats/predict.html),
+`"individual"`, and with occasion-specific residual variances
+`"residual_variances"` (one row per occasion, and class).
+[`predict()`](https://rdrr.io/r/stats/predict.html),
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) (and
 [`plot_trajectories()`](https://pak.dynasite.org/latents/reference/plot_trajectories.md),
 [`plot_coefficients()`](https://pak.dynasite.org/latents/reference/plot_coefficients.md)),
@@ -329,15 +342,16 @@ diagnostics before reading substance into the classes.
 
 Errors: `latents_bad_argument` for an argument value or combination that
 is not accepted (for example `class_level = "group"` without `id`,
-`variance` with a family that has none, or `random` without
-`class_level = "group"`); `latents_bad_data` for a variable that `data`
-does not have or an outcome the family cannot take;
-`latents_missing_data` for missing values under `missing = "error"`;
-`latents_not_identified` for the models listed under *Families*;
-`latents_no_valid_start` when a class emptied or a variance collapsed in
-every start; `latents_unsupported_weights` for a weighted fit asked for
-a `vcov_type` other than `"robust"` or `"none"`, or combined with
-`cluster`.
+`variance` with a family that has none, `random` without
+`class_level = "group"`, or an occasion `variance` without `random` or
+with `residual_correlation`); `latents_bad_data` for a variable that
+`data` does not have, an outcome the family cannot take, or occasions
+observed on too few persons; `latents_missing_data` for missing values
+under `missing = "error"`; `latents_not_identified` for the models
+listed under *Families*; `latents_no_valid_start` when a class emptied
+or a variance collapsed in every start; `latents_unsupported_weights`
+for a weighted fit asked for a `vcov_type` other than `"robust"` or
+`"none"`, or combined with `cluster`.
 
 Warnings: `latents_unconverged` when the reported start did not
 converge; `latents_degenerate_start` when some starts were set aside;
@@ -377,6 +391,19 @@ family, `id`, `class_level = "group"` and, for a random intercept,
 repeated rows in at least some units. With `residual_correlation`, `e_i`
 also carries the autoregressive or Brownian process over
 `residual_time`.
+
+With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
+occasion `t` has its own residual variance, shared by the classes, as in
+Mplus's growth mixture (outcomes `y1`, ..., `yT` in wide form are the
+occasions); `"occasion_by_class"` gives each class its own as well. The
+occasions are the distinct values of `residual_time` (by default the
+time variable of `random`), and a person missing an occasion contributes
+only the occasions they have. Each occasion must be observed on at least
+a tenth of the persons, and on two (Mplus's default minimum coverage): a
+time measured almost continuously is refused (`latents_bad_data`).
+Occasion variances are not combined with `residual_correlation`
+(`latents_bad_argument`). The variances are in
+`get_results(fit, "residual_variances")`.
 
 With `cluster`, persons are nested in clusters and each cluster belongs
 to a group class `h` that sets the trajectory-class logits of its

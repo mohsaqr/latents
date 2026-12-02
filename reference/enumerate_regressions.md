@@ -84,7 +84,8 @@ enumerate_regressions(
   - `id` and `class_level`: `"observation"` (default, a class per row)
     or `"group"` (a class per unit of `id`);
 
-  - `variance`: `"varying"` (default) or `"equal"`;
+  - `variance`: `"varying"` (default) or `"equal"`, and for a growth
+    mixture `"occasion"` or `"occasion_by_class"`;
 
   - `common`, `membership`, `random` and the other model arguments;
 

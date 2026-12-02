@@ -37,7 +37,7 @@ improvement in likelihood supports the more complex specification."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -175,7 +175,8 @@ model:</p><ul><li><p><code>family</code>: <code>"gaussian"</code> (default), <co
 <code>"negative_binomial"</code> or <code>"ordinal"</code>;</p></li>
 <li><p><code>id</code> and <code>class_level</code>: <code>"observation"</code> (default, a class per row) or
 <code>"group"</code> (a class per unit of <code>id</code>);</p></li>
-<li><p><code>variance</code>: <code>"varying"</code> (default) or <code>"equal"</code>;</p></li>
+<li><p><code>variance</code>: <code>"varying"</code> (default) or <code>"equal"</code>, and for a growth
+mixture <code>"occasion"</code> or <code>"occasion_by_class"</code>;</p></li>
 <li><p><code>common</code>, <code>membership</code>, <code>random</code> and the other model arguments;</p></li>
 <li><p><code>n_starts</code>, <code>max_iter</code>, <code>tol</code> and <code>missing</code> (<code>"error"</code> or <code>"omit"</code>).</p></li>
 </ul><p><code>n_classes</code>, <code>n_group_classes</code> and <code>vcov_type</code> are not accepted here:

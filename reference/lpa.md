@@ -75,6 +75,15 @@ lpa(data, vars, n_profiles, ...)
     parameters, a noise component for outliers, and covariates that
     predict profile membership.
 
+  - `direct_effects`: covariates that act on an indicator within the
+    profiles, written `"indicator ~ covariate"`, shifting a continuous
+    indicator's mean (or a categorical indicator's log odds) by the same
+    amount in every profile.
+    [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
+    documents the argument and
+    [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) the
+    model on categorical indicators.
+
   `id` and `n_group_classes` are not accepted: they belong to the
   two-level model.
 

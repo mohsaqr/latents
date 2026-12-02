@@ -69,6 +69,13 @@ lca(data, vars, n_classes, ...)
 
   - `profile_covariates`: covariates that predict class membership.
 
+  - `direct_effects`: covariates that act on an indicator within the
+    classes, written `"indicator ~ covariate"`: the covariate moves the
+    log odds of each category against the first by the same amount in
+    every class (item bias), and `"responses"` reports the probabilities
+    at covariate zero; `get_results(fit, "direct_effects")` has the
+    effects. See *Direct effects on categorical indicators*.
+
   `id` and `n_group_classes` are not accepted (they belong to the
   two-level model), and neither is `n_profiles`: the number of classes
   is `n_classes`.
@@ -114,6 +121,54 @@ parameters than the table of response patterns has free cells,
 raises the others, and
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists them all.
+
+## Direct effects on categorical indicators
+
+`direct_effects = "u ~ z"` makes a covariate act on an item within the
+classes, by the same amount in every class, so that what the covariate
+explains is not read as a difference between the classes (differential
+item functioning; Bandeen-Roche et al. 1997). For an item with
+categories `1..C` (binary or nominal),
+`log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z`: the first
+category is the reference, with one effect per covariate and
+non-reference category. Covariates are numeric and observed in every
+row.
+
+- A binary item's effect is the slope of `glm(u ~ z, family = binomial)`
+  and of Mplus's `u ON z` for a `CATEGORICAL` item; Mplus's threshold is
+  `tau_k = -a_k2`, the `threshold` column of `"responses"`. For an Mplus
+  `NOMINAL` item, measured against its last category, `u#c ON z` is
+  `b_c - b_C`.
+
+- `"responses"` reports the probabilities at `z = 0`, as the profile
+  means of a continuous indicator with a direct effect are at `z = 0`;
+  posteriors, assignments, residuals and
+  [`predict()`](https://rdrr.io/r/stats/predict.html) use each row's own
+  covariate values. `"direct_effects"` has one row per effect with a
+  `category` column, the category whose log odds against the first the
+  effect moves.
+
+- The effects combine with `profile_covariates` (Mplus User's Guide
+  example 7.12), two-level fits, `missing = "fiml"` (an unobserved item
+  contributes nothing), sampling weights, `local_dependence` between
+  other items and continuous indicators; not with `time`, `prior`,
+  `noise`, `fixed` or `start` (`latents_bad_argument`), and ordinal and
+  count items take none.
+
+- Each item's M-step is a weighted multinomial logistic regression with
+  class intercepts and common slopes, solved by Newton steps that never
+  lower the expected log likelihood. An effect beyond 20 logits per
+  standard deviation of its covariate, or a class logit at the
+  covariates' means beyond 15, is at the edge of the parameter space:
+  the fit warns (`latents_extreme_coefficients`) and Wald inference is
+  refused (`latents_boundary_fit`). A covariate whose zero lies so far
+  from its values that the probabilities at zero underflow (a logit
+  beyond 700) fails every start (`latents_all_starts_failed`); centre
+  it.
+
+Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
+(1997). Latent variable regression for multiple discrete outcomes.
+*Journal of the American Statistical Association*, 92, 1375-1386.
 
 ## See also
 

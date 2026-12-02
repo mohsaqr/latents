@@ -19,7 +19,7 @@ takes any object, such as get_entropy(), get_best() or get_tree()."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -183,7 +183,13 @@ profile and category combination with the joint <code>probability</code>, the
 product of the marginals (<code>independent</code>) and their <code>ratio</code>; a continuous
 pair one row per profile with <code>covariance</code> and <code>correlation</code>. Direct
 effects have one row per effect: <code>indicator</code>, <code>covariate</code>, <code>estimate</code>,
-<code>standard_error</code>, <code>statistic</code>, <code>p_value</code>, <code>conf_low</code>, <code>conf_high</code>.</p></dd>
+<code>standard_error</code>, <code>statistic</code>, <code>p_value</code>, <code>conf_low</code>, <code>conf_high</code>.
+With an effect on a categorical indicator, one row per effect and
+non-reference category, and a <code>category</code> column after <code>covariate</code>:
+the category whose log odds against the first category the effect
+moves (<code>NA</code> for an effect on a continuous indicator). The
+<code>"responses"</code> of such an indicator are its probabilities at a
+covariate value of zero.</p></dd>
 
 <dt><code>"counts"</code></dt>
 <dd><p>Effective class sizes (summed posteriors), one row
@@ -513,7 +519,8 @@ curve, with standard error, test and interval.</p></dd>
 <dt><code>"classes"</code></dt>
 <dd><p>One row per class: <code>share</code> with its standard error
 and interval, <code>expected_persons</code>, <code>assigned_persons</code>,
-<code>average_posterior</code>, <code>residual_sd</code>.</p></dd>
+<code>average_posterior</code>, <code>residual_sd</code> (<code>NA</code> with occasion-specific
+residual variances).</p></dd>
 
 <dt><code>"random"</code></dt>
 <dd><p>Variances, standard deviations and correlations of
@@ -551,6 +558,14 @@ Both take <code>time</code>, the name of the numeric time variable.</p></dd>
 <dt><code>"group_classes"</code>, <code>"clusters"</code></dt>
 <dd><p>Only in a multilevel growth
 mixture: its group classes and its clusters.</p></dd>
+
+<dt><code>"residual_variances"</code></dt>
+<dd><p>Only with occasion-specific residual
+variances (<code>variance = "occasion"</code> or <code>"occasion_by_class"</code>): one row
+per occasion, and per class when each class has its own, with
+<code>class</code> (<code>"all"</code> when shared), <code>occasion</code>, the time column's value,
+<code>n_observations</code>, the variance as <code>estimate</code>, <code>std_error</code>,
+<code>conf_low</code>, <code>conf_high</code> (on the log scale) and <code>boundary</code>.</p></dd>
 
 <dt><code>"recovery"</code></dt>
 <dd><p>As for a mixture regression, without <code>by</code>. Not

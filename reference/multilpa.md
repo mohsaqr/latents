@@ -456,7 +456,12 @@ multilpa(
   `"indicator ~ covariate"` (several joined with `+`): the covariate
   shifts the indicator's mean by the same amount in every profile, so
   what it explains is not read as a profile difference; `means` are then
-  at covariate zero. See *Indicator types*.
+  at covariate zero. On a categorical indicator (binary or nominal) the
+  covariate moves the log odds of each category against the first by the
+  same amount in every class (differential item functioning), and the
+  response probabilities are then at covariate zero;
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) describes
+  it under *Direct effects on categorical indicators*.
 
 - search:
 
@@ -605,11 +610,15 @@ combinations of its categories; an unobserved combination sits on the
 `local_dependence` is not combined with the structure arguments
 (`covariance_model`, `model`, `volume`, `shape`, `orientation`), `time`,
 `prior`, `noise` or held variances, and a continuous pair not with
-covariates either; `direct_effects` needs a diagonal covariance and
-complete covariates, and is not combined with membership covariates,
-continuous pairs, `time`, `prior`, `noise`, `fixed`, `start`,
-`centering` or `scaling`. The tables `"ordinal"`, `"count_means"`,
-`"local_dependence"` and `"direct_effects"` of
+covariates either; `direct_effects` on continuous indicators needs a
+diagonal covariance and complete covariates, and is not combined with
+membership covariates, continuous pairs, `time`, `prior`, `noise`,
+`fixed`, `start`, `centering` or `scaling`. On categorical indicators
+(binary or nominal) it combines with membership covariates and moves
+logits; [`lca()`](https://pak.dynasite.org/latents/reference/lca.md)
+describes that model under *Direct effects on categorical indicators*.
+The tables `"ordinal"`, `"count_means"`, `"local_dependence"` and
+`"direct_effects"` of
 [`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md)
 hold the estimates.
 

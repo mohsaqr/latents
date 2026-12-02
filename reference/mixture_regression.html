@@ -29,7 +29,7 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -116,7 +116,7 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
 <span>  common <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  membership <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>,</span>
 <span>  group_membership <span class="op">=</span> <span class="op">~</span><span class="fl">1</span>,</span>
-<span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
+<span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span>, <span class="st">"occasion"</span>, <span class="st">"occasion_by_class"</span><span class="op">)</span>,</span>
 <span>  n_starts <span class="op">=</span> <span class="fl">10L</span>,</span>
 <span>  max_iter <span class="op">=</span> <span class="fl">1000L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-08</span>,</span>
@@ -211,8 +211,13 @@ when given with the others), whether the classes share their residual
 variation:</p><ul><li><p><code>"varying"</code> (default): each class has its own residual standard
 deviation (or negative-binomial dispersion);</p></li>
 <li><p><code>"equal"</code>: one value shared by all classes, so the classes differ
-only in their coefficients.</p></li>
-</ul></dd>
+only in their coefficients;</p></li>
+<li><p><code>"occasion"</code>: with <code>random</code> only, one residual variance per occasion
+(a distinct value of the time column, <code>residual_time</code>), shared by all
+classes: Mplus's default for a growth mixture;</p></li>
+<li><p><code>"occasion_by_class"</code>: with <code>random</code> only, one residual variance per
+occasion and class.</p></li>
+</ul><p>See <em>Growth mixture models</em> for the occasions.</p></dd>
 
 
 <dt id="arg-n-starts">n_starts<a class="anchor" aria-label="anchor" href="#arg-n-starts"></a></dt>
@@ -336,10 +341,12 @@ replication count.</p></dd>
 
 
 <dt id="arg-residual-time">residual_time<a class="anchor" aria-label="anchor" href="#arg-residual-time"></a></dt>
-<dd><p>Numeric time column of the residual process; default
-the first numeric variable in <code>random</code>, otherwise in the predictors.
-Brownian motion needs non-negative times. Given without
-<code>residual_correlation</code>, it is an error.</p></dd>
+<dd><p>Numeric time column of the residual process, or,
+with <code>variance = "occasion"</code> or <code>"occasion_by_class"</code>, the column whose
+distinct values are the occasions; default the first numeric variable
+in <code>random</code>, otherwise in the predictors. Brownian motion needs
+non-negative times. Given without <code>residual_correlation</code> or an occasion
+<code>variance</code>, it is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -362,8 +369,9 @@ posterior probabilities;</p></li>
 </ul><p>A regression mixture also has <code>"fitted"</code>, <code>"classification"</code>,
 <code>"groups"</code> and <code>"group_classes"</code>; a growth mixture has <code>"random"</code> (the
 random-effect variances), <code>"random_effects"</code>, <code>"trajectories"</code> and
-<code>"individual"</code>. <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> (and <code><a href="plot_trajectories.html">plot_trajectories()</a></code>,
-<code><a href="plot_coefficients.html">plot_coefficients()</a></code>), <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
+<code>"individual"</code>, and with occasion-specific residual variances
+<code>"residual_variances"</code> (one row per occasion, and class). <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>,
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> (and <code><a href="plot_trajectories.html">plot_trajectories()</a></code>, <code><a href="plot_coefficients.html">plot_coefficients()</a></code>), <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>,
 <code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> apply. The within-class coefficients are
 conditional associations under the specified model, not causal effects;
 check the starts table and the classification diagnostics before
@@ -375,9 +383,11 @@ reading substance into the classes.</p>
 
 <p>Errors: <code>latents_bad_argument</code> for an argument value or combination that
 is not accepted (for example <code>class_level = "group"</code> without <code>id</code>,
-<code>variance</code> with a family that has none, or <code>random</code> without
-<code>class_level = "group"</code>); <code>latents_bad_data</code> for a variable that <code>data</code>
-does not have or an outcome the family cannot take;
+<code>variance</code> with a family that has none, <code>random</code> without
+<code>class_level = "group"</code>, or an occasion <code>variance</code> without <code>random</code> or
+with <code>residual_correlation</code>); <code>latents_bad_data</code> for a variable that
+<code>data</code> does not have, an outcome the family cannot take, or occasions
+observed on too few persons;
 <code>latents_missing_data</code> for missing values under <code>missing = "error"</code>;
 <code>latents_not_identified</code> for the models listed under <em>Families</em>;
 <code>latents_no_valid_start</code> when a class emptied or a variance collapsed in
@@ -424,6 +434,18 @@ in class <code>k</code>,</p>
 <code>id</code>, <code>class_level = "group"</code> and, for a random intercept, repeated rows
 in at least some units. With <code>residual_correlation</code>, <code>e_i</code> also carries the
 autoregressive or Brownian process over <code>residual_time</code>.</p>
+<p>With <code>variance = "occasion"</code>, <code>e_i ~ N(0, diag(sigma^2_t))</code>: each
+occasion <code>t</code> has its own residual variance, shared by the classes, as
+in Mplus's growth mixture (outcomes <code>y1</code>, ..., <code>yT</code> in wide form are the
+occasions); <code>"occasion_by_class"</code> gives each class its own as well. The
+occasions are the distinct values of <code>residual_time</code> (by default the
+time variable of <code>random</code>), and a person missing an occasion contributes
+only the occasions they have. Each occasion must be observed on at least
+a tenth of the persons, and on two (Mplus's default minimum coverage):
+a time measured almost continuously is refused (<code>latents_bad_data</code>).
+Occasion variances are not combined with <code>residual_correlation</code>
+(<code>latents_bad_argument</code>). The variances are in
+<code>get_results(fit, "residual_variances")</code>.</p>
 <p>With <code>cluster</code>, persons are nested in clusters and each cluster belongs
 to a group class <code>h</code> that sets the trajectory-class logits of its
 persons (a class-specific intercept with shared covariate slopes):</p>

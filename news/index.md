@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.13
+## latents 1.4.14
 
 Changes since the CRAN release 1.1.9.
 
@@ -52,6 +52,47 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- Growth mixtures (`mixture_regression(random =)`) take
+  occasion-specific residual variances: `variance = "occasion"` gives
+  each occasion (a distinct value of the time column, `residual_time`)
+  its own residual variance, shared by the classes, which is Mplus’s
+  default for a growth mixture; `variance = "occasion_by_class"` gives
+  each class its own too. A person missing an occasion contributes the
+  occasions they have. The variances are in
+  `get_results(fit, "residual_variances")`, one row per occasion, and in
+  [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`predict()`](https://rdrr.io/r/stats/predict.html) and
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html). The Mplus
+  User’s Guide examples 8.1 and 8.2 now fit in latents and agree with
+  Mplus to its printed precision (log likelihood, the 15 parameters and
+  their MLR standard errors). An occasion must be observed on at least a
+  tenth of the persons; occasion variances are not combined with
+  `residual_correlation`. The default, `"varying"`, is unchanged.
+- `direct_effects` takes categorical indicators, binary and nominal, in
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
+  [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md),
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) and
+  [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md):
+  `lca(data, vars, 2, direct_effects = "u4 ~ x")` lets `x` move the log
+  odds of each category of `u4` against its first category by the same
+  amount in every class (differential item functioning), alongside
+  membership covariates (`profile_covariates`, `group_covariates`) if
+  given. The probabilities in `"responses"` are at `x = 0`, as the means
+  of a continuous indicator with a direct effect are;
+  `get_results(fit, "direct_effects")` gains a `category` column for
+  such effects, and posteriors,
+  [`predict()`](https://rdrr.io/r/stats/predict.html), residuals,
+  standard errors (observed and robust), simulation and refits use each
+  row’s covariate values. A binary item’s effect is the slope of
+  `glm(u ~ x, family = binomial)` and of Mplus’s `u ON x`. The Mplus
+  User’s Guide example 7.12 (latent classes with a covariate and a
+  direct effect on a binary item) is reproduced: log likelihood
+  -1255.396 with 11 parameters and every estimate and MLR standard error
+  to Mplus’s printed digits; Latent GOLD 6.1 agrees on it and on a
+  nominal item. Fits without effects on categorical indicators are
+  unchanged. Ordinal and count indicators do not take direct effects.
 - [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
   and
   [`label_groups()`](https://pak.dynasite.org/latents/reference/label_profiles.md)

@@ -15,7 +15,7 @@ result. Messages provide progress updates or supplementary information."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -705,7 +705,11 @@ many failed and the first reason.</p></dd>
 <dd><p>A membership logit coefficient is
 extreme after adjustment for covariate location and scale. This may
 indicate separation or sparse class membership and requires inspection
-before interpreting the coefficient or its standard error.</p></dd>
+before interpreting the coefficient or its standard error. Raised too
+when a direct effect on a categorical indicator, or a class's logit on
+such an indicator, is extreme (see <em>Direct effects on categorical
+indicators</em> in <code><a href="lca.html">lca()</a></code>); Wald inference is then refused with
+<code>latents_boundary_fit</code>.</p></dd>
 
 <dt><code>latents_empty_transition_row</code></dt>
 <dd><p>A profile is never occupied before

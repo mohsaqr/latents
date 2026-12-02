@@ -29,7 +29,7 @@ Starts and convergence before interpreting a fit."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.13</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -487,7 +487,11 @@ continuous indicators, a joint distribution for two categorical ones
 indicators, written <code>"indicator ~ covariate"</code> (several joined with
 <code>+</code>): the covariate shifts the indicator's mean by the same amount in
 every profile, so what it explains is not read as a profile difference;
-<code>means</code> are then at covariate zero. See <em>Indicator types</em>.</p></dd>
+<code>means</code> are then at covariate zero. On a categorical indicator (binary
+or nominal) the covariate moves the log odds of each category against
+the first by the same amount in every class (differential item
+functioning), and the response probabilities are then at covariate
+zero; <code><a href="lca.html">lca()</a></code> describes it under <em>Direct effects on categorical indicators</em>.</p></dd>
 
 
 <dt id="arg-search">search<a class="anchor" aria-label="anchor" href="#arg-search"></a></dt>
@@ -618,10 +622,13 @@ categories; an unobserved combination sits on the <code>min_probability</code> f
 still counts as a parameter. <code>local_dependence</code> is not combined with the
 structure arguments (<code>covariance_model</code>, <code>model</code>, <code>volume</code>, <code>shape</code>,
 <code>orientation</code>), <code>time</code>, <code>prior</code>, <code>noise</code> or held variances, and a continuous
-pair not with covariates either; <code>direct_effects</code> needs a diagonal covariance
-and complete covariates, and is not combined with membership covariates,
-continuous pairs, <code>time</code>, <code>prior</code>, <code>noise</code>, <code>fixed</code>, <code>start</code>, <code>centering</code> or
-<code>scaling</code>. The tables <code>"ordinal"</code>, <code>"count_means"</code>, <code>"local_dependence"</code> and
+pair not with covariates either; <code>direct_effects</code> on continuous indicators
+needs a diagonal covariance and complete covariates, and is not combined with
+membership covariates, continuous pairs, <code>time</code>, <code>prior</code>, <code>noise</code>, <code>fixed</code>,
+<code>start</code>, <code>centering</code> or <code>scaling</code>. On categorical indicators (binary or
+nominal) it combines with membership covariates and moves logits; <code><a href="lca.html">lca()</a></code>
+describes that model under <em>Direct effects on categorical indicators</em>. The
+tables <code>"ordinal"</code>, <code>"count_means"</code>, <code>"local_dependence"</code> and
 <code>"direct_effects"</code> of <code><a href="get_results.html">get_results()</a></code> hold the estimates.</p>
     </div>
     <div class="section level2">
