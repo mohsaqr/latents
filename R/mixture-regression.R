@@ -170,6 +170,19 @@
 #'     example 8.10).
 #'
 #'   See *Families*.
+#' @param defaults Whose defaults fill in the arguments the call leaves out,
+#'   as in [lpa()] (*Program defaults*): `"latents"` (default) or, for a
+#'   growth mixture (`random`), `"mplus"`, Mplus 9.1's growth mixture:
+#'   `variance = "occasion"`, `random_covariance = "equal"` (the random
+#'   effects' covariances free, the matrix shared by the classes) and
+#'   `missing = "omit"` (a person's missing occasions are left out, as Mplus's
+#'   full-information likelihood does with wide data; Mplus also drops a
+#'   person missing a covariate, latents only that row). An argument given in
+#'   the call wins; `get_results(fit, "defaults")` lists what the preset set.
+#'   Not covered: covariate effects on the growth factors, equal across the
+#'   classes in Mplus, are stated with `common`, and Mplus's MLR standard
+#'   errors are `vcov_type = "robust"` without the factor n/(n - 1).
+#'   `"mplus"` without `random` has no audited default and is refused.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -204,8 +217,9 @@
 #' is not accepted (for example `class_level = "group"` without `id`,
 #' `variance` with a family that has none, `thresholds = "equal"` without
 #' `family = "ordinal"`, `random` without
-#' `class_level = "group"`, or an occasion `variance` without `random` or
-#' with `residual_correlation`); `latents_bad_data` for a variable that
+#' `class_level = "group"`, an occasion `variance` without `random` or
+#' with `residual_correlation`, or a `defaults` preset without an audited
+#' default for the model); `latents_bad_data` for a variable that
 #' `data` does not have, an outcome the family cannot take, or occasions
 #' observed on too few persons;
 #' `latents_missing_data` for missing values under `missing = "error"`;
@@ -380,8 +394,15 @@ mixture_regression <- function(formula, data, n_classes,
                    random_covariance = c("varying", "equal", "proportional"),
                    random_diagonal = FALSE, cluster = NULL,
                    residual_correlation = c("none", "ar", "brownian"),
-                   residual_time = NULL, thresholds = c("varying", "equal")) {
+                   residual_time = NULL, thresholds = c("varying", "equal"),
+                   defaults = c("latents", "mplus")) {
   vcov_defaulted <- missing(vcov_type)
+  # A preset fills in the arguments the caller left out, before any of them is
+  # read; the fit is then the one that call with them written out would give.
+  defaults <- .latents_match_formal(defaults)
+  .latents_preset_growth_check(defaults, random)
+  preset <- .latents_preset_resolve(defaults, "growth", names(match.call())[-1L])
+  list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
@@ -507,6 +528,7 @@ mixture_regression <- function(formula, data, n_classes,
     }
     fit <- .growth_unstandardize_fit(fit, spec, standard)
     fit$call <- match.call()
+    fit$defaults <- preset$record
     fit$settings <- list(n_starts = as.integer(n_starts),
                          max_iter = as.integer(max_iter), tol = tol,
                          min_variance = min_variance, seed = seed,

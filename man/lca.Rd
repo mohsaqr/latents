@@ -12,7 +12,8 @@ lca(
   ...,
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
-  constraints = NULL
+  constraints = NULL,
+  defaults = c("latents", "mplus")
 )
 }
 \arguments{
@@ -70,6 +71,12 @@ response probabilities, one row per probability: \code{class} (or
 table), and either \code{value}, the number the probability is fixed at, or
 \code{equal}, a label shared by probabilities held equal. See \emph{Fixed and
 equal response probabilities}.}
+
+\item{defaults}{Whose defaults fill in the arguments the call leaves out:
+\code{"latents"} (default) or \code{"mplus"} (Mplus 9.1: \code{missing = "fiml"}). An
+argument given in the call
+wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
+lists what the preset set.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when

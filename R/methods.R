@@ -43,6 +43,7 @@ print.multilpa <- function(x, rows = 20L, ...) {
   .latents_print_restricted_pairs(x, unit)
   .latents_print_extra(x)
   .latents_print_weights(x)
+  .latents_print_defaults(x)
   if (class_model) {
     cat("Classes are labelled profile_1, profile_2, ... in every table.\n")
   }

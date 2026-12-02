@@ -928,7 +928,9 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     .multilpa_unit_catalogue(x),
     .multilpa_diagnostic_catalogue(),
     .multilpa_sequence_catalogue(x),
-    .multilpa_provenance_catalogue(x))
+    .multilpa_provenance_catalogue(x),
+    # Only a fit made with a preset of another program's defaults has it.
+    if (!is.null(x$defaults)) list(defaults = .multilpa_table(.latents_defaults_frame)))
 }
 
 #' One catalogue entry

@@ -4,7 +4,13 @@
 \alias{enumerate_lca}
 \title{Fit latent class models with different numbers of classes, and compare them}
 \usage{
-enumerate_lca(data, vars, n_classes = 1:4, ...)
+enumerate_lca(
+  data,
+  vars,
+  n_classes = 1:4,
+  ...,
+  defaults = c("latents", "mplus")
+)
 }
 \arguments{
 \item{data}{A data frame with one row per observation.}
@@ -21,6 +27,9 @@ neither is \code{model}: a latent class model has no covariance structure.
 Every indicator is categorical unless named in \code{ordinal} or \code{count}.
 \code{categorical} is accepted but has no further effect; its names must be
 in \code{vars}.}
+
+\item{defaults}{As in \code{\link[=lca]{lca()}}, for every candidate: \code{"latents"} (default),
+or \code{"mplus"}; each candidate records the preset.}
 }
 \value{
 An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}

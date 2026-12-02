@@ -269,7 +269,9 @@ utils::globalVariables(c("indicator", "mean", "profile", "known_class", "item",
       frame[[x$known_class$variable]] <- x$known_class$values
       frame[[x$known_class$variable]] <- x$known_class$values
       frame
-    })))
+    })),
+    # Only a fit made with a preset of another program's defaults has it.
+    if (!is.null(x$defaults)) list(defaults = table(.latents_defaults_frame)))
 }
 
 #' @noRd
@@ -323,6 +325,7 @@ print.multilpa_known_class <- function(x, ...) {
               x$invariance, .latents_known_phrase(x$invariance),
               if (is.na(x$covariance_structure)) "" else
                 sprintf("; %s within a known class", x$covariance_structure)))
+  .latents_print_defaults(x)
   criteria <- .latents_known_criteria(x)
   cat(sprintf("Log likelihood: %.6f (known classes' own term %.3f included) | parameters: %d\n",
               x$log_likelihood, x$known_log_likelihood, x$n_parameters))

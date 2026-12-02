@@ -721,12 +721,16 @@
   c("coefficients", "classes", "random", "membership", "fit", "assignments",
     "random_effects", "trajectories", "individual", "starts",
     if (!is.null(x$spec$cluster)) c("group_classes", "clusters"),
-    if (.growth_is_occasion(x$spec)) "residual_variances")
+    if (.growth_is_occasion(x$spec)) "residual_variances",
+    # Only a fit made with a preset of another program's defaults has it.
+    if (!is.null(x$defaults)) "defaults")
 }
 
 #' @noRd
 .growth_table <- function(x, what, level = 0.95, vcov_type = NULL, time = NULL,
                           data = NULL, truth = NULL) {
+  # The preset's settings: a plain table, with no estimates to lay out.
+  if (identical(what, "defaults")) return(.latents_defaults_frame(x))
   needs_inference <- what %in% c("coefficients", "classes", "random", "membership",
                                  "trajectories", "group_classes", "residual_variances")
   inference <- if (needs_inference) .growth_resolve_inference(x, vcov_type)
@@ -935,6 +939,10 @@ print.latents_growth_mixture <- function(x, digits = 4L, ...) {
                 digits, process[["sd"]]))
   }
   .latents_print_weights(x)
+  if (!is.null(x$defaults)) {
+    cat("  ")
+    .latents_print_defaults(x)
+  }
   cat(sprintf("  Log likelihood %.2f, BIC %.2f, entropy %.2f, %s\n", fit$log_likelihood,
               fit$bic, fit$entropy, if (fit$converged) "converged" else "NOT converged"))
   cat("\n")
@@ -962,7 +970,8 @@ summary.latents_growth_mixture <- function(object, level = 0.95, vcov_type = NUL
   .mixture_require_level(level)
   tables <- c("fit", "classes", if (!is.null(object$spec$cluster)) "group_classes",
               "coefficients", "random",
-              if (.growth_is_occasion(object$spec)) "residual_variances", "membership")
+              if (.growth_is_occasion(object$spec)) "residual_variances", "membership",
+              if (!is.null(object$defaults)) "defaults")
   structure(.latents_relabel(stats::setNames(lapply(tables, function(w) {
     .growth_table(object, w, level, vcov_type)
   }), tables), object), class = "summary_latents_growth_mixture")

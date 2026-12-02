@@ -5,7 +5,14 @@
 \title{Fit latent profile models with different numbers of profiles and covariance
 structures, and compare them}
 \usage{
-enumerate_lpa(data, vars, n_profiles = 1:4, model = "basic", ...)
+enumerate_lpa(
+  data,
+  vars,
+  n_profiles = 1:4,
+  model = "basic",
+  ...,
+  defaults = c("latents", "mplus")
+)
 }
 \arguments{
 \item{data}{A data frame with one row per observation.}
@@ -40,6 +47,11 @@ must then be left out.}
 such as \code{missing} (\code{"error"} or \code{"fiml"}), \code{n_starts}, \code{seed},
 \code{boundary} (\code{"allow"} or \code{"exclude"}) and \code{categorical}. \code{id} and
 \code{n_group_classes} are not accepted.}
+
+\item{defaults}{As in \code{\link[=lpa]{lpa()}}, for every candidate: \code{"latents"} (default),
+or \code{"mplus"}. Under \code{"mplus"} every candidate has equal
+variances unless \code{model} (or a structure in \code{...}) is given; each
+candidate records the preset.}
 }
 \value{
 An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}

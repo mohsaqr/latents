@@ -11,7 +11,8 @@ lpa(
   n_profiles,
   ...,
   known_class = NULL,
-  invariance = c("measurement", "full", "means", "none")
+  invariance = c("measurement", "full", "means", "none"),
+  defaults = c("latents", "mplus")
 )
 }
 \arguments{
@@ -72,6 +73,10 @@ differ;
 sizes differ (a diagonal structure only);
 \item \code{"none"}: nothing, a separate mixture in every known class.
 }}
+
+\item{defaults}{Whose defaults fill in the arguments the call leaves out:
+\code{"latents"} (default), the package's own, or \code{"mplus"}, those of Mplus
+9.1. An argument given in the call always wins. See \emph{Program defaults}.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
@@ -155,6 +160,46 @@ except under \code{"none"}. \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code
 profile means in every known class.
 }
 
+\section{Program defaults}{
+
+\code{defaults} sets other arguments to the values another program uses when
+its user leaves them out, so that the fit is the model that program fits
+by default (the model, not every digit it prints). It is the same as
+writing those arguments in the call, and an argument the call gives wins
+(for \code{variance_model}, also \code{model}, \code{volume}, \code{shape} or \code{orientation}).
+\code{print()} names the preset, and \code{get_results(fit, "defaults")} has one
+row per argument it sets: \code{preset}, \code{program}, \code{argument}, \code{value} and
+\code{applied} (\code{FALSE} where the call's own argument won). \code{\link[=update]{update()}} keeps
+the preset, the bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and \code{\link[=sensitivity]{sensitivity()}} refit
+the same model, and \code{\link[=enumerate_lpa]{enumerate_lpa()}} and \code{\link[=enumerate_lca]{enumerate_lca()}} take
+\code{defaults} for every candidate.
+\itemize{
+\item \code{"mplus"} (Mplus 9.1, \code{TYPE = MIXTURE}): \code{variance_model = "equal"},
+variances equal across the profiles and covariances zero, and
+\code{missing = "fiml"}, every row with an observed indicator. In \code{\link[=lca]{lca()}}
+\code{missing = "fiml"} only, as Mplus's latent class model is latents'
+own; growth mixtures are in \code{\link[=mixture_regression]{mixture_regression()}}.
+\item Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
+variances, local independence) is latents' own, and its Bayes
+constants of 1, which make its estimates posterior modes, have no
+argument here (set them to 0 in Latent GOLD to compare).
+\item The preset does not cover the standard errors (Mplus's MLR errors are
+\code{vcov_type = "robust"} without the factor n/(n - 1)), the entropy
+(latents' is Mplus's; Latent GOLD's entropy R-squared divides by the
+entropy of the class sizes), the reference class of covariate tables
+(the last class in latents and Mplus, effect coding in Latent GOLD),
+the random starts and convergence criteria (they decide whether the
+maximum is found, not which model has it), or ordinal and count
+indicators, which are fitted as latents fits them.
+}
+
+Compared in \code{equivalence/presets} with default runs of the Mplus Demo
+9.1.1 and Latent GOLD 6.1 on the User's Guide examples 7.9, 7.3 and 8.1,
+with and without missing values: the log likelihood, parameter count,
+estimates and standard errors agree. Latent GOLD's default
+(posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
+}
+
 \examples{
 fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -174,6 +219,11 @@ means <- lpa(scores, vars, n_profiles = 2, model = "EEI",
              seed = 1)
 get_results(same, "profile_probabilities")
 compare_models(same, means, test = "lrt")
+
+# The model Mplus fits by default: variances equal across the profiles.
+mplus <- lpa(srl, vars, n_profiles = 2, defaults = "mplus", n_starts = 2,
+             seed = 1)
+get_results(mplus, "defaults")
 }
 \seealso{
 \code{\link[=lca]{lca()}} for categorical indicators; \code{\link[=multilpa]{multilpa()}} for the two-level

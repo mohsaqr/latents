@@ -32,7 +32,8 @@ mixture_regression(
   cluster = NULL,
   residual_correlation = c("none", "ar", "brownian"),
   residual_time = NULL,
-  thresholds = c("varying", "equal")
+  thresholds = c("varying", "equal"),
+  defaults = c("latents", "mplus")
 )
 }
 \arguments{
@@ -233,6 +234,20 @@ example 8.10).
 }
 
 See \emph{Families}.}
+
+\item{defaults}{Whose defaults fill in the arguments the call leaves out,
+as in \code{\link[=lpa]{lpa()}} (\emph{Program defaults}): \code{"latents"} (default) or, for a
+growth mixture (\code{random}), \code{"mplus"}, Mplus 9.1's growth mixture:
+\code{variance = "occasion"}, \code{random_covariance = "equal"} (the random
+effects' covariances free, the matrix shared by the classes) and
+\code{missing = "omit"} (a person's missing occasions are left out, as Mplus's
+full-information likelihood does with wide data; Mplus also drops a
+person missing a covariate, latents only that row). An argument given in
+the call wins; \code{get_results(fit, "defaults")} lists what the preset set.
+Not covered: covariate effects on the growth factors, equal across the
+classes in Mplus, are stated with \code{common}, and Mplus's MLR standard
+errors are \code{vcov_type = "robust"} without the factor n/(n - 1).
+\code{"mplus"} without \code{random} has no audited default and is refused.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
@@ -286,8 +301,9 @@ Errors: \code{latents_bad_argument} for an argument value or combination that
 is not accepted (for example \code{class_level = "group"} without \code{id},
 \code{variance} with a family that has none, \code{thresholds = "equal"} without
 \code{family = "ordinal"}, \code{random} without
-\code{class_level = "group"}, or an occasion \code{variance} without \code{random} or
-with \code{residual_correlation}); \code{latents_bad_data} for a variable that
+\code{class_level = "group"}, an occasion \code{variance} without \code{random} or
+with \code{residual_correlation}, or a \code{defaults} preset without an audited
+default for the model); \code{latents_bad_data} for a variable that
 \code{data} does not have, an outcome the family cannot take, or occasions
 observed on too few persons;
 \code{latents_missing_data} for missing values under \code{missing = "error"};

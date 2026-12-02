@@ -589,6 +589,7 @@ print.multilpa_covariates <- function(x, rows = 20L, ...) {
               x$n_profiles, x$n_group_classes))
   .latents_print_extra(x)
   .latents_print_weights(x)
+  .latents_print_defaults(x)
   cat(sprintf("Log likelihood %.6f; AIC %.3f; BIC (groups) %.3f; converged %s\n",
               x$log_likelihood, x$aic, x$bic, x$converged))
   .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))

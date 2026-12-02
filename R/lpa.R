@@ -73,6 +73,9 @@
 #'   * `"means"`: the profile means only; the variances (covariances) and
 #'     sizes differ (a diagonal structure only);
 #'   * `"none"`: nothing, a separate mixture in every known class.
+#' @param defaults Whose defaults fill in the arguments the call leaves out:
+#'   `"latents"` (default), the package's own, or `"mplus"`, those of Mplus
+#'   9.1. An argument given in the call always wins. See *Program defaults*.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. Printing it shows the log likelihood,
@@ -128,6 +131,41 @@
 #'   [bootstrap_lrt()], [sensitivity()] and the bootstrap of
 #'   [parameter_inference()] refuse the fit, saying why; `plot()` draws the
 #'   profile means in every known class.
+#' @section Program defaults:
+#'   `defaults` sets other arguments to the values another program uses when
+#'   its user leaves them out, so that the fit is the model that program fits
+#'   by default (the model, not every digit it prints). It is the same as
+#'   writing those arguments in the call, and an argument the call gives wins
+#'   (for `variance_model`, also `model`, `volume`, `shape` or `orientation`).
+#'   `print()` names the preset, and `get_results(fit, "defaults")` has one
+#'   row per argument it sets: `preset`, `program`, `argument`, `value` and
+#'   `applied` (`FALSE` where the call's own argument won). [update()] keeps
+#'   the preset, the bootstrap, [bootstrap_lrt()] and [sensitivity()] refit
+#'   the same model, and [enumerate_lpa()] and [enumerate_lca()] take
+#'   `defaults` for every candidate.
+#'   * `"mplus"` (Mplus 9.1, `TYPE = MIXTURE`): `variance_model = "equal"`,
+#'     variances equal across the profiles and covariances zero, and
+#'     `missing = "fiml"`, every row with an observed indicator. In [lca()]
+#'     `missing = "fiml"` only, as Mplus's latent class model is latents'
+#'     own; growth mixtures are in [mixture_regression()].
+#'   * Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
+#'     variances, local independence) is latents' own, and its Bayes
+#'     constants of 1, which make its estimates posterior modes, have no
+#'     argument here (set them to 0 in Latent GOLD to compare).
+#'   * The preset does not cover the standard errors (Mplus's MLR errors are
+#'     `vcov_type = "robust"` without the factor n/(n - 1)), the entropy
+#'     (latents' is Mplus's; Latent GOLD's entropy R-squared divides by the
+#'     entropy of the class sizes), the reference class of covariate tables
+#'     (the last class in latents and Mplus, effect coding in Latent GOLD),
+#'     the random starts and convergence criteria (they decide whether the
+#'     maximum is found, not which model has it), or ordinal and count
+#'     indicators, which are fitted as latents fits them.
+#'
+#'   Compared in `equivalence/presets` with default runs of the Mplus Demo
+#'   9.1.1 and Latent GOLD 6.1 on the User's Guide examples 7.9, 7.3 and 8.1,
+#'   with and without missing values: the log likelihood, parameter count,
+#'   estimates and standard errors agree. Latent GOLD's default
+#'   (posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
 #' @seealso [lca()] for categorical indicators; [multilpa()] for the two-level
 #'   model; [enumerate_lpa()] to compare numbers of profiles.
 #' @examples
@@ -149,23 +187,39 @@
 #'              seed = 1)
 #' get_results(same, "profile_probabilities")
 #' compare_models(same, means, test = "lrt")
+#'
+#' # The model Mplus fits by default: variances equal across the profiles.
+#' mplus <- lpa(srl, vars, n_profiles = 2, defaults = "mplus", n_starts = 2,
+#'              seed = 1)
+#' get_results(mplus, "defaults")
 #' @export
 lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
-                invariance = c("measurement", "full", "means", "none")) {
+                invariance = c("measurement", "full", "means", "none"),
+                defaults = c("latents", "mplus")) {
   .latents_check_data_frame(data, substitute(data))
   .multilpa_single_level_call("lpa", "multilpa", list(...))
+  preset <- .latents_preset_resolve(
+    .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
+    "lpa", ...names())
   if (!is.null(known_class)) {
-    return(.latents_known_class_fit(
-      data, vars, n_profiles, list(...), known_class,
+    fit <- .latents_known_class_fit(
+      data, vars, n_profiles, c(list(...), preset$arguments), known_class,
       .latents_match_arg(invariance, c("measurement", "full", "means", "none"),
-                         "invariance"), "lpa", match.call()))
+                         "invariance"), "lpa", match.call())
+    fit$defaults <- preset$record
+    return(fit)
   }
   .latents_known_unused(!missing(invariance))
-  fit <- .multilpa_quiet_single_level(
-    multilpa(data, vars, id = NULL, n_profiles = n_profiles, ...))
+  fit <- .multilpa_quiet_single_level(if (length(preset$arguments) == 0L) {
+    multilpa(data, vars, id = NULL, n_profiles = n_profiles, ...)
+  } else {
+    .latents_preset_fit(multilpa, c(list(data = data, vars = vars, id = NULL,
+                                         n_profiles = n_profiles), list(...)), preset)
+  })
   # The call the caller wrote, so that `update()` refits from the caller's
   # objects rather than from this function's argument names.
   fit$call <- match.call()
+  fit$defaults <- preset$record
   fit
 }
 
@@ -237,6 +291,11 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   table), and either `value`, the number the probability is fixed at, or
 #'   `equal`, a label shared by probabilities held equal. See *Fixed and
 #'   equal response probabilities*.
+#' @param defaults Whose defaults fill in the arguments the call leaves out:
+#'   `"latents"` (default) or `"mplus"` (Mplus 9.1: `missing = "fiml"`). An
+#'   argument given in the call
+#'   wins. See *Program defaults* in [lpa()]; `get_results(fit, "defaults")`
+#'   lists what the preset set.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -415,7 +474,8 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #' compare_models(constrained, fit, test = "lrt")
 #' @export
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
-                invariance = c("measurement", "full", "none"), constraints = NULL) {
+                invariance = c("measurement", "full", "none"), constraints = NULL,
+                defaults = c("latents", "mplus")) {
   .latents_check_data_frame(data, substitute(data))
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
@@ -423,23 +483,34 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
       "`lca()` takes the number of classes as `n_classes`, not `n_profiles`.",
       class = "latents_bad_argument", call = NULL))
   }
+  preset <- .latents_preset_resolve(
+    .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
+    "lca", ...names())
   if (!is.null(known_class)) {
     .latents_check_constraint_conflicts(c("known classes" = !is.null(constraints)))
-    return(.latents_known_class_fit(
-      data, vars, n_classes, list(...), known_class,
+    fit <- .latents_known_class_fit(
+      data, vars, n_classes, c(list(...), preset$arguments), known_class,
       .latents_match_arg(invariance, c("measurement", "full", "none"), "invariance"),
-      "lca", match.call()))
+      "lca", match.call())
+    fit$defaults <- preset$record
+    return(fit)
   }
   .latents_known_unused(!missing(invariance))
   # Passed on only when given, so a fit without constraints is the call it
   # always was.
-  fit <- .multilpa_quiet_single_level(if (is.null(constraints)) {
+  fit <- .multilpa_quiet_single_level(if (length(preset$arguments) > 0L) {
+    .latents_preset_fit(multilca, c(list(data = data, vars = vars, id = NULL,
+                                         n_profiles = n_classes), list(...),
+                                    if (!is.null(constraints))
+                                      list(constraints = constraints)), preset)
+  } else if (is.null(constraints)) {
     multilca(data, vars, id = NULL, n_profiles = n_classes, ...)
   } else {
     multilca(data, vars, id = NULL, n_profiles = n_classes, ...,
              constraints = constraints)
   })
   fit$call <- match.call()
+  fit$defaults <- preset$record
   fit
 }
 
@@ -484,6 +555,10 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'   such as `missing` (`"error"` or `"fiml"`), `n_starts`, `seed`,
 #'   `boundary` (`"allow"` or `"exclude"`) and `categorical`. `id` and
 #'   `n_group_classes` are not accepted.
+#' @param defaults As in [lpa()], for every candidate: `"latents"` (default),
+#'   or `"mplus"`. Under `"mplus"` every candidate has equal
+#'   variances unless `model` (or a structure in `...`) is given; each
+#'   candidate records the preset.
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
 #'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
 #'   candidate with its log likelihood, information criteria, entropy,
@@ -509,20 +584,33 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #' summary(models)
 #' plot(models)
 #' @export
-enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...) {
+enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...,
+                          defaults = c("latents", "mplus")) {
   .multilpa_single_level_call("enumerate_lpa", "enumerate_classes", list(...))
   # Preserve omission: the default gives way to legacy covariance switches
   # and to all-categorical data, whereas an explicit model does not.
   data_expression <- substitute(data)
   .latents_check_data_frame(data, data_expression)
-  if (missing(model)) {
-    return(.latents_candidate_data(.multilpa_quiet_single_level(
-      enumerate_classes(data, vars, id = NULL, n_profiles = n_profiles, ...)),
-      data_expression))
+  # A preset's structure is one structure for every candidate, so it gives way
+  # to a `model` the caller names, as `variance_model` does.
+  preset <- .latents_preset_resolve(
+    .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
+    "lpa", c(...names(), if (!missing(model)) "model"))
+  if (length(preset$arguments) > 0L) {
+    arguments <- c(list(data = data, vars = vars, id = NULL, n_profiles = n_profiles),
+                   if (!missing(model)) list(model = model), list(...))
+    return(.latents_preset_grid(.latents_candidate_data(.multilpa_quiet_single_level(
+      .latents_preset_fit(enumerate_classes, arguments, preset)), data_expression),
+      preset))
   }
-  .latents_candidate_data(.multilpa_quiet_single_level(
+  if (missing(model)) {
+    return(.latents_preset_grid(.latents_candidate_data(.multilpa_quiet_single_level(
+      enumerate_classes(data, vars, id = NULL, n_profiles = n_profiles, ...)),
+      data_expression), preset))
+  }
+  .latents_preset_grid(.latents_candidate_data(.multilpa_quiet_single_level(
     enumerate_classes(data, vars, id = NULL, n_profiles = n_profiles,
-                      model = model, ...)), data_expression)
+                      model = model, ...)), data_expression), preset)
 }
 
 #' Fit latent class models with different numbers of classes, and compare them
@@ -554,6 +642,8 @@ enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...) {
 #'   Every indicator is categorical unless named in `ordinal` or `count`.
 #'   `categorical` is accepted but has no further effect; its names must be
 #'   in `vars`.
+#' @param defaults As in [lca()], for every candidate: `"latents"` (default),
+#'   or `"mplus"`; each candidate records the preset.
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
 #'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
 #'   candidate with its log likelihood, information criteria, entropy,
@@ -580,19 +670,24 @@ enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...) {
 #'                         n_classes = 1:3, n_starts = 2, seed = 1)
 #' summary(models)
 #' @export
-enumerate_lca <- function(data, vars, n_classes = 1:4, ...) {
+enumerate_lca <- function(data, vars, n_classes = 1:4, ...,
+                          defaults = c("latents", "mplus")) {
   .latents_check_data_frame(data, substitute(data))
   extra <- list(...)
   .multilpa_single_level_call("enumerate_lca", "enumerate_classes", extra)
+  preset <- .latents_preset_resolve(
+    .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
+    "lca", names(extra))
   # As in multilca(), a `categorical` adds to the set; every indicator stays
   # categorical.
   categorical <- .latents_lca_categorical(vars, extra)
   extra$categorical <- NULL
-  .latents_candidate_data(.multilpa_quiet_single_level(
+  .latents_preset_grid(.latents_candidate_data(.multilpa_quiet_single_level(
     do.call(enumerate_classes, c(list(data = data, vars = vars, id = NULL,
                                       n_profiles = n_classes,
-                                      categorical = categorical), extra))),
-    substitute(data))
+                                      categorical = categorical), extra,
+                                 preset$arguments))),
+    substitute(data)), preset)
 }
 
 #' Refuse the two-level arguments in a single-level verb
