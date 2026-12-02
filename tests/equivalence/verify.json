@@ -448,8 +448,19 @@
       "predict.multilpa_lta()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "predict.multilpa_transitions()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "prior_control()": "returns a list of prior settings for a later fit",
-      "report()": "prints model estimates and diagnostic summaries as text"
+      "report()": "prints model estimates and diagnostic summaries as text",
+      "coef.multilpa_known_class()": "refuses a fit with known classes (latents_bad_argument); returns no numbers",
+      "confint.multilpa_known_class()": "refuses a fit with known classes (latents_bad_argument); returns no numbers",
+      "vcov.multilpa_known_class()": "refuses a fit with known classes (latents_bad_argument); returns no numbers"
     },
-    "not_yet": {}
+    "not_yet": {
+      "as.data.frame.multilpa_known_class()": "compared with Mplus KNOWNCLASS (User's Guide example 7.21 and six Mplus 9.1.1 Demo runs) in equivalence/test-mplus-known-class.R, not yet a declared comparison of this suite",
+      "get_results.multilpa_known_class()": "compared with Mplus KNOWNCLASS (User's Guide example 7.21 and six Mplus 9.1.1 Demo runs) in equivalence/test-mplus-known-class.R, not yet a declared comparison of this suite",
+      "logLik.multilpa_known_class()": "compared with Mplus KNOWNCLASS (User's Guide example 7.21 and six Mplus 9.1.1 Demo runs) in equivalence/test-mplus-known-class.R, not yet a declared comparison of this suite",
+      "nobs.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
+      "parameter_inference.multilpa_known_class()": "compared with Mplus KNOWNCLASS (User's Guide example 7.21 and six Mplus 9.1.1 Demo runs) in equivalence/test-mplus-known-class.R, not yet a declared comparison of this suite",
+      "predict.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
+      "summary.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet"
+    }
   }
 }

@@ -51,8 +51,8 @@ grouping column as \code{id} and the indicators as \code{categorical}.
 }
 \section{Conditions}{
 
-\code{latents_bad_argument} when \code{id} or \code{n_group_classes} is passed, or when
-\code{model} is passed (no indicator is continuous); \code{latents_bad_categorical}
+\code{latents_bad_argument} when \code{id}, \code{n_group_classes} or \code{known_class}
+is passed, or when \code{model} is passed (no indicator is continuous); \code{latents_bad_categorical}
 when \code{categorical} names a column not in \code{vars}. A candidate with more
 free parameters than the table of response patterns has free cells
 warns with class \code{latents_unidentified}. A \code{latents_single_start}

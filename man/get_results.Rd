@@ -191,6 +191,9 @@ average posteriors, the odds of correct classification, entropy,
 classification errors, BCH weights, the criteria and the tree's \code{mass}.
 Modal counts stay unweighted counts of the units of positive weight; a
 unit of weight zero keeps its row and posteriors but enters no statistic.
+
+A fit with \code{known_class} has the profile tables, each with a \code{known_class}
+column, and \code{"known_classes"} (\code{n}, \code{proportion}); under \code{invariance = "none"} profiles are numbered separately in each known class.
 }
 
 \section{Tables of an enumeration grid}{

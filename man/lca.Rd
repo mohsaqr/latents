@@ -5,7 +5,14 @@
 \title{Fit a latent class model that groups observations by their pattern of
 categorical responses}
 \usage{
-lca(data, vars, n_classes, ...)
+lca(
+  data,
+  vars,
+  n_classes,
+  ...,
+  known_class = NULL,
+  invariance = c("measurement", "full", "none")
+)
 }
 \arguments{
 \item{data}{A data frame with one row per observation.}
@@ -42,10 +49,22 @@ effects. See \emph{Direct effects on categorical indicators}.
 \code{id} and \code{n_group_classes} are not accepted (they belong to the
 two-level model), and neither is \code{n_profiles}: the number of classes is
 \code{n_classes}.}
+
+\item{known_class}{\code{NULL} (default), or the name of a column of \code{data}
+holding an observed grouping without missing values: a class variable
+whose membership is known, Mplus's \code{KNOWNCLASS}. See \emph{Known classes} in
+\code{\link[=lpa]{lpa()}}, which applies here with response probabilities in place of
+means and variances.}
+
+\item{invariance}{With \code{known_class}, what is equal across the known
+classes: \code{"measurement"} (default), the response probabilities;
+\code{"full"}, the class sizes too; \code{"none"}, nothing (a separate latent
+class model in every known class).}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
-\code{profile_covariates} is given. The classes are numbered 1, 2, and so on
+\code{profile_covariates} is given, or \code{multilpa_known_class} with
+\code{known_class}. The classes are numbered 1, 2, and so on
 in the \code{profile} column of its tables. \code{\link[=get_results]{get_results()}} returns the
 tables by name, among them:
 \itemize{
@@ -147,6 +166,13 @@ fit <- lca(student_esm, c("time_with_friends", "on_social_media",
 fit
 get_results(fit, "profile_probabilities")
 plot(fit, what = "heatmap")
+
+# The same classes early and late in the study, with sizes that may differ.
+timing <- transform(student_esm, period = ifelse(day <= 3, "early", "late"))
+periods <- lca(timing, c("time_with_friends", "on_social_media",
+                         "tv_video_games", "sports"),
+               n_classes = 2, known_class = "period", n_starts = 2, seed = 1)
+get_results(periods, "profile_probabilities")
 }
 \seealso{
 \code{\link[=lpa]{lpa()}} for continuous indicators; \code{\link[=multilca]{multilca()}} for the

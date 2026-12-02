@@ -165,6 +165,12 @@
   # Read by EM: a logistic step that did not reach its tolerance (an effect
   # drifting to infinity) keeps the fit from being reported as converged.
   if (!isTRUE(solved)) attr(parameters, "solved") <- FALSE
+  # Known classes (R/known-class.R) fix each unit's group class through a
+  # group-level log density of 0 or -Inf; it is data, not a parameter, so it is
+  # carried from one point to the next unchanged, as the noise density is.
+  if (!is.null(previous$group_log_density)) {
+    parameters$group_log_density <- previous$group_log_density
+  }
   parameters
 }
 
@@ -1379,7 +1385,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        drop_empty = TRUE, cores = 1L,
                        local_dependence = character(),
                        direct_effects = character(),
-                       search = NULL, n_screen = NULL, .call = NULL) {
+                       search = NULL, n_screen = NULL, .call = NULL,
+                       .known_index = NULL) {
   .call <- .call %||% match.call()
   # Read before any argument is reassigned: missing() is FALSE afterwards.
   covariance_model_given <- !missing(covariance_model)
@@ -1489,6 +1496,10 @@ multilpa <- function(data, vars, id, n_profiles,
     id <- resolved$id
     n_group_classes <- resolved$n_group_classes
   }
+  # Known classes (R/known-class.R): every unit is its own group, and its
+  # group class is the observed class, one group class per known class.
+  known <- !is.null(.known_index)
+  if (known) n_group_classes <- max(.known_index)
   # `model` names the whole covariance structure in mclust's three letters,
   # the same codes enumerate_classes() takes; it replaces the switches and the
   # pieces rather than combining with them.
@@ -1718,7 +1729,8 @@ multilpa <- function(data, vars, id, n_profiles,
       "n_group_classes cannot exceed the number of groups (of positive weight).",
       class = "latents_unidentified", call = NULL))
   }
-  if (n_group_classes > 1L &&
+  # An observed group class is identified by the data that name it.
+  if (!known && n_group_classes > 1L &&
       (n_profiles == 1L || all(group_sizes[carrying] == 1L))) {
     stop(errorCondition(
       "Multiple group classes are not identifiable with one profile or only singleton groups.",
@@ -1818,13 +1830,17 @@ multilpa <- function(data, vars, id, n_profiles,
       # and good at profiles that differ in shape; the rest are k-means
       # from random centres, and in an emEM pool random partitions and
       # random centres after those.
-      .multilpa_initialize(x, group_index, n_profiles, n_group_classes,
+      .multilpa_initialize(x, group_index, n_profiles,
+                         if (known) 1L else n_group_classes,
                          variance_model, min_variance, start_index,
                          covariance_model, codes, n_categories, min_probability,
                          hierarchical = start_index == 1L, extra = fitting_extra,
                          kind = start_kind(start_index),
                          row_weights = sampling_weights[group_index])
     }
+    # Known classes start from one profile distribution for every class; the
+    # first E-step already assigns each unit to its own.
+    if (known) initial <- .latents_known_start(initial, .known_index)
     # Every restart begins from the held values, so a random start cannot
     # report a measurement solution that was neither estimated nor supplied.
     initial <- .multilpa_apply_held(initial, held)
@@ -1855,6 +1871,11 @@ multilpa <- function(data, vars, id, n_profiles,
   plan$interior <- if (exclude_boundary) .lta_bind_context(
     .multilpa_start_interior, list(min_variance = min_variance))
   plan$cores <- cores
+  # The translation the starting values were drawn on, so a caller that
+  # supplies its own values (R/known-class.R) can put them on the same scale;
+  # the known-class estimator also reads the prepared inputs.
+  plan$centers <- centers
+  if (known) plan$context <- context
   class(plan) <- "latents_multilpa_plan"
   report_structure <- FALSE
   plan

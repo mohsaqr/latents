@@ -177,6 +177,10 @@
 #' Modal counts stay unweighted counts of the units of positive weight; a
 #' unit of weight zero keeps its row and posteriors but enters no statistic.
 #'
+#' A fit with `known_class` has the profile tables, each with a `known_class`
+#' column, and `"known_classes"` (`n`, `proportion`); under `invariance =
+#' "none"` profiles are numbered separately in each known class.
+#'
 #' @section Tables of an enumeration grid:
 #' A profile or class grid from [enumerate_lpa()], [enumerate_lca()] or
 #' [enumerate_classes()] has the tables below. [get_candidates()],
@@ -863,6 +867,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       # get_results(x, "all") or summary().
       lmr = .multilpa_table(.latents_lmr_table, in_all = FALSE)))
   }
+  if (inherits(x, "multilpa_known_class")) return(.latents_known_catalogue(x))
   if (inherits(x, "latents_comparison")) {
     catalogue <- list(comparison = .multilpa_table(function(x) {
       attr(x, "models") <- NULL

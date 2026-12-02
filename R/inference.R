@@ -496,6 +496,11 @@
     parameters$response_probabilities <- response_probabilities
   }
   if (!is.null(extra_blocks)) parameters[names(extra_blocks)] <- extra_blocks
+  # A known-class fit observes each unit's group class; the fixed membership
+  # is part of the likelihood at every point (R/known-class.R).
+  if (!is.null(object$group_log_density)) {
+    parameters$group_log_density <- object$group_log_density
+  }
   parameters
 }
 

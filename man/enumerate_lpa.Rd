@@ -65,8 +65,8 @@ grouping column as \code{id}, which also varies the number of group classes.
 }
 \section{Conditions}{
 
-\code{latents_bad_argument} when \code{id} or \code{n_group_classes} is passed, when
-\code{model} names an unknown structure, and when \code{model} is given together
+\code{latents_bad_argument} when \code{id}, \code{n_group_classes} or \code{known_class}
+is passed, when \code{model} names an unknown structure, and when \code{model} is given together
 with \code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape} or
 \code{orientation}. A \code{latents_single_start} message names the candidates
 whose best log likelihood was reached from one start only.

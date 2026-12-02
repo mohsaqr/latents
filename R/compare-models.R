@@ -228,6 +228,18 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       "`n_profiles` and `n_group_classes` select candidates of an enumeration",
       "grid; pass the grid first."), class = "latents_bad_argument", call = NULL))
   }
+  # Known-class fits (lpa() or lca() with `known_class`) carry the known
+  # classes' own likelihood, so they are compared with each other only.
+  known <- vapply(fits, inherits, logical(1), "multilpa_known_class")
+  if (any(known)) {
+    if (!all(known)) {
+      stop(errorCondition(paste(
+        "A fit with known classes includes the known classes' own likelihood,",
+        "so it is compared only with other fits with the same known classes."),
+        class = "latents_bad_argument", call = NULL))
+    }
+    return(.latents_known_compare(fits, labels, test))
+  }
   if (length(fits) >= 1L && all(vapply(fits, .latents_comparison_measurement_fit, logical(1)))) {
     return(tested(.multilpa_compare_fits(fits, labels, cutoff)))
   }

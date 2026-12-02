@@ -1,4 +1,4 @@
-# latents 1.4.14
+# latents 1.4.15
 
 Changes since the CRAN release 1.1.9.
 
@@ -78,6 +78,21 @@ Changes since the CRAN release 1.1.9.
   digits; Latent GOLD 6.1 agrees on it and on a nominal item. Fits without
   effects on categorical indicators are unchanged. Ordinal and count
   indicators do not take direct effects.
+* Known classes (Mplus's `KNOWNCLASS`): `lpa()` and `lca()` take
+  `known_class`, an observed grouping such as gender or country, as a class
+  variable whose membership is known, for multiple-group mixtures and tests
+  of measurement invariance across groups. `invariance` says what is equal
+  across the known classes: `"measurement"` (default; the class sizes
+  differ), `"full"`, `"means"` (profile means only, as in the Mplus User's
+  Guide example 7.21) or `"none"` (a separate mixture in each group).
+  `compare_models(..., test = "lrt")` tests one level against the next. As
+  in Mplus, the log likelihood includes the known classes' own multinomial
+  term and the parameter count their proportions, so both equal Mplus's
+  (example 7.21: -6273.830, 19 parameters). Every table names the known
+  classes by their values; `parameter_inference()`, `predict()`, `plot()`,
+  `summary()` and the information criteria work on the fit. Growth
+  mixtures and `lta()` do not take `known_class` yet. A fit without
+  `known_class` is unchanged.
 * `label_profiles()` and `label_groups()` give the profiles (classes) and
   the group classes of a fitted model names and, optionally, colours:
   `label_profiles(fit, c("Engaged", "Passive"), colours = c("#009E73", "#D55E00"))`.

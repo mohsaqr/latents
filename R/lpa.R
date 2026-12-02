@@ -60,8 +60,22 @@
 #'
 #'   `id` and `n_group_classes` are not accepted: they belong to the
 #'   two-level model.
+#' @param known_class `NULL` (default), or the name of a column of `data`
+#'   holding an observed grouping (gender, country, cohort) without missing
+#'   values: a class variable whose membership is known, Mplus's
+#'   `KNOWNCLASS`. Its values are the known classes. See *Known classes*.
+#' @param invariance With `known_class`, what is equal across the known
+#'   classes:
+#'   * `"measurement"` (default): the profile means and variances, so the
+#'     profiles are the same in every known class and only their sizes
+#'     differ;
+#'   * `"full"`: the profile sizes too;
+#'   * `"means"`: the profile means only; the variances (covariances) and
+#'     sizes differ (a diagonal structure only);
+#'   * `"none"`: nothing, a separate mixture in every known class.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
-#'   `profile_covariates` is given. Printing it shows the log likelihood,
+#'   `profile_covariates` is given, or `multilpa_known_class` with
+#'   `known_class`. Printing it shows the log likelihood,
 #'   convergence, profile sizes and profile means; `summary()` prints every
 #'   table. [get_results()] returns the tables by name, among them:
 #'   * `"profiles"` (also `as.data.frame(fit)`): one row per profile and
@@ -86,6 +100,30 @@
 #'   start did not converge, `latents_boundary` when a variance is at its
 #'   lower bound, and `latents_small_classes` when a profile is nearly empty.
 #'   [multilpa()] raises the others, and [latents-conditions] lists them all.
+#' @section Known classes:
+#'   With `known_class` the model has two class variables, the observed one
+#'   and the profiles: a multiple-group mixture. Its likelihood is
+#'   `prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)`, with `P(g)` the
+#'   observed proportions; as in Mplus, the log likelihood includes their
+#'   multinomial term and the parameter count their `G - 1` proportions, so
+#'   both equal Mplus's. The levels are nested (`"full"` within
+#'   `"measurement"` within `"means"` within `"none"`), and
+#'   `compare_models(..., test = "lrt")` tests one against the next, the
+#'   likelihood-ratio test of measurement invariance. Every table has a
+#'   `known_class` column; under `"none"` the profiles are numbered separately
+#'   in each known class. `"known_classes"` lists the known classes and their
+#'   sizes, and [parameter_inference()] gives Wald standard errors
+#'   (`known_class` is `NA` for a parameter shared by every known class).
+#'
+#'   `known_class` takes the structure arguments, `missing`, `categorical`,
+#'   the start and convergence controls; `ordinal` and `count` only under
+#'   `"none"`. Covariates, weights, `prior`, `noise`, `start`, `fixed`,
+#'   `local_dependence`, `direct_effects`, centring and scaling are refused
+#'   (`latents_bad_argument`), as are a column with missing values or a single
+#'   value (`latents_bad_data`). [enumerate_lpa()], [three_step()],
+#'   [diagnostics()], [bootstrap_lrt()], the bootstrap of
+#'   [parameter_inference()], `coef()`, `vcov()` and `confint()` refuse the
+#'   fit; `plot()` draws the profile means in every known class.
 #' @seealso [lca()] for categorical indicators; [multilpa()] for the two-level
 #'   model; [enumerate_lpa()] to compare numbers of profiles.
 #' @examples
@@ -96,10 +134,29 @@
 #' fit
 #' get_results(fit, "profile_probabilities")
 #' plot(fit, what = "raincloud")
+#'
+#' # Profiles in two known classes: equal measurement, then equal means only.
+#' scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
+#' vars <- c("cognitive_strategies", "self_efficacy", "test_anxiety")
+#' same <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+#'             known_class = "half", n_starts = 2, seed = 1)
+#' means <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+#'              known_class = "half", invariance = "means", n_starts = 2,
+#'              seed = 1)
+#' get_results(same, "profile_probabilities")
+#' compare_models(same, means, test = "lrt")
 #' @export
-lpa <- function(data, vars, n_profiles, ...) {
+lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
+                invariance = c("measurement", "full", "means", "none")) {
   .latents_check_data_frame(data, substitute(data))
   .multilpa_single_level_call("lpa", "multilpa", list(...))
+  if (!is.null(known_class)) {
+    return(.latents_known_class_fit(
+      data, vars, n_profiles, list(...), known_class,
+      .latents_match_arg(invariance, c("measurement", "full", "means", "none"),
+                         "invariance"), "lpa", match.call()))
+  }
+  .latents_known_unused(!missing(invariance))
   fit <- .multilpa_quiet_single_level(
     multilpa(data, vars, id = NULL, n_profiles = n_profiles, ...))
   # The call the caller wrote, so that `update()` refits from the caller's
@@ -159,8 +216,18 @@ lpa <- function(data, vars, n_profiles, ...) {
 #'   `id` and `n_group_classes` are not accepted (they belong to the
 #'   two-level model), and neither is `n_profiles`: the number of classes is
 #'   `n_classes`.
+#' @param known_class `NULL` (default), or the name of a column of `data`
+#'   holding an observed grouping without missing values: a class variable
+#'   whose membership is known, Mplus's `KNOWNCLASS`. See *Known classes* in
+#'   [lpa()], which applies here with response probabilities in place of
+#'   means and variances.
+#' @param invariance With `known_class`, what is equal across the known
+#'   classes: `"measurement"` (default), the response probabilities;
+#'   `"full"`, the class sizes too; `"none"`, nothing (a separate latent
+#'   class model in every known class).
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
-#'   `profile_covariates` is given. The classes are numbered 1, 2, and so on
+#'   `profile_covariates` is given, or `multilpa_known_class` with
+#'   `known_class`. The classes are numbered 1, 2, and so on
 #'   in the `profile` column of its tables. [get_results()] returns the
 #'   tables by name, among them:
 #'   * `"responses"` (also `as.data.frame(fit)`): one row per class,
@@ -235,8 +302,16 @@ lpa <- function(data, vars, n_profiles, ...) {
 #' fit
 #' get_results(fit, "profile_probabilities")
 #' plot(fit, what = "heatmap")
+#'
+#' # The same classes early and late in the study, with sizes that may differ.
+#' timing <- transform(student_esm, period = ifelse(day <= 3, "early", "late"))
+#' periods <- lca(timing, c("time_with_friends", "on_social_media",
+#'                          "tv_video_games", "sports"),
+#'                n_classes = 2, known_class = "period", n_starts = 2, seed = 1)
+#' get_results(periods, "profile_probabilities")
 #' @export
-lca <- function(data, vars, n_classes, ...) {
+lca <- function(data, vars, n_classes, ..., known_class = NULL,
+                invariance = c("measurement", "full", "none")) {
   .latents_check_data_frame(data, substitute(data))
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
@@ -244,6 +319,13 @@ lca <- function(data, vars, n_classes, ...) {
       "`lca()` takes the number of classes as `n_classes`, not `n_profiles`.",
       class = "latents_bad_argument", call = NULL))
   }
+  if (!is.null(known_class)) {
+    return(.latents_known_class_fit(
+      data, vars, n_classes, list(...), known_class,
+      .latents_match_arg(invariance, c("measurement", "full", "none"), "invariance"),
+      "lca", match.call()))
+  }
+  .latents_known_unused(!missing(invariance))
   fit <- .multilpa_quiet_single_level(
     multilca(data, vars, id = NULL, n_profiles = n_classes, ...))
   fit$call <- match.call()
@@ -300,8 +382,8 @@ lca <- function(data, vars, n_classes, ...) {
 #'   `multilpa` fit. A candidate that could not be fitted keeps its row,
 #'   with `NA` values.
 #' @section Conditions:
-#'   `latents_bad_argument` when `id` or `n_group_classes` is passed, when
-#'   `model` names an unknown structure, and when `model` is given together
+#'   `latents_bad_argument` when `id`, `n_group_classes` or `known_class`
+#'   is passed, when `model` names an unknown structure, and when `model` is given together
 #'   with `variance_model`, `covariance_model`, `volume`, `shape` or
 #'   `orientation`. A `latents_single_start` message names the candidates
 #'   whose best log likelihood was reached from one start only.
@@ -371,8 +453,8 @@ enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...) {
 #'   and [get_candidate()] selects it through its `n_profiles` argument. A
 #'   candidate that could not be fitted keeps its row, with `NA` values.
 #' @section Conditions:
-#'   `latents_bad_argument` when `id` or `n_group_classes` is passed, or when
-#'   `model` is passed (no indicator is continuous); `latents_bad_categorical`
+#'   `latents_bad_argument` when `id`, `n_group_classes` or `known_class`
+#'   is passed, or when `model` is passed (no indicator is continuous); `latents_bad_categorical`
 #'   when `categorical` names a column not in `vars`. A candidate with more
 #'   free parameters than the table of response patterns has free cells
 #'   warns with class `latents_unidentified`. A `latents_single_start`
@@ -408,6 +490,16 @@ enumerate_lca <- function(data, vars, n_classes = 1:4, ...) {
 #' @return `NULL`, invisibly.
 #' @noRd
 .multilpa_single_level_call <- function(verb, two_level, extra) {
+  # `lpa()` and `lca()` take `known_class` as their own argument, so it reaches
+  # `...` only from the enumeration verbs, which do not fit it.
+  known <- intersect(c("known_class", "invariance"), names(extra))
+  if (length(known) > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "`%s()` does not fit known classes (%s). Fit each number of classes",
+      "with lpa() or lca() and `known_class`, and compare the fits with",
+      "compare_models()."), verb, paste(sprintf("`%s`", known), collapse = ", ")),
+      class = "latents_bad_argument", call = NULL))
+  }
   refused <- intersect(c("id", "n_group_classes"), names(extra))
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(

@@ -5,7 +5,14 @@
 \title{Fit a latent profile model that groups observations by their pattern on
 continuous indicators}
 \usage{
-lpa(data, vars, n_profiles, ...)
+lpa(
+  data,
+  vars,
+  n_profiles,
+  ...,
+  known_class = NULL,
+  invariance = c("measurement", "full", "means", "none")
+)
 }
 \arguments{
 \item{data}{A data frame with one row per observation.}
@@ -48,10 +55,28 @@ amount in every profile. \code{\link[=multilpa]{multilpa()}} documents the argum
 
 \code{id} and \code{n_group_classes} are not accepted: they belong to the
 two-level model.}
+
+\item{known_class}{\code{NULL} (default), or the name of a column of \code{data}
+holding an observed grouping (gender, country, cohort) without missing
+values: a class variable whose membership is known, Mplus's
+\code{KNOWNCLASS}. Its values are the known classes. See \emph{Known classes}.}
+
+\item{invariance}{With \code{known_class}, what is equal across the known
+classes:
+\itemize{
+\item \code{"measurement"} (default): the profile means and variances, so the
+profiles are the same in every known class and only their sizes
+differ;
+\item \code{"full"}: the profile sizes too;
+\item \code{"means"}: the profile means only; the variances (covariances) and
+sizes differ (a diagonal structure only);
+\item \code{"none"}: nothing, a separate mixture in every known class.
+}}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
-\code{profile_covariates} is given. Printing it shows the log likelihood,
+\code{profile_covariates} is given, or \code{multilpa_known_class} with
+\code{known_class}. Printing it shows the log likelihood,
 convergence, profile sizes and profile means; \code{summary()} prints every
 table. \code{\link[=get_results]{get_results()}} returns the tables by name, among them:
 \itemize{
@@ -99,6 +124,33 @@ lower bound, and \code{latents_small_classes} when a profile is nearly empty.
 \code{\link[=multilpa]{multilpa()}} raises the others, and \link{latents-conditions} lists them all.
 }
 
+\section{Known classes}{
+
+With \code{known_class} the model has two class variables, the observed one
+and the profiles: a multiple-group mixture. Its likelihood is
+\verb{prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)}, with \code{P(g)} the
+observed proportions; as in Mplus, the log likelihood includes their
+multinomial term and the parameter count their \code{G - 1} proportions, so
+both equal Mplus's. The levels are nested (\code{"full"} within
+\code{"measurement"} within \code{"means"} within \code{"none"}), and
+\code{compare_models(..., test = "lrt")} tests one against the next, the
+likelihood-ratio test of measurement invariance. Every table has a
+\code{known_class} column; under \code{"none"} the profiles are numbered separately
+in each known class. \code{"known_classes"} lists the known classes and their
+sizes, and \code{\link[=parameter_inference]{parameter_inference()}} gives Wald standard errors
+(\code{known_class} is \code{NA} for a parameter shared by every known class).
+
+\code{known_class} takes the structure arguments, \code{missing}, \code{categorical},
+the start and convergence controls; \code{ordinal} and \code{count} only under
+\code{"none"}. Covariates, weights, \code{prior}, \code{noise}, \code{start}, \code{fixed},
+\code{local_dependence}, \code{direct_effects}, centring and scaling are refused
+(\code{latents_bad_argument}), as are a column with missing values or a single
+value (\code{latents_bad_data}). \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=three_step]{three_step()}},
+\code{\link[=diagnostics]{diagnostics()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, the bootstrap of
+\code{\link[=parameter_inference]{parameter_inference()}}, \code{coef()}, \code{vcov()} and \code{confint()} refuse the
+fit; \code{plot()} draws the profile means in every known class.
+}
+
 \examples{
 fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -107,6 +159,17 @@ fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
 fit
 get_results(fit, "profile_probabilities")
 plot(fit, what = "raincloud")
+
+# Profiles in two known classes: equal measurement, then equal means only.
+scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
+vars <- c("cognitive_strategies", "self_efficacy", "test_anxiety")
+same <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+            known_class = "half", n_starts = 2, seed = 1)
+means <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+             known_class = "half", invariance = "means", n_starts = 2,
+             seed = 1)
+get_results(same, "profile_probabilities")
+compare_models(same, means, test = "lrt")
 }
 \seealso{
 \code{\link[=lca]{lca()}} for categorical indicators; \code{\link[=multilpa]{multilpa()}} for the two-level
