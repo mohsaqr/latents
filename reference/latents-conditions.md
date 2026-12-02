@@ -90,6 +90,14 @@ without depending on message wording, which may change between versions.
   A `fixed` request names a block the model does not have or that
   `start` does not supply, or `start` is absent.
 
+- `latents_bad_constraints`:
+
+  The `constraints` of
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) are not a
+  table of fixed and equal probabilities it can meet: an unknown class,
+  indicator or category, a value out of range, a probability named
+  twice, a set of one, or constraints no probabilities satisfy.
+
 - `latents_bad_stage`:
 
   A `measurement` fit given to

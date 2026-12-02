@@ -29,7 +29,7 @@ Starts and convergence before interpreting a fit."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -151,7 +151,8 @@ within-profile covariances. The reported start need not have converged: read
 <span>  direct_effects <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  search <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_screen <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  boundary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"allow"</span>, <span class="st">"exclude"</span><span class="op">)</span></span>
+<span>  boundary <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"allow"</span>, <span class="st">"exclude"</span><span class="op">)</span>,</span>
+<span>  constraints <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -522,6 +523,11 @@ warning;</p></li>
 variance at the bound. When every start is at the bound the best of
 them is reported, with a <code>latents_all_starts_boundary</code> warning.</p></li>
 </ul></dd>
+
+
+<dt id="arg-constraints">constraints<a class="anchor" aria-label="anchor" href="#arg-constraints"></a></dt>
+<dd><p><code>NULL</code> (default), or fixed and equal response
+probabilities; see <code><a href="lca.html">lca()</a></code>, which documents the argument.</p></dd>
 
 </dl></div>
     <div class="section level2">

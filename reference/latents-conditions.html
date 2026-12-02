@@ -15,7 +15,7 @@ result. Messages provide progress updates or supplementary information."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,6 +153,12 @@ or category the fit does not have.</p></dd>
 <dt><code>latents_bad_fixed</code></dt>
 <dd><p>A <code>fixed</code> request names a block the model does
 not have or that <code>start</code> does not supply, or <code>start</code> is absent.</p></dd>
+
+<dt><code>latents_bad_constraints</code></dt>
+<dd><p>The <code>constraints</code> of <code><a href="lca.html">lca()</a></code> are not a
+table of fixed and equal probabilities it can meet: an unknown class,
+indicator or category, a value out of range, a probability named
+twice, a set of one, or constraints no probabilities satisfy.</p></dd>
 
 <dt><code>latents_bad_stage</code></dt>
 <dd><p>A <code>measurement</code> fit given to <code><a href="fit_staged.html">fit_staged()</a></code>

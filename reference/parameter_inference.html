@@ -33,7 +33,7 @@ among candidates."><meta property="og:image" content="https://pak.dynasite.org/l
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -289,7 +289,9 @@ reference category.</p>
 <p>A fit made with <code>fixed</code> reports only the parameters it estimated;
 standard errors are conditional on the held measurement and do not
 include its uncertainty. For a <code><a href="fit_staged.html">fit_staged()</a></code> result the bootstrap
-refits both stages, so that uncertainty is propagated.</p>
+refits both stages, so that uncertainty is propagated. A fit made with
+<code>constraints</code> (<code><a href="lca.html">lca()</a></code>) leaves out the probabilities they fix or
+determine, named in the <code>fixed_by_constraints</code> attribute.</p>
 <p>With <code>method = "bootstrap"</code> the table has the same columns and the
 additional class <code>latents_bootstrap</code>: <code>estimate</code> is the fitted value,
 <code>standard_error</code> the standard deviation of the replicates,

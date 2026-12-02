@@ -64,7 +64,8 @@ multilpa(
   direct_effects = character(),
   search = NULL,
   n_screen = NULL,
-  boundary = c("allow", "exclude")
+  boundary = c("allow", "exclude"),
+  constraints = NULL
 )
 ```
 
@@ -498,6 +499,12 @@ multilpa(
   - `"exclude"`: the reported start is chosen among the starts with no
     variance at the bound. When every start is at the bound the best of
     them is reported, with a `latents_all_starts_boundary` warning.
+
+- constraints:
+
+  `NULL` (default), or fixed and equal response probabilities; see
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md), which
+  documents the argument.
 
 ## Value
 

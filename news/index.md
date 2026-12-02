@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.16
+## latents 1.4.17
 
 Changes since the CRAN release 1.1.9.
 
@@ -116,6 +116,26 @@ Changes since the CRAN release 1.1.9.
   before. Categorical pairs only; the bootstrap,
   [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
   and seed sensitivity refuse such a fit.
+- Fixed and equal response probabilities in
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md):
+  `constraints` takes a table with one row per probability (`class`,
+  `indicator`, `category`, and `value` to fix it or `equal`, a label
+  shared by probabilities held equal), Mplus’s `@` and equality labels
+  and Latent GOLD’s `=` restrictions, across items, classes or
+  categories. The M-step is the exact constrained maximum (closed form,
+  or Newton’s method on its convex dual), the parameter count drops by
+  what the constraints remove, and standard errors are taken in the
+  constrained parameters: a fixed probability has none, equal ones share
+  one. The constrained class keeps its number in every table;
+  `get_results(fit, "constraints")` lists the constraints with their
+  estimates, and `compare_models(constrained, free, test = "lrt")` tests
+  them. The Mplus User’s Guide example 7.13 (with its `p2 = -p1`, an
+  equality of two probabilities) is reproduced: log likelihood -2208.165
+  with 5 parameters and every threshold, probability and MLR standard
+  error to Mplus’s printed digits; Latent GOLD 6.1 and the Mplus Demo
+  agree on a three-class model with a three-category item. A general
+  constraint language (functions of parameters) is not offered. A fit
+  without `constraints` is unchanged.
 - Growth mixtures (`mixture_regression(random =)`) take
   occasion-specific residual variances: `variance = "occasion"` gives
   each occasion (a distinct value of the time column, `residual_time`)

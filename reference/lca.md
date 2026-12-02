@@ -30,7 +30,8 @@ lca(
   n_classes,
   ...,
   known_class = NULL,
-  invariance = c("measurement", "full", "none")
+  invariance = c("measurement", "full", "none"),
+  constraints = NULL
 )
 ```
 
@@ -105,6 +106,15 @@ lca(
   class sizes too; `"none"`, nothing (a separate latent class model in
   every known class).
 
+- constraints:
+
+  `NULL` (default), or a data frame of fixed and equal response
+  probabilities, one row per probability: `class` (or `profile`),
+  `indicator`, `category` (a label as in the `"responses"` table), and
+  either `value`, the number the probability is fixed at, or `equal`, a
+  label shared by probabilities held equal. See *Fixed and equal
+  response probabilities*.
+
 ## Value
 
 A fitted model of class `multilpa`, or `multilpa_covariates` when
@@ -117,6 +127,11 @@ returns the tables by name, among them:
 - `"responses"` (also `as.data.frame(fit)`): one row per class,
   indicator and category, with the response probability and its standard
   error;
+
+- `"constraints"` (with `constraints` only): one row per constrained
+  probability, `profile`, `indicator`, `category`, `constraint`
+  (`"fixed"` or `"equal"`), `set`, `value` and the estimate
+  `probability`;
 
 - `"profile_probabilities"`: the proportion of each class;
 
@@ -147,6 +162,52 @@ parameters than the table of response patterns has free cells,
 raises the others, and
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists them all.
+
+## Fixed and equal response probabilities
+
+`constraints` restricts chosen response probabilities, as Mplus does
+with `@` and equality labels on thresholds (User's Guide example 7.13)
+and Latent GOLD with `=` restrictions. A row with `value` fixes one
+probability (between `min_probability` and one minus it: a practical
+zero is `plogis(-15)`, Mplus's threshold of 15); rows sharing an `equal`
+label are equal, across items, classes or categories
+(`P(u = 0 | 2) = P(u = 1 | 1)` is example 7.13's `p2 = -p1`). Each
+class's probabilities still sum to one, so a binary item's other
+category follows a fixed one. Functions of parameters (Mplus's general
+`MODEL CONSTRAINT`, ratios, inequalities) are not offered.
+
+- Class numbers: the class a row names is the class of that number in
+  every table. Every start begins on the constraints and fitting never
+  renumbers classes;
+  [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md),
+  the bootstrap and seed sensitivity swap only classes the constraints
+  treat alike.
+
+- Estimation: the restrictions are linear in the probabilities, so the
+  M-step is the exact maximum over an affine set: closed form for a
+  fixed probability and for one probability equal across items or
+  classes (the pooled proportion), Newton's method on the convex dual
+  otherwise. The parameter count is the dimension of that set. Standard
+  errors use the observed (or robust) information in it; a fixed or
+  determined probability has none (`NA` in `"responses"`, named in the
+  `fixed_by_constraints` attribute of
+  [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md)),
+  equal probabilities share one.
+
+- `compare_models(constrained, free, test = "lrt")` tests the
+  constraints; the second fit's constraints must hold in the first.
+
+- Constraints take `missing`, weights and the start controls; not
+  `known_class`, covariates, `direct_effects`, `local_dependence`,
+  `fixed`, `prior`, `noise`, ordinal, count or continuous indicators
+  (`latents_bad_argument`). A table that is malformed, names an unknown
+  class, indicator or category, fixes a value out of range, names a
+  probability twice, has a set of one, or cannot be met by any
+  probabilities is refused with `latents_bad_constraints`.
+
+Compared with Mplus example 7.13 (log likelihood -2208.165, 5
+parameters), Latent GOLD 6.1 and the Mplus Demo on a nominal item
+(`equivalence/mplus-ug-constraints`).
 
 ## Direct effects on categorical indicators
 
@@ -326,4 +387,32 @@ get_results(paired, "local_dependence")
 #> 6          NA
 #> 7          NA
 #> 8          NA
+
+# Class 1 never uses social media (a practical zero), and time with friends
+# is as likely in both classes; tested against the free model.
+rules <- data.frame(class = c(1, 1, 2),
+                    indicator = c("on_social_media", "time_with_friends",
+                                  "time_with_friends"),
+                    category = "yes", value = c(plogis(-15), NA, NA),
+                    equal = c(NA, "friends", "friends"))
+constrained <- lca(student_esm, c("time_with_friends", "on_social_media",
+                                  "tv_video_games", "sports"),
+                   n_classes = 2, constraints = rules, n_starts = 3, seed = 1)
+get_results(constrained, "constraints")
+#>   profile         indicator category constraint     set        value
+#> 1       1   on_social_media      yes      fixed    <NA> 3.059022e-07
+#> 2       1 time_with_friends      yes      equal friends           NA
+#> 3       2 time_with_friends      yes      equal friends           NA
+#>    probability
+#> 1 3.059022e-07
+#> 2 1.436871e-01
+#> 3 1.436871e-01
+compare_models(constrained, fit, test = "lrt")
+#> Warning: fit has a parameter at a numerical bound: a boundary can make the chi-square reference of the likelihood-ratio test inaccurate.
+#> Model comparison
+#> 
+#> Model        Classes  k    LogLik      BIC  ΔBIC  Weight       ICL  Entropy  Min AvePP  < 0.8     LR  df      p
+#> -----------  -------  -  --------  -------  ----  ------  --------  -------  ---------  -----  -----  --  -----
+#> constrained        2  7  -4572.62  9200.24  9.06   0.011  11426.08     0.38       0.67      1                  
+#> fit                2  9  -4560.24  9191.19  0.00   0.989  11216.46     0.43       0.60      1  24.77   2  <.001
 ```

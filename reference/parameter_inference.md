@@ -244,7 +244,10 @@ standard errors are conditional on the held measurement and do not
 include its uncertainty. For a
 [`fit_staged()`](https://pak.dynasite.org/latents/reference/fit_staged.md)
 result the bootstrap refits both stages, so that uncertainty is
-propagated.
+propagated. A fit made with `constraints`
+([`lca()`](https://pak.dynasite.org/latents/reference/lca.md)) leaves
+out the probabilities they fix or determine, named in the
+`fixed_by_constraints` attribute.
 
 With `method = "bootstrap"` the table has the same columns and the
 additional class `latents_bootstrap`: `estimate` is the fitted value,
