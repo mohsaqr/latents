@@ -214,7 +214,8 @@
   included <- function(field) {
     all((null[[field]] %||% character()) %in% (alternative[[field]] %||% character()))
   }
-  if (!all(names(null$direct_effects) %in% names(alternative$direct_effects))) {
+  if (!all(names(null$direct_effects) %in% names(alternative$direct_effects)) ||
+      !all(names(null$categorical_effects) %in% names(alternative$categorical_effects))) {
     return("the first has a direct effect the second does not")
   }
   if (!included("profile_covariates") || !included("group_covariates")) {

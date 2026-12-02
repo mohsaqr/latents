@@ -7,7 +7,8 @@
 #' their
 #' random effects from that class's covariance, and their outcomes around
 #' the class trajectory plus random effects with the class's residual
-#' variance, on the fitted design (persons, times and covariates kept).
+#' variance (or the occasion's, with occasion-specific variances), on the
+#' fitted design (persons, times and covariates kept).
 #' @param object A `latents_growth_mixture` fit.
 #' @return A numeric vector, one value per fitted row, in the fitted order.
 #' @noRd
@@ -47,6 +48,11 @@
   mean <- vapply(seq_len(spec$n), function(r) {
     sum(design[r, ] * .growth_coefficients(params, row_class[r]))
   }, numeric(1)) + spec$offset + rowSums(spec$random_design * effects[person, , drop = FALSE])
+  if (.growth_is_occasion(spec)) {
+    # Independent residuals, each with its occasion's (and class's) variance.
+    variance <- params$occasion_variance[cbind(spec$occasion_index, row_class)]
+    return(stats::rnorm(spec$n, mean, sqrt(variance)))
+  }
   if (!.growth_is_correlated(spec)) {
     return(stats::rnorm(spec$n, mean, sqrt(params$sigma2[row_class])))
   }

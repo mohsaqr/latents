@@ -167,9 +167,10 @@
 #' @return The sorted `"indicator:covariate"` names; empty without effects.
 #' @noRd
 .latents_direct_key <- function(fit) {
-  effects <- fit$extra_data$direct$effects
+  effects <- rbind(fit$extra_data$direct$effects[c("indicator", "covariate")],
+                   fit$extra_data$item_direct$effects[c("indicator", "covariate")])
   if (is.null(effects)) return(character())
-  sort(paste(effects$indicator, effects$covariate, sep = ":"))
+  sort(unique(paste(effects$indicator, effects$covariate, sep = ":")))
 }
 
 #' The `direct_effects` terms that give a table of effects back
@@ -198,8 +199,9 @@
   not_continuous <- setdiff(effects$indicator, continuous)
   if (length(not_continuous) > 0L) {
     stop(errorCondition(sprintf(paste(
-      "A direct effect moves the mean of a continuous indicator; %s %s not a",
-      "continuous indicator among `vars`."),
+      "A direct effect moves the mean of a continuous indicator or the logits",
+      "of a categorical one; %s %s neither among `vars` (ordinal and count",
+      "indicators do not take direct effects)."),
       paste(sprintf("`%s`", not_continuous), collapse = ", "),
       if (length(not_continuous) > 1L) "are" else "is"),
       class = "latents_bad_argument", call = NULL))
@@ -378,11 +380,33 @@
 #' @noRd
 .latents_direct_frame <- function(x, data = NULL) {
   effects <- x$extra_data$direct$effects
-  if (is.null(effects)) {
+  item_effects <- x$extra_data$item_direct$effects
+  if (is.null(effects) && is.null(item_effects)) {
     stop(errorCondition("This fit has no direct effects; fit them with `direct_effects`.",
                         class = "latents_no_direct_effects", call = NULL))
   }
   errors <- .multilpa_table_errors(x, data, boundary = "fix")
+  # Effects on categorical indicators add a `category` column: the category
+  # whose logit, against the first, the effect moves. A fit with effects on
+  # continuous indicators only has the table it always had.
+  if (!is.null(item_effects)) {
+    categorical <- .latents_categorical_direct_frame(x, errors)
+    if (is.null(effects)) return(categorical)
+    continuous <- .latents_continuous_direct_frame(x, errors)
+    continuous$category <- NA_character_
+    return(rbind(continuous[names(categorical)], categorical))
+  }
+  .latents_continuous_direct_frame(x, errors)
+}
+
+#' The direct effects on continuous indicators as table rows
+#' @param x A fit with such effects.
+#' @param errors The fit's inference table, or `NULL`.
+#' @return One row per effect: `indicator`, `covariate`, `estimate`,
+#'   `standard_error`, `statistic`, `p_value`, `conf_low` and `conf_high`.
+#' @noRd
+.latents_continuous_direct_frame <- function(x, errors) {
+  effects <- x$extra_data$direct$effects
   # Spelled by the helper the inference table's producers use, so a colon in
   # an indicator or covariate name does not lose the match (review 2026-10-26).
   term <- .latents_term(effects$indicator, effects$covariate)

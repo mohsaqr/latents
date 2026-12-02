@@ -149,6 +149,7 @@
   } else list(start_covariance(everyone))
   params$random_scale <- rep(1, spec$n_classes)
   params$sigma2 <- pmax(params$sigma2 / 2, spec$min_variance)
+  if (.growth_is_occasion(spec)) params <- .growth_occasion_start(spec, params)
   if (is.null(spec$cluster)) params else
     .growth_two_level_start(spec, params, posterior, first)
 }
@@ -279,8 +280,11 @@
   # persons' own trajectories: without random effects the classes often
   # split persons by their level, which a random intercept absorbs, so every
   # seed of that model can sit in the same wrong basin of this one.
-  seeds <- c(.mixture_run_starts(spec, n_starts, min(max_iter, 200L), 1e-6),
-             list(.growth_trajectory_seed(spec)))
+  # (With occasion variances, the seeds share one variance or keep one per
+  # class: the model without random effects has no occasions.)
+  seed_spec <- .growth_seed_spec(spec)
+  seeds <- c(.mixture_run_starts(seed_spec, n_starts, min(max_iter, 200L), 1e-6),
+             list(.growth_trajectory_seed(seed_spec)))
   screening <- min(max_iter, 50L)
   screened <- lapply(seq_along(seeds), function(index) {
     # A start that cannot be built is kept, marked failed with its message, and
@@ -512,7 +516,10 @@
     params$beta, params$common, colnames(spec$x), colnames(spec$z), standard)
   params$beta[] <- coefficients$beta
   params$common[] <- coefficients$common
-  params$sigma2 <- params$sigma2 * standard$scale^2
+  if (!is.null(params$sigma2)) params$sigma2 <- params$sigma2 * standard$scale^2
+  if (!is.null(params$occasion_variance)) {
+    params$occasion_variance <- params$occasion_variance * standard$scale^2
+  }
   map <- .growth_random_map(colnames(spec$random_design), standard)
   params$random_covariance <- lapply(params$random_covariance, function(covariance) {
     mapped <- map %*% covariance %*% t(map)
@@ -530,7 +537,7 @@
 #' @return One pattern index per person, indexing `expectation$covariances`.
 #' @noRd
 .growth_person_patterns <- function(spec, stats) {
-  if (!.growth_is_correlated(spec)) return(stats$pattern)
+  if (!.growth_is_dense(spec)) return(stats$pattern)
   pattern <- integer(length(stats$n))
   invisible(lapply(seq_along(stats$dense), function(g) {
     pattern[stats$dense[[g]]$members] <<- g
@@ -638,7 +645,10 @@
   solved <- solve(matrix(linear, size, size), c(params$beta, params$common) - origin)
   params$beta[] <- solved[seq_len(n_x * n_classes)]
   params$common[] <- solved[n_x * n_classes + seq_len(n_common)]
-  params$sigma2 <- params$sigma2 / standard$scale^2
+  if (!is.null(params$sigma2)) params$sigma2 <- params$sigma2 / standard$scale^2
+  if (!is.null(params$occasion_variance)) {
+    params$occasion_variance <- params$occasion_variance / standard$scale^2
+  }
   inverse <- solve(.growth_random_map(colnames(spec$random_design), standard))
   params$random_covariance <- lapply(params$random_covariance, function(covariance) {
     mapped <- inverse %*% covariance %*% t(inverse)
@@ -829,6 +839,9 @@
   order <- orders$class_order
   covariances <- .growth_covariances(spec, params)
   params <- .mixture_permute(structure, params, order, orders$group_order)
+  if (!is.null(params$occasion_variance)) {
+    params$occasion_variance <- params$occasion_variance[, order, drop = FALSE]
+  }
   if (identical(spec$random_covariance, "varying")) {
     params$random_covariance <- params$random_covariance[order]
   }
@@ -858,6 +871,6 @@
                    proportional = per_matrix + n_classes - 1L)
   as.integer(n_classes * ncol(spec$x) + ncol(spec$z) + random +
                length(.growth_correlation_names(spec)) +
-               (if (identical(spec$variance, "equal")) 1L else n_classes) +
+               .growth_n_residual(spec) +
                length(.growth_structure_names(.growth_structure(spec))))
 }

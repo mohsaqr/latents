@@ -189,7 +189,17 @@
               collapse = ", ")),
         class = "latents_bad_inference_data", call = NULL))
     }
-    list(codes = codes, probabilities = x$response_probabilities[[name]])
+    item <- list(codes = codes, probabilities = x$response_probabilities[[name]])
+    # With direct effects each row has its own probabilities, one matrix per
+    # profile (R/direct-categorical.R).
+    column <- match(name, categorical)
+    if (column %in% .latents_categorical_direct_columns(x$extra_data)) {
+      item$row_probabilities <- .latents_categorical_direct_row_probabilities(
+        x$extra_data$item_direct,
+        unname(as.matrix(x$response_probabilities[[name]])),
+        unname(x$categorical_effects), column)
+    }
+    item
   })
   extra <- x$extra_data
   ordinal_names <- colnames(extra$ordinal) %||% character()
@@ -235,6 +245,25 @@
     }
     expected <- Reduce(`+`, lapply(seq_len(object$n_profiles), function(k)
       counts[k] * outer(block_1[k, ], block_2[k, ])))
+    # An item with direct effects has each row's own probabilities: the
+    # expected table sums every complete row's product in its profiles.
+    rows_1 <- discrete[[first]]$row_probabilities
+    rows_2 <- discrete[[second]]$row_probabilities
+    if (!is.null(rows_1) || !is.null(rows_2)) {
+      own <- function(rows, block, k) {
+        if (is.null(rows)) matrix(block[k, ], sum(complete), ncol(block), byrow = TRUE) else
+          rows[[k]][complete, , drop = FALSE]
+      }
+      row_weight <- if (identical(label, "overall")) posteriors[complete, , drop = FALSE] else {
+        profile <- as.integer(sub("^profile_", "", label))
+        replace(matrix(0, sum(complete), object$n_profiles), cbind(seq_len(sum(complete)),
+                                                                    profile), pair_weight)
+      }
+      expected <- Reduce(`+`, lapply(seq_len(object$n_profiles), function(k) {
+        crossprod(own(rows_1, block_1, k) * row_weight[, k], own(rows_2, block_2, k))
+      }))
+      dimnames(expected) <- NULL
+    }
     positive <- expected > 0
     statistic <- if (!is.null(sampling) || sum(pair_weight) <= 0) NA_real_ else
       if (any(!positive & observed > 0)) Inf else

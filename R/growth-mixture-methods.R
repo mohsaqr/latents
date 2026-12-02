@@ -349,7 +349,12 @@
       sum(weights * prior[, k]) / sum(weights)
     }, "logit", level)
   }))
-  sigma <- do.call(rbind, lapply(seq_along(classes), function(k) {
+  # Occasion-specific variances have no single residual SD per class: they
+  # are in the "residual_variances" table.
+  sigma <- if (.growth_is_occasion(spec)) {
+    data.frame(estimate = rep(NA_real_, length(classes)),
+               std_error = rep(NA_real_, length(classes)))
+  } else do.call(rbind, lapply(seq_along(classes), function(k) {
     .growth_delta_table(inference, function(v) {
       sqrt(.growth_unpack(spec, v, template)$sigma2[k])
     }, "log", level)
@@ -715,14 +720,15 @@
 .growth_tables <- function(x = NULL) {
   c("coefficients", "classes", "random", "membership", "fit", "assignments",
     "random_effects", "trajectories", "individual", "starts",
-    if (!is.null(x$spec$cluster)) c("group_classes", "clusters"))
+    if (!is.null(x$spec$cluster)) c("group_classes", "clusters"),
+    if (.growth_is_occasion(x$spec)) "residual_variances")
 }
 
 #' @noRd
 .growth_table <- function(x, what, level = 0.95, vcov_type = NULL, time = NULL,
                           data = NULL, truth = NULL) {
   needs_inference <- what %in% c("coefficients", "classes", "random", "membership",
-                                 "trajectories", "group_classes")
+                                 "trajectories", "group_classes", "residual_variances")
   inference <- if (needs_inference) .growth_resolve_inference(x, vcov_type)
   table <- switch(what,
     coefficients = .growth_coefficient_table(x, level, inference),
@@ -737,6 +743,7 @@
     starts = x$starts,
     group_classes = .growth_group_class_table(x, level, inference),
     clusters = .growth_cluster_table(x),
+    residual_variances = .growth_residual_variance_table(x, level, inference),
     # The persons' posteriors in the place the regression table reads them.
     recovery = .mixture_recovery_table(
       list(spec = x$spec, expectation = list(group_tau = x$expectation$posterior)),
@@ -774,7 +781,8 @@
                      interval("share_conf_low", "share_conf_high", "share"),
                      column("Persons", "assigned_persons", "integer"),
                      column("Avg. posterior", "average_posterior"),
-                     column("Residual SD", "residual_sd"))),
+                     if (!.growth_is_occasion(x$spec))
+                       column("Residual SD", "residual_sd"))),
     random = list(
       title = sprintf("Random effects (%s%% CI)", percent),
       display = list(column("Class", "class", "label"),
@@ -844,6 +852,14 @@
                      column("Persons", "n_persons", "integer"),
                      column("Group class", "group_class", "label"),
                      column("Probability", "probability"))),
+    residual_variances = list(
+      title = sprintf("Residual variances by occasion (%s%% CI)", percent),
+      display = list(column("Class", "class", "label"),
+                     column(x$spec$occasion_time %||% "time",
+                            x$spec$occasion_time %||% "time"),
+                     column("Observations", "n_observations", "integer"),
+                     column("Variance", "estimate"),
+                     interval("conf_low", "conf_high", "estimate"))),
     recovery = list(
       title = "Recovery of a known classification",
       display = list(column("Assigned", "assigned", "label"),
@@ -854,7 +870,7 @@
   display <- if (is.null(plan$display)) NULL else Filter(Negate(is.null), plan$display)
   table <- .latents_table(table, level, plan$title, display)
   if (identical(what, "fit")) attr(table, "card") <- TRUE
-  if (identical(what, "random")) {
+  if (what %in% c("random", "residual_variances")) {
     attr(table, "marks") <- ifelse(table$boundary, "  boundary: no interval", "")
   }
   table
@@ -907,7 +923,7 @@ print.latents_growth_mixture <- function(x, digits = 4L, ...) {
   }
   cat(sprintf("  %s%s, covariance %s; residual variance %s\n",
               toupper(substr(random, 1L, 1L)), substring(random, 2L), covariance,
-              if (identical(fit$residual_variance, "equal")) "shared" else "by class"))
+              .growth_residual_description(x$spec)))
   if (.growth_is_correlated(x$spec)) {
     process <- x$params$correlation
     cat(sprintf("  Correlated residuals: %s over `%s`%s, sd %.*f\n",
@@ -933,7 +949,8 @@ print.latents_growth_mixture <- function(x, digits = 4L, ...) {
     cat(paste0("\nNote: a random-effect covariance is degenerate or a residual variance",
                " is at its floor (see the warning at fit).\n"))
   }
-  cat("\nMore: get_results(x, \"random\"), plot(x), summary(x)\n")
+  cat(sprintf("\nMore: get_results(x, \"random\"), %splot(x), summary(x)\n",
+              if (.growth_is_occasion(x$spec)) "get_results(x, \"residual_variances\"), " else ""))
   invisible(x)
 }
 
@@ -944,7 +961,8 @@ summary.latents_growth_mixture <- function(object, level = 0.95, vcov_type = NUL
                                    "It takes `level` and `vcov_type`.")
   .mixture_require_level(level)
   tables <- c("fit", "classes", if (!is.null(object$spec$cluster)) "group_classes",
-              "coefficients", "random", "membership")
+              "coefficients", "random",
+              if (.growth_is_occasion(object$spec)) "residual_variances", "membership")
   structure(.latents_relabel(stats::setNames(lapply(tables, function(w) {
     .growth_table(object, w, level, vcov_type)
   }), tables), object), class = "summary_latents_growth_mixture")

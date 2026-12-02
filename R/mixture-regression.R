@@ -62,7 +62,14 @@
 #'   * `"varying"` (default): each class has its own residual standard
 #'     deviation (or negative-binomial dispersion);
 #'   * `"equal"`: one value shared by all classes, so the classes differ
-#'     only in their coefficients.
+#'     only in their coefficients;
+#'   * `"occasion"`: with `random` only, one residual variance per occasion
+#'     (a distinct value of the time column, `residual_time`), shared by all
+#'     classes: Mplus's default for a growth mixture;
+#'   * `"occasion_by_class"`: with `random` only, one residual variance per
+#'     occasion and class.
+#'
+#'   See *Growth mixture models* for the occasions.
 #' @param n_starts Number of random starts (default 10), besides one start
 #'   built from the residuals of a pooled regression. Each start runs up to
 #'   50 EM iterations; the better half (at least two) continue to
@@ -148,10 +155,12 @@
 #'   from the model without the process; `n_best_replicated` is `NA`, and
 #'   `"starts"` reports the correlated fit rather than the initialization's
 #'   replication count.
-#' @param residual_time Numeric time column of the residual process; default
-#'   the first numeric variable in `random`, otherwise in the predictors.
-#'   Brownian motion needs non-negative times. Given without
-#'   `residual_correlation`, it is an error.
+#' @param residual_time Numeric time column of the residual process, or,
+#'   with `variance = "occasion"` or `"occasion_by_class"`, the column whose
+#'   distinct values are the occasions; default the first numeric variable
+#'   in `random`, otherwise in the predictors. Brownian motion needs
+#'   non-negative times. Given without `residual_correlation` or an occasion
+#'   `variance`, it is an error.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -173,8 +182,9 @@
 #'   A regression mixture also has `"fitted"`, `"classification"`,
 #'   `"groups"` and `"group_classes"`; a growth mixture has `"random"` (the
 #'   random-effect variances), `"random_effects"`, `"trajectories"` and
-#'   `"individual"`. [predict()], `plot()` (and [plot_trajectories()],
-#'   [plot_coefficients()]), `summary()`, `coef()`, `vcov()`, `confint()`,
+#'   `"individual"`, and with occasion-specific residual variances
+#'   `"residual_variances"` (one row per occasion, and class). [predict()],
+#'   `plot()` (and [plot_trajectories()], [plot_coefficients()]), `summary()`, `coef()`, `vcov()`, `confint()`,
 #'   `logLik()` and `nobs()` apply. The within-class coefficients are
 #'   conditional associations under the specified model, not causal effects;
 #'   check the starts table and the classification diagnostics before
@@ -183,9 +193,11 @@
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for an argument value or combination that
 #' is not accepted (for example `class_level = "group"` without `id`,
-#' `variance` with a family that has none, or `random` without
-#' `class_level = "group"`); `latents_bad_data` for a variable that `data`
-#' does not have or an outcome the family cannot take;
+#' `variance` with a family that has none, `random` without
+#' `class_level = "group"`, or an occasion `variance` without `random` or
+#' with `residual_correlation`); `latents_bad_data` for a variable that
+#' `data` does not have, an outcome the family cannot take, or occasions
+#' observed on too few persons;
 #' `latents_missing_data` for missing values under `missing = "error"`;
 #' `latents_not_identified` for the models listed under *Families*;
 #' `latents_no_valid_start` when a class emptied or a variance collapsed in
@@ -225,6 +237,19 @@
 #' `id`, `class_level = "group"` and, for a random intercept, repeated rows
 #' in at least some units. With `residual_correlation`, `e_i` also carries the
 #' autoregressive or Brownian process over `residual_time`.
+#'
+#' With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
+#' occasion `t` has its own residual variance, shared by the classes, as
+#' in Mplus's growth mixture (outcomes `y1`, ..., `yT` in wide form are the
+#' occasions); `"occasion_by_class"` gives each class its own as well. The
+#' occasions are the distinct values of `residual_time` (by default the
+#' time variable of `random`), and a person missing an occasion contributes
+#' only the occasions they have. Each occasion must be observed on at least
+#' a tenth of the persons, and on two (Mplus's default minimum coverage):
+#' a time measured almost continuously is refused (`latents_bad_data`).
+#' Occasion variances are not combined with `residual_correlation`
+#' (`latents_bad_argument`). The variances are in
+#' `get_results(fit, "residual_variances")`.
 #'
 #' With `cluster`, persons are nested in clusters and each cluster belongs
 #' to a group class `h` that sets the trajectory-class logits of its
@@ -322,7 +347,8 @@ mixture_regression <- function(formula, data, n_classes,
                               "ordinal"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
-                   group_membership = ~1, variance = c("varying", "equal"),
+                   group_membership = ~1,
+                   variance = c("varying", "equal", "occasion", "occasion_by_class"),
                    n_starts = 10L, max_iter = 1000L, tol = 1e-8,
                    min_variance = 1e-6, seed = NULL,
                    missing = c("error", "omit"),
@@ -388,7 +414,14 @@ mixture_regression <- function(formula, data, n_classes,
     .growth_check_arguments(random, family, id, class_level, n_group_classes,
                             random_diagonal, cluster)
   }
-  if (!identical(residual_correlation, "none")) {
+  occasion_time <- NULL
+  if (variance %in% c("occasion", "occasion_by_class")) {
+    # The residual variance belongs to the occasions of a time column; the
+    # column is named as for a residual process (growth-mixture-occasion.R).
+    occasion_time <- .growth_occasion_time(variance, residual_correlation, residual_time,
+                                           random, formula, data)
+    residual_time <- NULL
+  } else if (!identical(residual_correlation, "none")) {
     residual_time <- .growth_residual_time(residual_correlation, residual_time, random,
                                           formula, data)
   } else if (!is.null(residual_time)) {
@@ -425,6 +458,7 @@ mixture_regression <- function(formula, data, n_classes,
     }
     spec$random_covariance <- random_covariance
     spec$random_diagonal <- random_diagonal
+    if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
     # Fitted on a standardized outcome and mapped back exactly, so the search
     # and its stopping rules do not depend on the outcome's units (G2).
     standard <- .growth_standardize(spec)

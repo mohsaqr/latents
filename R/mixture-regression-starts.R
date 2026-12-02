@@ -25,7 +25,7 @@
             "one weight per unit" = length(used) == length(spec$sampling_weights))
   out <- spec
   row_vectors <- c("y", "trials", "log_normalizer", "offset", "row_weights",
-                   "kept_rows", "residual_times")
+                   "kept_rows", "residual_times", "occasion_index")
   invisible(lapply(intersect(row_vectors, names(out)), function(name) {
     out[[name]] <<- out[[name]][rows]
   }))

@@ -256,7 +256,7 @@
                                   count_dispersion = "varying",
                                   centering = "none", scaling = "none",
                                   drop_empty = TRUE, search = "kmeans",
-                                  n_screen = NULL) {
+                                  n_screen = NULL, direct_effects = character()) {
   stopifnot(
     "`data` must be a data frame" = is.data.frame(data),
     "`vars` must be a character vector" = is.character(vars),
@@ -312,7 +312,8 @@
   # a warning handler does not touch).
   base_estimation <- c("latents_unidentified", "latents_boundary", "latents_unconverged",
                        "latents_failed_starts", "latents_all_starts_boundary",
-                       "latents_small_classes", "latents_thin_profiles")
+                       "latents_small_classes", "latents_thin_profiles",
+                       "latents_extreme_coefficients")
   # `start` and `fixed` reach the covariate model through this fit: it begins
   # from `start`, holds the `fixed` blocks at it, and the covariate model's
   # first start resumes from it with the same blocks held.
@@ -329,7 +330,10 @@
                      # kmeans search draws no pool for it, so the covariate
                      # pool below draws its random starts in the order the
                      # kmeans search does (review 2026-10-26 round 2, ST-2).
-                     drop_empty = drop_empty, search = "kmeans"),
+                     drop_empty = drop_empty, search = "kmeans",
+                     # Direct effects on categorical indicators are part of
+                     # the measurement model, fitted in both stages.
+                     direct_effects = direct_effects),
     warning = function(condition) {
       if (inherits(condition, base_estimation)) invokeRestart("muffleWarning")
     })
@@ -360,6 +364,11 @@
                                  count_dispersion, centering = centering,
                                  group_index = group_index, scaling = scaling,
                                  row_weights = sampling_weights[group_index])
+  # The base fit prepared and checked the direct effects' covariates.
+  if (!is.null(base$extra_data$item_direct)) {
+    designs$extra <- .latents_add_categorical_direct(
+      designs$extra, base$extra_data$item_direct)
+  }
   x <- designs$x
   center <- designs$center
   # The held blocks, in the centred coordinates the covariate EM works in.
@@ -568,6 +577,7 @@
       class = "latents_extreme_coefficients", call = NULL))
   }
   .latents_warn_poisson_limit(result$count_dispersion)
+  .latents_warn_categorical_direct_extreme(result, result$extra_data)
   result
 }
 
@@ -709,6 +719,10 @@ as.data.frame.summary_multilpa_covariates <- function(x, row.names = NULL, optio
     result <- cbind(result,
                     as.data.frame(group_block[object$group_index, , drop = FALSE]))
   }
+  ## The covariates of direct effects that no membership regression holds.
+  direct <- .latents_direct_covariate_frame(object$extra_data)
+  added <- setdiff(names(direct), names(result))
+  if (length(added) > 0L) result <- cbind(result, direct[added])
   result
 }
 
@@ -972,6 +986,7 @@ nobs.multilpa_covariates <-function(object, ...) {
       resumed$ordinal_locations <- unname(base$ordinal_locations)
       resumed$count_means <- unname(base$count_means)
       resumed$count_dispersion <- unname(base$count_dispersion)
+      resumed$categorical_effects <- unname(base$categorical_effects)
     }
     resumed
   } else {
@@ -1031,9 +1046,13 @@ nobs.multilpa_covariates <-function(object, ...) {
                                               state$gamma)
     # Both the likelihood and the inner logit steps must settle, so a stalled
     # regression cannot be reported as a converged fit.
+    # A categorical direct effect's logistic step reports its own solve.
+    measurement_solved <- attr(parameters, "solved") %||% TRUE
+    attr(parameters, "solved") <- NULL
     structure(list(parameters = parameters, beta = profile_update$coefficients,
                    gamma = group_update$coefficients),
-              solved = profile_update$converged && group_update$converged)
+              solved = profile_update$converged && group_update$converged &&
+                isTRUE(measurement_solved))
   }
   ## Sweeps spent waiting only on the membership logits are bounded separately
   ## from `max_iter`: a coefficient drifting to infinity leaves that step

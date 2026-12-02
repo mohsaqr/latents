@@ -448,6 +448,7 @@
   # Direct effects start at zero; the first M-step fits them to the start's
   # classes.
   if (!is.null(extra$direct)) blocks$direct_effects <- numeric(nrow(extra$direct$effects))
+  blocks$categorical_effects <- .latents_categorical_direct_initialize(extra)
   blocks
 }
 
@@ -476,7 +477,7 @@
                length(extra$ordinal_categories) * (n_profiles - 1L) +
                (ncol(extra$count) %||% 0L) * n_profiles +
                (ncol(extra$count) %||% 0L) * .latents_dispersion_rows(extra, n_profiles) +
-               NROW(extra$direct$effects))
+               NROW(extra$direct$effects) + NROW(extra$item_direct$effects))
 }
 
 #' Distinct observed rows of the ordinal and count indicators, for the
@@ -545,6 +546,11 @@
     effects <- extra$direct$effects
     names(parameters$direct_effects) <- paste(effects$indicator, effects$covariate, sep = ":")
   }
+  if (!is.null(parameters$categorical_effects)) {
+    effects <- extra$item_direct$effects
+    names(parameters$categorical_effects) <- paste(effects$indicator, effects$category,
+                                                   effects$covariate, sep = ":")
+  }
   parameters
 }
 
@@ -612,7 +618,15 @@
     stats::setNames(unname(parameters$direct_effects),
                     sprintf("direct_effect[shared,%s,%s]", escape(effects$indicator),
                             escape(effects$covariate)))
-  unlist(c(ordinal, count, list(direct)))
+  # Categorical direct effects come before the continuous ones, which stay
+  # the block's last coordinates; their outcome is the category whose logit
+  # (against the first category) they move.
+  item_effects <- extra$item_direct$effects
+  categorical_direct <- if (is.null(item_effects)) NULL else
+    stats::setNames(unname(parameters$categorical_effects),
+                    sprintf("category_effect[%s,%s,%s]", escape(item_effects$category),
+                            escape(item_effects$indicator), escape(item_effects$covariate)))
+  unlist(c(ordinal, count, list(categorical_direct), list(direct)))
 }
 
 #' Number of ordinal and count coordinates (the same on both scales)
@@ -641,6 +655,7 @@
     list(means = exp(take(n_profiles)),
          dispersion = if (negative_binomial) rep_len(exp(take(rows)), n_profiles))
   })
+  categorical_direct <- take(NROW(extra$item_direct$effects))
   direct <- take(NROW(extra$direct$effects))
   stopifnot("the extra coordinates must be used exactly" = at == length(theta))
   list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
@@ -651,7 +666,9 @@
          matrix(vapply(count, `[[`, numeric(n_profiles), "means"), n_profiles),
        count_dispersion = if (length(count) == 0L || !negative_binomial) NULL else
          matrix(vapply(count, `[[`, numeric(n_profiles), "dispersion"), n_profiles),
-       direct_effects = if (length(direct) == 0L) NULL else direct)
+       direct_effects = if (length(direct) == 0L) NULL else direct,
+       categorical_effects = if (length(categorical_direct) == 0L) NULL else
+         categorical_direct)
 }
 
 #' Scores of the ordinal and count coordinates
@@ -669,10 +686,12 @@
 #' @param group_index Group of each row, or `NULL` for the total.
 #' @param x The continuous matrix, unshifted; needed for direct effects, whose
 #'   scores are `.latents_direct_scores()`.
+#' @param codes The categorical code matrix; needed for direct effects on
+#'   categorical indicators (`.latents_categorical_direct_scores()`).
 #' @return Groups (or one row) by `.latents_extra_width()` columns.
 #' @noRd
 .latents_extra_scores <- function(extra, posteriors, parameters, group_index = NULL,
-                                  x = NULL) {
+                                  x = NULL, codes = NULL) {
   n_rows <- nrow(posteriors)
   n_profiles <- ncol(posteriors)
   if (is.null(extra)) {
@@ -721,6 +740,11 @@
   indicator_scores <- if (is.null(rows)) matrix(numeric(0), n_out, 0L) else
     if (is.null(group_index)) matrix(colSums(rows), 1L) else
       rowsum(rows, group_index, reorder = FALSE)
+  if (!is.null(extra$item_direct)) {
+    stopifnot("categorical direct-effect scores need the codes" = is.matrix(codes))
+    indicator_scores <- cbind(indicator_scores, .latents_categorical_direct_scores(
+      codes, extra, posteriors, parameters, group_index))
+  }
   if (is.null(extra$direct)) return(indicator_scores)
   stopifnot("direct-effect scores need the continuous indicators" = is.matrix(x))
   cbind(indicator_scores,
@@ -915,6 +939,10 @@
        ordinal_categories = extra$ordinal_categories, count = count,
        count_model = extra$count_model, count_dispersion = extra$count_dispersion,
        direct = if (!is.null(extra$direct)) .latents_direct_like(extra$direct, newdata))
+  if (!is.null(extra$item_direct)) {
+    result$item_direct <- .latents_categorical_direct_like(extra$item_direct,
+                                                                  newdata)
+  }
   if (!is.null(extra$ordinal_values)) result$ordinal_values <- extra$ordinal_values
   result
 }
@@ -934,7 +962,11 @@
         "negative binomial, %s dispersion", x$extra_data$count_dispersion) else "Poisson"),
     if (!is.null(x$extra_data$direct)) sprintf(
       "direct effects %s (get_results(x, \"direct_effects\"))",
-      paste(.latents_direct_terms(x$extra_data$direct$effects), collapse = ", ")))
+      paste(.latents_direct_terms(x$extra_data$direct$effects), collapse = ", ")),
+    if (!is.null(x$extra_data$item_direct)) sprintf(
+      "direct effects on categorical indicators %s (get_results(x, \"direct_effects\"))",
+      paste(.latents_categorical_direct_terms(x$extra_data$item_direct$effects),
+            collapse = ", ")))
   if (length(pieces) > 0L) cat(sprintf("Also %s\n", paste(pieces, collapse = "; ")))
   invisible(NULL)
 }
@@ -998,7 +1030,12 @@
     row(rep("shared", nrow(effects)), .latents_term(effects$indicator, effects$covariate),
         "direct_effect")
   }
-  do.call(rbind, c(list(empty), ordinal, count, list(direct)))
+  item_effects <- extra$item_direct$effects
+  categorical_direct <- if (!is.null(item_effects)) {
+    row(item_effects$category, .latents_term(item_effects$indicator, item_effects$covariate),
+        "direct_effect")
+  }
+  do.call(rbind, c(list(empty), ordinal, count, list(categorical_direct), list(direct)))
 }
 
 #' The rows of prepared ordinal and count indicators
@@ -1012,6 +1049,10 @@
   if (!is.null(extra$count)) extra$count <- extra$count[rows, , drop = FALSE]
   if (!is.null(extra$direct)) {
     extra$direct$covariates <- extra$direct$covariates[rows, , drop = FALSE]
+  }
+  if (!is.null(extra$item_direct)) {
+    extra$item_direct$covariates <-
+      extra$item_direct$covariates[rows, , drop = FALSE]
   }
   extra
 }

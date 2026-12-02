@@ -92,6 +92,12 @@
   if (!is.null(codes)) {
     log_density <- log_density +
       .multilpa_categorical_log_density(codes, parameters$response_probabilities)
+    # Direct effects make a categorical indicator's probabilities the row's
+    # own (R/direct-categorical.R).
+    if (!is.null(extra$item_direct)) {
+      log_density <- log_density +
+        .latents_categorical_direct_log_density(codes, parameters, extra)
+    }
   }
   if (!is.null(extra)) {
     extra_density <- .latents_extra_log_density(extra, parameters, nrow(x),

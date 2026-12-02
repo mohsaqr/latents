@@ -242,10 +242,12 @@
   ## observed category, the same score the covariate-free model uses.
   response_block <- .multilpa_response_scores(
     codes, posteriors, pieces$parameters$response_probabilities,
-    object$group_index)
+    object$group_index, extra = object$extra_data,
+    effects = pieces$parameters$categorical_effects)
 
   extra_block <- .latents_extra_scores(object$extra_data, posteriors,
-                                       pieces$parameters, object$group_index)
+                                       pieces$parameters, object$group_index,
+                                       codes = codes)
   scores <- cbind(mean_block, variance_block, response_block, extra_block,
                   beta_block, gamma_block)
   stopifnot("scores must be one row per group" = nrow(scores) == n_groups,
@@ -457,7 +459,10 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
     # judged it (ZW-3).
     row_weights = unname(object$sampling_weights)[object$group_index])
   codes <- designs$codes
-  if (!identical(designs$extra$ordinal_levels, object$extra_data$ordinal_levels) ||
+  # A carrier that holds only direct effects has no ordinal levels, as the
+  # designs rebuilt from data without ordinal indicators have none.
+  if (!identical(designs$extra$ordinal_levels %||% list(),
+                 object$extra_data$ordinal_levels %||% list()) ||
       !identical(unname(designs$extra$ordinal), unname(object$extra_data$ordinal)) ||
       !identical(unname(designs$extra$count), unname(object$extra_data$count))) {
     stop(errorCondition("`data` must reproduce the original ordinal and count indicators.",
@@ -475,6 +480,17 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
       any(vapply(object$group_covariates, function(name) {
         any(data[[name]] != data[[name]][first_rows][object$group_index])
       }, logical(1)))) {
+    stop(errorCondition("`data` must reproduce the original indicators and covariates.",
+                        class = "latents_bad_inference_data", call = NULL))
+  }
+  # The covariates of direct effects on categorical indicators, which the fit
+  # carries, must be the ones in `data`.
+  item_covariates <- object$extra_data$item_direct$covariates
+  if (!is.null(item_covariates) &&
+      !(all(colnames(item_covariates) %in% names(data)) &&
+          all(vapply(colnames(item_covariates), function(name) {
+            .multilpa_alignment_values(data[[name]], item_covariates[, name])
+          }, logical(1))))) {
     stop(errorCondition("`data` must reproduce the original indicators and covariates.",
                         class = "latents_bad_inference_data", call = NULL))
   }
@@ -526,6 +542,14 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
   ## scale above) except for those two blocks, `theta + transform %*% d`.
   membership <- length(theta) - length(object$profile_coefficients) -
     length(object$group_coefficients)
+  ## A direct effect on a categorical indicator, in logits per covariate unit,
+  ## is stepped on the reciprocal of its covariate's spread.
+  item_direct <- object$extra_data$item_direct
+  if (!is.null(item_direct)) {
+    last <- membership - NROW(object$extra_data$direct$effects)
+    scale[last - nrow(item_direct$effects) + seq_len(nrow(item_direct$effects))] <-
+      1 / item_direct$scales
+  }
   transform <- diag(scale, length(theta))
   coefficient_block <- function(design, n_columns) {
     basis <- .multilpa_design_basis(design) %||%

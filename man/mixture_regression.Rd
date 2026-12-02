@@ -16,7 +16,7 @@ mixture_regression(
   common = NULL,
   membership = ~1,
   group_membership = ~1,
-  variance = c("varying", "equal"),
+  variance = c("varying", "equal", "occasion", "occasion_by_class"),
   n_starts = 10L,
   max_iter = 1000L,
   tol = 1e-08,
@@ -96,8 +96,15 @@ variation:
 \item \code{"varying"} (default): each class has its own residual standard
 deviation (or negative-binomial dispersion);
 \item \code{"equal"}: one value shared by all classes, so the classes differ
-only in their coefficients.
-}}
+only in their coefficients;
+\item \code{"occasion"}: with \code{random} only, one residual variance per occasion
+(a distinct value of the time column, \code{residual_time}), shared by all
+classes: Mplus's default for a growth mixture;
+\item \code{"occasion_by_class"}: with \code{random} only, one residual variance per
+occasion and class.
+}
+
+See \emph{Growth mixture models} for the occasions.}
 
 \item{n_starts}{Number of random starts (default 10), besides one start
 built from the residuals of a pooled regression. Each start runs up to
@@ -207,10 +214,12 @@ from the model without the process; \code{n_best_replicated} is \code{NA}, and
 \code{"starts"} reports the correlated fit rather than the initialization's
 replication count.}
 
-\item{residual_time}{Numeric time column of the residual process; default
-the first numeric variable in \code{random}, otherwise in the predictors.
-Brownian motion needs non-negative times. Given without
-\code{residual_correlation}, it is an error.}
+\item{residual_time}{Numeric time column of the residual process, or,
+with \code{variance = "occasion"} or \code{"occasion_by_class"}, the column whose
+distinct values are the occasions; default the first numeric variable
+in \code{random}, otherwise in the predictors. Brownian motion needs
+non-negative times. Given without \code{residual_correlation} or an occasion
+\code{variance}, it is an error.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
@@ -235,8 +244,9 @@ posterior probabilities;
 A regression mixture also has \code{"fitted"}, \code{"classification"},
 \code{"groups"} and \code{"group_classes"}; a growth mixture has \code{"random"} (the
 random-effect variances), \code{"random_effects"}, \code{"trajectories"} and
-\code{"individual"}. \code{\link[=predict]{predict()}}, \code{plot()} (and \code{\link[=plot_trajectories]{plot_trajectories()}},
-\code{\link[=plot_coefficients]{plot_coefficients()}}), \code{summary()}, \code{coef()}, \code{vcov()}, \code{confint()},
+\code{"individual"}, and with occasion-specific residual variances
+\code{"residual_variances"} (one row per occasion, and class). \code{\link[=predict]{predict()}},
+\code{plot()} (and \code{\link[=plot_trajectories]{plot_trajectories()}}, \code{\link[=plot_coefficients]{plot_coefficients()}}), \code{summary()}, \code{coef()}, \code{vcov()}, \code{confint()},
 \code{logLik()} and \code{nobs()} apply. The within-class coefficients are
 conditional associations under the specified model, not causal effects;
 check the starts table and the classification diagnostics before
@@ -261,9 +271,11 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.
 
 Errors: \code{latents_bad_argument} for an argument value or combination that
 is not accepted (for example \code{class_level = "group"} without \code{id},
-\code{variance} with a family that has none, or \code{random} without
-\code{class_level = "group"}); \code{latents_bad_data} for a variable that \code{data}
-does not have or an outcome the family cannot take;
+\code{variance} with a family that has none, \code{random} without
+\code{class_level = "group"}, or an occasion \code{variance} without \code{random} or
+with \code{residual_correlation}); \code{latents_bad_data} for a variable that
+\code{data} does not have, an outcome the family cannot take, or occasions
+observed on too few persons;
 \code{latents_missing_data} for missing values under \code{missing = "error"};
 \code{latents_not_identified} for the models listed under \emph{Families};
 \code{latents_no_valid_start} when a class emptied or a variance collapsed in
@@ -307,6 +319,19 @@ with \code{Z} the design of \code{random}. Random effects need the Gaussian fami
 \code{id}, \code{class_level = "group"} and, for a random intercept, repeated rows
 in at least some units. With \code{residual_correlation}, \code{e_i} also carries the
 autoregressive or Brownian process over \code{residual_time}.
+
+With \code{variance = "occasion"}, \verb{e_i ~ N(0, diag(sigma^2_t))}: each
+occasion \code{t} has its own residual variance, shared by the classes, as
+in Mplus's growth mixture (outcomes \code{y1}, ..., \code{yT} in wide form are the
+occasions); \code{"occasion_by_class"} gives each class its own as well. The
+occasions are the distinct values of \code{residual_time} (by default the
+time variable of \code{random}), and a person missing an occasion contributes
+only the occasions they have. Each occasion must be observed on at least
+a tenth of the persons, and on two (Mplus's default minimum coverage):
+a time measured almost continuously is refused (\code{latents_bad_data}).
+Occasion variances are not combined with \code{residual_correlation}
+(\code{latents_bad_argument}). The variances are in
+\code{get_results(fit, "residual_variances")}.
 
 With \code{cluster}, persons are nested in clusters and each cluster belongs
 to a group class \code{h} that sets the trajectory-class logits of its

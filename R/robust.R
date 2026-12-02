@@ -63,10 +63,10 @@
           parameters$group_probabilities))[, seq_len(n_types - 1L), drop = FALSE]
   response_scores <- .multilpa_response_scores(
     codes, expectation$subject_posteriors, parameters$response_probabilities,
-    group_index)
+    group_index, extra = object$extra_data, effects = parameters$categorical_effects)
   extra_scores <- .latents_extra_scores(object$extra_data,
                                         expectation$subject_posteriors,
-                                        parameters, group_index, x = x)
+                                        parameters, group_index, x = x, codes = codes)
   scores <- cbind(measurement$means, measurement$covariances, response_scores,
                   extra_scores, profile_scores, group_scores)
   dimnames(scores) <- list(object$group_ids, names(theta))

@@ -39,17 +39,19 @@
 
 #' Persons grouped by their times and random design
 #'
-#' Two persons with the same times and the same rows of the random design have
-#' the same marginal covariance in every class.
+#' Two persons with the same times (or occasions) and the same rows of the
+#' random design have the same marginal covariance in every class.
 #'
-#' @param spec The growth specification, with `residual_times`.
+#' @param spec The growth specification, with `residual_times` or
+#'   `occasion_index`.
 #' @param rows Each person's rows (a list).
 #' @return A list of patterns, each with `members`, `random` (the pattern's
-#'   random design) and `times`.
+#'   random design), `times` and `occasions` (`NULL` when the model has none).
 #' @noRd
 .growth_dense_patterns <- function(spec, rows) {
   keys <- vapply(rows, function(r) {
-    paste(sprintf("%a", c(spec$residual_times[r], spec$random_design[r, ])),
+    paste(sprintf("%a", c(spec$residual_times[r], spec$occasion_index[r],
+                          spec$random_design[r, ])),
           collapse = "\r")
   }, character(1))
   groups <- split(seq_along(rows), factor(keys, levels = unique(keys)))
@@ -57,7 +59,8 @@
     r <- rows[[members[1L]]]
     list(members = members,
          random = spec$random_design[r, , drop = FALSE],
-         times = spec$residual_times[r])
+         times = spec$residual_times[r],
+         occasions = spec$occasion_index[r])
   })
 }
 
@@ -69,9 +72,12 @@
   lapply(seq_len(spec$n_classes), function(k) {
     lapply(stats$dense, function(pattern) {
       z <- pattern$random
-      z %*% covariances[[k]] %*% t(z) +
-        .growth_process_covariance(spec, params$correlation, pattern$times) +
-        diag(params$sigma2[k], length(pattern$times))
+      marginal <- z %*% covariances[[k]] %*% t(z)
+      if (.growth_is_correlated(spec)) {
+        marginal <- marginal +
+          .growth_process_covariance(spec, params$correlation, pattern$times)
+      }
+      marginal + .growth_residual_block(spec, params, pattern, k)
     })
   })
 }

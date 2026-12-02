@@ -236,9 +236,9 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
   ordered <- x$vars[x$vars %in% names(indicators)]
   # The covariates of direct effects are part of the measurement model, so the
   # rebuilt data carry them after the indicators.
-  covariates <- x$extra_data$direct$covariates
+  covariates <- .latents_direct_covariate_frame(x$extra_data)
   frame <- c(columns, indicators[ordered],
-             if (!is.null(covariates)) as.list(as.data.frame(covariates)))
+             if (!is.null(covariates)) as.list(covariates))
   as.data.frame(frame, stringsAsFactors = FALSE, check.names = FALSE)
 }
 
@@ -442,9 +442,9 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
       match(as.character(data[[name]]), levels_for)
     record(name, .multilpa_same_values(codes, x$categorical_data[, name]))
   })
-  covariates <- x$extra_data$direct$covariates
-  lapply(intersect(colnames(covariates), names(data)), function(name)
-    record(name, .multilpa_alignment_values(data[[name]], covariates[, name])))
+  covariates <- .latents_direct_covariate_frame(x$extra_data)
+  lapply(intersect(names(covariates), names(data)), function(name)
+    record(name, .multilpa_alignment_values(data[[name]], covariates[[name]])))
   extra_names <- intersect(c(x$ordinal, x$count), names(data))
   if (length(extra_names) > 0L) {
     original <- .latents_draw_extra_columns(x$extra_data)
@@ -753,9 +753,15 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
     if (isTRUE(standard_errors)) empty$probability_standard_error <- numeric()
     return(empty)
   }
+  direct <- names(blocks)[.latents_categorical_direct_columns(x$extra_data)]
   rows <- lapply(names(blocks), function(indicator) {
     block <- blocks[[indicator]]
-    thresholds <- .multilpa_categorical_thresholds(block)
+    # An indicator with direct effects is reported at a covariate of zero,
+    # which can lie far from the data; its thresholds are formed on the log
+    # scale, where an extreme one keeps its digits.
+    thresholds <- if (indicator %in% direct) {
+      .latents_categorical_direct_thresholds(block)
+    } else .multilpa_categorical_thresholds(block)
     # The final category has cumulative probability one, so its threshold is
     # infinite and is reported as missing rather than as a number.
     thresholds <- cbind(thresholds, NA_real_)

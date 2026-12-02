@@ -31,6 +31,12 @@ that makes them reproducible.
 \item \code{min_probability}: the lower bound on a response probability (default
 \code{1e-10}).
 \item \code{profile_covariates}: covariates that predict class membership.
+\item \code{direct_effects}: covariates that act on an indicator within the
+classes, written \code{"indicator ~ covariate"}: the covariate moves the
+log odds of each category against the first by the same amount in
+every class (item bias), and \code{"responses"} reports the probabilities
+at covariate zero; \code{get_results(fit, "direct_effects")} has the
+effects. See \emph{Direct effects on categorical indicators}.
 }
 
 \code{id} and \code{n_group_classes} are not accepted (they belong to the
@@ -88,6 +94,50 @@ parameters than the table of response patterns has free cells,
 \code{latents_unconverged} when the reported start did not converge, and
 \code{latents_small_classes} when a class is nearly empty. \code{\link[=multilpa]{multilpa()}}
 raises the others, and \link{latents-conditions} lists them all.
+}
+
+\section{Direct effects on categorical indicators}{
+
+\code{direct_effects = "u ~ z"} makes a covariate act on an item within the
+classes, by the same amount in every class, so that what the covariate
+explains is not read as a difference between the classes (differential
+item functioning; Bandeen-Roche et al. 1997). For an item with
+categories \verb{1..C} (binary or nominal),
+\verb{log P(u = c | k, z) / P(u = 1 | k, z) = a_kc + b_c' z}: the first
+category is the reference, with one effect per covariate and
+non-reference category. Covariates are numeric and observed in every row.
+\itemize{
+\item A binary item's effect is the slope of \code{glm(u ~ z, family = binomial)}
+and of Mplus's \verb{u ON z} for a \code{CATEGORICAL} item; Mplus's threshold is
+\code{tau_k = -a_k2}, the \code{threshold} column of \code{"responses"}. For an Mplus
+\code{NOMINAL} item, measured against its last category, \code{u#c ON z} is
+\code{b_c - b_C}.
+\item \code{"responses"} reports the probabilities at \code{z = 0}, as the profile
+means of a continuous indicator with a direct effect are at \code{z = 0};
+posteriors, assignments, residuals and \code{\link[=predict]{predict()}} use each row's own
+covariate values. \code{"direct_effects"} has one row per effect with a
+\code{category} column, the category whose log odds against the first the
+effect moves.
+\item The effects combine with \code{profile_covariates} (Mplus User's Guide
+example 7.12), two-level fits, \code{missing = "fiml"} (an unobserved item
+contributes nothing), sampling weights, \code{local_dependence} between
+other items and continuous indicators; not with \code{time}, \code{prior},
+\code{noise}, \code{fixed} or \code{start} (\code{latents_bad_argument}), and ordinal and
+count items take none.
+\item Each item's M-step is a weighted multinomial logistic regression with
+class intercepts and common slopes, solved by Newton steps that never
+lower the expected log likelihood. An effect beyond 20 logits per
+standard deviation of its covariate, or a class logit at the
+covariates' means beyond 15, is at the edge of the parameter space: the
+fit warns (\code{latents_extreme_coefficients}) and Wald inference is
+refused (\code{latents_boundary_fit}). A covariate whose zero lies so far
+from its values that the probabilities at zero underflow (a logit
+beyond 700) fails every start (\code{latents_all_starts_failed}); centre it.
+}
+
+Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
+(1997). Latent variable regression for multiple discrete outcomes.
+\emph{Journal of the American Statistical Association}, 92, 1375-1386.
 }
 
 \examples{

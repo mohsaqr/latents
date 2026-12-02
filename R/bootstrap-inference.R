@@ -71,8 +71,11 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' @return A named list of [multilpa()] arguments.
 #' @noRd
 .multilpa_refit_measurement <- function(x) {
-  extensions <- list(direct_effects = if (is.null(x$extra_data$direct)) character() else
-    .latents_direct_terms(x$extra_data$direct$effects))
+  extensions <- list(direct_effects = c(
+    if (is.null(x$extra_data$direct)) character() else
+      .latents_direct_terms(x$extra_data$direct$effects),
+    if (!is.null(x$extra_data$item_direct))
+      .latents_categorical_direct_terms(x$extra_data$item_direct$effects)))
   if (!is.null(x$covariance_pattern)) {
     return(c(list(variance_model = x$variance_model,
                   local_dependence = .latents_pattern_pairs(x$covariance_pattern)),

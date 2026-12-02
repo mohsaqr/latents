@@ -14,7 +14,8 @@
   c("means", "variances", "covariances", "profile_probabilities",
     "group_probabilities", "initial_probabilities", "transition_probabilities",
     "response_probabilities", "ordinal_intercepts",
-    "ordinal_locations", "count_means", "count_dispersion", "direct_effects")
+    "ordinal_locations", "count_means", "count_dispersion", "direct_effects",
+    "categorical_effects")
 }
 
 #' Flatten the updatable blocks of a parameter list
@@ -95,6 +96,10 @@
   if (!is.null(chart$direct_effects)) {
     chart$direct_effects[] <- scales[extra$direct$effects$column] /
       extra$direct$scales
+  }
+  # Logits per covariate unit.
+  if (!is.null(chart$categorical_effects)) {
+    chart$categorical_effects[] <- 1 / extra$item_direct$scales
   }
   chart
 }

@@ -306,6 +306,7 @@
       weights = if (is.null(sampling_weights)) NULL else sampling_weights[group_index],
       min_variance = min_variance)
     .latents_warn_poisson_limit(result$count_dispersion)
+    .latents_warn_categorical_direct_extreme(result, extra)
     result
   })
 }

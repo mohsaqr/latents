@@ -35,6 +35,9 @@
     }
     new$residual_times <- times
   }
+  if (.growth_is_occasion(spec)) {
+    new$occasion_index <- .growth_occasion_newdata(spec, newdata)
+  }
   if (!is.null(spec$cluster)) {
     if (!spec$cluster %in% names(newdata) || anyNA(newdata[[spec$cluster]])) {
       stop(errorCondition(sprintf(

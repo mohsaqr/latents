@@ -140,6 +140,17 @@
       .multilpa_categorical_maximize(codes, expectation$subject_posteriors,
                                      n_categories, min_probability)
   }
+  # An indicator with direct effects replaces its closed-form shares by a
+  # weighted logistic regression across the classes (R/direct-categorical.R).
+  solved <- TRUE
+  if (!is.null(extra$item_direct)) {
+    direct <- .latents_categorical_direct_maximize(codes, expectation$subject_posteriors,
+                                                   extra, previous)
+    parameters$response_probabilities[.latents_categorical_direct_columns(extra)] <-
+      direct$response_probabilities
+    parameters$categorical_effects <- direct$effects
+    solved <- direct$solved
+  }
   if (!is.null(extra)) {
     blocks <- .latents_extra_maximize(extra, expectation$subject_posteriors, previous)
     parameters[names(blocks)] <- blocks
@@ -151,6 +162,9 @@
   if (any(!is.finite(unlist(parameters, use.names = FALSE)))) {
     stop("Non-finite parameters in the M-step; check indicator scales.")
   }
+  # Read by EM: a logistic step that did not reach its tolerance (an effect
+  # drifting to infinity) keeps the fit from being reported as converged.
+  if (!isTRUE(solved)) attr(parameters, "solved") <- FALSE
   parameters
 }
 
@@ -723,6 +737,9 @@
     max_iter = max_iter, tol = tol,
     settings = .latents_em_settings(
       guard_decrease = is.null(prior), accelerate = accelerator,
+      # Sweeps waiting only on a categorical direct effect drifting to
+      # infinity are bounded, as the membership logits' are.
+      max_stalled = if (is.null(extra$item_direct)) Inf else 20L,
       # A unit-free stop: the change in log likelihood against the number of
       # observed values (review 2026-10-26 round 2, K2-6).
       stop_scale = .latents_observed_values(
@@ -1075,7 +1092,11 @@
 #'   indicators, written `"indicator ~ covariate"` (several joined with
 #'   `+`): the covariate shifts the indicator's mean by the same amount in
 #'   every profile, so what it explains is not read as a profile difference;
-#'   `means` are then at covariate zero. See *Indicator types*.
+#'   `means` are then at covariate zero. On a categorical indicator (binary
+#'   or nominal) the covariate moves the log odds of each category against
+#'   the first by the same amount in every class (differential item
+#'   functioning), and the response probabilities are then at covariate
+#'   zero; [lca()] describes it under *Direct effects on categorical indicators*.
 #' @param search How the starting values are searched:
 #'   * `"kmeans"`: every one of the `n_starts` starts is run to convergence;
 #'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short
@@ -1183,10 +1204,13 @@
 #' still counts as a parameter. `local_dependence` is not combined with the
 #' structure arguments (`covariance_model`, `model`, `volume`, `shape`,
 #' `orientation`), `time`, `prior`, `noise` or held variances, and a continuous
-#' pair not with covariates either; `direct_effects` needs a diagonal covariance
-#' and complete covariates, and is not combined with membership covariates,
-#' continuous pairs, `time`, `prior`, `noise`, `fixed`, `start`, `centering` or
-#' `scaling`. The tables `"ordinal"`, `"count_means"`, `"local_dependence"` and
+#' pair not with covariates either; `direct_effects` on continuous indicators
+#' needs a diagonal covariance and complete covariates, and is not combined with
+#' membership covariates, continuous pairs, `time`, `prior`, `noise`, `fixed`,
+#' `start`, `centering` or `scaling`. On categorical indicators (binary or
+#' nominal) it combines with membership covariates and moves logits; [lca()]
+#' describes that model under *Direct effects on categorical indicators*. The
+#' tables `"ordinal"`, `"count_means"`, `"local_dependence"` and
 #' `"direct_effects"` of [get_results()] hold the estimates.
 #'
 #' @section Scale:
@@ -1536,8 +1560,28 @@ multilpa <- function(data, vars, id, n_profiles,
   # Direct effects are checked here, before the covariate and transition
   # engines take over: those engines do not fit them.
   direct_terms <- NULL
+  categorical_terms <- NULL
   if (length(direct_effects) > 0L) {
     direct_terms <- .latents_parse_direct_effects(direct_effects)
+    # Effects on categorical indicators move their logits and are fitted by
+    # their own M-step (R/direct-categorical.R); the rest go on as effects on
+    # continuous indicators, which refuse any other kind of indicator.
+    on_categorical <- direct_terms$indicator %in% setdiff(categorical, c(ordinal, count))
+    if (any(on_categorical)) {
+      categorical_terms <- direct_terms[on_categorical, , drop = FALSE]
+      row.names(categorical_terms) <- NULL
+      .latents_check_categorical_direct_conflicts(c(
+        "`time`" = !is.null(time), "`prior`" = !is.null(prior),
+        "`noise`" = isTRUE(noise),
+        "`fixed` or `start`" = length(fixed) > 0L || !is.null(start)))
+      direct_terms <- if (all(on_categorical)) NULL else {
+        remaining <- direct_terms[!on_categorical, , drop = FALSE]
+        row.names(remaining) <- NULL
+        remaining
+      }
+    }
+  }
+  if (!is.null(direct_terms)) {
     .latents_check_direct_conflicts(c(
       "a covariance structure other than EEI or VVI" = !structure %in% c("EEI", "VVI"),
       "`local_dependence` between continuous indicators" = length(local_dependence) > 0L,
@@ -1588,7 +1632,9 @@ multilpa <- function(data, vars, id, n_profiles,
       weights = weights, ordinal = ordinal, count = count,
       count_model = count_model, count_dispersion = count_dispersion,
       centering = centering, scaling = scaling, drop_empty = drop_empty,
-      search = search, n_screen = n_screen)
+      search = search, n_screen = n_screen,
+      direct_effects = if (is.null(categorical_terms)) character() else
+        .latents_direct_terms(categorical_terms))
     result$single_level <- single_level
     return(result)
   }
@@ -1612,6 +1658,11 @@ multilpa <- function(data, vars, id, n_profiles,
   if (!is.null(direct_terms)) {
     extra <- .latents_add_direct(extra, .latents_prepare_direct(
       data, direct_terms, vars, measurement$continuous))
+  }
+  if (!is.null(categorical_terms)) {
+    extra <- .latents_add_categorical_direct(extra, .latents_prepare_categorical_direct(
+      data, categorical_terms, vars, measurement$codes, measurement$encoded$levels,
+      contributing = .multilpa_contributing_rows(data, weights)))
   }
   continuous <- measurement$continuous
   indicator_frame <- measurement$frame
@@ -1833,7 +1884,8 @@ multilpa <- function(data, vars, id, n_profiles,
 .multilpa_warn_negative_df <- function(codes, n_categories, extra, n_parameters) {
   ordinal <- extra$ordinal
   counted <- is.null(extra) ||
-    ((ncol(extra$count) %||% 0L) == 0L && is.null(extra$direct))
+    ((ncol(extra$count) %||% 0L) == 0L && is.null(extra$direct) &&
+       is.null(extra$item_direct))
   # A half-observed pair row has an NA code, so it too makes the table
   # incomplete.
   if (!counted || (is.null(codes) && is.null(ordinal)) ||
@@ -2254,7 +2306,7 @@ multilpa <- function(data, vars, id, n_profiles,
                                       count_dispersion = "varying",
                                       centering = "none", scaling = "none",
                                       drop_empty = TRUE, search = "kmeans",
-                                      n_screen = NULL) {
+                                      n_screen = NULL, direct_effects = character()) {
   .multilpa_fit_covariates(
     data = data, vars = vars, id = id, n_profiles = n_profiles,
     n_group_classes = n_group_classes,
@@ -2270,7 +2322,7 @@ multilpa <- function(data, vars, id, n_profiles,
     weights = weights, ordinal = ordinal, count = count,
     count_model = count_model, count_dispersion = count_dispersion,
     centering = centering, scaling = scaling, drop_empty = drop_empty,
-    search = search, n_screen = n_screen)
+    search = search, n_screen = n_screen, direct_effects = direct_effects)
 }
 
 #' One k-means run for a random start

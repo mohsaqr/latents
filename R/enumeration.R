@@ -1158,8 +1158,8 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
   result[[object$id]] <- object$group_values[object$group_index]
   # The model conditions on the covariates of its direct effects, so a draw
   # keeps them as observed.
-  covariates <- object$extra_data$direct$covariates
-  if (!is.null(covariates)) result[colnames(covariates)] <- as.data.frame(covariates)
+  covariates <- .latents_direct_covariate_frame(object$extra_data)
+  if (!is.null(covariates)) result[names(covariates)] <- covariates
   result
 }
 
@@ -1251,8 +1251,19 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
   ## order, so refitting re-encodes the same categories.
   blocks <- object$response_probabilities
   if (!is.null(blocks) && length(blocks) > 0L) {
+    item_direct <- object$extra_data$item_direct
     drawn <- lapply(names(blocks), function(indicator) {
       probabilities <- blocks[[indicator]][profile, , drop = FALSE]
+      # With direct effects each row draws from its own probabilities.
+      column <- match(indicator, names(blocks))
+      if (column %in% .latents_categorical_direct_columns(object$extra_data)) {
+        own <- .latents_categorical_direct_row_probabilities(
+          item_direct, unname(as.matrix(blocks[[indicator]])),
+          unname(object$categorical_effects), column)
+        probabilities <- Reduce(`+`, lapply(seq_along(own), function(class) {
+          own[[class]] * (profile == class)
+        }))
+      }
       values <- object$categorical_values[[indicator]]
       if (is.null(values)) {
         # Older fits retained labels but not their input types. Keep their

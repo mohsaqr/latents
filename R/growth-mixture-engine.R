@@ -17,11 +17,14 @@
 #' design columns; residual variance multiplies the identity. If those
 #' products are linearly dependent across every carrying person's design,
 #' distinct admissible covariance components give the same distribution.
+#' With occasion-specific residual variances each occasion's variance
+#' multiplies the indicator of that occasion's diagonal entries.
 #' @param spec A growth specification in standardized coordinates.
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
 .growth_check_covariance_design <- function(spec) {
   stopifnot(is.list(spec), is.matrix(spec$random_design))
+  if (.growth_is_occasion(spec)) return(.growth_check_occasion_design(spec))
   carrying <- (spec$row_weights %||% rep(1, spec$n)) > 0
   rows <- split(which(carrying), spec$group_index[carrying])
   designs <- lapply(rows, function(i) spec$random_design[i, , drop = FALSE])
@@ -112,7 +115,7 @@
                       matrix(0, n_columns, n_random), USE.NAMES = FALSE),
                c(n_columns, n_random, length(rows))),
     # With correlated residuals, the persons sharing times and random design.
-    dense = if (.growth_is_correlated(spec)) .growth_dense_patterns(spec, unname(rows))) |>
+    dense = if (.growth_is_dense(spec)) .growth_dense_patterns(spec, unname(rows))) |>
     .growth_patterns()
 }
 
@@ -357,7 +360,7 @@
 #' @noRd
 .growth_expectation <- function(spec, stats, params) {
   covariances <- .growth_covariances(spec, params)
-  terms <- if (.growth_is_correlated(spec)) .growth_dense_terms(spec, stats, params) else
+  terms <- if (.growth_is_dense(spec)) .growth_dense_terms(spec, stats, params) else
     lapply(seq_len(spec$n_classes), function(k) {
       .growth_class_terms(stats, .growth_coefficients(params, k),
                           .growth_factor(covariances[[k]]), params$sigma2[k])
@@ -367,7 +370,7 @@
   c(.growth_structure_terms(spec, params, log_density),
     list(means = lapply(terms, `[[`, "mean"),
          covariances = lapply(terms, `[[`, "covariance"),
-         dense = if (.growth_is_correlated(spec)) terms))
+         dense = if (.growth_is_dense(spec)) terms))
 }
 
 #' M-step of the growth mixture model (one conditional maximization each)
@@ -375,11 +378,15 @@
 #' Regression coefficients given the variances, then residual variances,
 #' random-effect covariances and class shares: each step maximizes the
 #' expected complete-data log likelihood with the random effects as missing
-#' data, so the likelihood never decreases.
+#' data, so the likelihood never decreases. With occasion-specific residual
+#' variances the rows are read directly (`.growth_occasion_maximization()`).
 #'
 #' @return The updated parameter list.
 #' @noRd
 .growth_maximization <- function(spec, stats, params, expectation) {
+  if (.growth_is_occasion(spec)) {
+    return(.growth_occasion_maximization(spec, stats, params, expectation))
+  }
   n_classes <- spec$n_classes
   n_specific <- ncol(spec$x)
   n_common <- ncol(spec$z)
@@ -410,27 +417,7 @@
          right = as.vector(crossprod(stats$xy, weight) -
                              xz_times(expectation$means[[k]]) %*% weight))
   })
-  specific <- seq_len(n_specific)
-  shared <- n_specific + seq_len(n_common)
-  size <- n_classes * n_specific + n_common
-  common_at <- n_classes * n_specific + seq_len(n_common)
-  system <- matrix(0, size, size)
-  right <- numeric(size)
-  invisible(lapply(seq_len(n_classes), function(k) {
-    at <- (k - 1L) * n_specific + specific
-    system[at, at] <<- blocks[[k]]$gram[specific, specific]
-    right[at] <<- blocks[[k]]$right[specific]
-    if (n_common > 0L) {
-      system[at, common_at] <<- blocks[[k]]$gram[specific, shared]
-      system[common_at, at] <<- blocks[[k]]$gram[shared, specific]
-      system[common_at, common_at] <<- system[common_at, common_at] +
-        blocks[[k]]$gram[shared, shared]
-      right[common_at] <<- right[common_at] + blocks[[k]]$right[shared]
-    }
-  }))
-  solution <- .mixture_solve(system, right)
-  params$beta[] <- solution[seq_len(n_classes * n_specific)]
-  if (n_common > 0L) params$common[] <- solution[common_at]
+  params <- .growth_solve_coefficients(spec, params, blocks)
 
   # Expected residual sums of squares, per class, at the new coefficients:
   # E||y - X beta - Z b||^2 = r'r - 2 m'Z'r + m'Z'Z m + tr(Z'Z S).
@@ -456,11 +443,61 @@
     rep(sum(residual) / sum(rows), n_classes)
   } else residual / rows
   params$sigma2 <- pmax(params$sigma2, spec$min_variance)
+  .growth_update_random(spec, params, expectation, tau, stats$pattern)
+}
 
+#' Joint solve of the class-specific and shared regression coefficients
+#'
+#' @param spec The growth specification.
+#' @param params The parameter list.
+#' @param blocks Per class, the weighted normal equations over the
+#'   class-specific then common columns: `gram` and `right`.
+#' @return `params` with `beta` and `common` updated.
+#' @noRd
+.growth_solve_coefficients <- function(spec, params, blocks) {
+  n_classes <- spec$n_classes
+  n_specific <- ncol(spec$x)
+  n_common <- ncol(spec$z)
+  specific <- seq_len(n_specific)
+  shared <- n_specific + seq_len(n_common)
+  size <- n_classes * n_specific + n_common
+  common_at <- n_classes * n_specific + seq_len(n_common)
+  system <- matrix(0, size, size)
+  right <- numeric(size)
+  invisible(lapply(seq_len(n_classes), function(k) {
+    at <- (k - 1L) * n_specific + specific
+    system[at, at] <<- blocks[[k]]$gram[specific, specific]
+    right[at] <<- blocks[[k]]$right[specific]
+    if (n_common > 0L) {
+      system[at, common_at] <<- blocks[[k]]$gram[specific, shared]
+      system[common_at, at] <<- blocks[[k]]$gram[shared, specific]
+      system[common_at, common_at] <<- system[common_at, common_at] +
+        blocks[[k]]$gram[shared, shared]
+      right[common_at] <<- right[common_at] + blocks[[k]]$right[shared]
+    }
+  }))
+  solution <- .mixture_solve(system, right)
+  params$beta[] <- solution[seq_len(n_classes * n_specific)]
+  if (n_common > 0L) params$common[] <- solution[common_at]
+  params
+}
+
+#' M-step of the random-effect covariances and the class shares
+#'
+#' @param spec The growth specification.
+#' @param params The parameter list.
+#' @param expectation The E-step.
+#' @param tau Persons-by-classes weighted posteriors.
+#' @param pattern Each person's index into the posterior covariances.
+#' @return The updated parameter list.
+#' @noRd
+.growth_update_random <- function(spec, params, expectation, tau, pattern) {
+  n_classes <- spec$n_classes
+  n_random <- ncol(spec$random_design)
   # Expected second moments of the random effects, per class.
   moments <- lapply(seq_len(n_classes), function(k) {
     means <- expectation$means[[k]]
-    by_pattern <- as.vector(rowsum(tau[, k], stats$pattern, reorder = TRUE))
+    by_pattern <- as.vector(rowsum(tau[, k], pattern, reorder = TRUE))
     crossprod(means * tau[, k], means) +
       matrix(matrix(expectation$covariances[[k]], n_random^2) %*% by_pattern,
              n_random, n_random)
@@ -556,7 +593,7 @@
   expectation <- fit$expectation
   sizes <- colSums(expectation$posterior)
   degenerate <- any(sizes < ncol(spec$x) + 1) ||
-    any(params$sigma2 <= spec$min_variance * (1 + 1e-8))
+    any(.growth_residual_values(params) <= spec$min_variance * (1 + 1e-8))
   list(params = params, expectation = expectation, converged = fit$converged,
        iterations = fit$iterations, history = fit$history, degenerate = degenerate)
 }

@@ -1,7 +1,8 @@
 # Estimation scale, analytic scores and the quasi-Newton finish of the growth
 # mixture model. The estimation vector is: class-specific coefficients (by
 # class), common coefficients, log residual standard deviations (one per
-# class, or one), the log-Cholesky factor of each random-effect covariance
+# class, or one; or one per occasion, or per class and occasion: see
+# growth-mixture-occasion.R), the log-Cholesky factor of each random-effect covariance
 # (log diagonal, then lower off-diagonal by column; one matrix per class, or
 # one), log class scales of the proportional covariance (all but the last
 # class), and the membership logits of classes 2..K.
@@ -23,8 +24,7 @@
   c(as.vector(outer(colnames(spec$x), classes,
                     function(term, class) sprintf("coefficient.%s.%s", class, term))),
     if (ncol(spec$z) > 0L) sprintf("coefficient.common.%s", colnames(spec$z)),
-    if (identical(spec$variance, "equal")) "log_sigma.shared" else
-      sprintf("log_sigma.%s", classes),
+    .growth_residual_names(spec),
     unlist(lapply(matrices, cholesky)),
     if (identical(spec$random_covariance, "proportional"))
       sprintf("random.log_scale.%s", classes[-spec$n_classes]),
@@ -42,9 +42,8 @@
     if (isTRUE(spec$random_diagonal) || n_random == 1L) return(diagonal)
     c(diagonal, factor[lower.tri(factor)])
   }
-  sigma <- 0.5 * log(params$sigma2)
   theta <- c(as.vector(params$beta), params$common,
-             if (identical(spec$variance, "equal")) sigma[1L] else sigma,
+             .growth_pack_residual(spec, params),
              unlist(lapply(params$random_covariance, chart)),
              if (identical(spec$random_covariance, "proportional"))
                log(params$random_scale[-spec$n_classes]),
@@ -68,8 +67,7 @@
   params <- template
   params$beta[] <- take(length(params$beta))
   params$common[] <- take(length(params$common))
-  sigma <- take(if (identical(spec$variance, "equal")) 1L else n_classes)
-  params$sigma2 <- rep_len(exp(2 * sigma), n_classes)
+  params <- .growth_unpack_residual(spec, params, take(.growth_n_residual(spec)))
   n_matrices <- if (identical(spec$random_covariance, "varying")) n_classes else 1L
   per_matrix <- if (isTRUE(spec$random_diagonal) || n_random == 1L) n_random else
     n_random * (n_random + 1L) / 2L
@@ -105,7 +103,7 @@
 #' @noRd
 .growth_scores <- function(spec, stats, params, expectation = NULL) {
   expectation <- expectation %||% .growth_expectation(spec, stats, params)
-  if (.growth_is_correlated(spec)) {
+  if (.growth_is_dense(spec)) {
     return(.growth_dense_scores(spec, stats, params, expectation))
   }
   n_classes <- spec$n_classes

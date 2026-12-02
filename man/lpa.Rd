@@ -39,6 +39,11 @@ with a variance at its lower bound may be reported.
 \item \code{prior}, \code{noise} and \code{profile_covariates}: a prior on the Gaussian
 parameters, a noise component for outliers, and covariates that
 predict profile membership.
+\item \code{direct_effects}: covariates that act on an indicator within the
+profiles, written \code{"indicator ~ covariate"}, shifting a continuous
+indicator's mean (or a categorical indicator's log odds) by the same
+amount in every profile. \code{\link[=multilpa]{multilpa()}} documents the argument and
+\code{\link[=lca]{lca()}} the model on categorical indicators.
 }
 
 \code{id} and \code{n_group_classes} are not accepted: they belong to the

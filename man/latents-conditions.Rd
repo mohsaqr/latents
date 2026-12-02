@@ -442,7 +442,11 @@ many failed and the first reason.}
 \item{\code{latents_extreme_coefficients}}{A membership logit coefficient is
 extreme after adjustment for covariate location and scale. This may
 indicate separation or sparse class membership and requires inspection
-before interpreting the coefficient or its standard error.}
+before interpreting the coefficient or its standard error. Raised too
+when a direct effect on a categorical indicator, or a class's logit on
+such an indicator, is extreme (see \emph{Direct effects on categorical
+indicators} in \code{\link[=lca]{lca()}}); Wald inference is then refused with
+\code{latents_boundary_fit}.}
 \item{\code{latents_empty_transition_row}}{A profile is never occupied before
 a final occasion, so its transition row is uniform by construction
 rather than estimated; \code{get_results(fit, "transitions", estimated = FALSE)} lists such rows. The general \code{\link[=lta]{lta()}} engine raises it too, for

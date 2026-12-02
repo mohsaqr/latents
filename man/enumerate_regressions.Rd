@@ -46,7 +46,8 @@ model:
 \code{"negative_binomial"} or \code{"ordinal"};
 \item \code{id} and \code{class_level}: \code{"observation"} (default, a class per row) or
 \code{"group"} (a class per unit of \code{id});
-\item \code{variance}: \code{"varying"} (default) or \code{"equal"};
+\item \code{variance}: \code{"varying"} (default) or \code{"equal"}, and for a growth
+mixture \code{"occasion"} or \code{"occasion_by_class"};
 \item \code{common}, \code{membership}, \code{random} and the other model arguments;
 \item \code{n_starts}, \code{max_iter}, \code{tol} and \code{missing} (\code{"error"} or \code{"omit"}).
 }

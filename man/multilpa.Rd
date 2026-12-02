@@ -344,7 +344,11 @@ continuous indicators, a joint distribution for two categorical ones
 indicators, written \code{"indicator ~ covariate"} (several joined with
 \code{+}): the covariate shifts the indicator's mean by the same amount in
 every profile, so what it explains is not read as a profile difference;
-\code{means} are then at covariate zero. See \emph{Indicator types}.}
+\code{means} are then at covariate zero. On a categorical indicator (binary
+or nominal) the covariate moves the log odds of each category against
+the first by the same amount in every class (differential item
+functioning), and the response probabilities are then at covariate
+zero; \code{\link[=lca]{lca()}} describes it under \emph{Direct effects on categorical indicators}.}
 
 \item{search}{How the starting values are searched:
 \itemize{
@@ -486,10 +490,13 @@ categories; an unobserved combination sits on the \code{min_probability} floor a
 still counts as a parameter. \code{local_dependence} is not combined with the
 structure arguments (\code{covariance_model}, \code{model}, \code{volume}, \code{shape},
 \code{orientation}), \code{time}, \code{prior}, \code{noise} or held variances, and a continuous
-pair not with covariates either; \code{direct_effects} needs a diagonal covariance
-and complete covariates, and is not combined with membership covariates,
-continuous pairs, \code{time}, \code{prior}, \code{noise}, \code{fixed}, \code{start}, \code{centering} or
-\code{scaling}. The tables \code{"ordinal"}, \code{"count_means"}, \code{"local_dependence"} and
+pair not with covariates either; \code{direct_effects} on continuous indicators
+needs a diagonal covariance and complete covariates, and is not combined with
+membership covariates, continuous pairs, \code{time}, \code{prior}, \code{noise}, \code{fixed},
+\code{start}, \code{centering} or \code{scaling}. On categorical indicators (binary or
+nominal) it combines with membership covariates and moves logits; \code{\link[=lca]{lca()}}
+describes that model under \emph{Direct effects on categorical indicators}. The
+tables \code{"ordinal"}, \code{"count_means"}, \code{"local_dependence"} and
 \code{"direct_effects"} of \code{\link[=get_results]{get_results()}} hold the estimates.
 }
 

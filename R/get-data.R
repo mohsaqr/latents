@@ -78,7 +78,13 @@
 #'     product of the marginals (`independent`) and their `ratio`; a continuous
 #'     pair one row per profile with `covariance` and `correlation`. Direct
 #'     effects have one row per effect: `indicator`, `covariate`, `estimate`,
-#'     `standard_error`, `statistic`, `p_value`, `conf_low`, `conf_high`.}
+#'     `standard_error`, `statistic`, `p_value`, `conf_low`, `conf_high`.
+#'     With an effect on a categorical indicator, one row per effect and
+#'     non-reference category, and a `category` column after `covariate`:
+#'     the category whose log odds against the first category the effect
+#'     moves (`NA` for an effect on a continuous indicator). The
+#'     `"responses"` of such an indicator are its probabilities at a
+#'     covariate value of zero.}
 #'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
 #'     per level and class: `level`, `class`, `effective_count`,
 #'     `effective_proportion`.}
@@ -318,7 +324,8 @@
 #'     curve, with standard error, test and interval.}
 #'   \item{`"classes"`}{One row per class: `share` with its standard error
 #'     and interval, `expected_persons`, `assigned_persons`,
-#'     `average_posterior`, `residual_sd`.}
+#'     `average_posterior`, `residual_sd` (`NA` with occasion-specific
+#'     residual variances).}
 #'   \item{`"random"`}{Variances, standard deviations and correlations of
 #'     the random effects, one row per class and parameter, with intervals
 #'     on the log and Fisher scales.}
@@ -340,6 +347,12 @@
 #'   \item{`"starts"`}{One row per start, as for a mixture regression.}
 #'   \item{`"group_classes"`, `"clusters"`}{Only in a multilevel growth
 #'     mixture: its group classes and its clusters.}
+#'   \item{`"residual_variances"`}{Only with occasion-specific residual
+#'     variances (`variance = "occasion"` or `"occasion_by_class"`): one row
+#'     per occasion, and per class when each class has its own, with
+#'     `class` (`"all"` when shared), `occasion`, the time column's value,
+#'     `n_observations`, the variance as `estimate`, `std_error`,
+#'     `conf_low`, `conf_high` (on the log scale) and `boundary`.}
 #'   \item{`"recovery"`}{As for a mixture regression, without `by`. Not
 #'     in `"all"`.}
 #' }

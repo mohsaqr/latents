@@ -37,6 +37,21 @@
   pairs <- if (isTRUE(spec$random_diagonal)) matrix(integer(), 0L, 2L) else
     which(upper.tri(diag(n_random)), arr.ind = TRUE)
   class_label <- function(k, shared) if (shared) "all" else classes[k]
+  occasion <- .growth_is_occasion(spec)
+  # One residual SD per class or shared; with occasion variances one per
+  # occasion (and class), its term naming the occasion ("wave=2").
+  residual_labels <- if (occasion) {
+    occasion_classes <- if (identical(spec$variance, "occasion")) "all" else classes
+    data.frame(block = "residual_sd",
+               class = rep(occasion_classes, each = .growth_n_occasions(spec)),
+               term = rep(.growth_occasion_labels(spec), length(occasion_classes)),
+               stringsAsFactors = FALSE)
+  } else {
+    data.frame(block = "residual_sd",
+               class = vapply(sd_classes, class_label, character(1),
+                              shared = identical(spec$variance, "equal")),
+               term = "residual", stringsAsFactors = FALSE)
+  }
   random_labels <- do.call(rbind, lapply(random_classes, function(k) {
     shared <- identical(spec$random_covariance, "equal")
     rbind(
@@ -55,10 +70,7 @@
       cbind(block = ifelse(startsWith(membership_names, "group_"),
                            "group_membership", "membership"),
             split_name(membership_names, "^(group_)?membership\\.")),
-    data.frame(block = "residual_sd",
-               class = vapply(sd_classes, class_label, character(1),
-                              shared = identical(spec$variance, "equal")),
-               term = "residual", stringsAsFactors = FALSE),
+    residual_labels,
     random_labels,
     data.frame(block = "share", class = classes, term = "share",
                stringsAsFactors = FALSE),
@@ -83,7 +95,9 @@
     weights <- spec$sampling_weights %||% rep(1, spec$n_groups)
     prior <- .growth_class_prior(spec, params)
     c(theta[coefficient_names], theta[membership_names],
-      sqrt(params$sigma2[sd_classes]), random,
+      if (occasion) exp(.growth_pack_residual(spec, params)) else
+        sqrt(params$sigma2[sd_classes]),
+      random,
       colSums(prior * weights) / sum(weights),
       if (.growth_is_correlated(spec)) params$correlation) |> unname()
   }
@@ -93,6 +107,10 @@
   # Only the floored class's own residual-SD row (GR2-7).
   sigma_name <- ifelse(labels$class == "all", "log_sigma.shared",
                        paste0("log_sigma.", labels$class))
+  if (occasion) {
+    # The residual rows are in .growth_residual_names() order.
+    sigma_name[labels$block == "residual_sd"] <- .growth_residual_names(spec)
+  }
   residual_held <- labels$block == "residual_sd" & sigma_name %in% on_bound |
     labels$block == "residual_process" &
     sprintf("residual_correlation.log_%s", labels$term) %in% on_bound
@@ -121,6 +139,9 @@
 .growth_permute_params <- function(spec, params, order) {
   params$beta <- params$beta[, order, drop = FALSE]
   params$sigma2 <- params$sigma2[order]
+  if (!is.null(params$occasion_variance)) {
+    params$occasion_variance <- params$occasion_variance[, order, drop = FALSE]
+  }
   if (identical(spec$random_covariance, "varying")) {
     params$random_covariance <- params$random_covariance[order]
   }
@@ -178,7 +199,7 @@
        cluster = spec$cluster, n_group_classes = spec$n_cluster_classes %||% 1L,
        group_membership = spec$group_membership %||% ~1,
        residual_correlation = spec$residual_correlation %||% "none",
-       residual_time = spec$residual_time)
+       residual_time = spec$residual_time %||% spec$occasion_time)
 }
 
 #' Person bootstrap inference for a growth fit

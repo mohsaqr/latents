@@ -151,7 +151,9 @@ test_that("direct effects the model cannot hold are refused by class", {
   expect_error(fit_with("y3 ~ z", model = "VEI"), class = "latents_bad_argument")
   expect_error(fit_with("y3 ~ z", local_dependence = "y1:y2"), class = "latents_bad_argument")
   expect_error(fit_with("y3 ~ z", noise = TRUE), class = "latents_bad_argument")
-  expect_error(multilpa(data, c(vars, "item"), NULL, 2, 1, categorical = "item",
+  # Categorical targets take direct effects (test-direct-effects-categorical.R);
+  # ordinal ones do not.
+  expect_error(multilpa(data, c(vars, "item"), NULL, 2, 1, ordinal = "item",
                         direct_effects = "item ~ z", n_starts = 1, seed = 1),
                class = "latents_bad_argument")
   expect_error(multilpa(data, vars, "g", 2, 2, profile_covariates = "z",

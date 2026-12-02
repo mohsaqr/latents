@@ -93,7 +93,13 @@ profile and category combination with the joint \code{probability}, the
 product of the marginals (\code{independent}) and their \code{ratio}; a continuous
 pair one row per profile with \code{covariance} and \code{correlation}. Direct
 effects have one row per effect: \code{indicator}, \code{covariate}, \code{estimate},
-\code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high}.}
+\code{standard_error}, \code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high}.
+With an effect on a categorical indicator, one row per effect and
+non-reference category, and a \code{category} column after \code{covariate}:
+the category whose log odds against the first category the effect
+moves (\code{NA} for an effect on a continuous indicator). The
+\code{"responses"} of such an indicator are its probabilities at a
+covariate value of zero.}
 \item{\code{"counts"}}{Effective class sizes (summed posteriors), one row
 per level and class: \code{level}, \code{class}, \code{effective_count},
 \code{effective_proportion}.}
@@ -339,7 +345,8 @@ A growth mixture (\code{\link[=mixture_regression]{mixture_regression()}} with \
 curve, with standard error, test and interval.}
 \item{\code{"classes"}}{One row per class: \code{share} with its standard error
 and interval, \code{expected_persons}, \code{assigned_persons},
-\code{average_posterior}, \code{residual_sd}.}
+\code{average_posterior}, \code{residual_sd} (\code{NA} with occasion-specific
+residual variances).}
 \item{\code{"random"}}{Variances, standard deviations and correlations of
 the random effects, one row per class and parameter, with intervals
 on the log and Fisher scales.}
@@ -361,6 +368,12 @@ Both take \code{time}, the name of the numeric time variable.}
 \item{\code{"starts"}}{One row per start, as for a mixture regression.}
 \item{\code{"group_classes"}, \code{"clusters"}}{Only in a multilevel growth
 mixture: its group classes and its clusters.}
+\item{\code{"residual_variances"}}{Only with occasion-specific residual
+variances (\code{variance = "occasion"} or \code{"occasion_by_class"}): one row
+per occasion, and per class when each class has its own, with
+\code{class} (\code{"all"} when shared), \code{occasion}, the time column's value,
+\code{n_observations}, the variance as \code{estimate}, \code{std_error},
+\code{conf_low}, \code{conf_high} (on the log scale) and \code{boundary}.}
 \item{\code{"recovery"}}{As for a mixture regression, without \code{by}. Not
 in \code{"all"}.}
 }

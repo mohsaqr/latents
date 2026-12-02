@@ -416,6 +416,16 @@
     positions <- last - nrow(effects) + seq_len(nrow(effects))
     scale[positions] <- sqrt(colMeans(x$variances))[effects$column] / direct$scales
   }
+  # A direct effect on a categorical indicator is in logits per covariate
+  # unit, so it is stepped on the reciprocal of the covariate's spread. It
+  # sits just before the continuous direct effects, the extra block's last.
+  item_direct <- x$extra_data$item_direct
+  if (!is.null(item_direct)) {
+    last <- sum(widths[c("means", "variances", "response_probabilities", "extra")]) -
+      NROW(x$extra_data$direct$effects)
+    positions <- last - nrow(item_direct$effects) + seq_len(nrow(item_direct$effects))
+    scale[positions] <- 1 / item_direct$scales
+  }
   scale
 }
 
@@ -500,10 +510,14 @@
 #' @param posteriors Individual profile posteriors.
 #' @param blocks The fitted response probabilities, one matrix per indicator.
 #' @param group_index Group indices, or `NULL` for a pooled total.
+#' @param extra,effects The carrier and the `categorical_effects` of a fit
+#'   with direct effects on categorical indicators, whose probabilities are
+#'   then each row's own; `NULL` otherwise.
 #' @return A matrix with one row per group (or one row overall) and one column
 #'   per free response parameter, in `.multilpa_coefficients()` order.
 #' @noRd
-.multilpa_response_scores <- function(codes, posteriors, blocks, group_index = NULL) {
+.multilpa_response_scores <- function(codes, posteriors, blocks, group_index = NULL,
+                                      extra = NULL, effects = NULL) {
   if (is.null(blocks) || length(blocks) == 0L) {
     rows <- if (is.null(group_index)) 1L else max(group_index)
     return(matrix(numeric(0), rows, 0L))
@@ -539,6 +553,13 @@
     })
     do.call(cbind, columns)
   })
+  if (!is.null(extra$item_direct)) {
+    corrections <- .latents_categorical_direct_response_correction(
+      codes, posteriors, blocks, extra, effects)
+    pieces <- Map(function(piece, correction) {
+      if (is.null(correction)) piece else piece + correction
+    }, pieces, corrections)
+  }
   contribution <- do.call(cbind, pieces)
   if (is.null(group_index)) {
     matrix(colSums(contribution), 1L, ncol(contribution))
@@ -597,9 +618,11 @@
     sum(object$sampling_weights %||% object$n_groups) *
       parameters$group_probabilities)[seq_len(object$n_group_classes - 1L)]
   response_score <- as.vector(.multilpa_response_scores(
-    codes, expectation$subject_posteriors, parameters$response_probabilities))
+    codes, expectation$subject_posteriors, parameters$response_probabilities,
+    extra = object$extra_data, effects = parameters$categorical_effects))
   extra_score <- as.vector(.latents_extra_scores(
-    object$extra_data, expectation$subject_posteriors, parameters, x = x))
+    object$extra_data, expectation$subject_posteriors, parameters, x = x,
+    codes = codes))
   -c(mean_score, variance_score, response_score, extra_score, profile_score,
      group_score)
 }
@@ -1364,7 +1387,7 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
 #'   `level.parameter.outcome.term` spelling every fitted class uses.
 #' @noRd
 .multilpa_response_bound <- function(object) {
-  blocks <- object$response_probabilities %||% list()
+  blocks <- .multilpa_floored_responses(object)
   floor <- .multilpa_probability_floor(object)
   pieces <- lapply(names(blocks), function(indicator) {
     block <- blocks[[indicator]]
@@ -1401,6 +1424,20 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
 #' @noRd
 .multilpa_probability_floor <- function(object) {
   max((object$min_probability %||% 1e-10) * (1 + 1e-7), 1e-6)
+}
+
+#' The response probabilities that have a floor
+#'
+#' An indicator with direct effects reports its probabilities at a covariate
+#' of zero, which may lie far from the data, where a small probability is no
+#' boundary; its bounds are judged by `.latents_categorical_direct_extreme()`.
+#' @param object A fitted model.
+#' @return The named list of the other indicators' probability matrices.
+#' @noRd
+.multilpa_floored_responses <- function(object) {
+  blocks <- object$response_probabilities %||% list()
+  direct <- .latents_categorical_direct_columns(object$extra_data)
+  if (length(direct) == 0L) blocks else blocks[-direct]
 }
 
 #' @rdname latents-model-methods
@@ -1543,7 +1580,15 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   ## held at their bound and the rest estimated conditionally on them.
   response <- if ("response_probabilities" %in% held ||
                   identical(boundary, "fix")) NULL else
-    unlist(object$response_probabilities, use.names = FALSE)
+    unlist(.multilpa_floored_responses(object), use.names = FALSE)
+  if (.latents_categorical_direct_extreme(object, object$extra_data)) {
+    stop(errorCondition(paste(
+      "Wald inference is unavailable: a direct effect on a categorical indicator,",
+      "or a class's logit on such an indicator, is heading to infinity",
+      "(separation, or a response that is certain in a class), so its standard",
+      "error and test are meaningless. Drop the effect, or the separating",
+      "covariate."), class = "latents_boundary_fit", call = NULL))
+  }
   if (length(response) > 0L &&
       any(response <= .multilpa_probability_floor(object))) {
     stop(errorCondition(
@@ -1702,6 +1747,19 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
         "data must reproduce the original direct-effect covariates and row order.",
         class = "latents_bad_inference_data", call = NULL))
     }
+    item_direct <- object$extra_data$item_direct
+    if (!is.null(item_direct)) {
+      stored <- item_direct$covariates
+      reproduced <- all(colnames(stored) %in% names(data)) &&
+        all(vapply(colnames(stored), function(name) {
+          .multilpa_alignment_values(data[[name]], stored[, name])
+        }, logical(1)))
+      if (!reproduced) {
+        stop(errorCondition(
+          "data must reproduce the original direct-effect covariates and row order.",
+          class = "latents_bad_inference_data", call = NULL))
+      }
+    }
   }
   centers <- if (ncol(x) > 0L) colMeans(x, na.rm = TRUE) else numeric(0)
   list(x = if (ncol(x) > 0L) sweep(x, 2L, centers, "-") else x,
@@ -1800,9 +1858,12 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   data.frame(
     level = ifelse(measurement, "measurement",
                    ifelse(within_profile, "profile", "group")),
-    outcome = ifelse(measurement, profile_label(first),
-                     ifelse(within_profile,
-                            profile_label(second), class_label(first))),
+    # A direct effect on a categorical indicator is shared by the profiles;
+    # its outcome is the category whose logit it moves.
+    outcome = ifelse(prefix == "category_effect", .latents_parameter_decode(first),
+                     ifelse(measurement, profile_label(first),
+                            ifelse(within_profile,
+                                   profile_label(second), class_label(first)))),
     term = ifelse(prefix %in% .multilpa_paired_kinds,
                   .latents_term(.latents_parameter_decode(second),
                                 .latents_parameter_decode(third)),
@@ -1812,7 +1873,8 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
     parameter = ifelse(prefix %in% c("profile_probability", "group_probability"),
                        "probability",
                        ifelse(prefix %in% c("profile_logit", "group_logit"),
-                              "logit", prefix)),
+                              "logit", ifelse(prefix == "category_effect",
+                                              "direct_effect", prefix))),
     row.names = NULL, stringsAsFactors = FALSE
   )
 }
@@ -1827,14 +1889,14 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "ordinal_intercept", "ordinal_location",
                                  "count_mean", "log_count_mean",
                                  "count_dispersion", "log_count_dispersion",
-                                 "direct_effect")
+                                 "direct_effect", "category_effect")
 
 #' Parameter kinds whose term names a pair, written `a:b`
 #' @noRd
 .multilpa_paired_kinds <- c("covariance", "cholesky", "log_cholesky",
                             "rotation", "shape_cholesky", "log_shape_cholesky",
                             "response", "response_logit", "ordinal_intercept",
-                            "direct_effect")
+                            "direct_effect", "category_effect")
 
 #' Multiplicity corrections an inference verb accepts
 #'
