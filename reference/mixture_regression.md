@@ -44,7 +44,8 @@ mixture_regression(
   cluster = NULL,
   residual_correlation = c("none", "ar", "brownian"),
   residual_time = NULL,
-  thresholds = c("varying", "equal")
+  thresholds = c("varying", "equal"),
+  defaults = c("latents", "mplus")
 )
 ```
 
@@ -308,6 +309,23 @@ mixture_regression(
 
   See *Families*.
 
+- defaults:
+
+  Whose defaults fill in the arguments the call leaves out, as in
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) (*Program
+  defaults*): `"latents"` (default) or, for a growth mixture (`random`),
+  `"mplus"`, Mplus 9.1's growth mixture: `variance = "occasion"`,
+  `random_covariance = "equal"` (the random effects' covariances free,
+  the matrix shared by the classes) and `missing = "omit"` (a person's
+  missing occasions are left out, as Mplus's full-information likelihood
+  does with wide data; Mplus also drops a person missing a covariate,
+  latents only that row). An argument given in the call wins;
+  `get_results(fit, "defaults")` lists what the preset set. Not covered:
+  covariate effects on the growth factors, equal across the classes in
+  Mplus, are stated with `common`, and Mplus's MLR standard errors are
+  `vcov_type = "robust"` without the factor n/(n - 1). `"mplus"` without
+  `random` has no audited default and is refused.
+
 ## Value
 
 A fitted model of class `latents_mixture_regression`, or of class
@@ -358,8 +376,9 @@ diagnostics before reading substance into the classes.
 Errors: `latents_bad_argument` for an argument value or combination that
 is not accepted (for example `class_level = "group"` without `id`,
 `variance` with a family that has none, `thresholds = "equal"` without
-`family = "ordinal"`, `random` without `class_level = "group"`, or an
-occasion `variance` without `random` or with `residual_correlation`);
+`family = "ordinal"`, `random` without `class_level = "group"`, an
+occasion `variance` without `random` or with `residual_correlation`, or
+a `defaults` preset without an audited default for the model);
 `latents_bad_data` for a variable that `data` does not have, an outcome
 the family cannot take, or occasions observed on too few persons;
 `latents_missing_data` for missing values under `missing = "error"`;

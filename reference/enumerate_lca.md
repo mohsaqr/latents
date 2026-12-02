@@ -10,7 +10,13 @@ response probabilities and class proportions.
 ## Usage
 
 ``` r
-enumerate_lca(data, vars, n_classes = 1:4, ...)
+enumerate_lca(
+  data,
+  vars,
+  n_classes = 1:4,
+  ...,
+  defaults = c("latents", "mplus")
+)
 ```
 
 ## Arguments
@@ -38,6 +44,12 @@ enumerate_lca(data, vars, n_classes = 1:4, ...)
   covariance structure. Every indicator is categorical unless named in
   `ordinal` or `count`. `categorical` is accepted but has no further
   effect; its names must be in `vars`.
+
+- defaults:
+
+  As in [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
+  for every candidate: `"latents"` (default), or `"mplus"`; each
+  candidate records the preset.
 
 ## Value
 

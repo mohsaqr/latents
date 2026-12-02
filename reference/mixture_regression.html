@@ -29,7 +29,7 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -132,7 +132,8 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  residual_correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"ar"</span>, <span class="st">"brownian"</span><span class="op">)</span>,</span>
 <span>  residual_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span></span>
+<span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
+<span>  defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"latents"</span>, <span class="st">"mplus"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -359,6 +360,22 @@ Mplus's latent class growth model of an ordinal outcome (User's Guide
 example 8.10).</p></li>
 </ul><p>See <em>Families</em>.</p></dd>
 
+
+<dt id="arg-defaults">defaults<a class="anchor" aria-label="anchor" href="#arg-defaults"></a></dt>
+<dd><p>Whose defaults fill in the arguments the call leaves out,
+as in <code><a href="lpa.html">lpa()</a></code> (<em>Program defaults</em>): <code>"latents"</code> (default) or, for a
+growth mixture (<code>random</code>), <code>"mplus"</code>, Mplus 9.1's growth mixture:
+<code>variance = "occasion"</code>, <code>random_covariance = "equal"</code> (the random
+effects' covariances free, the matrix shared by the classes) and
+<code>missing = "omit"</code> (a person's missing occasions are left out, as Mplus's
+full-information likelihood does with wide data; Mplus also drops a
+person missing a covariate, latents only that row). An argument given in
+the call wins; <code>get_results(fit, "defaults")</code> lists what the preset set.
+Not covered: covariate effects on the growth factors, equal across the
+classes in Mplus, are stated with <code>common</code>, and Mplus's MLR standard
+errors are <code>vcov_type = "robust"</code> without the factor n/(n - 1).
+<code>"mplus"</code> without <code>random</code> has no audited default and is refused.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -396,8 +413,9 @@ reading substance into the classes.</p>
 is not accepted (for example <code>class_level = "group"</code> without <code>id</code>,
 <code>variance</code> with a family that has none, <code>thresholds = "equal"</code> without
 <code>family = "ordinal"</code>, <code>random</code> without
-<code>class_level = "group"</code>, or an occasion <code>variance</code> without <code>random</code> or
-with <code>residual_correlation</code>); <code>latents_bad_data</code> for a variable that
+<code>class_level = "group"</code>, an occasion <code>variance</code> without <code>random</code> or
+with <code>residual_correlation</code>, or a <code>defaults</code> preset without an audited
+default for the model); <code>latents_bad_data</code> for a variable that
 <code>data</code> does not have, an outcome the family cannot take, or occasions
 observed on too few persons;
 <code>latents_missing_data</code> for missing values under <code>missing = "error"</code>;

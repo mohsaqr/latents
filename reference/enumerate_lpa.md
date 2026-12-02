@@ -9,7 +9,14 @@ Each fitted candidate remains available for detailed examination.
 ## Usage
 
 ``` r
-enumerate_lpa(data, vars, n_profiles = 1:4, model = "basic", ...)
+enumerate_lpa(
+  data,
+  vars,
+  n_profiles = 1:4,
+  model = "basic",
+  ...,
+  defaults = c("latents", "mplus")
+)
 ```
 
 ## Arguments
@@ -62,6 +69,13 @@ enumerate_lpa(data, vars, n_profiles = 1:4, model = "basic", ...)
   used for every candidate, such as `missing` (`"error"` or `"fiml"`),
   `n_starts`, `seed`, `boundary` (`"allow"` or `"exclude"`) and
   `categorical`. `id` and `n_group_classes` are not accepted.
+
+- defaults:
+
+  As in [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
+  for every candidate: `"latents"` (default), or `"mplus"`. Under
+  `"mplus"` every candidate has equal variances unless `model` (or a
+  structure in `...`) is given; each candidate records the preset.
 
 ## Value
 

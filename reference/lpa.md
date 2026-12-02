@@ -28,7 +28,8 @@ lpa(
   n_profiles,
   ...,
   known_class = NULL,
-  invariance = c("measurement", "full", "means", "none")
+  invariance = c("measurement", "full", "means", "none"),
+  defaults = c("latents", "mplus")
 )
 ```
 
@@ -115,6 +116,12 @@ lpa(
     sizes differ (a diagonal structure only);
 
   - `"none"`: nothing, a separate mixture in every known class.
+
+- defaults:
+
+  Whose defaults fill in the arguments the call leaves out: `"latents"`
+  (default), the package's own, or `"mplus"`, those of Mplus 9.1. An
+  argument given in the call always wins. See *Program defaults*.
 
 ## Value
 
@@ -205,6 +212,56 @@ refuse the fit, saying why;
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 profile means in every known class.
 
+## Program defaults
+
+`defaults` sets other arguments to the values another program uses when
+its user leaves them out, so that the fit is the model that program fits
+by default (the model, not every digit it prints). It is the same as
+writing those arguments in the call, and an argument the call gives wins
+(for `variance_model`, also `model`, `volume`, `shape` or
+`orientation`). [`print()`](https://rdrr.io/r/base/print.html) names the
+preset, and `get_results(fit, "defaults")` has one row per argument it
+sets: `preset`, `program`, `argument`, `value` and `applied` (`FALSE`
+where the call's own argument won).
+[`update()`](https://rdrr.io/r/stats/update.html) keeps the preset, the
+bootstrap,
+[`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+and
+[`sensitivity()`](https://pak.dynasite.org/latents/reference/sensitivity.md)
+refit the same model, and
+[`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md)
+and
+[`enumerate_lca()`](https://pak.dynasite.org/latents/reference/enumerate_lca.md)
+take `defaults` for every candidate.
+
+- `"mplus"` (Mplus 9.1, `TYPE = MIXTURE`): `variance_model = "equal"`,
+  variances equal across the profiles and covariances zero, and
+  `missing = "fiml"`, every row with an observed indicator. In
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md)
+  `missing = "fiml"` only, as Mplus's latent class model is latents'
+  own; growth mixtures are in
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md).
+
+- Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
+  variances, local independence) is latents' own, and its Bayes
+  constants of 1, which make its estimates posterior modes, have no
+  argument here (set them to 0 in Latent GOLD to compare).
+
+- The preset does not cover the standard errors (Mplus's MLR errors are
+  `vcov_type = "robust"` without the factor n/(n - 1)), the entropy
+  (latents' is Mplus's; Latent GOLD's entropy R-squared divides by the
+  entropy of the class sizes), the reference class of covariate tables
+  (the last class in latents and Mplus, effect coding in Latent GOLD),
+  the random starts and convergence criteria (they decide whether the
+  maximum is found, not which model has it), or ordinal and count
+  indicators, which are fitted as latents fits them.
+
+Compared in `equivalence/presets` with default runs of the Mplus Demo
+9.1.1 and Latent GOLD 6.1 on the User's Guide examples 7.9, 7.3 and 8.1,
+with and without missing values: the log likelihood, parameter count,
+estimates and standard errors agree. Latent GOLD's default
+(posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
+
 ## See also
 
 [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) for
@@ -268,4 +325,12 @@ compare_models(same, means, test = "lrt")
 #> -----  -----------  --  -------  -------  ----  ------  -------  -----  --  -----
 #> same   measurement  12  -794.58  1657.61  6.71   0.034     0.89                  
 #> means  means        15  -782.67  1650.90  0.00   0.966     0.93  23.82   3  <.001
+
+# The model Mplus fits by default: variances equal across the profiles.
+mplus <- lpa(srl, vars, n_profiles = 2, defaults = "mplus", n_starts = 2,
+             seed = 1)
+get_results(mplus, "defaults")
+#>   preset   program       argument value applied
+#> 1  mplus Mplus 9.1 variance_model equal    TRUE
+#> 2  mplus Mplus 9.1        missing  fiml    TRUE
 ```

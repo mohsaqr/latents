@@ -15,7 +15,7 @@ candidate remains available for detailed examination."><meta property="og:image"
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,7 +84,14 @@ candidate remains available for detailed examination.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">enumerate_lpa</span><span class="op">(</span><span class="va">data</span>, <span class="va">vars</span>, n_profiles <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>, model <span class="op">=</span> <span class="st">"basic"</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">enumerate_lpa</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">vars</span>,</span>
+<span>  n_profiles <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">4</span>,</span>
+<span>  model <span class="op">=</span> <span class="st">"basic"</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"latents"</span>, <span class="st">"mplus"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -128,6 +135,13 @@ must then be left out.</p></dd>
 such as <code>missing</code> (<code>"error"</code> or <code>"fiml"</code>), <code>n_starts</code>, <code>seed</code>,
 <code>boundary</code> (<code>"allow"</code> or <code>"exclude"</code>) and <code>categorical</code>. <code>id</code> and
 <code>n_group_classes</code> are not accepted.</p></dd>
+
+
+<dt id="arg-defaults">defaults<a class="anchor" aria-label="anchor" href="#arg-defaults"></a></dt>
+<dd><p>As in <code><a href="lpa.html">lpa()</a></code>, for every candidate: <code>"latents"</code> (default),
+or <code>"mplus"</code>. Under <code>"mplus"</code> every candidate has equal
+variances unless <code>model</code> (or a structure in <code>...</code>) is given; each
+candidate records the preset.</p></dd>
 
 </dl></div>
     <div class="section level2">

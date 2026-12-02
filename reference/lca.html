@@ -35,7 +35,7 @@ using the structured measurement models described in multilpa()."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.17</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.18</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -121,7 +121,8 @@ using the structured measurement models described in <code><a href="multilpa.htm
 <span>  <span class="va">...</span>,</span>
 <span>  known_class <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  invariance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"measurement"</span>, <span class="st">"full"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
-<span>  constraints <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  constraints <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"latents"</span>, <span class="st">"mplus"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -192,6 +193,14 @@ response probabilities, one row per probability: <code>class</code> (or
 table), and either <code>value</code>, the number the probability is fixed at, or
 <code>equal</code>, a label shared by probabilities held equal. See <em>Fixed and
 equal response probabilities</em>.</p></dd>
+
+
+<dt id="arg-defaults">defaults<a class="anchor" aria-label="anchor" href="#arg-defaults"></a></dt>
+<dd><p>Whose defaults fill in the arguments the call leaves out:
+<code>"latents"</code> (default) or <code>"mplus"</code> (Mplus 9.1: <code>missing = "fiml"</code>). An
+argument given in the call
+wins. See <em>Program defaults</em> in <code><a href="lpa.html">lpa()</a></code>; <code>get_results(fit, "defaults")</code>
+lists what the preset set.</p></dd>
 
 </dl></div>
     <div class="section level2">

@@ -31,7 +31,8 @@ lca(
   ...,
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
-  constraints = NULL
+  constraints = NULL,
+  defaults = c("latents", "mplus")
 )
 ```
 
@@ -114,6 +115,14 @@ lca(
   either `value`, the number the probability is fixed at, or `equal`, a
   label shared by probabilities held equal. See *Fixed and equal
   response probabilities*.
+
+- defaults:
+
+  Whose defaults fill in the arguments the call leaves out: `"latents"`
+  (default) or `"mplus"` (Mplus 9.1: `missing = "fiml"`). An argument
+  given in the call wins. See *Program defaults* in
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md);
+  `get_results(fit, "defaults")` lists what the preset set.
 
 ## Value
 

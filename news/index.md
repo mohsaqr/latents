@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.17
+## latents 1.4.18
 
 Changes since the CRAN release 1.1.9.
 
@@ -52,6 +52,26 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- Presets of another program’s defaults: `defaults = "mplus"` in
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
+  [`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md),
+  [`enumerate_lca()`](https://pak.dynasite.org/latents/reference/enumerate_lca.md)
+  and growth mixtures (`mixture_regression(random = )`) fills in the
+  arguments the call leaves out with Mplus 9.1’s: profile variances
+  equal across the profiles and full-information likelihood for missing
+  values; in growth mixtures, residual variances per occasion and a
+  random-effect covariance shared by the classes. An argument the call
+  gives wins. Latent GOLD has no preset: its Cluster model is latents’
+  own, and its Bayes constants (posterior-mode estimates) have no
+  counterpart. [`print()`](https://rdrr.io/r/base/print.html) names the
+  preset and `get_results(fit, "defaults")` lists what it set. With
+  `defaults = "mplus"` and no other model argument, the fits reproduce
+  Mplus Demo 9.1.1 default runs of the User’s Guide examples 7.9, 7.3
+  and 8.1, with and without missing values (log likelihood, parameter
+  count, estimates, MLR standard errors); standard errors, entropy and
+  covariate coding are not changed by a preset. Nothing a fit without
+  `defaults` returns changes.
 - Fits with known classes take
   [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md),
   [`coef()`](https://rdrr.io/r/stats/coef.html),
