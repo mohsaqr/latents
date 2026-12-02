@@ -35,7 +35,7 @@ using the structured measurement models described in multilpa()."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -114,7 +114,14 @@ using the structured measurement models described in <code><a href="multilpa.htm
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lca</span><span class="op">(</span><span class="va">data</span>, <span class="va">vars</span>, <span class="va">n_classes</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lca</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">vars</span>,</span>
+<span>  <span class="va">n_classes</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  known_class <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  invariance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"measurement"</span>, <span class="st">"full"</span>, <span class="st">"none"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -159,11 +166,27 @@ effects. See <em>Direct effects on categorical indicators</em>.</p></li>
 two-level model), and neither is <code>n_profiles</code>: the number of classes is
 <code>n_classes</code>.</p></dd>
 
+
+<dt id="arg-known-class">known_class<a class="anchor" aria-label="anchor" href="#arg-known-class"></a></dt>
+<dd><p><code>NULL</code> (default), or the name of a column of <code>data</code>
+holding an observed grouping without missing values: a class variable
+whose membership is known, Mplus's <code>KNOWNCLASS</code>. See <em>Known classes</em> in
+<code><a href="lpa.html">lpa()</a></code>, which applies here with response probabilities in place of
+means and variances.</p></dd>
+
+
+<dt id="arg-invariance">invariance<a class="anchor" aria-label="anchor" href="#arg-invariance"></a></dt>
+<dd><p>With <code>known_class</code>, what is equal across the known
+classes: <code>"measurement"</code> (default), the response probabilities;
+<code>"full"</code>, the class sizes too; <code>"none"</code>, nothing (a separate latent
+class model in every known class).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A fitted model of class <code>multilpa</code>, or <code>multilpa_covariates</code> when
-<code>profile_covariates</code> is given. The classes are numbered 1, 2, and so on
+<code>profile_covariates</code> is given, or <code>multilpa_known_class</code> with
+<code>known_class</code>. The classes are numbered 1, 2, and so on
 in the <code>profile</code> column of its tables. <code><a href="get_results.html">get_results()</a></code> returns the
 tables by name, among them:</p><ul><li><p><code>"responses"</code> (also <code>as.data.frame(fit)</code>): one row per class,
 indicator and category, with the response probability and its
@@ -272,6 +295,18 @@ two-level model; <code><a href="enumerate_lca.html">enumerate_lca()</a></code> t
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2           1       2   0.6442215                       1</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, what <span class="op">=</span> <span class="st">"heatmap"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="lca-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># The same classes early and late in the study, with sizes that may differ.</span></span></span>
+<span class="r-in"><span><span class="va">timing</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">student_esm</span>, period <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">day</span> <span class="op">&lt;=</span> <span class="fl">3</span>, <span class="st">"early"</span>, <span class="st">"late"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">periods</span> <span class="op">&lt;-</span> <span class="fu">lca</span><span class="op">(</span><span class="va">timing</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time_with_friends"</span>, <span class="st">"on_social_media"</span>,</span></span>
+<span class="r-in"><span>                         <span class="st">"tv_video_games"</span>, <span class="st">"sports"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>               n_classes <span class="op">=</span> <span class="fl">2</span>, known_class <span class="op">=</span> <span class="st">"period"</span>, n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="get_results.html">get_results</a></span><span class="op">(</span><span class="va">periods</span>, <span class="st">"profile_probabilities"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   known_class profile probability known_class_probability</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       early       1   0.3333584               0.2606507</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       early       2   0.6666416               0.2606507</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3        late       1   0.4453410               0.7393493</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4        late       2   0.5546590               0.7393493</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

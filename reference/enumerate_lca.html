@@ -17,7 +17,7 @@ class proportions."><meta property="og:image" content="https://pak.dynasite.org/
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -141,8 +141,8 @@ grouping column as <code>id</code> and the indicators as <code>categorical</code
     <h2 id="conditions">Conditions<a class="anchor" aria-label="anchor" href="#conditions"></a></h2>
 
 
-<p><code>latents_bad_argument</code> when <code>id</code> or <code>n_group_classes</code> is passed, or when
-<code>model</code> is passed (no indicator is continuous); <code>latents_bad_categorical</code>
+<p><code>latents_bad_argument</code> when <code>id</code>, <code>n_group_classes</code> or <code>known_class</code>
+is passed, or when <code>model</code> is passed (no indicator is continuous); <code>latents_bad_categorical</code>
 when <code>categorical</code> names a column not in <code>vars</code>. A candidate with more
 free parameters than the table of response patterns has free cells
 warns with class <code>latents_unidentified</code>. A <code>latents_single_start</code>

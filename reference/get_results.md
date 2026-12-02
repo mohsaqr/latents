@@ -282,6 +282,11 @@ Modal counts stay unweighted counts of the units of positive weight; a
 unit of weight zero keeps its row and posteriors but enters no
 statistic.
 
+A fit with `known_class` has the profile tables, each with a
+`known_class` column, and `"known_classes"` (`n`, `proportion`); under
+`invariance = "none"` profiles are numbered separately in each known
+class.
+
 ## Tables of an enumeration grid
 
 A profile or class grid from

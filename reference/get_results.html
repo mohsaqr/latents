@@ -19,7 +19,7 @@ takes any object, such as get_entropy(), get_best() or get_tree()."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -318,6 +318,8 @@ average posteriors, the odds of correct classification, entropy,
 classification errors, BCH weights, the criteria and the tree's <code>mass</code>.
 Modal counts stay unweighted counts of the units of positive weight; a
 unit of weight zero keeps its row and posteriors but enters no statistic.</p>
+<p>A fit with <code>known_class</code> has the profile tables, each with a <code>known_class</code>
+column, and <code>"known_classes"</code> (<code>n</code>, <code>proportion</code>); under <code>invariance = "none"</code> profiles are numbered separately in each known class.</p>
     </div>
     <div class="section level2">
     <h2 id="tables-of-an-enumeration-grid">Tables of an enumeration grid<a class="anchor" aria-label="anchor" href="#tables-of-an-enumeration-grid"></a></h2>

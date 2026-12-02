@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.14
+## latents 1.4.15
 
 Changes since the CRAN release 1.1.9.
 
@@ -93,6 +93,27 @@ Changes since the CRAN release 1.1.9.
   to Mplus’s printed digits; Latent GOLD 6.1 agrees on it and on a
   nominal item. Fits without effects on categorical indicators are
   unchanged. Ordinal and count indicators do not take direct effects.
+- Known classes (Mplus’s `KNOWNCLASS`):
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) and
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) take
+  `known_class`, an observed grouping such as gender or country, as a
+  class variable whose membership is known, for multiple-group mixtures
+  and tests of measurement invariance across groups. `invariance` says
+  what is equal across the known classes: `"measurement"` (default; the
+  class sizes differ), `"full"`, `"means"` (profile means only, as in
+  the Mplus User’s Guide example 7.21) or `"none"` (a separate mixture
+  in each group). `compare_models(..., test = "lrt")` tests one level
+  against the next. As in Mplus, the log likelihood includes the known
+  classes’ own multinomial term and the parameter count their
+  proportions, so both equal Mplus’s (example 7.21: -6273.830, 19
+  parameters). Every table names the known classes by their values;
+  [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`summary()`](https://rdrr.io/r/base/summary.html) and the information
+  criteria work on the fit. Growth mixtures and
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) do not
+  take `known_class` yet. A fit without `known_class` is unchanged.
 - [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
   and
   [`label_groups()`](https://pak.dynasite.org/latents/reference/label_profiles.md)

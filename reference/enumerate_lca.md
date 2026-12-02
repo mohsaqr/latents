@@ -74,8 +74,8 @@ with the grouping column as `id` and the indicators as `categorical`.
 
 ## Conditions
 
-`latents_bad_argument` when `id` or `n_group_classes` is passed, or when
-`model` is passed (no indicator is continuous);
+`latents_bad_argument` when `id`, `n_group_classes` or `known_class` is
+passed, or when `model` is passed (no indicator is continuous);
 `latents_bad_categorical` when `categorical` names a column not in
 `vars`. A candidate with more free parameters than the table of response
 patterns has free cells warns with class `latents_unidentified`. A

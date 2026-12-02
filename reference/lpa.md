@@ -22,7 +22,14 @@ indicators.
 ## Usage
 
 ``` r
-lpa(data, vars, n_profiles, ...)
+lpa(
+  data,
+  vars,
+  n_profiles,
+  ...,
+  known_class = NULL,
+  invariance = c("measurement", "full", "means", "none")
+)
 ```
 
 ## Arguments
@@ -87,11 +94,34 @@ lpa(data, vars, n_profiles, ...)
   `id` and `n_group_classes` are not accepted: they belong to the
   two-level model.
 
+- known_class:
+
+  `NULL` (default), or the name of a column of `data` holding an
+  observed grouping (gender, country, cohort) without missing values: a
+  class variable whose membership is known, Mplus's `KNOWNCLASS`. Its
+  values are the known classes. See *Known classes*.
+
+- invariance:
+
+  With `known_class`, what is equal across the known classes:
+
+  - `"measurement"` (default): the profile means and variances, so the
+    profiles are the same in every known class and only their sizes
+    differ;
+
+  - `"full"`: the profile sizes too;
+
+  - `"means"`: the profile means only; the variances (covariances) and
+    sizes differ (a diagonal structure only);
+
+  - `"none"`: nothing, a separate mixture in every known class.
+
 ## Value
 
 A fitted model of class `multilpa`, or `multilpa_covariates` when
-`profile_covariates` is given. Printing it shows the log likelihood,
-convergence, profile sizes and profile means;
+`profile_covariates` is given, or `multilpa_known_class` with
+`known_class`. Printing it shows the log likelihood, convergence,
+profile sizes and profile means;
 [`summary()`](https://rdrr.io/r/base/summary.html) prints every table.
 [`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md)
 returns the tables by name, among them:
@@ -128,6 +158,42 @@ lower bound, and `latents_small_classes` when a profile is nearly empty.
 raises the others, and
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists them all.
+
+## Known classes
+
+With `known_class` the model has two class variables, the observed one
+and the profiles: a multiple-group mixture. Its likelihood is
+`prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)`, with `P(g)` the
+observed proportions; as in Mplus, the log likelihood includes their
+multinomial term and the parameter count their `G - 1` proportions, so
+both equal Mplus's. The levels are nested (`"full"` within
+`"measurement"` within `"means"` within `"none"`), and
+`compare_models(..., test = "lrt")` tests one against the next, the
+likelihood-ratio test of measurement invariance. Every table has a
+`known_class` column; under `"none"` the profiles are numbered
+separately in each known class. `"known_classes"` lists the known
+classes and their sizes, and
+[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md)
+gives Wald standard errors (`known_class` is `NA` for a parameter shared
+by every known class).
+
+`known_class` takes the structure arguments, `missing`, `categorical`,
+the start and convergence controls; `ordinal` and `count` only under
+`"none"`. Covariates, weights, `prior`, `noise`, `start`, `fixed`,
+`local_dependence`, `direct_effects`, centring and scaling are refused
+(`latents_bad_argument`), as are a column with missing values or a
+single value (`latents_bad_data`).
+[`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md),
+[`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
+[`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md),
+[`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md),
+the bootstrap of
+[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
+[`coef()`](https://rdrr.io/r/stats/coef.html),
+[`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+[`confint()`](https://rdrr.io/r/stats/confint.html) refuse the fit;
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
+profile means in every known class.
 
 ## See also
 
@@ -169,4 +235,27 @@ get_results(fit, "profile_probabilities")
 #> 1           1       1   0.3102479                       1
 #> 2           1       2   0.6897521                       1
 plot(fit, what = "raincloud")
+
+
+# Profiles in two known classes: equal measurement, then equal means only.
+scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
+vars <- c("cognitive_strategies", "self_efficacy", "test_anxiety")
+same <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+            known_class = "half", n_starts = 2, seed = 1)
+means <- lpa(scores, vars, n_profiles = 2, model = "EEI",
+             known_class = "half", invariance = "means", n_starts = 2,
+             seed = 1)
+get_results(same, "profile_probabilities")
+#>   known_class profile probability known_class_probability
+#> 1        high       1  0.04752693               0.5366667
+#> 2        high       2  0.95247307               0.5366667
+#> 3         low       1  0.95271009               0.4633333
+#> 4         low       2  0.04728991               0.4633333
+compare_models(same, means, test = "lrt")
+#> Model comparison, known classes
+#> 
+#> Model  Invariance    k   LogLik      BIC  ΔBIC  Weight  Entropy     LR  df      p
+#> -----  -----------  --  -------  -------  ----  ------  -------  -----  --  -----
+#> same   measurement  12  -794.58  1657.61  6.71   0.034     0.89                  
+#> means  means        15  -782.67  1650.90  0.00   0.966     0.93  23.82   3  <.001
 ```

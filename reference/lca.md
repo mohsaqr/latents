@@ -24,7 +24,14 @@ measurement models described in
 ## Usage
 
 ``` r
-lca(data, vars, n_classes, ...)
+lca(
+  data,
+  vars,
+  n_classes,
+  ...,
+  known_class = NULL,
+  invariance = c("measurement", "full", "none")
+)
 ```
 
 ## Arguments
@@ -80,11 +87,28 @@ lca(data, vars, n_classes, ...)
   two-level model), and neither is `n_profiles`: the number of classes
   is `n_classes`.
 
+- known_class:
+
+  `NULL` (default), or the name of a column of `data` holding an
+  observed grouping without missing values: a class variable whose
+  membership is known, Mplus's `KNOWNCLASS`. See *Known classes* in
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md), which
+  applies here with response probabilities in place of means and
+  variances.
+
+- invariance:
+
+  With `known_class`, what is equal across the known classes:
+  `"measurement"` (default), the response probabilities; `"full"`, the
+  class sizes too; `"none"`, nothing (a separate latent class model in
+  every known class).
+
 ## Value
 
 A fitted model of class `multilpa`, or `multilpa_covariates` when
-`profile_covariates` is given. The classes are numbered 1, 2, and so on
-in the `profile` column of its tables.
+`profile_covariates` is given, or `multilpa_known_class` with
+`known_class`. The classes are numbered 1, 2, and so on in the `profile`
+column of its tables.
 [`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md)
 returns the tables by name, among them:
 
@@ -212,4 +236,17 @@ get_results(fit, "profile_probabilities")
 #> 1           1       1   0.3557785                       1
 #> 2           1       2   0.6442215                       1
 plot(fit, what = "heatmap")
+
+
+# The same classes early and late in the study, with sizes that may differ.
+timing <- transform(student_esm, period = ifelse(day <= 3, "early", "late"))
+periods <- lca(timing, c("time_with_friends", "on_social_media",
+                         "tv_video_games", "sports"),
+               n_classes = 2, known_class = "period", n_starts = 2, seed = 1)
+get_results(periods, "profile_probabilities")
+#>   known_class profile probability known_class_probability
+#> 1       early       1   0.3333584               0.2606507
+#> 2       early       2   0.6666416               0.2606507
+#> 3        late       1   0.4453410               0.7393493
+#> 4        late       2   0.5546590               0.7393493
 ```

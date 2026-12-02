@@ -92,11 +92,11 @@ classes.
 
 ## Conditions
 
-`latents_bad_argument` when `id` or `n_group_classes` is passed, when
-`model` names an unknown structure, and when `model` is given together
-with `variance_model`, `covariance_model`, `volume`, `shape` or
-`orientation`. A `latents_single_start` message names the candidates
-whose best log likelihood was reached from one start only.
+`latents_bad_argument` when `id`, `n_group_classes` or `known_class` is
+passed, when `model` names an unknown structure, and when `model` is
+given together with `variance_model`, `covariance_model`, `volume`,
+`shape` or `orientation`. A `latents_single_start` message names the
+candidates whose best log likelihood was reached from one start only.
 
 ## See also
 

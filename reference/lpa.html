@@ -31,7 +31,7 @@ continuous and discrete indicators."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.14</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -108,7 +108,14 @@ continuous and discrete indicators.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lpa</span><span class="op">(</span><span class="va">data</span>, <span class="va">vars</span>, <span class="va">n_profiles</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">lpa</span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  <span class="va">vars</span>,</span>
+<span>  <span class="va">n_profiles</span>,</span>
+<span>  <span class="va">...</span>,</span>
+<span>  known_class <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  invariance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"measurement"</span>, <span class="st">"full"</span>, <span class="st">"means"</span>, <span class="st">"none"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -159,11 +166,31 @@ amount in every profile. <code><a href="multilpa.html">multilpa()</a></code> doc
 </ul><p><code>id</code> and <code>n_group_classes</code> are not accepted: they belong to the
 two-level model.</p></dd>
 
+
+<dt id="arg-known-class">known_class<a class="anchor" aria-label="anchor" href="#arg-known-class"></a></dt>
+<dd><p><code>NULL</code> (default), or the name of a column of <code>data</code>
+holding an observed grouping (gender, country, cohort) without missing
+values: a class variable whose membership is known, Mplus's
+<code>KNOWNCLASS</code>. Its values are the known classes. See <em>Known classes</em>.</p></dd>
+
+
+<dt id="arg-invariance">invariance<a class="anchor" aria-label="anchor" href="#arg-invariance"></a></dt>
+<dd><p>With <code>known_class</code>, what is equal across the known
+classes:</p><ul><li><p><code>"measurement"</code> (default): the profile means and variances, so the
+profiles are the same in every known class and only their sizes
+differ;</p></li>
+<li><p><code>"full"</code>: the profile sizes too;</p></li>
+<li><p><code>"means"</code>: the profile means only; the variances (covariances) and
+sizes differ (a diagonal structure only);</p></li>
+<li><p><code>"none"</code>: nothing, a separate mixture in every known class.</p></li>
+</ul></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A fitted model of class <code>multilpa</code>, or <code>multilpa_covariates</code> when
-<code>profile_covariates</code> is given. Printing it shows the log likelihood,
+<code>profile_covariates</code> is given, or <code>multilpa_known_class</code> with
+<code>known_class</code>. Printing it shows the log likelihood,
 convergence, profile sizes and profile means; <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code> prints every
 table. <code><a href="get_results.html">get_results()</a></code> returns the tables by name, among them:</p><ul><li><p><code>"profiles"</code> (also <code>as.data.frame(fit)</code>): one row per profile and
 indicator, with the mean, variance and their standard errors;</p></li>
@@ -190,6 +217,33 @@ than distinct rows. Warnings: <code>latents_unconverged</code> when the reported
 start did not converge, <code>latents_boundary</code> when a variance is at its
 lower bound, and <code>latents_small_classes</code> when a profile is nearly empty.
 <code><a href="multilpa.html">multilpa()</a></code> raises the others, and <a href="latents-conditions.html">latents-conditions</a> lists them all.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="known-classes">Known classes<a class="anchor" aria-label="anchor" href="#known-classes"></a></h2>
+
+
+<p>With <code>known_class</code> the model has two class variables, the observed one
+and the profiles: a multiple-group mixture. Its likelihood is
+<code>prod_i P(g_i) sum_k P(k | g_i) f(y_i | k, g_i)</code>, with <code>P(g)</code> the
+observed proportions; as in Mplus, the log likelihood includes their
+multinomial term and the parameter count their <code>G - 1</code> proportions, so
+both equal Mplus's. The levels are nested (<code>"full"</code> within
+<code>"measurement"</code> within <code>"means"</code> within <code>"none"</code>), and
+<code>compare_models(..., test = "lrt")</code> tests one against the next, the
+likelihood-ratio test of measurement invariance. Every table has a
+<code>known_class</code> column; under <code>"none"</code> the profiles are numbered separately
+in each known class. <code>"known_classes"</code> lists the known classes and their
+sizes, and <code><a href="parameter_inference.html">parameter_inference()</a></code> gives Wald standard errors
+(<code>known_class</code> is <code>NA</code> for a parameter shared by every known class).</p>
+<p><code>known_class</code> takes the structure arguments, <code>missing</code>, <code>categorical</code>,
+the start and convergence controls; <code>ordinal</code> and <code>count</code> only under
+<code>"none"</code>. Covariates, weights, <code>prior</code>, <code>noise</code>, <code>start</code>, <code>fixed</code>,
+<code>local_dependence</code>, <code>direct_effects</code>, centring and scaling are refused
+(<code>latents_bad_argument</code>), as are a column with missing values or a single
+value (<code>latents_bad_data</code>). <code><a href="enumerate_lpa.html">enumerate_lpa()</a></code>, <code><a href="three_step.html">three_step()</a></code>,
+<code><a href="diagnostics.html">diagnostics()</a></code>, <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code>, the bootstrap of
+<code><a href="parameter_inference.html">parameter_inference()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> refuse the
+fit; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws the profile means in every known class.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -228,6 +282,28 @@ model; <code><a href="enumerate_lpa.html">enumerate_lpa()</a></code> to compare 
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2           1       2   0.6897521                       1</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, what <span class="op">=</span> <span class="st">"raincloud"</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="lpa-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Profiles in two known classes: equal measurement, then equal means only.</span></span></span>
+<span class="r-in"><span><span class="va">scores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">srl</span>, half <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">intrinsic_value</span> <span class="op">&gt;</span> <span class="fl">6.2</span>, <span class="st">"high"</span>, <span class="st">"low"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">vars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cognitive_strategies"</span>, <span class="st">"self_efficacy"</span>, <span class="st">"test_anxiety"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">same</span> <span class="op">&lt;-</span> <span class="fu">lpa</span><span class="op">(</span><span class="va">scores</span>, <span class="va">vars</span>, n_profiles <span class="op">=</span> <span class="fl">2</span>, model <span class="op">=</span> <span class="st">"EEI"</span>,</span></span>
+<span class="r-in"><span>            known_class <span class="op">=</span> <span class="st">"half"</span>, n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">means</span> <span class="op">&lt;-</span> <span class="fu">lpa</span><span class="op">(</span><span class="va">scores</span>, <span class="va">vars</span>, n_profiles <span class="op">=</span> <span class="fl">2</span>, model <span class="op">=</span> <span class="st">"EEI"</span>,</span></span>
+<span class="r-in"><span>             known_class <span class="op">=</span> <span class="st">"half"</span>, invariance <span class="op">=</span> <span class="st">"means"</span>, n_starts <span class="op">=</span> <span class="fl">2</span>,</span></span>
+<span class="r-in"><span>             seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="get_results.html">get_results</a></span><span class="op">(</span><span class="va">same</span>, <span class="st">"profile_probabilities"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   known_class profile probability known_class_probability</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1        high       1  0.04752693               0.5366667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2        high       2  0.95247307               0.5366667</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3         low       1  0.95271009               0.4633333</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4         low       2  0.04728991               0.4633333</span>
+<span class="r-in"><span><span class="fu"><a href="compare_models.html">compare_models</a></span><span class="op">(</span><span class="va">same</span>, <span class="va">means</span>, test <span class="op">=</span> <span class="st">"lrt"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model comparison, known classes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Model  Invariance    k   LogLik      BIC  ΔBIC  Weight  Entropy     LR  df      p</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> -----  -----------  --  -------  -------  ----  ------  -------  -----  --  -----</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> same   measurement  12  -794.58  1657.61  6.71   0.034     0.89                  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> means  means        15  -782.67  1650.90  0.00   0.966     0.93  23.82   3  &lt;.001</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
