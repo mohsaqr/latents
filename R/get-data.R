@@ -917,6 +917,10 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   if (.multilpa_any_summary(x)) return(.multilpa_stored_catalogue(x))
   stopifnot("`x` must be an object of this package" = .multilpa_any_fit(x))
   c(.multilpa_measurement_catalogue(),
+    # Only a fit made with `constraints` has the table, so every other fit's
+    # catalogue is what it was.
+    if (!is.null(x$constraints))
+      list(constraints = .multilpa_table(.latents_constraint_frame)),
     if (!is.null(x$gaussian_diagnostics) && nrow(x$gaussian_diagnostics) > 0L)
       list(gaussian_diagnostics = .multilpa_table(function(x) x$gaussian_diagnostics)),
     .latents_extra_catalogue(x),

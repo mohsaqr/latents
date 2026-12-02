@@ -53,6 +53,10 @@
 #'     or category the fit does not have.}
 #'   \item{`latents_bad_fixed`}{A `fixed` request names a block the model does
 #'     not have or that `start` does not supply, or `start` is absent.}
+#'   \item{`latents_bad_constraints`}{The `constraints` of [lca()] are not a
+#'     table of fixed and equal probabilities it can meet: an unknown class,
+#'     indicator or category, a value out of range, a probability named
+#'     twice, a set of one, or constraints no probabilities satisfy.}
 #'   \item{`latents_bad_stage`}{A `measurement` fit given to [fit_staged()]
 #'     already has more than one group class; was fitted to different
 #'     indicators, profiles or measurement options than the stage requests; or

@@ -58,7 +58,7 @@
                                   n_categories = NULL, min_probability = 1e-10,
                                   held = NULL, structure = NULL,
                                   previous = NULL, prior = NULL, extra = NULL,
-                                  covariance_pattern = NULL) {
+                                  covariance_pattern = NULL, constraints = NULL) {
   stopifnot(is.matrix(x), is.list(expectation),
             variance_model %in% c("varying", "equal"), min_variance > 0,
             is.null(held) || is.list(held))
@@ -139,6 +139,13 @@
     parameters$response_probabilities <- held$response_probabilities %||%
       .multilpa_categorical_maximize(codes, expectation$subject_posteriors,
                                      n_categories, min_probability)
+    # Constrained classes and items are maximized again under their
+    # constraints (R/constraints.R); every other row keeps its closed form.
+    if (!is.null(constraints)) {
+      parameters$response_probabilities <- .latents_constrained_maximize(
+        codes, expectation$subject_posteriors, parameters$response_probabilities,
+        constraints, min_probability)
+    }
   }
   # An indicator with direct effects replaces its closed-form shares by a
   # weighted logistic regression across the classes (R/direct-categorical.R).
@@ -715,7 +722,7 @@
                         held = NULL, structure = NULL, prior = NULL,
                         accelerate_em = TRUE, sampling_weights = NULL,
                         extra = NULL, covariance_pattern = NULL, pause = Inf,
-                        resume = NULL) {
+                        resume = NULL, constraints = NULL) {
   stopifnot(is.matrix(x), is.list(parameters), max_iter >= 0L, tol > 0,
             length(group_index) == nrow(x), min_variance > 0,
             variance_model %in% c("varying", "equal"))
@@ -738,7 +745,8 @@
       .multilpa_maximization(x, expectation, variance_model, min_variance,
                              covariance_model, codes, n_categories,
                              min_probability, held, structure, point, prior, extra,
-                             covariance_pattern = covariance_pattern)
+                             covariance_pattern = covariance_pattern,
+                             constraints = constraints)
     },
     max_iter = max_iter, tol = tol,
     settings = .latents_em_settings(
@@ -1124,6 +1132,8 @@
 #'   * `"exclude"`: the reported start is chosen among the starts with no
 #'     variance at the bound. When every start is at the bound the best of
 #'     them is reported, with a `latents_all_starts_boundary` warning.
+#' @param constraints `NULL` (default), or fixed and equal response
+#'   probabilities; see [lca()], which documents the argument.
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without
@@ -1335,7 +1345,7 @@ multilpa <- function(data, vars, id, n_profiles,
                        local_dependence = character(),
                        direct_effects = character(),
                        search = NULL, n_screen = NULL,
-                       boundary = c("allow", "exclude")) {
+                       boundary = c("allow", "exclude"), constraints = NULL) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1389,8 +1399,25 @@ multilpa <- function(data, vars, id, n_profiles,
                        local_dependence = character(),
                        direct_effects = character(),
                        search = NULL, n_screen = NULL, .call = NULL,
-                       .known_index = NULL) {
+                       .known_index = NULL, constraints = NULL) {
   .call <- .call %||% match.call()
+  # Fixed and equal response probabilities (R/constraints.R) belong to a
+  # single-level latent class model; the options that change that model or
+  # fit it by another engine are refused before any of them takes over.
+  if (!is.null(constraints)) {
+    .latents_check_constraint_conflicts(c(
+      "`local_dependence`" = length(local_dependence) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
+      "`profile_covariates` or `group_covariates`" =
+        length(profile_covariates) > 0L || length(group_covariates) > 0L,
+      "a `family` other than \"profiles\"" =
+        !identical(family[[1L]], "profiles"),
+      "`fixed`" = length(fixed) > 0L, "`prior`" = !is.null(prior),
+      "`noise`" = isTRUE(noise),
+      "`ordinal` or `count` indicators" = length(c(ordinal, count)) > 0L,
+      "continuous indicators" = !all(vars %in% categorical),
+      "known classes" = !is.null(.known_index)))
+  }
   # Read before any argument is reassigned: missing() is FALSE afterwards.
   covariance_model_given <- !missing(covariance_model)
   # Locally dependent categorical pairs are joined into one indicator each,
@@ -1754,6 +1781,13 @@ multilpa <- function(data, vars, id, n_profiles,
   # that, rather than as a generic complaint about the start's contents.
   fixed <- .multilpa_validate_fixed(fixed, start, covariance_model, ncol(x),
                                     n_categories)
+  response_constraints <- NULL
+  if (!is.null(constraints)) {
+    .latents_check_constraint_conflicts(c(
+      "group classes" = n_group_classes != 1L))
+    response_constraints <- .latents_compile_constraints(
+      constraints, n_profiles, categorical, encoded$levels, min_probability)
+  }
   # Identification by counting: a complete table of discrete indicators has
   # fewer free cells than the model has parameters (review 2026-10-27, CORE-5).
   if (ncol(x) == 0L && n_group_classes == 1L && !isTRUE(noise)) {
@@ -1765,7 +1799,8 @@ multilpa <- function(data, vars, id, n_profiles,
         .latents_extra_n_parameters(extra, n_profiles) -
         .latents_independent_parameters(codes) -
         .multilpa_fixed_parameters(fixed, n_profiles, 0L, n_categories,
-                                   variance_model, covariance_model))
+                                   variance_model, covariance_model) -
+        (response_constraints$reduction %||% 0L))
   }
   # A noise start carries its proportion beside the profile probabilities;
   # it is taken out here so the ordinary validation sees the ordinary shape.
@@ -1855,6 +1890,7 @@ multilpa <- function(data, vars, id, n_profiles,
     # Every restart begins from the held values, so a random start cannot
     # report a measurement solution that was neither estimated nor supplied.
     initial <- .multilpa_apply_held(initial, held)
+    initial <- .latents_constrain_start(initial, response_constraints, min_probability)
     initial <- .multilpa_project_start(initial, structure, nrow(x), min_variance)
     # A random start begins with a tenth of the mass on the noise component;
     # a supplied start with the proportion it supplied.
@@ -1874,7 +1910,7 @@ multilpa <- function(data, vars, id, n_profiles,
     c("x", "group_index", "variance_model", "min_variance", "max_iter", "tol",
       "covariance_model", "codes", "n_categories", "min_probability", "held",
       "structure", "prior_parameters", "acceleration", "sampling_weights",
-      "fitting_extra", "covariance_pattern"),
+      "fitting_extra", "covariance_pattern", "response_constraints"),
     n_observed = .latents_observed_values(
       x, codes, .latents_extra_matrix(fitting_extra),
       row_weights = if (is.null(sampling_weights)) NULL else

@@ -949,7 +949,9 @@
 #'   A fit made with `fixed` reports only the parameters it estimated;
 #'   standard errors are conditional on the held measurement and do not
 #'   include its uncertainty. For a [fit_staged()] result the bootstrap
-#'   refits both stages, so that uncertainty is propagated.
+#'   refits both stages, so that uncertainty is propagated. A fit made with
+#'   `constraints` ([lca()]) leaves out the probabilities they fix or
+#'   determine, named in the `fixed_by_constraints` attribute.
 #'
 #'   With `method = "bootstrap"` the table has the same columns and the
 #'   additional class `latents_bootstrap`: `estimate` is the fitted value,
@@ -1200,8 +1202,15 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   }
   free <- .multilpa_free_index(x, "unconstrained")
   free_natural <- .multilpa_free_index(x, "natural")
-  counted_free <- length(free)
-  if (length(free) == 0L) {
+  ## Fixed and equal response probabilities (R/constraints.R) are estimated in
+  ## their own chart: the free cells' probabilities replace the logits of the
+  ## constrained classes and items.
+  chart <- if (is.null(x$constraints)) NULL else
+    .latents_constraint_chart(x, if (identical(boundary, "fix"))
+      .multilpa_probability_floor(x) else NULL)
+  counted_free <- length(free) +
+    if (is.null(chart)) 0L else x$constraints$n_free - length(chart$logit)
+  if (counted_free == 0L) {
     stop(errorCondition(
       "This fit holds every parameter it has, so there is nothing to report a standard error for.",
       class = "latents_no_free_parameters", call = NULL))
@@ -1212,12 +1221,23 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   ## fit held, and the rest is inferred conditionally on them.
   at_bound <- if (identical(boundary, "fix")) .multilpa_response_bound(x) else
     list(natural = character(), unconstrained = character())
+  if (!is.null(chart)) {
+    # A constrained cell on its bound is held by the chart itself.
+    at_bound$natural <- setdiff(at_bound$natural,
+      names(.multilpa_coefficients(x, "natural"))[chart$natural])
+    at_bound$unconstrained <- setdiff(at_bound$unconstrained,
+      names(.multilpa_coefficients(x, "unconstrained"))[chart$logit])
+    free <- setdiff(free, chart$logit)
+    free_natural <- setdiff(free_natural, chart$natural[!chart$estimated])
+  }
   free <- setdiff(free, match(at_bound$unconstrained,
                               names(.multilpa_coefficients(x, "unconstrained"))))
   free_natural <- setdiff(free_natural, match(
     at_bound$natural, names(.multilpa_coefficients(x, "natural"))))
   full_theta <- .multilpa_coefficients(x, "unconstrained")
   theta <- full_theta[free]
+  width <- if (is.null(chart)) 0L else chart$width
+  if (width > 0L) theta <- c(theta, stats::setNames(numeric(width), chart$names))
   prepared <- .multilpa_inference_matrix(x, data)
   observed <- prepared$x
   centered_object <- x
@@ -1247,14 +1267,26 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
       -rep(centers[effects$covariate_column], each = x$n_profiles)
   }
   back_transform <- back_transform[free, free, drop = FALSE]
+  if (width > 0L) {
+    # The chart's coordinates are not sheared: constraints take no direct effects.
+    expanded <- diag(length(free) + width)
+    expanded[seq_along(free), seq_along(free)] <- back_transform
+    back_transform <- expanded
+  }
   # This is an identity plus a mean/effect shear, whose square is zero.
-  forward_transform <- 2 * diag(length(free)) - back_transform
+  forward_transform <- 2 * diag(length(free) + width) - back_transform
   centered_full <- .multilpa_coefficients(centered_object, "unconstrained")
   ## A held block is a constant of this likelihood, not a parameter: it is put
   ## back at its held value on every evaluation, so the model is conditional on
   ## the measurement rather than fitted without it.
-  restore <- .multilpa_restore_held(centered_full, free)
-  centered_theta <- unname(centered_full)[free]
+  restore_held <- .multilpa_restore_held(centered_full, free)
+  in_chart <- length(free) + seq_len(width)
+  restore <- if (is.null(chart)) restore_held else function(parameters) {
+    full <- restore_held(parameters[seq_along(free)])
+    full[chart$logit] <- chart$logits(parameters[in_chart])
+    full
+  }
+  centered_theta <- c(unname(centered_full)[free], numeric(width))
   codes <- prepared$codes
   objective <- function(parameters) {
     stopifnot(is.numeric(parameters))
@@ -1262,9 +1294,16 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
       .multilpa_decode(restore(parameters), x), codes,
       unname(x$sampling_weights), centered_object$extra_data)$log_likelihood
   }
+  # The chart's score is the logits' score carried through their derivative.
+  chart_score <- function(full_score, parameters) {
+    if (is.null(chart)) return(full_score[free])
+    c(full_score[free],
+      as.vector(crossprod(chart$jacobian(parameters[in_chart]), full_score[chart$logit])))
+  }
   score <- function(parameters) {
     stopifnot(is.numeric(parameters))
-    .multilpa_score(restore(parameters), observed, centered_object, codes)[free]
+    chart_score(.multilpa_score(restore(parameters), observed, centered_object, codes),
+                parameters)
   }
   fitted_likelihood <- -objective(centered_theta)
   if (abs(fitted_likelihood - x$log_likelihood) > 1e-8 * (1 + abs(x$log_likelihood))) {
@@ -1272,8 +1311,8 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
       "data do not reproduce the fitted log likelihood; supply the original fitting data.",
       class = "latents_bad_inference_data", call = NULL))
   }
-  parameter_scale <- .multilpa_coordinate_scale(
-    x, if (is.null(direct)) NULL else centered_direct)[free]
+  parameter_scale <- c(.multilpa_coordinate_scale(
+    x, if (is.null(direct)) NULL else centered_direct)[free], chart$scale)
   scaled_objective <- function(displacement) {
     stopifnot(is.numeric(displacement))
     objective(centered_theta + displacement * parameter_scale)
@@ -1285,7 +1324,8 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   information <- .multilpa_observed_hessian(
     scaled_objective, scaled_gradient, parameter_scale, step,
     cache_key = list(path = "profile", fit = x, observed = observed,
-                     codes = codes, free = free))
+                     codes = codes, free = free, chart = chart$names,
+                     chart_bound = chart$bound))
   scaled_hessian <- information$scaled
   hessian <- information$natural
   condition_ratio <- information$condition_ratio
@@ -1294,8 +1334,11 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   group_scores_conditioned <- NULL
   scaling_correction <- NA_real_
   if (vcov_type %in% c("robust", "opg")) {
-    group_scores <- .multilpa_group_scores(restore(centered_theta), observed,
-                                           centered_object, codes)[, free, drop = FALSE]
+    every_score <- .multilpa_group_scores(restore(centered_theta), observed,
+                                          centered_object, codes)
+    group_scores <- if (is.null(chart)) every_score[, free, drop = FALSE] else
+      cbind(every_score[, free, drop = FALSE],
+            every_score[, chart$logit, drop = FALSE] %*% chart$jacobian(numeric(width)))
     group_scores_conditioned <- sweep(group_scores, 2L, parameter_scale, "*")
     # Only the OPG estimator inverts the outer product of the scores. The
     # sandwich never does: a deficient rank there is an exact constraint the
@@ -1335,6 +1378,9 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   ## columns is the delta method for the free parameters, not an approximation
   ## of it.
   jacobian <- .multilpa_inference_jacobian(x)[free_natural, free, drop = FALSE]
+  # A constrained cell is `p_hat + N phi`, so its row of the Jacobian is its
+  # row of `N`; it depends on no other coordinate.
+  if (!is.null(chart)) jacobian <- cbind(jacobian, chart$natural_jacobian(free_natural))
   covariance <- .inference_delta_covariance(jacobian, covariance_unconstrained)
   standard_errors <- sqrt(pmax(diag(covariance), 0))
   estimates <- .multilpa_coefficients(x, "natural")[free_natural]
@@ -1400,6 +1446,12 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
     scaling_correction = scaling_correction,
     fixed = x$fixed %||% character(),
     fixed_at_bound = at_bound$natural))
+  # The probabilities `constraints` fixes or determines, and those of a
+  # constrained class held on their bound: in the model, without an error.
+  if (!is.null(chart)) {
+    attr(result, "fixed_by_constraints") <-
+      names(.multilpa_coefficients(x, "natural"))[chart$natural[!chart$estimated]]
+  }
   result
 }
 
@@ -1638,7 +1690,9 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   ## held at their bound and the rest estimated conditionally on them.
   response <- if ("response_probabilities" %in% held ||
                   identical(boundary, "fix")) NULL else
-    .latents_floor_values(object)
+    # Constraints and class-restricted pairs are never combined.
+    if (!is.null(object$constraints)) .latents_estimated_responses(object) else
+      .latents_floor_values(object)
   if (.latents_categorical_direct_extreme(object, object$extra_data)) {
     stop(errorCondition(paste(
       "Wald inference is unavailable: a direct effect on a categorical indicator,",

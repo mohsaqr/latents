@@ -77,6 +77,8 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
       .latents_direct_terms(x$extra_data$direct$effects),
     if (!is.null(x$extra_data$item_direct))
       .latents_categorical_direct_terms(x$extra_data$item_direct$effects)))
+  # Fixed and equal response probabilities are part of the model a refit fits.
+  if (!is.null(x$constraints)) extensions$constraints <- x$constraints$table
   if (!is.null(x$covariance_pattern)) {
     return(c(list(variance_model = x$variance_model,
                   local_dependence = .latents_pattern_pairs(x$covariance_pattern)),
@@ -266,6 +268,12 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
   ## included, so every one of them gets a row.
   free_natural <- if (staged) seq_along(.multilpa_coefficients(x, "natural")) else
     .multilpa_free_index(x, "natural")
+  # A probability `constraints` fixes or determines is the same in every
+  # replicate; it has no row, as in the Wald table.
+  if (!is.null(x$constraints)) {
+    positions <- .latents_constraint_positions(x)
+    free_natural <- setdiff(free_natural, positions$natural[x$constraints$determined])
+  }
   drawn <- .multilpa_bootstrap_replicates(x, data, iter, n_starts, max_iter, tol)
   estimates <- drawn$estimates[, free_natural, drop = FALSE]
   valid <- stats::complete.cases(estimates)

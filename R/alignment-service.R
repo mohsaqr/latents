@@ -344,6 +344,10 @@
   x <- .multilpa_permute_extra(x, order)
   # Names given with label_profiles() move with their profiles.
   x <- .latents_permute_labelling(x, "profiles", order)
+  # Constraints name classes by number, so they are renumbered with them.
+  if (!is.null(x$constraints)) {
+    x$constraints <- .latents_permute_constraints(x$constraints, order)
+  }
   labels <- paste0("profile_", seq_len(x$n_profiles))
   x$means <- x$means[order, , drop = FALSE]
   rownames(x$means) <- labels
@@ -555,6 +559,11 @@
     if (x$n_group_classes == 1L) x else .multilpa_permute_group_classes(x, group_order)
   }
   profile_order <- .multilpa_match_order(profile_signature(reference), profile_signature(fit))
+  # Constraints pin the classes they name: a relabelling that would move a
+  # constraint to another class is not a relabelling of the same model.
+  if (!.latents_constraints_preserved(fit$constraints, profile_order)) {
+    profile_order <- seq_len(fit$n_profiles)
+  }
   fit <- permute(fit, profile_order)
   if (reference$n_group_classes == 1L) {
     return(list(fit = fit, profile_order = profile_order, group_order = 1L))

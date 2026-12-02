@@ -33,6 +33,7 @@
   probabilities <- c(x$response_probabilities %||% list(),
     unlist(lapply(measurement, function(block) block$response_probabilities), recursive = FALSE))
   response <- if ("response_probabilities" %in% (x$fixed %||% character())) NULL else
+    if (!is.null(x$constraints)) .latents_estimated_responses(x) else
     unlist(Filter(function(probability) is.matrix(probability) && ncol(probability) > 1L,
                   probabilities), use.names = FALSE)
   count_means <- c(x$count_means, unlist(lapply(measurement, `[[`, "count_means")))

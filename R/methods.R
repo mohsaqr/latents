@@ -46,6 +46,14 @@ print.multilpa <- function(x, rows = 20L, ...) {
   if (class_model) {
     cat("Classes are labelled profile_1, profile_2, ... in every table.\n")
   }
+  if (!is.null(x$constraints)) {
+    table <- x$constraints$table
+    cat(sprintf(paste("Constrained response probabilities: %d fixed, %d held equal",
+                      "in %d set%s; get_results(x, \"constraints\")\n"),
+                sum(!is.na(table$value)), sum(!is.na(table$equal)),
+                length(unique(stats::na.omit(table$equal))),
+                if (length(unique(stats::na.omit(table$equal))) == 1L) "" else "s"))
+  }
   if (identical(x$centering %||% "none", "person")) {
     cat("Indicators person-centred, so the profiles are profiles of change\n")
   } else if (identical(x$centering %||% "none", "grand")) {

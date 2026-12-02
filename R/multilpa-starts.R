@@ -18,7 +18,7 @@
                accelerate_em = identical(acceleration, "squarem"),
                sampling_weights = sampling_weights, extra = fitting_extra,
                covariance_pattern = covariance_pattern, pause = pause,
-               resume = resume)
+               resume = resume, constraints = response_constraints)
   })
 }
 
@@ -132,9 +132,12 @@
       .latents_extra_n_parameters(extra, n_profiles) -
       # The associations a class-restricted pair holds at zero.
       .latents_independent_parameters(codes)
+    # Fixed and equal response probabilities leave fewer free parameters
+    # (R/constraints.R).
     n_parameters <- n_parameters_unconstrained -
       .multilpa_fixed_parameters(fixed, n_profiles, ncol(x), n_categories,
-                                 variance_model, covariance_model)
+                                 variance_model, covariance_model) -
+      (response_constraints$reduction %||% 0L)
     ## A held fit is comparable with other held fits on `n_parameters` and with a
     ## joint fit on the count that includes the measurement it was handed. Only
     ## `fit_staged()` used to record the second one, so `print()` fell through
@@ -266,6 +269,7 @@
                                        best$expectation$group_posteriors, group_index)
     # Recorded only when used, so a fit without local dependence has exactly the
     # fields it always had.
+    if (!is.null(response_constraints)) result$constraints <- response_constraints
     if (!is.null(covariance_pattern)) {
       result$covariance_pattern <- covariance_pattern
       # A covariance pair is in every class, whichever form named it.

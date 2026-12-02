@@ -181,7 +181,9 @@ reference category.
 A fit made with \code{fixed} reports only the parameters it estimated;
 standard errors are conditional on the held measurement and do not
 include its uncertainty. For a \code{\link[=fit_staged]{fit_staged()}} result the bootstrap
-refits both stages, so that uncertainty is propagated.
+refits both stages, so that uncertainty is propagated. A fit made with
+\code{constraints} (\code{\link[=lca]{lca()}}) leaves out the probabilities they fix or
+determine, named in the \code{fixed_by_constraints} attribute.
 
 With \code{method = "bootstrap"} the table has the same columns and the
 additional class \code{latents_bootstrap}: \code{estimate} is the fitted value,

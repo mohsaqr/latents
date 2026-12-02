@@ -200,6 +200,8 @@
   if (length(held(null)) > 0L || length(held(alternative)) > 0L) {
     return("a fit with `fixed` measurement blocks has a conditional likelihood")
   }
+  constrained <- .latents_constraints_nested(null, alternative)
+  if (!is.null(constrained)) return(constrained)
   if (!.multilpa_lrt_covariance_nested(null, alternative)) {
     return("the covariance structure of the first is not a restriction of the second's")
   }

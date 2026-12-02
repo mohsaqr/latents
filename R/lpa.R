@@ -231,6 +231,12 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   classes: `"measurement"` (default), the response probabilities;
 #'   `"full"`, the class sizes too; `"none"`, nothing (a separate latent
 #'   class model in every known class).
+#' @param constraints `NULL` (default), or a data frame of fixed and equal
+#'   response probabilities, one row per probability: `class` (or
+#'   `profile`), `indicator`, `category` (a label as in the `"responses"`
+#'   table), and either `value`, the number the probability is fixed at, or
+#'   `equal`, a label shared by probabilities held equal. See *Fixed and
+#'   equal response probabilities*.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -239,6 +245,10 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   * `"responses"` (also `as.data.frame(fit)`): one row per class,
 #'     indicator and category, with the response probability and its
 #'     standard error;
+#'   * `"constraints"` (with `constraints` only): one row per constrained
+#'     probability, `profile`, `indicator`, `category`, `constraint`
+#'     (`"fixed"` or `"equal"`), `set`, `value` and the estimate
+#'     `probability`;
 #'   * `"profile_probabilities"`: the proportion of each class;
 #'   * `"assignments"`: the data with each row's most likely class and its
 #'     posterior probabilities;
@@ -259,6 +269,43 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   `latents_unconverged` when the reported start did not converge, and
 #'   `latents_small_classes` when a class is nearly empty. [multilpa()]
 #'   raises the others, and [latents-conditions] lists them all.
+#' @section Fixed and equal response probabilities:
+#'   `constraints` restricts chosen response probabilities, as Mplus does
+#'   with `@` and equality labels on thresholds (User's Guide example 7.13)
+#'   and Latent GOLD with `=` restrictions. A row with `value` fixes one
+#'   probability (between `min_probability` and one minus it: a practical
+#'   zero is `plogis(-15)`, Mplus's threshold of 15); rows sharing an
+#'   `equal` label are equal, across items, classes or categories
+#'   (`P(u = 0 | 2) = P(u = 1 | 1)` is example 7.13's `p2 = -p1`). Each
+#'   class's probabilities still sum to one, so a binary item's other
+#'   category follows a fixed one. Functions of parameters (Mplus's general
+#'   `MODEL CONSTRAINT`, ratios, inequalities) are not offered.
+#'   * Class numbers: the class a row names is the class of that number in
+#'     every table. Every start begins on the constraints and fitting never
+#'     renumbers classes; [align_labels()], the bootstrap and seed
+#'     sensitivity swap only classes the constraints treat alike.
+#'   * Estimation: the restrictions are linear in the probabilities, so the
+#'     M-step is the exact maximum over an affine set: closed form for a
+#'     fixed probability and for one probability equal across items or
+#'     classes (the pooled proportion), Newton's method on the convex dual
+#'     otherwise. The parameter count is the dimension of that set. Standard
+#'     errors use the observed (or robust) information in it; a fixed or
+#'     determined probability has none (`NA` in `"responses"`, named in the
+#'     `fixed_by_constraints` attribute of [parameter_inference()]), equal
+#'     probabilities share one.
+#'   * `compare_models(constrained, free, test = "lrt")` tests the
+#'     constraints; the second fit's constraints must hold in the first.
+#'   * Constraints take `missing`, weights and the start controls; not
+#'     `known_class`, covariates, `direct_effects`, `local_dependence`,
+#'     `fixed`, `prior`, `noise`, ordinal, count or continuous indicators
+#'     (`latents_bad_argument`). A table that is malformed, names an unknown
+#'     class, indicator or category, fixes a value out of range, names a
+#'     probability twice, has a set of one, or cannot be met by any
+#'     probabilities is refused with `latents_bad_constraints`.
+#'
+#'   Compared with Mplus example 7.13 (log likelihood -2208.165, 5
+#'   parameters), Latent GOLD 6.1 and the Mplus Demo on a nominal item
+#'   (`equivalence/mplus-ug-constraints`).
 #' @section Direct effects on categorical indicators:
 #'   `direct_effects = "u ~ z"` makes a covariate act on an item within the
 #'   classes, by the same amount in every class, so that what the covariate
@@ -353,9 +400,22 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'               local_dependence = list("on_social_media:tv_video_games" = 1),
 #'               n_starts = 2, seed = 1)
 #' get_results(paired, "local_dependence")
+#'
+#' # Class 1 never uses social media (a practical zero), and time with friends
+#' # is as likely in both classes; tested against the free model.
+#' rules <- data.frame(class = c(1, 1, 2),
+#'                     indicator = c("on_social_media", "time_with_friends",
+#'                                   "time_with_friends"),
+#'                     category = "yes", value = c(plogis(-15), NA, NA),
+#'                     equal = c(NA, "friends", "friends"))
+#' constrained <- lca(student_esm, c("time_with_friends", "on_social_media",
+#'                                   "tv_video_games", "sports"),
+#'                    n_classes = 2, constraints = rules, n_starts = 3, seed = 1)
+#' get_results(constrained, "constraints")
+#' compare_models(constrained, fit, test = "lrt")
 #' @export
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
-                invariance = c("measurement", "full", "none")) {
+                invariance = c("measurement", "full", "none"), constraints = NULL) {
   .latents_check_data_frame(data, substitute(data))
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
@@ -364,14 +424,21 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
       class = "latents_bad_argument", call = NULL))
   }
   if (!is.null(known_class)) {
+    .latents_check_constraint_conflicts(c("known classes" = !is.null(constraints)))
     return(.latents_known_class_fit(
       data, vars, n_classes, list(...), known_class,
       .latents_match_arg(invariance, c("measurement", "full", "none"), "invariance"),
       "lca", match.call()))
   }
   .latents_known_unused(!missing(invariance))
-  fit <- .multilpa_quiet_single_level(
-    multilca(data, vars, id = NULL, n_profiles = n_classes, ...))
+  # Passed on only when given, so a fit without constraints is the call it
+  # always was.
+  fit <- .multilpa_quiet_single_level(if (is.null(constraints)) {
+    multilca(data, vars, id = NULL, n_profiles = n_classes, ...)
+  } else {
+    multilca(data, vars, id = NULL, n_profiles = n_classes, ...,
+             constraints = constraints)
+  })
   fit$call <- match.call()
   fit
 }

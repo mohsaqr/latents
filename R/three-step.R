@@ -769,11 +769,13 @@ three_step <- function(x, data, outcome,
 .multilpa_step_one_correction <- function(x, pieces, level, method) {
   stopifnot("`x` must be a multilpa fit" = inherits(x, "multilpa"),
             "`pieces` must describe the analysed units" = is.list(pieces))
-  if (isTRUE(x$staged) || length(x$fixed %||% character()) > 0L) {
+  if (isTRUE(x$staged) || length(x$fixed %||% character()) > 0L ||
+      !is.null(x$constraints)) {
     stop(errorCondition(paste(
       "`step_one = \"estimated\"` needs the covariance of the estimated",
-      "measurement parameters; a staged fit or one holding measurement",
-      "blocks fixed does not carry that covariance. Use",
+      "measurement parameters; a staged fit, one holding measurement",
+      "blocks fixed or one with `constraints` does not carry it in the",
+      "coordinates this correction steps in. Use",
       "`step_one = \"fixed\"` for inference conditional on the measurement."),
       class = "latents_unsupported_three_step", call = NULL))
   }
