@@ -183,15 +183,25 @@ the start and convergence controls; `ordinal` and `count` only under
 `local_dependence`, `direct_effects`, centring and scaling are refused
 (`latents_bad_argument`), as are a column with missing values or a
 single value (`latents_bad_data`).
-[`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md),
-[`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
-[`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md),
-[`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md),
-the bootstrap of
-[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
 [`coef()`](https://rdrr.io/r/stats/coef.html),
 [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
-[`confint()`](https://rdrr.io/r/stats/confint.html) refuse the fit;
+[`confint()`](https://rdrr.io/r/stats/confint.html)
+([known-class-coefficients](https://pak.dynasite.org/latents/reference/known-class-coefficients.md))
+agree with
+[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md);
+[`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md)
+reports classification and local independence in every known class and
+over all units;
+[`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+names the profiles except under `"none"`.
+[`enumerate_lpa()`](https://pak.dynasite.org/latents/reference/enumerate_lpa.md),
+[`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
+[`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md),
+[`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md),
+[`sensitivity()`](https://pak.dynasite.org/latents/reference/sensitivity.md)
+and the bootstrap of
+[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md)
+refuse the fit, saying why;
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws the
 profile means in every known class.
 

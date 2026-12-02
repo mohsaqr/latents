@@ -326,7 +326,11 @@ analysis.
   covariate fit, a multilevel growth mixture, or a fit holding a
   measurement block through `fixed`, or a staged fit whose measurement
   was estimated on different data or has unknown provenance. Also raised
-  by `vcov(scale = "unconstrained")` for a bootstrap covariance.
+  by `vcov(scale = "unconstrained")` for a bootstrap covariance, and by
+  the bootstrap,
+  [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+  and seed sensitivity for a fit with a pair dependent in some classes
+  only (`local_dependence = list(...)`).
 
 - `latents_unsupported_prior`:
 

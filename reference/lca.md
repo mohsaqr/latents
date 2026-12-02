@@ -66,7 +66,9 @@ lca(
     categories or as counts instead of as unordered categories.
 
   - `local_dependence`: pairs of indicators, written `"item1:item2"`,
-    that stay associated within a class.
+    that stay associated within a class; a named list,
+    `list("item1:item2" = 1)`, keeps a pair associated in the classes it
+    names only. See *Local dependence in chosen classes*.
 
   - `n_starts` (default 10) and `seed`: the number of starts and the
     seed that makes them reproducible.
@@ -194,6 +196,47 @@ Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
 (1997). Latent variable regression for multiple discrete outcomes.
 *Journal of the American Statistical Association*, 92, 1375-1386.
 
+## Local dependence in chosen classes
+
+`local_dependence = list("u2:u3" = 1)` gives the two items a free joint
+distribution in class 1 and keeps them independent in the other classes:
+Mplus's `u2 WITH u3` under `%c#1%` (User's Guide example 7.16,
+`PARAMETERIZATION = RESCOVARIANCES`, the same model) and Latent GOLD's
+association restricted to chosen clusters. Each value lists the classes
+in which its pair is dependent (`1:2`, every class of two, is `"u2:u3"`
+exactly; an empty [`integer()`](https://rdrr.io/r/base/integer.html), no
+class, is the model without the dependence). Several pairs are named in
+one list.
+
+- The class numbers are the fit's own: the restriction is part of the
+  model, so the class in which the pair is free is class 1 of every
+  start and of the reported fit (`profile_1` in the tables). Which group
+  of respondents it describes is whatever the maximum finds; a different
+  choice of class is a different model, compared on its log likelihood.
+  [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md)
+  renumbers the restriction with the classes.
+
+- In the other classes the pair's probabilities in `"responses"` are the
+  products of its two items' probabilities, and the `ratio` column of
+  `get_results(fit, "local_dependence")` is 1 there. Each such class has
+  `(C1 - 1)(C2 - 1)` parameters fewer, `C1` and `C2` the items'
+  categories.
+
+- Wald inference charts the pair log-linearly: its coordinates on the
+  unconstrained scale are the items' logits against their last
+  categories (`response_logit`) and the log odds ratios
+  (`response_association`), held at zero where the items are
+  independent; Mplus's WITH estimate is that log odds ratio. The
+  bootstrap of
+  [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
+  [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+  and seed sensitivity refuse such a fit
+  (`latents_unsupported_inference`).
+
+- Only categorical pairs; not combined with membership covariates or
+  `fixed`. A class beyond `n_classes`, a value that is not distinct
+  whole numbers, or a continuous pair raises `latents_bad_argument`.
+
 ## See also
 
 [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) for
@@ -249,4 +292,38 @@ get_results(periods, "profile_probabilities")
 #> 2       early       2   0.6666416               0.2606507
 #> 3        late       1   0.4453410               0.7393493
 #> 4        late       2   0.5546590               0.7393493
+
+# Two items associated in class 1 only, independent in class 2.
+paired <- lca(student_esm, c("time_with_friends", "on_social_media",
+                             "tv_video_games", "sports"), n_classes = 2,
+              local_dependence = list("on_social_media:tv_video_games" = 1),
+              n_starts = 2, seed = 1)
+get_results(paired, "local_dependence")
+#>                             pair        kind profile          item_1 category_1
+#> 1 on_social_media:tv_video_games categorical       1 on_social_media         no
+#> 2 on_social_media:tv_video_games categorical       1 on_social_media         no
+#> 3 on_social_media:tv_video_games categorical       1 on_social_media        yes
+#> 4 on_social_media:tv_video_games categorical       1 on_social_media        yes
+#> 5 on_social_media:tv_video_games categorical       2 on_social_media         no
+#> 6 on_social_media:tv_video_games categorical       2 on_social_media         no
+#> 7 on_social_media:tv_video_games categorical       2 on_social_media        yes
+#> 8 on_social_media:tv_video_games categorical       2 on_social_media        yes
+#>           item_2 category_2  probability independent        ratio covariance
+#> 1 tv_video_games         no 9.114028e-01 0.848056042 1.074696e+00         NA
+#> 2 tv_video_games        yes 1.909173e-02 0.082438445 2.315877e-01         NA
+#> 3 tv_video_games         no 8.625166e-07 0.063347576 1.361562e-05         NA
+#> 4 tv_video_games        yes 6.950465e-02 0.006157937 1.128700e+01         NA
+#> 5 tv_video_games         no 4.395359e-01 0.439535919 1.000000e+00         NA
+#> 6 tv_video_games        yes 1.651351e-01 0.165135097 1.000000e+00         NA
+#> 7 tv_video_games         no 2.873650e-01 0.287365003 1.000000e+00         NA
+#> 8 tv_video_games        yes 1.079640e-01 0.107963981 1.000000e+00         NA
+#>   correlation
+#> 1          NA
+#> 2          NA
+#> 3          NA
+#> 4          NA
+#> 5          NA
+#> 6          NA
+#> 7          NA
+#> 8          NA
 ```

@@ -29,7 +29,7 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,7 +131,8 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
 <span>  random_diagonal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  cluster <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  residual_correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"ar"</span>, <span class="st">"brownian"</span><span class="op">)</span>,</span>
-<span>  residual_time <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  residual_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -348,6 +349,16 @@ in <code>random</code>, otherwise in the predictors. Brownian motion needs
 non-negative times. Given without <code>residual_correlation</code> or an occasion
 <code>variance</code>, it is an error.</p></dd>
 
+
+<dt id="arg-thresholds">thresholds<a class="anchor" aria-label="anchor" href="#arg-thresholds"></a></dt>
+<dd><p>For the ordinal family (an error with the others),
+whether the classes share their thresholds:</p><ul><li><p><code>"varying"</code> (default): each class has its own thresholds;</p></li>
+<li><p><code>"equal"</code>: one set of thresholds shared by all classes, which then
+differ in level by a class intercept (the first class's is zero):
+Mplus's latent class growth model of an ordinal outcome (User's Guide
+example 8.10).</p></li>
+</ul><p>See <em>Families</em>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -383,7 +394,8 @@ reading substance into the classes.</p>
 
 <p>Errors: <code>latents_bad_argument</code> for an argument value or combination that
 is not accepted (for example <code>class_level = "group"</code> without <code>id</code>,
-<code>variance</code> with a family that has none, <code>random</code> without
+<code>variance</code> with a family that has none, <code>thresholds = "equal"</code> without
+<code>family = "ordinal"</code>, <code>random</code> without
 <code>class_level = "group"</code>, or an occasion <code>variance</code> without <code>random</code> or
 with <code>residual_correlation</code>); <code>latents_bad_data</code> for a variable that
 <code>data</code> does not have, an outcome the family cannot take, or occasions
@@ -480,6 +492,17 @@ slope is a cumulative odds ratio. The class mean of an ordinal outcome
 (fitted values, trajectories) is the expected category score with
 categories scored 1 to C; <code>predict(type = "probabilities")</code> gives the
 category probabilities.</p>
+<p>With <code>thresholds = "equal"</code> the classes share the thresholds and differ in
+level, \(P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
+x'\beta_k)\) with
+\(a_1 = 0\): \(C - 1 + K - 1\) threshold and
+level parameters instead of \((C - 1) K\). The shared
+thresholds appear once, under class <code>"common"</code>, and each class but the
+first has an <code>"(Intercept)"</code>, its level against the first class's; a
+positive intercept raises the probability of a higher category. With a
+time predictor and <code>class_level = "group"</code> this is Mplus's latent class
+growth model of an ordinal outcome, whose thresholds are held equal across
+classes and whose last class has the zero level.</p>
 <p>Identification. Call the thing that carries a class the unit: a row, or
 an <code>id</code> group under <code>class_level = "group"</code>. An ordinal mixture whose
 units have one outcome each and no predictors is not identified (a

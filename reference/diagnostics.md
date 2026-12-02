@@ -36,7 +36,8 @@ diagnostics(x, data = NULL, plots = TRUE, by = c("profile", "overall"), ...)
   [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
   [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md),
   [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md),
-  with or without membership covariates), a transition fit
+  with or without membership covariates, or with known classes), a
+  transition fit
   ([`lta()`](https://pak.dynasite.org/latents/reference/lta.md)), an
   additive or cross-level fit, a mixture regression or a growth mixture
   ([`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)).
@@ -184,6 +185,22 @@ regressions report the group level; hierarchical regression and growth
 models report both levels. All-empty transition rows follow the fitted
 `drop_empty` policy, and zero-weight units are never classified.
 Bivariate residuals are gathered for families that support them.
+
+A fit with known classes
+([`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) or
+[`lca()`](https://pak.dynasite.org/latents/reference/lca.md) with
+`known_class`) is diagnosed in every known class, from each unit's
+posterior given its known class, and every table has a leading
+`known_class` column. Rows with `known_class` `NA` pool all units: the
+entropy (relative to `log K`, as Mplus's entropy for the latent class
+variable) and, unless `invariance = "none"` (where profile 1 differs
+between known classes), the classification and average posteriors. The
+residuals are those of each known class, adjusted (Benjamini-Hochberg)
+over all known classes. The estimation checks are those of the
+estimating fit, one per known class under `"none"`. It takes no `data`
+and has no plots
+([`plot()`](https://rdrr.io/r/graphics/plot.default.html) of the result
+raises `latents_no_plot`).
 
 ## Interpretation
 

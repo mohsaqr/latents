@@ -15,7 +15,7 @@ result. Messages provide progress updates or supplementary information."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -366,7 +366,9 @@ structure code this version does not know; and by
 covariate fit, a multilevel growth mixture, or a fit holding a
 measurement block through <code>fixed</code>, or a staged fit whose measurement
 was estimated on different data or has unknown provenance. Also raised by
-<code>vcov(scale = "unconstrained")</code> for a bootstrap covariance.</p></dd>
+<code>vcov(scale = "unconstrained")</code> for a bootstrap covariance, and by the
+bootstrap, <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code> and seed sensitivity for a fit with a pair
+dependent in some classes only (<code>local_dependence = list(...)</code>).</p></dd>
 
 <dt><code>latents_unsupported_prior</code></dt>
 <dd><p><code>multilpa(prior = )</code> was combined

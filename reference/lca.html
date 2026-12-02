@@ -35,7 +35,7 @@ using the structured measurement models described in multilpa()."><meta property
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -150,7 +150,9 @@ value; <code>"fiml"</code> keeps every row and uses the responses it has.</p></l
 <li><p><code>ordinal</code>, <code>count</code>: indicators in <code>vars</code> modelled as ordered categories
 or as counts instead of as unordered categories.</p></li>
 <li><p><code>local_dependence</code>: pairs of indicators, written <code>"item1:item2"</code>,
-that stay associated within a class.</p></li>
+that stay associated within a class; a named list,
+<code>list("item1:item2" = 1)</code>, keeps a pair associated in the classes it
+names only. See <em>Local dependence in chosen classes</em>.</p></li>
 <li><p><code>n_starts</code> (default 10) and <code>seed</code>: the number of starts and the seed
 that makes them reproducible.</p></li>
 <li><p><code>min_probability</code>: the lower bound on a response probability (default
@@ -257,6 +259,39 @@ beyond 700) fails every start (<code>latents_all_starts_failed</code>); centre i
 <em>Journal of the American Statistical Association</em>, 92, 1375-1386.</p>
     </div>
     <div class="section level2">
+    <h2 id="local-dependence-in-chosen-classes">Local dependence in chosen classes<a class="anchor" aria-label="anchor" href="#local-dependence-in-chosen-classes"></a></h2>
+
+
+<p><code>local_dependence = list("u2:u3" = 1)</code> gives the two items a free joint
+distribution in class 1 and keeps them independent in the other
+classes: Mplus's <code>u2 WITH u3</code> under <code>%c#1%</code> (User's Guide example 7.16,
+<code>PARAMETERIZATION = RESCOVARIANCES</code>, the same model) and Latent GOLD's
+association restricted to chosen clusters. Each value lists the classes
+in which its pair is dependent (<code>1:2</code>, every class of two, is
+<code>"u2:u3"</code> exactly; an empty <code><a href="https://rdrr.io/r/base/integer.html" class="external-link">integer()</a></code>, no class, is the model without
+the dependence). Several pairs are named in one list.</p><ul><li><p>The class numbers are the fit's own: the restriction is part of the
+model, so the class in which the pair is free is class 1 of every
+start and of the reported fit (<code>profile_1</code> in the tables). Which
+group of respondents it describes is whatever the maximum finds; a
+different choice of class is a different model, compared on its log
+likelihood. <code><a href="align_labels.html">align_labels()</a></code> renumbers the restriction with the classes.</p></li>
+<li><p>In the other classes the pair's probabilities in <code>"responses"</code> are the
+products of its two items' probabilities, and the <code>ratio</code> column of
+<code>get_results(fit, "local_dependence")</code> is 1 there. Each such class
+has <code>(C1 - 1)(C2 - 1)</code> parameters fewer, <code>C1</code> and <code>C2</code> the items'
+categories.</p></li>
+<li><p>Wald inference charts the pair log-linearly: its coordinates on the
+unconstrained scale are the items' logits against their last
+categories (<code>response_logit</code>) and the log odds ratios
+(<code>response_association</code>), held at zero where the items are
+independent; Mplus's WITH estimate is that log odds ratio.
+The bootstrap of <code><a href="parameter_inference.html">parameter_inference()</a></code>, <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code> and seed
+sensitivity refuse such a fit (<code>latents_unsupported_inference</code>).</p></li>
+<li><p>Only categorical pairs; not combined with membership covariates or
+<code>fixed</code>. A class beyond <code>n_classes</code>, a value that is not distinct
+whole numbers, or a continuous pair raises <code>latents_bad_argument</code>.</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="lpa.html">lpa()</a></code> for continuous indicators; <code><a href="multilca.html">multilca()</a></code> for the
 two-level model; <code><a href="enumerate_lca.html">enumerate_lca()</a></code> to compare numbers of classes.</p></div>
@@ -307,6 +342,40 @@ two-level model; <code><a href="enumerate_lca.html">enumerate_lca()</a></code> t
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2       early       2   0.6666416               0.2606507</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3        late       1   0.4453410               0.7393493</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4        late       2   0.5546590               0.7393493</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Two items associated in class 1 only, independent in class 2.</span></span></span>
+<span class="r-in"><span><span class="va">paired</span> <span class="op">&lt;-</span> <span class="fu">lca</span><span class="op">(</span><span class="va">student_esm</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"time_with_friends"</span>, <span class="st">"on_social_media"</span>,</span></span>
+<span class="r-in"><span>                             <span class="st">"tv_video_games"</span>, <span class="st">"sports"</span><span class="op">)</span>, n_classes <span class="op">=</span> <span class="fl">2</span>,</span></span>
+<span class="r-in"><span>              local_dependence <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="st">"on_social_media:tv_video_games"</span> <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>              n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="get_results.html">get_results</a></span><span class="op">(</span><span class="va">paired</span>, <span class="st">"local_dependence"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                             pair        kind profile          item_1 category_1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 on_social_media:tv_video_games categorical       1 on_social_media         no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 on_social_media:tv_video_games categorical       1 on_social_media         no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 on_social_media:tv_video_games categorical       1 on_social_media        yes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 on_social_media:tv_video_games categorical       1 on_social_media        yes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 on_social_media:tv_video_games categorical       2 on_social_media         no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 on_social_media:tv_video_games categorical       2 on_social_media         no</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 on_social_media:tv_video_games categorical       2 on_social_media        yes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 on_social_media:tv_video_games categorical       2 on_social_media        yes</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           item_2 category_2  probability independent        ratio covariance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 tv_video_games         no 9.114028e-01 0.848056042 1.074696e+00         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 tv_video_games        yes 1.909173e-02 0.082438445 2.315877e-01         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 tv_video_games         no 8.625166e-07 0.063347576 1.361562e-05         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 tv_video_games        yes 6.950465e-02 0.006157937 1.128700e+01         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 tv_video_games         no 4.395359e-01 0.439535919 1.000000e+00         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 tv_video_games        yes 1.651351e-01 0.165135097 1.000000e+00         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7 tv_video_games         no 2.873650e-01 0.287365003 1.000000e+00         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8 tv_video_games        yes 1.079640e-01 0.107963981 1.000000e+00         NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   correlation</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7          NA</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8          NA</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

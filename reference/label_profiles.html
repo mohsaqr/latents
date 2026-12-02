@@ -23,7 +23,7 @@ names."><meta property="og:image" content="https://pak.dynasite.org/latents/logo
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -134,7 +134,9 @@ fitted model; the model has no profiles (an additive model) or no group
 classes (a single-level model); <code>labels</code> or <code>colours</code> has the wrong
 length, a missing, empty or repeated value, names that are not the
 numbers 1 to the number of profiles, a name that reads as a number or
-as <code>profile_1</code>, or a colour that R does not know; both are <code>NULL</code>.</p>
+as <code>profile_1</code>, or a colour that R does not know; both are <code>NULL</code>; a fit
+with known classes given to <code>label_groups()</code>, or fitted with
+<code>invariance = "none"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -165,6 +167,11 @@ profile has its colour in every plot whatever its size.</p>
 <code><a href="diagnostics.html">diagnostics()</a></code> of a labelled fit are labelled. A new fit (from
 <code><a href="https://rdrr.io/r/stats/update.html" class="external-link">update()</a></code>, an enumeration or a bootstrap) is not: the numbering of a new
 fit is its own.</p>
+<p>A fit with known classes (<code><a href="lpa.html">lpa()</a></code> or <code><a href="lca.html">lca()</a></code> with <code>known_class</code>) names its
+profiles in every known class at once, since they are the same profiles
+there; its known classes keep the values of their column as names. Under
+<code>invariance = "none"</code> each known class is a mixture of its own, numbered on
+its own, so its profiles are not named.</p>
     </div>
 
     <div class="section level2">

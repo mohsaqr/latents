@@ -286,6 +286,10 @@ Coefficients, covariance, intervals and likelihood of a fit.
   [`confint(`*`<multilpa>`*`)`](https://pak.dynasite.org/latents/reference/latents-model-methods.md)
   : Extract the coefficients, their covariance matrix and the log
   likelihood of a fitted model
+- [`coef(`*`<multilpa_known_class>`*`)`](https://pak.dynasite.org/latents/reference/known-class-coefficients.md)
+  [`vcov(`*`<multilpa_known_class>`*`)`](https://pak.dynasite.org/latents/reference/known-class-coefficients.md)
+  [`confint(`*`<multilpa_known_class>`*`)`](https://pak.dynasite.org/latents/reference/known-class-coefficients.md)
+  : Coefficients, covariance and intervals of a fit with known classes
 
 ## Conditions
 

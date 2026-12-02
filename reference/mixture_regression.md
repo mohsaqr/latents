@@ -43,7 +43,8 @@ mixture_regression(
   random_diagonal = FALSE,
   cluster = NULL,
   residual_correlation = c("none", "ar", "brownian"),
-  residual_time = NULL
+  residual_time = NULL,
+  thresholds = c("varying", "equal")
 )
 ```
 
@@ -293,6 +294,20 @@ mixture_regression(
   non-negative times. Given without `residual_correlation` or an
   occasion `variance`, it is an error.
 
+- thresholds:
+
+  For the ordinal family (an error with the others), whether the classes
+  share their thresholds:
+
+  - `"varying"` (default): each class has its own thresholds;
+
+  - `"equal"`: one set of thresholds shared by all classes, which then
+    differ in level by a class intercept (the first class's is zero):
+    Mplus's latent class growth model of an ordinal outcome (User's
+    Guide example 8.10).
+
+  See *Families*.
+
 ## Value
 
 A fitted model of class `latents_mixture_regression`, or of class
@@ -342,16 +357,17 @@ diagnostics before reading substance into the classes.
 
 Errors: `latents_bad_argument` for an argument value or combination that
 is not accepted (for example `class_level = "group"` without `id`,
-`variance` with a family that has none, `random` without
-`class_level = "group"`, or an occasion `variance` without `random` or
-with `residual_correlation`); `latents_bad_data` for a variable that
-`data` does not have, an outcome the family cannot take, or occasions
-observed on too few persons; `latents_missing_data` for missing values
-under `missing = "error"`; `latents_not_identified` for the models
-listed under *Families*; `latents_no_valid_start` when a class emptied
-or a variance collapsed in every start; `latents_unsupported_weights`
-for a weighted fit asked for a `vcov_type` other than `"robust"` or
-`"none"`, or combined with `cluster`.
+`variance` with a family that has none, `thresholds = "equal"` without
+`family = "ordinal"`, `random` without `class_level = "group"`, or an
+occasion `variance` without `random` or with `residual_correlation`);
+`latents_bad_data` for a variable that `data` does not have, an outcome
+the family cannot take, or occasions observed on too few persons;
+`latents_missing_data` for missing values under `missing = "error"`;
+`latents_not_identified` for the models listed under *Families*;
+`latents_no_valid_start` when a class emptied or a variance collapsed in
+every start; `latents_unsupported_weights` for a weighted fit asked for
+a `vcov_type` other than `"robust"` or `"none"`, or combined with
+`cluster`.
 
 Warnings: `latents_unconverged` when the reported start did not
 converge; `latents_degenerate_start` when some starts were set aside;
@@ -442,6 +458,17 @@ of a slope is a cumulative odds ratio. The class mean of an ordinal
 outcome (fitted values, trajectories) is the expected category score
 with categories scored 1 to C; `predict(type = "probabilities")` gives
 the category probabilities.
+
+With `thresholds = "equal"` the classes share the thresholds and differ
+in level, \\P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
+x'\beta_k)\\ with \\a_1 = 0\\: \\C - 1 + K - 1\\ threshold and level
+parameters instead of \\(C - 1) K\\. The shared thresholds appear once,
+under class `"common"`, and each class but the first has an
+`"(Intercept)"`, its level against the first class's; a positive
+intercept raises the probability of a higher category. With a time
+predictor and `class_level = "group"` this is Mplus's latent class
+growth model of an ordinal outcome, whose thresholds are held equal
+across classes and whose last class has the zero level.
 
 Identification. Call the thing that carries a class the unit: a row, or
 an `id` group under `class_level = "group"`. An ordinal mixture whose

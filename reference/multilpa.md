@@ -448,7 +448,11 @@ multilpa(
   Pairs of indicators that stay associated within each class, written
   `"item1:item2"`: a within-class covariance for two continuous
   indicators, a joint distribution for two categorical ones (Latent
-  GOLD's `item1 <-> item2 | Cluster`). See *Indicator types*.
+  GOLD's `item1 <-> item2 | Cluster`). See *Indicator types*. A named
+  list, `list("item1:item2" = 1)`, gives a categorical pair its joint
+  distribution in the classes it names only (Mplus User's Guide example
+  7.16); [`lca()`](https://pak.dynasite.org/latents/reference/lca.md)
+  describes it under *Local dependence in chosen classes*.
 
 - direct_effects:
 

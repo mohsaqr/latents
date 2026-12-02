@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.15
+## latents 1.4.16
 
 Changes since the CRAN release 1.1.9.
 
@@ -52,6 +52,70 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- Fits with known classes take
+  [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md),
+  [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html),
+  [`confint()`](https://rdrr.io/r/stats/confint.html) and
+  [`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md).
+  [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)
+  names the profiles in every known class (not under
+  `invariance = "none"`, where each known class numbers its own
+  profiles). [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+  [`confint()`](https://rdrr.io/r/stats/confint.html) give the
+  estimates, covariance and intervals of
+  [`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md),
+  a parameter of one known class named
+  `known_class_<value>.<parameter>`.
+  [`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md)
+  reports classification, class sizes and local independence in every
+  known class, and the entropy (and, with shared profiles, the
+  classification) over all units, each with a `known_class` column; it
+  reproduces Mplus’s classification results for the seven KNOWNCLASS
+  cases of the kit (entropy, average posteriors, pattern counts).
+  [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md),
+  [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md),
+  [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md),
+  [`sensitivity()`](https://pak.dynasite.org/latents/reference/sensitivity.md)
+  and the enumerations still refuse the fit, now saying why: Mplus
+  offers no three-step methods, TECH11 or TECH14 with KNOWNCLASS, and
+  its BCH weights pool the classification errors over the known classes.
+  Nothing a fit without known classes returns changes.
+- Ordinal regression mixtures take thresholds shared by the classes:
+  `mixture_regression(family = "ordinal", thresholds = "equal")` gives
+  one set of thresholds to every class, and each class but the first an
+  intercept, its level against the first class’s (C - 1 + K - 1
+  parameters instead of (C - 1) K). With a time predictor and
+  `class_level = "group"` it is Mplus’s latent class growth model of an
+  ordinal outcome. The shared thresholds appear once in the coefficient
+  table, under class `"common"`; standard errors,
+  [`predict()`](https://rdrr.io/r/stats/predict.html),
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html), trajectories,
+  [`print()`](https://rdrr.io/r/base/print.html) and
+  [`summary()`](https://rdrr.io/r/base/summary.html) follow the
+  restriction. The Mplus User’s Guide example 8.10 is reproduced (log
+  likelihood -1706.048 with 6 parameters, every estimate, MLR standard
+  error and category probability), and two simulated data sets agree
+  with the Mplus Demo and Latent GOLD. The default, `"varying"`, is
+  unchanged.
+- `local_dependence` takes a named list of the classes in which each
+  pair is dependent:
+  `lca(data, vars, 2, local_dependence = list("u2:u3" = 1))` gives the
+  pair a free joint distribution in class 1 and keeps the two items
+  independent in class 2. This is Mplus’s `u2 WITH u3` in one class
+  (User’s Guide example 7.16, `PARAMETERIZATION = RESCOVARIANCES`), the
+  same model: latents reproduces the Mplus 9.1.1 Demo’s log likelihood,
+  10 parameters, every threshold, the WITH estimate (the log odds ratio)
+  and their MLR standard errors to Mplus’s printed precision, and an
+  independent likelihood to 1e-6. (The User’s Guide’s posted -2598.111
+  is not a maximum; it is below the plain model’s -2598.080.) The class
+  numbers are the fit’s own, and the restriction moves with
+  [`align_labels()`](https://pak.dynasite.org/latents/reference/align_labels.md).
+  A character vector, and a list naming every class, fit exactly as
+  before. Categorical pairs only; the bootstrap,
+  [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+  and seed sensitivity refuse such a fit.
 - Growth mixtures (`mixture_regression(random =)`) take
   occasion-specific residual variances: `variance = "occasion"` gives
   each occasion (a distinct value of the time column, `residual_time`)

@@ -158,12 +158,12 @@ models are nested when they share indicators, coding, estimation
 settings and numbers of profiles and group classes, and the first only
 restricts the second: a covariance structure restricted letter by letter
 (EEI within VVI or EEE, both within VVV), `local_dependence` pairs
-within more pairs or a full covariance, fewer direct effects or
-membership covariates, profile slopes shared across group classes, count
-dispersions shared across profiles, and for
-[`lta()`](https://pak.dynasite.org/latents/reference/lta.md) fits also
-invariant within occasion-specific measurement, homogeneous within
-occasion-specific transitions, first within second order, fewer
+within more pairs or a full covariance, a pair dependent in fewer
+classes, fewer direct effects or membership covariates, profile slopes
+shared across group classes, count dispersions shared across profiles,
+and for [`lta()`](https://pak.dynasite.org/latents/reference/lta.md)
+fits also invariant within occasion-specific measurement, homogeneous
+within occasion-specific transitions, first within second order, fewer
 transition or initial covariates. A covariate both models use must enter
 both with the same values (or an affine recoding).
 

@@ -29,7 +29,7 @@ Starts and convergence before interpreting a fit."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.15</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.16</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -479,7 +479,10 @@ fit several models, give <code>cores</code> to <code><a href="enumerate_classes.
 <dd><p>Pairs of indicators that stay associated within
 each class, written <code>"item1:item2"</code>: a within-class covariance for two
 continuous indicators, a joint distribution for two categorical ones
-(Latent GOLD's <code>item1 &lt;-&gt; item2 | Cluster</code>). See <em>Indicator types</em>.</p></dd>
+(Latent GOLD's <code>item1 &lt;-&gt; item2 | Cluster</code>). See <em>Indicator types</em>. A
+named list, <code>list("item1:item2" = 1)</code>, gives a categorical pair its joint
+distribution in the classes it names only (Mplus User's Guide example
+7.16); <code><a href="lca.html">lca()</a></code> describes it under <em>Local dependence in chosen classes</em>.</p></dd>
 
 
 <dt id="arg-direct-effects">direct_effects<a class="anchor" aria-label="anchor" href="#arg-direct-effects"></a></dt>

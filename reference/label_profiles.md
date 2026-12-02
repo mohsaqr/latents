@@ -57,7 +57,9 @@ fitted model; the model has no profiles (an additive model) or no group
 classes (a single-level model); `labels` or `colours` has the wrong
 length, a missing, empty or repeated value, names that are not the
 numbers 1 to the number of profiles, a name that reads as a number or as
-`profile_1`, or a colour that R does not know; both are `NULL`.
+`profile_1`, or a colour that R does not know; both are `NULL`; a fit
+with known classes given to `label_groups()`, or fitted with
+`invariance = "none"`.
 
 ## Details
 
@@ -103,6 +105,14 @@ reorders the names with the profiles.
 of a labelled fit are labelled. A new fit (from
 [`update()`](https://rdrr.io/r/stats/update.html), an enumeration or a
 bootstrap) is not: the numbering of a new fit is its own.
+
+A fit with known classes
+([`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) or
+[`lca()`](https://pak.dynasite.org/latents/reference/lca.md) with
+`known_class`) names its profiles in every known class at once, since
+they are the same profiles there; its known classes keep the values of
+their column as names. Under `invariance = "none"` each known class is a
+mixture of its own, numbered on its own, so its profiles are not named.
 
 ## Examples
 
