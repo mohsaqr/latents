@@ -6,7 +6,7 @@
       Mixture of gaussian regressions: 2 classes (one class per row)
       score ~ hours
       900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-      Converged: TRUE | iterations: 54 | best likelihood reached by 2 of 2 completed starts (3 run)
+      Converged: TRUE | iterations: 54 | best likelihood reached by 3 of 3 completed starts (4 run)
       
       Classes
       

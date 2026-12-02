@@ -71,9 +71,9 @@
 #'
 #'   See *Growth mixture models* for the occasions.
 #' @param n_starts Number of random starts (default 10), besides one start
-#'   built from the residuals of a pooled regression. Each start runs up to
-#'   50 EM iterations; the better half (at least two) continue to
-#'   convergence.
+#'   built from the residuals of a pooled regression (and, with the default
+#'   `search`, half as many informed starts). Each start runs up to 50 EM
+#'   iterations; the better half (at least two) continue to convergence.
 #' @param max_iter Maximum EM iterations per start (default 1000).
 #' @param tol Convergence tolerance (default `1e-8`), per row: EM stops when
 #'   a step changes the log likelihood by no more than `tol` times the number
@@ -183,6 +183,31 @@
 #'   classes in Mplus, are stated with `common`, and Mplus's MLR standard
 #'   errors are `vcov_type = "robust"` without the factor n/(n - 1).
 #'   `"mplus"` without `random` has no audited default and is refused.
+#' @param search The set of starting partitions:
+#'   * `"informed"` (default, from 1.4.20): the starts of `"random"`, plus
+#'     `ceiling(n_starts / 2)` informed starts. Each clusters the units by
+#'     k-means on what their own data say: a person's own level and slopes
+#'     (least-squares coefficients of the outcome, on its link scale, on the
+#'     class-specific predictors) under `class_level = "group"`, a row's
+#'     residual from the pooled regression otherwise, and the membership
+#'     covariates, all standardized, with normal noise (standard deviation
+#'     0.5) added so that the informed starts differ. They are screened
+#'     among themselves, and drawn on their own random-number stream, so the
+#'     other starts and their results are exactly those of `"random"`. An
+#'     informed start is reported only where its log likelihood is higher
+#'     than the best of the others by more than the replication tolerance
+#'     (1e-6 per observation, within which two starts count as one
+#'     maximum); otherwise the fit is the one `"random"` reports. Random
+#'     partitions are unrelated to the covariates and start every class on
+#'     the same trajectory, and can all end at the same local maximum (a
+#'     latent class growth model with a covariate on the class: 300 of 300
+#'     random starts 2.3 log-likelihood units below the maximum Mplus and
+#'     Latent GOLD reach).
+#'   * `"random"`: the residual start and `n_starts` random partitions of
+#'     the units, the search of versions up to 1.4.19, which reproduces
+#'     their fits exactly.
+#'
+#'   The kind of each start is in `get_results(fit, "starts")`.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -395,7 +420,8 @@ mixture_regression <- function(formula, data, n_classes,
                    random_diagonal = FALSE, cluster = NULL,
                    residual_correlation = c("none", "ar", "brownian"),
                    residual_time = NULL, thresholds = c("varying", "equal"),
-                   defaults = c("latents", "mplus")) {
+                   defaults = c("latents", "mplus"),
+                   search = c("informed", "random")) {
   vcov_defaulted <- missing(vcov_type)
   # A preset fills in the arguments the caller left out, before any of them is
   # read; the fit is then the one that call with them written out would give.
@@ -404,6 +430,7 @@ mixture_regression <- function(formula, data, n_classes,
   preset <- .latents_preset_resolve(defaults, "growth", names(match.call())[-1L])
   list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
+  search <- .latents_match_formal(search)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -509,7 +536,7 @@ mixture_regression <- function(formula, data, n_classes,
     standard <- .growth_standardize(spec)
     .growth_check_covariance_design(standard$spec)
     fit <- .mixture_with_seed(seed, .growth_fit(
-      standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start))
+      standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
     if (!identical(residual_correlation, "none")) {
       # The model without the process places the classes; the process is then
       # estimated with everything else (growth-mixture-correlated.R).
@@ -532,7 +559,7 @@ mixture_regression <- function(formula, data, n_classes,
     fit$settings <- list(n_starts = as.integer(n_starts),
                          max_iter = as.integer(max_iter), tol = tol,
                          min_variance = min_variance, seed = seed,
-                         select_start = select_start)
+                         select_start = select_start, search = search)
     fit$weights <- weights
     fit$sampling_weights <- spec$sampling_weights
     if (!identical(vcov_type, "none")) {
@@ -545,7 +572,7 @@ mixture_regression <- function(formula, data, n_classes,
   # Its posterior is then restored from the selected estimates.
   carrying <- .mixture_carrying_spec(spec)
   results <- .mixture_with_seed(seed, .mixture_run_starts(
-    carrying, as.integer(n_starts), as.integer(max_iter), tol))
+    carrying, as.integer(n_starts), as.integer(max_iter), tol, search))
   fit <- .mixture_select(carrying, results, select_start,
                         tie = tol * max(1, .mixture_observed(carrying)))
   if (carrying$n < spec$n) {
@@ -556,7 +583,7 @@ mixture_regression <- function(formula, data, n_classes,
   fit$settings <- list(n_starts = as.integer(n_starts),
                        max_iter = as.integer(max_iter), tol = tol,
                        min_variance = min_variance, seed = seed,
-                       select_start = select_start)
+                       select_start = select_start, search = search)
   fit$weights <- weights
   fit$sampling_weights <- spec$sampling_weights
   if (!identical(vcov_type, "none")) {

@@ -259,13 +259,20 @@
 #'
 #' Every start of the model without random effects becomes a start here;
 #' starts are screened for 50 iterations and the better half run to
-#' convergence, as for `mixture_regression()`.
+#' convergence, as for `mixture_regression()`. The informed starts of the
+#' search `"informed"` come last, after the trajectory start, and are
+#' screened among themselves (`.mixture_finalists()`), so the other starts
+#' run exactly as in the search `"random"`.
 #'
+#' @param search `"informed"` or `"random"` (see `.mixture_run_starts()`).
 #' @return The fitted `latents_growth_mixture` object (without inference).
 #' @noRd
-.growth_fit <- function(spec, n_starts, max_iter, tol, select_start) {
+.growth_fit <- function(spec, n_starts, max_iter, tol, select_start,
+                        search = c("informed", "random")) {
+  search <- match.arg(search)
   if (!is.null(spec$sampling_weights) && any(spec$sampling_weights <= 0)) {
-    fit <- .growth_fit(.growth_carrying_spec(spec), n_starts, max_iter, tol, select_start)
+    fit <- .growth_fit(.growth_carrying_spec(spec), n_starts, max_iter, tol, select_start,
+                       search)
     fit$spec <- spec
     fit$stats <- .growth_statistics(spec)
     fit$expectation <- .growth_expectation(spec, fit$stats, fit$params)
@@ -283,8 +290,12 @@
   # (With occasion variances, the seeds share one variance or keep one per
   # class: the model without random effects has no occasions.)
   seed_spec <- .growth_seed_spec(spec)
-  seeds <- c(.mixture_run_starts(seed_spec, n_starts, min(max_iter, 200L), 1e-6),
-             list(.growth_trajectory_seed(seed_spec)))
+  seeds <- .mixture_run_starts(seed_spec, n_starts, min(max_iter, 200L), 1e-6, search)
+  informed <- vapply(seeds, function(seed) identical(seed$kind, "informed"), logical(1))
+  trajectories <- .growth_trajectory_seed(seed_spec)
+  trajectories$kind <- "trajectories"
+  seeds <- c(seeds[!informed], list(trajectories), seeds[informed])
+  kinds <- vapply(seeds, `[[`, character(1), "kind")
   screening <- min(max_iter, 50L)
   screened <- lapply(seq_along(seeds), function(index) {
     # A start that cannot be built is kept, marked failed with its message, and
@@ -305,9 +316,10 @@
   }
   value <- vapply(screened, function(r) if (is.null(r$failed))
     r$expectation$log_likelihood else -Inf, numeric(1))
-  finalists <- utils::head(order(-value), max(2L, ceiling(length(screened) / 2)))
+  finalists <- .mixture_finalists(value, kinds == "informed")
   results <- lapply(seq_along(screened), function(start) {
     result <- screened[[start]]
+    result$kind <- kinds[[start]]
     if (!is.null(result$failed)) return(result)
     if (!start %in% finalists || result$converged || max_iter <= screening) {
       if (start %in% finalists || result$converged) result$stage <- "completed"
@@ -317,6 +329,7 @@
     continued$iterations <- continued$iterations + result$iterations
     continued$history <- c(result$history, continued$history[-1L])
     continued$stage <- "completed"
+    continued$kind <- result$kind
     continued
   })
   weights <- spec$sampling_weights %||% 1
@@ -727,10 +740,10 @@
       "variance collapsed. Fewer classes or more starts may help."), length(results)),
       class = "latents_no_valid_start", call = NULL))
   }
-  candidates <- which(usable)
-  best <- candidates[.multilpa_select_start(log_likelihood[candidates],
-                                            converged[candidates], select_start,
-                                            tie = tie)]
+  replication_tolerance <- .latents_replication_tolerance(.growth_observed(spec, stats))
+  best <- .mixture_pick_start(log_likelihood, converged, which(usable),
+                              vapply(results, `[[`, character(1), "kind") == "informed",
+                              select_start, tie, replication_tolerance)
   chosen <- results[[best]]
   if (!chosen$converged) {
     warning(warningCondition(sprintf(paste(
@@ -772,12 +785,11 @@
   completed <- vapply(results, function(r) identical(r$stage, "completed"), logical(1))
   starts <- data.frame(
     start = seq_along(results),
-    kind = c("residuals", rep("random", length(results) - 2L), "trajectories"),
+    kind = vapply(results, `[[`, character(1), "kind"),
     log_likelihood = log_likelihood, converged = converged,
     iterations = vapply(results, function(r) r$iterations %||% 0L, integer(1)),
     stage = vapply(results, function(r) r$stage %||% "failed", character(1)),
     degenerate = degenerate, selected = seq_along(results) == best)
-  replication_tolerance <- .latents_replication_tolerance(.growth_observed(spec, stats))
   structure(list(
     spec = spec, stats = stats, params = params, expectation = expectation,
     log_likelihood = expectation$log_likelihood,

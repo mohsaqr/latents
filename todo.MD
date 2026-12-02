@@ -28,6 +28,38 @@ with Latent GOLD where it fits the model.
 A saved result counts only while every file under `R/` is unchanged, so no
 source change starts before that.
 
+### Status (2026-12-02, 1.4.20)
+
+Shipped, each compared with its Mplus example: A1 and A3 (1.4.14), A2 for
+`lpa()` and `lca()` (1.4.15), the verbs on a known-class fit (1.4.16, with the
+pooled three-step in 1.4.19), B1 and B2 (1.4.16), B3 (1.4.17), C as
+`defaults = "mplus"` (1.4.18). `defaults = "latentgold"` was dropped by the
+owner: Latent GOLD's Cluster model is latents' own default and its Bayes
+constants have no counterpart. Informed starts for `mixture_regression()`
+(`search =`, 1.4.20) came out of B1: 300 of 300 random starts missed the
+maximum Mplus and Latent GOLD reach.
+
+Left over:
+
+- `known_class` in growth mixtures (8.8) and in `lta()` (8.13).
+- Example 10.11 (B1's second example) needs a random intercept on the class
+  logit with numerical integration: it belongs with the random-intercept item
+  under Later. Owner to confirm.
+- Example 8.6 needs a categorical distal outcome inside the growth likelihood.
+- On a known-class fit, still refused: `bootstrap_lrt()` (Mplus gives no
+  TECH11/TECH14 with KNOWNCLASS), `sensitivity()`, enumeration,
+  `label_profiles()` under `invariance = "none"`, `label_groups()`; ML rows
+  per known class in `three_step()`.
+- `constraints` together with covariates in `lca()`.
+- Ordinal mixture regression: a singular Newton step in the M-step stops the
+  fit with an unclassed error (one replication of the starts study, also in
+  1.4.17). Recover or raise a classed condition.
+- Mixture regression has no Newton finish (growth mixtures do); EM on a flat
+  ridge needs `tol = 1e-15` to compare at eight digits.
+- Open with the owner: the public wording that Mplus's posted output for 7.16
+  is not a maximum; whether a preset's reporting conventions can be changed
+  on an existing fit.
+
 ### A. Essential
 
 Without these an ordinary analysis gives an answer that cannot be compared

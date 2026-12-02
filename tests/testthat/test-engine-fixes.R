@@ -149,7 +149,10 @@ test_that("a growth mixture is not trapped where the level-only starts lead", {
   truth$gamma[] <- 0
   from_truth <- .growth_em(fit$spec, fit$stats, truth, 2000L, 1e-10)
   expect_gte(fit$log_likelihood, from_truth$expectation$log_likelihood - 1e-4)
-  expect_identical(utils::tail(fit$starts$kind, 1L), "trajectories")
+  # The trajectory start follows the random ones; the informed starts of the
+  # default search (1.4.18) come after it.
+  expect_identical(utils::tail(fit$starts$kind[fit$starts$kind != "informed"], 1L),
+                   "trajectories")
   slopes <- get_results(fit, "coefficients")
   expect_equal(sort(subset(slopes, term == "wave")$estimate), c(0, 3), tolerance = 0.1)
 })

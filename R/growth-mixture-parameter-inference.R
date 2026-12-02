@@ -196,6 +196,8 @@
        random_covariance = spec$random_covariance,
        random_diagonal = isTRUE(spec$random_diagonal),
        select_start = x$settings$select_start, vcov_type = "none", weights = weights,
+       # A fit made before the informed starts searched at random.
+       search = x$settings$search %||% "random",
        cluster = spec$cluster, n_group_classes = spec$n_cluster_classes %||% 1L,
        group_membership = spec$group_membership %||% ~1,
        residual_correlation = spec$residual_correlation %||% "none",

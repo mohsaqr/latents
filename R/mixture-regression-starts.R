@@ -86,6 +86,33 @@
   weights
 }
 
+#' Residuals of one pooled regression
+#'
+#' The model with a single class, fitted once; its residuals, on the scale of
+#' the outcome, are what the classes have to explain.
+#'
+#' @param spec The model specification.
+#' @return One residual per row.
+#' @noRd
+.mixture_pooled_residuals <- function(spec) {
+  pooled <- spec
+  pooled$n_classes <- 1L
+  pooled$nesting <- "observation"
+  params <- .mixture_null_params(pooled)
+  params$sigma2 <- params$sigma2[1L]
+  params <- .mixture_update_regression(pooled, params,
+                                      matrix(1, spec$n, 1L))
+  spec$y - spec$trials *
+    switch(spec$family,
+           gaussian = drop(.mixture_linear_predictors(pooled, params)),
+           binomial = stats::plogis(
+             drop(.mixture_linear_predictors(pooled, params))),
+           poisson = ,
+           negative_binomial = exp(
+             drop(.mixture_linear_predictors(pooled, params))),
+           ordinal = drop(.mixture_class_means(pooled, params)))
+}
+
 #' Labels from the residuals of one pooled regression
 #'
 #' Classes that differ in intercept separate along the residuals of a pooled
@@ -96,28 +123,141 @@
 #' @return Integer labels per top-level unit.
 #' @noRd
 .mixture_residual_labels <- function(spec) {
-  pooled <- spec
-  pooled$n_classes <- 1L
-  pooled$nesting <- "observation"
-  params <- .mixture_null_params(pooled)
-  params$sigma2 <- params$sigma2[1L]
-  params <- .mixture_update_regression(pooled, params,
-                                      matrix(1, spec$n, 1L))
-  residual <- (spec$y - spec$trials *
-                 switch(spec$family,
-                        gaussian = drop(.mixture_linear_predictors(pooled, params)),
-                        binomial = stats::plogis(
-                          drop(.mixture_linear_predictors(pooled, params))),
-                        poisson = ,
-                        negative_binomial = exp(
-                          drop(.mixture_linear_predictors(pooled, params))),
-                        ordinal = drop(.mixture_class_means(pooled, params))))
+  residual <- .mixture_pooled_residuals(spec)
   if (identical(spec$nesting, "group")) {
     residual <- drop(rowsum(residual, spec$group_index, reorder = TRUE)) /
       tabulate(spec$group_index)
   }
   ranks <- rank(residual, ties.method = "first")
   as.integer(ceiling(ranks * spec$n_classes / length(ranks)))
+}
+
+#' The outcome on the scale of its linear predictor, for summaries
+#'
+#' Gaussian: the outcome less its offset; binomial: the empirical logit of
+#' the proportion, `log((y + 0.5) / (trials - y + 0.5))`; Poisson and negative
+#' binomial: `log(y + 0.5)` less the offset; ordinal: the category's number.
+#' The halves keep zero counts and proportions of zero or one finite.
+#'
+#' @param spec The model specification.
+#' @return One value per row.
+#' @noRd
+.mixture_working_outcome <- function(spec) {
+  switch(spec$family,
+         gaussian = spec$y - spec$offset,
+         binomial = log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
+         poisson = ,
+         negative_binomial = log(spec$y + 0.5) - spec$offset,
+         ordinal = spec$y - spec$offset)
+}
+
+#' What each unit's own data say about its class
+#'
+#' The features the informed starts cluster, one row per unit that a start
+#' labels (a person under `class_level = "group"`, a row otherwise), and the
+#' unit's membership covariates beside them. Under `class_level = "group"`
+#' the outcome features are the person's own least-squares coefficients of
+#' the outcome on its linear-predictor scale (`.mixture_working_outcome()`)
+#' on an intercept and the class-specific predictors: the person's own level
+#' and slopes. A person with no more rows than coefficients keeps the mean
+#' and no slopes, and a coefficient a person's rows cannot estimate (a
+#' predictor constant within the person) is zero. A row is a unit of one
+#' observation, which has no slopes of its own; its feature is its residual
+#' from the pooled regression (`.mixture_pooled_residuals()`). Classes differ
+#' in exactly these things: their regressions, which move the outcome
+#' features, and their shares, which move with the covariates. Every column
+#' is standardized; a constant one is left out.
+#'
+#' The persons' coefficients are taken on the outcome itself, not on the
+#' residuals of the pooled regression: when the covariates of the membership
+#' model also enter the regression as shared (`common`) terms, the pooled
+#' regression gives them the class differences they predict, and the
+#' residuals lose exactly the separation the starts are for (on the lcga-x
+#' case of equivalence/mplus-ug-ordinal/, 15 of 40 starts from residual
+#' coefficients reached the maximum, 34 of 40 from the persons' own).
+#'
+#' @param spec The model specification.
+#' @return A numeric matrix with one row per unit (possibly no columns).
+#' @noRd
+.mixture_informed_features <- function(spec) {
+  grouped <- identical(spec$nesting, "group")
+  outcome <- if (grouped) {
+    working <- .mixture_working_outcome(spec)
+    slopes <- spec$x[, colnames(spec$x) != "(Intercept)", drop = FALSE]
+    design <- cbind(1, slopes)
+    rows <- split(seq_len(spec$n), spec$group_index)
+    stopifnot("every unit has rows" = length(rows) == spec$n_groups)
+    t(vapply(rows, function(at) {
+      if (length(at) <= ncol(design)) {
+        return(c(mean(working[at]), numeric(ncol(slopes))))
+      }
+      fitted <- qr.coef(qr(design[at, , drop = FALSE]), working[at])
+      ifelse(is.na(fitted), 0, fitted)
+    }, numeric(ncol(design)))) |> matrix(length(rows), ncol(design))
+  } else matrix(.mixture_pooled_residuals(spec), ncol = 1L)
+  covariates <- spec$w[, colnames(spec$w) != "(Intercept)", drop = FALSE]
+  features <- unname(cbind(outcome, covariates))
+  stopifnot("one feature row per unit" = nrow(features) == nrow(outcome))
+  spread <- apply(features, 2L, stats::sd)
+  usable <- is.finite(spread) & spread > 0
+  centred <- sweep(features[, usable, drop = FALSE], 2L,
+                   colMeans(features[, usable, drop = FALSE]))
+  sweep(centred, 2L, spread[usable], "/")
+}
+
+#' Labels of one informed start
+#'
+#' Lloyd's k-means of the standardized features (`.mixture_informed_features()`)
+#' after adding independent normal noise of standard deviation
+#' `.mixture_informed_noise` to every value, so that the informed starts are
+#' different partitions around what the data suggest rather than one
+#' partition repeated. Without features the labels are a random partition.
+#'
+#' @param features The standardized features.
+#' @param n_classes Number of classes.
+#' @return Integer labels per unit.
+#' @noRd
+.mixture_informed_labels <- function(features, n_classes) {
+  units <- nrow(features)
+  if (ncol(features) == 0L) return(sample(rep_len(seq_len(n_classes), units)))
+  noisy <- features + matrix(stats::rnorm(length(features), sd = .mixture_informed_noise),
+                             units)
+  .multilpa_start_kmeans(noisy, n_classes)$cluster
+}
+
+#' The spread of the noise added to the features of an informed start
+#' @noRd
+.mixture_informed_noise <- 0.5
+
+#' Number of informed starts that come with `n_starts` random ones
+#' @param n_starts Number of random starts.
+#' @return A single integer.
+#' @noRd
+.mixture_informed_count <- function(n_starts) as.integer(ceiling(n_starts / 2))
+
+#' Evaluate code on its own random-number stream
+#'
+#' The stream's seed is drawn from the caller's stream, and the caller's
+#' stream is then left exactly where it was: the draws made inside do not
+#' move the draws made after. The informed starts draw this way, so the
+#' random starts, and every later draw of a fit (such as the group labels of
+#' a multilevel growth mixture's starts), are those of the search without
+#' them.
+#'
+#' @param code The code to evaluate.
+#' @return The value of `code`.
+#' @noRd
+.mixture_side_stream <- function(code) {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  saved <- if (had_seed) get(".Random.seed", envir = globalenv())
+  stream <- sample.int(.Machine$integer.max, 1L)
+  if (had_seed) {
+    assign(".Random.seed", saved, envir = globalenv())  # nolint: object_name_linter. R's name for the RNG state.
+  } else {
+    rm(".Random.seed", envir = globalenv())
+  }
+  .latents_local_seed(stream, after = FALSE)
+  code
 }
 
 #' Pseudo E-step from labels, used to launch EM
@@ -151,13 +291,28 @@
 }
 
 #' Run EM from every start
+#'
+#' The search `"random"` is the residual start and `n_starts` random
+#' partitions. The search `"informed"` adds `.mixture_informed_count(n_starts)`
+#' partitions from the units' own data (`.mixture_informed_labels()`), drawn
+#' on their own random-number stream after the others. Each set is screened
+#' on its own (the better half of the residual and random starts, at least
+#' two, and the better half of the informed ones, at least one, continue), so
+#' the residual and random starts, their screening and their results are
+#' exactly those of the search `"random"`; `.mixture_pick_start()` reports an
+#' informed start only for a higher maximum.
+#'
 #' @param spec The model specification.
 #' @param n_starts Number of random starts.
 #' @param max_iter Maximum EM iterations.
 #' @param tol Convergence tolerance.
-#' @return A list of EM results, the first from the residual start.
+#' @param search `"informed"` or `"random"`.
+#' @return A list of EM results, the first from the residual start, each with
+#'   its `kind` (`"residuals"`, `"random"` or `"informed"`).
 #' @noRd
-.mixture_run_starts <- function(spec, n_starts, max_iter, tol) {
+.mixture_run_starts <- function(spec, n_starts, max_iter, tol,
+                                search = c("informed", "random")) {
+  search <- match.arg(search)
   units <- if (identical(spec$nesting, "observation")) spec$n else spec$n_groups
   random_labels <- function() sample(rep_len(seq_len(spec$n_classes), units))
   random_group_labels <- function() {
@@ -171,10 +326,20 @@
   }
   launches <- c(
     list(list(labels = .mixture_residual_labels(spec),
-              group_labels = random_group_labels())),
+              group_labels = random_group_labels(), kind = "residuals")),
     lapply(seq_len(n_starts), function(start) {
-      list(labels = random_labels(), group_labels = random_group_labels())
+      list(labels = random_labels(), group_labels = random_group_labels(),
+           kind = "random")
     }))
+  n_informed <- if (identical(search, "informed")) .mixture_informed_count(n_starts) else 0L
+  if (n_informed > 0L) {
+    features <- .mixture_informed_features(spec)
+    launches <- c(launches, .mixture_side_stream(lapply(seq_len(n_informed), function(start) {
+      list(labels = .mixture_informed_labels(features, spec$n_classes),
+           group_labels = random_group_labels(), kind = "informed")
+    })))
+  }
+  kinds <- vapply(launches, `[[`, character(1), "kind")
   # Two stages, as Mplus's STARTS = a b: every start is run for a short
   # screening phase, and only the more promising half is carried on to
   # convergence. A start stalled near a saddle point would otherwise spend
@@ -187,12 +352,12 @@
     params <- .mixture_maximization(spec, .mixture_null_params(spec), seed)
     result <- .mixture_em(spec, params, screening, tol)
     result$stage <- "screened"
+    result$kind <- launch$kind
     result
   })
   log_likelihood <- vapply(screened, function(r) r$expectation$log_likelihood,
                            numeric(1))
-  n_final <- max(2L, ceiling(length(screened) / 2))
-  finalists <- utils::head(order(-log_likelihood), n_final)
+  finalists <- .mixture_finalists(log_likelihood, kinds == "informed")
   lapply(seq_along(screened), function(start) {
     result <- screened[[start]]
     if (!start %in% finalists || result$converged || result$degenerate ||
@@ -204,8 +369,70 @@
     continued$iterations <- continued$iterations + result$iterations
     continued$history <- c(result$history, continued$history[-1L])
     continued$stage <- "completed"
+    continued$kind <- result$kind
     continued
   })
+}
+
+#' The screened starts that continue to convergence
+#'
+#' Within the original starts (residual and random), the better half, at
+#' least two, as before the informed starts existed; within the informed
+#' starts, the better half, at least one. Ranking each set on its own keeps
+#' the original set's finalists unchanged by the informed ones.
+#'
+#' @param log_likelihood Screened log likelihoods, in start order.
+#' @param informed Whether each start is an informed one.
+#' @return The indices of the finalists.
+#' @noRd
+.mixture_finalists <- function(log_likelihood, informed) {
+  stopifnot("one flag per start" = length(informed) == length(log_likelihood))
+  best_half <- function(members, at_least) {
+    if (length(members) == 0L) return(integer())
+    kept <- max(at_least, ceiling(length(members) / 2))
+    utils::head(members[order(-log_likelihood[members])], kept)
+  }
+  c(best_half(which(!informed), 2L), best_half(which(informed), 1L))
+}
+
+#' The start a fit reports, informed starts only for a new maximum
+#'
+#' The start `select_start` picks among all usable starts, unless it is an
+#' informed one whose log likelihood is within `tolerance` (the replication
+#' tolerance, within which two starts count as the same maximum) of the start
+#' the rule picks among the residual, random and trajectory starts: then that
+#' start is reported. A maximum the original starts also reached is therefore
+#' reported exactly as the search `"random"` reports it, not at an informed
+#' start's slightly different stopping point; an informed start is reported
+#' only where it reaches a higher maximum.
+#'
+#' @param log_likelihood,converged One value per start.
+#' @param candidates Indices of the usable starts.
+#' @param informed Whether each start is an informed one.
+#' @param select_start,tie As in `.multilpa_select_start()`.
+#' @param tolerance The replication tolerance.
+#' @return The index of the reported start.
+#' @noRd
+.mixture_pick_start <- function(log_likelihood, converged, candidates, informed,
+                                select_start, tie, tolerance) {
+  stopifnot("one flag per start" = length(informed) == length(log_likelihood),
+            "at least one usable start" = length(candidates) > 0L)
+  pick <- function(among) {
+    among[.multilpa_select_start(log_likelihood[among], converged[among], select_start,
+                                 tie = tie)]
+  }
+  original <- candidates[!informed[candidates]]
+  if (length(original) == 0L) return(pick(candidates))
+  # The original starts' choice is made among them alone: the tie window of
+  # the rule is anchored at the best value, which an informed start at the
+  # same maximum could otherwise move.
+  fallback <- pick(original)
+  new <- candidates[informed[candidates]]
+  if (length(new) == 0L) return(fallback)
+  challenger <- pick(new)
+  if (log_likelihood[[challenger]] - log_likelihood[[fallback]] > tolerance) {
+    challenger
+  } else fallback
 }
 
 #' Choose among starts, order the classes, and assemble the fit
@@ -235,10 +462,10 @@
       "variance) and were set aside."), sum(degenerate), length(results)),
       class = "latents_degenerate_start", call = NULL))
   }
-  candidates <- which(usable)
-  best <- candidates[.multilpa_select_start(log_likelihood[candidates],
-                                            converged[candidates],
-                                            select_start, tie = tie)]
+  replication_tolerance <- .latents_replication_tolerance(.mixture_observed(spec))
+  best <- .mixture_pick_start(log_likelihood, converged, which(usable),
+                              vapply(results, `[[`, character(1), "kind") == "informed",
+                              select_start, tie, replication_tolerance)
   chosen <- results[[best]]
   if (!chosen$converged) {
     warning(warningCondition(sprintf(paste(
@@ -289,12 +516,11 @@
   best_value <- log_likelihood[best]
   completed <- vapply(results, function(r) identical(r$stage, "completed"),
                       logical(1))
-  replication_tolerance <- .latents_replication_tolerance(.mixture_observed(spec))
   replicated <- sum(usable & completed &
                       abs(log_likelihood - best_value) <= replication_tolerance)
   starts <- data.frame(
     start = seq_along(results),
-    kind = c("residuals", rep("random", length(results) - 1L)),
+    kind = vapply(results, `[[`, character(1), "kind"),
     log_likelihood = log_likelihood, converged = converged,
     iterations = vapply(results, `[[`, integer(1), "iterations"),
     stage = vapply(results, `[[`, character(1), "stage"),
