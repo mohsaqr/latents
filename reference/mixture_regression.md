@@ -45,7 +45,8 @@ mixture_regression(
   residual_correlation = c("none", "ar", "brownian"),
   residual_time = NULL,
   thresholds = c("varying", "equal"),
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  search = c("informed", "random")
 )
 ```
 
@@ -150,8 +151,9 @@ mixture_regression(
 - n_starts:
 
   Number of random starts (default 10), besides one start built from the
-  residuals of a pooled regression. Each start runs up to 50 EM
-  iterations; the better half (at least two) continue to convergence.
+  residuals of a pooled regression (and, with the default `search`, half
+  as many informed starts). Each start runs up to 50 EM iterations; the
+  better half (at least two) continue to convergence.
 
 - max_iter:
 
@@ -325,6 +327,36 @@ mixture_regression(
   Mplus, are stated with `common`, and Mplus's MLR standard errors are
   `vcov_type = "robust"` without the factor n/(n - 1). `"mplus"` without
   `random` has no audited default and is refused.
+
+- search:
+
+  The set of starting partitions:
+
+  - `"informed"` (default, from 1.4.20): the starts of `"random"`, plus
+    `ceiling(n_starts / 2)` informed starts. Each clusters the units by
+    k-means on what their own data say: a person's own level and slopes
+    (least-squares coefficients of the outcome, on its link scale, on
+    the class-specific predictors) under `class_level = "group"`, a
+    row's residual from the pooled regression otherwise, and the
+    membership covariates, all standardized, with normal noise (standard
+    deviation 0.5) added so that the informed starts differ. They are
+    screened among themselves, and drawn on their own random-number
+    stream, so the other starts and their results are exactly those of
+    `"random"`. An informed start is reported only where its log
+    likelihood is higher than the best of the others by more than the
+    replication tolerance (1e-6 per observation, within which two starts
+    count as one maximum); otherwise the fit is the one `"random"`
+    reports. Random partitions are unrelated to the covariates and start
+    every class on the same trajectory, and can all end at the same
+    local maximum (a latent class growth model with a covariate on the
+    class: 300 of 300 random starts 2.3 log-likelihood units below the
+    maximum Mplus and Latent GOLD reach).
+
+  - `"random"`: the residual start and `n_starts` random partitions of
+    the units, the search of versions up to 1.4.19, which reproduces
+    their fits exactly.
+
+  The kind of each start is in `get_results(fit, "starts")`.
 
 ## Value
 
@@ -538,7 +570,7 @@ fit
 #> Mixture of gaussian regressions: 2 classes (one class per row)
 #> score ~ hours
 #> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-#> Converged: TRUE | iterations: 53 | best likelihood reached by 2 of 2 completed starts (4 run)
+#> Converged: TRUE | iterations: 53 | best likelihood reached by 4 of 4 completed starts (6 run)
 #> 
 #> Classes
 #> 

@@ -35,7 +35,14 @@ Changes since the CRAN release 1.1.9.
 - it is an [`lta()`](https://pak.dynasite.org/latents/reference/lta.md)
   fit with homogeneous transitions and `drop_empty = FALSE`. Its BIC now
   counts every row with a positive weight, as the general transition
-  engine’s does.
+  engine’s does;
+- it is a
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  fit, growth mixtures included, whose random starts may all have
+  stopped at a local maximum (most likely with covariates on the class).
+  The default search now adds informed starts and can reach a higher
+  likelihood; it never reports a lower one, and `search = "random"`
+  gives the earlier fit.
 
 ### Warnings
 
@@ -94,6 +101,24 @@ Changes since the CRAN release 1.1.9.
   (`latents_unsupported_three_step`), as do `level = "groups"` and
   `step_one = "estimated"`. Nothing a fit without known classes returns
   changes.
+- [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  (and its growth mixtures) searches informed starts by default
+  (`search = "informed"`): besides the residual start and the `n_starts`
+  random partitions, `ceiling(n_starts / 2)` starts cluster the units on
+  their own level and slopes and their membership covariates. Random
+  partitions start every class on the same trajectory, unrelated to the
+  covariates; in a latent class growth model of an ordinal outcome with
+  a covariate on the class (Mplus User’s Guide 8.10 design), all 300 of
+  them stopped 2.32 log-likelihood units below the maximum Mplus and
+  Latent GOLD reach, which the default now reaches, with their estimates
+  and standard errors. The random starts run exactly as before, the
+  informed ones are screened separately, and an informed start is
+  reported only when it reaches a higher maximum (by more than the
+  replication tolerance), so a fit is either exactly the fit of 1.4.19
+  or one with a higher likelihood (7 of 633 fits in the test suites and
+  kits, none lower), at about 1.4 times the run time.
+  `search = "random"` is the search of 1.4.19 and reproduces its fits
+  exactly.
 - Fits with known classes take
   [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md),
   [`coef()`](https://rdrr.io/r/stats/coef.html),

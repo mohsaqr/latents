@@ -217,7 +217,7 @@ get_results(classes, "model", n_classes = 2)
 #> Mixture of gaussian regressions: 2 classes (one class per row)
 #> score ~ hours
 #> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-#> Converged: TRUE | iterations: 49 | best likelihood reached by 2 of 2 completed starts (4 run)
+#> Converged: TRUE | iterations: 49 | best likelihood reached by 3 of 3 completed starts (6 run)
 #> 
 #> Classes
 #> 
@@ -251,8 +251,8 @@ as.data.frame(with_test)
 #> 1 6510.323 6500.795 6510.323        NA        1.00000      TRUE
 #> 2 6339.611 6320.556 7010.972 0.4619063        0.37308      TRUE
 #>   n_best_replicated note best_bic blrt_statistic blrt_p_value blrt_replicates
-#> 1                 4 <NA>    FALSE             NA           NA              NA
-#> 2                 4 <NA>     TRUE        191.119          0.2               4
+#> 1                 6 <NA>    FALSE             NA           NA              NA
+#> 2                 6 <NA>     TRUE        191.119          0.2               4
 #>   blrt_n_invalid blrt_flagged
 #> 1             NA           NA
 #> 2              0            0

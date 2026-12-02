@@ -130,8 +130,8 @@ overview(fit, plots = FALSE)
 #> 
 #> Estimation
 #>   ok     best start converged                                yes                      
-#>   info   best log likelihood reached by                      2 of 2 starts            
-#>   ok     starts failed or unfinished                         0 of 2 (1 screened)      
+#>   info   best log likelihood reached by                      3 of 3 starts            
+#>   ok     starts failed or unfinished                         0 of 3 (1 screened)      
 #> 
 #> Class size
 #>   info   smallest class                         individuals  43.5% (n = 392, class 2) 

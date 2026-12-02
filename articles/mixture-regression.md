@@ -75,7 +75,7 @@ fit
 #> Mixture of gaussian regressions: 2 classes (one class per row)
 #> score ~ hours
 #> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-#> Converged: TRUE | iterations: 47 | best likelihood reached by 3 of 3 completed starts (6 run)
+#> Converged: TRUE | iterations: 47 | best likelihood reached by 6 of 6 completed starts (9 run)
 #> 
 #> Classes
 #> 
@@ -228,7 +228,7 @@ students
 #> Mixture of binomial regressions: 2 classes (one class per `student`)
 #> passed ~ hours
 #> 900 rows in 150 groups | log likelihood -540.8146 | BIC 1111.69 | entropy 0.668
-#> Converged: TRUE | iterations: 16 | best likelihood reached by 6 of 6 completed starts (6 run)
+#> Converged: TRUE | iterations: 16 | best likelihood reached by 9 of 9 completed starts (9 run)
 #> 
 #> Classes
 #> 
@@ -477,6 +477,9 @@ get_results(fit, "starts")
 #>     4  random           -3144.01        yes          47  completed          no       yes
 #>     5  random           -3144.01        yes          51  completed          no        no
 #>     6  random           -3144.01        yes          49  completed          no        no
+#>     7  informed         -3144.01        yes          50  completed          no        no
+#>     8  informed         -3144.01        yes          42  completed          no        no
+#>     9  informed         -3144.01        yes          47  completed          no        no
 plot(fit, what = "posteriors")
 ```
 
