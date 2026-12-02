@@ -127,9 +127,10 @@
 #'   ([known-class-coefficients]) agree with [parameter_inference()];
 #'   [diagnostics()] reports classification and local independence in every
 #'   known class and over all units; [label_profiles()] names the profiles
-#'   except under `"none"`. [enumerate_lpa()], [three_step()], [r3step()],
-#'   [bootstrap_lrt()], [sensitivity()] and the bootstrap of
-#'   [parameter_inference()] refuse the fit, saying why; `plot()` draws the
+#'   except under `"none"`; [three_step()] and [r3step()] take it except under
+#'   `"none"`, with the classification errors pooled over the known classes.
+#'   [enumerate_lpa()], [bootstrap_lrt()], [sensitivity()] and the bootstrap
+#'   of [parameter_inference()] refuse the fit, saying why; `plot()` draws the
 #'   profile means in every known class.
 #' @section Program defaults:
 #'   `defaults` sets other arguments to the values another program uses when

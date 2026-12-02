@@ -535,22 +535,34 @@ confint.multilpa_known_class <- function(object, parm, level = 0.95,
 
 #' Refuse a verb that does not take a fit with known classes, with the reason
 #'
+#' [three_step()] and [r3step()] take a fit whose profiles are shared by the
+#' known classes (R/known-class-three-step.R); under `invariance = "none"`
+#' every known class numbers its own profiles, so one error matrix pooled
+#' over the known classes would add up unrelated classes.
+#'
 #' @param x The verb's fit argument.
 #' @param verb `"three_step"`, `"r3step"`, `"bootstrap_lrt"` or
 #'   `"sensitivity"`.
-#' @return `NULL`, invisibly, when `x` has no known classes; otherwise
-#'   `latents_not_a_fit` (a `latents_bad_argument`).
+#' @return `NULL`, invisibly, when `x` has no known classes or is a
+#'   three-step fit with shared profiles; otherwise
+#'   `latents_unsupported_three_step` for the three-step verbs and
+#'   `latents_not_a_fit` (a `latents_bad_argument`) for the others.
 #' @noRd
 .latents_known_unsupported <- function(x, verb) {
   if (!inherits(x, "multilpa_known_class")) return(invisible(NULL))
+  if (verb %in% c("three_step", "r3step")) {
+    if (!identical(x$invariance, "none")) return(invisible(NULL))
+    stop(errorCondition(sprintf(paste(
+      "%s() does not take a fit with known classes under `invariance = \"none\"`:",
+      "each known class is a separate mixture with its own numbering of the",
+      "profiles, so profile 1 of one known class is not profile 1 of another,",
+      "and the classification errors the correction pools over the known",
+      "classes would add up unrelated classes. Fit the model with shared",
+      "profiles (`invariance = \"means\"`, \"measurement\" or \"full\"), or",
+      "analyse each known class on its own rows with lpa() or lca()."), verb),
+      class = "latents_unsupported_three_step", call = NULL))
+  }
   reason <- switch(verb,
-    three_step = , r3step = paste(
-      "its correction for classification error would have to condition on the",
-      "known class, as the errors differ between known classes, and no",
-      "reference program does that to compare with: Mplus refuses its",
-      "three-step methods with KNOWNCLASS, and its BCH weights pool the errors",
-      "over the known classes. Analyse the outcome within each known class",
-      "(lpa() or lca() on its rows), or fit the model without `known_class`"),
     bootstrap_lrt = paste(
       "the parametric bootstrap would have to draw the known classes and refit",
       "both models with them, which is not implemented (Mplus offers no TECH11",

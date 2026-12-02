@@ -60,6 +60,7 @@
   pieces$group_index <- match(clusters, unique(clusters))
   if (!is.null(pieces$kept)) pieces$kept <- pieces$kept[keep]
   if (!is.null(pieces$weights)) pieces$weights <- pieces$weights[keep]
+  if (!is.null(pieces$known)) pieces$known <- pieces$known[keep]
   pieces
 }
 
@@ -302,15 +303,19 @@
 #'     invariant measurement and continuous or categorical indicators;
 #'   * a trajectory model that classifies persons: [mixture_regression()]
 #'     with `class_level = "group"`, with or without `random`, fitted
-#'     without `membership` covariates and without `cluster`.
+#'     without `membership` covariates and without `cluster`;
+#'   * a fit with known classes ([lpa()] or [lca()] with `known_class`)
+#'     whose profiles are shared, `invariance` `"full"`, `"measurement"` or
+#'     `"means"`: see *Known classes*.
 #'
 #'   Refused with `latents_unsupported_three_step`: a fit with membership
 #'   covariates; the other `multilpa()` families (additive, dispersion and
 #'   cross-level); an `lta()` fit with occasion-specific, second-order or
 #'   covariate transitions, initial covariates, occasion-specific
 #'   measurement, a stayer class, or ordinal or count indicators; a mixture
-#'   regression that classifies observations; and a multilevel growth
-#'   mixture (`cluster`). A fit with sampling weights raises
+#'   regression that classifies observations; a multilevel growth
+#'   mixture (`cluster`); and a fit with known classes under
+#'   `invariance = "none"`. A fit with sampling weights raises
 #'   `latents_unsupported_weights`, and one with a noise component
 #'   `latents_unsupported_noise`.
 #' @param data The data frame carrying the outcome, in the fit's row order;
@@ -435,6 +440,10 @@
 #'   `adjust` is recorded on a pairs result and `variance` on a numeric ML
 #'   result with `contrast = "none"`.
 #'
+#'   For a fit with known classes the table starts with a `known_class`
+#'   column: `NA` on the rows over every unit, then the same rows for each
+#'   known class (not under `"ml"`). See *Known classes*.
+#'
 #'   Errors: `latents_unsupported_three_step`,
 #'   `latents_unsupported_weights` and `latents_unsupported_noise` for a
 #'   fit the correction does not cover (see `x`); `latents_bad_outcome`
@@ -513,6 +522,35 @@
 #' Neither option includes the uncertainty of having selected the class
 #' solution.
 #'
+#' @section Known classes:
+#' On a fit with known classes the classification errors are pooled over
+#' the known classes: one error matrix from every classified unit of every
+#' known class, each unit's posteriors those under its own known class, and
+#' for ML one set of class sizes, the average posteriors over every unit.
+#' These are the errors whose inverse Mplus's BCH weights use under
+#' `KNOWNCLASS` (`SAVEDATA: SAVE = BCHWEIGHTS`) and whose logits its manual
+#' three-step model fixes (Asparouhov and Muthen 2014). When the known
+#' classes are classified with different accuracy, weights conditioned on the
+#' known class would differ from these; they are not offered.
+#'
+#' The first rows (`known_class` `NA`) relate the outcome to the profiles
+#' over every unit. With `"bch"`, `"proportional"` and `"modal"`, the same
+#' analysis follows on the units of each known class, with the pooled
+#' errors, as a user of Mplus's BCH weights would run it in each known
+#' class; contrasts and the `adjust` correction are within each set of rows.
+#' The ML model gives the rows over every unit only: within a known class it
+#' would also need that class's sizes, which it does not choose. A known
+#' class has no group classes and no step-one correction:
+#' `level = "groups"` raises `latents_bad_argument` and
+#' `step_one = "estimated"` raises `latents_unsupported_three_step`. Under
+#' `invariance = "none"` each known class numbers its own profiles, so
+#' pooling their errors is meaningless, and the fit is refused.
+#'
+#' @references
+#' Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
+#' modeling: Using the BCH method in Mplus to estimate a distal outcome model
+#' and an arbitrary secondary model. *Mplus Web Notes*, 21.
+#'
 #' @seealso [r3step()] for covariates of class membership; [fit_staged()];
 #'   `get_results(x, "classification_errors")` for the error matrix the
 #'   correction uses.
@@ -538,6 +576,11 @@
 #' # An outcome missing for some units: they are left out of step three.
 #' example_data <- transform(example_data, y_seen = replace(y, seq_len(25), NA))
 #' three_step(fit, example_data, "y_seen", missing = "exclude")
+#' # Known classes: over every unit, then in each half, errors pooled.
+#' example_data <- transform(example_data, half = rep(c("first", "second"), each = 200))
+#' known <- lpa(example_data, c("a", "b"), n_profiles = 2, known_class = "half",
+#'              n_starts = 2, seed = 1)
+#' three_step(known, example_data, "y")
 #' @export
 three_step <- function(x, data, outcome,
                        level = c("individuals", "groups"),
@@ -550,6 +593,7 @@ three_step <- function(x, data, outcome,
                        step_one = c("fixed", "estimated"),
                        missing = c("error", "exclude")) {
   .latents_known_unsupported(x, "three_step")
+  known <- inherits(x, "multilpa_known_class")
   # Whether `variance` was given is read before it is matched: missing() is
   # FALSE once an argument has been reassigned.
   variance_given <- !missing(variance)
@@ -568,6 +612,7 @@ three_step <- function(x, data, outcome,
       class = "latents_unsupported_three_step", call = NULL))
   }
   level <- .latents_match_formal(level)
+  if (known) .latents_known_three_step_check(level, step_one)
   # The released methods keep their abbreviations ("m" is "modal", as it was
   # before "ml" existed); anything else is matched against all four, so "ml"
   # is taken by its full name and an unknown method's error lists every one.
@@ -623,6 +668,7 @@ three_step <- function(x, data, outcome,
       sort(unique(as.character(observed)), method = "radix")
     data[[outcome]] <- match(as.character(observed), categories)
   } else {
+    categories <- NULL
     .latents_require("`outcome` must be finite" =
                        all(is.finite(data[[outcome]]) | is.na(data[[outcome]])))
   }
@@ -638,6 +684,12 @@ three_step <- function(x, data, outcome,
     pieces <- prepared$pieces
     values <- prepared$values
     level <- "persons"
+  } else if (known) {
+    .latents_known_check_outcome(x, outcome)
+    # Every classified unit of every known class, in the data's row order.
+    pieces <- .latents_known_three_step_pieces(x)
+    .latents_known_check_data(x, data)
+    values <- data[[outcome]][pieces$kept]
   } else {
     .multilpa_check_three_step_fit(x)
     if (outcome %in% .multilpa_measured_items(x)) {
@@ -666,32 +718,74 @@ three_step <- function(x, data, outcome,
     values <- values[observed]
   }
   if (categorical) {
-    # A category carried only by units left out of step three (unclassified
-    # rows, wholly excluded groups) is not part of the analysed outcome: kept,
-    # it would be an empty column whose zero probability puts the ML model on
-    # its bound and withholds every standard error. The codes follow the
-    # category order, so sorting them keeps that order.
-    present <- sort(unique(values))
-    categories <- categories[present]
-    values <- match(values, present)
-    if (length(categories) < 2L) {
-      stop(errorCondition(sprintf(paste(
-        "`%s` takes one category among the units entering step three, so it",
-        "has no distribution to compare across classes."), outcome),
-        class = "latents_bad_outcome", call = NULL))
-    }
+    analysed <- .multilpa_step_categories(values, categories, outcome)
+    values <- analysed$values
+    categories <- analysed$categories
   }
   correction <- if (identical(step_one, "estimated")) {
     .multilpa_step_one_correction(x, pieces, level, method)
   }
-  if (categorical) {
-    return(finish(.multilpa_three_step_categorical(
+  estimate <- function(pieces, values, categories) {
+    .multilpa_three_step_estimate(pieces, values, categories, level, method, ci_level,
+                                  contrast, adjust, vcov_type, variance, correction)
+  }
+  if (known) {
+    return(finish(.latents_known_three_step(x, pieces, values, categories, method,
+                                            outcome, estimate)))
+  }
+  finish(estimate(pieces, values, categories))
+}
+
+#' A category code for every analysed unit, and the categories it carries
+#'
+#' A category carried only by units left out of step three (unclassified
+#' rows, wholly excluded groups) is not part of the analysed outcome: kept,
+#' it would be an empty column whose zero probability puts the ML model on
+#' its bound and withholds every standard error. The codes follow the
+#' category order, so sorting them keeps that order.
+#' @param values The outcome's category codes, one per analysed unit.
+#' @param categories The category labels, in code order.
+#' @param outcome The outcome's name, for the message.
+#' @param where Text naming the analysed units, for the message.
+#' @return A list: `values` (the codes among the categories present) and
+#'   `categories`; `latents_bad_outcome` when a single category is left.
+#' @noRd
+.multilpa_step_categories <- function(values, categories, outcome, where = "") {
+  present <- sort(unique(values))
+  if (length(present) < 2L) {
+    stop(errorCondition(sprintf(paste(
+      "`%s` takes one category among the units entering step three%s, so it",
+      "has no distribution to compare across classes."), outcome, where),
+      class = "latents_bad_outcome", call = NULL))
+  }
+  list(values = match(values, present), categories = categories[present])
+}
+
+#' Step three for the units entering it
+#'
+#' The estimation part of [three_step()], once the analysed units (`pieces`)
+#' and their outcome are fixed.
+#' @param pieces The units' assignments.
+#' @param values The outcome, one value per unit (a category code for a
+#'   categorical outcome).
+#' @param categories The category labels of a categorical outcome; `NULL` for
+#'   a numeric one.
+#' @param level,method,ci_level,contrast,adjust,vcov_type,variance As in
+#'   [three_step()], matched.
+#' @param correction `NULL`, or the step-one covariance correction.
+#' @return The table [three_step()] returns, before the class names go in.
+#' @noRd
+.multilpa_three_step_estimate <- function(pieces, values, categories, level, method,
+                                          ci_level, contrast, adjust, vcov_type,
+                                          variance, correction) {
+  if (!is.null(categories)) {
+    return(.multilpa_three_step_categorical(
       pieces, as.integer(values), categories, level, method, ci_level, contrast,
-      adjust, vcov_type, correction)))
+      adjust, vcov_type, correction))
   }
   if (identical(method, "ml")) {
-    return(finish(.multilpa_three_step_ml(pieces, values, level, variance, ci_level,
-                                         contrast, adjust, vcov_type, correction)))
+    return(.multilpa_three_step_ml(pieces, values, level, variance, ci_level,
+                                   contrast, adjust, vcov_type, correction))
   }
   weights <- .multilpa_step_weights(pieces, method)
   classes <- seq_len(pieces$n_classes)
@@ -730,12 +824,12 @@ three_step <- function(x, data, outcome,
   }
 
   if (identical(contrast, "overall")) {
-    return(finish(.multilpa_step_overall(centered_estimates, clustered, pieces$n_classes,
-                                        level, method, vcov_type)))
+    return(.multilpa_step_overall(centered_estimates, clustered, pieces$n_classes,
+                                  level, method, vcov_type))
   }
   if (identical(contrast, "pairs")) {
-    return(finish(.multilpa_step_pairs(centered_estimates, clustered, level, method, quantile,
-                                      adjust, vcov_type)))
+    return(.multilpa_step_pairs(centered_estimates, clustered, level, method, quantile,
+                                adjust, vcov_type))
   }
   errors <- sqrt(colSums(clustered^2))
   result <- data.frame(level = level, method = method, class = classes,
@@ -746,15 +840,15 @@ three_step <- function(x, data, outcome,
                        row.names = NULL, stringsAsFactors = FALSE)
   attr(result, "vcov_type") <- vcov_type
   column <- .latents_column
-  finish(.latents_table(result, ci_level,
-                        sprintf("Distal outcome by class (%s, %s%% CI)", method,
-                                format(100 * ci_level)),
-                        list(column("Class", "class", "integer"),
-                             column("Mean", "estimate"),
-                             column(sprintf("%s%% CI", format(100 * ci_level)),
-                                    c("conf_low", "conf_high"), "ci", "estimate"),
-                             column("SE", "standard_error"),
-                             column("Effective n", "effective_n"))))
+  .latents_table(result, ci_level,
+                 sprintf("Distal outcome by class (%s, %s%% CI)", method,
+                         format(100 * ci_level)),
+                 list(column("Class", "class", "integer"),
+                      column("Mean", "estimate"),
+                      column(sprintf("%s%% CI", format(100 * ci_level)),
+                             c("conf_low", "conf_high"), "ci", "estimate"),
+                      column("SE", "standard_error"),
+                      column("Effective n", "effective_n")))
 }
 
 #' Propagate step-one uncertainty through fixed modal assignments
@@ -1066,15 +1160,23 @@ three_step <- function(x, data, outcome,
 #'   * a trajectory model that classifies persons: [mixture_regression()]
 #'     with `class_level = "group"`, with or without `random`, fitted
 #'     without `membership` covariates and without `cluster`: takes
-#'     `covariates`.
+#'     `covariates`;
+#'   * a fit with known classes ([lpa()] or [lca()] with `known_class`)
+#'     whose profiles are shared (`invariance` other than `"none"`): takes
+#'     `covariates`. One regression over every unit, with the classification
+#'     errors pooled over the known classes as in [three_step()] (see its
+#'     *Known classes*) and Mplus's manual three-step; an indicator of the
+#'     known class can be one of the `covariates`. `level = "groups"` and
+#'     `by_group_class = TRUE` raise `latents_bad_argument`.
 #'
 #'   Refused with `latents_unsupported_three_step`: a fit with membership
 #'   covariates; the other `multilpa()` families (additive, dispersion and
 #'   cross-level); an `lta()` fit with initial or transition covariates, a
 #'   stayer class or, for `initial_covariates` and `transition_covariates`,
 #'   occasion-specific measurement or more than one group class; a mixture
-#'   regression that classifies observations; and a multilevel growth
-#'   mixture (`cluster`). A fit with sampling weights raises
+#'   regression that classifies observations; a multilevel growth
+#'   mixture (`cluster`); and a fit with known classes under
+#'   `invariance = "none"`. A fit with sampling weights raises
 #'   `latents_unsupported_weights`, and one with a noise component
 #'   `latents_unsupported_noise`.
 #' @param data The data frame carrying the covariates, in the fit's row
@@ -1279,6 +1381,15 @@ r3step <- function(x, data, covariates = character(),
     pieces <- prepared$pieces
     design <- prepared$design
     level <- "persons"
+  } else if (inherits(x, "multilpa_known_class")) {
+    .latents_known_three_step_check(level, "fixed", by_group_class)
+    .latents_known_check_covariates(x, covariates)
+    # One regression over every classified unit of every known class, with
+    # the classification errors pooled over the known classes.
+    pieces <- .latents_known_three_step_pieces(x)
+    .latents_known_check_data(x, data)
+    design <- .multilpa_r3step_design(x, data, covariates, level)[pieces$kept, ,
+                                                                   drop = FALSE]
   } else {
     .multilpa_check_three_step_fit(x)
     if (by_group_class && !identical(level, "individuals")) {

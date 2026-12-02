@@ -333,9 +333,12 @@ test_that("known_class refuses what it cannot fit, by class", {
                class = "latents_bad_argument")
   fit <- lpa(data, vars, 2, known_class = "region", n_starts = 2, seed = 1)
   # Refused with the reason (R/known-class-methods.R), not as "not a fit".
-  expect_error(three_step(fit, data, "covariate"), class = "latents_not_a_fit")
-  expect_error(three_step(fit, data, "covariate"), "condition on the")
-  expect_error(r3step(fit, data, "covariate"), class = "latents_bad_argument")
+  # three_step() and r3step() take the fit (test-known-class-three-step.R)
+  # except under invariance = "none".
+  separate <- lpa(data, vars, 2, known_class = "region", invariance = "none", n_starts = 2,
+                  seed = 1)
+  expect_error(three_step(separate, data, "covariate"), class = "latents_unsupported_three_step")
+  expect_error(r3step(separate, data, "covariate"), class = "latents_unsupported_three_step")
   expect_error(bootstrap_lrt(fit, fit), class = "latents_not_a_fit")
   plain <- lpa(data, vars, 2, n_starts = 2, seed = 1)
   expect_error(bootstrap_lrt(plain, fit), "TECH14")

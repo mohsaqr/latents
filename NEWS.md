@@ -1,4 +1,4 @@
-# latents 1.4.18
+# latents 1.4.19
 
 Changes since the CRAN release 1.1.9.
 
@@ -61,6 +61,23 @@ Changes since the CRAN release 1.1.9.
   (log likelihood, parameter count, estimates, MLR standard errors);
   standard errors, entropy and covariate coding are not changed by a
   preset. Nothing a fit without `defaults` returns changes.
+* `three_step()` and `r3step()` take fits with known classes whose profiles
+  are shared (`invariance` `"full"`, `"measurement"` or `"means"`), with the
+  classification errors pooled over the known classes: one error matrix from
+  every classified unit, as Mplus's BCH weights under KNOWNCLASS use (Mplus
+  refuses its automatic three-step methods there). `three_step()` reports the
+  class means or category probabilities over every unit and, for the BCH,
+  proportional and modal methods, in each known class with the same pooled
+  errors, in a table with a leading `known_class` column; ML gives the rows
+  over every unit. `r3step()` fits one membership regression over every unit,
+  to which an indicator of the known class can be added as a covariate. The
+  BCH weights equal Mplus's saved BCHWEIGHTS unit by unit (three decimals),
+  and the BCH, ML and R3STEP estimates and standard errors equal Mplus Demo's
+  manual three-step runs. Under `invariance = "none"`, where each known class
+  numbers its own profiles, both still refuse the fit
+  (`latents_unsupported_three_step`), as do `level = "groups"` and
+  `step_one = "estimated"`. Nothing a fit without known classes returns
+  changes.
 * Fits with known classes take `label_profiles()`, `coef()`, `vcov()`,
   `confint()` and `diagnostics()`. `label_profiles()` names the profiles in
   every known class (not under `invariance = "none"`, where each known
@@ -72,10 +89,9 @@ Changes since the CRAN release 1.1.9.
   profiles, the classification) over all units, each with a `known_class`
   column; it reproduces Mplus's classification results for the seven
   KNOWNCLASS cases of the kit (entropy, average posteriors, pattern counts).
-  `three_step()`, `r3step()`, `bootstrap_lrt()`, `sensitivity()` and the
-  enumerations still refuse the fit, now saying why: Mplus offers no
-  three-step methods, TECH11 or TECH14 with KNOWNCLASS, and its BCH weights
-  pool the classification errors over the known classes. Nothing a fit
+  `bootstrap_lrt()`, `sensitivity()` and the enumerations still refuse the
+  fit, now saying why: Mplus offers no TECH11 or TECH14 with KNOWNCLASS.
+  Nothing a fit
   without known classes returns changes.
 * Ordinal regression mixtures take thresholds shared by the classes:
   `mixture_regression(family = "ordinal", thresholds = "equal")` gives one

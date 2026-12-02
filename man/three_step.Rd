@@ -30,7 +30,10 @@ membership covariates. Accepted:
 invariant measurement and continuous or categorical indicators;
 \item a trajectory model that classifies persons: \code{\link[=mixture_regression]{mixture_regression()}}
 with \code{class_level = "group"}, with or without \code{random}, fitted
-without \code{membership} covariates and without \code{cluster}.
+without \code{membership} covariates and without \code{cluster};
+\item a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class})
+whose profiles are shared, \code{invariance} \code{"full"}, \code{"measurement"} or
+\code{"means"}: see \emph{Known classes}.
 }
 
 Refused with \code{latents_unsupported_three_step}: a fit with membership
@@ -38,8 +41,9 @@ covariates; the other \code{multilpa()} families (additive, dispersion and
 cross-level); an \code{lta()} fit with occasion-specific, second-order or
 covariate transitions, initial covariates, occasion-specific
 measurement, a stayer class, or ordinal or count indicators; a mixture
-regression that classifies observations; and a multilevel growth
-mixture (\code{cluster}). A fit with sampling weights raises
+regression that classifies observations; a multilevel growth
+mixture (\code{cluster}); and a fit with known classes under
+\code{invariance = "none"}. A fit with sampling weights raises
 \code{latents_unsupported_weights}, and one with a noise component
 \code{latents_unsupported_noise}.}
 
@@ -194,6 +198,10 @@ The attributes \code{vcov_type} and \code{step_one} record those choices;
 \code{adjust} is recorded on a pairs result and \code{variance} on a numeric ML
 result with \code{contrast = "none"}.
 
+For a fit with known classes the table starts with a \code{known_class}
+column: \code{NA} on the rows over every unit, then the same rows for each
+known class (not under \code{"ml"}). See \emph{Known classes}.
+
 Errors: \code{latents_unsupported_three_step},
 \code{latents_unsupported_weights} and \code{latents_unsupported_noise} for a
 fit the correction does not cover (see \code{x}); \code{latents_bad_outcome}
@@ -296,6 +304,32 @@ Neither option includes the uncertainty of having selected the class
 solution.
 }
 
+\section{Known classes}{
+
+On a fit with known classes the classification errors are pooled over
+the known classes: one error matrix from every classified unit of every
+known class, each unit's posteriors those under its own known class, and
+for ML one set of class sizes, the average posteriors over every unit.
+These are the errors whose inverse Mplus's BCH weights use under
+\code{KNOWNCLASS} (\verb{SAVEDATA: SAVE = BCHWEIGHTS}) and whose logits its manual
+three-step model fixes (Asparouhov and Muthen 2014). When the known
+classes are classified with different accuracy, weights conditioned on the
+known class would differ from these; they are not offered.
+
+The first rows (\code{known_class} \code{NA}) relate the outcome to the profiles
+over every unit. With \code{"bch"}, \code{"proportional"} and \code{"modal"}, the same
+analysis follows on the units of each known class, with the pooled
+errors, as a user of Mplus's BCH weights would run it in each known
+class; contrasts and the \code{adjust} correction are within each set of rows.
+The ML model gives the rows over every unit only: within a known class it
+would also need that class's sizes, which it does not choose. A known
+class has no group classes and no step-one correction:
+\code{level = "groups"} raises \code{latents_bad_argument} and
+\code{step_one = "estimated"} raises \code{latents_unsupported_three_step}. Under
+\code{invariance = "none"} each known class numbers its own profiles, so
+pooling their errors is meaningless, and the fit is refused.
+}
+
 \examples{
 set.seed(11)
 group <- rep(seq_len(40), each = 10)
@@ -318,6 +352,16 @@ three_step(fit, example_data, "passed", contrast = "overall")
 # An outcome missing for some units: they are left out of step three.
 example_data <- transform(example_data, y_seen = replace(y, seq_len(25), NA))
 three_step(fit, example_data, "y_seen", missing = "exclude")
+# Known classes: over every unit, then in each half, errors pooled.
+example_data <- transform(example_data, half = rep(c("first", "second"), each = 200))
+known <- lpa(example_data, c("a", "b"), n_profiles = 2, known_class = "half",
+             n_starts = 2, seed = 1)
+three_step(known, example_data, "y")
+}
+\references{
+Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
+modeling: Using the BCH method in Mplus to estimate a distal outcome model
+and an arbitrary secondary model. \emph{Mplus Web Notes}, 21.
 }
 \seealso{
 \code{\link[=r3step]{r3step()}} for covariates of class membership; \code{\link[=fit_staged]{fit_staged()}};

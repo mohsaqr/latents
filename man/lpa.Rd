@@ -154,9 +154,10 @@ value (\code{latents_bad_data}). \code{coef()}, \code{vcov()} and \code{confint(
 (\link{known-class-coefficients}) agree with \code{\link[=parameter_inference]{parameter_inference()}};
 \code{\link[=diagnostics]{diagnostics()}} reports classification and local independence in every
 known class and over all units; \code{\link[=label_profiles]{label_profiles()}} names the profiles
-except under \code{"none"}. \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=three_step]{three_step()}}, \code{\link[=r3step]{r3step()}},
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=sensitivity]{sensitivity()}} and the bootstrap of
-\code{\link[=parameter_inference]{parameter_inference()}} refuse the fit, saying why; \code{plot()} draws the
+except under \code{"none"}; \code{\link[=three_step]{three_step()}} and \code{\link[=r3step]{r3step()}} take it except under
+\code{"none"}, with the classification errors pooled over the known classes.
+\code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=sensitivity]{sensitivity()}} and the bootstrap
+of \code{\link[=parameter_inference]{parameter_inference()}} refuse the fit, saying why; \code{plot()} draws the
 profile means in every known class.
 }
 

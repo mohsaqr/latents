@@ -34,7 +34,14 @@ or ordinal or count indicators, and invariant measurement: takes
 \item a trajectory model that classifies persons: \code{\link[=mixture_regression]{mixture_regression()}}
 with \code{class_level = "group"}, with or without \code{random}, fitted
 without \code{membership} covariates and without \code{cluster}: takes
-\code{covariates}.
+\code{covariates};
+\item a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class})
+whose profiles are shared (\code{invariance} other than \code{"none"}): takes
+\code{covariates}. One regression over every unit, with the classification
+errors pooled over the known classes as in \code{\link[=three_step]{three_step()}} (see its
+\emph{Known classes}) and Mplus's manual three-step; an indicator of the
+known class can be one of the \code{covariates}. \code{level = "groups"} and
+\code{by_group_class = TRUE} raise \code{latents_bad_argument}.
 }
 
 Refused with \code{latents_unsupported_three_step}: a fit with membership
@@ -42,8 +49,9 @@ covariates; the other \code{multilpa()} families (additive, dispersion and
 cross-level); an \code{lta()} fit with initial or transition covariates, a
 stayer class or, for \code{initial_covariates} and \code{transition_covariates},
 occasion-specific measurement or more than one group class; a mixture
-regression that classifies observations; and a multilevel growth
-mixture (\code{cluster}). A fit with sampling weights raises
+regression that classifies observations; a multilevel growth
+mixture (\code{cluster}); and a fit with known classes under
+\code{invariance = "none"}. A fit with sampling weights raises
 \code{latents_unsupported_weights}, and one with a noise component
 \code{latents_unsupported_noise}.}
 

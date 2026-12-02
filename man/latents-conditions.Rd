@@ -275,7 +275,8 @@ class; an additive, dispersion or cross-level \code{\link[=multilpa]{multilpa()}
 mixture regression with observation classes. Also raised by
 \code{three_step(step_one = "estimated")} for a transition fit, a
 trajectory model, a staged fit or a fit holding a measurement block
-fixed.}
+fixed, and for a fit with known classes by \code{invariance = "none"} or
+\code{step_one = "estimated"}.}
 \item{\code{latents_unsupported_bootstrap}}{\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} was called on a
 person-centred fit, for which raw data cannot be simulated under the
 null model because the group baselines were removed before
