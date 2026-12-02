@@ -549,6 +549,7 @@ three_step <- function(x, data, outcome,
                        variance = c("varying", "equal"),
                        step_one = c("fixed", "estimated"),
                        missing = c("error", "exclude")) {
+  .latents_known_unsupported(x, "three_step")
   # Whether `variance` was given is read before it is matched: missing() is
   # FALSE once an argument has been reassigned.
   variance_given <- !missing(variance)
@@ -1232,6 +1233,7 @@ r3step <- function(x, data, covariates = character(),
                                 "bonferroni", "BY", "none"),
                    by_group_class = FALSE, initial_covariates = character(),
                    transition_covariates = character()) {
+  .latents_known_unsupported(x, "r3step")
   level <- .latents_match_formal(level)
   vcov_type <- .latents_match_formal(vcov_type)
   adjust <- .latents_match_formal(adjust)

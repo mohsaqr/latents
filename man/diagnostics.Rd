@@ -9,7 +9,8 @@ diagnostics(x, data = NULL, plots = TRUE, by = c("profile", "overall"), ...)
 }
 \arguments{
 \item{x}{A fitted model: a profile or class fit (\code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
-\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, with or without membership covariates), a
+\code{\link[=multilpa]{multilpa()}}, \code{\link[=multilca]{multilca()}}, with or without membership covariates, or
+with known classes), a
 transition fit (\code{\link[=lta]{lta()}}), an additive or cross-level fit, a mixture
 regression or a growth mixture (\code{\link[=mixture_regression]{mixture_regression()}}). Anything else,
 including pooled imputations and enumeration grids, raises
@@ -151,6 +152,17 @@ Group-classified regressions report the group level; hierarchical regression
 and growth models report both levels. All-empty transition rows follow the
 fitted \code{drop_empty} policy, and zero-weight units are never classified.
 Bivariate residuals are gathered for families that support them.
+
+A fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} with \code{known_class}) is
+diagnosed in every known class, from each unit's posterior given its
+known class, and every table has a leading \code{known_class} column. Rows with
+\code{known_class} \code{NA} pool all units: the entropy (relative to \code{log K}, as
+Mplus's entropy for the latent class variable) and, unless \code{invariance = "none"} (where profile 1 differs between known classes), the
+classification and average posteriors. The residuals are those of each
+known class, adjusted (Benjamini-Hochberg) over all known classes. The
+estimation checks are those of the estimating fit, one per known class
+under \code{"none"}. It takes no \code{data} and has no plots (\code{plot()} of the
+result raises \code{latents_no_plot}).
 }
 \section{Interpretation}{
 

@@ -161,6 +161,15 @@
 #'   in `random`, otherwise in the predictors. Brownian motion needs
 #'   non-negative times. Given without `residual_correlation` or an occasion
 #'   `variance`, it is an error.
+#' @param thresholds For the ordinal family (an error with the others),
+#'   whether the classes share their thresholds:
+#'   * `"varying"` (default): each class has its own thresholds;
+#'   * `"equal"`: one set of thresholds shared by all classes, which then
+#'     differ in level by a class intercept (the first class's is zero):
+#'     Mplus's latent class growth model of an ordinal outcome (User's Guide
+#'     example 8.10).
+#'
+#'   See *Families*.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -193,7 +202,8 @@
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for an argument value or combination that
 #' is not accepted (for example `class_level = "group"` without `id`,
-#' `variance` with a family that has none, `random` without
+#' `variance` with a family that has none, `thresholds = "equal"` without
+#' `family = "ordinal"`, `random` without
 #' `class_level = "group"`, or an occasion `variance` without `random` or
 #' with `residual_correlation`); `latents_bad_data` for a variable that
 #' `data` does not have, an outcome the family cannot take, or occasions
@@ -287,6 +297,18 @@
 #' categories scored 1 to C; `predict(type = "probabilities")` gives the
 #' category probabilities.
 #'
+#' With `thresholds = "equal"` the classes share the thresholds and differ in
+#' level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
+#' x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
+#' \eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
+#' level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
+#' thresholds appear once, under class `"common"`, and each class but the
+#' first has an `"(Intercept)"`, its level against the first class's; a
+#' positive intercept raises the probability of a higher category. With a
+#' time predictor and `class_level = "group"` this is Mplus's latent class
+#' growth model of an ordinal outcome, whose thresholds are held equal across
+#' classes and whose last class has the zero level.
+#'
 #' Identification. Call the thing that carries a class the unit: a row, or
 #' an `id` group under `class_level = "group"`. An ordinal mixture whose
 #' units have one outcome each and no predictors is not identified (a
@@ -358,8 +380,9 @@ mixture_regression <- function(formula, data, n_classes,
                    random_covariance = c("varying", "equal", "proportional"),
                    random_diagonal = FALSE, cluster = NULL,
                    residual_correlation = c("none", "ar", "brownian"),
-                   residual_time = NULL) {
+                   residual_time = NULL, thresholds = c("varying", "equal")) {
   vcov_defaulted <- missing(vcov_type)
+  thresholds <- .latents_match_formal(thresholds)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -436,7 +459,8 @@ mixture_regression <- function(formula, data, n_classes,
   spec <- .mixture_spec(formula, data, n_classes, family, id, class_level,
                        n_group_classes, common, membership, group_membership,
                        variance, min_variance, missing, random, cluster,
-                       support = .mixture_row_support(data, weights))
+                       support = .mixture_row_support(data, weights),
+                       thresholds = thresholds)
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -651,14 +675,24 @@ mixture_regression <- function(formula, data, n_classes,
 #'   level none of them has is left out (`latents_rows_dropped`): no weighted
 #'   observation informs its parameter, which would otherwise be counted in
 #'   the BIC and make the robust covariance rank deficient.
+#' @param thresholds `"varying"` or `"equal"` (ordinal family only): whether
+#'   the classes share their thresholds. `"equal"` is recorded as
+#'   `spec$thresholds`; a varying fit has no such field, so its specification
+#'   is the one it has always been.
 #' @return A list consumed by the engine; see the fields assigned below.
 #' @noRd
 .mixture_spec <- function(formula, data, n_classes, family, id, class_level,
                          n_group_classes, common, membership,
                          group_membership, variance, min_variance, missing,
-                         random = NULL, cluster = NULL, support = NULL) {
+                         random = NULL, cluster = NULL, support = NULL,
+                         thresholds = "varying") {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  if (identical(thresholds, "equal") && !identical(family, "ordinal")) {
+    bad_argument(paste("`thresholds = \"equal\"` shares the thresholds of an",
+                       "ordinal outcome between the classes; it needs",
+                       "`family = \"ordinal\"`."))
   }
   nesting <- if (identical(class_level, "group")) "group" else if (
     !is.null(id) && n_group_classes > 1L) "two-level" else "observation"
@@ -867,7 +901,8 @@ mixture_regression <- function(formula, data, n_classes,
     if (ordinal) list(n_categories = length(response$levels),
                       category_levels = response$levels,
                       category_values = response$values,
-                      category_kind = response$kind))
+                      category_kind = response$kind),
+    if (identical(thresholds, "equal")) list(thresholds = "equal"))
   if (ordinal) .ordinal_check_patterns(spec)
   spec
 }

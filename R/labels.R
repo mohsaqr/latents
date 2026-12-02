@@ -56,6 +56,12 @@
 #' `update()`, an enumeration or a bootstrap) is not: the numbering of a new
 #' fit is its own.
 #'
+#' A fit with known classes (`lpa()` or `lca()` with `known_class`) names its
+#' profiles in every known class at once, since they are the same profiles
+#' there; its known classes keep the values of their column as names. Under
+#' `invariance = "none"` each known class is a mixture of its own, numbered on
+#' its own, so its profiles are not named.
+#'
 #' @param x A fitted model of this package: from [lpa()], [lca()],
 #'   [multilpa()], [multilca()], [lta()], [mixture_regression()] or a growth
 #'   mixture.
@@ -76,7 +82,9 @@
 #'   classes (a single-level model); `labels` or `colours` has the wrong
 #'   length, a missing, empty or repeated value, names that are not the
 #'   numbers 1 to the number of profiles, a name that reads as a number or
-#'   as `profile_1`, or a colour that R does not know; both are `NULL`.
+#'   as `profile_1`, or a colour that R does not know; both are `NULL`; a fit
+#'   with known classes given to `label_groups()`, or fitted with
+#'   `invariance = "none"`.
 #'
 #' @examples
 #' set.seed(1)
@@ -103,7 +111,10 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
 #' @return A named integer vector: `profiles`, `groups`.
 #' @noRd
 .latents_label_counts <- function(x) {
-  counts <- if (inherits(x, "latents_growth_mixture")) {
+  counts <- if (inherits(x, "multilpa_known_class")) {
+    # The known classes are observed, not group classes of the model.
+    c(x$n_profiles, 1L)
+  } else if (inherits(x, "latents_growth_mixture")) {
     c(x$spec$n_classes, x$spec$n_cluster_classes %||% 1L)
   } else if (inherits(x, "latents_mixture_regression")) {
     c(x$spec$n_classes, x$spec$n_group_classes %||% 1L)
@@ -127,7 +138,9 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   verb <- if (identical(level, "profiles")) "label_profiles()" else "label_groups()"
   what <- if (identical(level, "profiles")) "profile" else "group class"
   .latents_require(
-    "`x` must be a fitted model of this package" = inherits(x, .latents_model_classes))
+    "`x` must be a fitted model of this package" =
+      inherits(x, c(.latents_model_classes, "multilpa_known_class")))
+  if (inherits(x, "multilpa_known_class")) .latents_known_labelling(x, level)
   n <- .latents_label_counts(x)[[level]]
   if (identical(level, "profiles") && n < 1L) {
     stop(errorCondition(paste0(
@@ -181,6 +194,39 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   }
   x$labelling <- labelling
   x
+}
+
+#' Refuse what cannot be named on a fit with known classes
+#'
+#' The known classes are named by the values of their column. The profiles
+#' can be named when they are the same profiles in every known class, which
+#' they are unless `invariance = "none"`: there each known class is a mixture
+#' of its own, and profile 1 of one known class has nothing to do with
+#' profile 1 of another, so one name per number would name different
+#' profiles alike.
+#' @param x A `multilpa_known_class` fit.
+#' @param level `"profiles"` or `"groups"`.
+#' @return `NULL`, invisibly, or `latents_bad_argument`.
+#' @noRd
+.latents_known_labelling <- function(x, level) {
+  if (identical(level, "groups")) {
+    stop(errorCondition(sprintf(paste0(
+      "`label_groups()` names group classes, and a fit with known classes has ",
+      "none: its known classes are named by the values of `%s`. Recode that ",
+      "column to rename them, or use `label_profiles()` for the profiles."),
+      x$known_class$variable), class = "latents_bad_argument", call = NULL))
+  }
+  if (identical(x$invariance, "none")) {
+    stop(errorCondition(paste0(
+      "Under `invariance = \"none\"` every known class is a separate mixture, ",
+      "numbered on its own: profile 1 of one known class is not profile 1 of ",
+      "another, so a name per profile number would give different profiles ",
+      "one name. Fit each known class with lpa() or lca() and name its ",
+      "profiles there, or name the profiles of a fit with shared profiles ",
+      "(\"full\", \"measurement\" or \"means\")."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  invisible(NULL)
 }
 
 #' A vector with one value per class, in the order of the class numbers

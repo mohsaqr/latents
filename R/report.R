@@ -72,8 +72,21 @@
 #' fitted `drop_empty` policy, and zero-weight units are never classified.
 #' Bivariate residuals are gathered for families that support them.
 #'
+#' A fit with known classes ([lpa()] or [lca()] with `known_class`) is
+#' diagnosed in every known class, from each unit's posterior given its
+#' known class, and every table has a leading `known_class` column. Rows with
+#' `known_class` `NA` pool all units: the entropy (relative to `log K`, as
+#' Mplus's entropy for the latent class variable) and, unless `invariance =
+#' "none"` (where profile 1 differs between known classes), the
+#' classification and average posteriors. The residuals are those of each
+#' known class, adjusted (Benjamini-Hochberg) over all known classes. The
+#' estimation checks are those of the estimating fit, one per known class
+#' under `"none"`. It takes no `data` and has no plots (`plot()` of the
+#' result raises `latents_no_plot`).
+#'
 #' @param x A fitted model: a profile or class fit ([lpa()], [lca()],
-#'   [multilpa()], [multilca()], with or without membership covariates), a
+#'   [multilpa()], [multilca()], with or without membership covariates, or
+#'   with known classes), a
 #'   transition fit ([lta()]), an additive or cross-level fit, a mixture
 #'   regression or a growth mixture ([mixture_regression()]). Anything else,
 #'   including pooled imputations and enumeration grids, raises
@@ -159,6 +172,9 @@
 #' @export
 diagnostics <- function(x, data = NULL, plots = TRUE,
                         by = c("profile", "overall"), ...) {
+  if (inherits(x, "multilpa_known_class")) {
+    return(.latents_known_diagnostics_verb(x, data, plots, by, list(...)))
+  }
   .latents_require_fit(x, substitute(x), .latents_model_classes,
                        "a fitted model of this package")
   .latents_require("`plots` must be TRUE or FALSE" = isTRUE(plots) || isFALSE(plots))
@@ -488,6 +504,12 @@ plot.multilpa_diagnostics <-function(x, ...) {
   .multilpa_reject_extra_arguments(
     list(...), "plot()",
     "Style the returned plots with ggplot2, for example `+ ggplot2::theme()`.")
+  if (inherits(x$fit, "multilpa_known_class")) {
+    stop(errorCondition(paste(
+      "The diagnostics of a fit with known classes have no plots; read their",
+      "tables with get_results(), and draw the profiles in every known class",
+      "with plot() of the fit."), class = "latents_no_plot", call = NULL))
+  }
   plot_diagnostics(x$fit)
 }
 

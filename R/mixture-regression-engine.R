@@ -532,9 +532,12 @@
   history <- fit$history
   sizes <- colSums(expectation$tau)
   # A class needs more rows than its own parameters: the slopes and an
-  # intercept, or an ordinal class's C - 1 thresholds.
+  # intercept, or an ordinal class's C - 1 thresholds (its intercept alone
+  # when the classes share their thresholds).
   class_parameters <- ncol(spec$x) +
-    if (identical(spec$family, "ordinal")) spec$n_categories - 1L else 1L
+    if (identical(spec$family, "ordinal") && !.ordinal_shared(spec)) {
+      spec$n_categories - 1L
+    } else 1L
   degenerate <- any(sizes < class_parameters) ||
     (identical(spec$family, "gaussian") &&
        any(params$sigma2 <= spec$min_variance * (1 + 1e-8)))

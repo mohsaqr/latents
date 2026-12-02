@@ -210,7 +210,9 @@ structure code this version does not know; and by
 covariate fit, a multilevel growth mixture, or a fit holding a
 measurement block through \code{fixed}, or a staged fit whose measurement
 was estimated on different data or has unknown provenance. Also raised by
-\code{vcov(scale = "unconstrained")} for a bootstrap covariance.}
+\code{vcov(scale = "unconstrained")} for a bootstrap covariance, and by the
+bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and seed sensitivity for a fit with a pair
+dependent in some classes only (\code{local_dependence = list(...)}).}
 \item{\code{latents_unsupported_prior}}{\code{multilpa(prior = )} was combined
 with an option the conjugate prior is not defined for: the VEE, EVE,
 VVE or EVV covariance structure (mclust defines none), categorical

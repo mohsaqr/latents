@@ -909,7 +909,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     present <- c(checks = !is.null(x$checks), entropy = !is.null(x$entropy),
                  classification = !is.null(x$classification),
                  average_posteriors = !is.null(x$average_posteriors),
-                 residuals = !is.null(x$fit) && .multilpa_any_fit(x$fit),
+                 residuals = !is.null(x$fit) && (.multilpa_any_fit(x$fit) ||
+                                                   inherits(x$fit, "multilpa_known_class")),
                  replication = TRUE)
     return(tables[present[names(tables)]])
   }

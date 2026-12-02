@@ -31,7 +31,8 @@ mixture_regression(
   random_diagonal = FALSE,
   cluster = NULL,
   residual_correlation = c("none", "ar", "brownian"),
-  residual_time = NULL
+  residual_time = NULL,
+  thresholds = c("varying", "equal")
 )
 }
 \arguments{
@@ -220,6 +221,18 @@ distinct values are the occasions; default the first numeric variable
 in \code{random}, otherwise in the predictors. Brownian motion needs
 non-negative times. Given without \code{residual_correlation} or an occasion
 \code{variance}, it is an error.}
+
+\item{thresholds}{For the ordinal family (an error with the others),
+whether the classes share their thresholds:
+\itemize{
+\item \code{"varying"} (default): each class has its own thresholds;
+\item \code{"equal"}: one set of thresholds shared by all classes, which then
+differ in level by a class intercept (the first class's is zero):
+Mplus's latent class growth model of an ordinal outcome (User's Guide
+example 8.10).
+}
+
+See \emph{Families}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
@@ -271,7 +284,8 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.
 
 Errors: \code{latents_bad_argument} for an argument value or combination that
 is not accepted (for example \code{class_level = "group"} without \code{id},
-\code{variance} with a family that has none, \code{random} without
+\code{variance} with a family that has none, \code{thresholds = "equal"} without
+\code{family = "ordinal"}, \code{random} without
 \code{class_level = "group"}, or an occasion \code{variance} without \code{random} or
 with \code{residual_correlation}); \code{latents_bad_data} for a variable that
 \code{data} does not have, an outcome the family cannot take, or occasions
@@ -369,6 +383,18 @@ slope is a cumulative odds ratio. The class mean of an ordinal outcome
 (fitted values, trajectories) is the expected category score with
 categories scored 1 to C; \code{predict(type = "probabilities")} gives the
 category probabilities.
+
+With \code{thresholds = "equal"} the classes share the thresholds and differ in
+level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
+x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
+\eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
+level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
+thresholds appear once, under class \code{"common"}, and each class but the
+first has an \code{"(Intercept)"}, its level against the first class's; a
+positive intercept raises the probability of a higher category. With a
+time predictor and \code{class_level = "group"} this is Mplus's latent class
+growth model of an ordinal outcome, whose thresholds are held equal across
+classes and whose last class has the zero level.
 
 Identification. Call the thing that carries a class the unit: a row, or
 an \code{id} group under \code{class_level = "group"}. An ordinal mixture whose

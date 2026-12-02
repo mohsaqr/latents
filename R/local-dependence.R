@@ -10,13 +10,49 @@
 
 #' Read `local_dependence` into pairs of indicators
 #'
-#' @param local_dependence A character vector of pairs written `"a:b"`.
+#' A character vector names pairs that are dependent in every class. A named
+#' list names the pairs by its names and gives, as each value, the classes
+#' in which that pair is dependent (Mplus User's Guide example 7.16: `u2 WITH
+#' u3` in class 1 only); in the other classes the two items are independent.
+#' @param local_dependence A character vector of pairs written `"a:b"`, or a
+#'   named list of class numbers.
+#' @param n_profiles `NULL`, or the number of classes; when given, the classes
+#'   of a list are checked against it and resolved by
+#'   `.latents_pair_classes()`.
 #' @return A data frame: `item_1`, `item_2` and `name` (`"a:b"`), one row
-#'   per pair; `latents_bad_argument` for a malformed or overlapping pair.
+#'   per pair; for a list also `classes` (an `AsIs` list column, the classes
+#'   in which each pair is dependent) and, once resolved against
+#'   `n_profiles`, `independent` (the classes in which it is not), both
+#'   dropped when every pair is dependent in every class, so that form is the
+#'   character form exactly. `latents_bad_argument` for a malformed or
+#'   overlapping pair or a class outside `1..n_profiles`.
 #' @noRd
-.latents_parse_pairs <- function(local_dependence) {
+.latents_parse_pairs <- function(local_dependence, n_profiles = NULL) {
   refuse <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  classes <- NULL
+  if (is.list(local_dependence)) {
+    named <- names(local_dependence)
+    if (length(local_dependence) == 0L || is.null(named) || anyNA(named) ||
+        !all(nzchar(named))) {
+      refuse(paste(
+        "A list `local_dependence` is named by its pairs and gives the classes",
+        "in which each pair is dependent, such as list(\"item1:item2\" = 1)."))
+    }
+    whole <- vapply(local_dependence, function(value) {
+      is.numeric(value) && is.null(dim(value)) && !anyNA(value) &&
+        all(is.finite(value)) && all(value >= 1) && all(value == round(value)) &&
+        !anyDuplicated(value)
+    }, logical(1))
+    if (!all(whole)) {
+      refuse(sprintf(paste(
+        "The classes of a pair in `local_dependence` are distinct class",
+        "numbers (1, 2, ...); %s is not."),
+        paste(sprintf("\"%s\"", named[!whole]), collapse = ", ")))
+    }
+    classes <- lapply(unname(local_dependence), function(value) sort(as.integer(value)))
+    local_dependence <- named
   }
   if (!(is.character(local_dependence) && !anyNA(local_dependence))) {
     refuse("`local_dependence` names pairs of indicators, such as \"item1:item2\".")
@@ -42,7 +78,292 @@
       "A dependence among three items needs their joint table."),
       paste(sprintf("`%s`", unique(items[duplicated(items)])), collapse = ", ")))
   }
+  if (!is.null(classes)) pairs$classes <- I(classes)
+  if (is.null(n_profiles)) pairs else .latents_pair_classes(pairs, n_profiles)
+}
+
+#' Resolve the classes of a class-restricted `local_dependence`
+#'
+#' @param pairs From `.latents_parse_pairs()`.
+#' @param n_profiles The number of classes.
+#' @return `pairs` without `classes` when every pair is dependent in every
+#'   class; otherwise with `classes` and `independent` (the classes in which
+#'   each pair is independent), both `AsIs` list columns.
+#'   `latents_bad_argument` for a class beyond `n_profiles`.
+#' @noRd
+.latents_pair_classes <- function(pairs, n_profiles) {
+  if (is.null(pairs$classes)) return(pairs)
+  beyond <- vapply(pairs$classes, function(value) any(value > n_profiles), logical(1))
+  if (any(beyond)) {
+    stop(errorCondition(sprintf(paste(
+      "`local_dependence` gives %s a class the model does not have; it has",
+      "%d classes."),
+      paste(sprintf("\"%s\"", pairs$name[beyond]), collapse = ", "), n_profiles),
+      class = "latents_bad_argument", call = NULL))
+  }
+  independent <- lapply(pairs$classes, function(value) {
+    setdiff(seq_len(n_profiles), value)
+  })
+  if (all(lengths(independent) == 0L)) {
+    pairs$classes <- NULL
+    return(pairs)
+  }
+  pairs$independent <- I(independent)
   pairs
+}
+
+#' Refuse a refitting verb on a fit with a class-restricted pair
+#'
+#' A resampling or simulating verb refits the model on the fit's joined
+#' items, whose class restriction a resample does not carry, so it would
+#' refit a different model. It is refused rather than run on that one.
+#' @param x A fitted model.
+#' @param verb The verb, as the message names it.
+#' @return `NULL`, invisibly; `latents_unsupported_inference` otherwise.
+#' @noRd
+.latents_refuse_restricted_refit <- function(x, verb) {
+  if (!.latents_pairs_restricted(x$local_dependence)) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "%s refits the model, and does not refit a pair dependent in some",
+    "classes only; it is unavailable for this fit."), verb),
+    class = "latents_unsupported_inference", call = NULL))
+}
+
+#' Print the classes in which each class-restricted pair is dependent
+#' @param x A fitted model.
+#' @param unit `"class"` or `"profile"`, as the header names them.
+#' @return `NULL`, invisibly; prints nothing for a fit without such a pair.
+#' @noRd
+.latents_print_restricted_pairs <- function(x, unit) {
+  pairs <- x$local_dependence
+  if (!.latents_pairs_restricted(pairs)) return(invisible(NULL))
+  restricted <- lengths(pairs$independent) > 0L
+  numbers <- function(values) {
+    if (length(values) == 0L) return(sprintf("no %s", unit))
+    sprintf("%s%s %s", unit, if (length(values) > 1L) {
+      if (endsWith(unit, "s")) "es" else "s"
+    } else "", paste(values, collapse = ", "))
+  }
+  invisible(lapply(which(restricted), function(index) {
+    cat(sprintf("Pair %s modelled jointly in %s; independent in %s\n",
+                pairs$name[[index]], numbers(pairs$classes[[index]]),
+                numbers(pairs$independent[[index]])))
+  }))
+}
+
+#' Is any pair of a fit dependent in some classes only?
+#' @param pairs A fit's `local_dependence` table, or `NULL`.
+#' @return A single logical.
+#' @noRd
+.latents_pairs_restricted <- function(pairs) {
+  !is.null(pairs) && !is.null(pairs$independent) &&
+    any(lengths(pairs$independent) > 0L)
+}
+
+#' The independence restrictions a code matrix carries
+#'
+#' A joined pair that is dependent in some classes only carries, as the
+#' attribute `"latents_independent"` of its code matrix, for each such
+#' column: `profiles` (the classes in which the two items are independent),
+#' and `first` and `second` (the category of each item in every joint
+#' category, in code order). The attribute is set only when some pair is so
+#' restricted, so other code matrices are unchanged.
+#' @param codes A code matrix, or `NULL`.
+#' @return A list with one entry per column (`NULL` for an unrestricted
+#'   column), or `NULL`.
+#' @noRd
+.latents_independent_maps <- function(codes) {
+  if (is.null(codes)) return(NULL)
+  attr(codes, "latents_independent", exact = TRUE)
+}
+
+#' Record the independence restrictions of joined pairs on a code matrix
+#' @param codes The integer code matrix.
+#' @param frame The columns the codes were read from.
+#' @param levels The categories of each column, in code order.
+#' @return `codes`, with the attribute when a column is restricted.
+#' @noRd
+.latents_attach_independent <- function(codes, frame, levels) {
+  maps <- lapply(seq_len(ncol(codes)), function(column) {
+    profiles <- attr(frame[[column]], "latents_independent", exact = TRUE)
+    if (length(profiles) == 0L) return(NULL)
+    labels <- as.character(levels[[column]])
+    first <- sub(":.*$", "", labels)
+    second <- sub("^[^:]*:", "", labels)
+    map <- list(profiles = as.integer(profiles),
+                first = match(first, unique(first)),
+                second = match(second, unique(second)))
+    # The joint categories are the full grid, first item outermost, so the
+    # last is the pair of last categories that the logits are measured from.
+    stopifnot("a restricted pair's categories must be its full grid" =
+                length(labels) == max(map$first) * max(map$second) &&
+                identical(map$first[length(labels)], max(map$first)) &&
+                identical(map$second[length(labels)], max(map$second)))
+    map
+  })
+  if (all(vapply(maps, is.null, logical(1)))) return(codes)
+  names(maps) <- colnames(codes)
+  attr(codes, "latents_independent") <- maps
+  codes
+}
+
+#' Number of association parameters independence removes
+#' @param codes A code matrix, possibly carrying `"latents_independent"`.
+#' @return An integer: for each restricted pair, its classes of independence
+#'   times `(C1 - 1)(C2 - 1)`.
+#' @noRd
+.latents_independent_parameters <- function(codes) {
+  maps <- Filter(Negate(is.null), .latents_independent_maps(codes) %||% list())
+  as.integer(sum(vapply(maps, function(map) {
+    length(map$profiles) * (max(map$first) - 1) * (max(map$second) - 1)
+  }, numeric(1))))
+}
+
+#' Joint probabilities of two independent items from their margins
+#'
+#' The maximum-likelihood M-step of a joined pair in a class where its items
+#' are independent: each item's distribution is its posterior-weighted share
+#' of the rows observing it (a half-observed row counts for the item it
+#' observes), held to `min_probability`, and the joint distribution is their
+#' product. Under ignorable missingness that maximizes the observed-data
+#' expected log likelihood exactly, in closed form.
+#' @param code The column of joint codes, `NA` where the joint category is
+#'   unobserved.
+#' @param partial The column's half-observed map, or `NULL`.
+#' @param posteriors Observations-by-classes weights of those classes.
+#' @param map The column's entry of `.latents_independent_maps()`.
+#' @param min_probability Lower bound on each item's probabilities.
+#' @return A classes-by-joint-categories probability matrix.
+#' @noRd
+.latents_independent_maximize <- function(code, partial, posteriors, map,
+                                          min_probability) {
+  observed <- which(!is.na(code))
+  first_of <- matrix(0, length(code), max(map$first))
+  second_of <- matrix(0, length(code), max(map$second))
+  first_of[cbind(observed, map$first[code[observed]])] <- 1
+  second_of[cbind(observed, map$second[code[observed]])] <- 1
+  if (!is.null(partial)) {
+    half <- which(!is.na(partial$index))
+    set <- partial$index[half]
+    # Every joint category of a set shares the observed item's category.
+    cell <- vapply(partial$sets, function(cells) cells[[1L]], integer(1))[set]
+    second_only <- startsWith(partial$labels, ":::")[set]
+    first_of[cbind(half[!second_only], map$first[cell[!second_only]])] <- 1
+    second_of[cbind(half[second_only], map$second[cell[second_only]])] <- 1
+  }
+  counts_1 <- crossprod(posteriors, first_of)
+  counts_2 <- crossprod(posteriors, second_of)
+  if (any(rowSums(counts_1) + rowSums(counts_2) <= 0)) {
+    stop(errorCondition("A profile has no observed responses for an indicator.",
+                        class = "latents_empty_profile", call = NULL))
+  }
+  margin <- function(counts) {
+    matrix(t(apply(counts, 1L, .multilpa_bound_probabilities,
+                   min_probability = min_probability)), nrow(counts))
+  }
+  margin(counts_1)[, map$first, drop = FALSE] * margin(counts_2)[, map$second, drop = FALSE]
+}
+
+#' Put the restricted classes of a joined pair at their independent margins
+#'
+#' Used for starting values: each restricted class's joint distribution is
+#' replaced by the product of its own two margins.
+#' @param block A classes-by-joint-categories probability matrix.
+#' @param map The column's entry of `.latents_independent_maps()`.
+#' @return `block`, its restricted rows factorized.
+#' @noRd
+.latents_factor_rows <- function(block, map) {
+  rows <- block[map$profiles, , drop = FALSE]
+  first <- t(rowsum(t(rows), map$first, reorder = FALSE))
+  second <- t(rowsum(t(rows), map$second, reorder = FALSE))
+  block[map$profiles, ] <- first[, map$first, drop = FALSE] *
+    second[, map$second, drop = FALSE]
+  block
+}
+
+#' The log-linear chart of a restricted pair's logits
+#'
+#' A joint category's logit against the last one (the last category of
+#' both items), `eta[a, b] = log(p[a, b] / p[A, B])`, is written as the
+#' log-linear model `eta[a, b] = alpha[a] + beta[b] + gamma[a, b]`, with
+#' `alpha[A] = beta[B] = 0` and `gamma` zero on the last category of either
+#' item. Each coordinate sits at the joint category it is indexed by:
+#' `alpha[a]` at `(a, B)` and `beta[b]` at `(A, b)`, where the coordinate is
+#' the logit itself, and the association `gamma[a, b]` (the log odds ratio of
+#' `a` against `A` and `b` against `B`) at `(a, b)`. Independence within a
+#' class is `gamma = 0`, so the restriction holds coordinates fixed, as a held
+#' block does (Agresti, 2013, Categorical Data Analysis, section 9.1).
+#' @param first,second The category of each item in every joint category.
+#' @return The matrix `M`, joint categories but the last by the same, with
+#'   `eta = M %*% coordinates`; its inverse is `2 I - M`.
+#' @noRd
+.latents_loglinear_map <- function(first, second) {
+  n_free <- length(first) - 1L
+  cells <- seq_len(n_free)
+  key <- paste(first, second, sep = ":")
+  row_main <- match(paste(first[cells], max(second), sep = ":"), key)
+  column_main <- match(paste(max(first), second[cells], sep = ":"), key)
+  interior <- first[cells] != max(first) & second[cells] != max(second)
+  chart <- diag(n_free)
+  chart[cbind(cells[interior], row_main[interior])] <- 1
+  chart[cbind(cells[interior], column_main[interior])] <- 1
+  chart
+}
+
+#' Positions of the associations independence holds at zero
+#' @param object A fitted model.
+#' @return Integer positions within the unconstrained response block of
+#'   `.multilpa_coefficients()`, empty for a fit without a class-restricted
+#'   pair.
+#' @noRd
+.latents_independent_positions <- function(object) {
+  maps <- .latents_independent_maps(object$categorical_data)
+  blocks <- object$response_probabilities %||% list()
+  if (is.null(maps) || length(blocks) == 0L) return(integer())
+  widths <- vapply(blocks, function(block) nrow(block) * (ncol(block) - 1L), numeric(1))
+  offsets <- cumsum(c(0, widths))[seq_along(blocks)]
+  positions <- lapply(seq_along(blocks), function(position) {
+    map <- maps[[names(blocks)[[position]]]]
+    if (is.null(map)) return(integer())
+    per_profile <- ncol(blocks[[position]]) - 1L
+    cells <- which(.latents_association_cells(map))
+    as.vector(outer(cells, (map$profiles - 1L) * per_profile, "+")) + offsets[[position]]
+  })
+  as.integer(sort(unlist(positions, use.names = FALSE)))
+}
+
+#' The response probabilities judged against the probability floor
+#'
+#' Every probability of an unrestricted indicator; for a class-restricted
+#' pair, its joint probabilities where it is dependent and each item's own
+#' probabilities where it is independent. There a joint probability is a
+#' product of two margins and can be small with neither margin on its bound.
+#' @param object A fitted model.
+#' @param indicators The indicators to judge; every floored one by default.
+#' @return A numeric vector.
+#' @noRd
+.latents_floor_values <- function(object, indicators = NULL) {
+  blocks <- .multilpa_floored_responses(object)
+  if (!is.null(indicators)) blocks <- blocks[indicators]
+  maps <- .latents_independent_maps(object$categorical_data)
+  if (is.null(maps)) return(unlist(blocks, use.names = FALSE))
+  unlist(lapply(names(blocks), function(indicator) {
+    block <- unname(as.matrix(blocks[[indicator]]))
+    map <- maps[[indicator]]
+    if (is.null(map)) return(as.vector(block))
+    rows <- block[map$profiles, , drop = FALSE]
+    c(as.vector(block[-map$profiles, , drop = FALSE]),
+      as.vector(rowsum(t(rows), map$first)), as.vector(rowsum(t(rows), map$second)))
+  }), use.names = FALSE)
+}
+
+#' Which coordinates of a restricted pair are associations
+#' @param map The column's entry of `.latents_independent_maps()`.
+#' @return One logical per joint category but the last.
+#' @noRd
+.latents_association_cells <- function(map) {
+  cells <- seq_len(length(map$first) - 1L)
+  map$first[cells] != max(map$first) & map$second[cells] != max(map$second)
 }
 
 #' Mark each pair as categorical or continuous, refusing a mixed pair
@@ -185,6 +506,12 @@
   if (!is.null(pairs$kind)) pairs <- pairs[pairs$kind == "categorical", , drop = FALSE]
   joined <- Reduce(function(frame, index) {
     pair <- pairs[index, ]
+    # The classes in which a class-restricted pair is independent travel on
+    # its joint column, from which the encoding reads them
+    # (`.latents_attach_independent()`); `NULL` for an unrestricted pair.
+    independent <- if (is.null(pair$independent) ||
+                       length(pair$independent[[1L]]) == 0L) NULL else
+      pair$independent[[1L]]
     has_items <- all(c(pair$item_1, pair$item_2) %in% names(frame))
     prepared <- pair$name %in% names(frame) &&
       identical(attr(frame[[pair$name]], "latents_pair"), c(pair$item_1, pair$item_2))
@@ -193,6 +520,7 @@
       # A fitted pair may be supplied as its reconstructed joint column.
       # Restore provenance before interpreting its partial-row markers.
       attr(frame[[pair$name]], "latents_pair") <- c(pair$item_1, pair$item_2)
+      attr(frame[[pair$name]], "latents_independent") <- independent
       return(frame)
     }
     if (!has_items) {
@@ -261,6 +589,7 @@
     # encoding does for an unpaired item.
     frame[[pair$name]] <- factor(labels, levels = c(combinations, halves))
     attr(frame[[pair$name]], "latents_pair") <- c(pair$item_1, pair$item_2)
+    attr(frame[[pair$name]], "latents_independent") <- independent
     frame_pairs[[pair$name]] <- c(pair$item_1, pair$item_2)
     attr(frame, "latents_pairs") <- frame_pairs
     frame
@@ -378,6 +707,44 @@
   restored
 }
 
+#' Refuse what a class-restricted pair is not combined with
+#'
+#' A pair dependent in some classes only is a categorical pair (two
+#' continuous items get a covariance in every class or none); its fit has no
+#' membership covariates and holds no block fixed, since neither the
+#' covariate engine's inference nor a held measurement knows the restriction.
+#' @param pairs The classified pairs.
+#' @param arguments The caller's matched arguments.
+#' @return `NULL`, invisibly; `latents_bad_argument` otherwise.
+#' @noRd
+.latents_check_restricted_pairs <- function(pairs, arguments) {
+  if (!.latents_pairs_restricted(pairs)) return(invisible(NULL))
+  restricted <- lengths(pairs$independent) > 0L
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  continuous <- restricted & pairs$kind == "continuous"
+  if (any(continuous)) {
+    refuse(sprintf(paste(
+      "A covariance for a pair of continuous indicators is in every class;",
+      "%s cannot be restricted to some classes. Give the pair as",
+      "\"item1:item2\"."), paste(sprintf("\"%s\"", pairs$name[continuous]),
+                               collapse = ", ")))
+  }
+  conflicts <- c(
+    "profile_covariates or group_covariates" =
+      length(arguments$profile_covariates) > 0L ||
+      length(arguments$group_covariates) > 0L,
+    "fixed" = length(arguments$fixed) > 0L)
+  if (any(conflicts)) {
+    refuse(sprintf(paste(
+      "A pair dependent in some classes only is not combined with %s; give",
+      "the pair as \"item1:item2\" to model it in every class."),
+      paste(sprintf("`%s`", names(conflicts)[conflicts]), collapse = " or ")))
+  }
+  invisible(NULL)
+}
+
 #' Fit a model whose `local_dependence` pairs are joined first
 #'
 #' Called by [multilpa()] when `local_dependence` is given: the pairs are
@@ -390,8 +757,14 @@
 #'   `call`.
 #' @noRd
 .latents_fit_local_dependence <- function(call, env, local_dependence) {
-  pairs <- .latents_parse_pairs(local_dependence)
   arguments <- mget(setdiff(names(call)[-1L], "local_dependence"), envir = env)
+  # The classes of a restricted pair are read against the number of classes;
+  # an invalid `n_profiles` is left for the fit itself to refuse.
+  n_profiles <- arguments$n_profiles
+  counted <- is.numeric(n_profiles) && length(n_profiles) == 1L &&
+    is.finite(n_profiles) && n_profiles >= 1
+  pairs <- .latents_parse_pairs(local_dependence,
+                                if (counted) as.integer(n_profiles) else NULL)
   if (!is.null(arguments$family) && !identical(arguments$family, "profiles")) {
     stop(errorCondition(paste(
       "`local_dependence` pairs the indicators of a profile or class model;",
@@ -421,6 +794,7 @@
       if (length(absent) > 1L) "are" else "is"), class = "latents_bad_argument", call = NULL))
   }
   pairs <- .latents_classify_pairs(pairs, categorical)
+  .latents_check_restricted_pairs(pairs, arguments)
   # Once joined, a paired item is no longer among `vars`, so the checks that
   # keep an indicator from also being a covariate cannot see it; they are made
   # here, with the classes those checks raise.

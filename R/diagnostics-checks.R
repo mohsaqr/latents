@@ -485,22 +485,31 @@
 #' Print the checks grouped by domain, attention first
 #' @noRd
 .latents_print_checks <- function(checks) {
-  attention <- checks[checks$status %in% c("fail", "check"), , drop = FALSE]
-  if (nrow(attention) == 0L) {
+  # The checks of a fit with known classes say which known class a row is
+  # of; the others have no such column.
+  known <- checks[["known_class"]] %||% rep(NA_character_, nrow(checks))
+  known <- ifelse(is.na(known), NA_character_, sprintf("known %s", known))
+  where <- ifelse(is.na(known), "", sprintf(" (%s)", known))
+  attention <- checks$status %in% c("fail", "check")
+  if (!any(attention)) {
     cat("No check needs attention.\n")
   } else {
-    cat(sprintf("%d %s attention: %s\n", nrow(attention),
-                if (nrow(attention) == 1L) "check needs" else "checks need",
-                paste(sprintf("%s%s", attention$check,
-                              ifelse(attention$level %in% "groups", " (groups)", "")),
+    cat(sprintf("%d %s attention: %s\n", sum(attention),
+                if (sum(attention) == 1L) "check needs" else "checks need",
+                paste(sprintf("%s%s%s", checks$check[attention],
+                              ifelse(checks$level[attention] %in% "groups", " (groups)", ""),
+                              where[attention]),
                       collapse = "; ")))
   }
   invisible(lapply(unique(checks$domain), function(domain) {
-    rows <- checks[checks$domain == domain, , drop = FALSE]
+    in_domain <- checks$domain == domain
+    rows <- checks[in_domain, , drop = FALSE]
+    places <- known[in_domain]
     cat(sprintf("\n%s\n", domain))
     invisible(lapply(seq_len(nrow(rows)), function(index) {
       row <- rows[index, , drop = FALSE]
-      level <- if (row$level %in% c("individuals", "groups")) row$level else ""
+      level <- if (!is.na(places[[index]])) places[[index]] else
+        if (row$level %in% c("individuals", "groups")) row$level else ""
       cat(sprintf("  %-6s %-38s %-12s %-24s %s\n", row$status, row$check, level,
                   row$display, row$criterion))
       # The largest residual pair is worth reading even when none is flagged.

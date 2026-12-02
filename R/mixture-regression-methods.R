@@ -80,11 +80,14 @@
     .inference_wald(theta[regression], std_error[regression], level))
   ordinal <- identical(spec$family, "ordinal")
   if (ordinal) {
-    # Each class's thresholds lead its rows, as an intercept would.
+    # Each class's thresholds lead its rows, as an intercept would; shared
+    # thresholds lead the common rows, and a class intercept (shared
+    # thresholds) its class's.
     table <- rbind(.ordinal_threshold_table(spec, inference, level), table)
     rank <- match(table$class,
                   c(paste0("class_", seq_len(spec$n_classes)), "common"))
-    table <- table[order(rank, seq_len(nrow(table))), , drop = FALSE]
+    leading <- startsWith(table$term, "threshold:") | table$term == "(Intercept)"
+    table <- table[order(rank, !leading, seq_len(nrow(table))), , drop = FALSE]
     rownames(table) <- NULL
   }
   thresholds <- startsWith(table$term, "threshold:") & ordinal
@@ -625,8 +628,9 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
     group = sprintf("one class per `%s`", spec$id),
     "two-level" = sprintf("two-level: %d group classes of `%s`",
                           spec$n_group_classes, spec$id))
-  cat(sprintf("Mixture of %s regressions: %d classes (%s)\n", spec$family,
-              spec$n_classes, nesting))
+  cat(sprintf("Mixture of %s regressions: %d classes (%s%s)\n", spec$family,
+              spec$n_classes, nesting,
+              if (.ordinal_shared(spec)) "; thresholds shared by the classes" else ""))
   cat(sprintf("%s ~ %s\n", spec$response_name,
               deparse1(spec$formula[[3L]])))
   cat(sprintf(paste0("%d rows%s | log likelihood %.", digits, "f | ",

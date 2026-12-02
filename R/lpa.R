@@ -120,10 +120,14 @@
 #'   `"none"`. Covariates, weights, `prior`, `noise`, `start`, `fixed`,
 #'   `local_dependence`, `direct_effects`, centring and scaling are refused
 #'   (`latents_bad_argument`), as are a column with missing values or a single
-#'   value (`latents_bad_data`). [enumerate_lpa()], [three_step()],
-#'   [diagnostics()], [bootstrap_lrt()], the bootstrap of
-#'   [parameter_inference()], `coef()`, `vcov()` and `confint()` refuse the
-#'   fit; `plot()` draws the profile means in every known class.
+#'   value (`latents_bad_data`). `coef()`, `vcov()` and `confint()`
+#'   ([known-class-coefficients]) agree with [parameter_inference()];
+#'   [diagnostics()] reports classification and local independence in every
+#'   known class and over all units; [label_profiles()] names the profiles
+#'   except under `"none"`. [enumerate_lpa()], [three_step()], [r3step()],
+#'   [bootstrap_lrt()], [sensitivity()] and the bootstrap of
+#'   [parameter_inference()] refuse the fit, saying why; `plot()` draws the
+#'   profile means in every known class.
 #' @seealso [lca()] for categorical indicators; [multilpa()] for the two-level
 #'   model; [enumerate_lpa()] to compare numbers of profiles.
 #' @examples
@@ -200,7 +204,9 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   * `ordinal`, `count`: indicators in `vars` modelled as ordered categories
 #'     or as counts instead of as unordered categories.
 #'   * `local_dependence`: pairs of indicators, written `"item1:item2"`,
-#'     that stay associated within a class.
+#'     that stay associated within a class; a named list,
+#'     `list("item1:item2" = 1)`, keeps a pair associated in the classes it
+#'     names only. See *Local dependence in chosen classes*.
 #'   * `n_starts` (default 10) and `seed`: the number of starts and the seed
 #'     that makes them reproducible.
 #'   * `min_probability`: the lower bound on a response probability (default
@@ -293,6 +299,37 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
 #'   (1997). Latent variable regression for multiple discrete outcomes.
 #'   *Journal of the American Statistical Association*, 92, 1375-1386.
+#' @section Local dependence in chosen classes:
+#'   `local_dependence = list("u2:u3" = 1)` gives the two items a free joint
+#'   distribution in class 1 and keeps them independent in the other
+#'   classes: Mplus's `u2 WITH u3` under `%c#1%` (User's Guide example 7.16,
+#'   `PARAMETERIZATION = RESCOVARIANCES`, the same model) and Latent GOLD's
+#'   association restricted to chosen clusters. Each value lists the classes
+#'   in which its pair is dependent (`1:2`, every class of two, is
+#'   `"u2:u3"` exactly; an empty `integer()`, no class, is the model without
+#'   the dependence). Several pairs are named in one list.
+#'
+#'   * The class numbers are the fit's own: the restriction is part of the
+#'     model, so the class in which the pair is free is class 1 of every
+#'     start and of the reported fit (`profile_1` in the tables). Which
+#'     group of respondents it describes is whatever the maximum finds; a
+#'     different choice of class is a different model, compared on its log
+#'     likelihood. [align_labels()] renumbers the restriction with the classes.
+#'   * In the other classes the pair's probabilities in `"responses"` are the
+#'     products of its two items' probabilities, and the `ratio` column of
+#'     `get_results(fit, "local_dependence")` is 1 there. Each such class
+#'     has `(C1 - 1)(C2 - 1)` parameters fewer, `C1` and `C2` the items'
+#'     categories.
+#'   * Wald inference charts the pair log-linearly: its coordinates on the
+#'     unconstrained scale are the items' logits against their last
+#'     categories (`response_logit`) and the log odds ratios
+#'     (`response_association`), held at zero where the items are
+#'     independent; Mplus's WITH estimate is that log odds ratio.
+#'     The bootstrap of [parameter_inference()], [bootstrap_lrt()] and seed
+#'     sensitivity refuse such a fit (`latents_unsupported_inference`).
+#'   * Only categorical pairs; not combined with membership covariates or
+#'     `fixed`. A class beyond `n_classes`, a value that is not distinct
+#'     whole numbers, or a continuous pair raises `latents_bad_argument`.
 #' @seealso [lpa()] for continuous indicators; [multilca()] for the
 #'   two-level model; [enumerate_lca()] to compare numbers of classes.
 #' @examples
@@ -309,6 +346,13 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'                          "tv_video_games", "sports"),
 #'                n_classes = 2, known_class = "period", n_starts = 2, seed = 1)
 #' get_results(periods, "profile_probabilities")
+#'
+#' # Two items associated in class 1 only, independent in class 2.
+#' paired <- lca(student_esm, c("time_with_friends", "on_social_media",
+#'                              "tv_video_games", "sports"), n_classes = 2,
+#'               local_dependence = list("on_social_media:tv_video_games" = 1),
+#'               n_starts = 2, seed = 1)
+#' get_results(paired, "local_dependence")
 #' @export
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none")) {

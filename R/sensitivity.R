@@ -131,6 +131,7 @@ utils::globalVariables(c("seed", "status"))
 sensitivity <- function(x, data = NULL, seeds = 1:10, n_starts = NULL,
                         max_iter = NULL, tol = NULL, tolerance = NULL,
                         cores = 1L) {
+  .latents_known_unsupported(x, "sensitivity")
   cores <- .latents_check_cores(cores)
   # Named families first: a covariate fit is class `multilpa`, so the general
   # path below would accept it and then refit it as the wrong model.

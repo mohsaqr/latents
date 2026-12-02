@@ -129,7 +129,9 @@
         if (identical(variance_model, "equal")) 1L else n_profiles
     }
     n_parameters_unconstrained <- n_parameters_unconstrained +
-      .latents_extra_n_parameters(extra, n_profiles)
+      .latents_extra_n_parameters(extra, n_profiles) -
+      # The associations a class-restricted pair holds at zero.
+      .latents_independent_parameters(codes)
     n_parameters <- n_parameters_unconstrained -
       .multilpa_fixed_parameters(fixed, n_profiles, ncol(x), n_categories,
                                  variance_model, covariance_model)
@@ -266,8 +268,10 @@
     # fields it always had.
     if (!is.null(covariance_pattern)) {
       result$covariance_pattern <- covariance_pattern
+      # A covariance pair is in every class, whichever form named it.
       result$local_dependence <- .latents_classify_pairs(
-        .latents_parse_pairs(local_dependence), categorical)
+        .latents_parse_pairs(local_dependence)[c("item_1", "item_2", "name")],
+        categorical)
     }
     if (any(!valid)) {
       warning(warningCondition(sprintf(

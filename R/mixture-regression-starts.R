@@ -268,16 +268,21 @@
       class = "latents_boundary", call = NULL))
   }
   if (identical(spec$family, "ordinal")) {
-    gaps <- log(diff(params$thresholds))
+    # Shared thresholds have one set of gaps, the first class's column.
+    shared <- .ordinal_shared(spec)
+    gaps <- log(diff(params$thresholds[, if (shared) 1L else seq_len(spec$n_classes),
+                                       drop = FALSE]))
     held <- which(gaps < .ordinal_min_log_gap, arr.ind = TRUE)
     if (length(held) > 0L) {
       held <- matrix(held, ncol = 2L)
       warning(warningCondition(sprintf(paste(
-        "An ordinal threshold gap is estimated at zero (%s): that class gives",
-        "no row the category between the two thresholds. This is a boundary",
-        "fit; the gap and the thresholds above it have no standard error."),
-        paste(sprintf("class_%d, category %s", held[, 2L],
-                      spec$category_levels[held[, 1L] + 1L]), collapse = "; ")),
+        "An ordinal threshold gap is estimated at zero (%s): %s no row the",
+        "category between the two thresholds. This is a boundary fit; the gap",
+        "and the thresholds above it have no standard error."),
+        paste(sprintf("%s, category %s",
+                      if (shared) "shared thresholds" else sprintf("class_%d", held[, 2L]),
+                      spec$category_levels[held[, 1L] + 1L]), collapse = "; "),
+        if (shared) "the classes give" else "that class gives"),
         class = "latents_boundary", call = NULL))
     }
   }
@@ -314,7 +319,7 @@
   dispersion <- if (spec$family %in% c("gaussian", "negative_binomial")) {
     if (identical(spec$variance, "equal")) 1L else k
   } else if (identical(spec$family, "ordinal")) {
-    (spec$n_categories - 1L) * k
+    .ordinal_n_coordinates(spec)
   } else 0L
   mixing <- if (identical(spec$nesting, "two-level")) {
     ncol(spec$v) * (spec$n_group_classes - 1L) +

@@ -27,6 +27,21 @@
 # threshold and the logs of the gaps between consecutive thresholds, so
 # every coordinate vector is a valid, ordered model.
 #
+# With `thresholds = "equal"` the classes share one set of thresholds and
+# differ in location by a class intercept a_k (a_1 = 0, the first class the
+# reference):
+#
+#   P(Y <= c | x, k) = F(t_c - a_k - eta_ik),
+#
+# the latent class growth model of an ordinal outcome in Mplus (User's Guide
+# example 8.10: thresholds held equal across classes, the intercept growth
+# factor's mean free in all classes but one). The engine keeps one threshold
+# column per class, t_kc = t_c - a_k, so densities, predictions and draws are
+# unchanged; the restriction lives in the packed coordinates (the shared
+# thresholds' first value and log gaps, then a_2..a_K, named as class
+# intercepts) and in the M-step, whose Newton step is taken in those
+# coordinates through the linear map of `.ordinal_restriction()`.
+#
 # References: McCullagh, P. (1980). Regression models for ordinal data.
 # Journal of the Royal Statistical Society B, 42, 109-142. Pratt, J. W.
 # (1981). Concavity of the log likelihood. Journal of the American Statistical
@@ -277,6 +292,57 @@
   all(is.finite(thresholds)) && all(diff(thresholds) > 0)
 }
 
+#' Whether the classes share their thresholds (`thresholds = "equal"`)
+#' @param spec The model specification.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.ordinal_shared <- function(spec) identical(spec$thresholds, "equal")
+
+#' Number of packed threshold coordinates
+#'
+#' C - 1 per class, or, with shared thresholds, C - 1 shared ones and one
+#' intercept per class but the first.
+#' @param spec The model specification.
+#' @return A single integer.
+#' @noRd
+.ordinal_n_coordinates <- function(spec) {
+  m <- spec$n_categories - 1L
+  if (.ordinal_shared(spec)) m + spec$n_classes - 1L else m * spec$n_classes
+}
+
+#' The linear map from the shared-threshold parameters to the class ones
+#'
+#' The M-step's natural parameters are, class by class, the C - 1 thresholds
+#' and the p class slopes, then the q shared slopes. Under shared thresholds
+#' they are `A r` for r = (shared thresholds, intercepts a_2..a_K, the class
+#' slopes, the shared slopes), with t_k = t - a_k.
+#' @param n_classes Number of classes K.
+#' @param m Number of thresholds C - 1.
+#' @param p Number of class-specific slopes.
+#' @param q Number of shared slopes.
+#' @return A `((m + p) K + q) x (m + K - 1 + p K + q)` matrix.
+#' @noRd
+.ordinal_restriction <- function(n_classes, m, p, q) {
+  n_full <- (m + p) * n_classes + q
+  n_restricted <- m + n_classes - 1L + p * n_classes + q
+  entries <- do.call(rbind, lapply(seq_len(n_classes), function(k) {
+    first <- (k - 1L) * (m + p)
+    shared <- cbind(first + seq_len(m), seq_len(m), 1)
+    shift <- if (k > 1L) cbind(first + seq_len(m), m + k - 1L, -1)
+    slopes <- if (p > 0L) {
+      cbind(first + m + seq_len(p), m + n_classes - 1L + (k - 1L) * p + seq_len(p), 1)
+    }
+    rbind(shared, shift, slopes)
+  }))
+  if (q > 0L) {
+    entries <- rbind(entries, cbind((m + p) * n_classes + seq_len(q),
+                                    n_restricted - q + seq_len(q), 1))
+  }
+  restriction <- matrix(0, n_full, n_restricted)
+  restriction[entries[, 1:2, drop = FALSE]] <- entries[, 3L]
+  restriction
+}
+
 #' M-step for an ordinal regression mixture
 #'
 #' Newton-Raphson on the posterior-weighted complete-data log likelihood,
@@ -284,7 +350,10 @@
 #' slopes and the slopes shared by every class (`common`), which couple the
 #' classes. The objective is concave, so the Newton direction ascends; a step
 #' is halved until the objective does not fall and the thresholds stay
-#' ordered, so the update can only increase the EM likelihood.
+#' ordered, so the update can only increase the EM likelihood. With shared
+#' thresholds the Newton system is solved in the restricted coordinates of
+#' `.ordinal_restriction()` (gradient `A' g`, information `A' I A`) and the
+#' step mapped back, so the classes' thresholds stay one shifted set.
 #'
 #' @param spec The model specification.
 #' @param params The current parameter list.
@@ -314,6 +383,7 @@
     pars
   }
   objective <- function(pars) .mixture_regression_objective(spec, pars, tau)
+  restriction <- if (.ordinal_shared(spec)) .ordinal_restriction(n_classes, m, p, q)
   newton_step <- function(pars) {
     eta <- .mixture_linear_predictors(spec, pars)
     d <- .ordinal_derivatives(spec, pars, eta)
@@ -340,6 +410,11 @@
       }))
       information <- rbind(cbind(information, cross), cbind(t(cross), common_block))
     }
+    if (is.null(restriction)) return(solve_newton(information, gradient))
+    drop(restriction %*% solve_newton(crossprod(restriction, information %*% restriction),
+                                      drop(crossprod(restriction, gradient))))
+  }
+  solve_newton <- function(information, gradient) {
     # As for the GLM families: a ridge far below the data scale keeps an
     # empty class solvable without moving a well-determined solution. When
     # predictor units make the diagonal span many orders of magnitude, that
@@ -418,10 +493,23 @@
 #' @param spec The model specification.
 #' @param params The parameter list.
 #' @return A named numeric vector: per class, `threshold.class_k.<a|b>` and
-#'   `log_threshold_gap.class_k.<b|c>` for the gaps.
+#'   `log_threshold_gap.class_k.<b|c>` for the gaps. With shared thresholds,
+#'   `threshold.common.<a|b>` and `log_threshold_gap.common.<b|c>`, then the
+#'   intercept of every class but the first, `coefficient.class_k.(Intercept)`
+#'   (a_k = t_11 - t_k1).
 #' @noRd
 .ordinal_pack <- function(spec, params) {
   m <- spec$n_categories - 1L
+  if (.ordinal_shared(spec)) {
+    shared <- params$thresholds[, 1L]
+    later <- seq_len(spec$n_classes)[-1L]
+    return(c(
+      stats::setNames(c(shared[[1L]], log(diff(shared))),
+                      paste0(c("threshold.", rep("log_threshold_gap.", m - 1L)), "common.",
+                             .ordinal_threshold_labels(spec))),
+      stats::setNames(shared[[1L]] - params$thresholds[1L, later],
+                      sprintf("coefficient.class_%d.(Intercept)", later))))
+  }
   class_names <- paste0("class_", seq_len(spec$n_classes))
   coordinates <- rbind(params$thresholds[1L, , drop = FALSE],
                        log(diff(params$thresholds)))
@@ -444,23 +532,49 @@
   (row(diag(m)) >= col(diag(m))) %*% increments
 }
 
+#' Every class's thresholds from the packed threshold coordinates
+#'
+#' The inverse of `.ordinal_pack()`: per class, or the shared thresholds
+#' moved down by each class's intercept.
+#' @param spec The model specification.
+#' @param values The `.ordinal_n_coordinates(spec)` coordinates in packing
+#'   order.
+#' @return An `(C - 1) x K` matrix of ordered thresholds.
+#' @noRd
+.ordinal_unpack <- function(spec, values) {
+  m <- spec$n_categories - 1L
+  if (!.ordinal_shared(spec)) return(.ordinal_natural(values, m))
+  shared <- .ordinal_natural(values[seq_len(m)], m)
+  intercepts <- c(0, values[m + seq_len(spec$n_classes - 1L)])
+  matrix(shared, m, spec$n_classes) - matrix(intercepts, m, spec$n_classes, byrow = TRUE)
+}
+
 #' Per-row scores of the threshold coordinates
 #'
 #' Fisher's identity: each row's score is its posterior-weighted
 #' complete-data score, here in the natural thresholds, carried to the packed
-#' coordinates by the Jacobian.
+#' coordinates by the Jacobian. With shared thresholds (t_k = t - a_k) the
+#' shared coordinates collect every class's threshold scores, and a class
+#' intercept's score is minus the sum of its class's.
 #' @param spec The model specification.
 #' @param params The parameter list.
 #' @param tau Row posteriors.
 #' @param derivatives From `.ordinal_derivatives()`.
-#' @return An `n x ((C - 1) K)` matrix in packing order.
+#' @return An `n x .ordinal_n_coordinates(spec)` matrix in packing order.
 #' @noRd
 .ordinal_threshold_scores <- function(spec, params, tau, derivatives) {
   indicators <- .ordinal_indicators(spec$y, spec$n_categories)
-  do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
-    natural <- indicators$upper * (tau[, k] * derivatives$upper[, k]) +
+  natural <- lapply(seq_len(spec$n_classes), function(k) {
+    indicators$upper * (tau[, k] * derivatives$upper[, k]) +
       indicators$lower * (tau[, k] * derivatives$lower[, k])
-    natural %*% .ordinal_threshold_jacobian(params$thresholds[, k])
+  })
+  if (.ordinal_shared(spec)) {
+    later <- natural[-1L]
+    return(cbind(Reduce(`+`, natural) %*% .ordinal_threshold_jacobian(params$thresholds[, 1L]),
+                 matrix(-vapply(later, rowSums, numeric(spec$n)), spec$n, length(later))))
+  }
+  do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
+    natural[[k]] %*% .ordinal_threshold_jacobian(params$thresholds[, k])
   }))
 }
 
@@ -556,13 +670,14 @@
 #' @param spec The model specification.
 #' @param inference The inference list (`theta`, `vcov`).
 #' @param level Confidence level.
-#' @return A data frame with `class`, `term` (`"threshold:<a|b>"`) and the
-#'   Wald columns.
+#' @return A data frame with `class` (`"common"` for shared thresholds),
+#'   `term` (`"threshold:<a|b>"`) and the Wald columns.
 #' @noRd
 .ordinal_threshold_table <- function(spec, inference, level) {
   m <- spec$n_categories - 1L
   labels <- .ordinal_threshold_labels(spec)
-  class_names <- paste0("class_", seq_len(spec$n_classes))
+  class_names <- if (.ordinal_shared(spec)) "common" else
+    paste0("class_", seq_len(spec$n_classes))
   do.call(rbind, lapply(class_names, function(class) {
     coordinates <- paste0(c("threshold.", rep("log_threshold_gap.", m - 1L)), class,
                           ".", labels)

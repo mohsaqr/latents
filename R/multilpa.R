@@ -1093,7 +1093,10 @@
 #' @param local_dependence Pairs of indicators that stay associated within
 #'   each class, written `"item1:item2"`: a within-class covariance for two
 #'   continuous indicators, a joint distribution for two categorical ones
-#'   (Latent GOLD's `item1 <-> item2 | Cluster`). See *Indicator types*.
+#'   (Latent GOLD's `item1 <-> item2 | Cluster`). See *Indicator types*. A
+#'   named list, `list("item1:item2" = 1)`, gives a categorical pair its joint
+#'   distribution in the classes it names only (Mplus User's Guide example
+#'   7.16); [lca()] describes it under *Local dependence in chosen classes*.
 #' @param direct_effects Direct effects of covariates on continuous
 #'   indicators, written `"indicator ~ covariate"` (several joined with
 #'   `+`): the covariate shifts the indicator's mean by the same amount in
@@ -1540,8 +1543,15 @@ multilpa <- function(data, vars, id, n_profiles,
   # class, every other covariance zero, fitted as a patterned full covariance.
   covariance_pattern <- NULL
   if (length(local_dependence) > 0L) {
+    pairs <- .latents_parse_pairs(local_dependence)
+    if (!is.null(pairs$classes) && is.numeric(n_profiles) && length(n_profiles) == 1L &&
+        is.finite(n_profiles) && n_profiles >= 1) {
+      pairs <- .latents_pair_classes(pairs, as.integer(n_profiles))
+      pairs$kind <- "continuous"
+      .latents_check_restricted_pairs(pairs, list())
+    }
     covariance_pattern <- .latents_covariance_pattern(
-      .latents_parse_pairs(local_dependence), vars, categorical, ordinal, count,
+      pairs[c("item_1", "item_2", "name")], vars, categorical, ordinal, count,
       conflicts = c(
         "covariance_model" = covariance_model_given, "model" = !is.null(model),
         "volume, shape or orientation" =
@@ -1753,6 +1763,7 @@ multilpa <- function(data, vars, id, n_profiles,
       .multilpa_count_parameters(n_profiles, n_group_classes, 0L, n_categories,
                                  variance_model, covariance_model) +
         .latents_extra_n_parameters(extra, n_profiles) -
+        .latents_independent_parameters(codes) -
         .multilpa_fixed_parameters(fixed, n_profiles, 0L, n_categories,
                                    variance_model, covariance_model))
   }

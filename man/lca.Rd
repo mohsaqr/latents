@@ -32,7 +32,9 @@ value; \code{"fiml"} keeps every row and uses the responses it has.
 \item \code{ordinal}, \code{count}: indicators in \code{vars} modelled as ordered categories
 or as counts instead of as unordered categories.
 \item \code{local_dependence}: pairs of indicators, written \code{"item1:item2"},
-that stay associated within a class.
+that stay associated within a class; a named list,
+\code{list("item1:item2" = 1)}, keeps a pair associated in the classes it
+names only. See \emph{Local dependence in chosen classes}.
 \item \code{n_starts} (default 10) and \code{seed}: the number of starts and the seed
 that makes them reproducible.
 \item \code{min_probability}: the lower bound on a response probability (default
@@ -159,6 +161,41 @@ Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J.
 \emph{Journal of the American Statistical Association}, 92, 1375-1386.
 }
 
+\section{Local dependence in chosen classes}{
+
+\code{local_dependence = list("u2:u3" = 1)} gives the two items a free joint
+distribution in class 1 and keeps them independent in the other
+classes: Mplus's \verb{u2 WITH u3} under \verb{\%c#1\%} (User's Guide example 7.16,
+\code{PARAMETERIZATION = RESCOVARIANCES}, the same model) and Latent GOLD's
+association restricted to chosen clusters. Each value lists the classes
+in which its pair is dependent (\code{1:2}, every class of two, is
+\code{"u2:u3"} exactly; an empty \code{integer()}, no class, is the model without
+the dependence). Several pairs are named in one list.
+\itemize{
+\item The class numbers are the fit's own: the restriction is part of the
+model, so the class in which the pair is free is class 1 of every
+start and of the reported fit (\code{profile_1} in the tables). Which
+group of respondents it describes is whatever the maximum finds; a
+different choice of class is a different model, compared on its log
+likelihood. \code{\link[=align_labels]{align_labels()}} renumbers the restriction with the classes.
+\item In the other classes the pair's probabilities in \code{"responses"} are the
+products of its two items' probabilities, and the \code{ratio} column of
+\code{get_results(fit, "local_dependence")} is 1 there. Each such class
+has \verb{(C1 - 1)(C2 - 1)} parameters fewer, \code{C1} and \code{C2} the items'
+categories.
+\item Wald inference charts the pair log-linearly: its coordinates on the
+unconstrained scale are the items' logits against their last
+categories (\code{response_logit}) and the log odds ratios
+(\code{response_association}), held at zero where the items are
+independent; Mplus's WITH estimate is that log odds ratio.
+The bootstrap of \code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and seed
+sensitivity refuse such a fit (\code{latents_unsupported_inference}).
+\item Only categorical pairs; not combined with membership covariates or
+\code{fixed}. A class beyond \code{n_classes}, a value that is not distinct
+whole numbers, or a continuous pair raises \code{latents_bad_argument}.
+}
+}
+
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media",
                           "tv_video_games", "sports"),
@@ -173,6 +210,13 @@ periods <- lca(timing, c("time_with_friends", "on_social_media",
                          "tv_video_games", "sports"),
                n_classes = 2, known_class = "period", n_starts = 2, seed = 1)
 get_results(periods, "profile_probabilities")
+
+# Two items associated in class 1 only, independent in class 2.
+paired <- lca(student_esm, c("time_with_friends", "on_social_media",
+                             "tv_video_games", "sports"), n_classes = 2,
+              local_dependence = list("on_social_media:tv_video_games" = 1),
+              n_starts = 2, seed = 1)
+get_results(paired, "local_dependence")
 }
 \seealso{
 \code{\link[=lpa]{lpa()}} for continuous indicators; \code{\link[=multilca]{multilca()}} for the

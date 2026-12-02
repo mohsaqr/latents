@@ -104,6 +104,8 @@
                   dimnames = list(NULL, names(frame)))
   codes <- .multilpa_attach_partial(codes, frame,
                                     lapply(encoded, `[[`, "levels"))
+  codes <- .latents_attach_independent(codes, frame,
+                                       lapply(encoded, `[[`, "levels"))
   list(codes = codes,
        levels = lapply(encoded, `[[`, "levels"),
        n_categories = vapply(encoded, function(part) length(part$levels), integer(1)))
@@ -339,27 +341,57 @@
               is.numeric(min_probability) && length(min_probability) == 1L &&
               is.finite(min_probability) && min_probability > 0 &&
               min_probability < 1)
+  maps <- .latents_independent_maps(codes)
   lapply(seq_len(ncol(codes)), function(indicator) {
-    code <- codes[, indicator]
-    observed <- !is.na(code)
-    categories <- seq_len(n_categories[[indicator]])
-    membership <- outer(code[observed], categories, "==")
-    counts <- crossprod(posteriors[observed, , drop = FALSE], membership)
-    partial <- .multilpa_partial_of(codes, indicator)
-    if (!is.null(partial)) {
-      return(.multilpa_partial_maximize(counts, partial, posteriors,
-                                        length(categories), min_probability))
+    shares <- function(weights) {
+      .multilpa_categorical_shares(codes, indicator, weights,
+                                   n_categories[[indicator]], min_probability)
     }
-    totals <- rowSums(counts)
-    if (any(totals <= 0)) {
-      stop(errorCondition("A profile has no observed responses for an indicator.",
-                          class = "latents_empty_profile", call = NULL))
+    map <- maps[[indicator]]
+    if (is.null(map)) return(shares(posteriors))
+    # A pair restricted to some classes: its free joint distribution in the
+    # classes where it is dependent, the product of its margins elsewhere.
+    block <- matrix(0, ncol(posteriors), n_categories[[indicator]])
+    dependent <- setdiff(seq_len(ncol(posteriors)), map$profiles)
+    if (length(dependent) > 0L) {
+      block[dependent, ] <- shares(posteriors[, dependent, drop = FALSE])
     }
-    # Normalizing after a simple pmax would push a bounded share back below the
-    # bound, so the exact constrained solution is used instead.
-    t(apply(counts, 1L, .multilpa_bound_probabilities,
-            min_probability = min_probability))
+    block[map$profiles, ] <- .latents_independent_maximize(
+      codes[, indicator], .multilpa_partial_of(codes, indicator),
+      posteriors[, map$profiles, drop = FALSE], map, min_probability)
+    block
   })
+}
+
+#' The unrestricted multinomial M-step of one categorical column
+#' @param codes Integer matrix of category codes.
+#' @param indicator The column.
+#' @param posteriors Observations-by-profiles weights.
+#' @param n_categories The column's number of categories.
+#' @param min_probability Lower bound on every response probability.
+#' @return A profiles-by-categories probability matrix.
+#' @noRd
+.multilpa_categorical_shares <- function(codes, indicator, posteriors,
+                                         n_categories, min_probability) {
+  code <- codes[, indicator]
+  observed <- !is.na(code)
+  categories <- seq_len(n_categories)
+  membership <- outer(code[observed], categories, "==")
+  counts <- crossprod(posteriors[observed, , drop = FALSE], membership)
+  partial <- .multilpa_partial_of(codes, indicator)
+  if (!is.null(partial)) {
+    return(.multilpa_partial_maximize(counts, partial, posteriors,
+                                      length(categories), min_probability))
+  }
+  totals <- rowSums(counts)
+  if (any(totals <= 0)) {
+    stop(errorCondition("A profile has no observed responses for an indicator.",
+                        class = "latents_empty_profile", call = NULL))
+  }
+  # Normalizing after a simple pmax would push a bounded share back below the
+  # bound, so the exact constrained solution is used instead.
+  t(apply(counts, 1L, .multilpa_bound_probabilities,
+          min_probability = min_probability))
 }
 
 #' M-step of a joined pair item with half-observed rows
@@ -482,10 +514,15 @@
     counts <- crossprod(posteriors[observed, , drop = FALSE], membership) + 0.5
     counts / rowSums(counts)
   })
-  lapply(smoothed, function(block) {
+  bounded <- lapply(smoothed, function(block) {
     t(apply(block, 1L, .multilpa_bound_probabilities,
             min_probability = min_probability))
   })
+  # A class-restricted pair starts independent in its restricted classes.
+  maps <- .latents_independent_maps(codes)
+  if (is.null(maps)) return(bounded)
+  Map(function(block, map) if (is.null(map)) block else .latents_factor_rows(block, map),
+      bounded, maps)
 }
 
 #' One-hot representation used to initialize categorical clustering

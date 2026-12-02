@@ -34,7 +34,9 @@ fitted model; the model has no profiles (an additive model) or no group
 classes (a single-level model); \code{labels} or \code{colours} has the wrong
 length, a missing, empty or repeated value, names that are not the
 numbers 1 to the number of profiles, a name that reads as a number or
-as \code{profile_1}, or a colour that R does not know; both are \code{NULL}.
+as \code{profile_1}, or a colour that R does not know; both are \code{NULL}; a fit
+with known classes given to \code{label_groups()}, or fitted with
+\code{invariance = "none"}.
 }
 \description{
 A fitted model numbers its latent categories: \code{profile} 1, 2, ... (called
@@ -82,6 +84,12 @@ profile has its colour in every plot whatever its size.
 \code{\link[=diagnostics]{diagnostics()}} of a labelled fit are labelled. A new fit (from
 \code{update()}, an enumeration or a bootstrap) is not: the numbering of a new
 fit is its own.
+
+A fit with known classes (\code{lpa()} or \code{lca()} with \code{known_class}) names its
+profiles in every known class at once, since they are the same profiles
+there; its known classes keep the values of their column as names. Under
+\code{invariance = "none"} each known class is a mixture of its own, numbered on
+its own, so its profiles are not named.
 }
 \examples{
 set.seed(1)

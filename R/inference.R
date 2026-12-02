@@ -186,17 +186,26 @@
 .multilpa_response_coordinates <- function(object, scale) {
   blocks <- object$response_probabilities
   if (is.null(blocks) || length(blocks) == 0L) return(stats::setNames(numeric(0), character(0)))
-  prefix <- if (scale == "natural") "response" else "response_logit"
+  maps <- .latents_independent_maps(object$categorical_data)
   unlist(lapply(names(blocks), function(indicator) {
     block <- blocks[[indicator]]
     categories <- colnames(block) %||% as.character(seq_len(ncol(block)))
     keep <- if (scale == "natural") seq_len(ncol(block)) else seq_len(ncol(block) - 1L)
     values <- if (scale == "natural") block[, keep, drop = FALSE] else
       log(block[, keep, drop = FALSE]) - log(block[, ncol(block)])
-    labels <- as.vector(t(outer(seq_len(nrow(block)), categories[keep],
-      function(profile, category) sprintf("%s[%s,%s,%s]", prefix, profile,
+    prefix <- rep(if (scale == "natural") "response" else "response_logit", length(keep))
+    # A class-restricted pair is charted log-linearly, so its independence is
+    # its associations held at zero (`.latents_loglinear_map()`).
+    map <- maps[[indicator]]
+    if (scale == "unconstrained" && !is.null(map)) {
+      values <- values %*% t(2 * diag(length(keep)) -
+                               .latents_loglinear_map(map$first, map$second))
+      prefix[.latents_association_cells(map)] <- "response_association"
+    }
+    labels <- as.vector(t(outer(seq_len(nrow(block)), keep,
+      function(profile, category) sprintf("%s[%s,%s,%s]", prefix[category], profile,
                                           .latents_parameter_component(indicator),
-                                          .latents_parameter_component(category)))))
+                                          .latents_parameter_component(categories[category])))))
     stats::setNames(as.vector(t(values)), labels)
   }), use.names = TRUE)
 }
@@ -208,11 +217,18 @@
 #' @noRd
 .multilpa_response_decode <- function(theta, object) {
   blocks <- object$response_probabilities
+  maps <- .latents_independent_maps(object$categorical_data)
   at <- 0L
-  result <- lapply(blocks, function(block) {
+  result <- lapply(seq_along(blocks), function(position) {
+    block <- blocks[[position]]
     n_free <- nrow(block) * (ncol(block) - 1L)
-    logits <- cbind(matrix(theta[at + seq_len(n_free)], nrow(block),
-                           ncol(block) - 1L, byrow = TRUE), 0)
+    coordinates <- matrix(theta[at + seq_len(n_free)], nrow(block),
+                          ncol(block) - 1L, byrow = TRUE)
+    map <- if (is.null(maps)) NULL else maps[[names(blocks)[[position]]]]
+    if (!is.null(map)) {
+      coordinates <- coordinates %*% t(.latents_loglinear_map(map$first, map$second))
+    }
+    logits <- cbind(coordinates, 0)
     at <<- at + n_free
     probabilities <- exp(sweep(logits, 1L, .multilpa_log_sum_exp(logits), "-"))
     dimnames(probabilities) <- dimnames(block)
@@ -332,6 +348,13 @@
     width <- sum(lower)
     blocks <- widths[["variances"]] %/% width
     as.integer(widths[["means"]] + as.vector(outer(zero, (seq_len(blocks) - 1L) * width, "+")))
+  }
+  # A pair independent in some classes holds its associations there at zero.
+  independent <- if (identical(scale, "unconstrained"))
+    .latents_independent_positions(object) else integer()
+  if (length(independent) > 0L) {
+    patterned <- c(patterned, as.integer(widths[["means"]] + widths[["variances"]] +
+                                           independent))
   }
   held <- object$fixed %||% character()
   if (length(held) == 0L) return(setdiff(seq_len(total), patterned))
@@ -556,6 +579,15 @@
         weight * (indicator_value - seen * block[profile, category])
       }, numeric(length(code)))
     })
+    # A class-restricted pair is charted log-linearly: the chain rule takes
+    # the logits' scores to its coordinates.
+    map <- .latents_independent_maps(codes)[[indicator]]
+    if (!is.null(map)) {
+      chart <- .latents_loglinear_map(map$first, map$second)
+      columns <- lapply(columns, function(column) {
+        matrix(column, length(code)) %*% chart
+      })
+    }
     do.call(cbind, columns)
   })
   if (!is.null(extra$item_direct)) {
@@ -730,11 +762,18 @@
   ## diag(p) - p p' derivative the mixing weights use.
   natural_at <- n_measurement
   free_at <- n_means + n_chart
-  invisible(lapply(blocks, function(block) {
+  maps <- .latents_independent_maps(object$categorical_data)
+  invisible(lapply(seq_along(blocks), function(position) {
+    block <- blocks[[position]]
+    map <- if (is.null(maps)) NULL else maps[[names(blocks)[[position]]]]
+    # A class-restricted pair's coordinates are log-linear, its logits
+    # `M` times them (`.latents_loglinear_map()`).
+    chart <- if (is.null(map)) NULL else .latents_loglinear_map(map$first, map$second)
     invisible(lapply(seq_len(nrow(block)), function(profile) {
       rows <- natural_at + seq_len(ncol(block))
       columns <- free_at + seq_len(ncol(block) - 1L)
-      jacobian[rows, columns] <<- .inference_simplex_jacobian(block[profile, ], "last")
+      simplex <- .inference_simplex_jacobian(block[profile, ], "last")
+      jacobian[rows, columns] <<- if (is.null(chart)) simplex else simplex %*% chart
       natural_at <<- natural_at + ncol(block)
       free_at <<- free_at + ncol(block) - 1L
     }))
@@ -1394,6 +1433,20 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
 .multilpa_response_bound <- function(object) {
   blocks <- .multilpa_floored_responses(object)
   floor <- .multilpa_probability_floor(object)
+  # A class-restricted pair is charted log-linearly, where holding one logit
+  # is not holding one probability; its bound is refused rather than held.
+  restricted <- names(Filter(Negate(is.null),
+                             .latents_independent_maps(object$categorical_data) %||% list()))
+  restricted <- intersect(restricted, names(blocks))
+  if (length(restricted) > 0L &&
+      any(.latents_floor_values(object, restricted) <= floor)) {
+    stop(errorCondition(paste(
+      "A pair dependent in some classes only has a probability on its bound,",
+      "which `boundary = \"fix\"` cannot hold; Wald inference is unavailable for",
+      "this fit."),
+      class = "latents_unsupported_inference", call = NULL))
+  }
+  blocks <- blocks[setdiff(names(blocks), restricted)]
   pieces <- lapply(names(blocks), function(indicator) {
     block <- blocks[[indicator]]
     categories <- colnames(block)
@@ -1585,7 +1638,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   ## held at their bound and the rest estimated conditionally on them.
   response <- if ("response_probabilities" %in% held ||
                   identical(boundary, "fix")) NULL else
-    unlist(.multilpa_floored_responses(object), use.names = FALSE)
+    .latents_floor_values(object)
   if (.latents_categorical_direct_extreme(object, object$extra_data)) {
     stop(errorCondition(paste(
       "Wald inference is unavailable: a direct effect on a categorical indicator,",
@@ -1891,6 +1944,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "log_volume", "log_shape", "rotation",
                                  "shape_cholesky", "log_shape_cholesky",
                                  "response", "response_logit",
+                                 "response_association",
                                  "ordinal_intercept", "ordinal_location",
                                  "count_mean", "log_count_mean",
                                  "count_dispersion", "log_count_dispersion",
@@ -1900,8 +1954,8 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
 #' @noRd
 .multilpa_paired_kinds <- c("covariance", "cholesky", "log_cholesky",
                             "rotation", "shape_cholesky", "log_shape_cholesky",
-                            "response", "response_logit", "ordinal_intercept",
-                            "direct_effect", "category_effect")
+                            "response", "response_logit", "response_association",
+                            "ordinal_intercept", "direct_effect", "category_effect")
 
 #' Multiplicity corrections an inference verb accepts
 #'

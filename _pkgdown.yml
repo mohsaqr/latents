@@ -138,6 +138,7 @@ reference:
   desc: Coefficients, covariance, intervals and likelihood of a fit.
   contents:
   - latents-model-methods
+  - known-class-coefficients
 
 - title: Conditions
   contents:

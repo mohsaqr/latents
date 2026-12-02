@@ -30,6 +30,7 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' @noRd
 .multilpa_refit_arguments <- function(x) {
   stopifnot(inherits(x, "multilpa"))
+  .latents_refuse_restricted_refit(x, "A bootstrap or seed sensitivity")
   shared <- list(vars = x$vars, id = x$id, n_profiles = x$n_profiles,
                  n_group_classes = x$n_group_classes,
                  categorical = x$categorical %||% character(),

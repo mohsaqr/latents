@@ -245,9 +245,8 @@ test_that("Wald inference covers every invariance level", {
   expect_error(parameter_inference(fit, method = "bootstrap"),
                class = "latents_unsupported_inference")
   expect_error(parameter_inference(fit, data = data), class = "latents_bad_argument")
-  expect_error(coef(fit), class = "latents_bad_argument")
-  expect_error(vcov(fit), class = "latents_bad_argument")
-  expect_error(confint(fit), class = "latents_bad_argument")
+  # parameter_inference() carries no covariance of its own.
+  expect_null(attr(parameter_inference(fit), "covariance"))
 })
 
 test_that("the shared-means information is the finite-difference curvature", {
@@ -333,10 +332,14 @@ test_that("known_class refuses what it cannot fit, by class", {
   expect_error(enumerate_lpa(data, vars, 1:2, known_class = "region"),
                class = "latents_bad_argument")
   fit <- lpa(data, vars, 2, known_class = "region", n_starts = 2, seed = 1)
-  expect_error(three_step(fit, data, "covariate"), class = "latents_bad_argument")
-  expect_error(diagnostics(fit), class = "latents_bad_argument")
-  expect_error(bootstrap_lrt(fit, fit), class = "latents_bad_argument")
-  expect_error(label_profiles(fit, c("low", "high")), class = "latents_bad_argument")
+  # Refused with the reason (R/known-class-methods.R), not as "not a fit".
+  expect_error(three_step(fit, data, "covariate"), class = "latents_not_a_fit")
+  expect_error(three_step(fit, data, "covariate"), "condition on the")
+  expect_error(r3step(fit, data, "covariate"), class = "latents_bad_argument")
+  expect_error(bootstrap_lrt(fit, fit), class = "latents_not_a_fit")
+  plain <- lpa(data, vars, 2, n_starts = 2, seed = 1)
+  expect_error(bootstrap_lrt(plain, fit), "TECH14")
+  expect_error(sensitivity(fit), class = "latents_bad_argument")
 })
 
 test_that("plot() draws the measurement in every known class", {

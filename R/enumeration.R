@@ -1609,6 +1609,8 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
                                  iter = 199L, n_starts = NULL, max_iter = NULL,
                                  tol = NULL, seed = NULL) {
+  .latents_known_unsupported(null_model, "bootstrap_lrt")
+  .latents_known_unsupported(alternative_model, "bootstrap_lrt")
   .latents_require_fit(null_model, substitute(null_model), .latents_model_classes)
   .latents_require_fit(alternative_model, substitute(alternative_model),
                        .latents_model_classes)
@@ -1642,6 +1644,8 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
       (covariate_family && inherits(alternative_model, "multilpa_covariates")))
   .multilpa_refuse_noise(null_model, "bootstrap_lrt()")
   .multilpa_refuse_noise(alternative_model, "bootstrap_lrt()")
+  .latents_refuse_restricted_refit(null_model, "bootstrap_lrt()")
+  .latents_refuse_restricted_refit(alternative_model, "bootstrap_lrt()")
   if (!is.null(null_model$prior) || !is.null(alternative_model$prior)) {
     stop(errorCondition(paste(
       "bootstrap_lrt() requires maximum-likelihood fits; a fit with `prior`",

@@ -332,7 +332,9 @@ print.multilpa_known_class <- function(x, ...) {
   sizes <- .latents_known_sizes(x)
   wide <- stats::reshape(sizes[c("known_class", "profile", "probability")],
                          idvar = "known_class", timevar = "profile", direction = "wide")
-  names(wide) <- sub("^probability\\.", paste0(unit, "_"), names(wide))
+  # A profile's column is headed by its name on a labelled fit.
+  headings <- .latents_names(x, "profiles", paste0(unit, "_", seq_len(x$n_profiles)))
+  names(wide) <- c("known_class", headings)
   cat(sprintf("\nClass sizes within each known class (%s)\n",
               if (identical(x$invariance, "none"))
                 "profiles are numbered separately in each known class" else
@@ -342,12 +344,17 @@ print.multilpa_known_class <- function(x, ...) {
     means <- do.call(rbind, lapply(seq_along(x$views), function(class) {
       block <- x$parameters[[class]]$means
       data.frame(known_class = .latents_known_label(x, class), indicator = x$continuous,
-                 stats::setNames(as.data.frame(t(block)),
-                                 paste0(unit, "_", seq_len(x$n_profiles))),
+                 stats::setNames(as.data.frame(t(block)), headings),
                  stringsAsFactors = FALSE, check.names = FALSE)
     }))
     cat("\nMeans\n")
     print(format(means, digits = 3L), row.names = FALSE)
+  }
+  given <- .latents_labelling(x)$profiles
+  if (!is.null(given)) {
+    # The numbers behind the names, which coef() and vcov() still use.
+    cat(sprintf("\nNames: %s\n", paste(sprintf("profile_%d = %s", seq_along(given), given),
+                                        collapse = ", ")))
   }
   cat("\nEvery table: get_results(x, what = ), or get_results(x, \"all\").\n")
   invisible(x)
@@ -376,32 +383,184 @@ print.summary_multilpa_known_class <- function(x, ...) {
   invisible(x)
 }
 
+#' The estimates of a known-class fit, in the rows of its inference table
+#'
+#' What [parameter_inference()] estimates, without the information: the
+#' natural parameters of the estimating fit (`"full"`, `"measurement"`), of
+#' each separate fit (`"none"`), or the shared means once and each known
+#' class's other parameters (`"means"`), then the known-class proportions.
+#' @param x A known-class fit.
+#' @return A data frame: `known_class`, `level`, `outcome`, `term`,
+#'   `parameter`, `estimate`.
 #' @noRd
+.latents_known_estimates <- function(x) {
+  levels <- x$known_class$levels
+  natural <- function(fit, label) {
+    labels <- .multilpa_coefficient_labels(fit, "natural")
+    labels$estimate <- unname(.multilpa_coefficients(fit, "natural"))
+    labels <- labels[labels$level != "group", , drop = FALSE]
+    cbind(data.frame(known_class = rep(label, nrow(labels)), stringsAsFactors = FALSE),
+          labels)
+  }
+  rows <- switch(x$invariance,
+    full = natural(x$estimation[[1L]], NA_character_),
+    measurement = {
+      table <- natural(x$estimation[[1L]], NA_character_)
+      class <- match(sub("^group_class_", "", table$term), seq_along(levels))
+      table$known_class <- ifelse(table$level == "profile", levels[class], NA_character_)
+      table
+    },
+    none = do.call(rbind, lapply(seq_along(levels), function(class) {
+      natural(x$views[[class]], levels[[class]])
+    })),
+    means = do.call(rbind, lapply(seq_along(levels), function(class) {
+      table <- natural(x$views[[class]], levels[[class]])
+      shared <- table$parameter == "mean"
+      table$known_class[shared] <- NA_character_
+      # The shared means once, with the first known class.
+      table[class == 1L | !shared, , drop = FALSE]
+    })))
+  rows$term[rows$level == "profile"] <- NA_character_
+  proportions <- unname(x$known_class$proportions)
+  known <- data.frame(known_class = levels, level = "known_class", outcome = levels,
+                      term = NA_character_, parameter = "probability",
+                      estimate = proportions, stringsAsFactors = FALSE)
+  result <- rbind(rows[names(known)], known)
+  row.names(result) <- NULL
+  result
+}
+
+#' Coefficients, covariance and intervals of a fit with known classes
+#'
+#' @description
+#' `coef()`, `vcov()` and `confint()` of a fit from [lpa()] or [lca()] with
+#' `known_class` give the parameters [parameter_inference()] reports, in the
+#' same order, as a named vector, the covariance matrix of the Wald
+#' inference and its intervals.
+#'
+#' A name is the decomposition `level.parameter.outcome.term` every fit of
+#' the package uses, with `known_class_<value>.` in front of a parameter of
+#' one known class (a class size, or under `"means"` and `"none"` a variance
+#' or response probability): `measurement.mean.profile_1.y1` is a mean shared
+#' by every known class, `known_class_north.profile.probability.profile_1`
+#' the size of profile 1 among `north`, and `known_class.probability.north`
+#' the proportion of `north` itself. The names keep the profile numbers on a
+#' fit labelled by [label_profiles()].
+#'
+#' @param object A fit from [lpa()] or [lca()] with `known_class`.
+#' @param parm The coefficients, by name or position; all by default.
+#' @param level The confidence level.
+#' @param vcov_type,step As in [parameter_inference()].
+#' @param ... Not used; any argument raises `latents_bad_argument`.
+#' @return `coef()`: a named numeric vector, one value per row of
+#'   `parameter_inference(object)`. `vcov()`: a symmetric matrix with those
+#'   names on both margins; the square roots of its diagonal are the
+#'   `standard_error` column of `parameter_inference(object, vcov_type =
+#'   vcov_type)`. The separate fits of `"none"` are independent, so their
+#'   blocks are zero, and the known-class proportions have the multinomial
+#'   covariance `(diag(p) - tcrossprod(p)) / n` and none with the rest. `confint()`: a
+#'   matrix with one row per coefficient in `parm` and the lower and upper
+#'   limits, the `conf_low` and `conf_high` of `parameter_inference()`.
+#'
+#'   `vcov()` and `confint()` raise what [parameter_inference()] raises
+#'   (`latents_boundary_fit` for an estimate at a bound, `latents_no_converge`,
+#'   `latents_singular_information`); `confint()` raises
+#'   `latents_bad_argument` for a `parm` that is not a coefficient.
+#' @examples
+#' scores <- transform(srl, half = ifelse(intrinsic_value > 6.2, "high", "low"))
+#' fit <- lpa(scores, c("cognitive_strategies", "self_efficacy"),
+#'            n_profiles = 2, model = "EEI", known_class = "half",
+#'            n_starts = 2, seed = 1)
+#' coef(fit)
+#' confint(fit, "measurement.mean.profile_1.self_efficacy")
+#' @name known-class-coefficients
+NULL
+
+#' @rdname known-class-coefficients
 #' @export
 coef.multilpa_known_class <- function(object, ...) {
-  .latents_known_refuse("coef()", "get_results(x) and parameter_inference(x)")
+  .multilpa_reject_extra_arguments(list(...), "coef()",
+                                   "It gives the estimates of the fit as they are.")
+  estimates <- .latents_known_estimates(object)
+  stats::setNames(estimates$estimate, .latents_known_coefficient_names(estimates))
 }
 
-#' @noRd
+#' @rdname known-class-coefficients
 #' @export
-vcov.multilpa_known_class <- function(object, ...) {
-  .latents_known_refuse("vcov()", "parameter_inference(x)")
+vcov.multilpa_known_class <- function(object, vcov_type = c("observed", "robust", "opg"),
+                                      step = 1e-4, ...) {
+  .multilpa_reject_extra_arguments(list(...), "vcov()",
+                                   "Choose the covariance with `vcov_type =`.")
+  .latents_known_check_step(step)
+  table <- .latents_known_inference(
+    object, step = step,
+    vcov_type = .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type"),
+    covariance = TRUE)
+  attr(table, "covariance")
 }
 
-#' @noRd
+#' @rdname known-class-coefficients
 #' @export
-confint.multilpa_known_class <- function(object, parm, level = 0.95, ...) {
-  .latents_known_refuse("confint()", "parameter_inference(x)")
+confint.multilpa_known_class <- function(object, parm, level = 0.95,
+                                         vcov_type = c("observed", "robust", "opg"),
+                                         step = 1e-4, ...) {
+  .multilpa_reject_extra_arguments(list(...), "confint()",
+                                   "Choose the covariance with `vcov_type =`.")
+  .mixture_require_level(level)
+  .latents_known_check_step(step)
+  table <- .latents_known_inference(
+    object, level = level, step = step,
+    vcov_type = .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type"))
+  bounds <- cbind(table$conf_low, table$conf_high)
+  percent <- paste(format(100 * c((1 - level) / 2, 1 - (1 - level) / 2),
+                          trim = TRUE, scientific = FALSE, digits = 3), "%")
+  dimnames(bounds) <- list(.latents_known_coefficient_names(table), percent)
+  if (!missing(parm)) {
+    bounds <- bounds[.mixture_confint_rows(parm, rownames(bounds)), , drop = FALSE]
+  }
+  bounds
 }
 
-#' Refuse a verb a known-class fit does not support
-#' @param verb The verb, for the message.
-#' @param instead What to use instead.
+#' Refuse a step that is not a single positive number
+#' @param step The caller's `step`.
+#' @return `NULL`, invisibly.
 #' @noRd
-.latents_known_refuse <- function(verb, instead) {
-  stop(errorCondition(sprintf(
-    "%s does not take a fit with known classes; use %s.", verb, instead),
-    class = "latents_bad_argument", call = NULL))
+.latents_known_check_step <- function(step) {
+  .latents_require("`step` must be a single positive number" =
+                     is.numeric(step) && length(step) == 1L && is.finite(step) && step > 0)
+}
+
+#' Refuse a verb that does not take a fit with known classes, with the reason
+#'
+#' @param x The verb's fit argument.
+#' @param verb `"three_step"`, `"r3step"`, `"bootstrap_lrt"` or
+#'   `"sensitivity"`.
+#' @return `NULL`, invisibly, when `x` has no known classes; otherwise
+#'   `latents_not_a_fit` (a `latents_bad_argument`).
+#' @noRd
+.latents_known_unsupported <- function(x, verb) {
+  if (!inherits(x, "multilpa_known_class")) return(invisible(NULL))
+  reason <- switch(verb,
+    three_step = , r3step = paste(
+      "its correction for classification error would have to condition on the",
+      "known class, as the errors differ between known classes, and no",
+      "reference program does that to compare with: Mplus refuses its",
+      "three-step methods with KNOWNCLASS, and its BCH weights pool the errors",
+      "over the known classes. Analyse the outcome within each known class",
+      "(lpa() or lca() on its rows), or fit the model without `known_class`"),
+    bootstrap_lrt = paste(
+      "the parametric bootstrap would have to draw the known classes and refit",
+      "both models with them, which is not implemented (Mplus offers no TECH11",
+      "or TECH14 with KNOWNCLASS either). Compare the numbers of profiles on",
+      "their information criteria with compare_models()"),
+    sensitivity = paste(
+      "refitting it from other seeds is not implemented. Its starts are",
+      "get_results(x, \"starts\"), and diagnostics(x) reports how many reached",
+      "the best log likelihood"))
+  stop(errorCondition(sprintf("%s() does not take a fit with known classes: %s.",
+                              verb, reason),
+                      class = c("latents_not_a_fit", "latents_bad_argument"),
+                      call = NULL))
 }
 
 #' @noRd
@@ -445,50 +604,82 @@ parameter_inference.multilpa_known_class <- function(
 #' The known-class proportions are multinomial, with information
 #' `n / (p (1 - p))` on the proportion and no covariance with the rest.
 #'
+#' With `covariance = TRUE` the table also carries the covariance matrix of
+#' its estimates (attribute `"covariance"`, one row and column per row of the
+#' table, named as [coef()] names them; `NA` for a parameter held at a
+#' bound), from the same information as the standard errors, so
+#' `sqrt(diag())` of it is the `standard_error` column. The separate fits of
+#' `"none"` are independent, so their blocks are; the known-class proportions
+#' have the multinomial covariance `(diag(p) - p p') / n`.
+#'
 #' @param x A known-class fit.
 #' @param level,step,vcov_type,adjust,boundary As in [parameter_inference()].
+#' @param covariance Whether to attach the covariance matrix.
 #' @return The inference table with a leading `known_class` column.
 #' @noRd
 .latents_known_inference <- function(x, level = 0.95, step = 1e-4,
                                      vcov_type = "observed", adjust = "none",
-                                     boundary = "error") {
+                                     boundary = "error", covariance = FALSE) {
   levels <- x$known_class$levels
+  # The engine's table with its covariance aligned to its rows; the covariance
+  # is read by name, so a parameter held at a bound (`boundary = "fix"`),
+  # which has no row in it, gets NA.
   engine <- function(fit) {
     table <- .latents_inference(fit, level = level, step = step, vcov_type = vcov_type,
                                 adjust = "none", boundary = boundary)
-    table[table$level != "group", , drop = FALSE]
+    estimated <- attr(table, "covariance")
+    table <- table[table$level != "group", , drop = FALSE]
+    found <- match(.multilpa_parameter_names(table), rownames(estimated))
+    stopifnot("every estimate of the engine has its covariance" =
+                identical(boundary, "fix") || !anyNA(found))
+    aligned <- matrix(NA_real_, nrow(table), nrow(table))
+    present <- !is.na(found)
+    aligned[present, present] <- estimated[found[present], found[present]]
+    list(table = table, covariance = aligned)
   }
   tagged <- function(table, label) {
     cbind(data.frame(known_class = rep(label, nrow(table)), stringsAsFactors = FALSE),
           table)
   }
-  rows <- switch(x$invariance,
+  parts <- switch(x$invariance,
     full = {
-      table <- engine(x$estimation[[1L]])
-      table$term[table$level == "profile"] <- NA_character_
-      tagged(table, NA_character_)
+      part <- engine(x$estimation[[1L]])
+      part$table$term[part$table$level == "profile"] <- NA_character_
+      list(rows = tagged(part$table, NA_character_), covariance = part$covariance)
     },
     measurement = {
-      table <- engine(x$estimation[[1L]])
+      part <- engine(x$estimation[[1L]])
+      table <- part$table
       class <- match(sub("^group_class_", "", table$term), seq_along(levels))
       label <- ifelse(table$level == "profile", levels[class], NA_character_)
       table$term[table$level == "profile"] <- NA_character_
-      cbind(data.frame(known_class = label, stringsAsFactors = FALSE), table)
+      list(rows = cbind(data.frame(known_class = label, stringsAsFactors = FALSE), table),
+           covariance = part$covariance)
     },
-    none = do.call(rbind, lapply(seq_along(levels), function(class) {
-      table <- engine(x$views[[class]])
-      # A separate fit's sandwich carries its own n_h / (n_h - 1); the joint
-      # model's, over all n units, carries n / (n - 1).
-      if (identical(vcov_type, "robust")) {
-        table <- .latents_known_rescale(
-          table, sqrt(.inference_cluster_factor(x$n_observations) /
-                        .inference_cluster_factor(x$known_class$counts[[class]])),
-          level, x$continuous)
-      }
-      table$term[table$level == "profile"] <- NA_character_
-      tagged(table, levels[[class]])
-    })),
-    means = .latents_known_means_inference(x, level, step, vcov_type))
+    none = {
+      blocks <- lapply(seq_along(levels), function(class) {
+        part <- engine(x$views[[class]])
+        table <- part$table
+        # A separate fit's sandwich carries its own n_h / (n_h - 1); the joint
+        # model's, over all n units, carries n / (n - 1).
+        if (identical(vcov_type, "robust")) {
+          ratio <- sqrt(.inference_cluster_factor(x$n_observations) /
+                          .inference_cluster_factor(x$known_class$counts[[class]]))
+          table <- .latents_known_rescale(table, ratio, level, x$continuous)
+          part$covariance <- part$covariance * ratio^2
+        }
+        table$term[table$level == "profile"] <- NA_character_
+        list(rows = tagged(table, levels[[class]]), covariance = part$covariance)
+      })
+      list(rows = do.call(rbind, lapply(blocks, `[[`, "rows")),
+           covariance = .latents_block_diagonal(lapply(blocks, `[[`, "covariance")))
+    },
+    means = {
+      table <- .latents_known_means_inference(x, level, step, vcov_type)
+      list(rows = structure(table, covariance = NULL),
+           covariance = attr(table, "covariance"))
+    })
+  rows <- parts$rows
   proportions <- unname(x$known_class$proportions)
   standard_error <- sqrt(proportions * (1 - proportions) / x$n_observations)
   critical <- .inference_critical(level, "upper")
@@ -506,7 +697,48 @@ parameter_inference.multilpa_known_class <- function(
   attr(result, "adjust") <- adjust
   attr(result, "vcov_type") <- vcov_type
   attr(result, "level") <- level
+  if (isTRUE(covariance)) {
+    multinomial <- (diag(proportions, length(proportions)) - tcrossprod(proportions)) /
+      x$n_observations
+    joint <- .latents_block_diagonal(list(parts$covariance, multinomial))
+    stopifnot("one covariance row per estimate" = nrow(joint) == nrow(result))
+    names <- .latents_known_coefficient_names(result)
+    dimnames(joint) <- list(names, names)
+    attr(result, "covariance") <- joint
+  }
   result
+}
+
+#' A block-diagonal matrix
+#' @param blocks A list of square matrices.
+#' @return The matrix with `blocks` on its diagonal and zeros elsewhere.
+#' @noRd
+.latents_block_diagonal <- function(blocks) {
+  sizes <- vapply(blocks, nrow, integer(1))
+  ends <- cumsum(sizes)
+  total <- sum(sizes)
+  do.call(rbind, lapply(seq_along(blocks), function(index) {
+    size <- sizes[[index]]
+    cbind(matrix(0, size, ends[[index]] - size), unname(blocks[[index]]),
+          matrix(0, size, total - ends[[index]]))
+  }))
+}
+
+#' The names of a known-class fit's coefficients
+#'
+#' The decomposition `level.parameter.outcome.term` every fit of the package
+#' uses ([coef()]), with `known_class_<value>.` in front of a parameter of one
+#' known class; a parameter shared by every known class has no prefix, and a
+#' known class's own proportion is `known_class.probability.<value>`.
+#' @param table The inference table of a known-class fit.
+#' @return One unique name per row.
+#' @noRd
+.latents_known_coefficient_names <- function(table) {
+  stem <- .multilpa_parameter_names(table)
+  own <- !is.na(table$known_class) & table$level != "known_class"
+  names <- ifelse(own, paste0("known_class_", table$known_class, ".", stem), stem)
+  stopifnot("coefficient names are unique" = !anyDuplicated(names))
+  names
 }
 
 #' Multiply the standard errors of an inference table by a constant
@@ -647,7 +879,8 @@ parameter_inference.multilpa_known_class <- function(
          known_class = ifelse(shared, NA_character_, .latents_known_label(x, class)))
   })
   jacobian <- do.call(rbind, lapply(blocks, `[[`, "jacobian"))
-  standard_errors <- sqrt(pmax(diag(.inference_delta_covariance(jacobian, covariance)), 0))
+  natural <- .inference_delta_covariance(jacobian, covariance)
+  standard_errors <- sqrt(pmax(diag(natural), 0))
   labels <- do.call(rbind, lapply(blocks, `[[`, "labels"))
   estimates <- unlist(lapply(blocks, `[[`, "estimates"))
   critical <- .inference_critical(level, "upper")
@@ -659,11 +892,15 @@ parameter_inference.multilpa_known_class <- function(
                                   .multilpa_interval_kind(labels$parameter, labels$term,
                                                           x$continuous), critical)
   labels$term[labels$level == "profile"] <- NA_character_
-  data.frame(known_class = unlist(lapply(blocks, `[[`, "known_class")),
-             labels, estimate = estimates, standard_error = standard_errors,
-             statistic = statistic, p_value = 2 * stats::pnorm(-abs(statistic)),
-             p_adjusted = NA_real_, conf_low = bounds$low, conf_high = bounds$high,
-             row.names = NULL, stringsAsFactors = FALSE)
+  table <- data.frame(known_class = unlist(lapply(blocks, `[[`, "known_class")),
+                      labels, estimate = estimates, standard_error = standard_errors,
+                      statistic = statistic, p_value = 2 * stats::pnorm(-abs(statistic)),
+                      p_adjusted = NA_real_, conf_low = bounds$low, conf_high = bounds$high,
+                      row.names = NULL, stringsAsFactors = FALSE)
+  # The covariance of these rows, for vcov(); .latents_known_inference()
+  # drops it from what parameter_inference() returns.
+  attr(table, "covariance") <- unname(natural)
+  table
 }
 
 #' @noRd
@@ -708,7 +945,8 @@ predict.multilpa_known_class <- function(object, newdata = NULL,
   result <- do.call(rbind, Filter(Negate(is.null), pieces))
   result <- result[order(result$row), c("row", setdiff(names(result), "row")), drop = FALSE]
   row.names(result) <- NULL
-  result
+  # The views carry no names; the fit's go in on the way out.
+  .latents_relabel(result, object)
 }
 
 #' @noRd
@@ -737,16 +975,19 @@ plot.multilpa_known_class <- function(x, main = NULL, subtitle = NULL, ...) {
     table$item <- factor(table$item, levels = unique(table$item))
     y_label <- "Response probability"
   }
-  table$profile <- factor(paste(unit, table$profile),
-                          levels = paste(unit, seq_len(x$n_profiles)))
+  # A labelled fit shows its names and colours; otherwise the profiles are
+  # numbered and coloured in the order of their numbers.
+  names <- .latents_names(x, "profiles", paste(unit, seq_len(x$n_profiles)))
+  table$profile <- factor(names[table$profile], levels = names)
   table$known_class <- factor(table$known_class, levels = x$known_class$levels)
+  colours <- .latents_colours(x, "profiles", rep(.gg_class_palette,
+                                                 length.out = x$n_profiles))
   ggplot2::ggplot(table, ggplot2::aes(item, value, group = profile, colour = profile,
                                       shape = profile, linetype = profile)) +
     ggplot2::geom_line(linewidth = 0.6) +
     ggplot2::geom_point(size = 2.4) +
     ggplot2::facet_wrap(~known_class, labeller = ggplot2::label_both) +
-    ggplot2::scale_colour_manual(values = rep(.gg_class_palette,
-                                              length.out = x$n_profiles)) +
+    ggplot2::scale_colour_manual(values = colours) +
     ggplot2::scale_shape_manual(values = rep(c(16L, 17L, 15L, 18L, 8L, 3L),
                                              length.out = x$n_profiles)) +
     ggplot2::labs(x = NULL, y = y_label) +

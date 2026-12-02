@@ -211,6 +211,18 @@
   if (!all(pairs(null, "categorical") %in% pairs(alternative, "categorical"))) {
     return("the first models a pair of items jointly that the second does not")
   }
+  # A pair dependent in some classes only is nested in the same pair
+  # dependent in those classes and more.
+  dependent <- function(fit, name) {
+    pairs <- fit$local_dependence
+    if (!.latents_pairs_restricted(pairs)) return(seq_len(fit$n_profiles))
+    pairs$classes[[match(name, pairs$name)]]
+  }
+  if (!all(vapply(pairs(null, "categorical"), function(name) {
+    all(dependent(null, name) %in% dependent(alternative, name))
+  }, logical(1)))) {
+    return("the first models a pair as dependent in a class where the second does not")
+  }
   included <- function(field) {
     all((null[[field]] %||% character()) %in% (alternative[[field]] %||% character()))
   }

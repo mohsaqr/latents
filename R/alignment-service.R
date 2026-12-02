@@ -367,6 +367,19 @@
       reordered
     })
   }
+  # The classes in which a pair is dependent are class numbers, which move
+  # with their classes: old class `order[j]` is new class `j`.
+  if (.latents_pairs_restricted(x$local_dependence)) {
+    renumber <- function(classes) sort(match(classes, order))
+    x$local_dependence$classes <- I(lapply(x$local_dependence$classes, renumber))
+    x$local_dependence$independent <- I(lapply(x$local_dependence$independent, renumber))
+    maps <- .latents_independent_maps(x$categorical_data)
+    attr(x$categorical_data, "latents_independent") <- lapply(maps, function(map) {
+      if (is.null(map)) return(NULL)
+      map$profiles <- renumber(map$profiles)
+      map
+    })
+  }
   # Everything indexed by profile moves, not only the parameter blocks. The
   # posteriors are columns and reorder like the rest; `subject_profiles` holds
   # labels rather than positions, so it takes the inverse permutation -- a case

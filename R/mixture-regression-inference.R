@@ -69,8 +69,7 @@
     } else exp(2 * take(k))
   }
   if (identical(spec$family, "ordinal")) {
-    m <- spec$n_categories - 1L
-    params$thresholds[] <- .ordinal_natural(take(m * k), m)
+    params$thresholds[] <- .ordinal_unpack(spec, take(.ordinal_n_coordinates(spec)))
   }
   .mixture_structure_unpack(spec, theta[position + seq_len(length(theta) - position)],
                             params)
@@ -222,9 +221,25 @@
   common <- p * k + seq_len(q)
   if (q > 0L) scale[common] <- z_part$scale
   dispersion_start <- p * k + q
+  shared_thresholds <- ordinal && .ordinal_shared(spec)
   invisible(lapply(seq_len(k), function(class) {
     block <- regression(class)
     scale[block] <<- x_part$scale
+    if (shared_thresholds) {
+      # t_k = t - a_k: the first class's centres move into the shared first
+      # threshold (with the shared slopes'), and class k's intercept takes
+      # the difference between its centres and the first class's, so that
+      # every class keeps its threshold-minus-predictor values.
+      if (class == 1L) {
+        centre[dispersion_start + 1L, block] <<- -x_part$centre
+        if (q > 0L) centre[dispersion_start + 1L, common] <<- -z_part$centre
+      } else {
+        target <- dispersion_start + spec$n_categories - 1L + class - 1L
+        centre[target, block] <<- x_part$centre
+        centre[target, regression(1L)] <<- -x_part$centre
+      }
+      return(invisible(NULL))
+    }
     target <- if (ordinal) {
       dispersion_start + (class - 1L) * (spec$n_categories - 1L) + 1L
     } else if (intercept > 0L) block[intercept] else NA_integer_

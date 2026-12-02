@@ -223,6 +223,11 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
         attr(value, "latents_pair") <- if (!is.na(joined))
           c(pair$item_1[joined], pair$item_2[joined]) else
             attr(original_values, "latents_pair", exact = TRUE)
+        # The classes in which a class-restricted pair is independent.
+        if (!is.na(joined) && .latents_pairs_restricted(pair) &&
+            length(pair$independent[[joined]]) > 0L) {
+          attr(value, "latents_independent") <- pair$independent[[joined]]
+        }
         return(value)
       }
       # Fits saved before typed category values were retained still expose

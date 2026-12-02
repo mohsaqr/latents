@@ -338,7 +338,10 @@ fit several models, give \code{cores} to \code{\link[=enumerate_classes]{enumera
 \item{local_dependence}{Pairs of indicators that stay associated within
 each class, written \code{"item1:item2"}: a within-class covariance for two
 continuous indicators, a joint distribution for two categorical ones
-(Latent GOLD's \verb{item1 <-> item2 | Cluster}). See \emph{Indicator types}.}
+(Latent GOLD's \verb{item1 <-> item2 | Cluster}). See \emph{Indicator types}. A
+named list, \code{list("item1:item2" = 1)}, gives a categorical pair its joint
+distribution in the classes it names only (Mplus User's Guide example
+7.16); \code{\link[=lca]{lca()}} describes it under \emph{Local dependence in chosen classes}.}
 
 \item{direct_effects}{Direct effects of covariates on continuous
 indicators, written \code{"indicator ~ covariate"} (several joined with
