@@ -42,9 +42,6 @@ maximum Mplus and Latent GOLD reach.
 Left over:
 
 - `known_class` in growth mixtures (8.8) and in `lta()` (8.13).
-- Example 10.11 (B1's second example) needs a random intercept on the class
-  logit with numerical integration: it belongs with the random-intercept item
-  under Later. Owner to confirm.
 - Example 8.6 needs a categorical distal outcome inside the growth likelihood.
 - On a known-class fit, still refused: `bootstrap_lrt()` (Mplus gives no
   TECH11/TECH14 with KNOWNCLASS), `sensitivity()`, enumeration,
@@ -56,8 +53,7 @@ Left over:
   1.4.17). Recover or raise a classed condition.
 - Mixture regression has no Newton finish (growth mixtures do); EM on a flat
   ridge needs `tol = 1e-15` to compare at eight digits.
-- Open with the owner: the public wording that Mplus's posted output for 7.16
-  is not a maximum; whether a preset's reporting conventions can be changed
+- Open with the owner: whether a preset's reporting conventions can be changed
   on an existing fit.
 
 ### A. Essential
@@ -108,6 +104,7 @@ starting with `lpa()`, `lca()` and growth mixtures. Needs A1.
 |---|---|---|---|---|
 | Continuous-time transitions in `lta()` | 4 | 6 | 6 | needed for experience-sampling data with unequal gaps |
 | Random intercept with a binary or count outcome (item 7 of the 2026-10-17 list, G6) | 6 | 6 | 9 | one or two random effects only; adaptive quadrature |
+| Random intercept on the class logit in a two-level trajectory model (Mplus example 10.11; moved here by the owner 2026-12-03) | 3 | 4 | 8 | numerical integration; shares machinery with the item above |
 | Factor-analytic covariance per class (mixture of factor analysers) | 4 | 5 | 6 | with continuous time, the lmfa workflow of Vogelsmeier, Vermunt and De Roover; read the `lmfa` package and papers before any design |
 | Zero-inflated and censored outcomes | 4 | 4 | 5 | 7.2, 7.11, 8.3, 8.5, 8.11 |
 

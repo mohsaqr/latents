@@ -1037,6 +1037,6 @@ Saqr, M., & López-Pernas, S. (2026). *Case study: Latent transition analysis of
 
 ### Verification
 
-Saqr, M., & López-Pernas, S. (2026). *Verification and validation of finite mixture models within the latents R package*. latents. <https://doi.org/10.5281/zenodo.24726160> · [HTML](https://pak.dynasite.org/latents/articles/verification.html) · [PDF](https://pak.dynasite.org/latents/pdf/verification.pdf)
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of finite mixture models within the latents R package*. latents. <https://doi.org/10.5281/zenodo.24771836> · [HTML](https://pak.dynasite.org/latents/articles/verification.html) · [PDF](https://pak.dynasite.org/latents/pdf/verification.pdf)
 
 

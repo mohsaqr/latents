@@ -1,4 +1,4 @@
-# latents 1.4.21
+# latents 1.4.22
 
 Changes since the CRAN release 1.1.9.
 
@@ -135,8 +135,7 @@ Changes since the CRAN release 1.1.9.
   same model: latents reproduces the Mplus 9.1.1 Demo's log likelihood,
   10 parameters, every threshold, the WITH estimate (the log odds ratio)
   and their MLR standard errors to Mplus's printed precision, and an
-  independent likelihood to 1e-6. (The User's Guide's posted -2598.111 is
-  not a maximum; it is below the plain model's -2598.080.) The class
+  independent likelihood to 1e-6. The class
   numbers are the fit's own, and the restriction moves with
   `align_labels()`. A character vector, and a list naming every class, fit
   exactly as before. Categorical pairs only; the bootstrap,
