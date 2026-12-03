@@ -1,4 +1,4 @@
-# latents 1.4.24
+# latents 1.4.25
 
 Changes since the CRAN release 1.1.9.
 
@@ -66,60 +66,35 @@ Changes since the CRAN release 1.1.9.
   classes names and, optionally, colours, shown in every table and plot. The
   estimates and column names are unchanged; `align_labels()` moves the names
   with the profiles.
-* New dataset `engagement_momentum`: simulated engagement states and
-  trajectories over a study programme, with three states, three student
-  trajectories and course grades, for the engagement case studies.
-* One function per plot or table, taking any object the package returns:
-  `plot_sizes()`, `plot_entropy()`, `plot_posteriors()`, `plot_avepp()`,
-  `plot_heatmap()`, `plot_bars()`, `plot_raincloud()`, `plot_parallel()`,
-  `plot_pairs()`, `plot_trajectories()`, `plot_individuals()`,
-  `plot_classification()`, `plot_coefficients()`, `plot_criteria()`,
-  `plot_deltas()`, `plot_trust()` and `plot_all()`; `get_checks()`,
-  `get_entropy()`, `get_classification()`, `get_avepp()`, `get_residuals()`
-  and `get_replication()`. `overview()` prints and draws everything about an
-  object.
+* New dataset `engagement_momentum`: simulated engagement states,
+  trajectories and course grades.
+* One function per plot (`plot_sizes()`, `plot_entropy()`, `plot_heatmap()`
+  and others; `plot_all()` draws them all) and per table (`get_checks()`,
+  `get_entropy()`, `get_classification()`, `get_avepp()`, `get_residuals()`,
+  `get_replication()`), on any object the package returns. `overview()`
+  prints and draws everything.
 * Enumeration grids have a verb per table (`get_candidates()`,
   `get_best()`, `get_deltas()`, `get_knees()`, `get_tree()`) and print a
-  one-screen summary that warns about edge minima, single-start maxima and
-  low average posteriors.
+  one-screen summary.
 * `align_labels(fit, reference)` numbers one fit's profiles and group
-  classes like another's, for comparing samples or waves.
+  classes like another's.
 * `profile_covariates` and `group_covariates` work with every covariance
-  structure and take `start` and `fixed`; holding the measurement model
-  gives the two-step estimator.
-* `three_step()` takes a categorical outcome, tests that the classes share
-  one mean or distribution (`contrast = "overall"`), propagates the
-  measurement model's uncertainty (`step_one = "estimated"`) and can leave
-  units with a missing outcome out (`missing = "exclude"`).
+  structure and take `start` and `fixed` (the two-step estimator).
+* `three_step()` takes a categorical outcome, an overall test
+  (`contrast = "overall"`), `step_one = "estimated"` and
+  `missing = "exclude"`.
 * `parameter_inference(boundary = "fix")`, `vcov()` and `confint()` work for
-  `lta()` fits without covariates, occasion-specific measurement, second
-  order or stayers, and `get_results()` then reports the standard errors of
-  the means and variances.
-* `plot()` of a bootstrap from `parameter_inference(method = "bootstrap")`
-  draws each estimate with its interval; `as.data.frame(boot, what =
-  "replicates")` returns the replicates.
-* General transition fits have the `"posteriors"`, `"entropy"` and
-  `"information_criteria"` tables, and `"covariances"` with
-  `covariance_model = "full"`.
-* More views of `lta()` fits: `plot_sequences()` and `plot_profiles()` for
-  ordinal, count, weighted and mover-stayer fits; the transition network
-  (`get_tna()`, `get_group_tna()`) when transitions are homogeneous and
-  first order; `plot_raincloud()`, `plot_parallel()` and `plot_pairs()` with
-  homogeneous transitions, each answered occasion a case.
-* Fits whose indicators are all ordinal draw `plot_profiles()` (each
-  profile's expected category), `plot_responses()` and `plot_heatmap()`.
-* `plot_sequences()` sorts the units within each class by their most
-  frequent profile.
+  more `lta()` fits.
+* `plot()` of a bootstrap draws each estimate with its interval.
+* General transition fits have the `"posteriors"`, `"entropy"`,
+  `"information_criteria"` and `"covariances"` tables.
+* More plots of `lta()` fits and of fits whose indicators are all ordinal.
 * `descriptives()` with `id` reports the within- and between-person
   standard deviations.
 * `plot_individuals()` takes `persons`: how many persons, or which.
-* `plot_pairs()` marks each profile's density with its marker, so the
-  curves are told apart by shape as well as colour.
-* Every function has its own help page with a verb-led title; each page
-  lists every argument's values and default, the fits it accepts and
-  refuses, and the columns it returns.
+* Every function has its own help page.
 * Every vignette and article except the verification report has a PDF
-  version; the Resources page on the website lists them all.
+  version.
 
 ## Bug fixes
 
