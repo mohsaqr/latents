@@ -1,0 +1,172 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-features-direct-effects.R","features-direct-effects","every kit case has both programs' outputs, and both terminated",69,0,FALSE,FALSE,0,648.547,0.835,650.021,69
+"test-features-direct-effects.R","features-direct-effects","log likelihood, parameter count and BIC agree with Latent GOLD",265,0,FALSE,FALSE,0,0.0939999999999372,0.001,0.0950000000000273,265
+"test-features-direct-effects.R","features-direct-effects","posteriors and predict() on the training data agree with Latent GOLD row by row",132,0,FALSE,FALSE,0,0.0449999999999591,0.001,0.0460000000000491,132
+"test-features-direct-effects.R","features-direct-effects","means, variances, effects and class proportions agree with Latent GOLD",1261,0,FALSE,FALSE,0,0.436000000000035,0.004,0.439999999999941,1261
+"test-features-direct-effects.R","features-direct-effects","their standard errors agree with Latent GOLD",1259,0,FALSE,FALSE,0,0.430999999999926,0.003,0.434000000000083,1259
+"test-features-direct-effects.R","features-direct-effects","latents reaches every maximum Latent GOLD found",68,0,FALSE,FALSE,0,0.0229999999999109,0,0.0240000000000009,68
+"test-features-direct-effects.R","features-direct-effects","log likelihood, parameter count and BIC agree with Mplus",269,0,FALSE,FALSE,0,0.0910000000000082,0.001,0.0930000000000746,269
+"test-features-direct-effects.R","features-direct-effects","posteriors and predict() on the training data agree with Mplus row by row",134,0,FALSE,FALSE,0,0.0450000000000728,0.001,0.0469999999999118,134
+"test-features-direct-effects.R","features-direct-effects","means, variances, effects and class proportions agree with Mplus",1280,0,FALSE,FALSE,0,0.502999999999929,0,0.503000000000043,1280
+"test-features-direct-effects.R","features-direct-effects","their standard errors agree with Mplus",1133,0,FALSE,FALSE,0,0.373000000000047,0.00700000000000001,0.379000000000019,1133
+"test-features-direct-effects.R","features-direct-effects","latents reaches every maximum Mplus found",68,0,FALSE,FALSE,0,0.0190000000000055,0,0.0190000000000055,68
+"test-features-direct-effects.R","features-direct-effects","every seed of latents reaches one maximum, and every case is compared",3,0,FALSE,FALSE,0,0.00300000000004275,0,0.00300000000004275,3
+"test-features-direct-effects.R","features-direct-effects","the declared searches retain every default attempt and its reference gap",539,0,FALSE,FALSE,0,0.358999999999924,0.015,0.37399999999991,539
+"test-features-direct-effects.R","features-direct-effects","one profile is a linear regression of each indicator",9,0,FALSE,FALSE,0,0.0450000000000728,0,0.0449999999999591,9
+"test-features-direct-effects.R","features-direct-effects","the estimated effects recover the generating effects",2,0,FALSE,FALSE,0,4.50999999999999,0.00800000000000001,4.51900000000001,2
+"test-features-direct-effects.R","features-direct-effects","an independent implementation agrees on 84 more datasets",336,0,FALSE,FALSE,2,198.468,0.176,198.725,334
+"test-features-joint-items.R","features-joint-items","every case of the kit has its Latent GOLD and Mplus output",6,0,FALSE,FALSE,0,0.234000000000037,0.00900000000000012,0.244000000000028,6
+"test-features-joint-items.R","features-joint-items","two seeds of latents reach the same maximum",4,0,FALSE,FALSE,0,0.00299999999992906,0,0.0040000000000191,4
+"test-features-joint-items.R","features-joint-items","the log likelihood agrees with Latent GOLD, which finds no higher maximum",2,0,FALSE,FALSE,0,0.00100000000009004,0,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","the log likelihood agrees with Mplus, which finds no higher maximum",2,0,FALSE,FALSE,0,0.000999999999976353,0,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","the reference likelihood at latents' estimates is latents' likelihood",4,0,FALSE,FALSE,0,0.00300000000004275,0,0.00300000000004275,4
+"test-features-joint-items.R","features-joint-items","the strict own-parameter verification recipe reaches the independent maximum",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,2
+"test-features-joint-items.R","features-joint-items","every original joint-item seed remains visible beside its verification",7,0,FALSE,FALSE,0,0.0110000000000809,0.00100000000000011,0.0109999999999673,7
+"test-features-joint-items.R","features-joint-items","the kit's sparse cases have unobserved combinations",2,0,FALSE,FALSE,0,0.0319999999999254,0.00099999999999989,0.0320000000000391,2
+"test-features-joint-items.R","features-joint-items","the parameter count agrees with Latent GOLD under the full-grid convention",2,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","BIC agrees with Latent GOLD",2,0,FALSE,FALSE,0,0.000999999999976353,0,0.00200000000006639,2
+"test-features-joint-items.R","features-joint-items","posteriors agree row by row with Latent GOLD",2,0,FALSE,FALSE,0,0,0.00100000000000011,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","the parameter count agrees with Mplus under the full-grid convention",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.000999999999976353,2
+"test-features-joint-items.R","features-joint-items","BIC agrees with Mplus",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","posteriors agree row by row with Mplus",2,0,FALSE,FALSE,0,0,0.00099999999999989,0.00200000000006639,2
+"test-features-joint-items.R","features-joint-items","class sizes, item and joint probabilities agree with Latent GOLD",5,0,FALSE,FALSE,0,0.0319999999999254,0.00100000000000011,0.0339999999999918,5
+"test-features-joint-items.R","features-joint-items","the probabilities implied by Mplus's posteriors agree",2,0,FALSE,FALSE,0,0.000999999999976353,0,0.00199999999995271,2
+"test-features-joint-items.R","features-joint-items","a partially observed pair keeps its observed item, as Latent GOLD's includeall does",16,0,FALSE,FALSE,0,3.99599999999998,0.0250000000000001,4.02499999999998,16
+"test-features-joint-items.R","features-joint-items","a truly independent pair gives Latent GOLD's likelihood ratio",15,0,FALSE,FALSE,0,1.97400000000005,0.00299999999999989,1.98800000000006,15
+"test-features-joint-items.R","features-joint-items","integer weights are duplicated rows, up to latents' rescaling",9,0,FALSE,FALSE,0,1.45999999999992,0.002,1.47000000000003,9
+"test-features-joint-items.R","features-joint-items","the two-level model with a joined pair is compared in full",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-features-joint-items.R","features-joint-items","poLCA on the joined item reaches latents' maximum and estimates",6,0,FALSE,FALSE,0,0.0309999999999491,0.175,143.75,6
+"test-features-joint-items.R","features-joint-items","the independent reference is independent of latents",1,0,FALSE,FALSE,0,0.0210000000000719,0.00600000000000001,0.0310000000001764,1
+"test-features-joint-items.R","features-joint-items","the reference study: 140 more datasets against the independent EM",8,0,FALSE,FALSE,0,0.0499999999999545,0.46,224.95,8
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.113000000000056,0.00800000000000001,0.132000000000062,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0460000000000491,0.00099999999999989,0.0520000000001346,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0599999999999454,0,0.0599999999999454,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0389999999999873,0,0.0419999999999163,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0490000000000919,0.00099999999999989,0.0510000000001583,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0199999999999818,0,0.0199999999999818,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0489999999999782,0.00100000000000033,0.0509999999999309,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0510000000000446,0,0.0509999999999309,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_m_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0169999999999391,0.00199999999999978,0.0199999999999818,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.102000000000089,0.00600000000000023,0.108999999999924,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0380000000000109,0.00199999999999978,0.0419999999999163,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.104999999999905,0,0.105000000000018,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.02800000000002,0.00099999999999989,0.0329999999999018,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.108000000000061,0,0.107999999999947,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0.00100000000000033,0.0270000000000437,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.109000000000037,0,0.110000000000127,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0,0.0259999999998399,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.107999999999947,0.00099999999999989,0.1099999999999,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k3_m_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0289999999999964,0,0.0319999999999254,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0410000000000537,0,0.0410000000001673,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0,0.0239999999998872,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.04099999999994,0,0.0410000000001673,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0400000000000773,0.00099999999999989,0.04099999999994,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0,0.0249999999998636,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0399999999999636,0,0.0410000000001673,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0220000000000482,0.00200000000000022,0.0239999999998872,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0470000000000255,0,0.0470000000000255,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_one_k2_m_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0249999999999773,0,0.0240000000001146,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0760000000000218,0,0.0769999999999982,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0230000000000246,0,0.0260000000000673,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0760000000000218,0.00199999999999978,0.0779999999999745,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0279999999999063,0.00099999999999989,0.0309999999999491,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0769999999999982,0,0.0779999999999745,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0220000000000482,0,0.0250000000000909,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0760000000000218,0.00099999999999989,0.0779999999999745,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0289999999999964,0,0.0319999999999254,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0760000000000218,0.00099999999999989,0.0780000000002019,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k3_m_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0289999999999964,0,0.0289999999999964,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.221000000000004,0,0.222999999999956,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0439999999999827,0.00200000000000022,0.0480000000000018,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.226999999999975,0,0.228000000000065,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0389999999999873,0,0.04099999999994,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.226999999999975,0,0.228000000000065,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0369999999999209,0.00099999999999989,0.04099999999994,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.237999999999943,0.00099999999999989,0.240000000000009,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0389999999999873,0,0.0389999999999873,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.232000000000085,0,0.231999999999971,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_two_k4_m_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0399999999999636,0,0.0419999999999163,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0380000000000109,0,0.0380000000000109,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0.00099999999999989,0.0250000000000909,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0430000000000064,0,0.0480000000000018,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0180000000000291,0.00100000000000033,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0439999999999827,0.00099999999999989,0.0449999999998454,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0,0.0240000000001146,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0370000000000346,0.00099999999999989,0.0380000000000109,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0249999999999773,0,0.0250000000000909,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0439999999999827,0,0.0429999999998927,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k2_s_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0499999999999545,0,0.0510000000001583,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0229999999999109,0.00099999999999989,0.0249999999998636,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0380000000000109,0,0.0389999999999873,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0249999999999773,0,0.0250000000000909,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0370000000000346,0,0.0380000000000109,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0249999999999773,0,0.0260000000000673,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0449999999999591,0,0.0459999999998217,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0169999999999391,0,0.0180000000000291,10
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0450000000000728,0,0.0460000000000491,9
+"test-features-pair-covariance.R","features-pair-covariance","eei_two_k2_s_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0.00100000000000033,0.0260000000000673,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.365999999999985,0.0259999999999998,0.393000000000029,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0439999999999827,0,0.0480000000000018,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.269000000000005,0,0.269999999999982,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0439999999999827,0.00099999999999989,0.0480000000000018,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_03: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.283999999999992,0.00100000000000033,0.286000000000058,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0529999999999973,0,0.0550000000000637,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_04: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.272000000000048,0.00199999999999978,0.274999999999864,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_04: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0539999999999736,0.00099999999999989,0.0570000000000164,10
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_05: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.282000000000039,0,0.283000000000129,9
+"test-features-pair-covariance.R","features-pair-covariance","vvi_one_k3_l_05: latents agrees with mplus",10,0,FALSE,FALSE,0,0.05600000000004,0.00100000000000033,0.0609999999999218,10
+"test-features-pair-covariance.R","features-pair-covariance","near_one_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0430000000000064,0.00199999999999978,0.0460000000000491,9
+"test-features-pair-covariance.R","features-pair-covariance","near_one_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0249999999999773,0.00099999999999989,0.0260000000000673,10
+"test-features-pair-covariance.R","features-pair-covariance","near_one_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0450000000000728,0,0.0450000000000728,9
+"test-features-pair-covariance.R","features-pair-covariance","near_one_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0189999999998918,0,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","zero_cov_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0580000000001064,0,0.0579999999999927,9
+"test-features-pair-covariance.R","features-pair-covariance","zero_cov_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0,0.0199999999999818,10
+"test-features-pair-covariance.R","features-pair-covariance","zero_cov_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0760000000000218,0,0.0789999999999509,9
+"test-features-pair-covariance.R","features-pair-covariance","zero_cov_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0.00099999999999989,0.0219999999999345,10
+"test-features-pair-covariance.R","features-pair-covariance","floor_unpaired_01: latents agrees with mplus",5,0,FALSE,FALSE,0,0.0169999999999391,0,0.0170000000000528,5
+"test-features-pair-covariance.R","features-pair-covariance","floor_unpaired_01_fixed: latents agrees with mplus_fixed",8,0,FALSE,FALSE,0,0.0110000000000809,0.00099999999999989,0.0130000000001473,8
+"test-features-pair-covariance.R","features-pair-covariance","floor_unpaired_02: latents agrees with mplus",5,0,FALSE,FALSE,0,0.00999999999999091,0,0.0109999999999673,5
+"test-features-pair-covariance.R","features-pair-covariance","floor_unpaired_02_fixed: latents agrees with mplus_fixed",8,0,FALSE,FALSE,0,0.0180000000000291,0,0.0190000000000055,8
+"test-features-pair-covariance.R","features-pair-covariance","floor_paired_01: latents agrees with mplus",5,0,FALSE,FALSE,0,0.00900000000001455,0.00099999999999989,0.00999999999999091,5
+"test-features-pair-covariance.R","features-pair-covariance","floor_paired_01_fixed: latents agrees with mplus_fixed",8,0,FALSE,FALSE,0,0.0109999999999673,0,0.0119999999999436,8
+"test-features-pair-covariance.R","features-pair-covariance","floor_paired_02: latents agrees with mplus",5,0,FALSE,FALSE,0,0.0159999999999627,0,0.0160000000000764,5
+"test-features-pair-covariance.R","features-pair-covariance","floor_paired_02_fixed: latents agrees with mplus_fixed",8,0,FALSE,FALSE,0,0.0110000000000809,0,0.0119999999999436,8
+"test-features-pair-covariance.R","features-pair-covariance","small_class_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0810000000000173,0.00099999999999989,0.0820000000001073,9
+"test-features-pair-covariance.R","features-pair-covariance","small_class_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0289999999999964,0.00099999999999989,0.0319999999999254,10
+"test-features-pair-covariance.R","features-pair-covariance","small_class_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0809999999999036,0,0.0820000000001073,9
+"test-features-pair-covariance.R","features-pair-covariance","small_class_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0209999999999582,0.00099999999999989,0.0249999999998636,10
+"test-features-pair-covariance.R","features-pair-covariance","scales_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0579999999999927,0,0.0589999999999691,9
+"test-features-pair-covariance.R","features-pair-covariance","scales_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0510000000000446,0.00100000000000033,0.0549999999998363,9
+"test-features-pair-covariance.R","features-pair-covariance","two_vvi_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0380000000000109,0,0.0390000000002146,9
+"test-features-pair-covariance.R","features-pair-covariance","two_vvi_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0260000000000673,0,0.0259999999998399,10
+"test-features-pair-covariance.R","features-pair-covariance","two_vvi_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0369999999999209,0.00099999999999989,0.0380000000000109,9
+"test-features-pair-covariance.R","features-pair-covariance","two_vvi_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0179999999999154,0,0.0199999999999818,10
+"test-features-pair-covariance.R","features-pair-covariance","two_eei_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0330000000000155,0,0.0340000000001055,9
+"test-features-pair-covariance.R","features-pair-covariance","two_eei_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0240000000000009,0.00099999999999989,0.0260000000000673,10
+"test-features-pair-covariance.R","features-pair-covariance","two_eei_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0329999999999018,0,0.0329999999999018,9
+"test-features-pair-covariance.R","features-pair-covariance","two_eei_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0190000000000055,0,0.0190000000000055,10
+"test-features-pair-covariance.R","features-pair-covariance","missing_01: latents agrees with latentgold",8,0,FALSE,FALSE,0,0.128000000000043,0,0.128000000000156,8
+"test-features-pair-covariance.R","features-pair-covariance","missing_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0230000000000246,0,0.0249999999998636,10
+"test-features-pair-covariance.R","features-pair-covariance","missing_02: latents agrees with latentgold",8,0,FALSE,FALSE,0,0.115000000000009,0.004,0.120000000000118,8
+"test-features-pair-covariance.R","features-pair-covariance","missing_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0289999999999964,0,0.0319999999999254,10
+"test-features-pair-covariance.R","features-pair-covariance","missing_03: latents agrees with latentgold",8,0,FALSE,FALSE,0,0.11200000000008,0.00100000000000033,0.113000000000056,8
+"test-features-pair-covariance.R","features-pair-covariance","missing_03: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0299999999999727,0,0.0330000000001291,10
+"test-features-pair-covariance.R","features-pair-covariance","misspecified_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0810000000000173,0,0.0809999999999036,9
+"test-features-pair-covariance.R","features-pair-covariance","misspecified_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0299999999999727,0.00099999999999989,0.0360000000000582,10
+"test-features-pair-covariance.R","features-pair-covariance","misspecified_02: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.0550000000000637,0.00099999999999989,0.0570000000000164,9
+"test-features-pair-covariance.R","features-pair-covariance","misspecified_02: latents agrees with mplus",10,0,FALSE,FALSE,0,0.0299999999999727,0.00099999999999989,0.0360000000000582,10
+"test-features-pair-covariance.R","features-pair-covariance","huge_01: latents agrees with latentgold",9,0,FALSE,FALSE,0,0.625999999999976,0.00700000000000012,0.632999999999811,9
+"test-features-pair-covariance.R","features-pair-covariance","huge_01: latents agrees with mplus",10,0,FALSE,FALSE,0,0.134000000000015,0,0.136999999999944,10
+"test-features-pair-covariance.R","features-pair-covariance","Mplus refuses the indicator in units of 1e-4 as having no variance",4,0,FALSE,FALSE,0,0.0040000000000191,0,0.00299999999992906,4
+"test-features-pair-covariance.R","features-pair-covariance","with missing values latents' standard errors are the observed-data Hessian's",6,0,FALSE,FALSE,0,3.6579999999999,0.0089999999999999,3.66800000000012,6
+"test-features-pair-covariance.R","features-pair-covariance","the kit covers every configuration against both programs",4,0,FALSE,FALSE,0,0.00699999999994816,0,0.00699999999983447,4
+"test-features-pair-covariance.R","features-pair-covariance","floor fits satisfy the KKT conditions and no feasible point is higher",45,0,FALSE,FALSE,0,0.794999999999959,0.004,0.800000000000182,45
+"test-features-pair-covariance.R","features-pair-covariance","with two indicators the pair is VVV or EEE, as in mclust",33,0,FALSE,FALSE,0,3.78399999999999,0.004,3.79299999999989,33
+"test-features-pair-covariance.R","features-pair-covariance","the reference likelihood at latents' estimates is latents' likelihood",3,0,FALSE,FALSE,0,0.0480000000000018,0,0.0480000000000018,3
+"test-features-pair-covariance.R","features-pair-covariance","latents reaches the independent maximum",2,0,FALSE,FALSE,0,0.0220000000000482,0,0.0219999999999345,2
+"test-features-pair-covariance.R","features-pair-covariance","the covariance pattern holds exactly",5,0,FALSE,FALSE,0,0.0040000000000191,0,0.00400000000013279,5
+"test-features-pair-covariance.R","features-pair-covariance","standard errors and the score agree with numerical derivatives",3,0,FALSE,FALSE,0,0.04099999999994,0,0.04099999999994,3
+"test-features-pair-covariance.R","features-pair-covariance","the constrained diagonal floor update is the constrained optimum (KKT)",6,0,FALSE,FALSE,0,0.883000000000038,0.00200000000000022,0.885999999999967,6

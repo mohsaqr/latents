@@ -1,0 +1,146 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-growth-correlated-lcmm.R","growth-correlated-lcmm","correlated growth mixture matches lcmm::hlme: AR, one class",6,0,FALSE,FALSE,0,2.068,0.012,2.08,6
+"test-growth-correlated-lcmm.R","growth-correlated-lcmm","correlated growth mixture matches lcmm::hlme: AR, two classes",6,0,FALSE,FALSE,0,6.745,0.005,6.75,6
+"test-growth-correlated-lcmm.R","growth-correlated-lcmm","correlated growth mixture matches lcmm::hlme: Brownian motion, two classes",6,0,FALSE,FALSE,0,2.504,0.005,2.51,6
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: two classes, equal covariance",4,0,FALSE,FALSE,0,6.229,0.00700000000000001,6.237,4
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: one class (a linear mixed model)",4,0,FALSE,FALSE,0,1.31,0.001,1.312,4
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: proportional covariance (nwg)",4,0,FALSE,FALSE,0,8.458,0.00699999999999999,8.466,4
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: diagonal random effects (idiag)",4,0,FALSE,FALSE,0,3.924,0.002,3.925,4
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: common covariate and membership covariate",5,0,FALSE,FALSE,0,8.915,0.012,8.928,5
+"test-growth-mixture-lcmm.R","growth-mixture-lcmm","growth mixture matches lcmm::hlme: random intercept only, three classes",4,0,FALSE,FALSE,0,4.84,0.00700000000000001,4.846,4
+"test-growth-predict-lcmm.R","growth-predict-lcmm","growth predict() matches lcmm: random intercept and slope, equal covariance",8,0,FALSE,FALSE,0,3.368,0.003,3.371,8
+"test-growth-predict-lcmm.R","growth-predict-lcmm","growth predict() matches lcmm: proportional covariance (nwg)",8,0,FALSE,FALSE,0,3.953,0.00599999999999999,3.959,8
+"test-growth-predict-lcmm.R","growth-predict-lcmm","growth predict() matches lcmm: random intercept, three classes",8,0,FALSE,FALSE,0,3.353,0.003,3.356,8
+"test-growth-published.R","growth-published","growth-published compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,2064.708,1.16,2066.189,3
+"test-growth-published.R","growth-published","growth-published agrees with the R packages",2,0,FALSE,FALSE,0,0.00200000000040745,0,0.00200000000040745,2
+"test-growth-published.R","growth-published","growth-published agrees with the published analyses",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,2
+"test-joint-items-polca-protocol.R","joint-items-polca-protocol","all eligible poLCA cases use the same two declared iteration budgets",8,0,FALSE,FALSE,0,3.36999999999989,0.00600000000000001,3.39199999999983,8
+"test-joint-items-polca-protocol.R","joint-items-polca-protocol","poLCA resets the same case seed for both stock calls and restores caller RNG",5,0,FALSE,FALSE,0,0.0119999999997162,0.00099999999999989,0.0139999999996689,5
+"test-joint-items-polca-protocol.R","joint-items-polca-protocol","an ordinary one-class stock poLCA fit is unchanged by the larger cap",9,0,FALSE,FALSE,0,0.0410000000001673,0,0.0420000000003711,9
+"test-joint-items-reference-optimizer.R","joint-items-reference-optimizer","independent EM retains coherent best states and passes negative numerical steps",1,0,TRUE,FALSE,0,0.0529999999998836,0.01,0.0630000000001019,0
+"test-joint-items-reference-optimizer.R","joint-items-reference-optimizer","independent EM retains ordinary improving states and iteration limits",11,0,FALSE,FALSE,0,0.0279999999997926,0.002,0.0299999999997453,11
+"test-joint-items-verification-protocol.R","joint-items-verification-protocol","joint verification controls never loosen the original requested precision",5,0,FALSE,FALSE,0,0.00500000000010914,0,0.00500000000010914,5
+"test-joint-items-verification-protocol.R","joint-items-verification-protocol","joint verification retains all original seeds rather than replacing their evidence",10,0,FALSE,FALSE,0,0.00799999999981083,0,0.00799999999981083,10
+"test-joint-items-verification-protocol.R","joint-items-verification-protocol","actual joint seed fits resume from their own parameters",6,0,FALSE,FALSE,0,0.197000000000116,0.002,0.201999999999771,6
+"test-jstats-lta.R","jstats-lta","Gaussian LTA reproduces depmixS4 on both JStats scenarios",18,0,FALSE,FALSE,0,0.612999999999829,0.00100000000000011,0.615999999999985,18
+"test-jstats-lta.R","jstats-lta","binary LTA reproduces depmixS4 where depmixS4 reached the maximum",8,0,FALSE,FALSE,0,0.252000000000407,0.002,0.255000000000109,8
+"test-jstats-lta.R","jstats-lta","on the three-profile binary scenario multilpa finds a higher maximum than depmixS4",5,0,FALSE,FALSE,1,3.66499999999996,0.00299999999999989,3.67000000000007,4
+"test-jstats-lta.R","jstats-lta","binary LTA reproduces the two Mplus LTA runs pinned by JStats",18,0,FALSE,FALSE,0,0.750999999999749,0.00100000000000011,0.753999999999905,18
+"test-jstats-lta.R","jstats-lta","plain LTA reproduces Table 5 of Muthen and Asparouhov (2022)",8,0,FALSE,FALSE,0,0.787000000000262,0.00600000000000001,0.793999999999869,8
+"test-jstats-lta.R","jstats-lta","the brute-force path likelihood reproduces a Gaussian reference",1,0,FALSE,FALSE,0,0.0139999999996689,0,0.01299999999992,1
+"test-jstats-mplus.R","jstats-mplus","lpa-constraint-new: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00599999999985812,0,0.00599999999985812,7
+"test-jstats-mplus.R","jstats-mplus","lpa-constraint-new: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00400000000036016,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lpa-cov-tech14: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00499999999965439,0,0.00599999999985812,7
+"test-jstats-mplus.R","jstats-mplus","lpa-cov-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.0210000000001855,0.00099999999999989,0.0219999999999345,4
+"test-jstats-mplus.R","jstats-mplus","lpa-cov-tech14: membership logits match Mplus",3,0,FALSE,FALSE,0,0.00300000000015643,0.00100000000000011,0.00399999999990541,3
+"test-jstats-mplus.R","jstats-mplus","lpa-eei-k3-tech11: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00399999999990541,0,0.00500000000010914,7
+"test-jstats-mplus.R","jstats-mplus","lpa-eei-k3-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lpa-ex710-tech14: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.01299999999992,0,0.0130000000003747,7
+"test-jstats-mplus.R","jstats-mplus","lpa-ex710-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0.00099999999999989,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lpa-k3-tech11: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00399999999990541,0.00100000000000011,0.00500000000010914,7
+"test-jstats-mplus.R","jstats-mplus","lpa-k3-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00199999999995271,0.00099999999999989,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lpa-k3-vvi-tech14: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00400000000036016,0,0.00500000000010914,7
+"test-jstats-mplus.R","jstats-mplus","lpa-k3-vvi-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lpa-tech14: latents reaches Mplus's maximum",7,0,FALSE,FALSE,0,0.00300000000015643,0.00100000000000011,0.00499999999965439,7
+"test-jstats-mplus.R","jstats-mplus","lpa-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00400000000036016,4
+"test-jstats-mplus.R","jstats-mplus","lca-entropy: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00299999999970169,6
+"test-jstats-mplus.R","jstats-mplus","lca-entropy: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0.00099999999999989,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lca-k1starts-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-k1starts-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0.00100000000000011,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0.00099999999999989,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech14: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","lca-k3-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00400000000036016,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-k4-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-k4-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-k5-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00299999999970169,0,0.00299999999970169,6
+"test-jstats-mplus.R","jstats-mplus","lca-k5-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00400000000036016,4
+"test-jstats-mplus.R","jstats-mplus","lca-tech14: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00299999999970169,4
+"test-jstats-mplus.R","jstats-mplus","lca-tech14-lrtstarts: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00999999999976353,0,0.00999999999976353,6
+"test-jstats-mplus.R","jstats-mplus","lca-tech14-lrtstarts: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00400000000036016,4
+"test-jstats-mplus.R","jstats-mplus","lca-tech14-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","lca-tech14-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","miterations-uncapped: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00199999999995271,0.00100000000000011,0.00299999999970169,6
+"test-jstats-mplus.R","jstats-mplus","miterations-uncapped: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00400000000036016,4
+"test-jstats-mplus.R","jstats-mplus","savedata-cprob: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","savedata-cprob: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00299999999970169,4
+"test-jstats-mplus.R","jstats-mplus","training-partial-off: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","training-partial-off: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00299999999970169,4
+"test-jstats-mplus.R","jstats-mplus","lca-4cat-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-4cat-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00500000000010914,4
+"test-jstats-mplus.R","jstats-mplus","lca-mixed-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","lca-mixed-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-mixed-tech14: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00299999999970169,0.00099999999999989,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-mixed-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-poly-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-poly-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00500000000010914,0,0.00500000000010914,4
+"test-jstats-mplus.R","jstats-mplus","lca-nominal-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-nominal-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","lca-nominal-k3-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-nominal-k3-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-count-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-count-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-cov-entropy: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,6
+"test-jstats-mplus.R","jstats-mplus","lca-cov-entropy: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00299999999970169,4
+"test-jstats-mplus.R","jstats-mplus","lca-cov-entropy: membership logits match Mplus",3,0,FALSE,FALSE,0,0.0140000000001237,0,0.0140000000001237,3
+"test-jstats-mplus.R","jstats-mplus","lca-cov-tech10: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00500000000010914,6
+"test-jstats-mplus.R","jstats-mplus","lca-cov-tech10: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00500000000010914,4
+"test-jstats-mplus.R","jstats-mplus","lca-cov-tech10: membership logits match Mplus",3,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,3
+"test-jstats-mplus.R","jstats-mplus","lca-covariate-tech11: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-covariate-tech11: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-covariate-tech11: membership logits match Mplus",3,0,FALSE,FALSE,0,0.00400000000036016,0,0.00300000000015643,3
+"test-jstats-mplus.R","jstats-mplus","lca-cov-k3-tech14: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00400000000036016,6
+"test-jstats-mplus.R","jstats-mplus","lca-cov-k3-tech14: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00500000000010914,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-cov-k3-tech14: membership logits match Mplus",3,0,FALSE,FALSE,0,0.00399999999990541,0,0.00400000000036016,3
+"test-jstats-mplus.R","jstats-mplus","lca-du3step-multi: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00300000000015643,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-du3step-multi: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-de3step-multi: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","lca-de3step-multi: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00400000000036016,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","lca-r3step-joint: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00400000000036016,6
+"test-jstats-mplus.R","jstats-mplus","lca-r3step-joint: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-de3step: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-de3step: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-du3step: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-du3step: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00300000000015643,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-r3step: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00400000000036016,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-r3step: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00399999999990541,0,0.00400000000036016,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-two-step-du3step: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-two-step-du3step: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-two-step-du3step-both: latents reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,6
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-two-step-du3step-both: classification quality matches Mplus",4,0,FALSE,FALSE,0,0.00300000000015643,0.00099999999999989,0.00399999999990541,4
+"test-jstats-mplus.R","jstats-mplus","savedata-cprob: posteriors match the CPROB file Mplus saved",5,0,FALSE,FALSE,0,0.00499999999965439,0,0.00600000000031287,5
+"test-jstats-mplus.R","jstats-mplus","lca-r3step-joint: R3STEP logits match Mplus",4,0,FALSE,FALSE,0,0.177000000000135,0,0.176000000000386,4
+"test-jstats-mplus.R","jstats-mplus","ug-ex7.3-r3step: R3STEP logits match Mplus",4,0,FALSE,FALSE,0,0.583999999999833,0.002,0.585000000000036,4
+"test-jstats-mplus.R","jstats-mplus","mixreg-classspecific: mixture_regression() reaches Mplus's maximum",6,0,FALSE,FALSE,0,0.802000000000135,0.00300000000000011,0.803999999999633,6
+"test-jstats-mplus.R","jstats-mplus","lta-classvarying-measurement: lta() reaches Mplus's maximum",9,0,FALSE,FALSE,0,9.8449999999998,0.0109999999999999,9.85699999999997,9
+"test-latentgold-categorical-distal.R","latentgold-categorical-distal","the kit is the one Latent GOLD was given",3,0,FALSE,FALSE,0,0.534000000000106,0.00299999999999989,0.544000000000324,3
+"test-latentgold-categorical-distal.R","latentgold-categorical-distal","categorical distal outcomes match Latent GOLD's step-three model",3,0,FALSE,FALSE,0,0.852000000000317,0.004,0.878999999999905,3
+"test-latentgold-coverage.R","latentgold-coverage","the coverage kit is the one Latent GOLD was run on",2,0,FALSE,FALSE,0,0.00500000000010914,0.004,0.0210000000001855,2
+"test-latentgold-coverage.R","latentgold-coverage","growth, latent class, profile, transition and enumeration fits reproduce Latent GOLD",5,0,FALSE,FALSE,0,242.695,0.125,242.987,5
+"test-latentgold-families.R","latentgold-families","every group-class family reproduces Latent GOLD at its finest quadrature",25,0,FALSE,FALSE,0,235.627,0.804,236.48,25
+"test-latentgold-ordinal.R","latentgold-ordinal","ordinal and count indicators reproduce Latent GOLD",3,0,FALSE,FALSE,0,54.4810000000002,0.04,54.5610000000001,3
+"test-latentgold-step-one.R","latentgold-step-one","the kit is the one Latent GOLD was given",4,0,FALSE,FALSE,0,3.47199999999975,0.00600000000000023,3.49099999999999,4
+"test-latentgold-step-one.R","latentgold-step-one","step-one uncertainty matches Latent GOLD's correction",4,0,FALSE,FALSE,0,11.3409999999999,0.0149999999999997,11.3910000000001,4
+"test-latentgold-step-one.R","latentgold-step-one","a regenerated fit is numbered as the kit, and another solution is refused by class",4,0,FALSE,FALSE,0,2.61299999999983,0,2.61400000000003,4
+"test-latentgold-step3-markov.R","latentgold-step3-markov","three-step latent Markov model matches Latent GOLD: m01",5,0,FALSE,FALSE,0,0.230000000000018,0,0.244000000000142,5
+"test-latentgold-step3-markov.R","latentgold-step3-markov","three-step latent Markov model matches Latent GOLD: m02",5,0,FALSE,FALSE,0,0.396000000000186,0.00099999999999989,0.40099999999984,5
+"test-latentgold-step3-markov.R","latentgold-step3-markov","three-step latent Markov model matches Latent GOLD: m03",5,0,FALSE,FALSE,0,0.166999999999916,0.00099999999999989,0.172000000000025,5
+"test-latentgold-wider.R","latentgold-wider","the kit is the one Latent GOLD was run on",1,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000015643,1
+"test-latentgold-wider.R","latentgold-wider","mixture regressions and weighted fits reproduce Latent GOLD",3,0,FALSE,FALSE,0,59.1880000000001,0.0290000000000004,59.239,3
+"test-latentgold.R","latentgold","every Latent GOLD case agrees with the current package",3,0,FALSE,FALSE,0,33.529,0.0379999999999998,33.6109999999999,3
+"test-lca-packages.R","lca-packages","lca-packages compares every case, and its register explains only what occurs",6,0,FALSE,FALSE,0,1202.416,0.385,1202.938,6
+"test-lca-packages.R","lca-packages","lca-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00199999999949796,0,0.00199999999949796,2
+"test-lca-packages.R","lca-packages","lca-packages agrees with the published analyses",2,0,FALSE,FALSE,0,0.00100000000020373,0,0.00200000000040745,2
+"test-lpa-packages.R","lpa-packages","lpa-packages compares every case, and its register explains only what occurs",5,0,FALSE,FALSE,1,367.807000000001,0.179,368.22,4
+"test-lpa-packages.R","lpa-packages","lpa-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00200000000040745,0,0.00200000000040745,2
+"test-lrt.R","lrt","the likelihood-ratio kit compares every case",3,0,FALSE,FALSE,1,9.4360000000006,0.0150000000000001,9.46600000000035,2
+"test-lrt.R","lrt","likelihood-ratio tests agree with mclust and glca",2,0,FALSE,FALSE,0,0.00199999999949796,0,0.00199999999949796,2
+"test-lrt.R","lrt","likelihood-ratio tests agree with Mplus",2,0,FALSE,FALSE,0,0.00199999999949796,0,0.00200000000040745,2
+"test-lta-packages.R","lta-packages","lta-packages compares every case, and its register explains only what occurs",6,0,FALSE,FALSE,2,279.341,0.155,279.554,4
+"test-lta-packages.R","lta-packages","lta-packages agrees with the R packages",2,0,FALSE,FALSE,0,0.00200000000040745,0,0.00199999999949796,2
+"test-lta-packages.R","lta-packages","lta-packages agrees with the published analyses",2,0,FALSE,FALSE,0,0.000999999999294232,0.00099999999999989,0.00200000000040745,2

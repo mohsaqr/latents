@@ -1,0 +1,10 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-features-vlmr.R","features-vlmr","the kit holds 107 simulab datasets, 62 of them run through both programs",8,0,FALSE,FALSE,0,0.126,0.017,0.14200000000028,8
+"test-features-vlmr.R","features-vlmr","every latents candidate reaches Latent GOLD's non-degenerate maximum",324,0,FALSE,FALSE,0,0.164,0.005,0.182000000000244,324
+"test-features-vlmr.R","features-vlmr","LR, adjusted LR, moments and p-values reproduce Latent GOLD",873,0,FALSE,FALSE,0,5.475,0.001,5.47700000000032,873
+"test-features-vlmr.R","features-vlmr","Latent GOLD's caseweight is a frequency weight, latents' a sampling weight",3,0,FALSE,FALSE,0,0.00199999999999978,0,0.00199999999995271,3
+"test-features-vlmr.R","features-vlmr","TECH11's log likelihoods, LR, parameter difference and adjusted LR match",858,0,FALSE,FALSE,0,0.514,0.00900000000000001,0.524000000000342,858
+"test-features-vlmr.R","features-vlmr","the independent reference reproduces the weights, moments and p-values",3376,0,FALSE,FALSE,0,2.338,0.053,2.38999999999987,3376
+"test-features-vlmr.R","features-vlmr","Imhof matches exact probabilities on 460 stressed weight vectors",5,0,FALSE,FALSE,0,2.103,0.001,2.10400000000027,5
+"test-features-vlmr.R","features-vlmr","kit p-values do not move with the indicators' units and origin",12,0,FALSE,FALSE,0,33.215,0.055,33.2999999999997,12
+"test-features-vlmr.R","features-vlmr","weighted and incomplete cases count their informative units",3,0,FALSE,FALSE,0,0.00300000000000011,0,0.00300000000015643,3
