@@ -1574,7 +1574,7 @@ analysis of course engagement with the latents R package*. latents.
 
 Saqr, M., & López-Pernas, S. (2026). *Verification and validation of
 finite mixture models within the latents R package*. latents.
-<https://doi.org/10.5281/zenodo.24726160> ·
+<https://doi.org/10.5281/zenodo.24771836> ·
 [HTML](https://pak.dynasite.org/latents/articles/verification.html) ·
 [PDF](https://pak.dynasite.org/latents/pdf/verification.pdf)
 

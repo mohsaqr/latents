@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.20</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -123,17 +123,17 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.4.20, a software package for latent class, latent
+of latents version 1.4.25, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
 parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.</p>
-<p>At the current build, 40,196 current checks compare latents with 4
+<p>At the current build, 41,204 current checks compare latents with 4
 commercial programs, 19 R packages and 18 published analyses across 672
 distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 16,799 checks address properties that do not require
+datasets. A further 16,830 checks address properties that do not require
 a second software implementation.</p>
 <div class="section level2">
 <h2 id="challenges-of-verifying-mixture-models">Challenges of verifying mixture models<a class="anchor" aria-label="anchor" href="#challenges-of-verifying-mixture-models"></a>
@@ -197,7 +197,7 @@ Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
 documents the application of these principles to latents version
-1.4.20.</p>
+1.4.25.</p>
 <p>The verification framework follows six principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
@@ -315,7 +315,7 @@ the examination of the evidence by researchers.</p>
 </ol>
 <p>Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 16,799 current checks and are reported separately from
+They contribute 16,830 current checks and are reported separately from
 the independent reference sources.</p>
 <div class="section level3">
 <h3 id="commercial-statistical-software">1. Commercial statistical software<a class="anchor" aria-label="anchor" href="#commercial-statistical-software"></a>
@@ -330,7 +330,7 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the <code>gsem</code> manual. SAS comparisons use output
 from PROC LCA, PROC FMM and PROC TRAJ as reported in documentation and
 tutorials.</p>
-<p>The commercial programs account for 29,029 current checks. Of these,
+<p>The commercial programs account for 30,394 current checks. Of these,
 3,370 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 17 registers
 of explained differences hold 48 entries.</p>
@@ -344,7 +344,7 @@ mixtools and lcmm. A harness of 24 suites runs latents and the
 corresponding packages on shared datasets and compares every output
 column, which contributes 10,837 current checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 14,787 checks.</p>
+implementation at a time and contributes 15,775 checks.</p>
 <p>The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
 subject-specific predictions are compared on every person of the fitted
@@ -383,13 +383,13 @@ validated.</caption>
 <td align="left">Mplus</td>
 <td align="left">commercial program</td>
 <td align="right">10</td>
-<td align="right">18,178</td>
+<td align="right">19,395</td>
 </tr>
 <tr class="even">
 <td align="left">Latent GOLD</td>
 <td align="left">commercial program</td>
 <td align="right">10</td>
-<td align="right">10,459</td>
+<td align="right">10,607</td>
 </tr>
 <tr class="odd">
 <td align="left">SAS</td>
@@ -592,7 +592,7 @@ at that maximum. Initialized by its own search, it must reach a maximum
 at least as high as the reference’s. The likelihood, its gradient and
 its information matrix are also reconstructed from the fitted tables
 with independent code and numerical differentiation. These tests
-contribute 1,282 checks.</p>
+contribute 1,284 checks.</p>
 </div>
 <div class="section level3">
 <h3 id="invalid-input-testing">7. Invalid-input testing<a class="anchor" aria-label="anchor" href="#invalid-input-testing"></a>
@@ -676,7 +676,7 @@ agrees.</caption>
 <td align="right">213</td>
 <td align="right">100</td>
 <td align="right">9</td>
-<td align="right">15,839</td>
+<td align="right">16,246</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -696,7 +696,7 @@ agrees.</caption>
 <td align="right">71</td>
 <td align="right">100</td>
 <td align="right">10</td>
-<td align="right">6,804</td>
+<td align="right">7,626</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -726,7 +726,7 @@ agrees.</caption>
 <td align="right">7</td>
 <td align="right">100</td>
 <td align="right">6</td>
-<td align="right">1,052</td>
+<td align="right">1,077</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
@@ -736,7 +736,7 @@ agrees.</caption>
 <td align="right">3</td>
 <td align="right">50</td>
 <td align="right">4</td>
-<td align="right">970</td>
+<td align="right">1,030</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
@@ -746,7 +746,7 @@ agrees.</caption>
 <td align="right">79</td>
 <td align="right">100</td>
 <td align="right">4</td>
-<td align="right">2,866</td>
+<td align="right">2,942</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
