@@ -1,4 +1,4 @@
-# latents 1.4.23
+# latents 1.4.24
 
 Changes since the CRAN release 1.1.9.
 
@@ -49,18 +49,19 @@ Changes since the CRAN release 1.1.9.
   fits; growth mixtures and `lta()` do not take `known_class` yet.
 * `mixture_regression()` adds informed starts to its default search
   (`search = "informed"`), which cluster the units on their own trajectories
-  and membership covariates.
+  and membership covariates; a fit takes about 1.4 times as long.
 * `mixture_regression(family = "ordinal", thresholds = "equal")` shares the
   thresholds across the classes.
 * Growth mixtures take occasion-specific residual variances:
   `variance = "occasion"` (Mplus's default) or `"occasion_by_class"`.
 * `lca(constraints = )` fixes response probabilities or holds them equal;
   `get_results(fit, "constraints")` lists them and
-  `compare_models(test = "lrt")` tests them.
+  `compare_models(test = "lrt")` tests them. Functions of parameters are
+  not offered.
 * `local_dependence` takes a named list of the classes in which each pair
-  is dependent, as in `list("u2:u3" = 1)`.
+  is dependent, as in `list("u2:u3" = 1)`; categorical pairs only.
 * `direct_effects` takes binary and nominal indicators in `lca()`,
-  `multilca()`, `lpa()` and `multilpa()`.
+  `multilca()`, `lpa()` and `multilpa()`; not ordinal or count indicators.
 * `label_profiles()` and `label_groups()` give the profiles and the group
   classes names and, optionally, colours, shown in every table and plot. The
   estimates and column names are unchanged; `align_labels()` moves the names
