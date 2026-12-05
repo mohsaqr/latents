@@ -94,6 +94,7 @@
     latents_mixture_regression = "a fitted mixture regression (from mixture_regression())",
     multilpa_transitions = "a fitted transition model (from lta())",
     multilpa_lta = "a fitted transition model (from lta())",
+    multilpa_ri_lta = "a fitted transition model with a random intercept (from lta(random_intercept = TRUE))",
     multilpa_covariates = "a fitted model with membership covariates",
     multilpa_additive = "a fitted additive group-class model",
     multilpa_cross_level = "a fitted cross-level model",

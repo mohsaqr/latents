@@ -40,7 +40,8 @@ lta(
   search = c("kmeans", "emEM"),
   n_screen = NULL,
   acceleration = c("squarem", "none"),
-  cores = 1L
+  cores = 1L,
+  random_intercept = FALSE
 )
 }
 \arguments{
@@ -278,9 +279,16 @@ needs fewer iterations and never lowers the likelihood;
 \item{cores}{Number of processor cores for the starts (default 1); with
 \code{seed} the result is identical to one core. To fit several models, give
 \code{cores} to \code{\link[=enumerate_classes]{enumerate_classes()}} instead.}
+
+\item{random_intercept}{Whether each unit has a random intercept (default
+\code{FALSE}). \code{TRUE} fits the random-intercept latent transition model of
+Muthen and Asparouhov (2022), in which stable differences between units
+are carried by the intercept and not by staying in a profile. It takes
+binary, ordinal, count and continuous indicators and fits the basic model
+only (see \emph{Random intercept}).}
 }
 \value{
-A fitted model of one of two classes.
+A fitted model of one of three classes.
 
 \strong{\code{multilpa_transitions}} is returned for the basic model: continuous
 or categorical indicators, homogeneous first-order transitions,
@@ -336,6 +344,33 @@ standard errors, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} compares nested f
 \code{\link[=plot_transitions]{plot_transitions()}} draws the transition probabilities and
 \code{\link[=plot_sequences]{plot_sequences()}} the sequences. Profile labels are arbitrary and not
 comparable across fits without alignment.
+
+\strong{\code{multilpa_ri_lta}} is returned under \code{random_intercept = TRUE}. Its
+tables carry Wald standard errors and confidence limits, from the
+observed information or, with \code{vcov_type = "robust"} or \code{"opg"} in
+\code{\link[=get_results]{get_results()}}, the sandwich or the outer product of the scores:
+\itemize{
+\item \code{"transitions"} (also \code{as.data.frame(fit)}) and \code{"initial"}: the
+transition and initial probabilities;
+\item \code{"loadings"}: the loading of each indicator on the random intercept;
+\item \code{"responses"}, \code{"ordinal"}, \code{"count_means"} and \code{"profiles"}, each for
+the indicators of its kind (binary, ordinal, count, continuous): the
+response probabilities, the category probabilities and the mean count of
+each profile, averaged over the random intercept, and the mean and
+residual variance of a continuous indicator;
+\item \code{"coefficients"}: every parameter on its estimation scale (intercepts,
+loadings, initial and transition logits, category intercepts and log
+variances);
+\item \code{"random_intercepts"}: the posterior mean and standard deviation of
+each unit's intercept;
+\item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
+\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+}
+
+\code{plot(fit)} draws its transition probabilities, \code{\link[=get_tna]{get_tna()}} returns
+them as a transition network, and \code{summary()}, \code{coef()}, \code{vcov()},
+\code{logLik()} and \code{nobs()} apply. The other verbs of the package,
+\code{\link[=enumerate_classes]{enumerate_classes()}} included, do not take this class yet.
 }
 \description{
 \code{lta()} fits a latent transition model, which describes stability and change
@@ -375,6 +410,65 @@ and \code{latents_unidentified_occasion} for the cases under \emph{Occasions
 without data}; \code{latents_small_classes} when a profile or group class has
 an effective size below one; \code{latents_failed_starts} when some starts
 failed. \link{latents-conditions} lists every condition.
+
+Under \code{random_intercept = TRUE}: \code{latents_bad_argument} for an option the
+model does not combine with; \code{latents_bad_data} for an indicator in
+\code{categorical} with more than two categories;
+\code{latents_unidentified} when the model has more parameters than the
+indicators have response patterns. \code{latents_unconverged} is also raised
+when the integral over the random intercept is not settled at the finest
+quadrature rule, when the estimates are not at a stationary point, and
+when the log likelihood is below that of the model without the intercept;
+\code{latents_boundary} when the observed information is not positive
+definite.
+}
+
+\section{Random intercept}{
+
+With \code{random_intercept = TRUE} indicator \code{d} of a unit in profile \code{s} has,
+at every occasion, the linear predictor
+\deqn{\nu_{sd} + \lambda_d \eta,}
+where the intercept \eqn{\eta} is standard normal and is the same at
+every occasion of the unit. The predictor is the logit of the second
+category of a binary indicator (one named in \code{categorical}), the slope of
+the adjacent-category logits of an indicator in \code{ordinal}, whose category
+intercepts the profiles share, the log of the mean of an indicator in
+\code{count}, and the mean of a continuous indicator, whose residual variance
+follows \code{variance_model}. The loadings \eqn{\lambda_d} are free, one
+per indicator, and are reported with a positive sum (the likelihood is the
+same with all their signs reversed). With every loading at zero the model
+is the one fitted without the intercept, whose log likelihood and number
+of parameters the print method and the \code{"fit"} table show beside the
+fit's own.
+
+The model is the basic one: one group class, homogeneous first-order
+transitions, invariant measurement, no covariates, stayer class or
+weights, and \code{drop_empty} and \code{min_probability} at their defaults. An
+indicator in \code{categorical} has two categories, counts are Poisson, and
+continuous indicators are uncorrelated within a profile, without \code{model},
+their variances bounded below by \code{min_variance} as without the intercept.
+Missing responses are handled under
+\code{missing = "fiml"}, and sequences may differ in length.
+
+The intercept is integrated out numerically, on equally spaced nodes
+placed at each response pattern's posterior mean and standard deviation.
+The number of nodes is doubled, from 31 up to 481, until doubling it
+again moves the patterns' log likelihoods, added in absolute value, by no
+more than \code{1e-9} per observed value;
+the \code{"fit"} table reports the number used (\code{n_nodes}) and the remaining
+change (\code{quadrature_error}). The likelihood is maximised by a
+quasi-Newton method from \code{n_starts} starting values, the first taken from
+the model without the intercept, and finished with Newton steps on the
+observed information. \code{max_iter} bounds the quasi-Newton iterations of a
+start, and a start stops at the larger of \code{tol} and \code{1e-7} per observed
+value, the error allowed in the integral while starts are compared. The
+fit takes longer than the model without the intercept: seconds to
+minutes, growing with the number of distinct response patterns, which
+with a count or a continuous indicator is the number of units.
+
+The model has local maxima, some of them close in log likelihood; the
+\code{"starts"} table shows how many starts reached the reported one. Rows
+with no observed indicator are not classified.
 }
 
 \section{Occasions without data}{
@@ -440,6 +534,11 @@ fit <- lta(
 )
 get_results(fit, what = "transitions")
 summary(fit)
+}
+\references{
+Muthen, B., & Asparouhov, T. (2022). Latent transition
+analysis with random intercepts (RI-LTA). \emph{Psychological Methods},
+27(1), 1-16. \doi{10.1037/met0000370}
 }
 \seealso{
 \code{\link[=get_results]{get_results()}} for the transition table and the assignments;

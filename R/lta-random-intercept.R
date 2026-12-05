@@ -1,0 +1,1520 @@
+# Random-intercept latent transition analysis (Muthen & Asparouhov, 2022).
+#
+# A latent transition model reads every stable difference between persons as
+# a difference of state, which overstates staying. Here each person carries
+# one standard normal intercept eta that shifts the linear predictor of every
+# indicator at every occasion,
+#
+#   linear[s, d] = b[s, d] + lambda[d] eta_i,
+#
+# the logit of a binary indicator, the slope of an ordinal one's
+# adjacent-category logits, the log mean of a count, the mean of a continuous
+# one. The states and their transitions then describe what changes within a
+# person. With every loading at zero the model is the latent transition model
+# without the intercept.
+#
+# The likelihood given eta is that of a hidden Markov chain, summed by the
+# forward recursion the other transition models use; eta is integrated out
+# by the adaptive quadrature of R/quadrature.R. Estimation is quasi-Newton on
+# the quadrature sum with its exact gradient, the nodes re-centred between
+# rounds, and a Newton finish on the observed information.
+
+#' The indicators of a random-intercept transition model
+#'
+#' Every indicator has the linear predictor `b[s, d] + lambda[d] * eta` in
+#' profile `s`. A binary indicator takes it as the logit of its second
+#' category; an ordinal one as the slope of an adjacent-category logit with
+#' category intercepts shared by the profiles, the last profile's `b` fixed
+#' at zero (the model of the ordinal indicators elsewhere in the package); a
+#' count as the log of a Poisson mean; a continuous one as the mean of a
+#' normal with a residual variance per profile or one for all.
+#'
+#' @param items Indicator names.
+#' @param family One of `"binary"`, `"ordinal"`, `"count"`, `"continuous"`
+#'   per indicator.
+#' @param n_categories Number of categories of each indicator (2 for binary,
+#'   `NA` for counts and continuous ones).
+#' @param variance_model `"varying"` (a residual variance per profile) or
+#'   `"equal"` (one per indicator), for the continuous indicators.
+#' @param min_variance Lower bound of those variances, as in the model
+#'   without the intercept: a variance is the bound plus the exponential of
+#'   its parameter, so that a profile on one tied value of an indicator has a
+#'   bounded likelihood.
+#' @return A list with the arguments and the positions of the indicators
+#'   that are `tabled` (every family but continuous: their likelihood needs a
+#'   term per pattern-node pair), `gaussian` and `ordinal`.
+#' @noRd
+.lta_ri_spec <- function(items, family = rep("binary", length(items)),
+                         n_categories = NULL, variance_model = "varying",
+                         min_variance = 0) {
+  stopifnot(
+    "`items` must name the indicators" = is.character(items) && length(items) >= 1L,
+    "`family` must give a known family per indicator" =
+      length(family) == length(items) &&
+      all(family %in% c("binary", "ordinal", "count", "continuous")),
+    "`variance_model` must be \"varying\" or \"equal\"" =
+      identical(variance_model, "varying") || identical(variance_model, "equal"),
+    "`min_variance` must be a single number, zero or above" =
+      is.numeric(min_variance) && length(min_variance) == 1L &&
+      is.finite(min_variance) && min_variance >= 0)
+  n_categories <- as.integer(n_categories %||%
+                               ifelse(family == "binary", 2L, NA_integer_))
+  stopifnot("`n_categories` must give at least two categories for a binary or ordinal indicator" =
+              length(n_categories) == length(items) &&
+              all(n_categories[family %in% c("binary", "ordinal")] >= 2L))
+  list(items = items, family = family, n_categories = n_categories,
+       variance_model = variance_model, min_variance = min_variance,
+       n_items = length(items),
+       tabled = which(family != "continuous"),
+       gaussian = which(family == "continuous"),
+       ordinal = which(family == "ordinal"))
+}
+
+#' A specification from what a caller has: itself, item names, or a count
+#' @param x A specification, a character vector of binary indicators, or
+#'   their number.
+#' @return A specification; binary indicators when `x` is not one.
+#' @noRd
+.lta_ri_as_spec <- function(x) {
+  if (is.list(x)) return(x)
+  .lta_ri_spec(if (is.character(x)) x else sprintf("u%d", seq_len(x)))
+}
+
+#' Reduce the persons to their distinct response patterns
+#'
+#' Persons with the same responses at the same occasions have the same
+#' likelihood, so the model is evaluated once per pattern and weighted by the
+#' number of persons who show it. Continuous indicators rarely repeat, and a
+#' pattern is then one person.
+#'
+#' @param values Rows-by-items matrix: category codes from 1 for binary and
+#'   ordinal indicators, the value for counts and continuous ones, `NA` when
+#'   missing.
+#' @param layout Sequence layout from `.multilpa_sequence_layout()`.
+#' @param spec Result of `.lta_ri_spec()`; binary indicators when `NULL`.
+#' @return A list with one entry per occasion, patterns by items, in `scored`
+#'   (the statistic the linear predictor multiplies: the code less one, or
+#'   the value; 0 where missing), `observed` (1 where the item is observed)
+#'   and `squared` (the squared values of the continuous indicators); `codes`
+#'   (per occasion, the ordinal indicators' codes, 0 where missing);
+#'   `constant` (per pattern, the part of the log likelihood that involves no
+#'   parameter); `complete` (per occasion, whether every pattern observes
+#'   every tabled item); `within` (patterns by occasions); `weights` (persons
+#'   per pattern); `pattern_of_group`; `spec`; and the counts `n_units`,
+#'   `n_occasions`, `n_items`.
+#' @noRd
+.lta_ri_design <- function(values, layout, spec = NULL) {
+  spec <- .lta_ri_as_spec(spec %||% ncol(values))
+  coded <- spec$family %in% c("binary", "ordinal")
+  stopifnot(
+    "`values` must be a numeric matrix with a column per indicator" =
+      is.matrix(values) && is.numeric(values) && ncol(values) == spec$n_items,
+    "`values` must hold category codes from 1 for binary and ordinal indicators" =
+      all(vapply(which(coded), function(item) {
+        all(values[, item] %in% c(seq_len(spec$n_categories[item]), NA))
+      }, logical(1))),
+    "`layout` must be a sequence layout" = is.list(layout) && is.matrix(layout$slot))
+  occasions <- seq_len(layout$n_occasions)
+  cells <- lapply(occasions, function(occasion) {
+    values[layout$slot[, occasion], , drop = FALSE]
+  })
+  # A pattern is the responses and the occasions inside the person's span: a
+  # missing response there differs from an occasion after the person's last.
+  key <- do.call(paste, c(as.data.frame(do.call(cbind, cells)),
+                          as.data.frame(layout$within), sep = "."))
+  pattern_of_group <- match(key, unique(key))
+  first <- match(seq_len(max(pattern_of_group)), pattern_of_group)
+  cells <- lapply(cells, function(block) block[first, , drop = FALSE])
+  observed <- lapply(cells, function(block) 1 * !is.na(block))
+  shift <- matrix(as.numeric(coded), length(first), spec$n_items, byrow = TRUE)
+  scored <- lapply(cells, function(block) {
+    ifelse(is.na(block), 0, block - shift)
+  })
+  counted <- spec$family == "count"
+  list(scored = scored, observed = observed,
+       squared = lapply(scored, function(block) {
+         sweep(block^2, 2L, as.numeric(spec$family == "continuous"), "*")
+       }),
+       codes = lapply(cells, function(block) {
+         ifelse(is.na(block[, spec$ordinal, drop = FALSE]), 0L,
+                block[, spec$ordinal, drop = FALSE])
+       }),
+       constant = -Reduce(`+`, lapply(scored, function(block) {
+         rowSums(lgamma(block[, counted, drop = FALSE] + 1))
+       })),
+       complete = vapply(observed, function(block) {
+         all(block[, spec$tabled] == 1)
+       }, logical(1)),
+       within = layout$within[first, , drop = FALSE],
+       weights = tabulate(pattern_of_group, nbins = length(first)),
+       pattern_of_group = pattern_of_group, spec = spec, n_units = length(first),
+       n_occasions = layout$n_occasions, n_items = spec$n_items)
+}
+
+#' Positions of each block in the packed vector
+#' @param n_profiles Number of profiles.
+#' @param spec Result of `.lta_ri_spec()`, the item names, or their number.
+#' @return A list of integer vectors: `intercepts`, `loadings`, `initial`,
+#'   `transition`, `category` (the ordinal indicators' category intercepts)
+#'   and `variance` (the log residual variances); `free_moves`, the
+#'   column-major cells of the transition matrix that the transition logits
+#'   fill; `intercept_cells`, the (profile, item) cells the intercepts fill,
+#'   by profile and then item; `category_of`, the positions per indicator;
+#'   `variance_index`, profiles by items, the position of each cell's log
+#'   variance; and `n`, the number of parameters.
+#' @noRd
+.lta_ri_blocks <- function(n_profiles, spec) {
+  spec <- .lta_ri_as_spec(spec)
+  n_items <- spec$n_items
+  profiles <- seq_len(n_profiles)
+  cells <- cbind(rep(profiles, each = n_items), rep(seq_len(n_items), times = n_profiles))
+  # An ordinal indicator's last profile is its reference.
+  free <- !(spec$family[cells[, 2L]] == "ordinal" & cells[, 1L] == n_profiles)
+  n_intercepts <- sum(free)
+  n_moves <- n_profiles * (n_profiles - 1L)
+  origin <- rep(profiles, each = n_profiles - 1L)
+  destination <- unlist(lapply(profiles, function(profile) profiles[-profile]))
+  chain <- n_intercepts + n_items + n_profiles - 1L + n_moves
+  category_sizes <- ifelse(spec$family == "ordinal", spec$n_categories - 1L, 0L)
+  category_of <- lapply(seq_len(n_items), function(item) {
+    chain + sum(category_sizes[seq_len(item - 1L)]) + seq_len(category_sizes[item])
+  })
+  n_category <- sum(category_sizes)
+  variance_index <- matrix(NA_integer_, n_profiles, n_items)
+  gaussian <- spec$gaussian
+  per_item <- if (identical(spec$variance_model, "equal")) 1L else n_profiles
+  if (length(gaussian) > 0L) {
+    # By profile and then item, as the intercepts are; one value per item
+    # when the variances are equal.
+    variance_index[, gaussian] <- chain + n_category +
+      if (per_item == 1L) {
+        matrix(seq_along(gaussian), n_profiles, length(gaussian), byrow = TRUE)
+      } else {
+        matrix(seq_len(n_profiles * length(gaussian)), n_profiles, length(gaussian),
+               byrow = TRUE)
+      }
+  }
+  n_variance <- per_item * length(gaussian)
+  list(intercepts = seq_len(n_intercepts),
+       loadings = n_intercepts + seq_len(n_items),
+       initial = n_intercepts + n_items + seq_len(n_profiles - 1L),
+       transition = n_intercepts + n_items + n_profiles - 1L + seq_len(n_moves),
+       category = chain + seq_len(n_category),
+       variance = chain + n_category + seq_len(n_variance),
+       free_moves = (destination - 1L) * n_profiles + origin,
+       intercept_cells = cells[free, , drop = FALSE], category_of = category_of,
+       variance_index = variance_index, n = chain + n_category + n_variance)
+}
+
+#' Names of the packed parameters
+#' @inheritParams .lta_ri_blocks
+#' @return A character vector in packing order: intercepts by profile then
+#'   item (an ordinal indicator's are its profile locations), loadings,
+#'   initial logits against the last profile, transition logits against
+#'   staying, the ordinal indicators' category intercepts, and the log
+#'   residual variances.
+#' @noRd
+.lta_ri_names <- function(n_profiles, spec) {
+  spec <- .lta_ri_as_spec(spec)
+  items <- spec$items
+  blocks <- .lta_ri_blocks(n_profiles, spec)
+  profiles <- paste0("profile_", seq_len(n_profiles))
+  moves <- unlist(lapply(seq_len(n_profiles), function(origin) {
+    sprintf("transition.%s->%s", profiles[origin], profiles[-origin])
+  }))
+  cell_item <- blocks$intercept_cells[, 2L]
+  category <- unlist(lapply(spec$ordinal, function(item) {
+    sprintf("category.%s.%d", items[item], seq_len(spec$n_categories[item])[-1L])
+  }))
+  gaussian <- spec$gaussian
+  variance <- if (identical(spec$variance_model, "equal")) {
+    sprintf("log_variance.%s", items[gaussian])
+  } else {
+    sprintf("log_variance.%s.%s", rep(profiles, each = length(gaussian)),
+            rep(items[gaussian], times = n_profiles))
+  }
+  c(sprintf("%s.%s.%s", ifelse(spec$family[cell_item] == "ordinal", "location", "intercept"),
+            profiles[blocks$intercept_cells[, 1L]], items[cell_item]),
+    sprintf("loading.%s", items),
+    sprintf("initial.%s", profiles[-n_profiles]), moves, category,
+    if (length(gaussian) > 0L) variance)
+}
+
+#' Unpack a parameter vector
+#' @param theta Packed parameters.
+#' @inheritParams .lta_ri_blocks
+#' @return A list with `intercepts` (profiles by items; zero where fixed),
+#'   `loadings`, `log_initial`, `log_transition` (rows are origins),
+#'   `category` (per indicator, the category intercepts with the first at
+#'   zero, `NULL` unless ordinal) and `variance` (profiles by items, `NA`
+#'   unless continuous): the bound `min_variance` plus the exponential of the
+#'   packed value.
+#' @noRd
+.lta_ri_unpack <- function(theta, n_profiles, spec) {
+  spec <- .lta_ri_as_spec(spec)
+  blocks <- .lta_ri_blocks(n_profiles, spec)
+  stopifnot("`theta` must hold one value per parameter" =
+              is.numeric(theta) && length(theta) == blocks$n)
+  log_softmax <- function(logits) logits - max(logits) - log(sum(exp(logits - max(logits))))
+  transition_logits <- matrix(0, n_profiles, n_profiles)
+  transition_logits[blocks$free_moves] <- theta[blocks$transition]
+  intercepts <- matrix(0, n_profiles, spec$n_items)
+  intercepts[blocks$intercept_cells] <- theta[blocks$intercepts]
+  list(intercepts = intercepts,
+       loadings = unname(theta[blocks$loadings]),
+       log_initial = log_softmax(c(unname(theta[blocks$initial]), 0)),
+       log_transition = t(apply(transition_logits, 1L, log_softmax)),
+       category = lapply(blocks$category_of, function(positions) {
+         if (length(positions) > 0L) c(0, unname(theta[positions]))
+       }),
+       variance = matrix(spec$min_variance + exp(unname(theta[blocks$variance_index])),
+                         n_profiles, spec$n_items))
+}
+
+#' Category probabilities of an ordinal indicator along its linear predictor
+#' @param linear Values of the linear predictor.
+#' @param category The category intercepts, the first zero.
+#' @return A list with `normaliser` (the log of the sum the probabilities are
+#'   divided by), `probabilities` (values by categories) and `scores`.
+#' @noRd
+.lta_ri_ordinal <- function(linear, category) {
+  scores <- seq_along(category) - 1
+  logits <- outer(linear, scores) +
+    matrix(category, length(linear), length(category), byrow = TRUE)
+  normaliser <- .latents_log_sum_exp(logits)
+  list(normaliser = normaliser, probabilities = exp(logits - normaliser),
+       scores = scores)
+}
+
+#' The term of each tabled indicator's log density that the response leaves out
+#'
+#' A binary, ordinal or count response `u` has the log density
+#' `h(u) + t(u) * linear - cost(linear)`: the cost is `log(1 + exp(linear))`,
+#' the log of the sum over the categories, or `exp(linear)`.
+#'
+#' @param linear Pairs-by-tabled-items matrix of linear predictors.
+#' @param spec Result of `.lta_ri_spec()`.
+#' @param parameters Unpacked parameters.
+#' @return A matrix as `linear`.
+#' @noRd
+.lta_ri_cost <- function(linear, spec, parameters) {
+  family <- spec$family[spec$tabled]
+  binary <- family == "binary"
+  count <- family == "count"
+  out <- linear
+  out[, binary] <- .mixture_log1pexp(linear[, binary, drop = FALSE])
+  out[, count] <- exp(linear[, count, drop = FALSE])
+  out[, family == "ordinal"] <- vapply(which(family == "ordinal"), function(column) {
+    .lta_ri_ordinal(linear[, column],
+                    parameters$category[[spec$tabled[column]]])$normaliser
+  }, numeric(nrow(linear)))
+  out
+}
+
+#' The expected statistic of each tabled indicator: the derivative of the cost
+#' @inheritParams .lta_ri_cost
+#' @return A matrix as `linear`: the probability of the second category, the
+#'   expected category score, or the Poisson mean.
+#' @noRd
+.lta_ri_expected <- function(linear, spec, parameters) {
+  family <- spec$family[spec$tabled]
+  binary <- family == "binary"
+  count <- family == "count"
+  out <- linear
+  out[, binary] <- stats::plogis(linear[, binary, drop = FALSE])
+  out[, count] <- exp(linear[, count, drop = FALSE])
+  out[, family == "ordinal"] <- vapply(which(family == "ordinal"), function(column) {
+    fitted <- .lta_ri_ordinal(linear[, column],
+                              parameters$category[[spec$tabled[column]]])
+    drop(fitted$probabilities %*% fitted$scores)
+  }, numeric(nrow(linear)))
+  out
+}
+
+#' Likelihood of every pattern with the intercept held at given values
+#'
+#' Each pattern is paired with each column of `eta`, and the pairs are run
+#' through the forward and backward recursions together, as the groups of an
+#' ordinary transition model are. The linear predictor is linear in the
+#' intercept, so what the responses multiply is computed per pattern. Only
+#' the cost of a binary, ordinal or count indicator is computed per pair, and
+#' where an occasion is complete it is the same at every occasion; a
+#' continuous indicator's log density is a quadratic in the intercept with
+#' coefficients per pattern.
+#'
+#' @param parameters Unpacked parameters.
+#' @param design Result of `.lta_ri_design()`.
+#' @param eta Patterns-by-columns matrix of values of the intercept.
+#' @return A list with `log_likelihood` (patterns by columns) and what
+#'   `.lta_ri_moments()` needs: `linear` (per profile, pairs by tabled
+#'   items), `emission`, `pass`, `within`, `unit` and `effect`, the pairs
+#'   stacked by column.
+#' @noRd
+.lta_ri_forward <- function(parameters, design, eta) {
+  spec <- design$spec
+  n_profiles <- nrow(parameters$intercepts)
+  profiles <- seq_len(n_profiles)
+  unit <- rep(seq_len(design$n_units), ncol(eta))
+  effect <- as.vector(eta)
+  n_rows <- length(effect)
+  tabled <- spec$tabled
+  gaussian <- spec$gaussian
+  has_tabled <- length(tabled) > 0L
+  linear <- if (has_tabled) {
+    shifted <- outer(effect, parameters$loadings[tabled])
+    lapply(profiles, function(profile) {
+      sweep(shifted, 2L, parameters$intercepts[profile, tabled], "+")
+    })
+  }
+  cost <- lapply(linear, .lta_ri_cost, spec = spec, parameters = parameters)
+  cost_of <- function(observed = NULL) {
+    matrix(vapply(cost, function(block) {
+      if (is.null(observed)) rowSums(block) else rowSums(observed * block)
+    }, numeric(n_rows)), n_rows, n_profiles)
+  }
+  complete_cost <- if (has_tabled && any(design$complete)) cost_of()
+  # The continuous indicators: precisions, and the coefficients of the
+  # quadratic in the intercept, profiles by items.
+  precision <- 1 / parameters$variance[, gaussian, drop = FALSE]
+  centre <- parameters$intercepts[, gaussian, drop = FALSE]
+  slope <- matrix(parameters$loadings[gaussian], n_profiles, length(gaussian),
+                  byrow = TRUE)
+  log_density <- lapply(seq_len(design$n_occasions), function(occasion) {
+    scored <- design$scored[[occasion]]
+    level <- scored[, tabled, drop = FALSE] %*%
+      t(parameters$intercepts[, tabled, drop = FALSE])
+    tilt <- matrix(drop(scored[, tabled, drop = FALSE] %*% parameters$loadings[tabled]),
+                   design$n_units, n_profiles)
+    codes <- design$codes[[occasion]]
+    level <- level + Reduce(`+`, lapply(seq_along(spec$ordinal), function(index) {
+      # Position 1 is a missing response, which contributes nothing.
+      c(0, parameters$category[[spec$ordinal[index]]])[codes[, index] + 1L]
+    }), numeric(design$n_units))
+    value <- level[unit, , drop = FALSE] + effect * tilt[unit, , drop = FALSE]
+    if (length(gaussian) > 0L) {
+      seen <- design$observed[[occasion]][, gaussian, drop = FALSE]
+      response <- scored[, gaussian, drop = FALSE]
+      constant <- -0.5 * (design$squared[[occasion]][, gaussian, drop = FALSE] %*%
+                            t(precision) -
+                            2 * response %*% t(precision * centre) +
+                            seen %*% t(precision * centre^2 + log(2 * pi) - log(precision)))
+      first <- response %*% t(precision * slope) - seen %*% t(precision * centre * slope)
+      second <- -0.5 * seen %*% t(precision * slope^2)
+      value <- value + constant[unit, , drop = FALSE] +
+        effect * first[unit, , drop = FALSE] + effect^2 * second[unit, , drop = FALSE]
+    }
+    if (!has_tabled) return(value)
+    value - if (design$complete[occasion]) complete_cost else {
+      cost_of(design$observed[[occasion]][unit, tabled, drop = FALSE])
+    }
+  })
+  # The row maximum is taken out of each occasion before the recursion and
+  # added back to the log likelihood, as `.multilpa_sequence_emission()` does.
+  offsets <- lapply(log_density, .multilpa_row_max)
+  emission <- Map(function(block, offset) block - offset, log_density, offsets)
+  # The shared recursion reads the number of sequences from `slot` and their
+  # spans from `within`; it needs nothing else of a layout.
+  within <- design$within[unit, , drop = FALSE]
+  pass <- .latents_scaled_forward_backward(
+    emission, list(slot = matrix(NA_integer_, n_rows, 1L), within = within,
+                   n_occasions = design$n_occasions),
+    matrix(exp(parameters$log_initial), n_rows, n_profiles, byrow = TRUE),
+    exp(parameters$log_transition))
+  list(log_likelihood = matrix(pass$log_scaled + Reduce(`+`, offsets),
+                               design$n_units, ncol(eta)) + design$constant,
+       linear = linear, emission = emission, pass = pass, within = within,
+       unit = unit, effect = effect)
+}
+
+#' Scores and posterior moments of every pattern
+#'
+#' By Fisher's identity a pattern's score is the mean, over the posterior of
+#' its intercept and of its states, of the score of the complete data. The
+#' responses enter that mean through the posterior state probabilities of the
+#' pattern, which need one row per pattern; only the fitted statistics of the
+#' binary, ordinal and count indicators need one row per pattern-node pair.
+#' The continuous indicators' scores are sums of the pattern's posterior
+#' state probabilities weighted by the intercept and by its square.
+#'
+#' @param forward Result of `.lta_ri_forward()`.
+#' @param node_posterior Patterns-by-nodes posterior weights of the nodes.
+#' @param parameters Unpacked parameters.
+#' @param design Result of `.lta_ri_design()`.
+#' @return A list with `unit_scores` (patterns by parameters), `states` (per
+#'   occasion, patterns by profiles: the posterior state probabilities) and
+#'   `moves` (patterns by origin-destination cells, column-major: the expected
+#'   moves of one person with the pattern).
+#' @noRd
+.lta_ri_moments <- function(forward, node_posterior, parameters, design) {
+  spec <- design$spec
+  n_profiles <- nrow(parameters$intercepts)
+  n_items <- spec$n_items
+  n_units <- design$n_units
+  profiles <- seq_len(n_profiles)
+  occasions <- seq_len(design$n_occasions)
+  tabled <- spec$tabled
+  gaussian <- spec$gaussian
+  unit <- forward$unit
+  effect <- forward$effect
+  pass <- forward$pass
+  node_weight <- as.vector(node_posterior)
+  per_unit <- function(values) unname(rowsum(values, unit, reorder = TRUE))
+  occupancy <- Map(function(alpha, beta) {
+    node_weight * exp(alpha + beta - pass$log_scaled)
+  }, pass$alpha, pass$beta)
+  states <- lapply(occupancy, per_unit)
+  shifted_states <- lapply(occupancy, function(occupied) per_unit(effect * occupied))
+  # A pattern's posterior of the profiles at each occasion, times a statistic
+  # of its responses there, summed over the occasions.
+  of_states <- function(posteriors, statistics, profile, columns) {
+    Reduce(`+`, Map(function(posterior, statistic) {
+      posterior[, profile] * statistic[, columns, drop = FALSE]
+    }, posteriors, statistics))
+  }
+  intercept_score <- lapply(profiles, function(profile) matrix(0, n_units, n_items))
+  loading_score <- matrix(0, n_units, n_items)
+  category_score <- NULL
+  if (length(tabled) > 0L) {
+    all_complete <- all(design$complete)
+    observed <- if (!all_complete) {
+      lapply(design$observed, function(block) block[unit, tabled, drop = FALSE])
+    }
+    ordinal_columns <- which(spec$family[tabled] == "ordinal")
+    # Per profile: what the responses contribute, from the pattern's posterior
+    # state probabilities, less what the model expects, from the fitted
+    # statistics at each pair. The second block is the same with every term
+    # multiplied by the intercept, which the loadings' scores sum over profiles.
+    by_profile <- lapply(profiles, function(profile) {
+      exposure <- if (all_complete) {
+        Reduce(`+`, lapply(occupancy, function(occupied) occupied[, profile]))
+      } else {
+        Reduce(`+`, Map(function(occupied, block) occupied[, profile] * block,
+                        occupancy, observed))
+      }
+      linear <- forward$linear[[profile]]
+      expected <- exposure * .lta_ri_expected(linear, spec, parameters)
+      list(intercept = of_states(states, design$scored, profile, tabled) -
+             per_unit(expected),
+           loading = of_states(shifted_states, design$scored, profile, tabled) -
+             per_unit(effect * expected),
+           # The expected number of responses in each category but the first.
+           category = lapply(ordinal_columns, function(column) {
+             fitted <- .lta_ri_ordinal(linear[, column],
+                                       parameters$category[[tabled[column]]])
+             per_unit((if (all_complete) exposure else exposure[, column]) *
+                        fitted$probabilities[, -1L, drop = FALSE])
+           }))
+    })
+    intercept_score <- Map(function(score, part) {
+      score[, tabled] <- part$intercept
+      score
+    }, intercept_score, by_profile)
+    loading_score[, tabled] <- Reduce(`+`, lapply(by_profile, `[[`, "loading"))
+    category_score <- lapply(seq_along(ordinal_columns), function(index) {
+      item <- tabled[ordinal_columns[index]]
+      categories <- seq_len(spec$n_categories[item])[-1L]
+      chosen <- Reduce(`+`, lapply(design$codes, function(codes) {
+        1 * outer(codes[, index], categories, `==`)
+      }))
+      chosen - Reduce(`+`, lapply(by_profile, function(part) part$category[[index]]))
+    })
+  }
+  variance_score <- lapply(profiles, function(profile) matrix(0, n_units, n_items))
+  if (length(gaussian) > 0L) {
+    second_states <- lapply(occupancy, function(occupied) per_unit(effect^2 * occupied))
+    slope <- matrix(parameters$loadings[gaussian], n_units, length(gaussian), byrow = TRUE)
+    by_profile <- lapply(profiles, function(profile) {
+      precision <- matrix(1 / parameters$variance[profile, gaussian], n_units,
+                          length(gaussian), byrow = TRUE)
+      centre <- matrix(parameters$intercepts[profile, gaussian], n_units,
+                       length(gaussian), byrow = TRUE)
+      # Posterior sums over the occasions of 1, eta and eta^2 in the profile,
+      # with the indicator observed, and of the response times the first two.
+      seen <- of_states(states, design$observed, profile, gaussian)
+      seen_shifted <- of_states(shifted_states, design$observed, profile, gaussian)
+      seen_second <- of_states(second_states, design$observed, profile, gaussian)
+      response <- of_states(states, design$scored, profile, gaussian)
+      response_shifted <- of_states(shifted_states, design$scored, profile, gaussian)
+      squared <- of_states(states, design$squared, profile, gaussian)
+      residual <- response - centre * seen - slope * seen_shifted
+      residual_shifted <- response_shifted - centre * seen_shifted - slope * seen_second
+      # The posterior sum of the squared residuals.
+      spread <- squared - 2 * centre * response + centre^2 * seen -
+        2 * slope * (response_shifted - centre * seen_shifted) + slope^2 * seen_second
+      # The variance is the bound plus exp(parameter): the derivative in the
+      # log variance, times the share of the variance above the bound.
+      list(intercept = precision * residual, loading = precision * residual_shifted,
+           variance = 0.5 * (precision * spread - seen) *
+             (1 - spec$min_variance * precision))
+    })
+    intercept_score <- Map(function(score, part) {
+      score[, gaussian] <- part$intercept
+      score
+    }, intercept_score, by_profile)
+    loading_score[, gaussian] <- Reduce(`+`, lapply(by_profile, `[[`, "loading"))
+    variance_score <- Map(function(score, part) {
+      score[, gaussian] <- part$variance
+      score
+    }, variance_score, by_profile)
+  }
+  origin <- rep(profiles, times = n_profiles)
+  destination <- rep(profiles, each = n_profiles)
+  log_move <- as.vector(parameters$log_transition)
+  moves <- per_unit(node_weight * Reduce(`+`, lapply(occasions[-1L], function(occasion) {
+    arriving <- forward$emission[[occasion]] + pass$beta[[occasion]]
+    joint <- pass$alpha[[occasion - 1L]][, origin, drop = FALSE] +
+      arriving[, destination, drop = FALSE] - pass$log_scaled
+    forward$within[, occasion] * exp(sweep(joint, 2L, log_move, "+"))
+  })))
+  origin_total <- matrix(vapply(profiles, function(profile) {
+    rowSums(moves[, origin == profile, drop = FALSE])
+  }, numeric(n_units)), n_units, n_profiles)
+  move_score <- moves - origin_total[, origin, drop = FALSE] *
+    matrix(exp(log_move), n_units, length(log_move), byrow = TRUE)
+  blocks <- .lta_ri_blocks(n_profiles, spec)
+  initial <- exp(parameters$log_initial)
+  # Cells stacked by profile and then item, as `intercept_cells` counts them.
+  cell <- function(cells) (cells[, 1L] - 1L) * n_items + cells[, 2L]
+  by_cell <- do.call(cbind, variance_score)
+  cell_position <- as.vector(t(blocks$variance_index))
+  list(unit_scores = cbind(
+         do.call(cbind, intercept_score)[, cell(blocks$intercept_cells), drop = FALSE],
+         loading_score,
+         sweep(states[[1L]][, -n_profiles, drop = FALSE], 2L, initial[-n_profiles], "-"),
+         move_score[, blocks$free_moves, drop = FALSE],
+         do.call(cbind, as.list(category_score)),
+         # With equal variances one parameter is the sum of its profiles' cells.
+         matrix(vapply(blocks$variance, function(position) {
+           rowSums(by_cell[, which(cell_position == position), drop = FALSE])
+         }, numeric(n_units)), n_units)),
+       states = states, moves = moves)
+}
+
+#' Pattern-node pairs evaluated at once
+#' @return `2e5`: a pairs-by-items matrix of ten indicators then takes 16 MB.
+#'   The size sets memory only; whole fits ran no faster at `2e4`.
+#' @noRd
+.lta_ri_max_pairs <- function() 2e5
+
+#' The patterns in runs whose pairs with the nodes fit the working size
+#'
+#' Continuous indicators and counts leave a pattern per person, and every
+#' pattern is paired with every node: the patterns are taken a run at a time,
+#' so that memory is set by the run, not by the sample.
+#'
+#' @param n_units Number of patterns.
+#' @param n_nodes Number of nodes.
+#' @return A list of integer vectors that partition the patterns.
+#' @noRd
+.lta_ri_chunks <- function(n_units, n_nodes) {
+  per_chunk <- max(1L, as.integer(.lta_ri_max_pairs() %/% n_nodes))
+  units <- seq_len(n_units)
+  unname(split(units, (units - 1L) %/% per_chunk))
+}
+
+#' Some patterns of a design
+#' @param design Result of `.lta_ri_design()`.
+#' @param units Positions of the patterns to keep.
+#' @return The design of those patterns. `complete` is kept as it is: an
+#'   occasion complete for every pattern is complete for these.
+#' @noRd
+.lta_ri_take <- function(design, units) {
+  rows <- function(blocks) lapply(blocks, function(block) block[units, , drop = FALSE])
+  design[c("scored", "observed", "squared", "codes")] <-
+    lapply(design[c("scored", "observed", "squared", "codes")], rows)
+  design$constant <- design$constant[units]
+  design$within <- design$within[units, , drop = FALSE]
+  design$weights <- design$weights[units]
+  design$n_units <- length(units)
+  design
+}
+
+#' The conditional log likelihoods of every pattern, a run at a time
+#' @param parameters Unpacked parameters.
+#' @param design Result of `.lta_ri_design()`.
+#' @param eta Patterns-by-columns matrix of values of the intercept.
+#' @return The patterns-by-columns matrix of log likelihoods.
+#' @noRd
+.lta_ri_log_conditional <- function(parameters, design, eta) {
+  chunks <- .lta_ri_chunks(design$n_units, ncol(eta))
+  if (length(chunks) == 1L) {
+    return(.lta_ri_forward(parameters, design, eta)$log_likelihood)
+  }
+  do.call(rbind, lapply(chunks, function(units) {
+    .lta_ri_forward(parameters, .lta_ri_take(design, units),
+                    eta[units, , drop = FALSE])$log_likelihood
+  }))
+}
+
+#' The marginal likelihood on a grid of nodes, with its scores
+#'
+#' @param theta Packed parameters.
+#' @param design Result of `.lta_ri_design()`.
+#' @param grid Result of `.quadrature_grid()`.
+#' @param n_profiles Number of profiles.
+#' @param moments Whether to compute the scores and the posterior moments.
+#' @return A list with `log_likelihood` (per pattern) and `node_posterior`;
+#'   with `moments`, also `unit_scores`, `states` and `moves` from
+#'   `.lta_ri_moments()`.
+#' @noRd
+.lta_ri_evaluate <- function(theta, design, grid, n_profiles, moments = TRUE) {
+  parameters <- .lta_ri_unpack(theta, n_profiles, design$spec)
+  evaluate <- function(part, part_grid) {
+    forward <- .lta_ri_forward(parameters, part, part_grid$eta)
+    marginal <- .quadrature_marginal(forward$log_likelihood, part_grid)
+    result <- list(log_likelihood = marginal$log_likelihood,
+                   node_posterior = marginal$posterior)
+    if (!moments) return(result)
+    c(result, .lta_ri_moments(forward, marginal$posterior, parameters, part))
+  }
+  chunks <- .lta_ri_chunks(design$n_units, ncol(grid$eta))
+  if (length(chunks) == 1L) return(evaluate(design, grid))
+  parts <- lapply(chunks, function(units) {
+    evaluate(.lta_ri_take(design, units),
+             list(eta = grid$eta[units, , drop = FALSE],
+                  log_weight = grid$log_weight[units, , drop = FALSE]))
+  })
+  stacked <- function(name) do.call(rbind, lapply(parts, `[[`, name))
+  result <- list(log_likelihood = unlist(lapply(parts, `[[`, "log_likelihood")),
+                 node_posterior = stacked("node_posterior"))
+  if (!moments) return(result)
+  c(result, list(
+    unit_scores = stacked("unit_scores"),
+    states = lapply(seq_len(design$n_occasions), function(occasion) {
+      do.call(rbind, lapply(parts, function(part) part$states[[occasion]]))
+    }),
+    moves = stacked("moves")))
+}
+
+#' Place each pattern's nodes for the current parameters
+#' @param theta,design,n_profiles As for `.lta_ri_evaluate()`.
+#' @param rule Result of `.quadrature_rule()`.
+#' @param start An earlier location, or `NULL`.
+#' @return A list with `location` and `grid`.
+#' @noRd
+.lta_ri_locate <- function(theta, design, rule, n_profiles, start = NULL) {
+  parameters <- .lta_ri_unpack(theta, n_profiles, design$spec)
+  location <- .quadrature_locate(
+    function(eta) .lta_ri_log_conditional(parameters, design, eta),
+    design$n_units, rule, start = start)
+  list(location = location, grid = .quadrature_grid(location, rule))
+}
+
+#' The log likelihood and its score with the nodes placed for `theta`
+#'
+#' This is the function whose maximum is reported: wherever it is evaluated
+#' the nodes are placed for the parameters at hand.
+#'
+#' @inheritParams .lta_ri_locate
+#' @return A list with `log_likelihood` (total), `score` (total, named),
+#'   `evaluation` (from `.lta_ri_evaluate()`), `location` and `grid`.
+#' @noRd
+.lta_ri_at <- function(theta, design, rule, n_profiles, start = NULL) {
+  placed <- .lta_ri_locate(theta, design, rule, n_profiles, start)
+  evaluation <- .lta_ri_evaluate(theta, design, placed$grid, n_profiles)
+  list(log_likelihood = sum(design$weights * evaluation$log_likelihood),
+       score = stats::setNames(colSums(design$weights * evaluation$unit_scores),
+                               names(theta)),
+       evaluation = evaluation, location = placed$location, grid = placed$grid)
+}
+
+#' How far the log likelihoods move when the nodes are doubled
+#'
+#' The same placement with half the spacing. The sum converges geometrically
+#' in the spacing, so the difference between a rule and its double is the
+#' error of the coarser one to within a small fraction of itself. The
+#' patterns' differences are added in absolute value: errors of opposite
+#' signs in two patterns would otherwise cancel in the total and pass a rule
+#' that is wrong for both, and the scores and posteriors are taken pattern by
+#' pattern.
+#'
+#' @param log_likelihood The patterns' log likelihoods on the rule.
+#' @param theta,design,n_profiles As for `.lta_ri_at()`.
+#' @param location The placement the rule was evaluated at.
+#' @param other The rule with twice, or half, the nodes.
+#' @return The weighted sum of the patterns' absolute differences, a bound on
+#'   the difference of the two total log likelihoods.
+#' @noRd
+.lta_ri_rule_difference <- function(log_likelihood, theta, design, location, other,
+                                    n_profiles) {
+  compared <- .lta_ri_evaluate(theta, design, .quadrature_grid(location, other),
+                               n_profiles, moments = FALSE)
+  sum(design$weights * abs(compared$log_likelihood - log_likelihood))
+}
+
+#' The error of a rule at a point: its difference from the doubled rule
+#' @param at Result of `.lta_ri_at()`.
+#' @param theta,design,rule,n_profiles As for `.lta_ri_at()`.
+#' @return As `.lta_ri_rule_difference()`.
+#' @noRd
+.lta_ri_quadrature_error <- function(at, theta, design, rule, n_profiles) {
+  .lta_ri_rule_difference(at$evaluation$log_likelihood, theta, design, at$location,
+                          .quadrature_double(rule), n_profiles)
+}
+
+#' Maximise the likelihood from one starting value
+#'
+#' Rounds of BFGS on the quadrature sum with the nodes held where the round
+#' began, so that the gradient is exact for the function being maximised;
+#' between rounds the nodes are placed again and the result is checked on
+#' twice the nodes.
+#'
+#' The integration has to be accurate against the progress being made: a
+#' round is kept on its rule while doubling the nodes moves the log
+#' likelihood by less than a hundredth of the round's gain, or by less than
+#' `accuracy`, which is what a converged round must meet. Otherwise the rule
+#' is doubled. It is also doubled, and the round discarded, when a round ends
+#' with a lower log likelihood than it began with once its nodes are placed
+#' again: on too coarse a rule the sum can be raised by sharpening the model
+#' between the nodes, which is an error of integration, not a better fit.
+#' The rule is halved when half the nodes serve as well, so that steep
+#' starting values do not set the cost of the whole run.
+#'
+#' @param theta Starting values (named).
+#' @param design,n_profiles As for `.lta_ri_at()`.
+#' @param max_iter Total number of BFGS iterations allowed.
+#' @param tolerance Absolute change of the log likelihood below which a round
+#'   has converged; the larger of it and `accuracy` is used.
+#' @param accuracy Largest accepted quadrature error of the log likelihood.
+#' @param n_nodes Smallest number of nodes.
+#' @param max_nodes The rule is not doubled beyond this many nodes.
+#' @return A start attempt: `theta`, `expectation$log_likelihood`,
+#'   `converged`, `iterations`, `history`, `location`, `n_nodes` and
+#'   `quadrature_error`.
+#' @noRd
+.lta_ri_maximise <- function(theta, design, n_profiles, max_iter, tolerance,
+                             accuracy, n_nodes = 31L, max_nodes = 481L) {
+  can_double <- function(rule) 2L * length(rule$nodes) - 1L <= max_nodes
+  error_of <- function(at, point, rule) {
+    .lta_ri_quadrature_error(at, point, design, rule, n_profiles)
+  }
+  rule <- .quadrature_rule(n_nodes)
+  current <- .lta_ri_at(theta, design, rule, n_profiles)
+  quadrature_error <- error_of(current, theta, rule)
+  # Before any round has shown what progress is to be had, the rule only has
+  # to be far from grossly wrong.
+  target <- 1e4 * accuracy
+  # Each doubling starts from the rule and the placement of the last.
+  while (quadrature_error > target && can_double(rule)) {
+    rule <- .quadrature_double(rule)
+    current <- .lta_ri_at(theta, design, rule, n_profiles, start = current$location)
+    quadrature_error <- error_of(current, theta, rule)
+  }
+  history <- current$log_likelihood
+  iterations <- 0L
+  converged <- FALSE
+  stuck <- FALSE
+  # Placing the nodes again moves the log likelihood by about the error of
+  # the rule, so no smaller change can be told from none.
+  slack <- max(tolerance, accuracy)
+  # Rounds are short while the rule is unproven and lengthen as rounds are
+  # kept, so that little work is lost when one has to be discarded.
+  budget <- 50L
+  # Each round starts from the parameters and the nodes the last one reached.
+  while (!converged && !stuck && iterations < max_iter) {
+    grid <- current$grid
+    cache <- new.env(parent = emptyenv())
+    # A trial step of the line search can reach parameters whose likelihood
+    # is zero in double precision at a node (a Poisson mean of exp(710)): the
+    # objective is infinite there, which makes the search shorten the step.
+    on_grid <- function(point) {
+      if (!identical(cache$point, point)) {
+        cache$point <- point
+        cache$value <- tryCatch(
+          .lta_ri_evaluate(point, design, grid, n_profiles),
+          latents_vanished_density = function(condition) list(log_likelihood = -Inf))
+      }
+      cache$value
+    }
+    round <- stats::optim(
+      theta,
+      fn = function(point) -sum(design$weights * on_grid(point)$log_likelihood),
+      gr = function(point) -colSums(design$weights * on_grid(point)$unit_scores),
+      method = "BFGS",
+      control = list(maxit = min(budget, max_iter - iterations), reltol = 1e-13))
+    iterations <- iterations + as.integer(round$counts[["gradient"]])
+    # A round can end where the likelihood is zero at a node of the new
+    # placement; it is discarded like one whose log likelihood fell.
+    proposal <- tryCatch(
+      .lta_ri_at(round$par, design, rule, n_profiles, start = current$location),
+      latents_vanished_density = function(condition) list(log_likelihood = -Inf))
+    gain <- proposal$log_likelihood - current$log_likelihood
+    dropped <- !is.finite(gain) || gain < -slack
+    if (!dropped) {
+      theta <- round$par
+      current <- proposal
+      history <- c(history, current$log_likelihood)
+      quadrature_error <- error_of(current, theta, rule)
+      target <- max(accuracy, min(0.01 * abs(gain), 1e4 * accuracy))
+    }
+    coarse <- dropped || quadrature_error > target
+    budget <- if (dropped) max(10L, budget %/% 2L) else min(200L, 2L * budget)
+    if (coarse && can_double(rule)) {
+      rule <- .quadrature_double(rule)
+      current <- .lta_ri_at(theta, design, rule, n_profiles, start = current$location)
+      history <- c(history, current$log_likelihood)
+      quadrature_error <- error_of(current, theta, rule)
+    } else {
+      # A discarded round on the finest rule cannot be improved on. Where
+      # that rule is still coarse, a change below its error cannot be told
+      # from none either: the start stops there, and the fit reports the
+      # error it is left with.
+      stuck <- dropped
+      converged <- !dropped && round$convergence == 0L &&
+        abs(gain) <= max(slack, if (coarse) quadrature_error else 0)
+    }
+    if (!coarse && !converged && (length(rule$nodes) + 1L) %/% 2L >= n_nodes) {
+      halved <- .quadrature_halve(rule)
+      sparse_error <- .lta_ri_rule_difference(current$evaluation$log_likelihood,
+                                              theta, design, current$location,
+                                              halved, n_profiles)
+      if (sparse_error <= target / 10) {
+        rule <- halved
+        current <- .lta_ri_at(theta, design, rule, n_profiles, start = current$location)
+        history <- c(history, current$log_likelihood)
+        quadrature_error <- sparse_error
+      }
+    }
+  }
+  list(theta = theta, expectation = list(log_likelihood = current$log_likelihood),
+       converged = converged, iterations = iterations, history = history,
+       location = current$location, n_nodes = length(rule$nodes),
+       quadrature_error = quadrature_error)
+}
+
+#' Settle the integration and finish with Newton steps
+#'
+#' The starts are compared on a rule accurate enough to tell them apart. The
+#' start that is reported is first moved to a rule that meets the accuracy
+#' its log likelihood is reported with. Quasi-Newton stops on the change of
+#' the likelihood, which leaves the score small but not zero on a flat ridge;
+#' a few Newton steps bring it to zero and leave the information that the
+#' standard errors use. The information is the difference quotient of the
+#' score with the nodes held where they are: the nodes cover each pattern's
+#' posterior mass with room to spare, and a difference step does not move
+#' that mass.
+#'
+#' @param attempt A start attempt from `.lta_ri_maximise()`.
+#' @param design,n_profiles As for `.lta_ri_at()`.
+#' @param accuracy Largest accepted quadrature error of the log likelihood.
+#' @param max_nodes The rule is not doubled beyond this many nodes.
+#' @param max_steps Maximum number of Newton steps.
+#' @return A list with `theta`, `at` (from `.lta_ri_at()`), `information`
+#'   (`NULL` when it is not finite and positive definite), `steps`, `max_score`,
+#'   `n_nodes` and `quadrature_error`.
+#' @noRd
+.lta_ri_finish <- function(attempt, design, n_profiles, accuracy,
+                           max_nodes = 481L, max_steps = 8L) {
+  information_at <- function(point, grid) {
+    information <- .inference_score_information(
+      function(candidate) {
+        evaluation <- .lta_ri_evaluate(candidate, design, grid, n_profiles)
+        stats::setNames(colSums(design$weights * evaluation$unit_scores),
+                        names(point))
+      }, point, step = 1e-4, scheme = "central", h_rule = "plus1")
+    if (any(!is.finite(information))) return(NULL)
+    values <- eigen(information, symmetric = TRUE, only.values = TRUE)$values
+    if (min(values) <= 1e-10 * max(values)) NULL else information
+  }
+  # Double the rule, from the placement at hand, until the log likelihood at
+  # `point` is as accurate as it is reported to be.
+  settle <- function(point, rule, at) {
+    error <- .lta_ri_quadrature_error(at, point, design, rule, n_profiles)
+    # Each doubling starts from the rule and the placement of the last.
+    while (error > accuracy && 2L * length(rule$nodes) - 1L <= max_nodes) {
+      rule <- .quadrature_double(rule)
+      at <- .lta_ri_at(point, design, rule, n_profiles, start = at$location)
+      error <- .lta_ri_quadrature_error(at, point, design, rule, n_profiles)
+    }
+    list(rule = rule, at = at, error = error)
+  }
+  theta <- attempt$theta
+  rule <- .quadrature_rule(attempt$n_nodes)
+  # The nodes keep the mass they have seen. Mass that the search's first,
+  # coarse rule never saw (a narrow second mode between two of its nodes) is
+  # looked for once more on the rule the search ended with: the placement
+  # starts from a range that spans both the search's nodes and the
+  # intercept's own distribution.
+  searched <- attempt$location
+  lower <- pmin(searched$centre - rule$reach * searched$scale, -rule$reach)
+  upper <- pmax(searched$centre + rule$reach * searched$scale, rule$reach)
+  spanning <- list(centre = (lower + upper) / 2,
+                   scale = (upper - lower) / (2 * rule$reach), widen = searched$widen)
+  settled <- settle(theta, rule, .lta_ri_at(theta, design, rule, n_profiles,
+                                            start = spanning))
+  rule <- settled$rule
+  at <- settled$at
+  information <- information_at(theta, at$grid)
+  steps <- 0L
+  improving <- TRUE
+  # Placing the nodes again moves the log likelihood by about the rule's
+  # error, so a step is refused only for a larger fall.
+  noise <- max(1e-9, settled$error)
+  # Newton's method is a recursion on the current point.
+  while (!is.null(information) && improving && steps < max_steps &&
+         max(abs(at$score)) > 1e-7) {
+    move <- solve(information, at$score)
+    proposal <- .lta_ri_at(theta + move, design, rule, n_profiles,
+                           start = at$location)
+    halvings <- 0L
+    # Step halving: each trial halves the last move.
+    while (proposal$log_likelihood < at$log_likelihood - noise && halvings < 6L) {
+      halvings <- halvings + 1L
+      move <- move / 2
+      proposal <- .lta_ri_at(theta + move, design, rule, n_profiles,
+                             start = at$location)
+    }
+    improving <- proposal$log_likelihood >= at$log_likelihood - noise
+    if (improving) {
+      theta <- theta + move
+      at <- proposal
+      steps <- steps + 1L
+      information <- information_at(theta, at$grid)
+    }
+  }
+  if (steps > 0L) {
+    # The steps moved the point; the rule has to be accurate there too.
+    settled <- settle(theta, rule, at)
+    if (length(settled$rule$nodes) > length(rule$nodes)) {
+      rule <- settled$rule
+      at <- settled$at
+      information <- information_at(theta, at$grid)
+    }
+  }
+  quadrature_error <- settled$error
+  list(theta = theta, at = at, information = information, steps = steps,
+       max_score = max(abs(at$score)), n_nodes = length(rule$nodes),
+       quadrature_error = quadrature_error)
+}
+
+#' Response probabilities of a profile, averaged over the intercept
+#'
+#' The probability of the second category in a profile is the logistic curve
+#' averaged over the standard normal intercept, summed on equally spaced
+#' points from -8 to 8.
+#'
+#' @param intercepts Profiles-by-items matrix of logit intercepts.
+#' @param loadings One loading per item.
+#' @return A profiles-by-items matrix of probabilities.
+#' @noRd
+.lta_ri_marginal_probability <- function(intercepts, loadings) {
+  stopifnot("`loadings` must give one value per column of `intercepts`" =
+              is.matrix(intercepts) && length(loadings) == ncol(intercepts))
+  points <- seq(-8, 8, length.out = 1601L)
+  weight <- stats::dnorm(points) * (points[2L] - points[1L])
+  averaged <- vapply(seq_along(loadings), function(item) {
+    vapply(intercepts[, item], function(intercept) {
+      sum(weight * stats::plogis(intercept + loadings[item] * points))
+    }, numeric(1))
+  }, numeric(nrow(intercepts)))
+  matrix(averaged, nrow(intercepts), ncol(intercepts), dimnames = dimnames(intercepts))
+}
+
+#' Refuse the options a random intercept does not combine with
+#' @param unsupported Named logical vector: whether each option was asked for.
+#' @return `NULL`, invisibly.
+#' @noRd
+.lta_ri_check_options <- function(unsupported) {
+  stopifnot("`unsupported` must be a named logical vector" =
+              is.logical(unsupported) && !is.null(names(unsupported)))
+  if (!any(unsupported)) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "`random_intercept = TRUE` fits the basic model (one group class,",
+    "homogeneous first-order transitions, invariant measurement, no",
+    "covariates, stayers or weights); it does not combine with %s."),
+    paste(names(unsupported)[unsupported], collapse = ", ")),
+    class = "latents_bad_argument", call = NULL))
+}
+
+#' Pack named parameter blocks into one vector
+#' @param n_profiles Number of profiles.
+#' @param spec Result of `.lta_ri_spec()`.
+#' @param intercepts Profiles-by-items matrix (an ordinal indicator's last
+#'   row is ignored).
+#' @param loadings One loading per indicator.
+#' @param initial_logits,move_logits The chain's logits, in packing order.
+#' @param category Per indicator, the category intercepts with the first at
+#'   zero (`NULL` unless ordinal).
+#' @param variance Profiles-by-items matrix of residual variances above
+#'   the bound (`NA` unless continuous; with equal variances the first row
+#'   is used).
+#' @return The named packed vector.
+#' @noRd
+.lta_ri_pack <- function(n_profiles, spec, intercepts, loadings, initial_logits,
+                         move_logits, category = NULL, variance = NULL) {
+  blocks <- .lta_ri_blocks(n_profiles, spec)
+  theta <- numeric(blocks$n)
+  theta[blocks$intercepts] <- intercepts[blocks$intercept_cells]
+  theta[blocks$loadings] <- loadings
+  theta[blocks$initial] <- initial_logits
+  theta[blocks$transition] <- move_logits
+  theta[blocks$category] <- unlist(lapply(spec$ordinal, function(item) {
+    category[[item]][-1L]
+  }))
+  first_cell <- match(blocks$variance, blocks$variance_index)
+  theta[blocks$variance] <- log(variance[first_cell] - spec$min_variance)
+  stats::setNames(theta, .lta_ri_names(n_profiles, spec))
+}
+
+#' The measurement and chain of the model without the intercept
+#'
+#' The two result classes of `lta()` keep their measurement parameters in
+#' different places; the chain is read from their tables, which agree.
+#'
+#' @param baseline A fit of `lta()` without the intercept.
+#' @param spec Result of `.lta_ri_spec()`.
+#' @param n_profiles Number of profiles.
+#' @return A list with `intercepts` (profiles by items, on the scale of the
+#'   linear predictor), `category`, `variance`, `initial` and `transition`.
+#' @noRd
+.lta_ri_baseline <- function(baseline, spec, n_profiles) {
+  bound <- function(probability) pmin(pmax(probability, 0.02), 0.98)
+  # `[[`, not `$`: the other class has a `measurement_model`, which `$` would
+  # match in part.
+  measurement <- if (is.null(baseline[["measurement"]])) baseline else
+    baseline[["measurement"]][[1L]]
+  items <- spec$items
+  # In the order of the binary indicators; a fit with `max_iter = 0` and an
+  # ordinal or count indicator leaves the list without names.
+  responses <- stats::setNames(as.list(measurement$response_probabilities),
+                               items[spec$family == "binary"])
+  intercepts <- matrix(vapply(seq_along(items), function(item) {
+    name <- items[item]
+    switch(spec$family[item],
+      binary = stats::qlogis(bound(responses[[name]][, 2L])),
+      ordinal = measurement$ordinal_locations[, name],
+      count = log(pmax(measurement$count_means[, name], 1e-3)),
+      continuous = measurement$means[, name])
+  }, numeric(n_profiles)), n_profiles, length(items))
+  variance <- matrix(NA_real_, n_profiles, length(items))
+  variance[, spec$gaussian] <- measurement$variances[, items[spec$gaussian]]
+  list(intercepts = intercepts,
+       category = lapply(seq_along(items), function(item) {
+         if (spec$family[item] == "ordinal") {
+           c(0, unname(measurement$ordinal_intercepts[[items[item]]]))
+         }
+       }),
+       variance = variance,
+       initial = bound(.lta_ri_baseline_table(baseline, "initial")$probability),
+       transition = matrix(bound(.lta_ri_baseline_table(baseline, "transitions")$probability),
+                           n_profiles, n_profiles, byrow = TRUE))
+}
+
+#' A table of the model without the intercept
+#' @param baseline A fit of `lta()` without the intercept.
+#' @param what `"initial"` or `"transitions"`.
+#' @return The table, its rows by profile, or by origin and then destination.
+#' @noRd
+.lta_ri_baseline_table <- function(baseline, what) {
+  get_results(baseline, what)
+}
+
+#' Starting values for one start
+#'
+#' Every start takes its profiles from the model without the intercept, and
+#' the starts differ in how much of the dependence between occasions they
+#' give to the intercept, which is where the maxima of this model differ:
+#'
+#' * start 1 keeps that model's profiles and transitions, with loadings 1;
+#' * start 2 draws the profiles halfway together, doubles the loadings and
+#'   halves the transition logits: more to the intercept, less to the chain;
+#' * later odd starts perturb the first, with loadings between 0.3 and 3;
+#' * later even starts draw the intercepts afresh around the indicators'
+#'   overall level, with loadings between 0.3 and 5 and transitions at
+#'   random: maxima where an indicator is almost all intercept lie far from
+#'   any profile of the model without it.
+#'
+#' A loading is in units of the linear predictor: logits or log means, and
+#' for a continuous indicator its residual standard deviation without the
+#' intercept, of whose variance the loading takes its share.
+#'
+#' @param baseline The fitted model without the intercept.
+#' @param spec Result of `.lta_ri_spec()`, or the names of binary indicators.
+#' @param n_profiles Number of profiles.
+#' @param start_index Position of the start.
+#' @return A named packed parameter vector.
+#' @noRd
+.lta_ri_start <- function(baseline, spec, n_profiles, start_index) {
+  spec <- .lta_ri_as_spec(spec)
+  n_items <- spec$n_items
+  plain <- .lta_ri_baseline(baseline, spec, n_profiles)
+  intercepts <- plain$intercepts
+  overall <- matrix(colMeans(intercepts), n_profiles, n_items, byrow = TRUE)
+  spread <- rep(1, n_items)
+  spread[spec$gaussian] <- sqrt(colMeans(plain$variance[, spec$gaussian, drop = FALSE]))
+  noise <- function(sd = 1) {
+    sweep(matrix(stats::rnorm(length(intercepts), sd = sd), n_profiles, n_items), 2L,
+          spread, "*")
+  }
+  initial_logits <- log(plain$initial[-n_profiles] / plain$initial[n_profiles])
+  move_logits <- unlist(lapply(seq_len(n_profiles), function(origin) {
+    log(plain$transition[origin, -origin] / plain$transition[origin, origin])
+  }))
+  loadings <- rep(1, n_items)
+  if (start_index == 2L) {
+    intercepts <- (intercepts + overall) / 2
+    loadings <- rep(2, n_items)
+    move_logits <- 0.5 * move_logits
+  } else if (start_index > 2L && start_index %% 2L == 1L) {
+    intercepts <- intercepts + noise()
+    loadings <- exp(stats::runif(n_items, log(0.3), log(3)))
+    initial_logits <- initial_logits + stats::rnorm(length(initial_logits), sd = 0.5)
+    move_logits <- 0.6 * move_logits + stats::rnorm(length(move_logits), sd = 0.5)
+  } else if (start_index > 2L) {
+    intercepts <- overall + noise(1.5)
+    loadings <- exp(stats::runif(n_items, log(0.3), log(5)))
+    initial_logits <- stats::rnorm(length(initial_logits))
+    move_logits <- stats::rnorm(length(move_logits), mean = -1)
+  }
+  # A continuous indicator's variance without the intercept is shared out
+  # between the intercept and the residual.
+  share <- matrix(1 + loadings^2, n_profiles, n_items, byrow = TRUE)
+  variance <- plain$variance / share
+  # A start is strictly above the bound, by at least a hundredth of itself.
+  variance <- spec$min_variance + pmax(variance - spec$min_variance, variance / 100)
+  loadings <- loadings * ifelse(spec$family == "continuous",
+                                sqrt(colMeans(variance)), 1)
+  # An ordinal indicator's last profile is its reference: a shift of every
+  # profile is the same model as a change of the category intercepts.
+  category <- lapply(seq_len(n_items), function(item) {
+    if (spec$family[item] == "ordinal") {
+      plain$category[[item]] +
+        (seq_along(plain$category[[item]]) - 1) * intercepts[n_profiles, item]
+    }
+  })
+  reference <- ifelse(spec$family == "ordinal", intercepts[n_profiles, ], 0)
+  .lta_ri_pack(n_profiles, spec, sweep(intercepts, 2L, reference, "-"), loadings,
+               initial_logits, move_logits, category, variance)
+}
+
+#' Prepare a random-intercept transition fit without running its starts
+#'
+#' Called by `.lta_setup()` after it has checked the arguments it shares with
+#' the other transition models.
+#'
+#' @inheritParams lta
+#' @param time_values The ordering values `.lta_setup()` read from `time`.
+#' @param ordinal,count,variance_model,min_variance As for [lta()].
+#' @param call The public fitting call.
+#' @return A prepared start plan for `.lta_run_plan()`.
+#' @noRd
+.lta_ri_setup <- function(data, vars, id, time, n_profiles, n_starts, max_iter,
+                          tol, seed, missing, categorical, min_probability,
+                          occasions, select_start, drop_empty, time_values, call,
+                          ordinal = character(), count = character(),
+                          variance_model = "varying", min_variance = NULL) {
+  if (n_profiles < 2L) {
+    stop(errorCondition(
+      "`n_profiles` must be at least two; a single profile has nothing to move between.",
+      class = "latents_bad_transition", call = NULL))
+  }
+  # The encoders lay their columns out in the order of `categorical`,
+  # `ordinal` and `count`; the parameters are named in the order of `vars`,
+  # so each is put in that order first.
+  categorical <- intersect(vars, categorical)
+  ordinal <- intersect(vars, ordinal)
+  count <- intersect(vars, count)
+  measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing,
+                                              min_probability,
+                                              other = c(ordinal, count))
+  wide <- measurement$n_categories != 2L
+  if (any(wide)) {
+    stop(errorCondition(sprintf(paste(
+      "`random_intercept = TRUE` takes an indicator in `categorical` only with",
+      "two categories; %s %s more. Name an ordered one in `ordinal`."),
+      paste(sprintf("`%s`", names(measurement$n_categories)[wide]), collapse = ", "),
+      if (sum(wide) == 1L) "has" else "have"),
+      class = "latents_bad_data", call = NULL))
+  }
+  extra <- .latents_prepare_extra(data, ordinal, count, missing)
+  family <- ifelse(vars %in% categorical, "binary",
+                   ifelse(vars %in% ordinal, "ordinal",
+                          ifelse(vars %in% count, "count", "continuous")))
+  n_categories <- rep(NA_integer_, length(vars))
+  n_categories[family == "binary"] <- 2L
+  n_categories[family == "ordinal"] <- extra$ordinal_categories
+  # The bound of the model without the intercept, in the units of the data.
+  min_variance <- .latents_resolve_min_variance(min_variance, measurement$x)
+  spec <- .lta_ri_spec(vars, family, n_categories, variance_model, min_variance)
+  values <- matrix(vapply(seq_along(vars), function(item) {
+    name <- vars[item]
+    as.numeric(switch(family[item],
+      binary = measurement$codes[, name], ordinal = extra$ordinal[, name],
+      count = extra$count[, name], continuous = measurement$x[, name]))
+  }, numeric(nrow(data))), nrow(data), length(vars), dimnames = list(NULL, vars))
+  levels <- stats::setNames(lapply(seq_along(vars), function(item) {
+    switch(family[item], binary = measurement$encoded$levels[[vars[item]]],
+           ordinal = extra$ordinal_levels[[vars[item]]])
+  }), vars)
+  groups <- .multilpa_prepare_groups(data[[id]])
+  layout <- .multilpa_sequence_layout(groups$index, time_values, groups$n, occasions)
+  if (layout$n_occasions < 2L) {
+    stop(errorCondition(
+      "No group is observed at two occasions, so no transition can be estimated.",
+      class = "latents_bad_transition", call = NULL))
+  }
+  if (!any(.lta_occupied_occasions(layout, values, NULL, NULL)[-1L])) {
+    stop(errorCondition(paste(
+      "No occasion after the first has an observed indicator, so no transition",
+      "can be estimated."), class = "latents_bad_transition", call = NULL))
+  }
+  n_parameters <- as.integer(.lta_ri_blocks(n_profiles, spec)$n)
+  # Indicators with categories give the longest sequence a finite number of
+  # response patterns, one of them fixed by the others: no more parameters
+  # can be told apart, whatever the sample. A count or a continuous
+  # indicator sets no such limit.
+  log2_patterns <- layout$n_occasions * sum(log2(n_categories))
+  if (!is.na(log2_patterns) && log2(n_parameters + 1) > log2_patterns) {
+    stop(errorCondition(sprintf(paste(
+      "%d occasions of these indicators have %.0f free response patterns,",
+      "fewer than the %d parameters of this model."), layout$n_occasions,
+      2^log2_patterns - 1, n_parameters),
+      class = "latents_unidentified", call = NULL))
+  }
+  .latents_local_seed(seed)
+  design <- .lta_ri_design(values, layout, spec)
+  # The model without the intercept gives the first start and the fit the
+  # intercept is compared with. Its warnings describe that auxiliary fit, not
+  # the one reported, and its estimates only start the search.
+  baseline <- withCallingHandlers(
+    .lta_run_plan(.lta_setup(
+      data, vars, id, n_profiles, time, variance_model = variance_model,
+      min_variance = min_variance, n_starts = n_starts, max_iter = max_iter, tol = tol, missing = missing,
+      categorical = categorical, min_probability = min_probability,
+      occasions = occasions, select_start = select_start, ordinal = ordinal,
+      count = count, drop_empty = drop_empty, call = call), 1L),
+    warning = function(condition) {
+      if (any(grepl("^latents_", class(condition)))) invokeRestart("muffleWarning")
+    })
+  initial <- .latents_prepare_starts(n_starts, function(start_index) {
+    .lta_ri_start(baseline, spec, n_profiles, start_index)
+  })
+  n_observed <- .latents_observed_values(values)
+  # A start stops, and two starts tie, at the larger of `tol` and the error
+  # the integral is allowed while the starts are compared, both per observed
+  # value: no smaller difference of log likelihoods means anything.
+  context <- list(
+    design = design, n_profiles = as.integer(n_profiles), max_iter = max_iter,
+    tol = max(tol, .lta_ri_search_accuracy()), requested_tol = tol,
+    n_observed = n_observed, n_starts = n_starts, screen = NULL,
+    select_start = select_start, structure = NULL, call = call, vars = vars,
+    id = id, time = time, time_values = time_values, groups = groups,
+    layout = layout, occasions = occasions, missing = missing,
+    values = values, spec = spec, levels = levels,
+    min_probability = min_probability, drop_empty = drop_empty,
+    n_parameters = n_parameters, row_names = rownames(data),
+    baseline = list(log_likelihood = baseline$log_likelihood,
+                    n_parameters = baseline$n_parameters,
+                    converged = baseline$converged))
+  .lta_plan(context, initial, .lta_ri_run_start, .lta_ri_finalise,
+            c("design", "n_profiles", "max_iter", "tol", "n_observed"),
+            n_observed = n_observed)
+}
+
+#' Accepted integration error per observed value while starts are compared
+#' @return `1e-7`; the reported fit is integrated to a hundredth of it.
+#' @noRd
+.lta_ri_search_accuracy <- function() 1e-7
+
+#' Run one random-intercept start
+#' @param start_index Original start index.
+#' @param initial Starting values.
+#' @param pause,resume Unused: these fits are not screened.
+#' @param context Forced inputs from setup.
+#' @return One start attempt.
+#' @noRd
+.lta_ri_run_start <- function(start_index, initial, pause = Inf, resume = NULL,
+                              context) {
+  scale <- max(1, context$n_observed)
+  .lta_ri_maximise(initial, context$design, context$n_profiles, context$max_iter,
+                   tolerance = context$tol * scale,
+                   accuracy = .lta_ri_search_accuracy() * scale)
+}
+
+#' Assemble the fitted random-intercept transition model
+#' @param starts The shared start-selection result.
+#' @param context Evaluated setup inputs.
+#' @return A `multilpa_ri_lta` fit.
+#' @noRd
+.lta_ri_finalise <- function(starts, context) {
+  design <- context$design
+  layout <- context$layout
+  groups <- context$groups
+  n_profiles <- context$n_profiles
+  items <- context$vars
+  attempts <- starts$attempts
+  valid <- starts$valid
+  best <- attempts[[starts$best_start]]
+  blocks <- .lta_ri_blocks(n_profiles, design$spec)
+  # The likelihood is the same when every loading changes sign, the random
+  # intercept changing sign with them; the loadings are reported with a
+  # positive sum.
+  if (sum(best$theta[blocks$loadings]) < 0) {
+    best$theta[blocks$loadings] <- -best$theta[blocks$loadings]
+    best$location$centre <- -best$location$centre
+  }
+  # A hundredth of the error the starts were compared with.
+  accuracy <- .lta_ri_search_accuracy() / 100 * max(1, context$n_observed)
+  # With `max_iter = 0` the starting values are reported as they are, on a
+  # rule that integrates them as accurately as a fit.
+  finished <- .lta_ri_finish(best, design, n_profiles, accuracy,
+                             max_steps = if (context$max_iter > 0L) 8L else 0L)
+  theta <- finished$theta
+  at <- finished$at
+  parameters <- .lta_ri_unpack(theta, n_profiles, design$spec)
+  profile_names <- paste0("profile_", seq_len(n_profiles))
+  dimnames(parameters$intercepts) <- list(profile_names, items)
+  loadings <- stats::setNames(parameters$loadings, items)
+  initial <- stats::setNames(exp(parameters$log_initial), profile_names)
+  transition <- exp(parameters$log_transition)
+  dimnames(transition) <- list(profile_names, profile_names)
+  # Posterior quantities: each pattern's nodes carry the posterior of its
+  # intercept, and each node the posterior of the states given the intercept.
+  node_posterior <- at$evaluation$node_posterior
+  pattern_states <- at$evaluation$states
+  subject_posteriors <- matrix(NA_real_, layout$n_observations, n_profiles,
+                               dimnames = list(context$row_names, profile_names))
+  placed <- do.call(rbind, lapply(seq_len(layout$n_occasions), function(occasion) {
+    rows <- layout$slot[, occasion]
+    cbind(rows, pattern_states[[occasion]][design$pattern_of_group, , drop = FALSE])[
+      !is.na(rows), , drop = FALSE]
+  }))
+  subject_posteriors[placed[, 1L], ] <- placed[, -1L, drop = FALSE]
+  # A row with no observed indicator is not classified, and a group without
+  # one has no estimate of its intercept, as in the model without it.
+  observed_per_row <- rowSums(!is.na(context$values))
+  informative <- observed_per_row > 0L
+  subject_posteriors[!informative, ] <- NA_real_
+  subject_profiles <- rep(NA_integer_, layout$n_observations)
+  subject_profiles[informative] <- max.col(
+    subject_posteriors[informative, , drop = FALSE], ties.method = "first")
+  informative_group <- seq_len(groups$n) %in% groups$index[informative]
+  intercept_mean <- rowSums(node_posterior * at$grid$eta)
+  intercept_sd <- sqrt(pmax(rowSums(node_posterior * (at$grid$eta - intercept_mean)^2), 0))
+  transition_counts <- matrix(
+    colSums(design$weights * at$evaluation$moves), n_profiles, n_profiles,
+    dimnames = list(profile_names, profile_names))
+  log_likelihood <- at$log_likelihood
+  n_parameters <- context$n_parameters
+  n_informative_groups <- sum(informative_group)
+  counted_rows <- if (isTRUE(context$drop_empty)) informative else
+    rep(TRUE, layout$n_observations)
+  group_sample_size <- if (isTRUE(context$drop_empty)) n_informative_groups else groups$n
+  start_table <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
+    attempt <- attempts[[start_index]]
+    ok <- valid[start_index]
+    data.frame(start = start_index, log_likelihood = starts$scores[start_index],
+               converged = if (ok) attempt$converged else FALSE,
+               iterations = if (ok) attempt$iterations else NA_integer_,
+               n_nodes = if (ok) attempt$n_nodes else NA_integer_,
+               error = if (ok) NA_character_ else attempt$error,
+               selected = start_index == starts$best_start)
+  }))
+  replication_tolerance <- .latents_replication_tolerance(context$n_observed)
+  probability_boundary <- any(c(initial, transition) <= 1e-6)
+  # Within twice the bound: a profile fits one value of an indicator.
+  floor <- design$spec$min_variance
+  variance_boundary <- floor > 0 &&
+    any(parameters$variance[, design$spec$gaussian] <= 2 * floor)
+  estimated <- context$max_iter > 0L
+  singular <- estimated && is.null(finished$information)
+  # The start converged, and the estimates it led to pass the checks made of
+  # them: the integral settled, and a zero score where the Newton steps ran.
+  settled <- finished$quadrature_error <= accuracy
+  stationary <- singular || finished$max_score <= 1e-3
+  converged <- isTRUE(best$converged) && settled && stationary
+  result <- structure(list(
+    call = context$call, vars = items, spec = design$spec,
+    categorical = items[design$spec$family == "binary"],
+    categorical_levels = context$levels, id = context$id, time = context$time,
+    time_values = context$time_values, group_ids = groups$ids,
+    group_values = groups$values, group_index = groups$index,
+    n_groups = groups$n, n_observations = layout$n_observations,
+    n_informative = sum(informative), informative = informative,
+    n_informative_groups = n_informative_groups, drop_empty = context$drop_empty,
+    n_occasions = layout$n_occasions, occasions = context$occasions,
+    sequence_lengths = stats::setNames(layout$span, groups$ids),
+    missing = context$missing, n_profiles = n_profiles,
+    coefficients = theta, intercepts = parameters$intercepts, loadings = loadings,
+    initial_probabilities = initial, transition_probabilities = transition,
+    category_intercepts = stats::setNames(parameters$category, items),
+    variances = structure(parameters$variance, dimnames = list(profile_names, items)),
+    transition_counts = transition_counts,
+    subject_posteriors = subject_posteriors,
+    subject_profiles = subject_profiles,
+    random_intercepts = data.frame(
+      estimate = ifelse(informative_group, intercept_mean[design$pattern_of_group],
+                        NA_real_),
+      standard_deviation = ifelse(informative_group,
+                                  intercept_sd[design$pattern_of_group], NA_real_)),
+    information = if (estimated) finished$information,
+    unit_scores = at$evaluation$unit_scores, pattern_weights = design$weights,
+    log_likelihood = log_likelihood, n_parameters = n_parameters,
+    aic = -2 * log_likelihood + 2 * n_parameters,
+    bic = -2 * log_likelihood + log(group_sample_size) * n_parameters,
+    bic_individual = -2 * log_likelihood + log(sum(counted_rows)) * n_parameters,
+    group_sample_size = group_sample_size,
+    converged = converged, iterations = best$iterations,
+    log_likelihood_history = best$history, newton_steps = finished$steps,
+    max_score = finished$max_score, n_nodes = finished$n_nodes,
+    quadrature_error = finished$quadrature_error, quadrature_accuracy = accuracy,
+    starts = start_table, best_start = starts$best_start,
+    n_failed_starts = sum(!valid),
+    boundary = probability_boundary || variance_boundary || singular,
+    probability_boundary = probability_boundary,
+    variance_boundary = variance_boundary, singular_information = singular,
+    n_best_replicated = sum(valid & abs(starts$scores - best$expectation$log_likelihood) <=
+                              replication_tolerance),
+    replication_tolerance = replication_tolerance, baseline = context$baseline,
+    n_starts = as.integer(context$n_starts), select_start = context$select_start,
+    max_iter = as.integer(context$max_iter), tol = context$requested_tol,
+    min_probability = context$min_probability), class = "multilpa_ri_lta")
+  if (any(!valid)) {
+    warning(warningCondition(sprintf(
+      paste("%d of %d starts failed; read their messages with",
+            "get_results(fit, \"starts\")."), sum(!valid), length(attempts)),
+      class = "latents_failed_starts", call = NULL))
+  }
+  if (!best$converged && context$max_iter > 0L) {
+    warning(warningCondition(
+      "The best start did not converge; increase max_iter and inspect starts.",
+      class = "latents_unconverged", call = NULL))
+  }
+  if (log_likelihood < context$baseline$log_likelihood - replication_tolerance) {
+    warning(warningCondition(sprintf(paste(
+      "The log likelihood (%.4f) is below that of the model without the random",
+      "intercept (%.4f), which this model contains: no start reached the",
+      "maximum. Increase n_starts."), log_likelihood,
+      context$baseline$log_likelihood), class = "latents_unconverged", call = NULL))
+  }
+  if (estimated && !stationary) {
+    warning(warningCondition(sprintf(paste(
+      "The largest derivative of the log likelihood at the reported estimates",
+      "is %.2g, not zero: they are not at a maximum."), finished$max_score),
+      class = "latents_unconverged", call = NULL))
+  }
+  if (!settled) {
+    warning(warningCondition(sprintf(paste(
+      "The log likelihood still moves by %.2g when the %d quadrature nodes are",
+      "doubled; the integral over the random intercept is not settled."),
+      finished$quadrature_error, finished$n_nodes),
+      class = "latents_unconverged", call = NULL))
+  }
+  if (probability_boundary) {
+    warning(warningCondition(paste(
+      "An initial or transition probability is at its numerical boundary;",
+      "Wald inference is withheld."), class = "latents_boundary", call = NULL))
+  } else if (variance_boundary) {
+    warning(warningCondition(paste(
+      "A residual variance is at its lower bound `min_variance`: a profile sits",
+      "on one value of an indicator. Wald inference is withheld;",
+      "`variance_model = \"equal\"` gives the profiles one variance."),
+      class = "latents_boundary", call = NULL))
+  } else if (singular) {
+    warning(warningCondition(paste(
+      "The observed information is not positive definite: a parameter is not",
+      "determined by these data, and standard errors are withheld."),
+      class = "latents_boundary", call = NULL))
+  }
+  result
+}

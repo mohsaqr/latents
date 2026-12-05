@@ -435,6 +435,12 @@
                                 if (length(unknown) == 1L) "is" else "are"),
                         class = "latents_bad_argument", call = NULL))
   }
+  if (!isFALSE(extra$random_intercept %||% FALSE)) {
+    stop(errorCondition(paste(
+      "`enumerate_classes()` does not take `random_intercept` yet; fit each",
+      "number of profiles with `lta(random_intercept = TRUE)`."),
+      class = "latents_bad_argument", call = NULL))
+  }
   whole_numbers <- function(value) is.numeric(value) && length(value) > 0L &&
     all(is.finite(value)) && all(value == floor(value))
   .latents_require(

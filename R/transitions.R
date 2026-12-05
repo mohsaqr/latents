@@ -682,8 +682,14 @@
 #' @param cores Number of processor cores for the starts (default 1); with
 #'   `seed` the result is identical to one core. To fit several models, give
 #'   `cores` to [enumerate_classes()] instead.
+#' @param random_intercept Whether each unit has a random intercept (default
+#'   `FALSE`). `TRUE` fits the random-intercept latent transition model of
+#'   Muthen and Asparouhov (2022), in which stable differences between units
+#'   are carried by the intercept and not by staying in a profile. It takes
+#'   binary, ordinal, count and continuous indicators and fits the basic model
+#'   only (see *Random intercept*).
 #'
-#' @return A fitted model of one of two classes.
+#' @return A fitted model of one of three classes.
 #'
 #'   **`multilpa_transitions`** is returned for the basic model: continuous
 #'   or categorical indicators, homogeneous first-order transitions,
@@ -736,6 +742,31 @@
 #'   [plot_sequences()] the sequences. Profile labels are arbitrary and not
 #'   comparable across fits without alignment.
 #'
+#'   **`multilpa_ri_lta`** is returned under `random_intercept = TRUE`. Its
+#'   tables carry Wald standard errors and confidence limits, from the
+#'   observed information or, with `vcov_type = "robust"` or `"opg"` in
+#'   [get_results()], the sandwich or the outer product of the scores:
+#'   * `"transitions"` (also `as.data.frame(fit)`) and `"initial"`: the
+#'     transition and initial probabilities;
+#'   * `"loadings"`: the loading of each indicator on the random intercept;
+#'   * `"responses"`, `"ordinal"`, `"count_means"` and `"profiles"`, each for
+#'     the indicators of its kind (binary, ordinal, count, continuous): the
+#'     response probabilities, the category probabilities and the mean count of
+#'     each profile, averaged over the random intercept, and the mean and
+#'     residual variance of a continuous indicator;
+#'   * `"coefficients"`: every parameter on its estimation scale (intercepts,
+#'     loadings, initial and transition logits, category intercepts and log
+#'     variances);
+#'   * `"random_intercepts"`: the posterior mean and standard deviation of
+#'     each unit's intercept;
+#'   * `"assignments"`, `"posteriors"`, `"entropy"`,
+#'     `"information_criteria"`, `"fit"` and `"starts"`.
+#'
+#'   `plot(fit)` draws its transition probabilities, [get_tna()] returns
+#'   them as a transition network, and `summary()`, `coef()`, `vcov()`,
+#'   `logLik()` and `nobs()` apply. The other verbs of the package,
+#'   [enumerate_classes()] included, do not take this class yet.
+#'
 #' @section Conditions:
 #' Errors: `latents_bad_argument` when `id` or `time` is left out or an
 #' argument has a value that is not accepted; `latents_bad_data` for a
@@ -756,6 +787,63 @@
 #' without data*; `latents_small_classes` when a profile or group class has
 #' an effective size below one; `latents_failed_starts` when some starts
 #' failed. [latents-conditions] lists every condition.
+#'
+#' Under `random_intercept = TRUE`: `latents_bad_argument` for an option the
+#' model does not combine with; `latents_bad_data` for an indicator in
+#' `categorical` with more than two categories;
+#' `latents_unidentified` when the model has more parameters than the
+#' indicators have response patterns. `latents_unconverged` is also raised
+#' when the integral over the random intercept is not settled at the finest
+#' quadrature rule, when the estimates are not at a stationary point, and
+#' when the log likelihood is below that of the model without the intercept;
+#' `latents_boundary` when the observed information is not positive
+#' definite.
+#'
+#' @section Random intercept:
+#' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
+#' at every occasion, the linear predictor
+#' \deqn{\nu_{sd} + \lambda_d \eta,}
+#' where the intercept \eqn{\eta} is standard normal and is the same at
+#' every occasion of the unit. The predictor is the logit of the second
+#' category of a binary indicator (one named in `categorical`), the slope of
+#' the adjacent-category logits of an indicator in `ordinal`, whose category
+#' intercepts the profiles share, the log of the mean of an indicator in
+#' `count`, and the mean of a continuous indicator, whose residual variance
+#' follows `variance_model`. The loadings \eqn{\lambda_d} are free, one
+#' per indicator, and are reported with a positive sum (the likelihood is the
+#' same with all their signs reversed). With every loading at zero the model
+#' is the one fitted without the intercept, whose log likelihood and number
+#' of parameters the print method and the `"fit"` table show beside the
+#' fit's own.
+#'
+#' The model is the basic one: one group class, homogeneous first-order
+#' transitions, invariant measurement, no covariates, stayer class or
+#' weights, and `drop_empty` and `min_probability` at their defaults. An
+#' indicator in `categorical` has two categories, counts are Poisson, and
+#' continuous indicators are uncorrelated within a profile, without `model`,
+#' their variances bounded below by `min_variance` as without the intercept.
+#' Missing responses are handled under
+#' `missing = "fiml"`, and sequences may differ in length.
+#'
+#' The intercept is integrated out numerically, on equally spaced nodes
+#' placed at each response pattern's posterior mean and standard deviation.
+#' The number of nodes is doubled, from 31 up to 481, until doubling it
+#' again moves the patterns' log likelihoods, added in absolute value, by no
+#' more than `1e-9` per observed value;
+#' the `"fit"` table reports the number used (`n_nodes`) and the remaining
+#' change (`quadrature_error`). The likelihood is maximised by a
+#' quasi-Newton method from `n_starts` starting values, the first taken from
+#' the model without the intercept, and finished with Newton steps on the
+#' observed information. `max_iter` bounds the quasi-Newton iterations of a
+#' start, and a start stops at the larger of `tol` and `1e-7` per observed
+#' value, the error allowed in the integral while starts are compared. The
+#' fit takes longer than the model without the intercept: seconds to
+#' minutes, growing with the number of distinct response patterns, which
+#' with a count or a continuous indicator is the number of units.
+#'
+#' The model has local maxima, some of them close in log likelihood; the
+#' `"starts"` table shows how many starts reached the reported one. Rows
+#' with no observed indicator are not classified.
 #'
 #' @section Occasions without data:
 #' A transition the data never observe is not estimated. A profile that no
@@ -807,6 +895,9 @@
 #' set `boundary = TRUE` in both engines; bootstrap likelihood-ratio tests
 #' refuse such inputs, as they already do for general transition fits.
 #'
+#' @references Muthen, B., & Asparouhov, T. (2022). Latent transition
+#'   analysis with random intercepts (RI-LTA). *Psychological Methods*,
+#'   27(1), 1-16. \doi{10.1037/met0000370}
 #' @seealso [get_results()] for the transition table and the assignments;
 #'   [plot_transitions()] and [plot_sequences()]; [multilpa()] for the
 #'   cross-sectional model whose measurement this one shares;
@@ -842,7 +933,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             count_dispersion = c("varying", "equal"),
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL,
-                            acceleration = c("squarem", "none"), cores = 1L) {
+                            acceleration = c("squarem", "none"), cores = 1L,
+                            random_intercept = FALSE) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -882,7 +974,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             count_dispersion = c("varying", "equal"),
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL,
-                            acceleration = c("squarem", "none"), cores = 1L, call = NULL) {
+                            acceleration = c("squarem", "none"), cores = 1L,
+                            random_intercept = FALSE, call = NULL) {
   cores <- .latents_check_cores(cores)
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
@@ -953,6 +1046,33 @@ lta <- function(data, vars, id, n_profiles, time,
                             n_starts, max_iter, tol, min_variance,
                             min_probability, seed, categorical)
   time_values <- .multilpa_time_values(data, time, id, vars)
+  .latents_require("`random_intercept` must be TRUE or FALSE" =
+                     isTRUE(random_intercept) || isFALSE(random_intercept))
+  if (random_intercept) {
+    .lta_ri_check_options(c(
+      "`n_group_classes` above 1" = n_group_classes > 1L,
+      "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
+      "`transition_covariates`" = length(transition_covariates) > 0L,
+      "`initial_covariates`" = length(initial_covariates) > 0L,
+      "`measurement = \"occasion\"`" = !identical(measurement_model, "invariant"),
+      "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
+      "`weights`" = !is.null(weights),
+      "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
+      "`model`" = !is.null(structure),
+      "`count_model = \"negative_binomial\"`" = !identical(count_model, "poisson"),
+      "`search = \"emEM\"` or `n_screen`" =
+        !identical(search, "kmeans") || !is.null(n_screen),
+      "`acceleration = \"none\"`" = identical(acceleration, "none"),
+      "`drop_empty = FALSE`" = !isTRUE(drop_empty),
+      "a `min_probability` other than the default" =
+        !identical(as.numeric(min_probability), formals(lta)$min_probability)))
+    return(.lta_ri_setup(data, vars, id, time, n_profiles, n_starts, max_iter, tol,
+                         seed, missing, categorical, min_probability, occasions,
+                         select_start, drop_empty, time_values, call,
+                         ordinal = ordinal, count = count,
+                         variance_model = variance_model,
+                         min_variance = min_variance))
+  }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate
     # initial distribution, or measurement per occasion.

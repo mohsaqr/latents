@@ -1,4 +1,4 @@
-# latents 1.4.25
+# latents 1.4.26
 
 Changes since the CRAN release 1.1.9.
 
@@ -38,6 +38,12 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `lta(random_intercept = TRUE)` fits the random-intercept latent transition
+  model of Muthen and Asparouhov (2022) with binary, ordinal, count and
+  continuous indicators: one group class, homogeneous transitions, no
+  covariates or weights. A fit takes seconds to minutes, and has its own
+  tables, `summary()`, `plot()` and `get_tna()`; the other verbs do not take
+  it yet.
 * `defaults = "mplus"` in `lpa()`, `lca()`, their enumerations and growth
   mixtures fills in the arguments the call leaves out with Mplus 9.1's
   defaults; `get_results(fit, "defaults")` lists what it set.

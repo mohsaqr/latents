@@ -166,6 +166,7 @@ articles:
   - articles/mixture-regression
   - articles/trajectory-classes
   - articles/growth-mixture
+  - articles/random-intercept-lta
   - articles/additive
 
 - title: Verification
