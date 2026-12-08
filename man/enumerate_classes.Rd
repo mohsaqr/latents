@@ -112,7 +112,9 @@ name that is not an argument of the fitting function is refused.}
 \item{cores}{Maximum number of parallel workers (default 1, serial). With
 \code{seed}, parallel and serial runs give the same result. On Windows, and
 on macOS with Apple's Accelerate BLAS, each worker is a separate R
-process, so memory grows with \code{cores}.}
+process, so memory grows with \code{cores}. On Linux a session that holds
+much memory gets separate processes too, and no more workers than the
+memory left allows.}
 
 \item{type}{The kind of model, stated explicitly:
 \itemize{

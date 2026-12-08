@@ -71,7 +71,8 @@ utils::globalVariables(c("seed", "status"))
 #'   in parallel, one seed per worker at a time, each refit on one core. Every
 #'   refit sets its own seed, so the result is identical to `cores = 1`.
 #'   Workers are forked processes on macOS and Linux, and a socket cluster on
-#'   Windows and on macOS with Apple's Accelerate BLAS, as in [multilpa()];
+#'   Windows, on macOS with Apple's Accelerate BLAS and, on Linux, in a
+#'   session that holds much memory, as in [multilpa()];
 #'   socket workers load the installed copy of the package. More cores than
 #'   seeds are not used.
 #' @return A `data.frame` of class `latents_sensitivity` (which `plot()`

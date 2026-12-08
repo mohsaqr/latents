@@ -186,47 +186,212 @@
 #' @return Collected task results; missing worker results remain NULL/try-error.
 #' @noRd
 .latents_fork_pass <- function(indices, collected, cores, retry = FALSE) {
-  withCallingHandlers({
-    if (cores > 1L) {
-      tryCatch(parallel::mclapply(indices, collected, mc.cores = cores,
-                                  mc.preschedule = FALSE),
+  workers <- as.integer(cores)
+  unavailable <- FALSE
+  # mclapply(mc.cores = 1) runs in the parent. One worker must stay isolated,
+  # because the task may kill its process.
+  run_task <- function(task) {
+    job <- NULL
+    finished <- FALSE
+    on.exit(if (!finished && !is.null(job)) suspendInterrupts({
+      tryCatch(tools::pskill(job$pid, tools::SIGKILL),
+        error = function(condition) NULL)
+      # A killed child need not deliver a result during cleanup.
+      suppressWarnings(tryCatch(parallel::mccollect(job, wait = FALSE), # nolint: undesirable_function_linter.
+        error = function(condition) NULL,
+        interrupt = function(condition) NULL))
+    }), add = TRUE)
+    job <- parallel::mcparallel(collected(task), mc.set.seed = TRUE)
+    result <- parallel::mccollect(job)
+    finished <- TRUE
+    if (is.null(result)) NULL else result[[1L]]
+  }
+  run_chunk <- function(tasks) {
+    active <- min(workers, length(tasks))
+    if (active > 1L) {
+      return(tryCatch(parallel::mclapply(tasks, collected, mc.cores = active,
+                                         mc.preschedule = FALSE),
         error = function(condition) {
           if (!retry) stop(condition)
-          rep(list(NULL), length(indices))
-        })
-    } else {
-      # mclapply(mc.cores = 1) runs in the parent. A retry must stay isolated
-      # even with one worker, because the task may kill its process again.
-      unavailable <- FALSE
-      run_task <- function(task) {
-        job <- NULL
-        finished <- FALSE
-        on.exit(if (!finished && !is.null(job)) suspendInterrupts({
-          tryCatch(tools::pskill(job$pid, tools::SIGKILL),
-            error = function(condition) NULL)
-          # A killed child need not deliver a result during cleanup.
-          suppressWarnings(tryCatch(parallel::mccollect(job, wait = FALSE), # nolint: undesirable_function_linter.
-            error = function(condition) NULL,
-            interrupt = function(condition) NULL))
-        }), add = TRUE)
-        job <- parallel::mcparallel(collected(task), mc.set.seed = TRUE)
-        result <- parallel::mccollect(job)
-        finished <- TRUE
-        if (is.null(result)) NULL else result[[1L]]
-      }
-      lapply(indices, function(task) {
-        if (unavailable) return(NULL)
-        tryCatch(run_task(task), error = function(condition) {
-          if (!retry) stop(condition)
-          unavailable <<- TRUE
-          NULL
-        })
-      })
+          rep(list(NULL), length(tasks))
+        }))
     }
-  }, warning = function(condition) {
+    lapply(tasks, function(task) {
+      if (unavailable) return(NULL)
+      tryCatch(run_task(task), error = function(condition) {
+        if (!retry) stop(condition)
+        unavailable <<- TRUE
+        NULL
+      })
+    })
+  }
+  # mclapply forks a process for every task it is given, also after the
+  # machine has run out of memory: 50 workers lost 1,288 processes in one fit
+  # (2026-12-07). Tasks therefore go in runs of four per worker, and a run
+  # that loses a process halves the workers of the runs after it.
+  chunks <- split(seq_along(indices),
+                  ceiling(seq_along(indices) / (4L * workers)))
+  results <- withCallingHandlers(lapply(chunks, function(positions) {
+    chunk <- run_chunk(indices[positions])
+    if (any(vapply(chunk, .latents_result_lost, logical(1)))) {
+      workers <<- max(1L, as.integer(ceiling(workers / 2)))
+    }
+    chunk
+  }), warning = function(condition) {
     if (grepl("did not deliver a result|scheduled cores.*error|parallel function calls?.*error",
               conditionMessage(condition))) invokeRestart("muffleWarning")
   })
+  results <- unname(do.call(c, results))
+  # Recorded only after a loss, for the retry.
+  if (workers < cores) attr(results, "latents_workers") <- workers
+  results
+}
+
+#' Whether a worker returned nothing for a task
+#'
+#' The task collector always returns a list, also when the task's function
+#' returns `NULL`, so `NULL` or a `try-error` marks a lost process only.
+#' @param result One collected task result.
+#' @return `TRUE` when the process ended without a result.
+#' @noRd
+.latents_result_lost <- function(result) {
+  is.null(result) || inherits(result, "try-error")
+}
+
+#' Memory the operating system can still give, in bytes
+#'
+#' Linux reports it in `/proc/meminfo` (`MemAvailable`), and a control group
+#' may allow this process less. Other systems report nothing comparable
+#' without a helper program, so the answer there is `NA` and the number of
+#' workers is left as requested.
+#' @param meminfo Path of the kernel's memory report.
+#' @param cgroup Path of this process's control-group membership.
+#' @param cgroup_root Mount point of the control-group tree.
+#' @return One number of bytes, or `NA_real_` when the platform cannot say.
+#' @noRd
+.latents_available_memory <- function(meminfo = "/proc/meminfo",
+                                      cgroup = "/proc/self/cgroup",
+                                      cgroup_root = "/sys/fs/cgroup") {
+  if (!file.exists(meminfo)) return(NA_real_)
+  line <- grep("^MemAvailable:", readLines(meminfo, warn = FALSE), value = TRUE)
+  kilobytes <- as.numeric(gsub("[^0-9]", "", line))
+  if (length(kilobytes) != 1L || !is.finite(kilobytes)) return(NA_real_)
+  min(kilobytes * 1024, .latents_cgroup_headroom(cgroup, cgroup_root))
+}
+
+#' Memory left under this process's control-group limits (version 2)
+#' @param cgroup,cgroup_root As for `.latents_available_memory()`.
+#' @return Bytes left under the tightest limit, `Inf` without a limit.
+#' @noRd
+.latents_cgroup_headroom <- function(cgroup, cgroup_root) {
+  if (!file.exists(cgroup)) return(Inf)
+  membership <- grep("^0::", readLines(cgroup, warn = FALSE), value = TRUE)
+  if (length(membership) != 1L) return(Inf)
+  parts <- strsplit(sub("^0::/?", "", membership), "/", fixed = TRUE)[[1L]]
+  # A limit on any ancestor group binds this process too.
+  folders <- vapply(seq_along(parts), function(depth) {
+    do.call(file.path, as.list(c(cgroup_root, parts[seq_len(depth)])))
+  }, character(1))
+  read_number <- function(path) {
+    if (!file.exists(path)) return(NA_real_)
+    value <- readLines(path, n = 1L, warn = FALSE)
+    if (length(value) != 1L || !grepl("^[0-9]+$", value)) NA_real_ else
+      as.numeric(value)
+  }
+  headroom <- vapply(folders, function(folder) {
+    limit <- read_number(file.path(folder, "memory.max"))
+    used <- read_number(file.path(folder, "memory.current"))
+    if (is.na(limit) || is.na(used)) Inf else max(0, limit - used)
+  }, numeric(1))
+  min(Inf, headroom)
+}
+
+#' Memory this R process holds, in bytes
+#'
+#' A forked worker starts with all of it shared, and makes private every page
+#' its garbage collector marks.
+#' @param status Path of the kernel's report on this process.
+#' @return One number of bytes, or `NA_real_` when the platform cannot say.
+#' @noRd
+.latents_process_memory <- function(status = "/proc/self/status") {
+  if (!file.exists(status)) return(NA_real_)
+  line <- grep("^VmRSS:", readLines(status, warn = FALSE), value = TRUE)
+  kilobytes <- as.numeric(gsub("[^0-9]", "", line))
+  if (length(kilobytes) != 1L || !is.finite(kilobytes)) NA_real_ else
+    kilobytes * 1024
+}
+
+#' Whether socket workers would run this session's code
+#'
+#' Socket workers load the installed package. A session that loaded the
+#' source tree instead (`pkgload::load_all()`) may run other code than they
+#' would.
+#' @return `TRUE` when the package was loaded from its installation.
+#' @noRd
+.latents_installed_session <- function() {
+  !exists(".__DEVTOOLS__", envir = topenv(environment(.latents_check_cores)),
+          inherits = FALSE)
+}
+
+#' Choose the workers that the machine's memory allows
+#'
+#' A forked worker shares this session's memory only until R's garbage
+#' collector runs in it: the collector writes its mark into every object, so
+#' the pages holding them become the worker's own. A session holding 26 to 47
+#' gigabytes of earlier results, forked 50 times, exhausted a machine of 228
+#' gigabytes on a fit that needs 0.4 gigabytes (2026-12-07). When the forks
+#' could come to need more than half of the memory left, workers are started
+#' as separate R processes instead, which hold the task and nothing else of
+#' the session. Where that is not possible (the source tree is loaded rather
+#' than the installed package) the forks are limited to the number that fits.
+#' Separate processes are limited too, by what an R process with the package
+#' loaded holds at least.
+#' @param workers Number of workers asked for.
+#' @param socket Whether socket workers are already required.
+#' @param available Bytes the system can give, or `NA`.
+#' @param held Bytes this process holds, or `NA`.
+#' @param installed Whether socket workers would run this session's code.
+#' @return A list: `workers`, `socket`, and `limited`, `TRUE` when memory
+#'   allowed fewer workers than asked for.
+#' @noRd
+.latents_memory_plan <- function(workers, socket,
+                                 available = .latents_available_memory(),
+                                 held = .latents_process_memory(),
+                                 installed = .latents_installed_session()) {
+  stopifnot("`workers` is one positive whole number" =
+              is.numeric(workers) && length(workers) == 1L && workers >= 1,
+            "`socket` is TRUE or FALSE" = isTRUE(socket) || isFALSE(socket))
+  workers <- as.integer(workers)
+  unchanged <- list(workers = workers, socket = socket, limited = FALSE)
+  if (workers <= 1L || !is.finite(available)) return(unchanged)
+  budget <- available / 2
+  if (!socket && is.finite(held) && workers * held > budget) {
+    if (installed) socket <- TRUE else {
+      fitting <- max(1L, as.integer(min(workers, floor(budget / held))))
+      return(list(workers = fitting, socket = FALSE, limited = fitting < workers))
+    }
+  }
+  if (!socket) return(unchanged)
+  # An R session with this package's source loaded held 182 megabytes before
+  # any fit (Linux, R 4.5.2); the bound is a floor, not an estimate of the
+  # task.
+  fitting <- max(1L, as.integer(min(workers, floor(budget / (256 * 2^20)))))
+  list(workers = fitting, socket = TRUE, limited = fitting < workers)
+}
+
+#' Report that memory allowed fewer workers than `cores`
+#' @param requested,used Numbers of workers asked for and started.
+#' @param available Bytes the system could give.
+#' @return NULL, invisibly.
+#' @noRd
+.latents_warn_memory_limited <- function(requested, used, available) {
+  warning(warningCondition(sprintf(paste(
+    "%d workers were asked for; the %.1f GB of memory left allow %d.",
+    "Removing large objects from the session leaves room for more."),
+    requested, available / 2^30, used),
+    class = "latents_memory_limited", requested = as.integer(requested),
+    used = as.integer(used), available = available, call = NULL))
+  invisible(NULL)
 }
 
 #' Check Windows worker liveness without sending a signal
@@ -462,6 +627,13 @@
   socket <- identical(backend, "socket") || (identical(backend, "auto") &&
     (identical(.Platform$OS.type, "windows") || !.latents_fork_safe()))
   workers <- min(cores, length(indices))
+  if (identical(backend, "auto") && workers > 1L) {
+    available <- .latents_available_memory()
+    plan <- .latents_memory_plan(workers, socket, available)
+    if (plan$limited) .latents_warn_memory_limited(workers, plan$workers, available)
+    workers <- plan$workers
+    socket <- plan$socket
+  }
   run_pass <- if (socket) .latents_socket_pass else .latents_fork_pass
   results <- if (cores <= 1L) {
     lapply(indices[positions], collected)
@@ -470,10 +642,14 @@
   }
   # The collector always returns a list, including when fun returns NULL.
   # Only missing processes (NULL/try-error) are eligible for another attempt.
-  is_lost <- function(result) is.null(result) || inherits(result, "try-error")
+  is_lost <- .latents_result_lost
   lost <- vapply(results, is_lost, logical(1))
   if (any(lost)) {
-    retry_cores <- if (socket) 1L else as.integer(ceiling(workers / 2))
+    # A fork pass that lost processes has already halved its workers, more
+    # than once when the losses went on; the retry starts no more than it
+    # ended with.
+    retry_cores <- if (socket) 1L else as.integer(
+      attr(results, "latents_workers") %||% ceiling(workers / 2))
     retried <- run_pass(indices[positions[lost]], collected,
                         min(retry_cores, sum(lost)), retry = TRUE)
     results[lost] <- retried

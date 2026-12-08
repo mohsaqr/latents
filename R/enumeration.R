@@ -93,7 +93,9 @@ utils::globalVariables("statistic")
 #' @param cores Maximum number of parallel workers (default 1, serial). With
 #'   `seed`, parallel and serial runs give the same result. On Windows, and
 #'   on macOS with Apple's Accelerate BLAS, each worker is a separate R
-#'   process, so memory grows with `cores`.
+#'   process, so memory grows with `cores`. On Linux a session that holds
+#'   much memory gets separate processes too, and no more workers than the
+#'   memory left allows.
 #' @param type The kind of model, stated explicitly:
 #'   * `NULL` (default): read from the other arguments. `time` gives
 #'     transition models; otherwise the indicators named in `categorical`,

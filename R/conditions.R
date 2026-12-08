@@ -97,6 +97,9 @@
 #'     enough for the requested three-step correction.}
 #'   \item{`latents_too_many_cores`}{`cores` exceeds the machine's core count;
 #'     the fit uses the machine's count instead.}
+#'   \item{`latents_memory_limited`}{On Linux, the memory left allows fewer
+#'     workers than `cores` asks for; the fit uses the number that fits (fields
+#'     `requested`, `used` and `available`, in bytes). Results are unchanged.}
 #'   \item{`latents_unknown_cores`}{`cores` is above one but the platform does
 #'     not report its processor count (for example R in WebAssembly); the fit
 #'     uses one core.}
@@ -146,7 +149,8 @@
 #'   \item{`latents_worker_lost`}{One or more worker tasks returned no result,
 #'     possibly because the operating system terminated them for excessive
 #'     memory use. Missing results
-#'     are retried once with fewer workers. The warning reports the numbers
+#'     are retried once with fewer workers, and after a loss fewer forked
+#'     workers run at a time. The warning reports the numbers
 #'     lost, recovered and still failed, and suggests fewer `cores`. Persistent
 #'     losses become failed starts or candidate rows, retaining other results.
 #'     After a socket connection failure, the affected batch is retried and

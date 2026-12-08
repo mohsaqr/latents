@@ -1,4 +1,4 @@
-# latents 1.4.26
+# latents 1.4.27
 
 Changes since the CRAN release 1.1.9.
 
@@ -104,6 +104,10 @@ Changes since the CRAN release 1.1.9.
 
 ## Bug fixes
 
+* `cores` in a session holding much memory lost its workers on Linux, and
+  could exhaust the machine: each forked worker came to hold a copy of the
+  session. Such a session now gets separate worker processes, no more than
+  the memory left allows, and fewer run at a time after a loss.
 * `compare_models(test = "lrt")` accepted pairs that are not nested; they
   are now refused. Comparing shared with group-class slopes failed.
 * `lca(count_dispersion = )` fitted the count indicator as Gaussian.

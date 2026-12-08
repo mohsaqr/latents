@@ -62,7 +62,8 @@ replication tolerance, 1e-6 per observed value.}
 in parallel, one seed per worker at a time, each refit on one core. Every
 refit sets its own seed, so the result is identical to \code{cores = 1}.
 Workers are forked processes on macOS and Linux, and a socket cluster on
-Windows and on macOS with Apple's Accelerate BLAS, as in \code{\link[=multilpa]{multilpa()}};
+Windows, on macOS with Apple's Accelerate BLAS and, on Linux, in a
+session that holds much memory, as in \code{\link[=multilpa]{multilpa()}};
 socket workers load the installed copy of the package. More cores than
 seeds are not used.}
 }
