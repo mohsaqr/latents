@@ -426,7 +426,7 @@ get_results(full, "bch_weights")                  # weights for three-step analy
 get_results(full, "residuals")                    # residual correlations within profiles
 get_results(full, "information_criteria")         # AIC, BIC and the other criteria
 get_results(full, "model")                        # one row describing the fit
-get_results(full, "data")                         # the variables used in the fit
+get_results(full, "data")                         # the data the model was fitted to
 as.data.frame(full)                               # the profile table
 
 # Summaries and diagnostics

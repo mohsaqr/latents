@@ -502,9 +502,9 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
   result
 }
 
-.cross_level_tables <- function() {
+.cross_level_tables <- function(fit = NULL) {
   c("profiles", "group_classes", "composition", "groups", "assignments", "fit",
-    "starts", "gaussian_diagnostics")
+    "starts", "gaussian_diagnostics", if (!is.null(fit[["data"]])) "data")
 }
 
 #' @noRd
@@ -517,11 +517,11 @@ get_results.multilpa_cross_level <- function(x, what = "profiles", ...) {
   .latents_warn_unused_arguments(
     list(...), "get_results()",
     "The cross-level tables take no further arguments.")
-  what <- .latents_match_arg(what, c(.cross_level_tables(), "all"))
+  what <- .latents_match_arg(what, c(.cross_level_tables(x), "all"))
   if (identical(what, "all")) {
-    return(.latents_relabel(stats::setNames(lapply(.cross_level_tables(), function(name) {
+    return(.latents_relabel(stats::setNames(lapply(.cross_level_tables(x), function(name) {
       .cross_level_table(x, name)
-    }), .cross_level_tables()), x))
+    }), .cross_level_tables(x)), x))
   }
   .latents_relabel(.cross_level_table(x, what), x)
 }
@@ -591,7 +591,8 @@ get_results.multilpa_cross_level <- function(x, what = "profiles", ...) {
                      n_obs = x$n_used_obs %||% x$n_obs, converged = x$converged,
                      boundary = x$boundary, stringsAsFactors = FALSE),
     starts = x$starts,
-    gaussian_diagnostics = x$gaussian_diagnostics)
+    gaussian_diagnostics = x$gaussian_diagnostics,
+    data = .latents_fit_data(x))
 }
 
 #' @noRd

@@ -341,10 +341,12 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
 #' @noRd
 .latents_relabel <- function(result, x) {
   labelling <- .latents_labelling(x)
-  if (is.null(labelling$profiles) && is.null(labelling$groups)) return(result)
+  if (is.null(labelling$profiles) && is.null(labelling$groups)) {
+    return(.latents_unmark_data(result))
+  }
   labelling$stayer <- match("stayers", names(x$group_probabilities %||%
                                                 x$fit$group_probabilities))
-  .latents_relabel_with(result, labelling)
+  .latents_unmark_data(.latents_relabel_with(result, labelling))
 }
 
 #' @noRd
@@ -359,13 +361,18 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
 #' @noRd
 .latents_relabel_frame <- function(frame, labelling) {
   ids <- .latents_id_columns
+  # The caller's own columns keep their names and values, whatever they are
+  # called.
+  own <- names(frame) %in% attr(frame, "latents_data_columns", exact = TRUE)
+  described <- names(frame)[!own]
   # Which rows speak of group classes, for the columns that can hold either.
-  said <- frame[["level"]] %||% frame[["assignment"]]
+  said <- intersect(c("level", "assignment"), described)
+  said <- if (length(said) > 0L) frame[[said[[1L]]]]
   group_rows <- if (is.null(said)) rep(FALSE, nrow(frame)) else
     as.character(said) %in% c("groups", "group", "group_class")
-  present <- intersect(unlist(ids, use.names = FALSE), names(frame))
+  present <- intersect(unlist(ids, use.names = FALSE), described)
   # A wide column of one class, "posterior_profile_2", is headed by the name.
-  names(frame) <- .latents_wide_names(names(frame), labelling)
+  names(frame)[!own] <- .latents_wide_names(described, labelling)
   frame[present] <- lapply(present, function(name) {
     values <- frame[[name]]
     if (is.character(values)) return(.latents_swap_tokens(values, labelling))

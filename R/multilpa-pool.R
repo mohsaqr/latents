@@ -38,6 +38,8 @@
   tryCatch({
     fit <- do.call(multilpa, task$arguments, quote = TRUE)
     fit$call <- task$call
+    # The grid keeps the data once (R/fit-data.R).
+    fit[["data"]] <- NULL
     fit
   }, error = .lta_candidate_error)
 }

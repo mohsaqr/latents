@@ -178,6 +178,21 @@ utils::globalVariables(c("indicator", "mean", "profile", "known_class", "item",
   .latents_known_reorder(x, stacked)
 }
 
+#' `"assignments"`: every observation with its known and latent class
+#' @param x A known-class fit.
+#' @return `known_class`, the data the fit keeps, then the class columns, in
+#'   the data's row order.
+#' @noRd
+.latents_known_assignments <- function(x) {
+  table <- .latents_known_units(x, "assignments")
+  if (is.null(x[["data"]])) return(table)
+  # The views rebuild the indicators; the class columns follow them.
+  classes <- table[seq(match("profile", names(table)), ncol(table))]
+  frame <- .latents_joinable_data(x, c("known_class", names(classes)))
+  result <- cbind(table["known_class"], frame, classes)
+  .latents_mark_data(result, names(frame))
+}
+
 #' `"information_criteria"`: one row
 #' @param x A known-class fit.
 #' @return A data frame.
@@ -237,7 +252,7 @@ utils::globalVariables(c("indicator", "mean", "profile", "known_class", "item",
     posteriors = table(function(x, format = "long") {
       .latents_known_units(x, "posteriors", format = format)
     }, "format"),
-    assignments = table(function(x) .latents_known_units(x, "assignments")),
+    assignments = table(.latents_known_assignments),
     classification = table(function(x) .latents_known_stack(x, function(view, class) {
       .multilpa_dispatch_table(view, "classification", list(level = "individuals"))
     })),
@@ -261,6 +276,7 @@ utils::globalVariables(c("indicator", "mean", "profile", "known_class", "item",
     model = table(.latents_known_model),
     starts = table(function(x) x$starts),
     data = table(function(x) {
+      if (!is.null(x[["data"]])) return(.latents_fit_data(x))
       frame <- .latents_known_reorder(x, .latents_known_stack(x, function(view, class) {
         .multilpa_dispatch_table(view, "data", list())
       }))

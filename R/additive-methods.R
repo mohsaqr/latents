@@ -4,9 +4,10 @@ utils::globalVariables(c("group_class_label", "estimate", "conf_low", "parameter
                          "conf_high", "component", "intercept_mean",
                          "offset_x", "panel"))
 
-.additive_tables <- function() {
+.additive_tables <- function(fit = NULL) {
   c("parameters", "group_classes", "groups", "intercepts",
-    "conditional_intercepts", "assignments", "classification", "fit", "starts")
+    "conditional_intercepts", "assignments", "classification", "fit", "starts",
+    if (!is.null(fit[["data"]])) "data")
 }
 
 #' Parameter table with standard errors, or with a classed notice and `NA`
@@ -121,6 +122,7 @@ utils::globalVariables(c("group_class_label", "estimate", "conf_low", "parameter
   id_frame <- stats::setNames(data.frame(ids, stringsAsFactors = FALSE), x$id)
   switch(what,
     parameters = .additive_parameters_or_notice(x, level, vcov_type, adjust),
+    data = .latents_fit_data(x),
     group_classes = data.frame(
       group_class = class_names,
       weight = unname(x$group_probabilities),
@@ -218,15 +220,15 @@ get_results.multilpa_additive <- function(x, what = "parameters", level = 0.95,
   .multilpa_reject_extra_arguments(list(...), "get_results()", paste(
     "An additive fit's tables take `level`, `vcov_type` and `adjust`, and",
     "`what = \"recovery\"` also `data` and `truth`."))
-  what <- .multilpa_match_table(what, c(.additive_tables(), "recovery"))
+  what <- .multilpa_match_table(what, c(.additive_tables(x), "recovery"))
   vcov_type <- .latents_weighted_vcov(.latents_is_weighted(x), .latents_match_formal(vcov_type),
                                       missing(vcov_type))
   adjust <- .latents_match_formal(adjust)
   .mixture_require_level(level)
   if (identical(what, "all")) {
-    return(.latents_relabel(stats::setNames(lapply(.additive_tables(), function(name) {
+    return(.latents_relabel(stats::setNames(lapply(.additive_tables(x), function(name) {
       .additive_table(x, name, level, vcov_type, adjust)
-    }), .additive_tables()), x))
+    }), .additive_tables(x)), x))
   }
   .latents_relabel(.additive_table(x, what, level, vcov_type, adjust, data, truth), x)
 }

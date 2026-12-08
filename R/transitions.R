@@ -945,7 +945,7 @@ lta <- function(data, vars, id, n_profiles, time,
   setup_call <- as.call(c(list(quote(.lta_setup)), formals_as_symbols,
                           list(call = quote(fitting_call))))
   plan <- eval(setup_call, environment())
-  .lta_run_plan(plan, cores)
+  .latents_keep_data(.lta_run_plan(plan, cores), data)
 }
 
 #' Prepare a latent transition fit without running its starts

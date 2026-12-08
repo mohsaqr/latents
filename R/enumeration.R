@@ -253,7 +253,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
                           if (missing(model)) NULL else model, seed, list(...),
                           match.call(), cores = cores, verbose = verbose))
     result$type <- "lta"
-    return(.latents_single_start_notice(result))
+    return(.latents_single_start_notice(.latents_keep_data(result, data)))
   }
   if (!identical(family, "profiles")) {
     # Group-class families have no individual profiles and no covariance
@@ -268,7 +268,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
                                   n_group_classes, between_variance, seed, list(...),
                                   match.call(), cores = cores))
     result$type <- "family"
-    return(.latents_single_start_notice(result))
+    return(.latents_single_start_notice(.latents_keep_data(result, data)))
   }
   if (!missing(between_variance)) {
     stop(errorCondition(
@@ -402,7 +402,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   class(result) <- "multilpa_enumeration"
   result$type <- type %||% .latents_enumeration_measurement_type(vars, extra)
   names(result$fits) <- .latents_candidate_names(result)
-  .latents_single_start_notice(result)
+  .latents_single_start_notice(.latents_keep_data(result, data))
 }
 
 #' A candidate's call as the caller would have written it
@@ -645,7 +645,7 @@ get_candidate <- function(x, n_profiles, n_group_classes = 1L,
                                   x$table$error[at]),
                           class = "latents_failed_candidate", call = NULL))
     }
-    return(x$fits[[at]])
+    return(.latents_give_data(x$fits[[at]], x))
   }
   if (inherits(x, "latents_family_enumeration")) {
     # A fractional count was reported truncated, as if a present candidate
@@ -666,7 +666,7 @@ get_candidate <- function(x, n_profiles, n_group_classes = 1L,
                                   x$table$error[at]),
                           class = "latents_failed_candidate", call = NULL))
     }
-    return(x$fits[[at]])
+    return(.latents_give_data(x$fits[[at]], x))
   }
   .latents_check_candidate_counts(n_profiles, n_group_classes)
   grid <- x$table
@@ -699,7 +699,7 @@ get_candidate <- function(x, n_profiles, n_group_classes = 1L,
       grid$error[at]),
       class = "latents_failed_candidate", call = NULL))
   }
-  fit
+  .latents_give_data(fit, x)
 }
 
 #' Check the class counts that name a candidate

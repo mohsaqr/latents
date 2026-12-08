@@ -158,8 +158,8 @@ test_that("get_results() on a general transition fit keeps the shared contract (
   expect_error(parameter_inference(general, level = 2), class = "latents_bad_argument")
   # One assignments layout, whichever engine fitted the model.
   assigned <- get_results(general, "assignments")
-  # The weighted fit's data columns include its weights, as for multilpa().
-  expect_identical(setdiff(names(assigned), "wt"),
+  # Both have every column of the data, the weights included.
+  expect_identical(names(assigned),
                    names(get_results(homogeneous, "assignments")))
   expect_identical(assigned$profile, get_results(homogeneous, "assignments")$profile)
   expect_type(assigned$profile, "integer")

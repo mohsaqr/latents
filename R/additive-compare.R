@@ -248,6 +248,8 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
         NULL
       })
     if (!is.null(fit)) {
+      # The grid keeps the data once (R/fit-data.R).
+      fit[["data"]] <- NULL
       fit$call <- .latents_candidate_call("multilpa", call$data, c(
         list(vars = vars, id = id, n_group_classes = grid$n_group_classes[i],
              family = grid$family[i],

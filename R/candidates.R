@@ -137,7 +137,7 @@
       .latents_candidate_names(x)[at], .subset2(x, "table")$error[at]),
       class = "latents_failed_candidate", call = NULL))
   }
-  fit
+  .latents_give_data(fit, x)
 }
 
 #' A grid's table with each candidate's name first
@@ -164,10 +164,13 @@
 #' @noRd
 .latents_grid_dollar <- function(x, name) {
   component <- .subset2(x, name, exact = FALSE)
+  if (identical(names(unclass(x))[pmatch(name, names(unclass(x)))], "fits")) {
+    return(lapply(component, .latents_give_data, grid = x))
+  }
   if (!is.null(component)) return(component)
   at <- match(name, .latents_candidate_names(x))
   if (is.na(at)) return(NULL)
-  .subset2(x, "fits")[[at]]
+  .latents_give_data(.subset2(x, "fits")[[at]], x)
 }
 
 #' @noRd

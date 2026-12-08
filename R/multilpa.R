@@ -1358,8 +1358,11 @@ multilpa <- function(data, vars, id, n_profiles,
   setup_call[[1L]] <- quote(.multilpa_setup)
   setup_call$.call <- substitute(quote(value), list(value = fitting_call))
   plan <- eval(setup_call, setup_env)
-  if (!inherits(plan, "latents_multilpa_plan")) return(plan)
-  .multilpa_run_plan(plan, plan$cores)
+  fit <- if (inherits(plan, "latents_multilpa_plan"))
+    .multilpa_run_plan(plan, plan$cores) else plan
+  # The value bound above: evaluating the caller's expression a second time
+  # could give other data.
+  .latents_keep_data(fit, eval(setup_call$data, setup_env))
 }
 
 #' Prepare a profile-model fit without running its starts

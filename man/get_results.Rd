@@ -114,12 +114,13 @@ observations keep their rows with \code{NA}.}
 \item{\code{"group_posteriors"}}{One row per group and group class: \code{group},
 \code{group_size}, \code{log_likelihood}, \code{group_class}, \code{posterior}, \code{modal}.
 Takes \code{format}.}
-\item{\code{"assignments"}}{One row per observation: the columns the fit
-was built from (or those of \code{data}), \code{profile}, \code{group_class} where
-there is one, \code{uncertainty} (one minus the posterior of the assigned
+\item{\code{"assignments"}}{One row per observation: every column of the
+data the model was fitted to (or of \code{data}), \code{profile}, \code{group_class}
+where there is one, \code{uncertainty} (one minus the posterior of the assigned
 profile), one \verb{posterior_profile_*} column per profile, and
 \code{posterior_noise} for a noise fit (profile 0). Takes \code{data} and
 \code{truth}; with \code{truth} it returns a recovery table (\emph{Table arguments}).
+A fitted column named like a class column is kept as \verb{<name>_data}.
 Rows with no observed indicator have \code{NA} assignments under
 \code{drop_empty = TRUE}, but keep a group class supported by other rows.}
 \item{\code{"classification"}}{One row per level and class: \code{level}, \code{class},
@@ -161,10 +162,9 @@ assignments in occasion order (\code{group}, \code{group_class}, \code{time},
 \code{profile}; takes \code{format}) and one row per group class
 (\code{group_class}, \code{groups}, \code{observations}, \code{mean_length},
 \code{median_length}, \code{shortest}, \code{longest}, \code{complete}, \code{gaps}).}
-\item{\code{"data"}}{The data the model was fitted to, in input order: the
-identifier, the occasion, the rescaled weights and the indicators
-under their original names; not the covariates, so \code{\link[=three_step]{three_step()}}
-and \code{\link[=r3step]{r3step()}} take \code{data}.}
+\item{\code{"data"}}{The data frame the model was fitted to: every row and
+column, used by the model or not. A saved fit contains it; one saved
+before 1.4.28 returns the columns the model used.}
 \item{\code{"profile_probabilities"}, \code{"stages"}}{A fit without membership
 covariates or transitions: one row per group class and profile
 (\code{group_class}, \code{profile}, \code{probability}, \code{group_class_probability}),
@@ -404,7 +404,8 @@ per group, indicator and group class.}
 of its group.}
 \item{\code{"classification"}}{For the groups assigned to each group
 class, their mean posterior of every group class.}
-\item{\code{"fit"}, \code{"starts"}}{One row describing the fit; one row per start.}
+\item{\code{"fit"}, \code{"starts"}, \code{"data"}}{One row describing the fit; one row
+per start; the fitted data, every column.}
 \item{\code{"recovery"}}{The assigned group classes against known ones.
 Needs \code{data} and \code{truth}. Not in \code{"all"}.}
 }
@@ -422,9 +423,9 @@ the group means: \code{level}, \code{profile}, \code{indicator}, \code{mean},
 posterior-weighted description for the restricted one.}
 \item{\code{"groups"}, \code{"assignments"}}{One row per group, and one row per
 observation, with their classes and posterior probabilities.}
-\item{\code{"fit"}, \code{"starts"}, \code{"gaussian_diagnostics"}}{One row describing the
-fit; the record of the starts (for the restricted family, one row per
-part of the search); one row per Gaussian component.}
+\item{\code{"fit"}, \code{"starts"}, \code{"gaussian_diagnostics"}, \code{"data"}}{One row
+describing the fit; the record of the starts (for the restricted family,
+one row per part of the search); one row per Gaussian component; the data.}
 }
 The criteria of a cross-level fit come from a working likelihood and do
 not choose the number of group classes or the form; see \code{\link[=multilpa]{multilpa()}}.
@@ -451,9 +452,9 @@ categorical, ordinal and count models of fits with such indicators.}
 \code{count}.} \item{\code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
 \code{"information_criteria"}}{As for the other transition fits, with the same
 arguments.}
-\item{\code{"fit"}, \code{"starts"}, \code{"gaussian_diagnostics"}}{One row
-describing the fit; one row per start; and, for continuous
-indicators, one row per Gaussian component.}
+\item{\code{"fit"}, \code{"starts"}, \code{"gaussian_diagnostics"}, \code{"data"}}{One row
+describing the fit; one row per start; for continuous indicators, one
+row per Gaussian component; the fitted data, every column.}
 }
 \code{profile} is \code{"profile_1"}, ... in \code{"profiles"}, \code{"responses"} and the
 transition tables of a general transition fit, and the profile's number
@@ -493,8 +494,8 @@ transition fit: \code{"individuals"}, \code{"groups"} or \code{"both"}; \code{NU
 (default) is \code{"both"} for a fit with two or more group classes and
 \code{"individuals"} otherwise. For the other model families \code{level} is
 the confidence level of the intervals (default 0.95).}
-\item{\code{truth}}{For \code{"assignments"}, column names of \code{data} holding
-known labels. The table then cross-tabulates the model's labels
+\item{\code{truth}}{For \code{"assignments"}, column names of \code{data}, or of the
+fitted data when \code{data} is left out, holding known labels. The table then cross-tabulates the model's labels
 against them, one row per class and truth value: \code{assignment} (the
 label compared: \code{group_class} for a truth constant within every
 group of a fit with group classes, \code{profile} otherwise), \code{class},

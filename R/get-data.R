@@ -99,12 +99,13 @@
 #'   \item{`"group_posteriors"`}{One row per group and group class: `group`,
 #'     `group_size`, `log_likelihood`, `group_class`, `posterior`, `modal`.
 #'     Takes `format`.}
-#'   \item{`"assignments"`}{One row per observation: the columns the fit
-#'     was built from (or those of `data`), `profile`, `group_class` where
-#'     there is one, `uncertainty` (one minus the posterior of the assigned
+#'   \item{`"assignments"`}{One row per observation: every column of the
+#'     data the model was fitted to (or of `data`), `profile`, `group_class`
+#'     where there is one, `uncertainty` (one minus the posterior of the assigned
 #'     profile), one `posterior_profile_*` column per profile, and
 #'     `posterior_noise` for a noise fit (profile 0). Takes `data` and
 #'     `truth`; with `truth` it returns a recovery table (*Table arguments*).
+#'     A fitted column named like a class column is kept as `<name>_data`.
 #'     Rows with no observed indicator have `NA` assignments under
 #'     `drop_empty = TRUE`, but keep a group class supported by other rows.}
 #'   \item{`"classification"`}{One row per level and class: `level`, `class`,
@@ -146,10 +147,9 @@
 #'     `profile`; takes `format`) and one row per group class
 #'     (`group_class`, `groups`, `observations`, `mean_length`,
 #'     `median_length`, `shortest`, `longest`, `complete`, `gaps`).}
-#'   \item{`"data"`}{The data the model was fitted to, in input order: the
-#'     identifier, the occasion, the rescaled weights and the indicators
-#'     under their original names; not the covariates, so [three_step()]
-#'     and [r3step()] take `data`.}
+#'   \item{`"data"`}{The data frame the model was fitted to: every row and
+#'     column, used by the model or not. A saved fit contains it; one saved
+#'     before 1.4.28 returns the columns the model used.}
 #'   \item{`"profile_probabilities"`, `"stages"`}{A fit without membership
 #'     covariates or transitions: one row per group class and profile
 #'     (`group_class`, `profile`, `probability`, `group_class_probability`),
@@ -384,7 +384,8 @@
 #'     of its group.}
 #'   \item{`"classification"`}{For the groups assigned to each group
 #'     class, their mean posterior of every group class.}
-#'   \item{`"fit"`, `"starts"`}{One row describing the fit; one row per start.}
+#'   \item{`"fit"`, `"starts"`, `"data"`}{One row describing the fit; one row
+#'     per start; the fitted data, every column.}
 #'   \item{`"recovery"`}{The assigned group classes against known ones.
 #'     Needs `data` and `truth`. Not in `"all"`.}
 #' }
@@ -402,9 +403,9 @@
 #'     posterior-weighted description for the restricted one.}
 #'   \item{`"groups"`, `"assignments"`}{One row per group, and one row per
 #'     observation, with their classes and posterior probabilities.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`}{One row describing the
-#'     fit; the record of the starts (for the restricted family, one row per
-#'     part of the search); one row per Gaussian component.}
+#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
+#'     describing the fit; the record of the starts (for the restricted family,
+#'     one row per part of the search); one row per Gaussian component; the data.}
 #' }
 #' The criteria of a cross-level fit come from a working likelihood and do
 #' not choose the number of group classes or the form; see [multilpa()].
@@ -431,9 +432,9 @@
 #'     `count`.} \item{`"assignments"`, `"posteriors"`, `"entropy"`,
 #'     `"information_criteria"`}{As for the other transition fits, with the same
 #'     arguments.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`}{One row
-#'     describing the fit; one row per start; and, for continuous
-#'     indicators, one row per Gaussian component.}
+#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
+#'     describing the fit; one row per start; for continuous indicators, one
+#'     row per Gaussian component; the fitted data, every column.}
 #' }
 #' `profile` is `"profile_1"`, ... in `"profiles"`, `"responses"` and the
 #' transition tables of a general transition fit, and the profile's number
@@ -471,8 +472,8 @@
 #'     (default) is `"both"` for a fit with two or more group classes and
 #'     `"individuals"` otherwise. For the other model families `level` is
 #'     the confidence level of the intervals (default 0.95).}
-#'   \item{`truth`}{For `"assignments"`, column names of `data` holding
-#'     known labels. The table then cross-tabulates the model's labels
+#'   \item{`truth`}{For `"assignments"`, column names of `data`, or of the
+#'     fitted data when `data` is left out, holding known labels. The table then cross-tabulates the model's labels
 #'     against them, one row per class and truth value: `assignment` (the
 #'     label compared: `group_class` for a truth constant within every
 #'     group of a fit with group classes, `profile` otherwise), `class`,
@@ -1110,7 +1111,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   c(stages,
     list(starts = .multilpa_table(function(x) x$starts),
          data = .multilpa_table(function(x)
-           .multilpa_hide_fabricated_id(x, .multilpa_model_frame(x)))))
+           .latents_fit_data(x) %||%
+             .multilpa_hide_fabricated_id(x, .multilpa_model_frame(x)))))
 }
 
 #' Hide the unit column a single-level fit fabricated for itself

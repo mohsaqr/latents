@@ -399,6 +399,8 @@ fit_staged <- function(data, vars, id, n_profiles,
                                length(setdiff(vars, categorical)),
                                .multilpa_category_counts(measurement),
                                variance_model, covariance_model)
+  # The staged fit keeps the data; a second copy would double a saved fit.
+  measurement[["data"]] <- NULL
   result$stage_one <- measurement
   result
 }

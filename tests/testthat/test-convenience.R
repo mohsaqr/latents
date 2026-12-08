@@ -13,10 +13,12 @@ skip_on_cran()
 test_that("a fit carries the data it was built from, exactly", {
   fit <- .convenience_fit()
   rebuilt <- get_results(fit, "data")
-  expect_identical(rebuilt, engagement_small[c("student", .activity)])
-  # Columns the model never saw are not invented.
-  expect_false(any(c("course", "previous_grade", "engagement", "student_type") %in%
-                     names(rebuilt)))
+  # All of it, the columns the model never used included (1.4.28).
+  expected <- as.data.frame(engagement_small)
+  row.names(expected) <- NULL
+  expect_identical(rebuilt, expected)
+  # The model's own view of the data has the model's columns only.
+  expect_identical(.multilpa_model_frame(fit), expected[c("student", .activity)])
 })
 
 test_that("the round trip is exact for every model family", {
@@ -72,14 +74,15 @@ test_that("mixed fits retain numeric indicators and typed categorical values", {
                                  profile_covariates = "z", n_starts = 1,
                                  max_iter = 80L, seed = 1L))
   expected <- data[c("school", indicators)]
-  expect_identical(get_results(fit, "data"), expected)
-  restored <- get_results(centered, "data")
+  expect_identical(get_results(fit, "data"), data)
+  expect_identical(.multilpa_model_frame(fit), expected)
+  restored <- .multilpa_model_frame(centered)
   expect_identical(restored[c("school", "a", "passed", "rating")],
                    expected[c("school", "a", "passed", "rating")])
   expect_equal(restored$b, expected$b, tolerance = 1e-14)
-  expect_identical(get_results(transition, "data"),
+  expect_identical(.multilpa_model_frame(transition),
                    data[c("school", "wave", indicators)])
-  expect_identical(get_results(covariate, "data"), expected)
+  expect_identical(.multilpa_model_frame(covariate), expected)
   expect_type(covariate$indicator_data, "double")
   expect_identical(colnames(covariate$indicator_data), c("a", "b"))
 })

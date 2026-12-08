@@ -330,7 +330,7 @@ test_that("the fit is a maximum above lta() with a table per kind of indicator",
     names(get_results(rt_fit, "all")),
     c("transitions", "initial", "responses", "ordinal", "count_means", "profiles",
       "loadings", "coefficients", "random_intercepts", "assignments", "posteriors",
-      "entropy", "information_criteria", "fit", "starts"))
+      "entropy", "information_criteria", "fit", "starts", "data"))
   expect_identical(get_results(rt_fit, "loadings")$indicator, rt_items)
   expect_identical(unique(get_results(rt_fit, "responses")$indicator), "b1")
   expect_identical(unique(get_results(rt_fit, "ordinal")$indicator), "o1")

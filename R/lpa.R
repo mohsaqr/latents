@@ -208,7 +208,7 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
       .latents_match_arg(invariance, c("measurement", "full", "means", "none"),
                          "invariance"), "lpa", match.call())
     fit$defaults <- preset$record
-    return(fit)
+    return(.latents_keep_data(fit, data))
   }
   .latents_known_unused(!missing(invariance))
   fit <- .multilpa_quiet_single_level(if (length(preset$arguments) == 0L) {
@@ -494,7 +494,7 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
       .latents_match_arg(invariance, c("measurement", "full", "none"), "invariance"),
       "lca", match.call())
     fit$defaults <- preset$record
-    return(fit)
+    return(.latents_keep_data(fit, data))
   }
   .latents_known_unused(!missing(invariance))
   # Passed on only when given, so a fit without constraints is the call it

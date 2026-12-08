@@ -37,7 +37,8 @@ test_that("prediction accepts partial markers only for declared joint items", {
                log(half), tolerance = 1e-12)
   expect_equal(predict(joint, type = "density"),
                predict(joint, paired, type = "density"), tolerance = 1e-12)
-  rebuilt <- get_results(joint, "data")
+  expect_identical(get_results(joint, "data"), paired)
+  rebuilt <- .multilpa_hide_fabricated_id(joint, .multilpa_model_frame(joint))
   again <- lca(rebuilt, "a:b", 1, missing = "fiml", n_starts = 1, seed = 1,
                 tol = 1e-12)
   expect_equal(as.numeric(logLik(again)), as.numeric(logLik(joint)), tolerance = 1e-12)

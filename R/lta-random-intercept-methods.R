@@ -13,7 +13,8 @@
                    continuous = "profiles")
   c("transitions", "initial", unname(measurement[names(measurement) %in% family]),
     "loadings", "coefficients", "random_intercepts", "assignments", "posteriors",
-    "entropy", "information_criteria", "fit", "starts")
+    "entropy", "information_criteria", "fit", "starts",
+    if (!is.null(fit[["data"]])) "data")
 }
 
 #' Covariance of the packed parameters
@@ -254,12 +255,14 @@
     assignments = {
       # A row that is not classified has no modal posterior either.
       modal <- cbind(seq_len(fit$n_observations), fit$subject_profiles)
-      stats::setNames(
-        data.frame(fit$group_values[fit$group_index], fit$time_values,
-                   fit$subject_profiles, 1 - fit$subject_posteriors[modal],
+      added <- stats::setNames(
+        data.frame(fit$subject_profiles, 1 - fit$subject_posteriors[modal],
                    unname(fit$subject_posteriors), row.names = NULL),
-        c(fit$id, fit$time, "profile", "uncertainty",
-          paste0("posterior_profile_", profiles)))
+        c("profile", "uncertainty", paste0("posterior_profile_", profiles)))
+      frame <- .latents_joinable_data(fit, names(added)) %||% stats::setNames(
+        data.frame(fit$group_values[fit$group_index], fit$time_values),
+        c(fit$id, fit$time))
+      .latents_unmark_data(cbind(frame, added))
     },
     posteriors = data.frame(
       row = rep(seq_len(fit$n_observations), times = n_profiles),
@@ -289,7 +292,8 @@
       lta_log_likelihood = fit$baseline$log_likelihood,
       lta_n_parameters = fit$baseline$n_parameters,
       lta_converged = fit$baseline$converged),
-    starts = fit$starts)
+    starts = fit$starts,
+    data = .latents_unmark_data(.latents_fit_data(fit)))
 }
 
 #' @noRd

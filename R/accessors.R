@@ -21,16 +21,19 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
 #'
 #' @param x A fitted model of this package.
 #' @param data A data frame with one row per observation of the fit, in the
-#'   order it was fitted in, or `NULL` for the columns the fit carries.
+#'   order it was fitted in, or `NULL` for the data the fit keeps (for a fit
+#'   saved before 1.4.28, the columns it can rebuild).
 #' @param truth Column names of `data` holding known labels, or `NULL`.
 #' @return A base `data.frame`: one row per observation, or, with `truth`, one
 #'   row per class and truth value.
 #' @noRd
 .multilpa_assignments <- function(x, data = NULL, truth = NULL) {
   .latents_require_fit(x)
-  frame <- .multilpa_resolve_data(x, data)
-  .multilpa_check_row_count(x, frame)
-  .multilpa_check_alignment(x, frame)
+  if (!is.null(data) || is.null(x[["data"]])) {
+    frame <- .multilpa_resolve_data(x, data)
+    .multilpa_check_row_count(x, frame)
+    .multilpa_check_alignment(x, frame)
+  } else frame <- NULL
   # A noise component is one more class: profile 0, as mclust numbers it, with
   # its own posterior column.
   class_posteriors <- .multilpa_reported_posteriors(x)
@@ -52,7 +55,9 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
     labels$group_class[!.multilpa_reported_groups(x)[x$group_index]] <- NA_integer_
   }
   added <- cbind(labels, uncertainty = uncertainty, posteriors)
-  clashes <- intersect(names(frame), names(added))
+  # Without `data`, the data frame the fit keeps, with all its columns.
+  frame <- frame %||% .latents_joinable_data(x, names(added))
+  clashes <- intersect(names(frame), .latents_taken_names(x, names(added)))
   if (length(clashes) > 0L) {
     stop(errorCondition(sprintf(
       "`data` already has a column named %s, which the assignments would overwrite.",
@@ -61,7 +66,7 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
   }
   result <- cbind(frame, added)
   row.names(result) <- NULL
-  if (is.null(truth)) return(result)
+  if (is.null(truth)) return(.latents_mark_data(result, names(frame)))
   .multilpa_recovery_frame(result, truth, x)
 }
 
@@ -175,8 +180,9 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
 #' point precision; other columns retain their input types. An inference verb
 #' therefore no longer has to ask for data the fit already holds.
 #'
-#' Columns a model never saw -- an outcome, a covariate -- are not here, which
-#' is why [three_step()] and [r3step()] still take `data`.
+#' This is the model's own view of the data, which refits and bootstrap draws
+#' use. The caller's whole data frame is `x$data` (R/fit-data.R), and that is
+#' what `get_results(x, "data")` returns.
 #'
 #' @param x A fitted model of this package.
 #' @return A base `data.frame`, one row per observation in input order, with the

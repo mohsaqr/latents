@@ -117,7 +117,7 @@ test_that("group-class labels do not depend on the start that won", {
 test_that("tables have one row per unit and agree with each other", {
   fit <- additive_methods_fit
   tables <- get_results(fit, "all")
-  expect_named(tables, .additive_tables())
+  expect_named(tables, .additive_tables(fit))
   expect_true(all(vapply(tables, is.data.frame, logical(1))))
   groups <- tables$groups
   expect_identical(nrow(groups), fit$n_groups)

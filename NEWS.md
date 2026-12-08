@@ -1,4 +1,4 @@
-# latents 1.4.27
+# latents 1.4.28
 
 Changes since the CRAN release 1.1.9.
 
@@ -38,6 +38,9 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* A fit keeps the data frame it was fitted to. `get_results(fit, "data")`
+  returns every column, and `get_results(fit, "assignments")` adds the
+  classes to them.
 * `lta(random_intercept = TRUE)` fits the random-intercept latent transition
   model of Muthen and Asparouhov (2022) with binary, ordinal, count and
   continuous indicators: one group class, homogeneous transitions, no

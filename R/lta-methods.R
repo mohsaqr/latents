@@ -14,7 +14,8 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     "group_classes", "assignments", "posteriors", "entropy", "information_criteria",
     "fit", "starts",
     if (!is.null(fit$gaussian_diagnostics) && nrow(fit$gaussian_diagnostics) > 0L)
-      "gaussian_diagnostics")
+      "gaussian_diagnostics",
+    if (!is.null(fit[["data"]])) "data")
 }
 
 #' Does a general transition fit estimate within-profile covariances?
@@ -353,18 +354,21 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
 #' `posterior_profile_*` column per profile; with `truth`, the recovery table.
 #' @param fit A `multilpa_lta` fit.
 #' @param data The fitting data (with any further columns), or `NULL` for the
-#'   columns the fit carries.
+#'   data the fit keeps.
 #' @param truth Column names of `data` holding known labels, or `NULL`.
 #' @return A base `data.frame`.
 #' @noRd
 .lta_assignments <- function(fit, data = NULL, truth = NULL) {
   view <- .lta_assignment_view(fit)
-  frame <- if (is.null(data)) .multilpa_model_frame(view) else {
-    .latents_require("`data` must be a data frame" = is.data.frame(data))
-    data
+  frame <- NULL
+  if (!is.null(data) || is.null(fit[["data"]])) {
+    frame <- if (is.null(data)) .multilpa_model_frame(view) else {
+      .latents_require("`data` must be a data frame" = is.data.frame(data))
+      data
+    }
+    .multilpa_check_row_count(view, frame)
+    .multilpa_check_alignment(view, frame)
   }
-  .multilpa_check_row_count(view, frame)
-  .multilpa_check_alignment(view, frame)
   posteriors <- as.data.frame(unname(.multilpa_reported_posteriors(fit)))
   names(posteriors) <- sprintf("posterior_profile_%d", seq_len(fit$n_profiles))
   added <- data.frame(profile = max.col(fit$subject_posteriors, ties.method = "first"),
@@ -375,7 +379,10 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
   excluded <- !.multilpa_reported_rows(fit)
   added[excluded, c("profile", "uncertainty")] <- NA
   added$group_class[!.multilpa_reported_groups(fit)[fit$group_index]] <- NA_integer_
-  clashes <- intersect(names(frame), c(names(added), names(posteriors)))
+  class_columns <- c(names(added), names(posteriors))
+  # Without `data`, the data frame the fit keeps, with all its columns.
+  frame <- frame %||% .latents_joinable_data(fit, class_columns)
+  clashes <- intersect(names(frame), .latents_taken_names(fit, class_columns))
   if (length(clashes) > 0L) {
     stop(errorCondition(sprintf(
       "`data` already has a column named %s, which the assignments would overwrite.",
@@ -384,7 +391,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
   }
   result <- cbind(frame, added, posteriors)
   row.names(result) <- NULL
-  if (is.null(truth)) return(result)
+  if (is.null(truth)) return(.latents_mark_data(result, names(frame)))
   .multilpa_recovery_frame(result, truth, view)
 }
 
@@ -395,6 +402,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
   profiles <- paste0("profile_", seq_len(fit$n_profiles))
   switch(what,
     gaussian_diagnostics = fit$gaussian_diagnostics,
+    data = .latents_fit_data(fit),
     transitions = .lta_probability_table(fit, "transitions"),
     initial = .lta_probability_table(fit, "initial"),
     transition_coefficients = .lta_coefficient_table(fit, "transition", level, vcov_type),
