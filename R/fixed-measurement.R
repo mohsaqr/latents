@@ -300,7 +300,8 @@ fit_staged <- function(data, vars, id, n_profiles,
                        seed = NULL, missing = c("error", "fiml"),
                        covariance_model = c("diagonal", "full"),
                        categorical = character(), min_probability = 1e-10,
-                       time = NULL, search = NULL, n_screen = NULL) {
+                       time = NULL, search = NULL, n_screen = NULL,
+                       screen_iter = NULL) {
   # Classed, as multilpa() classes the same mistakes: base match.arg() and
   # stopifnot() raised unclassed errors here.
   variance_model <- .latents_match_formal(variance_model)
@@ -381,6 +382,7 @@ fit_staged <- function(data, vars, id, n_profiles,
   # from its covariance structure as a direct multilpa() call would.
   if (!is.null(search)) shared$search <- search
   if (!is.null(n_screen)) shared$n_screen <- n_screen
+  if (!is.null(screen_iter)) shared$screen_iter <- screen_iter
   if (is.null(measurement)) {
     measurement <- do.call(multilpa, c(shared, list(n_group_classes = 1L)))
   } else {

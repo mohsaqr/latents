@@ -52,7 +52,8 @@ multilpa(
   search = NULL,
   n_screen = NULL,
   boundary = c("allow", "exclude"),
-  constraints = NULL
+  constraints = NULL,
+  screen_iter = NULL
 )
 }
 \arguments{
@@ -357,9 +358,7 @@ zero; \code{\link[=lca]{lca()}} describes it under \emph{Direct effects on categ
 \item{search}{How the starting values are searched:
 \itemize{
 \item \code{"kmeans"}: every one of the \code{n_starts} starts is run to convergence;
-\item \code{"emEM"}: a larger pool of \code{n_screen} starts is screened with a short
-EM run each (at most 20 iterations), and only the first start and the
-best of the rest, \code{n_starts} in all, are run to convergence;
+\item \code{"emEM"}: a larger pool of \code{n_screen} starts is screened with a short EM run each (\code{screen_iter} iterations, 20 by default), and only the first start and the best of the rest, \code{n_starts} in all, are run to convergence;
 \item \code{NULL} (default): \code{"emEM"} when the continuous indicators share one
 covariance matrix across profiles (EII, EEI or EEE), \code{"kmeans"}
 otherwise, including for models without continuous indicators.
@@ -381,6 +380,8 @@ them is reported, with a \code{latents_all_starts_boundary} warning.
 
 \item{constraints}{\code{NULL} (default), or fixed and equal response
 probabilities; see \code{\link[=lca]{lca()}}, which documents the argument.}
+
+\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it reproduces Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 }
 \value{
 A fitted model. Its class depends on the model:
@@ -542,9 +543,8 @@ categorical indicators and FIML; \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, 
 In the three group-class-only families each group has a Gaussian intercept
 per indicator drawn from its class's distribution, and its members vary
 around it; the additive family has one within-group variance per indicator.
-They take only \code{data}, \code{vars}, \code{id}, \code{n_group_classes}, \code{between_variance},
-\code{n_starts}, \code{max_iter}, \code{tol}, \code{min_variance}, \code{seed}, \code{weights}, \code{search}
-and \code{n_screen}, need complete continuous indicators, and return a
+They take only \code{data}, \code{vars}, \code{id}, \code{n_group_classes}, \code{between_variance}, \code{n_starts}, \code{max_iter}, \code{tol},
+\code{min_variance}, \code{seed}, \code{weights}, \code{search}, \code{n_screen} and \code{screen_iter}, need complete continuous indicators, and return a
 \code{multilpa_additive} fit with \code{summary()}, \code{plot()}, Wald inference,
 \code{\link[=enumerate_classes]{enumerate_classes()}} by \code{family} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} across numbers of
 group classes. They are experimental: no bootstrap inference, FIML,

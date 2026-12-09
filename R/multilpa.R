@@ -1116,15 +1116,14 @@
 #'   zero; [lca()] describes it under *Direct effects on categorical indicators*.
 #' @param search How the starting values are searched:
 #'   * `"kmeans"`: every one of the `n_starts` starts is run to convergence;
-#'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short
-#'     EM run each (at most 20 iterations), and only the first start and the
-#'     best of the rest, `n_starts` in all, are run to convergence;
+#'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short EM run each (`screen_iter` iterations, 20 by default), and only the first start and the best of the rest, `n_starts` in all, are run to convergence;
 #'   * `NULL` (default): `"emEM"` when the continuous indicators share one
 #'     covariance matrix across profiles (EII, EEI or EEE), `"kmeans"`
 #'     otherwise, including for models without continuous indicators.
 #' @param n_screen For `search = "emEM"` only, the size of the screened pool
 #'   (default five times `n_starts`, at least `n_starts`). It is refused when
 #'   the search is `"kmeans"`, whether requested or resolved from the default.
+#' @param screen_iter For `search = "emEM"` only, the EM iterations each screened start runs before the best `n_starts` are kept (default 20, at most `max_iter`). With `n_screen` and `n_starts` it reproduces Mplus `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent GOLD's `sets` and `iterations` are close, but add a second stage for the best tenth.
 #' @param boundary Whether a start with a variance at `min_variance` may be
 #'   reported:
 #'   * `"allow"` (default): it may, as in Mplus, with a `latents_boundary`
@@ -1262,9 +1261,8 @@
 #' In the three group-class-only families each group has a Gaussian intercept
 #' per indicator drawn from its class's distribution, and its members vary
 #' around it; the additive family has one within-group variance per indicator.
-#' They take only `data`, `vars`, `id`, `n_group_classes`, `between_variance`,
-#' `n_starts`, `max_iter`, `tol`, `min_variance`, `seed`, `weights`, `search`
-#' and `n_screen`, need complete continuous indicators, and return a
+#' They take only `data`, `vars`, `id`, `n_group_classes`, `between_variance`, `n_starts`, `max_iter`, `tol`,
+#' `min_variance`, `seed`, `weights`, `search`, `n_screen` and `screen_iter`, need complete continuous indicators, and return a
 #' `multilpa_additive` fit with `summary()`, `plot()`, Wald inference,
 #' [enumerate_classes()] by `family` and [bootstrap_lrt()] across numbers of
 #' group classes. They are experimental: no bootstrap inference, FIML,
@@ -1345,7 +1343,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        local_dependence = character(),
                        direct_effects = character(),
                        search = NULL, n_screen = NULL,
-                       boundary = c("allow", "exclude"), constraints = NULL) {
+                       boundary = c("allow", "exclude"), constraints = NULL,
+                       screen_iter = NULL) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1401,7 +1400,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        drop_empty = TRUE, cores = 1L,
                        local_dependence = character(),
                        direct_effects = character(),
-                       search = NULL, n_screen = NULL, .call = NULL,
+                       search = NULL, n_screen = NULL, screen_iter = NULL,
+                       .call = NULL,
                        .known_index = NULL, constraints = NULL) {
   .call <- .call %||% match.call()
   # Fixed and equal response probabilities (R/constraints.R) belong to a
@@ -1454,7 +1454,7 @@ multilpa <- function(data, vars, id, n_profiles,
                             n_starts, max_iter, tol, min_variance, seed,
                             .call, weights = weights,
                             search = .latents_check_search(search) %||% "kmeans",
-                            n_screen = n_screen))
+                            n_screen = n_screen, screen_iter = screen_iter))
   }
   if (!identical(family, "profiles")) {
     # Group-class families have no individual profiles, so most arguments
@@ -1476,7 +1476,7 @@ multilpa <- function(data, vars, id, n_profiles,
                          n_starts, max_iter, tol, min_variance, seed,
                          .call, family = family, weights = weights,
                          search = .latents_check_search(search) %||% "kmeans",
-                         n_screen = n_screen))
+                         n_screen = n_screen, screen_iter = screen_iter))
   }
   if (!missing(between_variance)) {
     stop(errorCondition(paste(
@@ -1683,7 +1683,7 @@ multilpa <- function(data, vars, id, n_profiles,
       weights = weights, ordinal = ordinal, count = count,
       count_model = count_model, count_dispersion = count_dispersion,
       centering = centering, scaling = scaling, drop_empty = drop_empty,
-      search = search, n_screen = n_screen,
+      search = search, n_screen = n_screen, screen_iter = screen_iter,
       direct_effects = if (is.null(categorical_terms)) character() else
         .latents_direct_terms(categorical_terms))
     result$single_level <- single_level
@@ -1869,7 +1869,8 @@ multilpa <- function(data, vars, id, n_profiles,
   # the pool's first `n_starts` starts are the kmeans search's own, drawn in
   # the same order, so emEM considers every start that search would run.
   screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
-                                   supplied = !is.null(start))
+                                   supplied = !is.null(start),
+                                   screen_iter = screen_iter)
   start_kind <- function(start_index) .latents_start_kind(start_index, n_starts)
   # Each start runs to completion or is recorded as failed; the best is
   # chosen by the shared rule (see .latents_run_starts()).
@@ -2377,7 +2378,8 @@ multilpa <- function(data, vars, id, n_profiles,
                                       count_dispersion = "varying",
                                       centering = "none", scaling = "none",
                                       drop_empty = TRUE, search = "kmeans",
-                                      n_screen = NULL, direct_effects = character()) {
+                                      n_screen = NULL, screen_iter = NULL,
+                                      direct_effects = character()) {
   .multilpa_fit_covariates(
     data = data, vars = vars, id = id, n_profiles = n_profiles,
     n_group_classes = n_group_classes,
@@ -2393,7 +2395,8 @@ multilpa <- function(data, vars, id, n_profiles,
     weights = weights, ordinal = ordinal, count = count,
     count_model = count_model, count_dispersion = count_dispersion,
     centering = centering, scaling = scaling, drop_empty = drop_empty,
-    search = search, n_screen = n_screen, direct_effects = direct_effects)
+    search = search, n_screen = n_screen, screen_iter = screen_iter,
+    direct_effects = direct_effects)
 }
 
 #' One k-means run for a random start

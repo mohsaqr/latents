@@ -256,7 +256,8 @@
                                   count_dispersion = "varying",
                                   centering = "none", scaling = "none",
                                   drop_empty = TRUE, search = "kmeans",
-                                  n_screen = NULL, direct_effects = character()) {
+                                  n_screen = NULL, screen_iter = NULL,
+                                  direct_effects = character()) {
   stopifnot(
     "`data` must be a data frame" = is.data.frame(data),
     "`vars` must be a character vector" = is.character(vars),
@@ -398,7 +399,8 @@
                   sampling_weights = sampling_weights)
   # The emEM search screens a pool through the shared runner; the kmeans
   # search runs its starts in turn, as it always has.
-  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter)
+  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                   screen_iter = screen_iter)
   found <- if (!is.null(screen)) {
     .latents_run_starts(n_starts, prepare = function(start_index) {
       .multilpa_cov_initial(start_index, x, group_index, n_profiles,

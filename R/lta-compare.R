@@ -253,7 +253,8 @@
       tol = control$tol, min_variance = a$min_variance,
       min_probability = a$min_probability, seed = seed,
       drop_empty = a$drop_empty %||% TRUE, search = control$search,
-      n_screen = control$n_screen, select_start = control$select_start,
+      n_screen = control$n_screen, screen_iter = control$screen_iter,
+      select_start = control$select_start,
       acceleration = a$acceleration %||% "squarem")
 }
 

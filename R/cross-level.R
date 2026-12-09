@@ -20,7 +20,7 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
 .cross_level_arguments <- function() {
   c("data", "vars", "id", "n_profiles", "n_group_classes", "family",
     "variance_model", "between_variance", "n_starts", "max_iter", "tol",
-    "min_variance", "seed", "weights", "search", "n_screen")
+    "min_variance", "seed", "weights", "search", "n_screen", "screen_iter")
 }
 
 #' Class-conditional log densities of the group means, groups x classes
@@ -177,7 +177,8 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
 .cross_level_fit <- function(data, vars, id, n_profiles, n_group_classes, family,
                              variance_model, between_variance, n_starts,
                              max_iter, tol, min_variance, seed, call,
-                             weights = NULL, search = "kmeans", n_screen = NULL) {
+                             weights = NULL, search = "kmeans", n_screen = NULL,
+                             screen_iter = NULL) {
   # multilpa() hands both over as unevaluated matches; first forced inside a
   # start, a refused value became a failed start and the fit ended with
   # `latents_all_starts_failed` instead of `latents_bad_argument` (audit
@@ -232,7 +233,8 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
   fitted <- if (identical(family, "full_cross_level")) {
     # Every start is prepared before any is run; EM draws no random numbers,
     # so the draws are those of preparing and running each start in turn.
-    screen <- .latents_search_screen(search, n_starts, n_screen, max_iter)
+    screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                     screen_iter = screen_iter)
     best <- .cross_level_select(.latents_run_starts(n_starts, prepare = function(start_index) {
       .cross_level_initialize(x, group_index, group_means, n_profiles,
                               n_group_classes, variance_model,
@@ -263,7 +265,8 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
     .cross_level_restricted(x, group_index, group_means, n_profiles,
                             n_group_classes, variance_model, between_variance,
                             n_starts, max_iter, tol, min_variance,
-                            sampling_weights, search = search, n_screen = n_screen)
+                            sampling_weights, search = search, n_screen = n_screen,
+                            screen_iter = screen_iter)
   }
   result <- .cross_level_result(fitted, family, stats, x, group_means, vars, id,
                                 n_profiles, n_group_classes, variance_model,
@@ -271,7 +274,8 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
   # The restricted model's two factor fits each run this search.
   record <- fitted$search_record %||%
     .latents_search_record(search, n_starts,
-                           .latents_search_screen(search, n_starts, n_screen, max_iter),
+                           .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                                  screen_iter = screen_iter),
                            "likelihood", "allow")
   result[names(record)] <- record
   if (!is.null(sampling_weights)) {
@@ -335,7 +339,8 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
                                     n_group_classes, variance_model,
                                     between_variance, n_starts, max_iter, tol,
                                     min_variance, sampling_weights = NULL,
-                                    search = "kmeans", n_screen = NULL) {
+                                    search = "kmeans", n_screen = NULL,
+                                    screen_iter = NULL) {
   # Under sampling weights the factorization still holds: a group's weight
   # multiplies its members' ratings and its own mean, so the rating part is
   # a row-weighted fit and the group part a group-weighted one.
@@ -349,7 +354,7 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
                n_starts = n_starts, max_iter = max_iter, tol = tol,
                min_variance = min_variance, acceleration = "none",
                weights = if (is.null(unit_weights)) NULL else weight_column,
-               search = search, n_screen = n_screen),
+               search = search, n_screen = n_screen, screen_iter = screen_iter),
       latents_single_level = function(notice) invokeRestart("muffleMessage"),
       # Check both Gaussian levels once, with their level identified, when
       # assembling the cross-level result below.

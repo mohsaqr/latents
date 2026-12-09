@@ -1,4 +1,4 @@
-# latents 1.4.30
+# latents 1.4.31
 
 Changes since the CRAN release 1.1.9.
 
@@ -38,6 +38,9 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `screen_iter` sets the EM iterations of each screened start of the emEM
+  search (20 by default). With `n_screen` and `n_starts` it reproduces the
+  Mplus `STARTS` and `STITERATIONS` options.
 * `compare_models(test = "scaled_lrt")` scales the likelihood-ratio test
   as Mplus's MLR difference test (Satorra and Bentler, 2001), for clustered
   groups, sampling weights and misspecification. For rows nested in clusters,

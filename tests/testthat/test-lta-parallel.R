@@ -44,9 +44,9 @@ lta_parallel_without_calls <- function(value) {
 }
 
 test_that("lta appends and validates cores without moving existing arguments", {
-  # Arguments added since (`random_intercept`) follow `cores`.
-  expect_identical(tail(names(formals(lta)), 3L),
-                   c("acceleration", "cores", "random_intercept"))
+  # Arguments added since (`random_intercept`, `screen_iter`) follow `cores`.
+  expect_identical(tail(names(formals(lta)), 4L),
+                   c("acceleration", "cores", "random_intercept", "screen_iter"))
   expect_identical(formals(lta)$cores, 1L)
   panel <- lta_parallel_panel()
   invisible(lapply(list(0, -1L, 1.5, NA_real_, Inf, "2", c(1L, 2L)),

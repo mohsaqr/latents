@@ -149,7 +149,8 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
              family = model$family, between_variance = model$between_variance,
              n_starts = control$n_starts, max_iter = control$max_iter,
              tol = control$tol, min_variance = model$min_variance,
-             search = control$search, n_screen = control$n_screen)
+             search = control$search, n_screen = control$n_screen,
+             screen_iter = control$screen_iter)
   }
   replicates <- .latents_blrt_replicates(iter, function(i) {
     simulated <- .additive_simulate(null_model)
@@ -218,7 +219,8 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
                         class = "latents_bad_argument", call = NULL))
   }
   unknown <- setdiff(names(extra), c("n_starts", "max_iter", "tol", "min_variance",
-                                     "weights", "search", "n_screen"))
+                                     "weights", "search", "n_screen",
+                                     "screen_iter"))
   if (length(unknown) > 0L) {
     stop(errorCondition(sprintf(
       "%s cannot be used when enumerating group-class families.",

@@ -68,12 +68,15 @@
 #' @param n_screen `NULL` or the pool size.
 #' @param max_iter The fit's iteration budget.
 #' @param supplied Whether the caller supplied a `start`.
+#' @param screen_iter `NULL` or the EM iterations of each screened start
+#'   (`.latents_search_defaults()$iterations` when `NULL`), capped at
+#'   `max_iter`.
 #' @return `NULL` when nothing is screened (`"kmeans"`, or a supplied start
 #'   that runs alone), otherwise the `screen` list for
-#'   `.latents_run_starts()`.
+#'   `.latents_run_starts()`, which also keeps `screen_iter` as supplied.
 #' @noRd
 .latents_search_screen <- function(search, n_starts, n_screen, max_iter,
-                                   supplied = FALSE) {
+                                   supplied = FALSE, screen_iter = NULL) {
   if (!is.null(n_screen)) {
     if (!is.numeric(n_screen) || length(n_screen) != 1L || !is.finite(n_screen) ||
         n_screen != round(n_screen) || n_screen < n_starts ||
@@ -91,13 +94,33 @@
         class = "latents_bad_argument", call = NULL))
     }
   }
+  if (!is.null(screen_iter)) {
+    if (!is.numeric(screen_iter) || length(screen_iter) != 1L ||
+        !is.finite(screen_iter) || screen_iter != round(screen_iter) ||
+        screen_iter < 1 || screen_iter > .Machine$integer.max) {
+      stop(errorCondition(paste(
+        "`screen_iter` must be a single whole number of at least 1: it is the",
+        "number of EM iterations each screened start runs."),
+        class = "latents_bad_argument", call = NULL))
+    }
+    if (identical(search, "kmeans")) {
+      stop(errorCondition(paste(
+        "`screen_iter` sets the screening of the emEM search; `search =",
+        "\"kmeans\"` screens nothing. Drop `screen_iter`, or use",
+        "`search = \"emEM\"`."),
+        class = "latents_bad_argument", call = NULL))
+    }
+    screen_iter <- as.integer(screen_iter)
+  }
   if (identical(search, "kmeans")) return(NULL)
   # A supplied start that is the only start is evaluated as it is.
   if (supplied && n_starts == 1L) return(NULL)
   defaults <- .latents_search_defaults()
   n_pool <- as.integer(n_screen %||% (defaults$pool_factor * n_starts))
-  list(n_pool = n_pool, iterations = min(defaults$iterations, max_iter),
-       protect = if (supplied || defaults$protect_first) 1L else integer())
+  list(n_pool = n_pool,
+       iterations = min(screen_iter %||% defaults$iterations, max_iter),
+       protect = if (supplied || defaults$protect_first) 1L else integer(),
+       screen_iter = screen_iter)
 }
 
 #' The kind of start at a position of the pool
@@ -135,13 +158,16 @@
 #' @param boundary_policy The requested `boundary` (the fit's own `boundary`
 #'   field is whether the selected solution is at the bound).
 #' @return A list of `search`, `n_starts`, `n_screen` (`NULL` when nothing
-#'   was screened), `select_start` and `boundary_policy`.
+#'   was screened), `select_start` and `boundary_policy`, and `screen_iter`
+#'   when the screening iterations were supplied (a fit with the default
+#'   screening keeps the fields it had before `screen_iter` existed).
 #' @noRd
 .latents_search_record <- function(search, n_starts, screen, select_start,
                                    boundary_policy) {
-  list(search = search, n_starts = as.integer(n_starts),
-       n_screen = screen$n_pool, select_start = select_start,
-       boundary_policy = boundary_policy)
+  c(list(search = search, n_starts = as.integer(n_starts),
+         n_screen = screen$n_pool, select_start = select_start,
+         boundary_policy = boundary_policy),
+    if (!is.null(screen$screen_iter)) list(screen_iter = screen$screen_iter))
 }
 
 #' The fitting controls a bootstrap refit of a model uses
@@ -155,8 +181,8 @@
 #'
 #' @param model A fitted model.
 #' @param n_starts,max_iter,tol `NULL` to inherit, or an override.
-#' @return A named list of `search`, `n_starts`, `n_screen`, `max_iter`,
-#'   `tol`, `acceleration`, `select_start` and `boundary`.
+#' @return A named list of `search`, `n_starts`, `n_screen`, `screen_iter`,
+#'   `max_iter`, `tol`, `acceleration`, `select_start` and `boundary`.
 #' @noRd
 .latents_refit_controls <- function(model, n_starts = NULL, max_iter = NULL,
                                     tol = NULL) {
@@ -166,7 +192,10 @@
   # A changed number of starts takes the default pool for that number.
   n_screen <- if (identical(search, "emEM") &&
                   identical(starts, as.integer(model$n_starts))) model$n_screen
+  # The screening iterations do not depend on the number of starts.
+  screen_iter <- if (identical(search, "emEM")) model$screen_iter
   list(search = search, n_starts = starts, n_screen = n_screen,
+       screen_iter = screen_iter,
        max_iter = as.integer(max_iter %||% (if (recorded) model$max_iter) %||% 1000L),
        tol = tol %||% (if (recorded) model$tol) %||% 1e-8,
        acceleration = model$acceleration %||% "squarem",
@@ -178,13 +207,15 @@
 #' @param controls A named list (`null`, `alternative`) from
 #'   `.latents_refit_controls()`.
 #' @return A data frame, one row per model, with the role and every control
-#'   (`n_screen` is `NA` when nothing is screened).
+#'   (`n_screen` is `NA` when nothing is screened, `screen_iter` when the
+#'   default screening iterations are used).
 #' @noRd
 .latents_refit_controls_frame <- function(controls) {
   rows <- lapply(names(controls), function(role) {
     control <- controls[[role]]
     data.frame(role = role, search = control$search, n_starts = control$n_starts,
                n_screen = control$n_screen %||% NA_integer_,
+               screen_iter = control$screen_iter %||% NA_integer_,
                max_iter = control$max_iter, tol = control$tol,
                acceleration = control$acceleration,
                select_start = control$select_start, boundary = control$boundary,

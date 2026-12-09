@@ -206,7 +206,8 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
         multilpa, c(list(data = resampled), measurement_arguments))) else list()
       do.call(estimator, c(list(data = resampled), arguments, measurement,
                            list(n_starts = n_starts, max_iter = max_iter, tol = tol,
-                                n_screen = controls$n_screen)))
+                                n_screen = controls$n_screen,
+                                screen_iter = controls$screen_iter)))
     },
     extract = function(fit) {
       # A resample that misses a rare category refits that indicator with one

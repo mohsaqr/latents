@@ -107,7 +107,7 @@
   settings <- function(fit) {
     arguments <- fit$arguments
     arguments[c("n_starts", "max_iter", "tol", "seed", "select_start", "acceleration",
-                "cores", "search", "n_screen", "boundary")] <- NULL
+                "cores", "search", "n_screen", "screen_iter", "boundary")] <- NULL
     list(verb = fit$verb, structure = fit$covariance_structure,
          categorical = sort(fit$categorical), ordinal = sort(fit$ordinal),
          count = sort(fit$count), missing = fit$missing,

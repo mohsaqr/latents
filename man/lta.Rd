@@ -41,7 +41,8 @@ lta(
   n_screen = NULL,
   acceleration = c("squarem", "none"),
   cores = 1L,
-  random_intercept = FALSE
+  random_intercept = FALSE,
+  screen_iter = NULL
 )
 }
 \arguments{
@@ -286,6 +287,8 @@ Muthen and Asparouhov (2022), in which stable differences between units
 are carried by the intercept and not by staying in a profile. It takes
 binary, ordinal, count and continuous indicators and fits the basic model
 only (see \emph{Random intercept}).}
+
+\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it reproduces Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 }
 \value{
 A fitted model of one of three classes.

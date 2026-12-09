@@ -41,7 +41,7 @@
     "orientation", "n_starts", "max_iter", "tol", "min_variance", "seed",
     "missing", "categorical", "ordinal", "count", "count_model",
     "count_dispersion", "min_probability", "select_start", "acceleration",
-    "drop_empty", "cores", "search", "n_screen", "boundary")
+    "drop_empty", "cores", "search", "n_screen", "screen_iter", "boundary")
 }
 
 #' Refuse `invariance` without `known_class`
@@ -257,8 +257,8 @@
   arguments$data <- data
   arguments$.known_index <- index
   if (!is.null(values)) {
-    arguments[c("max_iter", "n_starts", "search", "n_screen", "cores")] <-
-      list(0L, 1L, "kmeans", NULL, 1L)
+    arguments[c("max_iter", "n_starts", "search", "n_screen", "screen_iter",
+                "cores")] <- list(0L, 1L, "kmeans", NULL, NULL, 1L)
   }
   plan <- .multilpa_quiet_single_level(do.call(.multilpa_setup, arguments, quote = TRUE))
   if (!is.null(values)) {

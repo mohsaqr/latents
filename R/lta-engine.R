@@ -897,6 +897,7 @@
                              count = character(), count_model = "poisson",
                              count_dispersion = "varying", drop_empty = TRUE,
                              search = "kmeans", n_screen = NULL,
+                             screen_iter = NULL,
                              acceleration = "squarem", cores = 1L) {
   plan <- do.call(.lta_setup_general, as.list(environment()), quote = TRUE)
   .lta_run_plan(plan, cores)
@@ -920,6 +921,7 @@
                              count = character(), count_model = "poisson",
                              count_dispersion = "varying", drop_empty = TRUE,
                              search = "kmeans", n_screen = NULL,
+                             screen_iter = NULL,
                              acceleration = "squarem", cores = 1L) {
   n_movers <- as.integer(n_group_classes)
   # A stayer class is one more group class, whose transitions are fixed.
@@ -1037,7 +1039,8 @@
   # chosen by the shared rule (see .latents_run_starts()).
   # Every start is prepared before any is run; EM draws no random numbers, so
   # the draws are those of preparing and running each start in turn.
-  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter)
+  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                   screen_iter = screen_iter)
   prepare <- function(start_index) {
     .lta_initialize(x, groups$index, layout, designs, n_profiles,
                     n_group_classes, variance_model, min_variance,
@@ -1165,6 +1168,7 @@
     result$tol <- tol
     result$arguments$search <- search
     result$arguments$n_screen <- n_screen
+    result$arguments$screen_iter <- screen_iter
     result$acceleration <- acceleration
     result$arguments$acceleration <- acceleration
     if (!is.null(sampling_weights)) {

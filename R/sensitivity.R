@@ -325,7 +325,9 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
     shared$fixed <- x$fixed
   }
   shared$n_starts <- as.integer(n_starts %||% x$n_starts %||% max(nrow(x$starts), 1L))
-  shared$n_screen <- .latents_refit_controls(x, n_starts = shared$n_starts)$n_screen
+  controls <- .latents_refit_controls(x, n_starts = shared$n_starts)
+  shared$n_screen <- controls$n_screen
+  shared$screen_iter <- controls$screen_iter
   shared$max_iter <- max_iter %||% x$max_iter %||% 1000L
   shared$tol <- tol %||% x$tol %||% 1e-8
   list(

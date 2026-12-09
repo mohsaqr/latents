@@ -418,7 +418,12 @@ print.multilpa_diagnostics <-function(x, ...) {
                if (table$n_failed > 0L) sprintf("%d failed", table$n_failed))
   }
   if (identical(x$search, "emEM") && !is.null(x$n_screen)) {
-    notes <- c(notes, sprintf("emEM: %d screened", as.integer(x$n_screen)))
+    # Supplied screening iterations are named; the default 20 is not, so
+    # output without `screen_iter` is unchanged.
+    notes <- c(notes, sprintf("emEM: %d screened%s", as.integer(x$n_screen),
+                              if (is.null(x$screen_iter)) "" else
+                                sprintf(" for %d iterations", as.integer(
+                                  min(x$screen_iter, x$max_iter %||% x$screen_iter)))))
   } else if (isTRUE(table$n_screened > 0L)) {
     notes <- c(notes, sprintf("%d more screened", table$n_screened))
   }

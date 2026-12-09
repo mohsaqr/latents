@@ -792,7 +792,7 @@
 .additive_arguments <- function() {
   c("data", "vars", "id", "n_group_classes", "family", "between_variance",
     "n_starts", "max_iter", "tol", "min_variance", "seed", "weights",
-    "search", "n_screen")
+    "search", "n_screen", "screen_iter")
 }
 
 #' Number of free rows (1 shared, or H) in a parameter block
@@ -837,7 +837,7 @@
 .additive_fit <- function(data, vars, id, n_group_classes, between_variance,
                           n_starts, max_iter, tol, min_variance, seed, call,
                           family = "additive", weights = NULL, search = "kmeans",
-                          n_screen = NULL) {
+                          n_screen = NULL, screen_iter = NULL) {
   if (identical(family, "dispersion") && identical(between_variance, "varying")) {
     stop(errorCondition(paste(
       "The dispersion family holds between-group means and variances equal",
@@ -895,7 +895,8 @@
   # chosen by the shared rule (see .latents_run_starts()).
   # Every start is prepared before any is run; EM draws no random numbers, so
   # the draws are those of preparing and running each start in turn.
-  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter)
+  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                   screen_iter = screen_iter)
   starts <- .latents_run_starts(n_starts, prepare = function(start_index) {
     .additive_initialize(stats, n_group_classes, structure, min_variance,
                          start_index, kind = .latents_start_kind(start_index, n_starts))

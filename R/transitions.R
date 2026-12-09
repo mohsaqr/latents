@@ -934,7 +934,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
-                            random_intercept = FALSE) {
+                            random_intercept = FALSE, screen_iter = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -973,7 +973,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             count_model = c("poisson", "negative_binomial"),
                             count_dispersion = c("varying", "equal"),
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
-                            n_screen = NULL,
+                            n_screen = NULL, screen_iter = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
                             random_intercept = FALSE, call = NULL) {
   cores <- .latents_check_cores(cores)
@@ -1060,8 +1060,9 @@ lta <- function(data, vars, id, n_profiles, time,
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
       "`count_model = \"negative_binomial\"`" = !identical(count_model, "poisson"),
-      "`search = \"emEM\"` or `n_screen`" =
-        !identical(search, "kmeans") || !is.null(n_screen),
+      "`search = \"emEM\"`, `n_screen` or `screen_iter`" =
+        !identical(search, "kmeans") || !is.null(n_screen) ||
+        !is.null(screen_iter),
       "`acceleration = \"none\"`" = identical(acceleration, "none"),
       "`drop_empty = FALSE`" = !isTRUE(drop_empty),
       "a `min_probability` other than the default" =
@@ -1089,8 +1090,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             mover_stayer, missing, covariance_model, structure,
                             weights, ordinal, count, count_model, count_dispersion,
                             drop_empty = drop_empty, search = search,
-                            n_screen = n_screen, acceleration = acceleration,
-                            cores = cores))
+                            n_screen = n_screen, screen_iter = screen_iter,
+                            acceleration = acceleration, cores = cores))
   }
   if (n_profiles < 2L) {
     stop(errorCondition(
@@ -1150,7 +1151,8 @@ lta <- function(data, vars, id, n_profiles, time,
   # chosen by the shared rule (see .latents_run_starts()).
   # Every start is prepared before any is run; EM draws no random numbers, so
   # the draws are those of preparing and running each start in turn.
-  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter)
+  screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
+                                   screen_iter = screen_iter)
   prepare <- function(start_index) {
     initial <- .multilpa_transition_initialize(
       x, groups$index, n_profiles, n_group_classes, variance_model,
