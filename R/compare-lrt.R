@@ -75,8 +75,9 @@
 #' model, the difference scaling is `cd = (p0 c0 - p1 c1) / (p0 - p1)` and
 #' the scaled statistic `2 (LL1 - LL0) / cd`, referred to chi-square with
 #' `p1 - p0` degrees of freedom. The corrections come from the robust
-#' sandwich over the fit's groups (every row for a single-level fit), with
-#' no small-sample factor, as Mplus computes them. A `cd` that is not
+#' sandwich over the fit's groups (every row for a single-level fit), as
+#' Mplus prints them: with the factor `G / (G - 1)` for clustered rows
+#' (`TYPE = COMPLEX`), without it otherwise. A `cd` that is not
 #' positive gives `NA` with a `latents_negative_scaling` warning.
 #'
 #' @param table The comparison, with the unscaled `lr_statistic`.

@@ -150,8 +150,8 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' `p0`, `p1` are the free parameters and `c0`, `c1` the scaling corrections
 #' of the restricted and the larger model (Satorra and Bentler, 2001). Each
 #' correction compares the robust sandwich over the groups with the observed
-#' information, without the small-sample factor of
-#' `parameter_inference(vcov_type = "robust")`, as Mplus prints it. The
+#' information, as Mplus prints it: with the small-sample factor `G / (G - 1)`
+#' for clustered rows (its `TYPE = COMPLEX`), without it otherwise. The
 #' groups are the clusters: every row for [lpa()] and [lca()], the `id` units
 #' for [multilpa()] and [multilca()], so rows nested in clusters are tested
 #' through `multilpa(id = cluster, n_group_classes = 1)`. Weighted fits are

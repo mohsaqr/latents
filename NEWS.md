@@ -1,4 +1,4 @@
-# latents 1.4.31
+# latents 1.4.32
 
 Changes since the CRAN release 1.1.9.
 
@@ -45,7 +45,8 @@ Changes since the CRAN release 1.1.9.
   as Mplus's MLR difference test (Satorra and Bentler, 2001), for clustered
   groups, sampling weights and misspecification. For rows nested in clusters,
   `multilpa(id = cluster, n_group_classes = 1)` fits the single-level model
-  with clustered standard errors and tests.
+  with clustered standard errors and tests; its scaling corrections are those
+  Mplus prints under `TYPE = COMPLEX`.
 * A fit keeps the data frame it was fitted to. `get_results(fit, "data")`
   returns every column, and `get_results(fit, "assignments")` adds the
   classes to them.

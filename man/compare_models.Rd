@@ -174,8 +174,8 @@ does: the statistic is divided by \verb{cd = (p0 c0 - p1 c1) / (p0 - p1)}, where
 \code{p0}, \code{p1} are the free parameters and \code{c0}, \code{c1} the scaling corrections
 of the restricted and the larger model (Satorra and Bentler, 2001). Each
 correction compares the robust sandwich over the groups with the observed
-information, without the small-sample factor of
-\code{parameter_inference(vcov_type = "robust")}, as Mplus prints it. The
+information, as Mplus prints it: with the small-sample factor \code{G / (G - 1)}
+for clustered rows (its \code{TYPE = COMPLEX}), without it otherwise. The
 groups are the clusters: every row for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}}, the \code{id} units
 for \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}}, so rows nested in clusters are tested
 through \code{multilpa(id = cluster, n_group_classes = 1)}. Weighted fits are

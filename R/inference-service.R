@@ -237,6 +237,19 @@
   n_units / (n_units - 1)
 }
 
+#' Whether a fit is a single-level model of clustered rows
+#'
+#' The model of Mplus's `TYPE = COMPLEX`: an `id` with one group class, so
+#' the groups only cluster the rows and carry no model of their own.
+#'
+#' @param object A `multilpa` fit.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.multilpa_clustered_single_level <- function(object) {
+  stopifnot(is.list(object))
+  !isTRUE(object$single_level) && identical(as.integer(object$n_group_classes), 1L)
+}
+
 #' Robust (sandwich) covariance
 #'
 #' `bread %*% meat %*% bread`, left to right, with the meat the cross-product

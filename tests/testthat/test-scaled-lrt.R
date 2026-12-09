@@ -52,6 +52,33 @@ test_that("a clustered fit keeps the single-level likelihood and scales for its 
                rows$lr_statistic[2] * rows$lr_scaling[2], tolerance = 1e-6)
 })
 
+test_that("only clustered single-level fits carry G / (G - 1) in the correction, as Mplus prints it", {
+  # Mplus 9.1.1: TYPE = COMPLEX MIXTURE prints the correction with the factor,
+  # single-level and TWOLEVEL MIXTURE without it (equivalence/mplus-fixtures,
+  # equivalence/mplus/robust). The trace is recomputed from the fit's own
+  # information and group scores.
+  data <- course_engagement
+  indicators <- c("browse", "lectures")
+  trace_of <- function(fit) {
+    inference <- parameter_inference(fit, vcov_type = "robust")
+    information <- attr(inference, "hessian")
+    scores <- attr(inference, "group_scores")
+    c(reported = attr(inference, "scaling_correction"),
+      trace = sum(diag(solve(information, crossprod(scores)))) / ncol(information),
+      groups = nrow(scores))
+  }
+  single <- trace_of(lpa(data, indicators, 2, model = "EEI", n_starts = 4, seed = 1))
+  clustered <- trace_of(multilpa(data, indicators, "student", 2, 1, model = "EEI",
+                                 n_starts = 4, seed = 1))
+  two_level <- trace_of(multilpa(data, indicators, "student", 2, 2, model = "EEI",
+                                 n_starts = 4, seed = 1))
+  expect_equal(single[["reported"]], single[["trace"]], tolerance = 1e-10)
+  expect_equal(two_level[["reported"]], two_level[["trace"]], tolerance = 1e-10)
+  groups <- clustered[["groups"]]
+  expect_equal(clustered[["reported"]], clustered[["trace"]] * groups / (groups - 1),
+               tolerance = 1e-10)
+})
+
 test_that("weighted fits are tested only with the scaled statistic", {
   weighted <- faithful
   weighted$wt <- rep(c(0.5, 1, 2), length.out = nrow(weighted))

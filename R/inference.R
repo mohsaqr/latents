@@ -1353,6 +1353,14 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
     }
     scaled_cross <- .multilpa_cross_product(group_scores_conditioned)
     scaling_correction <- sum(diag(scaled_inverse %*% scaled_cross)) / length(theta)
+    # Mplus prints the correction of TYPE = COMPLEX, clustered rows without a
+    # group-level model, with the factor G / (G - 1); its single-level and
+    # TWOLEVEL corrections are printed without it (equivalence/mplus-fixtures,
+    # equivalence/mplus/robust).
+    if (.multilpa_clustered_single_level(x)) {
+      scaling_correction <- scaling_correction *
+        .inference_cluster_factor(sum(.multilpa_inference_groups(x)))
+    }
     scaled_inverse <- if (identical(vcov_type, "opg")) {
       .multilpa_opg_inverse(scaled_cross)
     } else .inference_sandwich(scaled_inverse, scaled_cross,
