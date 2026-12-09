@@ -53,6 +53,13 @@ jobs:
           extra-packages: any::pkgdown, local::.
           needs: website
 
+      - name: Write the datasets as CSV files for the Data page
+        run: |
+          source(file.path("pkgdown", "write-data.R"))
+          written <- write_data_csv()
+          message("Data files written: ", length(written))
+        shell: Rscript {0}
+
       - name: Build site
         run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
         shell: Rscript {0}

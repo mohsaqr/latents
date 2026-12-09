@@ -65,3 +65,6 @@ ROADMAP.md
 # it is copied here for a run (sh ../equivalence/restore.sh latents .) and is not committed.
 /equivalence/
 .equivalence-repo/
+
+# Data page downloads, written by pkgdown/write-data.R when the site is built
+pkgdown/assets/data/

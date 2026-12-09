@@ -11,8 +11,14 @@ authors:
 
 navbar:
   structure:
-    left:  [intro, reference, articles, news]
+    left:  [intro, reference, articles, data, news]
     right: [search, github]
+  components:
+    data:
+      text: Data
+      icon: fa-database
+      href: articles/data.html
+      aria-label: Download the datasets
 
 reference:
 - title: Overview
@@ -187,3 +193,4 @@ articles:
   desc: Every article with its reference and PDF
   contents:
   - articles/cite-articles
+  - articles/data
