@@ -10,7 +10,7 @@ compare_models(
   n_profiles = NULL,
   n_group_classes = NULL,
   cutoff = 0.8,
-  test = c("none", "lrt")
+  test = c("none", "lrt", "scaled_lrt")
 )
 }
 \arguments{
@@ -48,7 +48,10 @@ used for mixture regressions.}
 \item \code{"lrt"}: adds a likelihood-ratio test of each model against the one
 in the row before it (\code{lr_statistic}, \code{lr_df}, \code{lr_p_value}), for
 nested profile, class and transition models. See \emph{Likelihood-ratio
-tests}.
+tests};
+\item \code{"scaled_lrt"}: the same test scaled for clustered groups, sampling
+weights and misspecification, as Mplus's MLR difference test, for
+profile and class models without covariates. See \emph{Scaled tests}.
 }}
 }
 \value{
@@ -81,16 +84,20 @@ random-effects specification, \code{"none"} without one), \code{n_parameters},
 \code{smallest_share}, \code{delta_bic}, \code{bic_weight} and \code{converged}.
 
 With \code{test = "lrt"}, also \code{lr_statistic}, \code{lr_df} and \code{lr_p_value},
-\code{NA} in the first row.
+\code{NA} in the first row. With \code{test = "scaled_lrt"}, \code{lr_statistic} is
+the scaled statistic, and \code{scaling_correction} (each model's MLR scaling
+correction) and \code{lr_scaling} (the difference scaling) are added.
 
 Errors: \code{latents_bad_argument} for fewer than two models, models of
 mixed or unsupported kinds, duplicated labels, a group-class family fit
 or grid, a mixture-regression grid, or \code{test = "lrt"} on mixture
 regressions (the family and regression grids have their own tables,
 \code{as.data.frame(grid)}); \code{latents_incomparable_models} for fits to
-different data; and, under \code{test = "lrt"}, \code{latents_bad_nesting} for
+different data; under \code{test = "lrt"}, \code{latents_bad_nesting} for
 models that are not nested and \code{latents_singular_restriction} for a
-singular restriction. \link{latents-conditions} describes each class. The
+singular restriction; and under \code{test = "scaled_lrt"} also
+\code{latents_unsupported_inference} for a model without a scaling
+correction (covariate, transition and known-class fits). \link{latents-conditions} describes each class. The
 criteria compare the
 models with each other; a final choice also needs the estimation to be
 stable and the classes to mean something.
@@ -159,6 +166,26 @@ noise component, and mixture regressions, are refused under
 \code{test = "lrt"}.
 }
 
+\section{Scaled tests}{
+
+The test above assumes independent groups and a correct model within
+them. \code{test = "scaled_lrt"} drops the second assumption, as Mplus's MLR
+does: the statistic is divided by \verb{cd = (p0 c0 - p1 c1) / (p0 - p1)}, where
+\code{p0}, \code{p1} are the free parameters and \code{c0}, \code{c1} the scaling corrections
+of the restricted and the larger model (Satorra and Bentler, 2001). Each
+correction compares the robust sandwich over the groups with the observed
+information, without the small-sample factor of
+\code{parameter_inference(vcov_type = "robust")}, as Mplus prints it. The
+groups are the clusters: every row for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}}, the \code{id} units
+for \code{\link[=multilpa]{multilpa()}} and \code{\link[=multilca]{multilca()}}, so rows nested in clusters are tested
+through \code{multilpa(id = cluster, n_group_classes = 1)}. Weighted fits are
+accepted. When the restricted model fits the data badly or the sample is
+small, \code{cd} can be zero or negative; that row is then \code{NA}
+(\code{latents_negative_scaling}). The fits must also pass
+\code{\link[=parameter_inference]{parameter_inference()}}: converged, no parameter at a bound, and more
+groups than parameters.
+}
+
 \examples{
 # Compare trajectory and random-intercept growth models for 60 students.
 few_students <- subset(growth_scores, student <= 60)
@@ -186,6 +213,11 @@ shared <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 varying <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
                model = "VVI", n_starts = 2, seed = 1)
 compare_models(shared = shared, varying = varying, test = "lrt")
+}
+\references{
+Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
+statistic for moment structure analysis. \emph{Psychometrika}, 66(4), 507-514.
+\doi{10.1007/BF02296192}
 }
 \seealso{
 \code{\link[=enumerate_classes]{enumerate_classes()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}; \code{\link[=plot_criteria]{plot_criteria()}}

@@ -44,7 +44,10 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   * `"lrt"`: adds a likelihood-ratio test of each model against the one
 #'     in the row before it (`lr_statistic`, `lr_df`, `lr_p_value`), for
 #'     nested profile, class and transition models. See *Likelihood-ratio
-#'     tests*.
+#'     tests*;
+#'   * `"scaled_lrt"`: the same test scaled for clustered groups, sampling
+#'     weights and misspecification, as Mplus's MLR difference test, for
+#'     profile and class models without covariates. See *Scaled tests*.
 #'
 #' @return A data frame of class `latents_comparison` (also a
 #'   `latents_table`, which prints as a formatted table), one row per model,
@@ -75,16 +78,20 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   `smallest_share`, `delta_bic`, `bic_weight` and `converged`.
 #'
 #'   With `test = "lrt"`, also `lr_statistic`, `lr_df` and `lr_p_value`,
-#'   `NA` in the first row.
+#'   `NA` in the first row. With `test = "scaled_lrt"`, `lr_statistic` is
+#'   the scaled statistic, and `scaling_correction` (each model's MLR scaling
+#'   correction) and `lr_scaling` (the difference scaling) are added.
 #'
 #'   Errors: `latents_bad_argument` for fewer than two models, models of
 #'   mixed or unsupported kinds, duplicated labels, a group-class family fit
 #'   or grid, a mixture-regression grid, or `test = "lrt"` on mixture
 #'   regressions (the family and regression grids have their own tables,
 #'   `as.data.frame(grid)`); `latents_incomparable_models` for fits to
-#'   different data; and, under `test = "lrt"`, `latents_bad_nesting` for
+#'   different data; under `test = "lrt"`, `latents_bad_nesting` for
 #'   models that are not nested and `latents_singular_restriction` for a
-#'   singular restriction. [latents-conditions] describes each class. The
+#'   singular restriction; and under `test = "scaled_lrt"` also
+#'   `latents_unsupported_inference` for a model without a scaling
+#'   correction (covariate, transition and known-class fits). [latents-conditions] describes each class. The
 #'   criteria compare the
 #'   models with each other; a final choice also needs the estimation to be
 #'   stable and the classes to mean something.
@@ -136,6 +143,29 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' noise component, and mixture regressions, are refused under
 #' `test = "lrt"`.
 #'
+#' @section Scaled tests:
+#' The test above assumes independent groups and a correct model within
+#' them. `test = "scaled_lrt"` drops the second assumption, as Mplus's MLR
+#' does: the statistic is divided by `cd = (p0 c0 - p1 c1) / (p0 - p1)`, where
+#' `p0`, `p1` are the free parameters and `c0`, `c1` the scaling corrections
+#' of the restricted and the larger model (Satorra and Bentler, 2001). Each
+#' correction compares the robust sandwich over the groups with the observed
+#' information, without the small-sample factor of
+#' `parameter_inference(vcov_type = "robust")`, as Mplus prints it. The
+#' groups are the clusters: every row for [lpa()] and [lca()], the `id` units
+#' for [multilpa()] and [multilca()], so rows nested in clusters are tested
+#' through `multilpa(id = cluster, n_group_classes = 1)`. Weighted fits are
+#' accepted. When the restricted model fits the data badly or the sample is
+#' small, `cd` can be zero or negative; that row is then `NA`
+#' (`latents_negative_scaling`). The fits must also pass
+#' [parameter_inference()]: converged, no parameter at a bound, and more
+#' groups than parameters.
+#'
+#' @references
+#' Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
+#' statistic for moment structure analysis. *Psychometrika*, 66(4), 507-514.
+#' \doi{10.1007/BF02296192}
+#'
 #' @seealso [enumerate_classes()] and [bootstrap_lrt()]; [plot_criteria()]
 #'   draws the criteria of a comparison.
 #' @examples
@@ -167,7 +197,7 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' compare_models(shared = shared, varying = varying, test = "lrt")
 #' @export
 compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
-                           cutoff = 0.8, test = c("none", "lrt")) {
+                           cutoff = 0.8, test = c("none", "lrt", "scaled_lrt")) {
   fits <- list(...)
   expressions <- vapply(as.list(substitute(list(...)))[-1L], deparse1, character(1))
   labels <- names(fits) %||% rep("", length(fits))
@@ -196,12 +226,13 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
     if (model_controls[["cutoff"]]) cutoff <- 0.8
     if (model_controls[["test"]]) test <- "none"
   }
-  test <- .latents_match_arg(test, c("none", "lrt"), "test")
+  test <- .latents_match_arg(test, c("none", "lrt", "scaled_lrt"), "test")
   .latents_require("`cutoff` must be a single number in (0, 1]" =
                      is.numeric(cutoff) && length(cutoff) == 1L && is.finite(cutoff) &&
                      cutoff > 0 && cutoff <= 1)
   tested <- function(table) {
-    if (identical(test, "lrt")) .latents_comparison_lrt(table) else table
+    if (identical(test, "none")) table else
+      .latents_comparison_lrt(table, scaled = identical(test, "scaled_lrt"))
   }
   if (length(fits) >= 1L && inherits(fits[[1L]], c("latents_family_enumeration",
                                                     "latents_regression_enumeration"))) {
@@ -232,6 +263,11 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
   # classes' own likelihood, so they are compared with each other only.
   known <- vapply(fits, inherits, logical(1), "multilpa_known_class")
   if (any(known)) {
+    if (identical(test, "scaled_lrt")) {
+      stop(errorCondition(paste(
+        "`test = \"scaled_lrt\"` is not available for fits with known classes;",
+        "use test = \"lrt\"."), class = "latents_unsupported_inference", call = NULL))
+    }
     if (!all(known)) {
       stop(errorCondition(paste(
         "A fit with known classes includes the known classes' own likelihood,",
@@ -253,9 +289,9 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       "get_candidate(), or from mixture_regression()."),
       class = "latents_bad_argument", call = NULL))
   }
-  if (identical(test, "lrt")) {
+  if (!identical(test, "none")) {
     stop(errorCondition(paste(
-      "`test = \"lrt\"` compares profile, class and transition models; compare",
+      "Likelihood-ratio tests compare profile, class and transition models; compare",
       "mixture regressions on their information criteria."),
       class = "latents_bad_argument", call = NULL))
   }

@@ -1,5 +1,7 @@
 # The likelihood-ratio test of compare_models(test = "lrt"): when one fit is
 # a restriction of the next, and the chi-square reference for that pair.
+# test = "scaled_lrt" divides it by the Satorra-Bentler (2001) difference
+# scaling, built from each fit's MLR scaling correction (R/inference.R).
 
 #' Add likelihood-ratio tests to a comparison of profile and class models
 #'
@@ -11,18 +13,22 @@
 #' parameters as degrees of freedom.
 #'
 #' @param table A `latents_comparison` with its `models` attribute.
+#' @param scaled Whether the statistic is scaled for clustering, weights and
+#'   misspecification (`test = "scaled_lrt"`).
 #' @return `table` with `lr_statistic`, `lr_df` and `lr_p_value` (`NA` in the
-#'   first row) and three more displayed columns.
+#'   first row) and three more displayed columns; when scaled, also
+#'   `scaling_correction` and `lr_scaling`.
 #' @noRd
-.latents_comparison_lrt <- function(table) {
+.latents_comparison_lrt <- function(table, scaled = FALSE) {
   models <- attr(table, "models")
   labels <- names(models)
   lapply(models, function(fit) {
-    if (.latents_is_weighted(fit)) {
+    if (!scaled && .latents_is_weighted(fit)) {
       .latents_refuse_weights(paste(
         "`compare_models(test = \"lrt\")`: under pseudo maximum likelihood",
         "twice the log-likelihood difference is not chi-square distributed.",
-        "Compare weighted fits on their information criteria"))
+        "Compare weighted fits with test = \"scaled_lrt\" or on their",
+        "information criteria"))
     }
     .multilpa_refuse_noise(fit, "`compare_models(test = \"lrt\")`")
     if (!is.null(fit$prior)) {
@@ -44,6 +50,7 @@
   })
   table$lr_statistic <- c(NA_real_, vapply(tests, `[[`, numeric(1), "statistic"))
   table$lr_df <- c(NA_integer_, vapply(tests, `[[`, integer(1), "df"))
+  if (scaled) table <- .latents_scale_lrt(table, models, labels)
   table$lr_p_value <- stats::pchisq(table$lr_statistic, table$lr_df, lower.tail = FALSE)
   bound <- labels[vapply(models, .latents_boundary_active, logical(1))]
   if (length(bound) > 0L) {
@@ -54,9 +61,61 @@
       class = "latents_boundary", call = NULL))
   }
   column <- .latents_column
-  attr(table, "display") <- c(attr(table, "display"), list(
-    column("LR", "lr_statistic"), column("df", "lr_df", "integer"),
-    column("p", "lr_p_value", "p")))
+  attr(table, "display") <- c(attr(table, "display"), if (scaled) list(
+    column("c", "scaling_correction"), column("cd", "lr_scaling")), list(
+    column(if (scaled) "scaled LR" else "LR", "lr_statistic"),
+    column("df", "lr_df", "integer"), column("p", "lr_p_value", "p")))
+  table
+}
+
+#' Scale the likelihood-ratio statistics of a comparison
+#'
+#' Satorra and Bentler (2001): with `c0`, `c1` the MLR scaling corrections
+#' and `p0`, `p1` the free parameters of the restricted and the larger
+#' model, the difference scaling is `cd = (p0 c0 - p1 c1) / (p0 - p1)` and
+#' the scaled statistic `2 (LL1 - LL0) / cd`, referred to chi-square with
+#' `p1 - p0` degrees of freedom. The corrections come from the robust
+#' sandwich over the fit's groups (every row for a single-level fit), with
+#' no small-sample factor, as Mplus computes them. A `cd` that is not
+#' positive gives `NA` with a `latents_negative_scaling` warning.
+#'
+#' @param table The comparison, with the unscaled `lr_statistic`.
+#' @param models,labels Its fits and their labels.
+#' @return `table` with `lr_statistic` scaled and the columns
+#'   `scaling_correction` (each model's) and `lr_scaling` (`cd`, `NA` in the
+#'   first row).
+#' @noRd
+.latents_scale_lrt <- function(table, models, labels) {
+  corrections <- vapply(seq_along(models), function(i) {
+    information <- parameter_inference(models[[i]], vcov_type = "robust")
+    correction <- attr(information, "scaling_correction")
+    if (!is.numeric(correction) || length(correction) != 1L || !is.finite(correction)) {
+      stop(errorCondition(sprintf(paste(
+        "`compare_models(test = \"scaled_lrt\")` needs the MLR scaling",
+        "correction of each model, which %s does not have: it is available for",
+        "profile and class models without covariates. Use test = \"lrt\" or",
+        "bootstrap_lrt()."), labels[i]),
+        class = "latents_unsupported_inference", call = NULL))
+    }
+    correction
+  }, numeric(1))
+  parameters <- vapply(models, function(fit) as.numeric(fit$n_parameters), numeric(1))
+  later <- seq_along(models)[-1L]
+  difference <- c(NA_real_, (parameters[later - 1L] * corrections[later - 1L] -
+                               parameters[later] * corrections[later]) /
+                    (parameters[later - 1L] - parameters[later]))
+  negative <- !is.na(difference) & difference <= 0
+  if (any(negative)) {
+    warning(warningCondition(sprintf(paste(
+      "The scaling of the difference between %s is not positive, so the",
+      "scaled statistic is undefined there (NA); compare those models on",
+      "their information criteria."),
+      paste(sprintf("%s and %s", labels[which(negative) - 1L], labels[negative]),
+            collapse = ", ")), class = "latents_negative_scaling", call = NULL))
+  }
+  table$scaling_correction <- corrections
+  table$lr_scaling <- ifelse(negative, NA_real_, difference)
+  table$lr_statistic <- table$lr_statistic / table$lr_scaling
   table
 }
 

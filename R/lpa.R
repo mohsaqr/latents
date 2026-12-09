@@ -103,6 +103,14 @@
 #'   start did not converge, `latents_boundary` when a variance is at its
 #'   lower bound, and `latents_small_classes` when a profile is nearly empty.
 #'   [multilpa()] raises the others, and [latents-conditions] lists them all.
+#' @section Clustered observations:
+#'   `lpa()` treats the rows as independent. For rows nested in clusters,
+#'   such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
+#'   with [multilpa()], `id` the cluster and `n_group_classes = 1`: its
+#'   estimates and likelihood are those of `lpa()`, while
+#'   `parameter_inference(fit, vcov_type = "robust")` gives standard errors
+#'   clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
+#'   likelihood-ratio test for the clustering.
 #' @section Known classes:
 #'   With `known_class` the model has two class variables, the observed one
 #'   and the profiles: a multiple-group mixture. Its likelihood is
@@ -329,6 +337,14 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   `latents_unconverged` when the reported start did not converge, and
 #'   `latents_small_classes` when a class is nearly empty. [multilpa()]
 #'   raises the others, and [latents-conditions] lists them all.
+#' @section Clustered observations:
+#'   `lca()` treats the rows as independent. For rows nested in clusters,
+#'   such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
+#'   with [multilca()], `id` the cluster and `n_group_classes = 1`: its
+#'   estimates and likelihood are those of `lca()`, while
+#'   `parameter_inference(fit, vcov_type = "robust")` gives standard errors
+#'   clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
+#'   likelihood-ratio test for the clustering.
 #' @section Fixed and equal response probabilities:
 #'   `constraints` restricts chosen response probabilities, as Mplus does
 #'   with `@` and equality labels on thresholds (User's Guide example 7.13)

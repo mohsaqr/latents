@@ -398,6 +398,9 @@ exactly \code{-1/sqrt(2)} and \code{1/sqrt(2)}, so those rows carry only a sign
 pattern, and a profile can collapse onto them. The message gives the
 share of rows in such groups. When every group is like that, the fit is
 refused with \code{latents_bad_data} instead.}
+\item{\code{latents_negative_scaling}}{Under \code{compare_models(test = "scaled_lrt")}, the scaling of a difference came out zero or negative,
+which can happen in small samples or when the restricted model fits
+the data badly; that row's scaled statistic and p-value are \code{NA}.}
 \item{\code{latents_small_classes}}{A profile or group class has an effective
 membership below one observation; or, in \code{\link[=three_step]{three_step()}} with any
 \code{method}, a class is carried by a single unit (fewer than 1.5 effective

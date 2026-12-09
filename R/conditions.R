@@ -379,6 +379,10 @@
 #'     pattern, and a profile can collapse onto them. The message gives the
 #'     share of rows in such groups. When every group is like that, the fit is
 #'     refused with `latents_bad_data` instead.}
+#'   \item{`latents_negative_scaling`}{Under `compare_models(test =
+#'     "scaled_lrt")`, the scaling of a difference came out zero or negative,
+#'     which can happen in small samples or when the restricted model fits
+#'     the data badly; that row's scaled statistic and p-value are `NA`.}
 #'   \item{`latents_small_classes`}{A profile or group class has an effective
 #'     membership below one observation; or, in [three_step()] with any
 #'     `method`, a class is carried by a single unit (fewer than 1.5 effective

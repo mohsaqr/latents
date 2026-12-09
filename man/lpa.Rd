@@ -129,6 +129,17 @@ lower bound, and \code{latents_small_classes} when a profile is nearly empty.
 \code{\link[=multilpa]{multilpa()}} raises the others, and \link{latents-conditions} lists them all.
 }
 
+\section{Clustered observations}{
+
+\code{lpa()} treats the rows as independent. For rows nested in clusters,
+such as students in schools (Mplus \code{TYPE = COMPLEX}), fit the same model
+with \code{\link[=multilpa]{multilpa()}}, \code{id} the cluster and \code{n_group_classes = 1}: its
+estimates and likelihood are those of \code{lpa()}, while
+\code{parameter_inference(fit, vcov_type = "robust")} gives standard errors
+clustered on \code{id} and \code{compare_models(test = "scaled_lrt")} scales the
+likelihood-ratio test for the clustering.
+}
+
 \section{Known classes}{
 
 With \code{known_class} the model has two class variables, the observed one

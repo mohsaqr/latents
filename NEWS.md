@@ -1,4 +1,4 @@
-# latents 1.4.28
+# latents 1.4.29
 
 Changes since the CRAN release 1.1.9.
 
@@ -38,6 +38,11 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `compare_models(test = "scaled_lrt")` scales the likelihood-ratio test
+  as Mplus's MLR difference test (Satorra and Bentler, 2001), for clustered
+  groups, sampling weights and misspecification. For rows nested in clusters,
+  `multilpa(id = cluster, n_group_classes = 1)` fits the single-level model
+  with clustered standard errors and tests.
 * A fit keeps the data frame it was fitted to. `get_results(fit, "data")`
   returns every column, and `get_results(fit, "assignments")` adds the
   classes to them.
