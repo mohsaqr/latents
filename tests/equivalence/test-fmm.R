@@ -93,8 +93,13 @@ mfa_fits <- stats::setNames(lapply(seq_len(nrow(mfa_cases)), \(index) {
           q = mfa_cases$q[index])
 }), mfa_cases$case)
 
+# One_factor FMM-4R is fitted from k-means starts. From the default random
+# starts fmm() reaches a higher maximum there (-4480.395, a 7.4% class, equal to
+# OpenMx's best FMM-5R), and the references below are the regular maximum
+# (-4480.898), which the k-means starts reach.
 clark_fits <- stats::setNames(lapply(names(clark_switches), \(model) {
-  fit_fmm(fmm_data$one_factor, clark_switches[[model]])
+  search <- if (identical(model, "FMM-4R")) list(search = "kmeans") else list()
+  fit_fmm(fmm_data$one_factor, c(clark_switches[[model]], search))
 }), names(clark_switches))
 
 # A fit's log likelihood, parameter count and BIC, one row.
