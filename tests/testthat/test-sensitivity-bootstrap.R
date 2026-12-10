@@ -277,7 +277,7 @@ test_that("a resample without every category is dropped, not refitted as another
                   sample(c("a", "b"), 60L, TRUE, c(0.15, 0.85)))),
     u3 = factor(c(sample(c("a", "b"), 60L, TRUE, c(0.9, 0.1)),
                   sample(c("a", "b"), 59L, TRUE, c(0.1, 0.9)), "c")))
-  fit <- quietly(lca(data, c("u1", "u2", "u3"), n_profiles = 2L, n_starts = 2L, seed = 1L))
+  fit <- quietly(lca(data, c("u1", "u2", "u3"), n_classes = 2L, n_starts = 2L, seed = 1L))
   with_c <- seq_len(nrow(data))
   without_c <- with_c[-nrow(data)]
   set.seed(1)
@@ -304,7 +304,10 @@ test_that("noise and unconverged reference fits are refused by class", {
 
 test_that("a lost worker is a dropped resample", {
   fit <- two_profile_fit()
+  real <- latents:::.latents_map_candidates
   local_mocked_bindings(.latents_map_candidates = function(indices, fun, cores, on_lost = NULL, ...) {
+    # Only the resample loop passes `on_lost`; the refits' own start loops do not.
+    if (is.null(on_lost)) return(real(indices, fun, cores, ...))
     outcomes <- lapply(indices, fun)
     outcomes[[2L]] <- on_lost(2L, "the worker was lost")
     outcomes
@@ -319,10 +322,13 @@ test_that("cores reaches the worker pool", {
   fit <- two_profile_fit()
   seen <- NULL
   real <- latents:::.latents_map_candidates
-  local_mocked_bindings(.latents_map_candidates = function(indices, fun, cores, ...) {
-    seen <<- cores
-    real(indices, fun, 1L, ...)
-  })
+  local_mocked_bindings(
+    .latents_available_cores = function() 8L,
+    .latents_map_candidates = function(indices, fun, cores, ...) {
+      # The first call is the resample loop; the refits' start loops follow.
+      if (is.null(seen)) seen <<- cores
+      real(indices, fun, 1L, ...)
+    })
   set.seed(1)
   sensitivity(fit, resample = "bootstrap", iter = 2L, cores = 2L)
   expect_identical(as.integer(seen), 2L)
