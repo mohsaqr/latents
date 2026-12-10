@@ -270,7 +270,11 @@ test_that("a partially fixed fit is not silently refitted as a joint model", {
 
 test_that("cores is validated and appended after every existing argument", {
   fit <- quietly(separated_fit())
-  expect_identical(utils::tail(names(formals(sensitivity)), 1L), "cores")
+  # Positional calls keep their meaning: the arguments added later (cores,
+  # then resample and iter) follow every earlier one.
+  expect_identical(names(formals(sensitivity)),
+                   c("x", "data", "seeds", "n_starts", "max_iter", "tol",
+                     "tolerance", "cores", "resample", "iter"))
   expect_error(sensitivity(fit, seeds = 1:2, cores = 0), class = "latents_bad_argument")
   expect_error(sensitivity(fit, seeds = 1:2, cores = 1.5), class = "latents_bad_argument")
 })
