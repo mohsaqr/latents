@@ -60,7 +60,8 @@ Each group is anchored at its highest log likelihood
 and spans no more than \code{tolerance}. Only converged refits receive an
 optimum index or a best flag. Defaults to the reference fit's
 replication tolerance, 1e-6 per observed value. Not used with
-\code{resample = "bootstrap"}.}
+\code{resample = "bootstrap"} (supplying it there raises
+\code{latents_bad_argument}).}
 
 \item{cores}{Number of processor cores (default 1). The seeds are refitted
 in parallel, one seed per worker at a time, each refit on one core. Every
@@ -120,12 +121,12 @@ resamples of the class's Jaccard with its best match in the refit.}
 percentiles of the class's Jaccard values across the usable
 resamples: the spread of the stability, not a confidence interval
 for \code{mean_jaccard}.}
-\item{\code{dissolution_rate}}{the share of resamples in which the
-Jaccard is at most 0.5.}
-\item{\code{recovery_rate}}{the share of resamples in which it exceeds
-0.75.}
-\item{\code{n_resamples}}{integer: the usable resamples the row
-summarises.}
+\item{\code{dissolution_rate}}{the share of the row's resamples in which
+the Jaccard is at most 0.5.}
+\item{\code{recovery_rate}}{the share of the row's resamples in which it
+exceeds 0.75.}
+\item{\code{n_resamples}}{integer: the resamples the row summarises, those
+with a usable refit that contain at least one member of the class.}
 \item{\code{n_dropped}}{integer: the resamples whose refit failed or did
 not converge, left out (the same on every row; see "Bootstrap
 stability" for the bias this introduces).}
@@ -191,7 +192,13 @@ its members among the resampled observations with each class of the refit
 is computed, and the largest is the class's stability in that resample
 (Hennig 2007; the statistic of \code{fpc::clusterboot()} with
 \code{multipleboot = FALSE}). Being a maximum over the refit's classes, it does
-not depend on how the refit numbers them. Hennig's guidance (in
+not depend on how the refit numbers them. A class is summarised over the
+resamples that contain at least one of its members (Hennig's
+\eqn{B^*}{B*}); \code{fpc::clusterboot()} instead counts a resample without any
+member as a Jaccard of 0, which differs only for classes of a few
+observations. Rows with no observed indicator are not scored. In a
+multilevel fit the groups are resampled and the table describes the
+individual-level classes. Hennig's guidance (in
 \code{fpc::clusterboot()}): a class with a mean Jaccard below 0.6 should not be
 trusted; between 0.6 and 0.75 it indicates a pattern whose membership is
 doubtful; 0.75 or above marks a stable class and 0.85 or above a highly
@@ -200,15 +207,18 @@ resamples and each refit's seed are drawn from the session's random
 number stream: call \code{set.seed()} first for a reproducible table, which
 is then the same for any \code{cores}.
 
-The bootstrap refits profile and class fits. Transition and growth fits,
-\code{\link[=fit_staged]{fit_staged()}} results and sampling-weighted fits are refused with
-\code{latents_unsupported_sensitivity}. A resample whose refit fails or does
-not converge is left out of the summaries, counted in \code{n_dropped} and in a
-\code{latents_sensitivity_dropped} warning; fewer than two usable resamples
-raise \code{latents_bootstrap_failed}. Dropping biases the table towards
-stability: a resample on which the model is unstable is more likely to
-fail, so the more resamples are dropped, the more the mean Jaccard may
-overstate the stability of the classes.
+The bootstrap refits profile and class fits, including \code{\link[=fmm]{fmm()}} fits.
+Transition and growth fits, \code{\link[=fit_staged]{fit_staged()}} results, sampling-weighted fits
+and fits with a noise component are refused with
+\code{latents_unsupported_sensitivity}, and a reference fit that did not
+converge with \code{latents_no_converge}. A resample is left out of the
+summaries when its refit fails or does not converge, or when it lacks a
+category of a categorical indicator (the refit would be a different
+model); it is counted in \code{n_dropped} and in a
+\code{latents_sensitivity_dropped} warning, and fewer than two usable resamples
+raise \code{latents_bootstrap_failed}. The table describes the usable resamples
+only: if refits fail more often where the classes are unstable, the mean
+Jaccard overstates their stability, the more so the more are dropped.
 }
 
 \examples{
