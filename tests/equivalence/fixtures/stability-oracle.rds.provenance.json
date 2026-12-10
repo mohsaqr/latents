@@ -1,0 +1,10 @@
+{
+  "program": "fpc",
+  "version": "2.2.15",
+  "generated_by": "equivalence/beyond/stability/oracle.R",
+  "generated_at": "2026-12-10 22:26:09 EET",
+  "data": {
+    "embedded": "cases"
+  },
+  "note": "fpc::clusterboot() and fpc::clujaccard() with mclust 6.1.3 (noisemclustCBI, VVI); B = 200, bootmethod = 'boot', multipleboot = FALSE, noisemclustCBI(G = K, modelNames = 'VVI', nnk = 0), emControl(tol = c(1e-10, 1e-10)), seed = 20261210"
+}
