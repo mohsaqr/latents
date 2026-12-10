@@ -633,8 +633,12 @@
 #'   [multilpa()]: `n_starts` (default 30), `seed`, `max_iter`, `tol`,
 #'   `min_variance` (the lower bound on every unique and factor variance),
 #'   `missing`, `weights`, `search` (default `"emEM"`), `n_screen`,
-#'   `screen_iter`, `select_start`, `boundary`, `acceleration` and `cores`.
-#'   Other arguments are refused. Factor mixture likelihoods have many local
+#'   `screen_iter`, `select_start` (default `"converged"`), `boundary`
+#'   (default `"exclude"`), `acceleration` and `cores`. Other arguments are
+#'   refused. The reported start is the best among the converged starts with
+#'   no variance at its bound: with variances that differ across profiles the
+#'   likelihood is unbounded at degenerate solutions (a profile of a few
+#'   rows), which random starts reach and which are not estimates. Factor mixture likelihoods have many local
 #'   maxima; the default search found the best regular maximum in most but
 #'   not all comparisons with Latent GOLD, so refit a model that will be
 #'   reported with `n_starts = 100` and check that the best log likelihood
@@ -861,6 +865,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   # at random and reaches those maxima.
   controls$search <- controls$search %||% "emEM"
   controls$n_starts <- controls$n_starts %||% 30L
+  # Random starts also reach the degenerate solutions of a mixture whose
+  # variances differ across profiles: a profile of a few rows with a variance
+  # at its bound, where the likelihood has no finite maximum. The estimate is
+  # the best maximum inside the parameter space, so the reported start is
+  # chosen among the converged starts with no variance at the bound.
+  controls$boundary <- controls$boundary %||% "exclude"
+  controls$select_start <- controls$select_start %||% "converged"
   model <- .latents_fmm_structure(data, vars, n_profiles, n_factors,
                                   list(loadings = loadings, variance_model = variance_model,
                                        intercepts = intercepts,
