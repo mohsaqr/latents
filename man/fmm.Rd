@@ -51,11 +51,15 @@ each, or zero (latent class factor analysis, which needs
 \code{intercepts = "equal"}). See \emph{Models}.}
 
 \item{...}{Fitting controls shared with \code{\link[=lpa]{lpa()}} and documented in
-\code{\link[=multilpa]{multilpa()}}: \code{n_starts} (default 10), \code{seed}, \code{max_iter}, \code{tol},
+\code{\link[=multilpa]{multilpa()}}: \code{n_starts} (default 30), \code{seed}, \code{max_iter}, \code{tol},
 \code{min_variance} (the lower bound on every unique and factor variance),
-\code{missing}, \code{weights}, \code{search}, \code{n_screen}, \code{screen_iter},
-\code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}. Other arguments
-are refused.}
+\code{missing}, \code{weights}, \code{search} (default \code{"emEM"}), \code{n_screen},
+\code{screen_iter}, \code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}.
+Other arguments are refused. Factor mixture likelihoods have many local
+maxima; the default search found the best regular maximum in most but
+not all comparisons with Latent GOLD, so refit a model that will be
+reported with \code{n_starts = 100} and check that the best log likelihood
+is replicated (\code{get_results(fit, "starts")}).}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
