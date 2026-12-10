@@ -381,7 +381,7 @@ them is reported, with a \code{latents_all_starts_boundary} warning.
 \item{constraints}{\code{NULL} (default), or fixed and equal response
 probabilities; see \code{\link[=lca]{lca()}}, which documents the argument.}
 
-\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it reproduces Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
+\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 }
 \value{
 A fitted model. Its class depends on the model:

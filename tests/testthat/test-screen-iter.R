@@ -17,6 +17,20 @@ screened_iterations <- function(fit) {
   subset(starts, stage == "screened")$iterations
 }
 
+# A screened start pauses at the end of the EM step or accelerated (SQUAREM)
+# cycle that reaches `screen_iter`. A cycle is two or three EM steps and is not
+# split, so that a resumed finalist takes exactly the steps of an unscreened
+# run (test-search.R). A screened start that has not converged has therefore
+# run at least `screen_iter` iterations and at most two more.
+expect_screened_for <- function(fit, budget, info = NULL) {
+  starts <- subset(get_results(fit, "starts"), stage == "screened")
+  running <- subset(starts, !converged)$iterations
+  expect_gt(length(running), 0L, label = paste("unconverged screened starts", info))
+  expect_gte(min(running), budget, label = paste("fewest screened iterations", info))
+  expect_lte(max(starts$iterations), budget + 2L,
+             label = paste("most screened iterations", info))
+}
+
 test_that("screen_iter = NULL is the fit made without it", {
   plain <- screen_fit()
   given <- screen_fit(screen_iter = NULL)
@@ -46,7 +60,7 @@ test_that("a shorter screening runs, is recorded, and carries into refits", {
   short <- screen_fit(screen_iter = 2)
   expect_true(is.finite(short$log_likelihood))
   expect_identical(short$screen_iter, 2L)
-  expect_lte(max(screened_iterations(short)), 2L)
+  expect_screened_for(short, 2L)
   expect_gt(max(screened_iterations(plain)), 2L)
   controls <- .latents_refit_controls(short)
   expect_identical(controls$screen_iter, 2L)
@@ -81,8 +95,8 @@ test_that("the bootstrap refits with the screening the model was fitted with", {
     calls[[length(calls) + 1L]] <<- list(...)$screen_iter
     real(...)
   })
-  result <- quietly(bootstrap_lrt(one, two, iter = 1, seed = 3))
-  expect_identical(calls, list(3L, 4L))
+  result <- quietly(bootstrap_lrt(one, two, iter = 2, seed = 3))
+  expect_identical(calls, rep(list(3L, 4L), 2L))
   expect_identical(result$refit_controls$screen_iter, c(3L, 4L))
 })
 
@@ -119,7 +133,7 @@ test_that("the two-level profile model and the group-class families screen as as
   invisible(lapply(names(fits), function(path) {
     fit <- fits[[path]]
     expect_identical(fit$screen_iter, 3L, info = path)
-    expect_lte(max(screened_iterations(fit)), 3L)
+    expect_screened_for(fit, 3L, info = path)
     expect_identical(.latents_refit_controls(fit)$screen_iter, 3L, info = path)
   }))
 })
@@ -135,7 +149,7 @@ test_that("lta screens as asked on both of its engines", {
   invisible(lapply(names(fits), function(path) {
     fit <- fits[[path]]
     expect_identical(fit$screen_iter, 3L, info = path)
-    expect_lte(max(screened_iterations(fit)), 3L)
+    expect_screened_for(fit, 3L, info = path)
     expect_identical(.latents_refit_controls(fit)$screen_iter, 3L, info = path)
   }))
   plain <- quietly(lta(engagement_small, engagement, "student", 2, time = "sequence",

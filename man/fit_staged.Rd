@@ -119,7 +119,7 @@ The second stage starts from the first-stage measurement and holds it.}
 (default five times \code{n_starts}, at least \code{n_starts}). The second stage
 skips screening when \code{n_starts = 1}.}
 
-\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it reproduces Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
+\item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 }
 \value{
 A fitted model of class \code{multilpa}: the second-stage fit, whose

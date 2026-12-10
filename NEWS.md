@@ -1,4 +1,4 @@
-# latents 1.4.37
+# latents 1.4.38
 
 Changes since the CRAN release 1.1.9.
 
@@ -57,8 +57,10 @@ Changes since the CRAN release 1.1.9.
   structures; the bootstrap, `bootstrap_lrt()` and `sensitivity()` refit
   these models; `plot()` draws their profile means and loadings.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
-  search (20 by default). With `n_screen` and `n_starts` it reproduces the
-  Mplus `STARTS` and `STITERATIONS` options.
+  search (20 by default). With `n_screen` and `n_starts` it corresponds to the
+  Mplus `STARTS` and `STITERATIONS` options; a screened start stops at the
+  end of the accelerated EM cycle that reaches `screen_iter`, at most two
+  iterations later.
 * `compare_models(test = "scaled_lrt")` scales the likelihood-ratio test
   as Mplus's MLR difference test (Satorra and Bentler, 2001), for clustered
   groups, sampling weights and misspecification. For rows nested in clusters,

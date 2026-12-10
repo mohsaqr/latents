@@ -8,7 +8,10 @@
 skip_on_cran()
 skip_if_not_installed("knitr")
 
-.run_vignette <- function(name) {
+# `warnings` are the classes of the warnings the article prints as part of its
+# output (the published PDFs show them). They are muffled and recorded, and
+# must all occur; a warning of any other class still reaches testthat.
+.run_vignette <- function(name, warnings = character()) {
   path <- test_path("..", "..", "vignettes", "articles", paste0(name, ".Rmd"))
   skip_if_not(file.exists(path), "the vignette sources are not available")
   script <- tempfile(fileext = ".R")
@@ -16,12 +19,25 @@ skip_if_not_installed("knitr")
   environment <- new.env(parent = globalenv())
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
-  suppressMessages(sys.source(script, envir = environment))
+  raised <- character()
+  withCallingHandlers(
+    suppressMessages(sys.source(script, envir = environment)),
+    warning = function(w) {
+      expected <- intersect(class(w), warnings)
+      if (length(expected) > 0L) {
+        raised <<- c(raised, expected)
+        invokeRestart("muffleWarning")
+      }
+    })
+  expect_setequal(unique(raised), warnings)
   environment
 }
 
 test_that("the numbers in the latent profile workflow hold", {
-  run <- .run_vignette("workflow-lpa")
+  # "The warnings printed during the enumeration report candidates with low
+  # Gaussian membership mass"; VVI at five profiles "reaches the variance floor".
+  run <- .run_vignette("workflow-lpa",
+                       warnings = c("latents_boundary", "latents_thin_profiles"))
   candidates <- get_results(run$models, "candidates")
   eee <- candidates[candidates$model == "EEE", ]
   # "The EEE structure attains the lowest values"
@@ -63,7 +79,9 @@ test_that("the numbers in the latent profile workflow hold", {
 })
 
 test_that("the numbers in the latent class workflow hold", {
-  run <- .run_vignette("workflow-lca")
+  # The article's Wald tables print the score warning (a score worth 1.6% of a
+  # standard error, class latents_unconverged) that the fit carries.
+  run <- .run_vignette("workflow-lca", warnings = "latents_unconverged")
   candidates <- get_results(run$models, "candidates")
   bic <- candidates$bic_individual
   # "BIC is lowest for four classes, 13.2 points below the three-class model"
@@ -82,7 +100,8 @@ test_that("the numbers in the latent class workflow hold", {
                0.013)
 
   fit <- run$fit
-  responses <- get_results(fit, "responses")
+  expect_warning(responses <- get_results(fit, "responses"),
+                 class = "latents_unconverged")
   yes <- responses[responses$category == "yes", ]
   job <- yes[yes$indicator == "part_time_job", ]
   social <- yes[yes$indicator == "on_social_media", ]
