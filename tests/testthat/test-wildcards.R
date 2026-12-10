@@ -3,6 +3,10 @@
 # views drawn from posteriors must carry the numbers of the diagnostic tables
 # (calibration), and a view an object lacks must be refused by class.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 skip_if_not_installed("ggplot2")
 
 wild_lpa <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,

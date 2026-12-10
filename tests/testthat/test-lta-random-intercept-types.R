@@ -3,6 +3,10 @@
 # its definition, a sum over state paths integrated by stats::integrate();
 # the comparisons with other programs are in equivalence/ri-lta/types/.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 rt_items <- c("b1", "o1", "c1", "y1")
 # The linear predictor of each indicator in each profile; the ordinal
 # indicator's last profile is its reference, at zero.

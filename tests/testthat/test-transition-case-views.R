@@ -2,6 +2,10 @@
 # with homogeneous transitions: each answered occasion is a case, counted for
 # its most likely state; occasions with nothing observed are not drawn.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 .case_view_data <- function() {
   set.seed(11)
   n_units <- 40L

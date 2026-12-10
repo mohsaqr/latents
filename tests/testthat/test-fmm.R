@@ -2,6 +2,10 @@
 # identities and the invariances are checked here; equivalence with pgmm,
 # OpenMx and Mplus is in equivalence/test-fmm-oracles.R.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 fmm_data <- function(n = 300L, seed = 11L) {
   set.seed(seed)
   profile <- sample.int(2L, n, replace = TRUE, prob = c(0.45, 0.55))

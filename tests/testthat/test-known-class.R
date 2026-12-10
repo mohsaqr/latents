@@ -1,5 +1,9 @@
 # Known classes: lpa() and lca() with `known_class` (R/known-class.R).
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 known_profile_data <- function(n = 300L) {
   withr::with_seed(11, {
     group <- rep(c("north", "south"), times = c(140L, n - 140L))

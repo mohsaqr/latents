@@ -18,6 +18,8 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
                       fig.height = 4.5, fig.align = "center", dpi = 96)
 old_options <- options(digits = 3, width = 100)
+# The enumeration grid takes about 90 seconds; CRAN builds show its code only.
+not_cran <- identical(Sys.getenv("NOT_CRAN"), "true")
 ```
 
 Latent class analysis (LCA) is the categorical-data counterpart of latent profile analysis, extending the person-centred approach to situations in which the observed indicators are categorical rather than continuous. Whereas latent profile analysis identifies subgroups based on differences in the means of continuous indicators, LCA identifies latent subgroups based on differences in the probabilities of endorsing or selecting particular response categories across a set of categorical items. Each latent class is therefore characterized by a specific configuration of item-response probabilities, representing the likelihood of observing each response category conditional on membership in that class (Collins & Lanza, 2010). The resulting classes can be interpreted as distinct response patterns that capture unobserved heterogeneity in the population.
@@ -80,7 +82,7 @@ to three group classes, each from twenty random starts, and
 `get_results(candidates, "best")` reports the candidate that each criterion
 selects.
 
-```{r enumerate}
+```{r enumerate, eval = not_cran}
 candidates <- enumerate_classes(student_esm, vars = activities,
                                 categorical = activities, id = "student",
                                 n_profiles = 2:4, n_group_classes = 1:3,

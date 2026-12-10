@@ -1,6 +1,10 @@
 # enumerate_classes() names, once per grid, the converged candidates whose
 # best log likelihood was reached by one start only (latents_single_start).
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 single_start_data <- function() {
   withr::local_seed(1)
   data <- data.frame(id = rep(1:30, each = 6), y1 = stats::rnorm(180),

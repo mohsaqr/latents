@@ -2,6 +2,10 @@
 # difference test built from each fit's MLR scaling correction. Mplus and
 # lavaan references are in equivalence/test-mplus-scaled-lrt.R.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 scaled_lrt_fits <- function(data = faithful, indicators = c("eruptions", "waiting"), ...) {
   list(EEI = lpa(data, indicators, 2, model = "EEI", n_starts = 4, seed = 1, ...),
        VVI = lpa(data, indicators, 2, model = "VVI", n_starts = 4, seed = 1, ...))

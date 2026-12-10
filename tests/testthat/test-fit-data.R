@@ -1,5 +1,9 @@
 # The data frame a fit keeps: every column, every row, unchanged.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 kept_data <- function() {
   old_seed <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
   on.exit(if (!is.null(old_seed)) assign(".Random.seed", old_seed, globalenv()))

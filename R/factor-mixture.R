@@ -801,6 +801,7 @@
 #' get_results(fit, "loadings")
 #' get_results(fit, "unique_variances")
 #'
+#' \donttest{
 #' # FMM-2: equal intercepts, profiles differing in factor mean and variance
 #' fmm2 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
 #'             intercepts = "equal", factor_variances = "varying")
@@ -808,6 +809,7 @@
 #' get_results(fmm2, "factor_means")
 #' get_results(fmm2, "factor_covariances")
 #' if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
+#' }
 #' @export
 fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 loadings = c("equal", "varying"),

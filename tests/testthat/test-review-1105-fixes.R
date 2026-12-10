@@ -1,5 +1,9 @@
 # Fixes from the review of 2026-11-04 (validation/review-2026-11-04/SUMMARY.md).
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 two_step_lca_data <- function() {
   withr::with_seed(1, {
     n <- 300

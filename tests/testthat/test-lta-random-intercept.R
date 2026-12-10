@@ -3,6 +3,10 @@
 # stats::integrate(); the comparisons with Mplus, Latent GOLD and JStats are
 # in equivalence/ri-lta/.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 ri_truth <- list(
   intercepts = rbind(c(-1.4, -1.0, -1.8), c(1.2, 1.5, 0.9)),
   loadings = c(0.9, 1.4, 0.6), initial = c(0.6, 0.4),

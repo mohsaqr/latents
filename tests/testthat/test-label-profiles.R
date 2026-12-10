@@ -4,6 +4,10 @@
 # (2) that every family's tables, printing and plots take a labelled fit, and
 # (3) that names follow their classes when the classes are reordered.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 label_vars <- c("browse", "lectures", "forum_read")
 
 label_fit_single <- lpa(engagement_small, label_vars, n_profiles = 2, n_starts = 2, seed = 1)

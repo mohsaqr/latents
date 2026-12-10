@@ -3,6 +3,10 @@
 # known classes, as Mplus's BCH weights under KNOWNCLASS. The comparison with
 # Mplus's manual three-step is in equivalence/test-mplus-known-class.R.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 known_three_step_data <- function(n = 360L) {
   withr::with_seed(31, {
     region <- rep(c("north", "south"), times = c(160L, n - 160L))

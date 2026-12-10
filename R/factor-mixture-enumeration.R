@@ -75,7 +75,7 @@
 #' models <- enumerate_fmm(srl, c("cognitive_strategies", "intrinsic_value",
 #'                                "self_efficacy", "self_regulation",
 #'                                "test_anxiety"),
-#'                         n_profiles = 1:3, model = c("CCU", "FMM-2"),
+#'                         n_profiles = 1:2, model = c("CCU", "FMM-2"),
 #'                         n_starts = 2, seed = 1)
 #' summary(models)
 #' @export

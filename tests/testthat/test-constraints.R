@@ -2,6 +2,10 @@
 # The comparisons with Mplus (User's Guide example 7.13) and Latent GOLD are in
 # equivalence/test-mplus-ug-constraints.R; here, the contracts.
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 constrained_data <- function(n = 600L, seed = 7L) {
   set.seed(seed)
   class <- sample(1:2, n, TRUE, prob = c(0.4, 0.6))

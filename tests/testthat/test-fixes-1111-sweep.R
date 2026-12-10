@@ -3,6 +3,10 @@
 # class, count arguments that changed nothing, tables and methods the general
 # transition fit lacked, and non-finite information reaching eigen().
 
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
 sweep_fix_panel <- function() {
   withr::with_seed(707L, {
     # A two-state chain that moves, so that no transition sits on its bound.
