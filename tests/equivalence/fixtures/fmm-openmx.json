@@ -1,0 +1,160 @@
+{
+  "fit": [
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-1",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4895.52119798717,
+      "n_parameters": 19,
+      "bic": 9912.58405942344,
+      "grid_model": "FMM-1"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-2E",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4493.30875868996,
+      "n_parameters": 20,
+      "bic": 9114.55611048424,
+      "grid_model": "FMM-2"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-2",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4491.84427133761,
+      "n_parameters": 21,
+      "bic": 9118.02406543477,
+      "grid_model": "FMM-3"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-3",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4488.30167040336,
+      "n_parameters": 26,
+      "bic": 9142.92351184234,
+      "grid_model": "FMM-4"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-4",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4487.8126592338,
+      "n_parameters": 31,
+      "bic": 9173.9301377793,
+      "grid_model": "FMM-5"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "FMM-4R",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4480.39549550774,
+      "n_parameters": 37,
+      "bic": 9197.47738825849,
+      "grid_model": "FMM-5R"
+    },
+    {
+      "program": "OpenMx-regular",
+      "dataset": "one_factor",
+      "model": "FMM-4R",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4480.89774180821,
+      "n_parameters": 37,
+      "bic": 9198.48188085941,
+      "grid_model": "FMM-5R"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4489.85737402932,
+      "n_parameters": 25,
+      "bic": 9139.63798943905,
+      "grid_model": "MFA-CCU"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4486.7520011471,
+      "n_parameters": 31,
+      "bic": 9171.8088216059,
+      "grid_model": "MFA-CUU"
+    },
+    {
+      "program": "OpenMx-regular",
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4487.892555574,
+      "n_parameters": 31,
+      "bic": 9174.0899304597,
+      "grid_model": "MFA-CUU"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4487.81265923384,
+      "n_parameters": 31,
+      "bic": 9173.93013777939,
+      "grid_model": "MFA-UCU"
+    },
+    {
+      "program": "OpenMx",
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4474.90384321905,
+      "n_parameters": 37,
+      "bic": 9186.4940836811,
+      "grid_model": "MFA-UUU"
+    },
+    {
+      "program": "OpenMx-regular",
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4480.89774180805,
+      "n_parameters": 37,
+      "bic": 9198.4818808591,
+      "grid_model": "MFA-UUU"
+    }
+  ],
+  "provenance": {
+    "program": "OpenMx",
+    "version": "2.22.11",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-oracles.R",
+    "generated_at": "2026-12-10T22:03:23+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-one_factor.csv",
+        "sha256": "2927eb5d282c9033cc485eeb1c3abf51150617229703289dabc7cf86775db248"
+      }
+    ],
+    "source": "equivalence/fmm-oracles/r/run-openmx.R -> r/r-fit.csv"
+  }
+}

@@ -1,0 +1,7349 @@
+{
+  "fit": [
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -4503.65505366258,
+      "n_parameters": 18,
+      "bic": 9122.45484111905
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -4503.65505366259,
+      "n_parameters": 18,
+      "bic": 9122.45484111908
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -4503.65505366259,
+      "n_parameters": 18,
+      "bic": 9122.45484111907
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -4503.65505366259,
+      "n_parameters": 18,
+      "bic": 9122.45484111907
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -4503.65505366271,
+      "n_parameters": 23,
+      "bic": 9154.4394893954
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -4503.6550536626,
+      "n_parameters": 23,
+      "bic": 9154.43948939518
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -4503.65505366264,
+      "n_parameters": 23,
+      "bic": 9154.43948939526
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -4503.65505366264,
+      "n_parameters": 23,
+      "bic": 9154.43948939526
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4489.85737402963,
+      "n_parameters": 25,
+      "bic": 9139.63798943966
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4487.8925555743,
+      "n_parameters": 31,
+      "bic": 9174.08993046031
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4487.81265923496,
+      "n_parameters": 31,
+      "bic": 9173.93013778162
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -4480.89774180795,
+      "n_parameters": 37,
+      "bic": 9198.4818808589
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -4494.57615430815,
+      "n_parameters": 30,
+      "bic": 9181.06019827279
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -4482.37164793395,
+      "n_parameters": 41,
+      "bic": 9227.01741173175
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -6897.81662416258,
+      "n_parameters": 18,
+      "bic": 13915.9562594232
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -6897.81662416258,
+      "n_parameters": 18,
+      "bic": 13915.9562594232
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -6897.81662416257,
+      "n_parameters": 18,
+      "bic": 13915.9562594232
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "K": 1,
+      "q": 1,
+      "log_likelihood": -6897.81662416257,
+      "n_parameters": 18,
+      "bic": 13915.9562594232
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -6424.59329783131,
+      "n_parameters": 23,
+      "bic": 13002.932665399
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -6424.59329783112,
+      "n_parameters": 23,
+      "bic": 13002.9326653986
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -6424.59329783116,
+      "n_parameters": 23,
+      "bic": 13002.9326653987
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "K": 1,
+      "q": 2,
+      "log_likelihood": -6424.59329783116,
+      "n_parameters": 23,
+      "bic": 13002.9326653987
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -6571.2532783109,
+      "n_parameters": 25,
+      "bic": 13309.6218498135
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -6563.74147602909,
+      "n_parameters": 31,
+      "bic": 13334.7059156159
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -6556.16508314844,
+      "n_parameters": 31,
+      "bic": 13319.5531298546
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "K": 2,
+      "q": 1,
+      "log_likelihood": -6550.12493207757,
+      "n_parameters": 37,
+      "bic": 13347.5804980788
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -6402.93991159155,
+      "n_parameters": 30,
+      "bic": 13006.4181750131
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -6380.4999650366,
+      "n_parameters": 36,
+      "bic": 13001.6459522693
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -6346.9095967264,
+      "n_parameters": 41,
+      "bic": 12967.8882742872
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "K": 2,
+      "q": 2,
+      "log_likelihood": -6339.87018360254,
+      "n_parameters": 47,
+      "bic": 12993.9171184055
+    }
+  ],
+  "moments": [
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.415445498882066
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.418442463082901
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.171439765318553
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.368355212640131
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -0.380832194325378
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.406367637119648
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -0.589322755164219
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.05763763361661
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.580270241891601
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.621847529379997
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.335525532642327
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.551124388181212
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.349859007189663
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 0.909829367222023
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.548631219563592
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.296020766299123
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.4862350189291
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.308666617974902
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.0275617628636
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.317231125911625
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.521074532847716
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.330783073011055
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.713553704302253
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.281152214843398
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.17847810197422
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.845182262834824
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.29316288980947
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.745914623010734
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.584554501117933
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.31375438538733
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.40587503139202
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.88126449103161
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 1.14843536035021
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.09312038009364
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.617612956124909
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.05763763361661
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.580270241891601
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.621847529379997
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.335525532642327
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.551124388181212
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.349859007189663
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.909829367222023
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.548631219563592
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.296020766299123
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.4862350189291
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.308666617974902
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.0275617628636
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.317231125911625
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.521074532847716
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.330783073011055
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.713553704302253
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.281152214843398
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.17847810197422
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.845182262834824
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.29316288980947
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.745914623010734
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.405884962253161
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.441937638445918
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.182262504854358
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.379503061613936
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -0.387746434829621
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.423374906203548
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -0.610482568353868
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.0836382800607
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.582010670323567
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.621923880436689
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.340571915509635
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.550730954057278
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.343898871913086
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 0.957619734614911
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.555721544084332
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.304318835009005
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.492106937506324
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.307291644717372
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 0.99848434029642
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.325188455142159
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.525854716707511
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.328365134615405
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.680467843879009
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.287963453056511
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.179816126057137
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.820466510825117
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.290776491391373
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.800175004051717
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.594115037746839
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.30193109762884
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.38788661503779
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.868771471636969
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 1.12854993164502
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.0806094775398
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.612646740979203
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.03117083347197
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.582010670323567
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.621923880436689
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.340571915509635
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.550730954057278
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.343898871913086
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.89230921163171
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.555721544084332
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.304318835009005
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.492106937506324
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.307291644717372
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.05417350930577
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.325188455142159
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.525854716707511
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.328365134615405
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.757340137725459
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.287963453056511
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.179816126057137
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.865543087387649
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.290776491391373
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.699264749388988
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.512315902731455
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.209012053954311
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.0223640570968604
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.240491532902856
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -0.239646477117907
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.232269406220403
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -0.435069042794421
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.26951580656017
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.781182453234066
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.759896484627512
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.431591606850821
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.740101922356876
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.485134906861915
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.09683392834382
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.681507609926111
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.387069779107153
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.663755001386005
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.435089696498932
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.11374273202347
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.376522748599093
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.645668742454492
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.423234200279874
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.734692648273477
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.366714698234036
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.240380541650422
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 1.01257771942201
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.412209362157863
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.83444453731303
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.487684097268545
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.43781846597698
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.5155901962315
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.995159057519966
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 1.30388245791984
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.20807741433297
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.695306118732897
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 0.939784488694873
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.473234155483144
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.510582039978297
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.24895281250201
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.430524157770581
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.293783557519784
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.809959680263803
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.446374802174745
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.217646242386737
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.376384441106586
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.256839385450496
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 0.93240804373573
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.23482299648887
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.406088896014052
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.27710928268946
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.635338870074474
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.198003386082346
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.135114692437846
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.726143273981088
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.233659297035518
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.723688139028475
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.891770829949268
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.468181057969965
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.642521401211391
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.233444199983822
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.379503048582934
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.360588148156507
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": 0.0193107337081835
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.79930047126919
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 1.23170602053605
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.08390222944872
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.917682247890604
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 1.19659113214307
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.842781675650926
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.5336340716148
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.977831080914941
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.827877459803467
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 1.07949219806641
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.760306690480922
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.32853044728816
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.728532790641709
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.94995395057618
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.669070462542998
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.19520469904185
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.80427537933997
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.566466300540728
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 1.39126203480294
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.738630995034489
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 1.13020223387501
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.108229170050733
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.63182246336621
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.64100727629002
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.42232340678828
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 1.61396682141137
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.37303871492066
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.914505750691267
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 0.471783898374538
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.326022833661945
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.418552857097474
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.150351736921621
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.0221942575697656
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.0214718018597235
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.463361112798783
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.383156202356306
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.137636619986437
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.020317308316853
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.0196559500641583
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 0.79111873679051
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.17669989518678
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.0260836560097101
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.0252345946629291
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.633558595866879
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.00936971978526639
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.00906472163251981
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.4767892918325
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.00133809406415604
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.133486488812297
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.524260699184773
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.476212501806918
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.522261381961379
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.114882643726954
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.331363411227954
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.1115108203594
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -0.111282244079687
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.77099324909848
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 1.23400156326938
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.1155578074185
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.970528942019246
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 1.0806924364688
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.825240309833637
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.45657414689448
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.947783245259334
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.824566028015804
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.918161459453047
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.701128111669
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.33942761577793
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.745421316848281
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.830033133710073
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.633831400424411
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.24509891627752
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.722124101273345
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.551429710214648
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 1.01836891302967
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.614021788812704
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 1.04264947217401
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.475739300815227
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.724055174261566
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.00219927320958
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.634564254382687
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 0.713389085025477
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.11116649908305
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.366877098904367
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.77099324909848
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 1.23400156326938
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.1155578074185
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.970528942019246
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 1.0806924364688
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.825240309833637
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.45657414689448
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.947783245259334
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.824566028015804
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.918161459453047
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.701128111669
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.33942761577793
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.745421316848281
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.830033133710073
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.633831400424411
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 1.24509891627752
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.722124101273345
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.551429710214648
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 1.01836891302967
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.614021788812704
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 1.04264947217401
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.675218769694377
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.147183481366805
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.391849480213814
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.137588687348559
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.253227067524353
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.0352219313417314
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -0.166951572046373
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.5741498302375
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 1.11588002158579
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.828467414313347
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.877492667150222
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.993558382078218
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.693245415536947
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.45276129840067
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.787587925188894
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.75469066713928
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.927555911974967
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.661857079130807
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 0.997042242153747
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.631145448517731
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.709407166568861
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.493933823696862
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.23251018469019
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.77176488702207
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.525664650297009
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 1.16167284379922
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.59289560805672
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.978845590508037
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.324781230305624
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.52330216816804
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.49639982084508
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.40099867715269
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 1.05339944942262
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 1.37440923894497
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.704861491811229
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 0.94873252848949
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.527390043013809
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.361087011671245
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.493043272940925
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.297850145182034
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.344675319587574
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.817595679954492
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.339931252970988
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.47442581579005
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.349308355974915
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.367991470316975
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 0.660225931971289
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.338195258417939
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.154104177550528
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.207338014244036
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.951017533262745
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.243778994611342
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.300605421979709
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.657503897279914
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.288436038597414
+    },
+    {
+      "dataset": "one_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.837668535354664
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.499417307951745
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.488564148343099
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.336093087175831
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.713274182437278
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -1.3626802836914
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.887336201888331
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -1.12915154684208
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.69330815414976
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.936647294650169
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.57700301851579
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": -0.486547306942596
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": -0.286318745551311
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.535737309335854
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.1135528986102
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 1.09402558764579
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": -0.337535944538853
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": -0.198629951989938
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": -0.371660876858406
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 2.27003123466763
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": -0.568298447489946
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": -0.33442688154325
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.625753501897252
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.944383792156635
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.103179573325877
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.193061571590745
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.670484246348925
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.113611042961848
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.766968701938516
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.500582692048255
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.897397463113557
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.634828677139849
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.993895455774769
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 0.385876655993703
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 0.43068945255918
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.0113570708219502
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.69330815414976
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.936647294650169
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.57700301851579
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": -0.486547306942596
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": -0.286318745551311
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": -0.535737309335854
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.1135528986102
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 1.09402558764579
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.337535944538853
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": -0.198629951989938
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": -0.371660876858406
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 2.27003123466763
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": -0.568298447489946
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": -0.33442688154325
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": -0.625753501897252
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.944383792156635
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.103179573325877
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.193061571590745
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.670484246348925
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.113611042961848
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.766968701938516
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.506798969711895
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.682652602255498
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.470290041846722
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.92439132454139
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -1.39328764311981
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.906177968369937
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -1.19618426231508
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.75693692434469
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.971355432277961
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.61428856280962
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": -0.308987434875615
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": -0.150424620616845
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.398751728026716
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.11250304448616
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 1.12126380086609
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": -0.214618646027882
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": -0.104482981384149
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": -0.276967754384001
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 2.34376205971262
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": -0.356673174551574
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": -0.173639510576617
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.460290706482831
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.94186204735885
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.0332359580574279
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.0881032350533895
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.65345468033557
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.0428913742507291
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.55249887684566
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.493201030288105
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.704076781739138
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.501402935416625
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.78115766258096
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 0.44349825930713
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 0.469777382690836
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.0973077428310513
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.71357891334212
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.971355432277961
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.61428856280962
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": -0.308987434875615
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": -0.150424620616845
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": -0.398751728026716
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.16298993127379
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 1.12126380086609
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.214618646027882
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": -0.104482981384149
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": -0.276967754384001
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 2.22555914975267
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": -0.356673174551574
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": -0.173639510576617
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": -0.460290706482831
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.784056427978338
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.0332359580574279
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.0881032350533895
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.608142063008362
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.0428913742507291
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.773734906964944
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.489323036634913
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.4712879118561
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.324208529297353
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.692975195206227
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -1.37602950102332
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.893497562028336
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -1.14107342263903
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.5683146702079
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.928167445147668
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.44825929024685
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": -0.522760291123706
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": -0.353304870724705
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.359576617144041
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.16585114012036
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 1.10052313338389
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": -0.397242260050046
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": -0.268474150995068
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": -0.273240011685677
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 2.14634599657425
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": -0.619834057533235
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": -0.418911679570795
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.426348055471803
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.985970521718388
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.151209381526027
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.153893598404245
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.712026195176604
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.104008201871448
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.63421784125481
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.510676963365087
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.905870111004854
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.640311340455263
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.0077987553389
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 0.364104911039132
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 0.410540485906707
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.00023662606737426
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.80248556781754
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.93274430549751
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.68452937719101
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": -0.478594282037745
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": -0.238813190996644
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": -0.72910240650973
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.05823638448594
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 1.07943071656286
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.306678753008363
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": -0.153029265842802
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": -0.467202023166181
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 2.37859672783973
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": -0.55385957947751
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": -0.27636973215792
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": -0.843763428485071
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.919594581240615
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.0785198378431638
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.239722950358336
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.64901262796465
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.119619069593668
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.893563213364514
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.493459280278622
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.612364994948517
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.424382107889844
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.84690434144275
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -1.40004243359457
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": -0.914746290496173
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": -1.1995090364343
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.68571566580709
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.988229110242781
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.54037169028349
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": -0.41906151117975
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": -0.279068168618233
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.294369140235082
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.1651957828577
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 1.14418176603277
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": -0.311277169635443
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": -0.207290689660997
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": -0.218656188544816
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 2.28068345706191
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": -0.48519370150937
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": -0.323107978406642
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.340823599759147
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 0.988251785180131
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.0879022372063993
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.0927218110159534
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.677093708013411
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.061746796832623
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.497426140245106
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.506540719721378
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.771985004857816
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.545305940340057
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.860415581865006
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": 0.401707069332666
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": 0.441888807424147
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": 0.0664826968254622
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.77062487863591
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.93737596023217
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.67596717097725
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": -0.340239290997672
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": -0.12752862046344
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": -0.63662486887966
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.10007321103892
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 1.09204283636815
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.22169639526312
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": -0.0830963271958404
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": -0.414818165625801
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 2.2984295193819
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": -0.396378716916271
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": -0.148570821439157
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": -0.741667865411922
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 0.808715195643157
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.030161468449245
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.15056652245543
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.613232930418128
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.0564354012154639
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 1,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.880646919418231
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.350969573850444
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.0134989611890708
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.0553134333800157
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.0205639177548949
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.346764357402266
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.302857623337726
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": 0.465550869493377
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.48525310328763
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.825273597722059
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 1.2952021072502
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.0396259009962602
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.0802273109280165
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.0181232593010905
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.03572771462749
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.907281280462748
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.00590610633327381
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.0397690734144436
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": -0.0225915272289649
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.87635008984555
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": -0.0220270988906651
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.0389686032490322
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.0496901133617185
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.33248395421438
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.705949218517212
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.426353341431014
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.952645295196003
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.318629627700727
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.525370194367815
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.649030426149557
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.060784328831
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.718335538805112
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.3265412677946
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": -0.938456284679352
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": -0.514381405163281
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": -1.11185367265524
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.48525310328763
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.825273597722059
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.2952021072502
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.0396259009962602
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.0802273109280165
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": -0.0181232593010905
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 1.03572771462749
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.907281280462748
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.00590610633327381
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.0397690734144436
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": -0.0225915272289649
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.87635008984555
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": -0.0220270988906651
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.0389686032490322
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": -0.0496901133617185
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 1.33248395421438
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.705949218517212
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.426353341431014
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 0.952645295196003
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.318629627700727
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.525370194367815
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.501762426897459
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.0196614542213362
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.0124874829733934
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.100930117666661
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.0153446311027391
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.155089799070508
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": 0.0735307800992671
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.28285759421498
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.630877512455539
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.91282361798604
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.0815069646338407
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.158833614676379
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.0655303317455922
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 0.86583271082148
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.624469404380101
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.070742171132899
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.11788092612038
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.0518697441396222
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.18610687436624
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.0721674851507123
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.152007934858194
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.0608719721095188
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.25946923262028
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.725913764483819
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.549767425960294
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.893652538063995
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.345622847047291
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.767887978173442
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.498237573102541
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.4111428896424
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.987281428235393
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.81518079828136
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": -0.993667137312101
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": -0.612907620883383
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": -1.19446562746358
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.17478500179564
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.630877512455539
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 0.91282361798604
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.0815069646338407
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.158833614676379
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.0655303317455922
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.917461445058838
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.624469404380101
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": 0.070742171132899
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.11788092612038
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.0518697441396222
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.48794274486418
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.0721674851507123
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.152007934858194
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.0608719721095188
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 1.6359176355534
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.725913764483819
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.549767425960294
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 1.00374752241625
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.345622847047291
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-CUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.564330880524369
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.545982624814297
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.0893454050405309
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.0846957800730337
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.00105815029526314
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": -0.0240059378920809
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.0922870359051685
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": 0.0177066490150086
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.24923851618089
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.761650201632601
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.828332667493158
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.0187112605551646
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.0993353485497888
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": -0.0257350005989853
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 1.06511402468113
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.685727427658889
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.0759852898422352
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.12185489415589
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.0257446613378457
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.10891992714351
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.0354069454173094
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.101490951011394
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": -0.00868862058411872
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.28774664304251
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.616004453848736
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.725349667540323
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.853598018243461
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.474149908402271
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.896729325376703
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.454017375185703
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.41941261747349
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.967787914539507
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.88170346171617
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": -1.04462107523691
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": -0.612184697958933
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": -1.25083361662355
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.35347823500542
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.60358314666445
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.20249811587602
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.123633453097937
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.136475989431451
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.0952791162021121
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.79515869213521
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.709912554976187
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.0300755778598229
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.0054094892066968
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.0262365318236994
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.77430349882118
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.11469158106625
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.13795497622589
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.102914067746323
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 1.64629588633289
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.947655243855068
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.382301890573391
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 1.13588407329346
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.282762634182041
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UCU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.448580850926812
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.499645817444611
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.0172658842104699
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.0105557292356981
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.0526615664832998
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y4",
+      "estimate": 0.0165871387669133
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y5",
+      "estimate": 0.121746276468502
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 1,
+      "indicator": "y6",
+      "estimate": 0.100149184485379
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y1",
+      "estimate": 1.20990902170052
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y2",
+      "estimate": 0.71953113025603
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y3",
+      "estimate": 0.784353979771708
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y4",
+      "estimate": 0.0460477880906933
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y5",
+      "estimate": 0.11615166807408
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y1~~y6",
+      "estimate": 0.0341514051123141
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y2",
+      "estimate": 0.975587791163492
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y3",
+      "estimate": 0.677129413911117
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y4",
+      "estimate": 0.119186910488912
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y5",
+      "estimate": 0.149957291448365
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y2~~y6",
+      "estimate": 0.0859943831667985
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y3",
+      "estimate": 1.05220848980837
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y4",
+      "estimate": 0.0423611667799985
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y5",
+      "estimate": 0.108707790445
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y3~~y6",
+      "estimate": 0.0314467773677584
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y4",
+      "estimate": 1.25161280714875
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y5",
+      "estimate": 0.63337129721773
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y4~~y6",
+      "estimate": 0.715118267668783
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y5",
+      "estimate": 0.812484615249062
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y5~~y6",
+      "estimate": 0.450791059754516
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 1,
+      "indicator": "y6~~y6",
+      "estimate": 0.862982280168099
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.500354182555389
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.36821520972072
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.960041594125721
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.75887500695891
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y4",
+      "estimate": -0.990639541776118
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y5",
+      "estimate": -0.576362503757727
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_mean",
+      "class": 2,
+      "indicator": "y6",
+      "estimate": -1.21568244068562
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y1",
+      "estimate": 1.34765019805314
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y2",
+      "estimate": 0.608983173385063
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y3",
+      "estimate": 1.22510684317943
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y4",
+      "estimate": 0.0917406749059501
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y5",
+      "estimate": 0.118703503890852
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y1~~y6",
+      "estimate": 0.0784158430620814
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y2",
+      "estimate": 0.845470034493578
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y3",
+      "estimate": 0.681386731772851
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y4",
+      "estimate": -0.0161150399843432
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y5",
+      "estimate": 0.0149316963338153
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y2~~y6",
+      "estimate": 0.0211206060565797
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y3",
+      "estimate": 1.88580584546041
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y4",
+      "estimate": 0.0544824597638699
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y5",
+      "estimate": 0.0960251981277935
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y3~~y6",
+      "estimate": 0.0714658391865993
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y4",
+      "estimate": 1.65833780391031
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y5",
+      "estimate": 0.907184381323427
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y4~~y6",
+      "estimate": 0.400568990677001
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y5",
+      "estimate": 1.1531594189675
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y5~~y6",
+      "estimate": 0.307661536883252
+    },
+    {
+      "dataset": "two_factor",
+      "model": "MFA-UUU",
+      "q": 2,
+      "parameter_type": "implied_covariance",
+      "class": 2,
+      "indicator": "y6~~y6",
+      "estimate": 0.455916612599661
+    }
+  ],
+  "provenance": {
+    "program": "pgmm",
+    "version": "1.2.8",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-oracles.R",
+    "generated_at": "2026-12-10T22:03:23+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-one_factor.csv",
+        "sha256": "2927eb5d282c9033cc485eeb1c3abf51150617229703289dabc7cf86775db248"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-two_factor.csv",
+        "sha256": "7072ce91348bb2bb0476532cfb001d66a98bddfcec29ba55a9e06f61cc4ae18c"
+      }
+    ],
+    "source": "equivalence/fmm-oracles/r/run-pgmm.R -> r/r-fit.csv, r/r-results.csv"
+  }
+}

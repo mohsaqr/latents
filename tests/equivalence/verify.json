@@ -107,6 +107,12 @@
     },
     "tna": {
       "authority": "open-source"
+    },
+    "pgmm": {
+      "authority": "open-source"
+    },
+    "OpenMx": {
+      "authority": "open-source"
     }
   },
   "related": {
@@ -289,10 +295,12 @@
       "descriptives()",
       "diagnostics()",
       "enumerate_classes()",
+      "enumerate_fmm()",
       "enumerate_lca()",
       "enumerate_lpa()",
       "enumerate_regressions()",
       "fit_staged()",
+      "fmm()",
       "get_avepp()",
       "get_best()",
       "get_candidate()",
