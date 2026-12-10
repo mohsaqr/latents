@@ -55,7 +55,9 @@ lta(
   search = c("kmeans", "emEM"),
   n_screen = NULL,
   acceleration = c("squarem", "none"),
-  cores = 1L
+  cores = 1L,
+  random_intercept = FALSE,
+  screen_iter = NULL
 )
 ```
 
@@ -364,9 +366,27 @@ lta(
   [`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
   instead.
 
+- random_intercept:
+
+  Whether each unit has a random intercept (default `FALSE`). `TRUE`
+  fits the random-intercept latent transition model of Muthen and
+  Asparouhov (2022), in which stable differences between units are
+  carried by the intercept and not by staying in a profile. It takes
+  binary, ordinal, count and continuous indicators and fits the basic
+  model only (see *Random intercept*).
+
+- screen_iter:
+
+  For `search = "emEM"` only, the EM iterations each screened start runs
+  before the best `n_starts` are kept (default 20, at most `max_iter`).
+  With `n_screen` and `n_starts` it reproduces Mplus
+  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent
+  GOLD's `sets` and `iterations` are close, but add a second stage for
+  the best tenth.
+
 ## Value
 
-A fitted model of one of two classes.
+A fitted model of one of three classes.
 
 **`multilpa_transitions`** is returned for the basic model: continuous
 or categorical indicators, homogeneous first-order transitions,
@@ -439,6 +459,45 @@ draws the transition probabilities and
 the sequences. Profile labels are arbitrary and not comparable across
 fits without alignment.
 
+**`multilpa_ri_lta`** is returned under `random_intercept = TRUE`. Its
+tables carry Wald standard errors and confidence limits, from the
+observed information or, with `vcov_type = "robust"` or `"opg"` in
+[`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md),
+the sandwich or the outer product of the scores:
+
+- `"transitions"` (also `as.data.frame(fit)`) and `"initial"`: the
+  transition and initial probabilities;
+
+- `"loadings"`: the loading of each indicator on the random intercept;
+
+- `"responses"`, `"ordinal"`, `"count_means"` and `"profiles"`, each for
+  the indicators of its kind (binary, ordinal, count, continuous): the
+  response probabilities, the category probabilities and the mean count
+  of each profile, averaged over the random intercept, and the mean and
+  residual variance of a continuous indicator;
+
+- `"coefficients"`: every parameter on its estimation scale (intercepts,
+  loadings, initial and transition logits, category intercepts and log
+  variances);
+
+- `"random_intercepts"`: the posterior mean and standard deviation of
+  each unit's intercept;
+
+- `"assignments"`, `"posteriors"`, `"entropy"`,
+  `"information_criteria"`, `"fit"` and `"starts"`.
+
+`plot(fit)` draws its transition probabilities,
+[`get_tna()`](https://pak.dynasite.org/latents/reference/get_tna.md)
+returns them as a transition network, and
+[`summary()`](https://rdrr.io/r/base/summary.html),
+[`coef()`](https://rdrr.io/r/stats/coef.html),
+[`vcov()`](https://rdrr.io/r/stats/vcov.html),
+[`logLik()`](https://rdrr.io/r/stats/logLik.html) and
+[`nobs()`](https://rdrr.io/r/stats/nobs.html) apply. The other verbs of
+the package,
+[`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
+included, do not take this class yet.
+
 ## Conditions
 
 Errors: `latents_bad_argument` when `id` or `time` is left out or an
@@ -462,6 +521,62 @@ when a profile or group class has an effective size below one;
 `latents_failed_starts` when some starts failed.
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists every condition.
+
+Under `random_intercept = TRUE`: `latents_bad_argument` for an option
+the model does not combine with; `latents_bad_data` for an indicator in
+`categorical` with more than two categories; `latents_unidentified` when
+the model has more parameters than the indicators have response
+patterns. `latents_unconverged` is also raised when the integral over
+the random intercept is not settled at the finest quadrature rule, when
+the estimates are not at a stationary point, and when the log likelihood
+is below that of the model without the intercept; `latents_boundary`
+when the observed information is not positive definite.
+
+## Random intercept
+
+With `random_intercept = TRUE` indicator `d` of a unit in profile `s`
+has, at every occasion, the linear predictor \$\$\nu\_{sd} + \lambda_d
+\eta,\$\$ where the intercept \\\eta\\ is standard normal and is the
+same at every occasion of the unit. The predictor is the logit of the
+second category of a binary indicator (one named in `categorical`), the
+slope of the adjacent-category logits of an indicator in `ordinal`,
+whose category intercepts the profiles share, the log of the mean of an
+indicator in `count`, and the mean of a continuous indicator, whose
+residual variance follows `variance_model`. The loadings \\\lambda_d\\
+are free, one per indicator, and are reported with a positive sum (the
+likelihood is the same with all their signs reversed). With every
+loading at zero the model is the one fitted without the intercept, whose
+log likelihood and number of parameters the print method and the `"fit"`
+table show beside the fit's own.
+
+The model is the basic one: one group class, homogeneous first-order
+transitions, invariant measurement, no covariates, stayer class or
+weights, and `drop_empty` and `min_probability` at their defaults. An
+indicator in `categorical` has two categories, counts are Poisson, and
+continuous indicators are uncorrelated within a profile, without
+`model`, their variances bounded below by `min_variance` as without the
+intercept. Missing responses are handled under `missing = "fiml"`, and
+sequences may differ in length.
+
+The intercept is integrated out numerically, on equally spaced nodes
+placed at each response pattern's posterior mean and standard deviation.
+The number of nodes is doubled, from 31 up to 481, until doubling it
+again moves the patterns' log likelihoods, added in absolute value, by
+no more than `1e-9` per observed value; the `"fit"` table reports the
+number used (`n_nodes`) and the remaining change (`quadrature_error`).
+The likelihood is maximised by a quasi-Newton method from `n_starts`
+starting values, the first taken from the model without the intercept,
+and finished with Newton steps on the observed information. `max_iter`
+bounds the quasi-Newton iterations of a start, and a start stops at the
+larger of `tol` and `1e-7` per observed value, the error allowed in the
+integral while starts are compared. The fit takes longer than the model
+without the intercept: seconds to minutes, growing with the number of
+distinct response patterns, which with a count or a continuous indicator
+is the number of units.
+
+The model has local maxima, some of them close in log likelihood; the
+`"starts"` table shows how many starts reached the reported one. Rows
+with no observed indicator are not classified.
 
 ## Occasions without data
 
@@ -517,6 +632,12 @@ Initial or transition probabilities at the effective numerical bound
 also set `boundary = TRUE` in both engines; bootstrap likelihood-ratio
 tests refuse such inputs, as they already do for general transition
 fits.
+
+## References
+
+Muthen, B., & Asparouhov, T. (2022). Latent transition analysis with
+random intercepts (RI-LTA). *Psychological Methods*, 27(1), 1-16.
+[doi:10.1037/met0000370](https://doi.org/10.1037/met0000370)
 
 ## See also
 
@@ -645,28 +766,39 @@ summary(fit)
 #>    ... 2834 more rows.  get_results(x, what = "posteriors")
 #> 
 #> -- assignments -----------------------------------------------------
-#>  student sequence browse lectures forum_read forum_post attendance profile
-#>        1        1   0.73    -0.08       0.30       0.67       0.72       1
-#>        1        2   0.68     0.53      -0.02      -0.55       0.70       1
-#>        1        3  -1.51    -0.51      -0.91      -0.80      -0.97       2
-#>        1        4   0.64    -1.02      -1.62      -1.20      -1.26       2
-#>        1        5  -0.94    -0.37      -0.71      -0.28      -1.52       2
-#>        1        6  -0.36    -0.46      -0.77      -0.43      -1.34       2
-#>        1        7   0.38    -1.85      -0.84      -1.09      -1.12       2
-#>        1        8  -1.44     0.66      -0.67      -1.67      -1.00       2
-#>        1        9  -0.76    -0.43      -1.04      -0.69      -1.37       2
-#>        1       10   0.26    -0.95      -0.51      -1.89      -1.45       2
-#>  group_class uncertainty posterior_profile_1 posterior_profile_2
-#>            1   1.174e-05           1.000e+00           1.174e-05
-#>            1   2.864e-03           9.971e-01           2.864e-03
-#>            1   1.387e-05           1.387e-05           1.000e+00
-#>            1   8.982e-07           8.982e-07           1.000e+00
-#>            1   1.263e-06           1.263e-06           1.000e+00
-#>            1   4.927e-06           4.927e-06           1.000e+00
-#>            1   4.797e-06           4.797e-06           1.000e+00
-#>            1   2.279e-06           2.279e-06           1.000e+00
-#>            1   4.709e-07           4.709e-07           1.000e+00
-#>            1   2.102e-06           2.102e-06           1.000e+00
+#>  student course sequence browse lectures forum_read forum_post attendance
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97
+#>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26
+#>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52
+#>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34
+#>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12
+#>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00
+#>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37
+#>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45
+#>  previous_grade engagement student_type profile group_class uncertainty
+#>            0.54    engaged     wavering       1           1   1.174e-05
+#>           -0.71    engaged     wavering       1           1   2.864e-03
+#>            1.98 disengaged     wavering       2           1   1.387e-05
+#>           -1.42 disengaged     wavering       2           1   8.982e-07
+#>           -0.67 disengaged     wavering       2           1   1.263e-06
+#>           -0.40 disengaged     wavering       2           1   4.927e-06
+#>            0.19 disengaged     wavering       2           1   4.797e-06
+#>           -0.71 disengaged     wavering       2           1   2.279e-06
+#>           -1.46 disengaged     wavering       2           1   4.709e-07
+#>           -1.83 disengaged     wavering       2           1   2.102e-06
+#>  posterior_profile_1 posterior_profile_2
+#>            1.000e+00           1.174e-05
+#>            9.971e-01           2.864e-03
+#>            1.387e-05           1.000e+00
+#>            8.982e-07           1.000e+00
+#>            1.263e-06           1.000e+00
+#>            4.927e-06           1.000e+00
+#>            4.797e-06           1.000e+00
+#>            2.279e-06           1.000e+00
+#>            4.709e-07           1.000e+00
+#>            2.102e-06           1.000e+00
 #>    ... 1412 more rows.  get_results(x, what = "assignments")
 #> 
 #> -- classification --------------------------------------------------
@@ -799,17 +931,28 @@ summary(fit)
 #>      2          -8335      TRUE          9  <NA>
 #> 
 #> -- data ------------------------------------------------------------
-#>  student sequence browse lectures forum_read forum_post attendance
-#>        1        1   0.73    -0.08       0.30       0.67       0.72
-#>        1        2   0.68     0.53      -0.02      -0.55       0.70
-#>        1        3  -1.51    -0.51      -0.91      -0.80      -0.97
-#>        1        4   0.64    -1.02      -1.62      -1.20      -1.26
-#>        1        5  -0.94    -0.37      -0.71      -0.28      -1.52
-#>        1        6  -0.36    -0.46      -0.77      -0.43      -1.34
-#>        1        7   0.38    -1.85      -0.84      -1.09      -1.12
-#>        1        8  -1.44     0.66      -0.67      -1.67      -1.00
-#>        1        9  -0.76    -0.43      -1.04      -0.69      -1.37
-#>        1       10   0.26    -0.95      -0.51      -1.89      -1.45
+#>  student course sequence browse lectures forum_read forum_post attendance
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97
+#>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26
+#>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52
+#>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34
+#>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12
+#>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00
+#>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37
+#>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45
+#>  previous_grade engagement student_type
+#>            0.54    engaged     wavering
+#>           -0.71    engaged     wavering
+#>            1.98 disengaged     wavering
+#>           -1.42 disengaged     wavering
+#>           -0.67 disengaged     wavering
+#>           -0.40 disengaged     wavering
+#>            0.19 disengaged     wavering
+#>           -0.71 disengaged     wavering
+#>           -1.46 disengaged     wavering
+#>           -1.83 disengaged     wavering
 #>    ... 1412 more rows.  get_results(x, what = "data")
 #> 
 #> 23 tables above, truncated to fit. get_results(x, what = ) returns any

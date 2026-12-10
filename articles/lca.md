@@ -337,12 +337,12 @@ The `"starts"` table reports the maximum reached from each start.
 
 get_results(lca, "starts")
 #>    start log_likelihood converged iterations error boundary
-#> 1      1          -7686      TRUE        306  <NA>    FALSE
+#> 1      1          -7686      TRUE        315  <NA>    FALSE
 #> 2      2          -7686      TRUE        254  <NA>    FALSE
-#> 3      3          -7686      TRUE        319  <NA>    FALSE
-#> 4      4          -7731      TRUE        308  <NA>    FALSE
+#> 3      3          -7686      TRUE        325  <NA>    FALSE
+#> 4      4          -7731      TRUE        323  <NA>    FALSE
 #> 5      5          -7695      TRUE        108  <NA>    FALSE
-#> 6      6          -7731      TRUE        440  <NA>    FALSE
+#> 6      6          -7731      TRUE        503  <NA>    FALSE
 #> 7      7          -7706      TRUE        158  <NA>    FALSE
 #> 8      8          -7719      TRUE        109  <NA>    FALSE
 #> 9      9          -7686      TRUE        147  <NA>    FALSE
@@ -351,7 +351,7 @@ get_results(lca, "starts")
 #> 12    12          -7703      TRUE         80  <NA>    FALSE
 #> 13    13          -7686      TRUE        147  <NA>    FALSE
 #> 14    14          -7686      TRUE        116  <NA>    FALSE
-#> 15    15          -7686      TRUE        290  <NA>    FALSE
+#> 15    15          -7686      TRUE        299  <NA>    FALSE
 #> 16    16          -7678      TRUE         81  <NA>    FALSE
 #> 17    17          -7704      TRUE        163  <NA>    FALSE
 #> 18    18          -7678      TRUE         75  <NA>    FALSE
@@ -415,12 +415,12 @@ Benjamini-Hochberg adjusted p-values (Benjamini & Hochberg, 1995).
 
 head(get_results(lca, "residuals"), 6)
 #>     profile       indicator_1 indicator_2        kind observed expected residual effective_n
-#> 1 profile_1   on_social_media     walking categorical    0.424 1.22e-17    0.424        91.4
-#> 2 profile_3            sports     walking categorical    0.166 4.57e-17    0.166       642.6
-#> 3 profile_3 time_with_friends     walking categorical    0.143 2.13e-16    0.143       642.6
-#> 4 profile_3    listened_music     walking categorical    0.133 0.00e+00    0.133       642.6
-#> 5 profile_3    listened_music     reading categorical    0.110 1.52e-16    0.110       642.6
-#> 6 profile_3    listened_music      sports categorical    0.108 1.45e-16    0.108       642.6
+#> 1 profile_1   on_social_media     walking categorical    0.424 1.60e-16    0.424        91.4
+#> 2 profile_3            sports     walking categorical    0.166 3.80e-17    0.166       642.6
+#> 3 profile_3 time_with_friends     walking categorical    0.143 1.45e-17    0.143       642.6
+#> 4 profile_3    listened_music     walking categorical    0.133 7.66e-17    0.133       642.6
+#> 5 profile_3    listened_music     reading categorical    0.110 8.70e-17    0.110       642.6
+#> 6 profile_3    listened_music      sports categorical    0.108 1.42e-16    0.108       642.6
 #>   statistic df  p_value p_adjusted
 #> 1     16.43  1 5.04e-05    0.00141
 #> 2     17.73  1 2.55e-05    0.00107

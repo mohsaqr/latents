@@ -19,7 +19,7 @@ compare_models(
   n_profiles = NULL,
   n_group_classes = NULL,
   cutoff = 0.8,
-  test = c("none", "lrt")
+  test = c("none", "lrt", "scaled_lrt")
 )
 ```
 
@@ -79,7 +79,11 @@ compare_models(
   - `"lrt"`: adds a likelihood-ratio test of each model against the one
     in the row before it (`lr_statistic`, `lr_df`, `lr_p_value`), for
     nested profile, class and transition models. See *Likelihood-ratio
-    tests*.
+    tests*;
+
+  - `"scaled_lrt"`: the same test scaled for clustered groups, sampling
+    weights and misspecification, as Mplus's MLR difference test, for
+    profile and class models without covariates. See *Scaled tests*.
 
 ## Value
 
@@ -112,16 +116,20 @@ random-effects specification, `"none"` without one), `n_parameters`,
 `smallest_share`, `delta_bic`, `bic_weight` and `converged`.
 
 With `test = "lrt"`, also `lr_statistic`, `lr_df` and `lr_p_value`, `NA`
-in the first row.
+in the first row. With `test = "scaled_lrt"`, `lr_statistic` is the
+scaled statistic, and `scaling_correction` (each model's MLR scaling
+correction) and `lr_scaling` (the difference scaling) are added.
 
 Errors: `latents_bad_argument` for fewer than two models, models of
 mixed or unsupported kinds, duplicated labels, a group-class family fit
 or grid, a mixture-regression grid, or `test = "lrt"` on mixture
 regressions (the family and regression grids have their own tables,
 `as.data.frame(grid)`); `latents_incomparable_models` for fits to
-different data; and, under `test = "lrt"`, `latents_bad_nesting` for
-models that are not nested and `latents_singular_restriction` for a
-singular restriction.
+different data; under `test = "lrt"`, `latents_bad_nesting` for models
+that are not nested and `latents_singular_restriction` for a singular
+restriction; and under `test = "scaled_lrt"` also
+`latents_unsupported_inference` for a model without a scaling correction
+(covariate, transition and known-class fits).
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 describes each class. The criteria compare the models with each other; a
 final choice also needs the estimation to be stable and the classes to
@@ -179,6 +187,37 @@ to
 (or, for class counts, `get_results(grid, "lmr")`). Fits with sampling
 weights, a prior or a noise component, and mixture regressions, are
 refused under `test = "lrt"`.
+
+## Scaled tests
+
+The test above assumes independent groups and a correct model within
+them. `test = "scaled_lrt"` drops the second assumption, as Mplus's MLR
+does: the statistic is divided by `cd = (p0 c0 - p1 c1) / (p0 - p1)`,
+where `p0`, `p1` are the free parameters and `c0`, `c1` the scaling
+corrections of the restricted and the larger model (Satorra and Bentler,
+2001). Each correction compares the robust sandwich over the groups with
+the observed information, as Mplus prints it: with the small-sample
+factor `G / (G - 1)` for clustered rows (its `TYPE = COMPLEX`), without
+it otherwise. The groups are the clusters: every row for
+[`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) and
+[`lca()`](https://pak.dynasite.org/latents/reference/lca.md), the `id`
+units for
+[`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
+and
+[`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md),
+so rows nested in clusters are tested through
+`multilpa(id = cluster, n_group_classes = 1)`. Weighted fits are
+accepted. When the restricted model fits the data badly or the sample is
+small, `cd` can be zero or negative; that row is then `NA`
+(`latents_negative_scaling`). The fits must also pass
+[`parameter_inference()`](https://pak.dynasite.org/latents/reference/parameter_inference.md):
+converged, no parameter at a bound, and more groups than parameters.
+
+## References
+
+Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square
+test statistic for moment structure analysis. *Psychometrika*, 66(4),
+507-514. [doi:10.1007/BF02296192](https://doi.org/10.1007/BF02296192)
 
 ## See also
 

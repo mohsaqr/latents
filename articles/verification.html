@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,6 +62,7 @@
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -75,8 +76,10 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -123,7 +126,7 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.4.25, a software package for latent class, latent
+of latents version 1.4.33, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
@@ -197,7 +200,7 @@ Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
 documents the application of these principles to latents version
-1.4.25.</p>
+1.4.33.</p>
 <p>The verification framework follows six principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
@@ -598,8 +601,8 @@ contribute 1,284 checks.</p>
 <h3 id="invalid-input-testing">7. Invalid-input testing<a class="anchor" aria-label="anchor" href="#invalid-input-testing"></a>
 </h3>
 <p>Invalid inputs are rejected through classed conditions, of which
-latents defines 104. Of the 1,648 assertions in the test suites that
-require an input to be rejected, 1,442 specify the expected class, so a
+latents defines 106. Of the 1,690 assertions in the test suites that
+require an input to be rejected, 1,478 specify the expected class, so a
 rejection for the wrong reason fails the assertion. The tests therefore
 verify that an invalid input is refused and that the software identifies
 the nature of the failure.</p>
@@ -917,7 +920,7 @@ mixtools and lcmm.</p>
 <p>The verification covers every exported function that estimates a
 model or computes a statistic from a model. Plots, printed summaries and
 argument handling are covered by the unit tests in
-<code>tests/testthat/</code>, which comprise 281 files and examine the
+<code>tests/testthat/</code>, which comprise 288 files and examine the
 structure of the output and the refusal of invalid inputs.</p>
 <p>Several limits qualify the results. The Mplus comparisons use the
 demonstration version, which permits at most six dependent variables, so

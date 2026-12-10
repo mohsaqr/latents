@@ -172,6 +172,18 @@ raises the others, and
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists them all.
 
+## Clustered observations
+
+`lca()` treats the rows as independent. For rows nested in clusters,
+such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
+with
+[`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md),
+`id` the cluster and `n_group_classes = 1`: its estimates and likelihood
+are those of `lca()`, while
+`parameter_inference(fit, vcov_type = "robust")` gives standard errors
+clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
+likelihood-ratio test for the clustering.
+
 ## Fixed and equal response probabilities
 
 `constraints` restricts chosen response probabilities, as Mplus does

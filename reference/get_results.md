@@ -161,12 +161,13 @@ model families*.
 
 - `"assignments"`:
 
-  One row per observation: the columns the fit was built from (or those
-  of `data`), `profile`, `group_class` where there is one, `uncertainty`
-  (one minus the posterior of the assigned profile), one
+  One row per observation: every column of the data the model was fitted
+  to (or of `data`), `profile`, `group_class` where there is one,
+  `uncertainty` (one minus the posterior of the assigned profile), one
   `posterior_profile_*` column per profile, and `posterior_noise` for a
   noise fit (profile 0). Takes `data` and `truth`; with `truth` it
-  returns a recovery table (*Table arguments*). Rows with no observed
+  returns a recovery table (*Table arguments*). A fitted column named
+  like a class column is kept as `<name>_data`. Rows with no observed
   indicator have `NA` assignments under `drop_empty = TRUE`, but keep a
   group class supported by other rows.
 
@@ -238,12 +239,9 @@ model families*.
 
 - `"data"`:
 
-  The data the model was fitted to, in input order: the identifier, the
-  occasion, the rescaled weights and the indicators under their original
-  names; not the covariates, so
-  [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
-  and [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md)
-  take `data`.
+  The data frame the model was fitted to: every row and column, used by
+  the model or not. A saved fit contains it; one saved before 1.4.28
+  returns the columns the model used.
 
 - `"profile_probabilities"`, `"stages"`:
 
@@ -641,9 +639,10 @@ with `family = "additive"`, `"dispersion"` or `"additive_dispersion"`):
   For the groups assigned to each group class, their mean posterior of
   every group class.
 
-- `"fit"`, `"starts"`:
+- `"fit"`, `"starts"`, `"data"`:
 
-  One row describing the fit; one row per start.
+  One row describing the fit; one row per start; the fitted data, every
+  column.
 
 - `"recovery"`:
 
@@ -674,11 +673,11 @@ A cross-level fit (`multilpa(family = "restricted_cross_level")` or
   One row per group, and one row per observation, with their classes and
   posterior probabilities.
 
-- `"fit"`, `"starts"`, `"gaussian_diagnostics"`:
+- `"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`:
 
   One row describing the fit; the record of the starts (for the
   restricted family, one row per part of the search); one row per
-  Gaussian component.
+  Gaussian component; the data.
 
 The criteria of a cross-level fit come from a working likelihood and do
 not choose the number of group classes or the form; see
@@ -726,10 +725,11 @@ return:
 
   As for the other transition fits, with the same arguments.
 
-- `"fit"`, `"starts"`, `"gaussian_diagnostics"`:
+- `"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`:
 
-  One row describing the fit; one row per start; and, for continuous
-  indicators, one row per Gaussian component.
+  One row describing the fit; one row per start; for continuous
+  indicators, one row per Gaussian component; the fitted data, every
+  column.
 
 `profile` is `"profile_1"`, ... in `"profiles"`, `"responses"` and the
 transition tables of a general transition fit, and the profile's number
@@ -790,15 +790,16 @@ Pooled imputations
 
 - `truth`:
 
-  For `"assignments"`, column names of `data` holding known labels. The
-  table then cross-tabulates the model's labels against them, one row
-  per class and truth value: `assignment` (the label compared:
-  `group_class` for a truth constant within every group of a fit with
-  group classes, `profile` otherwise), `class`, `truth`, `value`, `n`
-  and `proportion` (the share of units with that truth value assigned to
-  that class). Excluded units appear under `class = NA`. Labels are
-  arbitrary, so a truth value assigned mostly to a class with another
-  label is relabelling, not misclassification.
+  For `"assignments"`, column names of `data`, or of the fitted data
+  when `data` is left out, holding known labels. The table then
+  cross-tabulates the model's labels against them, one row per class and
+  truth value: `assignment` (the label compared: `group_class` for a
+  truth constant within every group of a fit with group classes,
+  `profile` otherwise), `class`, `truth`, `value`, `n` and `proportion`
+  (the share of units with that truth value assigned to that class).
+  Excluded units appear under `class = NA`. Labels are arbitrary, so a
+  truth value assigned mostly to a class with another label is
+  relabelling, not misclassification.
 
 - `by`, `adjust`:
 

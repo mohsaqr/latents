@@ -33,7 +33,7 @@ changes the result class (see Value)."><meta property="og:image" content="https:
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,6 +62,7 @@ changes the result class (see Value)."><meta property="og:image" content="https:
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -75,7 +76,9 @@ changes the result class (see Value)."><meta property="og:image" content="https:
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -146,7 +149,9 @@ changes the result class (see <em>Value</em>).</p>
 <span>  search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"kmeans"</span>, <span class="st">"emEM"</span><span class="op">)</span>,</span>
 <span>  n_screen <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  acceleration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"squarem"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
-<span>  cores <span class="op">=</span> <span class="fl">1L</span></span>
+<span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
+<span>  random_intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  screen_iter <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -420,10 +425,23 @@ needs fewer iterations and never lowers the likelihood;</p></li>
 <code>seed</code> the result is identical to one core. To fit several models, give
 <code>cores</code> to <code><a href="enumerate_classes.html">enumerate_classes()</a></code> instead.</p></dd>
 
+
+<dt id="arg-random-intercept">random_intercept<a class="anchor" aria-label="anchor" href="#arg-random-intercept"></a></dt>
+<dd><p>Whether each unit has a random intercept (default
+<code>FALSE</code>). <code>TRUE</code> fits the random-intercept latent transition model of
+Muthen and Asparouhov (2022), in which stable differences between units
+are carried by the intercept and not by staying in a profile. It takes
+binary, ordinal, count and continuous indicators and fits the basic model
+only (see <em>Random intercept</em>).</p></dd>
+
+
+<dt id="arg-screen-iter">screen_iter<a class="anchor" aria-label="anchor" href="#arg-screen-iter"></a></dt>
+<dd><p>For <code>search = "emEM"</code> only, the EM iterations each screened start runs before the best <code>n_starts</code> are kept (default 20, at most <code>max_iter</code>). With <code>n_screen</code> and <code>n_starts</code> it reproduces Mplus <code>STARTS = n_screen n_starts; STITERATIONS = screen_iter</code>; Latent GOLD's <code>sets</code> and <code>iterations</code> are close, but add a second stage for the best tenth.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A fitted model of one of two classes.</p>
+    <p>A fitted model of one of three classes.</p>
 <p><strong><code>multilpa_transitions</code></strong> is returned for the basic model: continuous
 or categorical indicators, homogeneous first-order transitions,
 invariant measurement, no covariates, no stayer class and no weights.
@@ -468,6 +486,28 @@ standard errors, <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code> c
 <code><a href="plot_transitions.html">plot_transitions()</a></code> draws the transition probabilities and
 <code><a href="plot_sequences.html">plot_sequences()</a></code> the sequences. Profile labels are arbitrary and not
 comparable across fits without alignment.</p>
+<p><strong><code>multilpa_ri_lta</code></strong> is returned under <code>random_intercept = TRUE</code>. Its
+tables carry Wald standard errors and confidence limits, from the
+observed information or, with <code>vcov_type = "robust"</code> or <code>"opg"</code> in
+<code><a href="get_results.html">get_results()</a></code>, the sandwich or the outer product of the scores:</p><ul><li><p><code>"transitions"</code> (also <code>as.data.frame(fit)</code>) and <code>"initial"</code>: the
+transition and initial probabilities;</p></li>
+<li><p><code>"loadings"</code>: the loading of each indicator on the random intercept;</p></li>
+<li><p><code>"responses"</code>, <code>"ordinal"</code>, <code>"count_means"</code> and <code>"profiles"</code>, each for
+the indicators of its kind (binary, ordinal, count, continuous): the
+response probabilities, the category probabilities and the mean count of
+each profile, averaged over the random intercept, and the mean and
+residual variance of a continuous indicator;</p></li>
+<li><p><code>"coefficients"</code>: every parameter on its estimation scale (intercepts,
+loadings, initial and transition logits, category intercepts and log
+variances);</p></li>
+<li><p><code>"random_intercepts"</code>: the posterior mean and standard deviation of
+each unit's intercept;</p></li>
+<li><p><code>"assignments"</code>, <code>"posteriors"</code>, <code>"entropy"</code>,
+<code>"information_criteria"</code>, <code>"fit"</code> and <code>"starts"</code>.</p></li>
+</ul><p><code>plot(fit)</code> draws its transition probabilities, <code><a href="get_tna.html">get_tna()</a></code> returns
+them as a transition network, and <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>,
+<code><a href="https://rdrr.io/r/stats/logLik.html" class="external-link">logLik()</a></code> and <code><a href="https://rdrr.io/r/stats/nobs.html" class="external-link">nobs()</a></code> apply. The other verbs of the package,
+<code><a href="enumerate_classes.html">enumerate_classes()</a></code> included, do not take this class yet.</p>
     </div>
     <div class="section level2">
     <h2 id="conditions">Conditions<a class="anchor" aria-label="anchor" href="#conditions"></a></h2>
@@ -491,6 +531,62 @@ and <code>latents_unidentified_occasion</code> for the cases under <em>Occasions
 without data</em>; <code>latents_small_classes</code> when a profile or group class has
 an effective size below one; <code>latents_failed_starts</code> when some starts
 failed. <a href="latents-conditions.html">latents-conditions</a> lists every condition.</p>
+<p>Under <code>random_intercept = TRUE</code>: <code>latents_bad_argument</code> for an option the
+model does not combine with; <code>latents_bad_data</code> for an indicator in
+<code>categorical</code> with more than two categories;
+<code>latents_unidentified</code> when the model has more parameters than the
+indicators have response patterns. <code>latents_unconverged</code> is also raised
+when the integral over the random intercept is not settled at the finest
+quadrature rule, when the estimates are not at a stationary point, and
+when the log likelihood is below that of the model without the intercept;
+<code>latents_boundary</code> when the observed information is not positive
+definite.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="random-intercept">Random intercept<a class="anchor" aria-label="anchor" href="#random-intercept"></a></h2>
+
+
+<p>With <code>random_intercept = TRUE</code> indicator <code>d</code> of a unit in profile <code>s</code> has,
+at every occasion, the linear predictor
+$$\nu_{sd} + \lambda_d \eta,$$
+where the intercept \(\eta\) is standard normal and is the same at
+every occasion of the unit. The predictor is the logit of the second
+category of a binary indicator (one named in <code>categorical</code>), the slope of
+the adjacent-category logits of an indicator in <code>ordinal</code>, whose category
+intercepts the profiles share, the log of the mean of an indicator in
+<code>count</code>, and the mean of a continuous indicator, whose residual variance
+follows <code>variance_model</code>. The loadings \(\lambda_d\) are free, one
+per indicator, and are reported with a positive sum (the likelihood is the
+same with all their signs reversed). With every loading at zero the model
+is the one fitted without the intercept, whose log likelihood and number
+of parameters the print method and the <code>"fit"</code> table show beside the
+fit's own.</p>
+<p>The model is the basic one: one group class, homogeneous first-order
+transitions, invariant measurement, no covariates, stayer class or
+weights, and <code>drop_empty</code> and <code>min_probability</code> at their defaults. An
+indicator in <code>categorical</code> has two categories, counts are Poisson, and
+continuous indicators are uncorrelated within a profile, without <code>model</code>,
+their variances bounded below by <code>min_variance</code> as without the intercept.
+Missing responses are handled under
+<code>missing = "fiml"</code>, and sequences may differ in length.</p>
+<p>The intercept is integrated out numerically, on equally spaced nodes
+placed at each response pattern's posterior mean and standard deviation.
+The number of nodes is doubled, from 31 up to 481, until doubling it
+again moves the patterns' log likelihoods, added in absolute value, by no
+more than <code>1e-9</code> per observed value;
+the <code>"fit"</code> table reports the number used (<code>n_nodes</code>) and the remaining
+change (<code>quadrature_error</code>). The likelihood is maximised by a
+quasi-Newton method from <code>n_starts</code> starting values, the first taken from
+the model without the intercept, and finished with Newton steps on the
+observed information. <code>max_iter</code> bounds the quasi-Newton iterations of a
+start, and a start stops at the larger of <code>tol</code> and <code>1e-7</code> per observed
+value, the error allowed in the integral while starts are compared. The
+fit takes longer than the model without the intercept: seconds to
+minutes, growing with the number of distinct response patterns, which
+with a count or a continuous indicator is the number of units.</p>
+<p>The model has local maxima, some of them close in log likelihood; the
+<code>"starts"</code> table shows how many starts reached the reported one. Rows
+with no observed indicator are not classified.</p>
     </div>
     <div class="section level2">
     <h2 id="occasions-without-data">Occasions without data<a class="anchor" aria-label="anchor" href="#occasions-without-data"></a></h2>
@@ -544,6 +640,12 @@ counts rows that observe an indicator.
 Initial or transition probabilities at the effective numerical bound also
 set <code>boundary = TRUE</code> in both engines; bootstrap likelihood-ratio tests
 refuse such inputs, as they already do for general transition fits.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Muthen, B., &amp; Asparouhov, T. (2022). Latent transition
+analysis with random intercepts (RI-LTA). <em>Psychological Methods</em>,
+27(1), 1-16. <a href="https://doi.org/10.1037/met0000370" class="external-link">doi:10.1037/met0000370</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -667,28 +769,39 @@ cross-sectional model whose measurement this one shares;
 <span class="r-out co"><span class="r-pr">#&gt;</span>    ... 2834 more rows.  get_results(x, what = "posteriors")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -- assignments -----------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  student sequence browse lectures forum_read forum_post attendance profile</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        1   0.73    -0.08       0.30       0.67       0.72       1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        2   0.68     0.53      -0.02      -0.55       0.70       1</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        3  -1.51    -0.51      -0.91      -0.80      -0.97       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        4   0.64    -1.02      -1.62      -1.20      -1.26       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        5  -0.94    -0.37      -0.71      -0.28      -1.52       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        6  -0.36    -0.46      -0.77      -0.43      -1.34       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        7   0.38    -1.85      -0.84      -1.09      -1.12       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        8  -1.44     0.66      -0.67      -1.67      -1.00       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        9  -0.76    -0.43      -1.04      -0.69      -1.37       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1       10   0.26    -0.95      -0.51      -1.89      -1.45       2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  group_class uncertainty posterior_profile_1 posterior_profile_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   1.174e-05           1.000e+00           1.174e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   2.864e-03           9.971e-01           2.864e-03</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   1.387e-05           1.387e-05           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   8.982e-07           8.982e-07           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   1.263e-06           1.263e-06           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   4.927e-06           4.927e-06           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   4.797e-06           4.797e-06           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   2.279e-06           2.279e-06           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   4.709e-07           4.709e-07           1.000e+00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>            1   2.102e-06           2.102e-06           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  student course sequence browse lectures forum_read forum_post attendance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     23        1   0.73    -0.08       0.30       0.67       0.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     19        2   0.68     0.53      -0.02      -0.55       0.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  previous_grade engagement student_type profile group_class uncertainty</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            0.54    engaged     wavering       1           1   1.174e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.71    engaged     wavering       1           1   2.864e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            1.98 disengaged     wavering       2           1   1.387e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.42 disengaged     wavering       2           1   8.982e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.67 disengaged     wavering       2           1   1.263e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.40 disengaged     wavering       2           1   4.927e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            0.19 disengaged     wavering       2           1   4.797e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.71 disengaged     wavering       2           1   2.279e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.46 disengaged     wavering       2           1   4.709e-07</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.83 disengaged     wavering       2           1   2.102e-06</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  posterior_profile_1 posterior_profile_2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            1.000e+00           1.174e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            9.971e-01           2.864e-03</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            1.387e-05           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            8.982e-07           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            1.263e-06           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            4.927e-06           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            4.797e-06           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            2.279e-06           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            4.709e-07           1.000e+00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            2.102e-06           1.000e+00</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    ... 1412 more rows.  get_results(x, what = "assignments")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -- classification --------------------------------------------------</span>
@@ -821,17 +934,28 @@ cross-sectional model whose measurement this one shares;
 <span class="r-out co"><span class="r-pr">#&gt;</span>      2          -8335      TRUE          9  &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -- data ------------------------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  student sequence browse lectures forum_read forum_post attendance</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        1   0.73    -0.08       0.30       0.67       0.72</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        2   0.68     0.53      -0.02      -0.55       0.70</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        3  -1.51    -0.51      -0.91      -0.80      -0.97</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        4   0.64    -1.02      -1.62      -1.20      -1.26</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        5  -0.94    -0.37      -0.71      -0.28      -1.52</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        6  -0.36    -0.46      -0.77      -0.43      -1.34</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        7   0.38    -1.85      -0.84      -1.09      -1.12</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        8  -1.44     0.66      -0.67      -1.67      -1.00</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1        9  -0.76    -0.43      -1.04      -0.69      -1.37</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>        1       10   0.26    -0.95      -0.51      -1.89      -1.45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  student course sequence browse lectures forum_read forum_post attendance</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     23        1   0.73    -0.08       0.30       0.67       0.72</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     19        2   0.68     0.53      -0.02      -0.55       0.70</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  previous_grade engagement student_type</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            0.54    engaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.71    engaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            1.98 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.42 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.67 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.40 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            0.19 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -0.71 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.46 disengaged     wavering</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>           -1.83 disengaged     wavering</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    ... 1412 more rows.  get_results(x, what = "data")</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 23 tables above, truncated to fit. get_results(x, what = ) returns any</span>

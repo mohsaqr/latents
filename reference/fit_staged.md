@@ -47,7 +47,8 @@ fit_staged(
   min_probability = 1e-10,
   time = NULL,
   search = NULL,
-  n_screen = NULL
+  n_screen = NULL,
+  screen_iter = NULL
 )
 ```
 
@@ -181,6 +182,15 @@ fit_staged(
   For `search = "emEM"` only, the size of the screened pool (default
   five times `n_starts`, at least `n_starts`). The second stage skips
   screening when `n_starts = 1`.
+
+- screen_iter:
+
+  For `search = "emEM"` only, the EM iterations each screened start runs
+  before the best `n_starts` are kept (default 20, at most `max_iter`).
+  With `n_screen` and `n_starts` it reproduces Mplus
+  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent
+  GOLD's `sets` and `iterations` are close, but add a second stage for
+  the best tenth.
 
 ## Value
 

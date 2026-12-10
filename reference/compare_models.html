@@ -23,7 +23,7 @@ those compared and says nothing about absolute fit."><meta property="og:image" c
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -52,6 +52,7 @@ those compared and says nothing about absolute fit."><meta property="og:image" c
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -65,7 +66,9 @@ those compared and says nothing about absolute fit."><meta property="og:image" c
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -101,7 +104,7 @@ those compared and says nothing about absolute fit.</p>
 <span>  n_profiles <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_group_classes <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  cutoff <span class="op">=</span> <span class="fl">0.8</span>,</span>
-<span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"lrt"</span><span class="op">)</span></span>
+<span>  test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"lrt"</span>, <span class="st">"scaled_lrt"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -144,7 +147,10 @@ used for mixture regressions.</p></dd>
 <li><p><code>"lrt"</code>: adds a likelihood-ratio test of each model against the one
 in the row before it (<code>lr_statistic</code>, <code>lr_df</code>, <code>lr_p_value</code>), for
 nested profile, class and transition models. See <em>Likelihood-ratio
-tests</em>.</p></li>
+tests</em>;</p></li>
+<li><p><code>"scaled_lrt"</code>: the same test scaled for clustered groups, sampling
+weights and misspecification, as Mplus's MLR difference test, for
+profile and class models without covariates. See <em>Scaled tests</em>.</p></li>
 </ul></dd>
 
 </dl></div>
@@ -176,15 +182,19 @@ random-effects specification, <code>"none"</code> without one), <code>n_paramete
 <code>log_likelihood</code>, <code>aic</code>, <code>bic</code>, <code>sabic</code>, <code>icl</code>, <code>entropy</code>,
 <code>smallest_share</code>, <code>delta_bic</code>, <code>bic_weight</code> and <code>converged</code>.</p>
 <p>With <code>test = "lrt"</code>, also <code>lr_statistic</code>, <code>lr_df</code> and <code>lr_p_value</code>,
-<code>NA</code> in the first row.</p>
+<code>NA</code> in the first row. With <code>test = "scaled_lrt"</code>, <code>lr_statistic</code> is
+the scaled statistic, and <code>scaling_correction</code> (each model's MLR scaling
+correction) and <code>lr_scaling</code> (the difference scaling) are added.</p>
 <p>Errors: <code>latents_bad_argument</code> for fewer than two models, models of
 mixed or unsupported kinds, duplicated labels, a group-class family fit
 or grid, a mixture-regression grid, or <code>test = "lrt"</code> on mixture
 regressions (the family and regression grids have their own tables,
 <code>as.data.frame(grid)</code>); <code>latents_incomparable_models</code> for fits to
-different data; and, under <code>test = "lrt"</code>, <code>latents_bad_nesting</code> for
+different data; under <code>test = "lrt"</code>, <code>latents_bad_nesting</code> for
 models that are not nested and <code>latents_singular_restriction</code> for a
-singular restriction. <a href="latents-conditions.html">latents-conditions</a> describes each class. The
+singular restriction; and under <code>test = "scaled_lrt"</code> also
+<code>latents_unsupported_inference</code> for a model without a scaling
+correction (covariate, transition and known-class fits). <a href="latents-conditions.html">latents-conditions</a> describes each class. The
 criteria compare the
 models with each other; a final choice also needs the estimation to be
 stable and the classes to mean something.</p>
@@ -243,6 +253,33 @@ and belong to <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code> (or,
 <code>get_results(grid, "lmr")</code>). Fits with sampling weights, a prior or a
 noise component, and mixture regressions, are refused under
 <code>test = "lrt"</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="scaled-tests">Scaled tests<a class="anchor" aria-label="anchor" href="#scaled-tests"></a></h2>
+
+
+<p>The test above assumes independent groups and a correct model within
+them. <code>test = "scaled_lrt"</code> drops the second assumption, as Mplus's MLR
+does: the statistic is divided by <code>cd = (p0 c0 - p1 c1) / (p0 - p1)</code>, where
+<code>p0</code>, <code>p1</code> are the free parameters and <code>c0</code>, <code>c1</code> the scaling corrections
+of the restricted and the larger model (Satorra and Bentler, 2001). Each
+correction compares the robust sandwich over the groups with the observed
+information, as Mplus prints it: with the small-sample factor <code>G / (G - 1)</code>
+for clustered rows (its <code>TYPE = COMPLEX</code>), without it otherwise. The
+groups are the clusters: every row for <code><a href="lpa.html">lpa()</a></code> and <code><a href="lca.html">lca()</a></code>, the <code>id</code> units
+for <code><a href="multilpa.html">multilpa()</a></code> and <code><a href="multilca.html">multilca()</a></code>, so rows nested in clusters are tested
+through <code>multilpa(id = cluster, n_group_classes = 1)</code>. Weighted fits are
+accepted. When the restricted model fits the data badly or the sample is
+small, <code>cd</code> can be zero or negative; that row is then <code>NA</code>
+(<code>latents_negative_scaling</code>). The fits must also pass
+<code><a href="parameter_inference.html">parameter_inference()</a></code>: converged, no parameter at a bound, and more
+groups than parameters.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Satorra, A., &amp; Bentler, P. M. (2001). A scaled difference chi-square test
+statistic for moment structure analysis. <em>Psychometrika</em>, 66(4), 507-514.
+<a href="https://doi.org/10.1007/BF02296192" class="external-link">doi:10.1007/BF02296192</a></p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

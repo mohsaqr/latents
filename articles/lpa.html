@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,6 +62,7 @@
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -75,8 +76,10 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -874,7 +877,7 @@ for a fitted model. Each comment states what the call returns.</p>
 <span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"residuals"</span><span class="op">)</span>                    <span class="co"># residual correlations within profiles</span></span>
 <span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"information_criteria"</span><span class="op">)</span>         <span class="co"># AIC, BIC and the other criteria</span></span>
 <span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"model"</span><span class="op">)</span>                        <span class="co"># one row describing the fit</span></span>
-<span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"data"</span><span class="op">)</span>                         <span class="co"># the variables used in the fit</span></span>
+<span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">full</span>, <span class="st">"data"</span><span class="op">)</span>                         <span class="co"># the data the model was fitted to</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">full</span><span class="op">)</span>                               <span class="co"># the profile table</span></span>
 <span></span>
 <span><span class="co"># Summaries and diagnostics</span></span>
@@ -982,14 +985,14 @@ limits the rows printed per table.</p>
 <span><span class="co">#&gt;    ... 209 more rows.  get_results(x, what = "group_posteriors")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- assignments -----------------------------------------------------</span></span>
-<span><span class="co">#&gt;  student browse lectures forum_read forum_post attendance profile group_class uncertainty</span></span>
-<span><span class="co">#&gt;        1   0.73    -0.08       0.30       0.67       0.72       1           1   1.024e-02</span></span>
-<span><span class="co">#&gt;        1   0.68     0.53      -0.02      -0.55       0.70       1           1   1.477e-01</span></span>
-<span><span class="co">#&gt;        1  -1.51    -0.51      -0.91      -0.80      -0.97       2           1   6.103e-05</span></span>
-<span><span class="co">#&gt;  posterior_profile_1 posterior_profile_2</span></span>
-<span><span class="co">#&gt;            9.898e-01             0.01024</span></span>
-<span><span class="co">#&gt;            8.523e-01             0.14772</span></span>
-<span><span class="co">#&gt;            6.103e-05             0.99994</span></span>
+<span><span class="co">#&gt;  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement</span></span>
+<span><span class="co">#&gt;        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged</span></span>
+<span><span class="co">#&gt;        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged</span></span>
+<span><span class="co">#&gt;        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged</span></span>
+<span><span class="co">#&gt;  student_type profile group_class uncertainty posterior_profile_1 posterior_profile_2</span></span>
+<span><span class="co">#&gt;      wavering       1           1   1.024e-02           9.898e-01             0.01024</span></span>
+<span><span class="co">#&gt;      wavering       1           1   1.477e-01           8.523e-01             0.14772</span></span>
+<span><span class="co">#&gt;      wavering       2           1   6.103e-05           6.103e-05             0.99994</span></span>
 <span><span class="co">#&gt;    ... 1419 more rows.  get_results(x, what = "assignments")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- classification --------------------------------------------------</span></span>
@@ -1074,10 +1077,14 @@ limits the rows printed per table.</p>
 <span><span class="co">#&gt;    ... 7 more rows.  get_results(x, what = "starts")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- data ------------------------------------------------------------</span></span>
-<span><span class="co">#&gt;  student browse lectures forum_read forum_post attendance</span></span>
-<span><span class="co">#&gt;        1   0.73    -0.08       0.30       0.67       0.72</span></span>
-<span><span class="co">#&gt;        1   0.68     0.53      -0.02      -0.55       0.70</span></span>
-<span><span class="co">#&gt;        1  -1.51    -0.51      -0.91      -0.80      -0.97</span></span>
+<span><span class="co">#&gt;  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement</span></span>
+<span><span class="co">#&gt;        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged</span></span>
+<span><span class="co">#&gt;        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged</span></span>
+<span><span class="co">#&gt;        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged</span></span>
+<span><span class="co">#&gt;  student_type</span></span>
+<span><span class="co">#&gt;      wavering</span></span>
+<span><span class="co">#&gt;      wavering</span></span>
+<span><span class="co">#&gt;      wavering</span></span>
 <span><span class="co">#&gt;    ... 1419 more rows.  get_results(x, what = "data")</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; 21 tables above, truncated to fit. get_results(x, what = ) returns any</span></span>

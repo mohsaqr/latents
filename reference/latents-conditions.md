@@ -174,6 +174,12 @@ without depending on message wording, which may change between versions.
   `cores` exceeds the machine's core count; the fit uses the machine's
   count instead.
 
+- `latents_memory_limited`:
+
+  On Linux, the memory left allows fewer workers than `cores` asks for;
+  the fit uses the number that fits (fields `requested`, `used` and
+  `available`, in bytes). Results are unchanged.
+
 - `latents_unknown_cores`:
 
   `cores` is above one but the platform does not report its processor
@@ -253,11 +259,12 @@ without depending on message wording, which may change between versions.
 
   One or more worker tasks returned no result, possibly because the
   operating system terminated them for excessive memory use. Missing
-  results are retried once with fewer workers. The warning reports the
-  numbers lost, recovered and still failed, and suggests fewer `cores`.
-  Persistent losses become failed starts or candidate rows, retaining
-  other results. After a socket connection failure, the affected batch
-  is retried and results from previously completed batches are retained.
+  results are retried once with fewer workers, and after a loss fewer
+  forked workers run at a time. The warning reports the numbers lost,
+  recovered and still failed, and suggests fewer `cores`. Persistent
+  losses become failed starts or candidate rows, retaining other
+  results. After a socket connection failure, the affected batch is
+  retried and results from previously completed batches are retained.
 
 - `latents_suspect_categorical`:
 
@@ -666,6 +673,13 @@ explicitly.
   onto them. The message gives the share of rows in such groups. When
   every group is like that, the fit is refused with `latents_bad_data`
   instead.
+
+- `latents_negative_scaling`:
+
+  Under `compare_models(test = "scaled_lrt")`, the scaling of a
+  difference came out zero or negative, which can happen in small
+  samples or when the restricted model fits the data badly; that row's
+  scaled statistic and p-value are `NA`.
 
 - `latents_small_classes`:
 

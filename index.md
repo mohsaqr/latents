@@ -1437,10 +1437,13 @@ models](https://pak.dynasite.org/latents/articles/additive.html).
 
 ## Authors and citation
 
-`latents` is written by [Mohammed Saqr](https://saqr.me) and [Sonsoles
-López-Pernas](https://sonsoles.me/). Mohammed Saqr maintains the
-package. Questions and bug reports can be submitted through the
-[repository issue tracker](https://github.com/mohsaqr/latents/issues).
+`latents` is written by [Mohammed Saqr](https://saqr.me), [Sonsoles
+López-Pernas](https://sonsoles.me/), [Leonard
+Tetzlaff](https://orcid.org/0000-0002-1791-7064) and [Leonie
+Vogelsmeier](https://orcid.org/0000-0002-1666-7112). Mohammed Saqr
+maintains the package. Questions and bug reports can be submitted
+through the [repository issue
+tracker](https://github.com/mohsaqr/latents/issues).
 
 The source repository contains further worked examples and software
 comparison studies. The package citation is available through

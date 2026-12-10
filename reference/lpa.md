@@ -166,6 +166,18 @@ raises the others, and
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 lists them all.
 
+## Clustered observations
+
+`lpa()` treats the rows as independent. For rows nested in clusters,
+such as students in schools (Mplus `TYPE = COMPLEX`), fit the same model
+with
+[`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md),
+`id` the cluster and `n_group_classes = 1`: its estimates and likelihood
+are those of `lpa()`, while
+`parameter_inference(fit, vcov_type = "robust")` gives standard errors
+clustered on `id` and `compare_models(test = "scaled_lrt")` scales the
+likelihood-ratio test for the clustering.
+
 ## Known classes
 
 With `known_class` the model has two class variables, the observed one

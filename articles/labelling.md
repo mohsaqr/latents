@@ -115,20 +115,27 @@ get_results(named, "classification")
 #> 4             0.977                        87.8
 #> 5             0.992                        62.1
 head(get_results(named, "assignments"))
-#>   student browse lectures forum_read forum_post attendance    profile group_class uncertainty
-#> 1       1   0.73    -0.08       0.30       0.67       0.72    Engaged  Stable low    4.83e-01
-#> 2       1   0.68     0.53      -0.02      -0.55       0.70   Moderate  Stable low    3.03e-01
-#> 3       1  -1.51    -0.51      -0.91      -0.80      -0.97 Disengaged  Stable low    6.83e-06
-#> 4       1   0.64    -1.02      -1.62      -1.20      -1.26 Disengaged  Stable low    4.27e-06
-#> 5       1  -0.94    -0.37      -0.71      -0.28      -1.52 Disengaged  Stable low    2.36e-06
-#> 6       1  -0.36    -0.46      -0.77      -0.43      -1.34 Disengaged  Stable low    1.49e-05
-#>   posterior_Moderate posterior_Disengaged posterior_Engaged
-#> 1           4.83e-01             0.000301          5.17e-01
-#> 2           6.97e-01             0.011655          2.91e-01
-#> 3           6.83e-06             0.999993          8.87e-11
-#> 4           4.27e-06             0.999996          3.09e-11
-#> 5           2.36e-06             0.999998          1.53e-11
-#> 6           1.49e-05             0.999985          2.50e-10
+#>   student course sequence browse lectures forum_read forum_post attendance previous_grade
+#> 1       1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54
+#> 2       1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71
+#> 3       1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98
+#> 4       1     18        4   0.64    -1.02      -1.62      -1.20      -1.26          -1.42
+#> 5       1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52          -0.67
+#> 6       1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34          -0.40
+#>   engagement student_type    profile group_class uncertainty posterior_Moderate
+#> 1    engaged     wavering    Engaged  Stable low    4.83e-01           4.83e-01
+#> 2    engaged     wavering   Moderate  Stable low    3.03e-01           6.97e-01
+#> 3 disengaged     wavering Disengaged  Stable low    6.83e-06           6.83e-06
+#> 4 disengaged     wavering Disengaged  Stable low    4.27e-06           4.27e-06
+#> 5 disengaged     wavering Disengaged  Stable low    2.36e-06           2.36e-06
+#> 6 disengaged     wavering Disengaged  Stable low    1.49e-05           1.49e-05
+#>   posterior_Disengaged posterior_Engaged
+#> 1             0.000301          5.17e-01
+#> 2             0.011655          2.91e-01
+#> 3             0.999993          8.87e-11
+#> 4             0.999996          3.09e-11
+#> 5             0.999998          1.53e-11
+#> 6             0.999985          2.50e-10
 ```
 
 On a named fit these columns hold text, so a comparison is written

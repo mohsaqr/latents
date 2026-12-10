@@ -65,7 +65,8 @@ multilpa(
   search = NULL,
   n_screen = NULL,
   boundary = c("allow", "exclude"),
-  constraints = NULL
+  constraints = NULL,
+  screen_iter = NULL
 )
 ```
 
@@ -476,8 +477,9 @@ multilpa(
     convergence;
 
   - `"emEM"`: a larger pool of `n_screen` starts is screened with a
-    short EM run each (at most 20 iterations), and only the first start
-    and the best of the rest, `n_starts` in all, are run to convergence;
+    short EM run each (`screen_iter` iterations, 20 by default), and
+    only the first start and the best of the rest, `n_starts` in all,
+    are run to convergence;
 
   - `NULL` (default): `"emEM"` when the continuous indicators share one
     covariance matrix across profiles (EII, EEI or EEE), `"kmeans"`
@@ -505,6 +507,15 @@ multilpa(
   `NULL` (default), or fixed and equal response probabilities; see
   [`lca()`](https://pak.dynasite.org/latents/reference/lca.md), which
   documents the argument.
+
+- screen_iter:
+
+  For `search = "emEM"` only, the EM iterations each screened start runs
+  before the best `n_starts` are kept (default 20, at most `max_iter`).
+  With `n_screen` and `n_starts` it reproduces Mplus
+  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent
+  GOLD's `sets` and `iterations` are close, but add a second stage for
+  the best tenth.
 
 ## Value
 
@@ -675,9 +686,10 @@ intercept per indicator drawn from its class's distribution, and its
 members vary around it; the additive family has one within-group
 variance per indicator. They take only `data`, `vars`, `id`,
 `n_group_classes`, `between_variance`, `n_starts`, `max_iter`, `tol`,
-`min_variance`, `seed`, `weights`, `search` and `n_screen`, need
-complete continuous indicators, and return a `multilpa_additive` fit
-with [`summary()`](https://rdrr.io/r/base/summary.html),
+`min_variance`, `seed`, `weights`, `search`, `n_screen` and
+`screen_iter`, need complete continuous indicators, and return a
+`multilpa_additive` fit with
+[`summary()`](https://rdrr.io/r/base/summary.html),
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html), Wald
 inference,
 [`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
@@ -838,28 +850,39 @@ summary(fit)
 #>    ... 202 more rows.  get_results(x, what = "group_posteriors")
 #> 
 #> -- assignments -----------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance profile group_class
-#>        1   0.73    -0.08       0.30       0.67       0.72       1           1
-#>        1   0.68     0.53      -0.02      -0.55       0.70       1           1
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97       2           1
-#>        1   0.64    -1.02      -1.62      -1.20      -1.26       2           1
-#>        1  -0.94    -0.37      -0.71      -0.28      -1.52       2           1
-#>        1  -0.36    -0.46      -0.77      -0.43      -1.34       2           1
-#>        1   0.38    -1.85      -0.84      -1.09      -1.12       2           1
-#>        1  -1.44     0.66      -0.67      -1.67      -1.00       2           1
-#>        1  -0.76    -0.43      -1.04      -0.69      -1.37       2           1
-#>        1   0.26    -0.95      -0.51      -1.89      -1.45       2           1
-#>  uncertainty posterior_profile_1 posterior_profile_2
-#>    4.436e-04           9.996e-01           0.0004436
-#>    1.485e-02           9.851e-01           0.0148535
-#>    2.421e-06           2.421e-06           0.9999976
-#>    3.863e-06           3.863e-06           0.9999961
-#>    5.749e-06           5.749e-06           0.9999943
-#>    2.278e-05           2.278e-05           0.9999772
-#>    2.301e-05           2.301e-05           0.9999770
-#>    1.107e-05           1.107e-05           0.9999889
-#>    2.173e-06           2.173e-06           0.9999978
-#>    9.510e-06           9.510e-06           0.9999905
+#>  student course sequence browse lectures forum_read forum_post attendance
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97
+#>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26
+#>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52
+#>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34
+#>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12
+#>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00
+#>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37
+#>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45
+#>  previous_grade engagement student_type profile group_class uncertainty
+#>            0.54    engaged     wavering       1           1   4.436e-04
+#>           -0.71    engaged     wavering       1           1   1.485e-02
+#>            1.98 disengaged     wavering       2           1   2.421e-06
+#>           -1.42 disengaged     wavering       2           1   3.863e-06
+#>           -0.67 disengaged     wavering       2           1   5.749e-06
+#>           -0.40 disengaged     wavering       2           1   2.278e-05
+#>            0.19 disengaged     wavering       2           1   2.301e-05
+#>           -0.71 disengaged     wavering       2           1   1.107e-05
+#>           -1.46 disengaged     wavering       2           1   2.173e-06
+#>           -1.83 disengaged     wavering       2           1   9.510e-06
+#>  posterior_profile_1 posterior_profile_2
+#>            9.996e-01           0.0004436
+#>            9.851e-01           0.0148535
+#>            2.421e-06           0.9999976
+#>            3.863e-06           0.9999961
+#>            5.749e-06           0.9999943
+#>            2.278e-05           0.9999772
+#>            2.301e-05           0.9999770
+#>            1.107e-05           0.9999889
+#>            2.173e-06           0.9999978
+#>            9.510e-06           0.9999905
 #>    ... 1412 more rows.  get_results(x, what = "assignments")
 #> 
 #> -- classification --------------------------------------------------
@@ -978,17 +1001,28 @@ summary(fit)
 #>      4          -8440      TRUE          9  <NA>    FALSE
 #> 
 #> -- data ------------------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance
-#>        1   0.73    -0.08       0.30       0.67       0.72
-#>        1   0.68     0.53      -0.02      -0.55       0.70
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97
-#>        1   0.64    -1.02      -1.62      -1.20      -1.26
-#>        1  -0.94    -0.37      -0.71      -0.28      -1.52
-#>        1  -0.36    -0.46      -0.77      -0.43      -1.34
-#>        1   0.38    -1.85      -0.84      -1.09      -1.12
-#>        1  -1.44     0.66      -0.67      -1.67      -1.00
-#>        1  -0.76    -0.43      -1.04      -0.69      -1.37
-#>        1   0.26    -0.95      -0.51      -1.89      -1.45
+#>  student course sequence browse lectures forum_read forum_post attendance
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97
+#>        1     18        4   0.64    -1.02      -1.62      -1.20      -1.26
+#>        1     16        5  -0.94    -0.37      -0.71      -0.28      -1.52
+#>        1     29        6  -0.36    -0.46      -0.77      -0.43      -1.34
+#>        1     30        7   0.38    -1.85      -0.84      -1.09      -1.12
+#>        1     31        8  -1.44     0.66      -0.67      -1.67      -1.00
+#>        1      6        9  -0.76    -0.43      -1.04      -0.69      -1.37
+#>        1     12       10   0.26    -0.95      -0.51      -1.89      -1.45
+#>  previous_grade engagement student_type
+#>            0.54    engaged     wavering
+#>           -0.71    engaged     wavering
+#>            1.98 disengaged     wavering
+#>           -1.42 disengaged     wavering
+#>           -0.67 disengaged     wavering
+#>           -0.40 disengaged     wavering
+#>            0.19 disengaged     wavering
+#>           -0.71 disengaged     wavering
+#>           -1.46 disengaged     wavering
+#>           -1.83 disengaged     wavering
 #>    ... 1412 more rows.  get_results(x, what = "data")
 #> 
 #> 21 tables above, truncated to fit. get_results(x, what = ) returns any

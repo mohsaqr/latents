@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -49,7 +50,9 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul></li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
@@ -66,21 +69,22 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.4.25" id="latents-1425">latents 1.4.25<a class="anchor" aria-label="anchor" href="#latents-1425"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.4.33" id="latents-1433">latents 1.4.33<a class="anchor" aria-label="anchor" href="#latents-1433"></a></h2>
 <p>Changes since the CRAN release 1.1.9.</p>
 <div class="section level3">
-<h3 id="refit-a-model-made-with-if-1-4-25">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-4-25"></a></h3>
+<h3 id="refit-a-model-made-with-if-1-4-33">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-4-33"></a></h3>
 <ul><li>you used <code>three_step(missing = "exclude")</code> with an outcome missing for some units. Classification errors are now those of every classified unit, as in Mplus; estimates change slightly;</li>
 <li>it is a two-step model with covariates and categorical indicators (<code>fixed = "measurement"</code>). Its standard errors can be substantially smaller;</li>
 <li>you compared a staged fit with a jointly estimated one in <code><a href="../reference/compare_models.html">compare_models()</a></code>. Criteria now count the staged fit’s measurement parameters, which can reverse the ranking;</li>
 <li>you used the local-independence check of <code><a href="../reference/diagnostics.html">diagnostics()</a></code>. It now applies the Benjamini-Hochberg adjustment it states;</li>
 <li>you filtered on <code>p_adjusted</code> from <code>get_results(fit, "residuals")</code>. It was the raw p-value (<code>adjust = "none"</code> gives it);</li>
 <li>it uses grand scaling. The standard deviation is now the population one, weighted by any sampling weights;</li>
+<li>it is a <code>multilpa(id =, n_group_classes = 1)</code> fit with sampling weights and clusters of unequal size. Its pseudo log likelihood, criteria and scaling correction now weight the rows as Mplus <code>TYPE = COMPLEX</code> does; estimates and standard errors are unchanged;</li>
 <li>it is an <code><a href="../reference/lta.html">lta()</a></code> fit with homogeneous transitions and <code>drop_empty = FALSE</code>. Its BIC now counts every row with a positive weight;</li>
 <li>it is a <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> fit, growth mixtures included. The default search can now reach a higher likelihood, never a lower one; <code>search = "random"</code> gives the earlier fit.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="warnings-1-4-25">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-4-25"></a></h3>
+<h3 id="warnings-1-4-33">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-4-33"></a></h3>
 <ul><li>A cross-level fit with group classes warns that its likelihood counts the ratings twice, so its criteria favour group classes.</li>
 <li>Enumerations name the candidates that reached their best log likelihood from one start only.</li>
 <li>A transition row with fewer than one expected outgoing move is marked unsupported; its Wald tests are refused.</li>
@@ -88,8 +92,15 @@
 <code><a href="../reference/descriptives.html">descriptives()</a></code> warns that it describes the recorded rows without weights.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-1-4-25">New features<a class="anchor" aria-label="anchor" href="#new-features-1-4-25"></a></h3>
+<h3 id="new-features-1-4-33">New features<a class="anchor" aria-label="anchor" href="#new-features-1-4-33"></a></h3>
 <ul><li>
+<code>screen_iter</code> sets the EM iterations of each screened start of the emEM search (20 by default). With <code>n_screen</code> and <code>n_starts</code> it reproduces the Mplus <code>STARTS</code> and <code>STITERATIONS</code> options.</li>
+<li>
+<code>compare_models(test = "scaled_lrt")</code> scales the likelihood-ratio test as Mplus’s MLR difference test (Satorra and Bentler, 2001), for clustered groups, sampling weights and misspecification. For rows nested in clusters, <code>multilpa(id = cluster, n_group_classes = 1)</code> fits the single-level model with clustered standard errors and tests; its scaling corrections are those Mplus prints under <code>TYPE = COMPLEX</code>.</li>
+<li>A fit keeps the data frame it was fitted to. <code>get_results(fit, "data")</code> returns every column, and <code>get_results(fit, "assignments")</code> adds the classes to them.</li>
+<li>
+<code>lta(random_intercept = TRUE)</code> fits the random-intercept latent transition model of Muthen and Asparouhov (2022) with binary, ordinal, count and continuous indicators: one group class, homogeneous transitions, no covariates or weights. A fit takes seconds to minutes, and has its own tables, <code><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary()</a></code>, <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> and <code><a href="../reference/get_tna.html">get_tna()</a></code>; the other verbs do not take it yet.</li>
+<li>
 <code>defaults = "mplus"</code> in <code><a href="../reference/lpa.html">lpa()</a></code>, <code><a href="../reference/lca.html">lca()</a></code>, their enumerations and growth mixtures fills in the arguments the call leaves out with Mplus 9.1’s defaults; <code>get_results(fit, "defaults")</code> lists what it set.</li>
 <li>Known classes (Mplus’s <code>KNOWNCLASS</code>): <code><a href="../reference/lpa.html">lpa()</a></code> and <code><a href="../reference/lca.html">lca()</a></code> take <code>known_class</code>, an observed grouping, and <code>invariance</code> (<code>"measurement"</code>, <code>"full"</code>, <code>"means"</code> or <code>"none"</code>) for multiple-group mixtures and tests of measurement invariance. <code><a href="../reference/label_profiles.html">label_profiles()</a></code>, <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code>, <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code>, <code><a href="../reference/diagnostics.html">diagnostics()</a></code>, <code><a href="../reference/three_step.html">three_step()</a></code> and <code><a href="../reference/r3step.html">r3step()</a></code> work on such fits; growth mixtures and <code><a href="../reference/lta.html">lta()</a></code> do not take <code>known_class</code> yet.</li>
 <li>
@@ -128,8 +139,10 @@
 <li>Every vignette and article except the verification report has a PDF version.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-1-4-25">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-25"></a></h3>
+<h3 id="bug-fixes-1-4-33">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-33"></a></h3>
 <ul><li>
+<code>cores</code> in a session holding much memory lost its workers on Linux, and could exhaust the machine: each forked worker came to hold a copy of the session. Such a session now gets separate worker processes, no more than the memory left allows, and fewer run at a time after a loss.</li>
+<li>
 <code>compare_models(test = "lrt")</code> accepted pairs that are not nested; they are now refused. Comparing shared with group-class slopes failed.</li>
 <li>
 <code>lca(count_dispersion = )</code> fitted the count indicator as Gaussian.</li>

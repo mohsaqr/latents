@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.4.25
+## latents 1.4.33
 
 Changes since the CRAN release 1.1.9.
 
@@ -23,6 +23,10 @@ Changes since the CRAN release 1.1.9.
   was the raw p-value (`adjust = "none"` gives it);
 - it uses grand scaling. The standard deviation is now the population
   one, weighted by any sampling weights;
+- it is a `multilpa(id =, n_group_classes = 1)` fit with sampling
+  weights and clusters of unequal size. Its pseudo log likelihood,
+  criteria and scaling correction now weight the rows as Mplus
+  `TYPE = COMPLEX` does; estimates and standard errors are unchanged;
 - it is an [`lta()`](https://pak.dynasite.org/latents/reference/lta.md)
   fit with homogeneous transitions and `drop_empty = FALSE`. Its BIC now
   counts every row with a positive weight;
@@ -45,6 +49,27 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- `screen_iter` sets the EM iterations of each screened start of the
+  emEM search (20 by default). With `n_screen` and `n_starts` it
+  reproduces the Mplus `STARTS` and `STITERATIONS` options.
+- `compare_models(test = "scaled_lrt")` scales the likelihood-ratio test
+  as Mplus’s MLR difference test (Satorra and Bentler, 2001), for
+  clustered groups, sampling weights and misspecification. For rows
+  nested in clusters, `multilpa(id = cluster, n_group_classes = 1)` fits
+  the single-level model with clustered standard errors and tests; its
+  scaling corrections are those Mplus prints under `TYPE = COMPLEX`.
+- A fit keeps the data frame it was fitted to.
+  `get_results(fit, "data")` returns every column, and
+  `get_results(fit, "assignments")` adds the classes to them.
+- `lta(random_intercept = TRUE)` fits the random-intercept latent
+  transition model of Muthen and Asparouhov (2022) with binary, ordinal,
+  count and continuous indicators: one group class, homogeneous
+  transitions, no covariates or weights. A fit takes seconds to minutes,
+  and has its own tables,
+  [`summary()`](https://rdrr.io/r/base/summary.html),
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) and
+  [`get_tna()`](https://pak.dynasite.org/latents/reference/get_tna.md);
+  the other verbs do not take it yet.
 - `defaults = "mplus"` in
   [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
   [`lca()`](https://pak.dynasite.org/latents/reference/lca.md), their
@@ -148,6 +173,11 @@ Changes since the CRAN release 1.1.9.
 
 ### Bug fixes
 
+- `cores` in a session holding much memory lost its workers on Linux,
+  and could exhaust the machine: each forked worker came to hold a copy
+  of the session. Such a session now gets separate worker processes, no
+  more than the memory left allows, and fewer run at a time after a
+  loss.
 - `compare_models(test = "lrt")` accepted pairs that are not nested;
   they are now refused. Comparing shared with group-class slopes failed.
 - `lca(count_dispersion = )` fitted the count indicator as Gaussian.

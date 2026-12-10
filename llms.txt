@@ -1437,10 +1437,13 @@ models](https://pak.dynasite.org/latents/articles/additive.html).
 
 ## Authors and citation
 
-`latents` is written by [Mohammed Saqr](https://saqr.me) and [Sonsoles
-López-Pernas](https://sonsoles.me/). Mohammed Saqr maintains the
-package. Questions and bug reports can be submitted through the
-[repository issue tracker](https://github.com/mohsaqr/latents/issues).
+`latents` is written by [Mohammed Saqr](https://saqr.me), [Sonsoles
+López-Pernas](https://sonsoles.me/), [Leonard
+Tetzlaff](https://orcid.org/0000-0002-1791-7064) and [Leonie
+Vogelsmeier](https://orcid.org/0000-0002-1666-7112). Mohammed Saqr
+maintains the package. Questions and bug reports can be submitted
+through the [repository issue
+tracker](https://github.com/mohsaqr/latents/issues).
 
 The source repository contains further worked examples and software
 comparison studies. The package citation is available through
@@ -1913,6 +1916,8 @@ Coefficients, covariance, intervals and likelihood of a fit.
   package](https://pak.dynasite.org/latents/articles/trajectory-classes.md):
 - [Growth mixture models with the latents R
   package](https://pak.dynasite.org/latents/articles/growth-mixture.md):
+- [Random-intercept latent transition analysis with the latents R
+  package](https://pak.dynasite.org/latents/articles/random-intercept-lta.md):
 - [Group-level classes estimated from raw ratings with the latents R
   package](https://pak.dynasite.org/latents/articles/additive.md):
 
@@ -1942,3 +1947,4 @@ Coefficients, covariance, intervals and likelihood of a fit.
 Every article with its reference and PDF
 
 - [Resources](https://pak.dynasite.org/latents/articles/cite-articles.md):
+- [Data](https://pak.dynasite.org/latents/articles/data.md):

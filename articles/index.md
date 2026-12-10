@@ -35,6 +35,8 @@
   package](https://pak.dynasite.org/latents/articles/trajectory-classes.md):
 - [Growth mixture models with the latents R
   package](https://pak.dynasite.org/latents/articles/growth-mixture.md):
+- [Random-intercept latent transition analysis with the latents R
+  package](https://pak.dynasite.org/latents/articles/random-intercept-lta.md):
 - [Group-level classes estimated from raw ratings with the latents R
   package](https://pak.dynasite.org/latents/articles/additive.md):
 
@@ -64,3 +66,4 @@
 Every article with its reference and PDF
 
 - [Resources](https://pak.dynasite.org/latents/articles/cite-articles.md):
+- [Data](https://pak.dynasite.org/latents/articles/data.md):

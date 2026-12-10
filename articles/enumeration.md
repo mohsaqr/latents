@@ -289,7 +289,7 @@ subset(as.data.frame(models), model == "VVV")
 #> 53         NA             NA           NA               NA          NA              NA         NA
 #> 54      16827          16938        16691            16802       16870           16981      17346
 #> 55      16881          17050        16676            16844       16946           17115      17593
-#> 56      16927          17153        16652            16877       17014           17240      18365
+#> 56      16927          17153        16652            16877       17014           17240      18366
 #> 57         NA             NA           NA               NA          NA              NA         NA
 #> 58      16801          16917        16658            16775       16846           16962      17360
 #> 59      16867          17044        16652            16828       16935           17112      17958
@@ -306,7 +306,7 @@ subset(as.data.frame(models), model == "VVV")
 #> 53             NA         NA             NA         NA             NA              NA            NA
 #> 54          17570      17017          17128      16816          16816           0.906         0.942
 #> 55          17931      17095          17264      16792          16792           0.933         0.943
-#> 56          18817      17699          17924      17293          17293           0.806         0.946
+#> 56          18818      17699          17925      17293          17293           0.805         0.946
 #> 57             NA         NA             NA         NA             NA              NA            NA
 #> 58          17593      17015          17132      16805          16805           0.909         0.816
 #> 59          18312      17437          17614      17120          17120           0.828         0.824
@@ -319,11 +319,11 @@ subset(as.data.frame(models), model == "VVV")
 #> 49        NA        NA         NA          NA              NA              NA               NA
 #> 50     0.959     0.971      0.965           0              NA              NA               NA
 #> 51     0.665     0.956      0.833           1              NA              NA               NA
-#> 52     0.630     0.958      0.838           1              NA              NA               NA
+#> 52     0.630     0.958      0.837           1              NA              NA               NA
 #> 53        NA        NA         NA          NA              NA              NA               NA
 #> 54     0.973     0.978      0.976           0           0.971           0.993            0.982
 #> 55     0.796     0.976      0.915           1           0.979           0.990            0.985
-#> 56     0.797     0.974      0.855           1           0.962           0.995            0.979
+#> 56     0.802     0.974      0.856           0           0.962           0.995            0.979
 #> 57        NA        NA         NA          NA              NA              NA               NA
 #> 58     0.974     0.978      0.976           0           0.903           0.960            0.923
 #> 59     0.650     0.973      0.841           1           0.878           0.955            0.920
@@ -1044,14 +1044,14 @@ print(summary(chosen), rows = 3)
 #>    ... 209 more rows.  get_results(x, what = "group_posteriors")
 #> 
 #> -- assignments -----------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance profile group_class uncertainty
-#>        1   0.73    -0.08       0.30       0.67       0.72       1           1   1.024e-02
-#>        1   0.68     0.53      -0.02      -0.55       0.70       1           1   1.477e-01
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97       2           1   6.103e-05
-#>  posterior_profile_1 posterior_profile_2
-#>            9.898e-01             0.01024
-#>            8.523e-01             0.14772
-#>            6.103e-05             0.99994
+#>  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged
+#>  student_type profile group_class uncertainty posterior_profile_1 posterior_profile_2
+#>      wavering       1           1   1.024e-02           9.898e-01             0.01024
+#>      wavering       1           1   1.477e-01           8.523e-01             0.14772
+#>      wavering       2           1   6.103e-05           6.103e-05             0.99994
 #>    ... 1419 more rows.  get_results(x, what = "assignments")
 #> 
 #> -- classification --------------------------------------------------
@@ -1136,10 +1136,14 @@ print(summary(chosen), rows = 3)
 #>    ... 2 more rows.  get_results(x, what = "starts")
 #> 
 #> -- data ------------------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance
-#>        1   0.73    -0.08       0.30       0.67       0.72
-#>        1   0.68     0.53      -0.02      -0.55       0.70
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97
+#>  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged
+#>  student_type
+#>      wavering
+#>      wavering
+#>      wavering
 #>    ... 1419 more rows.  get_results(x, what = "data")
 #> 
 #> 21 tables above, truncated to fit. get_results(x, what = ) returns any

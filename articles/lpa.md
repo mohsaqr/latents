@@ -833,7 +833,7 @@ get_results(full, "bch_weights")                  # weights for three-step analy
 get_results(full, "residuals")                    # residual correlations within profiles
 get_results(full, "information_criteria")         # AIC, BIC and the other criteria
 get_results(full, "model")                        # one row describing the fit
-get_results(full, "data")                         # the variables used in the fit
+get_results(full, "data")                         # the data the model was fitted to
 as.data.frame(full)                               # the profile table
 
 # Summaries and diagnostics
@@ -953,14 +953,14 @@ print(summary(full), rows = 3)
 #>    ... 209 more rows.  get_results(x, what = "group_posteriors")
 #> 
 #> -- assignments -----------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance profile group_class uncertainty
-#>        1   0.73    -0.08       0.30       0.67       0.72       1           1   1.024e-02
-#>        1   0.68     0.53      -0.02      -0.55       0.70       1           1   1.477e-01
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97       2           1   6.103e-05
-#>  posterior_profile_1 posterior_profile_2
-#>            9.898e-01             0.01024
-#>            8.523e-01             0.14772
-#>            6.103e-05             0.99994
+#>  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged
+#>  student_type profile group_class uncertainty posterior_profile_1 posterior_profile_2
+#>      wavering       1           1   1.024e-02           9.898e-01             0.01024
+#>      wavering       1           1   1.477e-01           8.523e-01             0.14772
+#>      wavering       2           1   6.103e-05           6.103e-05             0.99994
 #>    ... 1419 more rows.  get_results(x, what = "assignments")
 #> 
 #> -- classification --------------------------------------------------
@@ -1045,10 +1045,14 @@ print(summary(full), rows = 3)
 #>    ... 7 more rows.  get_results(x, what = "starts")
 #> 
 #> -- data ------------------------------------------------------------
-#>  student browse lectures forum_read forum_post attendance
-#>        1   0.73    -0.08       0.30       0.67       0.72
-#>        1   0.68     0.53      -0.02      -0.55       0.70
-#>        1  -1.51    -0.51      -0.91      -0.80      -0.97
+#>  student course sequence browse lectures forum_read forum_post attendance previous_grade engagement
+#>        1     23        1   0.73    -0.08       0.30       0.67       0.72           0.54    engaged
+#>        1     19        2   0.68     0.53      -0.02      -0.55       0.70          -0.71    engaged
+#>        1      4        3  -1.51    -0.51      -0.91      -0.80      -0.97           1.98 disengaged
+#>  student_type
+#>      wavering
+#>      wavering
+#>      wavering
 #>    ... 1419 more rows.  get_results(x, what = "data")
 #> 
 #> 21 tables above, truncated to fit. get_results(x, what = ) returns any

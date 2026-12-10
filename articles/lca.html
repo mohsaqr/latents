@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.25</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,6 +62,7 @@
     <li><a class="dropdown-item" href="../articles/mixture-regression.html">Mixture regression with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/trajectory-classes.html">Latent class growth analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/growth-mixture.html">Growth mixture models with the latents R package</a></li>
+    <li><a class="dropdown-item" href="../articles/random-intercept-lta.html">Random-intercept latent transition analysis with the latents R package</a></li>
     <li><a class="dropdown-item" href="../articles/additive.html">Group-level classes estimated from raw ratings with the latents R package</a></li>
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Verification</h6></li>
@@ -75,8 +76,10 @@
     <li><hr class="dropdown-divider"></li>
     <li><h6 class="dropdown-header" data-toc-skip>Resources</h6></li>
     <li><a class="dropdown-item" href="../articles/cite-articles.html">Resources</a></li>
+    <li><a class="dropdown-item" href="../articles/data.html">Data</a></li>
   </ul>
 </li>
+<li class="nav-item"><a class="nav-link" href="../articles/data.html" aria-label="Download the datasets"><span class="fa fa-database"></span> Data</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
@@ -428,12 +431,12 @@ start.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">lca</span>, <span class="st">"starts"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    start log_likelihood converged iterations error boundary</span></span>
-<span><span class="co">#&gt; 1      1          -7686      TRUE        306  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 1      1          -7686      TRUE        315  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 2      2          -7686      TRUE        254  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 3      3          -7686      TRUE        319  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 4      4          -7731      TRUE        308  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 3      3          -7686      TRUE        325  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 4      4          -7731      TRUE        323  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 5      5          -7695      TRUE        108  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 6      6          -7731      TRUE        440  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 6      6          -7731      TRUE        503  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 7      7          -7706      TRUE        158  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 8      8          -7719      TRUE        109  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 9      9          -7686      TRUE        147  &lt;NA&gt;    FALSE</span></span>
@@ -442,7 +445,7 @@ start.</p>
 <span><span class="co">#&gt; 12    12          -7703      TRUE         80  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 13    13          -7686      TRUE        147  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 14    14          -7686      TRUE        116  &lt;NA&gt;    FALSE</span></span>
-<span><span class="co">#&gt; 15    15          -7686      TRUE        290  &lt;NA&gt;    FALSE</span></span>
+<span><span class="co">#&gt; 15    15          -7686      TRUE        299  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 16    16          -7678      TRUE         81  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 17    17          -7704      TRUE        163  &lt;NA&gt;    FALSE</span></span>
 <span><span class="co">#&gt; 18    18          -7678      TRUE         75  &lt;NA&gt;    FALSE</span></span>
@@ -502,12 +505,12 @@ Hochberg, 1995).</p>
 <div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">lca</span>, <span class="st">"residuals"</span><span class="op">)</span>, <span class="fl">6</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     profile       indicator_1 indicator_2        kind observed expected residual effective_n</span></span>
-<span><span class="co">#&gt; 1 profile_1   on_social_media     walking categorical    0.424 1.22e-17    0.424        91.4</span></span>
-<span><span class="co">#&gt; 2 profile_3            sports     walking categorical    0.166 4.57e-17    0.166       642.6</span></span>
-<span><span class="co">#&gt; 3 profile_3 time_with_friends     walking categorical    0.143 2.13e-16    0.143       642.6</span></span>
-<span><span class="co">#&gt; 4 profile_3    listened_music     walking categorical    0.133 0.00e+00    0.133       642.6</span></span>
-<span><span class="co">#&gt; 5 profile_3    listened_music     reading categorical    0.110 1.52e-16    0.110       642.6</span></span>
-<span><span class="co">#&gt; 6 profile_3    listened_music      sports categorical    0.108 1.45e-16    0.108       642.6</span></span>
+<span><span class="co">#&gt; 1 profile_1   on_social_media     walking categorical    0.424 1.60e-16    0.424        91.4</span></span>
+<span><span class="co">#&gt; 2 profile_3            sports     walking categorical    0.166 3.80e-17    0.166       642.6</span></span>
+<span><span class="co">#&gt; 3 profile_3 time_with_friends     walking categorical    0.143 1.45e-17    0.143       642.6</span></span>
+<span><span class="co">#&gt; 4 profile_3    listened_music     walking categorical    0.133 7.66e-17    0.133       642.6</span></span>
+<span><span class="co">#&gt; 5 profile_3    listened_music     reading categorical    0.110 8.70e-17    0.110       642.6</span></span>
+<span><span class="co">#&gt; 6 profile_3    listened_music      sports categorical    0.108 1.42e-16    0.108       642.6</span></span>
 <span><span class="co">#&gt;   statistic df  p_value p_adjusted</span></span>
 <span><span class="co">#&gt; 1     16.43  1 5.04e-05    0.00141</span></span>
 <span><span class="co">#&gt; 2     17.73  1 2.55e-05    0.00107</span></span>
