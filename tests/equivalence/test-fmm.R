@@ -96,9 +96,12 @@ mfa_fits <- stats::setNames(lapply(seq_len(nrow(mfa_cases)), \(index) {
 # One_factor FMM-4R is fitted from k-means starts. From the default random
 # starts fmm() reaches a higher maximum there (-4480.395, a 7.4% class, equal to
 # OpenMx's best FMM-5R), and the references below are the regular maximum
-# (-4480.898), which the k-means starts reach.
+# (-4480.898), which the k-means starts reach. FMM-2 is fitted from k-means
+# starts too: the random starts reach the same maximum with the profiles in
+# the other order, and Mplus's intercepts and factor means are stated against
+# its reference class, which has to be latents' profile 1 to be compared.
 clark_fits <- stats::setNames(lapply(names(clark_switches), \(model) {
-  search <- if (identical(model, "FMM-4R")) list(search = "kmeans") else list()
+  search <- if (model %in% c("FMM-2", "FMM-4R")) list(search = "kmeans") else list()
   fit_fmm(fmm_data$one_factor, c(clark_switches[[model]], search))
 }), names(clark_switches))
 
