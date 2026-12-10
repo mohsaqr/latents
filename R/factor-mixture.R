@@ -638,11 +638,11 @@
 #'   refused. The reported start is the best among the converged starts with
 #'   no variance at its bound: with variances that differ across profiles the
 #'   likelihood is unbounded at degenerate solutions (a profile of a few
-#'   rows), which random starts reach and which are not estimates. Factor mixture likelihoods have many local
-#'   maxima; the default search found the best regular maximum in most but
-#'   not all comparisons with Latent GOLD, so refit a model that will be
-#'   reported with `n_starts = 100` and check that the best log likelihood
-#'   is replicated (`get_results(fit, "starts")`).
+#'   rows), which random starts reach and which are not estimates. Factor
+#'   mixture likelihoods have many local maxima; the default search found the
+#'   best regular maximum in most but not all comparisons with Latent GOLD, so
+#'   refit a model that will be reported with `n_starts = 100` and check that
+#'   the best log likelihood is replicated (`get_results(fit, "starts")`).
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
