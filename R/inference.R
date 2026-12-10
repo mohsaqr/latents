@@ -356,6 +356,11 @@
     patterned <- c(patterned, as.integer(widths[["means"]] + widths[["variances"]] +
                                            independent))
   }
+  # Means a structure ties together (equal intercepts of a factor mixture
+  # model) are functions of its chart coordinates, not parameters.
+  if (.latents_structured_means(object)) {
+    patterned <- c(seq_len(widths[["means"]]), patterned)
+  }
   held <- object$fixed %||% character()
   if (length(held) == 0L) return(setdiff(seq_len(total), patterned))
   measurement <- c("means", "variances", "response_probabilities")
@@ -478,6 +483,7 @@
     spread <- .multilpa_chart_decode(theta[n_means + seq_len(n_variances)], object)
     variances <- spread$variances
     covariances <- spread$covariances
+    if (!is.null(spread$means)) means <- spread$means
   } else if (identical(object$covariance_model, "full") && n_indicators > 0L) {
     lower <- lower.tri(matrix(0, n_indicators, n_indicators), diag = TRUE)
     covariance_list <- lapply(seq_len(n_profiles), function(profile) {
@@ -737,6 +743,12 @@
   if (.multilpa_uses_chart(object)) {
     jacobian[n_means + seq_len(n_variances), n_means + seq_len(n_chart)] <-
       .multilpa_chart_natural_jacobian(object)
+    # Means a structure ties together are functions of its chart; their own
+    # coordinates are held (`.multilpa_free_index()`).
+    if (.latents_structured_means(object)) {
+      jacobian[seq_len(n_means), n_means + seq_len(n_chart)] <-
+        .latents_chart_mean_jacobian(object)
+    }
   } else if (full_covariance && dimension > 0L) {
     lower <- lower.tri(matrix(0, dimension, dimension), diag = TRUE)
     positions <- which(lower, arr.ind = TRUE)
@@ -2012,11 +2024,14 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "count_mean", "log_count_mean",
                                  "count_dispersion", "log_count_dispersion",
                                  "direct_effect", "category_effect",
-                                 "loading", "log_uniqueness")
+                                 "loading", "log_uniqueness", "intercept",
+                                 "factor_mean", "log_factor_variance",
+                                 "factor_covariance")
 
 #' Parameter kinds whose term names a pair, written `a:b`
 #' @noRd
 .multilpa_paired_kinds <- c("covariance", "cholesky", "log_cholesky", "loading",
+                            "factor_covariance",
                             "rotation", "shape_cholesky", "log_shape_cholesky",
                             "response", "response_logit", "response_association",
                             "ordinal_intercept", "direct_effect", "category_effect")

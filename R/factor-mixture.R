@@ -28,20 +28,40 @@
 #' Read a factor-analyser structure code
 #'
 #' @param structure A structure code, such as `"CUU-2"`, or anything else.
+#' A mixture of factor analysers is coded by pgmm's three letters and the
+#' number of factors (`"CUU-2"`); one of Clark et al.'s (2013) factor mixture
+#' models by its number, `R` when the unique variances vary, and the number
+#' of factors (`"FMM3-1"`, `"FMM5R-2"`; R/factor-mixture-clark.R).
+#'
+#' @param structure A structure code, such as `"CUU-2"`, or anything else.
 #' @return `NULL` when `structure` is not a factor-analyser code; otherwise a
-#'   list with `code` (pgmm's three letters), `loadings_shared`,
-#'   `uniqueness_shared` and `n_factors`.
+#'   list with `code` (pgmm's three letters, or `FMM` and the model),
+#'   `family` (`"mfa"` or `"clark"`), `loadings_shared`, `uniqueness_shared`,
+#'   `n_factors`, `factor_variances` (`"one"` for the mixtures of factor
+#'   analysers, else `"zero"`, `"equal"` or `"varying"`) and
+#'   `intercepts_shared`.
 #' @noRd
 .latents_factor_structure <- function(structure) {
   if (!is.character(structure) || length(structure) != 1L || is.na(structure) ||
-      !grepl("^[CU][CU]U-[0-9]+$", structure)) {
+      !grepl("^([CU][CU]U|FMM[1-5]R?)-[0-9]+$", structure)) {
     return(NULL)
   }
-  code <- substr(structure, 1L, 3L)
-  list(code = code,
-       loadings_shared = startsWith(code, "C"),
-       uniqueness_shared = substr(code, 2L, 2L) == "C",
-       n_factors = as.integer(sub("^[CU][CU]U-", "", structure)))
+  n_factors <- as.integer(sub("^.*-", "", structure))
+  if (grepl("^[CU][CU]U-[0-9]+$", structure)) {
+    code <- substr(structure, 1L, 3L)
+    return(list(code = code, family = "mfa",
+                loadings_shared = startsWith(code, "C"),
+                uniqueness_shared = substr(code, 2L, 2L) == "C",
+                n_factors = n_factors, factor_variances = "one",
+                intercepts_shared = FALSE))
+  }
+  model <- as.integer(substr(structure, 4L, 4L))
+  list(code = sub("-[0-9]+$", "", structure), family = "clark", model = model,
+       loadings_shared = model < 5L,
+       uniqueness_shared = !grepl("R-", structure, fixed = TRUE),
+       n_factors = n_factors,
+       factor_variances = c("zero", "equal", "varying", "varying", "varying")[model],
+       intercepts_shared = model <= 3L)
 }
 
 #' Is a structure code a mixture of factor analysers?
@@ -95,6 +115,7 @@
 .latents_factor_parameters <- function(structure, k, d) {
   factor <- .latents_factor_structure(structure)
   stopifnot("`structure` must be a factor-analyser code" = !is.null(factor))
+  if (identical(factor$family, "clark")) return(.latents_clark_parameters(factor, k, d))
   loadings <- .latents_factor_free_loadings(d, factor$n_factors) *
     if (factor$loadings_shared) 1L else k
   uniquenesses <- d * if (factor$uniqueness_shared) 1L else k
@@ -104,15 +125,20 @@
 #' The unique variances of a set of covariance matrices and loadings
 #' @param covariances A d by d by k array.
 #' @param loadings A d by q by k array.
+#' @param factor_covariances `NULL` for factors of variance one, or a q by q
+#'   by k array.
 #' @return A k by d matrix.
 #' @noRd
-.latents_factor_uniquenesses <- function(covariances, loadings) {
+.latents_factor_uniquenesses <- function(covariances, loadings,
+                                         factor_covariances = NULL) {
   d <- dim(covariances)[1L]
   k <- dim(covariances)[3L]
   q <- dim(loadings)[2L]
   matrix(vapply(seq_len(k), function(profile) {
     block <- matrix(loadings[, , profile], d, q)
-    diag(matrix(covariances[, , profile], d, d)) - rowSums(block^2)
+    common <- if (is.null(factor_covariances)) block else
+      block %*% matrix(factor_covariances[, , profile], q, q)
+    diag(matrix(covariances[, , profile], d, d)) - rowSums(common * block)
   }, numeric(d)), k, d, byrow = TRUE)
 }
 
@@ -306,6 +332,9 @@
 #' @return The parameter list with `covariances`, `variances` and `loadings`.
 #' @noRd
 .latents_factor_project <- function(parameters, structure, weights, min_variance) {
+  if (.latents_is_clark_structure(structure)) {
+    return(.latents_clark_project(parameters, structure, weights, min_variance))
+  }
   variances <- parameters$variances
   d <- ncol(variances)
   blocks <- lapply(seq_along(weights), function(profile) {
@@ -358,8 +387,11 @@
   loadings <- object$loadings
   d <- dim(loadings)[1L]
   q <- dim(loadings)[2L]
+  # Clark's models are identified by their reference indicators already.
+  clark <- .latents_is_clark_structure(object$covariance_structure)
   lapply(seq_len(dim(loadings)[3L]), function(profile) {
-    .latents_factor_canonical(matrix(loadings[, , profile], d, q))
+    block <- matrix(loadings[, , profile], d, q)
+    if (clark) unname(block) else .latents_factor_canonical(block)
   })
 }
 
@@ -381,6 +413,7 @@
 #'   returns.
 #' @noRd
 .latents_factor_chart <- function(structure, k, d) {
+  if (.latents_is_clark_structure(structure)) return(.latents_clark_chart(structure, k, d))
   factor <- .latents_factor_structure(structure)
   q <- factor$n_factors
   map <- function(shared) if (shared) rep(1L, k) else seq_len(k)
@@ -407,6 +440,9 @@
 #'   `.multilpa_chart_encode()` returns.
 #' @noRd
 .latents_factor_chart_encode <- function(object) {
+  if (.latents_is_clark_structure(object$covariance_structure)) {
+    return(.latents_clark_chart_encode(object))
+  }
   continuous <- .latents_parameter_component(.multilpa_continuous_names(object))
   k <- object$n_profiles
   d <- length(continuous)
@@ -502,8 +538,8 @@
 # ---------------------------------------------------------------------------
 # The verb.
 
-#' Fit a mixture of factor analysers, a latent profile model whose indicators
-#' share common factors within each profile
+#' Fit a factor mixture model, a latent profile model whose indicators share
+#' common factors within each profile
 #'
 #' @description
 #' `fmm()` fits a factor mixture model for continuous indicators: a latent
@@ -514,14 +550,20 @@
 #' mixtures of factor analysers of McNicholas and Murphy (2008). The fitted
 #' model gives profile means, proportions and posterior membership, the
 #' loadings and unique variances, and the covariance they imply in every
-#' profile.
+#' profile. With `intercepts = "equal"` the profiles share their intercepts
+#' and differ in their factor means, and `factor_variances` sets the factor
+#' variances to zero, equal or varying across profiles: the factor mixture
+#' models of Lubke and Muthen (2005) and Clark et al. (2013), FMM-1 to FMM-5.
 #'
 #' Within profile `k` the indicators are normal with mean `mu_k` and covariance
 #' `Lambda_k Lambda_k' + Psi_k`, with `n_factors` factors of mean zero and
 #' variance one, `Lambda_k` the loadings and `Psi_k` the diagonal matrix of
 #' unique variances. With no factors this is the latent profile model of
 #' [lpa()] with a diagonal covariance; with one profile it is the maximum
-#' likelihood factor analysis of [stats::factanal()].
+#' likelihood factor analysis of [stats::factanal()]. In the models of Clark
+#' et al. the factors have mean `alpha_k` and covariance `Phi_k`, so that
+#' `mu_k = nu_k + Lambda_k alpha_k` and the covariance is
+#' `Lambda_k Phi_k Lambda_k' + Psi_k`, with `nu_k` the intercepts.
 #'
 #' @param data A data frame with one row per observation.
 #' @param vars Names of the indicator columns, all numeric.
@@ -534,91 +576,181 @@
 #'   `"varying"`, each profile its own.
 #' @param variance_model `"equal"` (default), the same unique variances in
 #'   every profile, or `"varying"`, each profile its own.
+#' @param intercepts `"varying"` (default), each profile its own indicator
+#'   means and factor means of zero, or `"equal"`, the same intercepts in
+#'   every profile and the profiles' factor means free, the first profile's
+#'   zero. Equal intercepts need equal loadings.
+#' @param factor_variances `"equal"` (default), `"varying"` or `"zero"`: the
+#'   factor variances and covariances are the same in every profile, free in
+#'   each, or zero (latent class factor analysis, which needs
+#'   `intercepts = "equal"`). See *Models*.
 #' @param ... Fitting controls shared with [lpa()] and documented in
 #'   [multilpa()]: `n_starts` (default 10), `seed`, `max_iter`, `tol`,
-#'   `min_variance` (the lower bound on every unique variance), `missing`,
-#'   `weights`, `search`, `n_screen`, `screen_iter`, `select_start`,
-#'   `boundary`, `acceleration` and `cores`. Other arguments are refused.
+#'   `min_variance` (the lower bound on every unique and factor variance),
+#'   `missing`, `weights`, `search`, `n_screen`, `screen_iter`,
+#'   `select_start`, `boundary`, `acceleration` and `cores`. Other arguments
+#'   are refused.
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
-#'   name, those of an [lpa()] fit with a full covariance and two more:
+#'   name, those of an [lpa()] fit with a full covariance and more:
 #'   * `"loadings"`: one row per profile, indicator and factor (`profile`,
-#'     `indicator`, `factor`, `loading`, `standard_error`), the loadings in
-#'     canonical form (see *Rotation*);
+#'     `indicator`, `factor`, `loading`, `standard_error`), in the form
+#'     *Rotation* describes;
 #'   * `"unique_variances"`: one row per profile and indicator (`profile`,
 #'     `indicator`, `unique_variance`, `standard_error`);
+#'   * for the models of Clark et al. (all but the four mixtures of factor
+#'     analysers), `"intercepts"`, one row per profile and indicator
+#'     (`profile`, `indicator`, `intercept`, `standard_error`);
+#'     `"factor_means"`, one row per profile and factor (`profile`, `factor`,
+#'     `mean`, `standard_error`); and `"factor_covariances"`, one row per
+#'     profile and pair of factors (`profile`, `factor`, `with`, `covariance`,
+#'     `standard_error`), a variance where `factor` and `with` are the same;
 #'   * `"profiles"` and `"covariances"`: the profile means and the covariances
-#'     the loadings and unique variances imply;
+#'     the model implies;
 #'   * `"profile_probabilities"`, `"assignments"`, `"classification"`,
 #'     `"information_criteria"` and `"starts"`, as for [lpa()].
 #'
-#'   The covariance structure is recorded as pgmm's code for the loadings and
-#'   unique variances (`C` equal, `U` varying, then `U` for a diagonal `Psi`)
-#'   followed by the number of factors: `"CUU-2"` is equal loadings, unique
-#'   variances varying across profiles and two factors. The number of
-#'   parameters is McNicholas and Murphy's: `d q - q (q - 1) / 2` per loading
-#'   matrix and `d` per set of unique variances, besides the means and the
-#'   profile proportions.
+#'   The factor tables take `vcov_type`, `"observed"` (default) or
+#'   `"robust"` for sandwich (MLR) standard errors. A fixed value (a
+#'   reference loading, the first profile's factor means) has none.
+#'
+#'   The covariance structure is recorded as a code followed by the number of
+#'   factors. A mixture of factor analysers has pgmm's code for the loadings
+#'   and unique variances (`C` equal, `U` varying, then `U` for a diagonal
+#'   `Psi`): `"CUU-2"` is equal loadings, unique variances varying across
+#'   profiles and two factors. A model of Clark et al. has its number, with
+#'   `R` when the unique variances vary: `"FMM3-1"`, `"FMM5R-2"`. The number
+#'   of parameters of a mixture of factor analysers is McNicholas and
+#'   Murphy's: `d q - q (q - 1) / 2` per loading matrix and `d` per set of
+#'   unique variances, besides the means and the profile proportions; a model
+#'   of Clark et al. counts its free loadings, intercepts, factor means and
+#'   factor covariances as Mplus does.
+#' @section Models:
+#'   Clark et al.'s (2013) sequence, from latent class factor analysis to
+#'   measurement non-invariance, with unique variances equal (`variance_model`
+#'   `"varying"` gives each with profile-specific unique variances):
+#'
+#'   | Model | `intercepts` | `factor_variances` | `loadings` | Factor means |
+#'   |---|---|---|---|---|
+#'   | FMM-1 | `"equal"` | `"zero"` | `"equal"` | free |
+#'   | FMM-2 | `"equal"` | `"equal"` | `"equal"` | free |
+#'   | FMM-3 | `"equal"` | `"varying"` | `"equal"` | free |
+#'   | FMM-4 | `"varying"` | `"varying"` | `"equal"` | zero |
+#'   | FMM-5 | `"varying"` | `"varying"` | `"varying"` | zero |
+#'
+#'   With intercepts varying and factor variances equal (the defaults) the
+#'   model is a mixture of factor analysers. With loadings varying each
+#'   profile's loadings carry the scale of its factors, so factor variances
+#'   `"equal"` and `"varying"` are the same model (FMM-5 is the mixture of
+#'   factor analysers UCU), reported in the two parameterizations *Rotation*
+#'   describes. Combinations that define no model are refused: equal
+#'   intercepts with varying loadings (the factor means would not be on one
+#'   scale), and factor variances of zero with varying intercepts (the
+#'   factors would explain nothing; that is [lpa()]). Latent class factor
+#'   analysis needs at least one more profile than factors.
 #' @section Rotation:
-#'   Loadings are identified only up to a rotation of the factors. They are
-#'   reported, and their standard errors computed, in one canonical form: the
-#'   first indicator loads on the first factor only, the second on the first
-#'   two, and so on (zeros above the diagonal), and each factor's sign makes
-#'   its loadings sum to a positive number. The order of `vars` therefore
-#'   decides the rotation when there are two or more factors. Equal loadings
-#'   share one canonical form. The implied covariances, the likelihood and the
-#'   profiles do not depend on the rotation.
+#'   Loadings are identified only up to a rotation of the factors. A mixture
+#'   of factor analysers (intercepts varying, factor variances equal) has
+#'   factors of variance one, and its loadings are reported, and their
+#'   standard errors computed, in one canonical form: the first indicator
+#'   loads on the first factor only, the second on the first two, and so on
+#'   (zeros above the diagonal), and each factor's sign makes its loadings sum
+#'   to a positive number. Equal loadings share one canonical form. The models
+#'   of Clark et al. are reported in theirs and Mplus's: the first loading of
+#'   each factor is one and the factor variances are estimated; with two or
+#'   more factors, indicator `j` loads one on factor `j` and zero on the other
+#'   first `n_factors` factors, an exploratory solution with correlated
+#'   factors. The order of `vars` therefore decides the rotation when there
+#'   are two or more factors. The implied covariances, the likelihood and the
+#'   profiles do not depend on it, but convergence does: put a good indicator
+#'   of each factor first, since reference indicators of one factor make the
+#'   factors nearly collinear and the EM algorithm very slow.
 #' @section Estimation:
-#'   The EM algorithm of the profile models, with an M-step of alternating
-#'   conditional maximization cycles for the loadings and unique variances
-#'   (Ghahramani & Hinton, 1997; McNicholas & Murphy, 2008), accelerated by
-#'   SQUAREM. Unique variances are bounded below by `min_variance`; a unique
-#'   variance on its bound (a Heywood case) is reported by a `latents_boundary`
-#'   warning. Mixtures with profile-specific unique variances have spurious
-#'   maxima with a small profile of nearly collinear rows; check
-#'   `get_results(fit, "profile_probabilities")` and the starts.
+#'   The EM algorithm of the profile models, accelerated by SQUAREM. For a
+#'   mixture of factor analysers the M-step takes alternating conditional
+#'   maximization cycles for the loadings and unique variances (Ghahramani &
+#'   Hinton, 1997; McNicholas & Murphy, 2008). For the models of Clark et al.
+#'   it is an expectation-conditional maximization (Meng & Rubin, 1993): the
+#'   intercepts and factor means by generalized least squares, then the
+#'   loadings, unique variances and factor variances from the expected factor
+#'   scores; every cycle raises the likelihood. Unique variances, and the
+#'   eigenvalues of the factor covariances, are bounded below by
+#'   `min_variance`; a variance on its bound (a Heywood case) is reported by a
+#'   `latents_boundary` warning. Mixtures with profile-specific unique
+#'   variances or loadings have spurious maxima with a small profile of
+#'   nearly collinear rows; check `get_results(fit, "profile_probabilities")`
+#'   and the starts.
 #'
 #'   Standard errors are Wald errors from the observed information
-#'   ([parameter_inference()], `vcov_type = "robust"` for sandwich errors) in
-#'   the canonical loadings and log unique variances. The bootstrap,
+#'   ([parameter_inference()], `vcov_type = "robust"` for sandwich errors and
+#'   the MLR scaling correction) in the free loadings, log unique variances,
+#'   intercepts, factor means and factor covariances. The bootstrap,
 #'   [bootstrap_lrt()] and [sensitivity()], which refit the model, are not yet
 #'   available for these fits.
 #' @section Conditions:
 #'   Errors: `latents_bad_argument` for an argument outside its range, a
 #'   non-numeric indicator, `n_factors` not below the number of indicators,
-#'   or a control `fmm()` does not take; `latents_unidentified` for a number
-#'   of factors above the Ledermann bound. The fitting conditions are those of
-#'   [lpa()].
+#'   a control `fmm()` does not take, or a combination of `intercepts`,
+#'   `loadings` and `factor_variances` that defines no model (see *Models*);
+#'   `latents_unidentified` for a number of factors above the Ledermann bound
+#'   or latent class factor analysis with too few profiles. The fitting
+#'   conditions are those of [lpa()].
 #' @references
+#' Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
+#' R. J. (2013). Models and strategies for factor mixture analysis: An example
+#' concerning the structure underlying psychological disorders. *Structural
+#' Equation Modeling, 20*, 681-703.
+#'
 #' Ghahramani, Z., & Hinton, G. E. (1997). *The EM algorithm for mixtures of
 #' factor analyzers* (Technical Report CRG-TR-96-1). University of Toronto.
 #'
 #' Lubke, G. H., & Muthen, B. (2005). Investigating population heterogeneity
 #' with factor mixture models. *Psychological Methods, 10*, 21-39.
 #'
+#' Lubke, G. H., & Muthen, B. O. (2007). Performance of factor mixture models
+#' as a function of model size, covariate effects, and class-specific
+#' parameters. *Structural Equation Modeling, 14*, 26-47.
+#'
 #' McLachlan, G. J., & Peel, D. (2000). *Finite mixture models*. Wiley.
 #'
 #' McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
 #' models. *Statistics and Computing, 18*, 285-296.
+#'
+#' Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
+#' ECM algorithm: A general framework. *Biometrika, 80*, 267-278.
 #' @seealso [lpa()] for profiles without factors.
 #' @examples
 #' set.seed(1)
-#' fit <- fmm(srl, c("cognitive_strategies", "intrinsic_value",
-#'                   "self_efficacy", "self_regulation", "test_anxiety"),
-#'            n_profiles = 2, n_factors = 1, variance_model = "varying")
+#' srl_vars <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
+#'               "self_regulation", "test_anxiety")
+#' fit <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
+#'            variance_model = "varying")
 #' fit
 #' get_results(fit, "loadings")
 #' get_results(fit, "unique_variances")
+#'
+#' # FMM-3: equal intercepts, profiles differing in factor mean and variance
+#' fmm3 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
+#'             intercepts = "equal", factor_variances = "varying")
+#' fmm3
+#' get_results(fmm3, "factor_means")
+#' get_results(fmm3, "factor_covariances")
 #' @export
 fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 loadings = c("equal", "varying"),
-                variance_model = c("equal", "varying"), ...) {
+                variance_model = c("equal", "varying"),
+                intercepts = c("varying", "equal"),
+                factor_variances = c("equal", "varying", "zero"), ...) {
   call <- match.call()
   .latents_check_data_frame(data, substitute(data))
   loadings <- .latents_match_arg(loadings, c("equal", "varying"), "loadings")
   variance_model <- .latents_match_arg(variance_model, c("equal", "varying"),
                                        "variance_model")
+  intercepts <- .latents_match_arg(intercepts, c("varying", "equal"), "intercepts")
+  factor_variances <- .latents_match_arg(factor_variances,
+                                         c("equal", "varying", "zero"),
+                                         "factor_variances")
   .latents_require(
     "`vars` must be a character vector of column names" =
       is.character(vars) && length(vars) >= 1L && !anyNA(vars),
@@ -656,14 +788,19 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       paste(sprintf("`%s`", allowed), collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
   }
-  structure <- .latents_factor_code(loadings, variance_model, n_factors)
+  structure <- .latents_fmm_code(loadings, variance_model, intercepts, factor_variances,
+                                 n_factors, n_profiles)
   arguments <- c(list(data = data, vars = vars, id = NULL,
                       n_profiles = n_profiles), controls,
                  list(.call = call, .factor_structure = structure))
   plan <- .multilpa_quiet_single_level(do.call(.multilpa_setup, arguments, quote = TRUE))
   fit <- .multilpa_run_plan(plan, plan$cores)
-  dimnames(fit$loadings) <- list(fit$continuous, .latents_factor_names(n_factors),
-                                 paste0("profile_", seq_len(fit$n_profiles)))
+  profile_names <- paste0("profile_", seq_len(fit$n_profiles))
+  factor_names <- .latents_factor_names(n_factors)
+  dimnames(fit$loadings) <- list(fit$continuous, factor_names, profile_names)
+  if (!is.null(fit$factor_covariances)) {
+    dimnames(fit$factor_covariances) <- list(factor_names, factor_names, profile_names)
+  }
   fit$call <- call
   .latents_keep_data(fit, data)
 }
@@ -691,7 +828,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @param data `NULL`, or the data for the standard errors.
 #' @return One row per profile, indicator and factor.
 #' @noRd
-.latents_loadings_frame <- function(x, data = NULL) {
+.latents_loadings_frame <- function(x, data = NULL, vcov_type = "observed") {
   .latents_require_factor_fit(x)
   loadings <- .latents_factor_loadings(x)
   vars <- .multilpa_continuous_names(x)
@@ -704,7 +841,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     factor = rep(rep(factors, each = d), times = x$n_profiles),
     loading = unlist(lapply(loadings, as.vector), use.names = FALSE),
     stringsAsFactors = FALSE)
-  errors <- .latents_factor_errors(x, data)
+  errors <- .latents_factor_errors(x, data, vcov_type)
   shared <- .latents_factor_structure(x$covariance_structure)$loadings_shared
   key <- .multilpa_parameter_names(data.frame(
     level = "measurement", parameter = "loading",
@@ -719,19 +856,20 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @param data `NULL`, or the data for the standard errors.
 #' @return One row per profile and indicator.
 #' @noRd
-.latents_unique_variance_frame <- function(x, data = NULL) {
+.latents_unique_variance_frame <- function(x, data = NULL, vcov_type = "observed") {
   .latents_require_factor_fit(x)
   vars <- .multilpa_continuous_names(x)
   loadings <- .latents_factor_loadings(x)
   d <- length(vars)
   uniquenesses <- .latents_factor_uniquenesses(
     array(unlist(.multilpa_fitted_blocks(x), use.names = FALSE), c(d, d, x$n_profiles)),
-    array(unlist(loadings, use.names = FALSE), c(d, ncol(loadings[[1L]]), x$n_profiles)))
+    array(unlist(loadings, use.names = FALSE), c(d, ncol(loadings[[1L]]), x$n_profiles)),
+    x$factor_covariances)
   frame <- data.frame(profile = rep(seq_len(x$n_profiles), each = d),
                       indicator = rep(vars, times = x$n_profiles),
                       unique_variance = as.vector(t(uniquenesses)),
                       stringsAsFactors = FALSE)
-  errors <- .latents_factor_errors(x, data)
+  errors <- .latents_factor_errors(x, data, vcov_type)
   shared <- .latents_factor_structure(x$covariance_structure)$uniqueness_shared
   key <- .multilpa_parameter_names(data.frame(
     level = "measurement", parameter = "log_uniqueness",
@@ -751,14 +889,16 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' `NULL` with the classed notice the other measurement tables give.
 #' @param x A fitted model with a factor-analyser structure.
 #' @param data `NULL`, or the caller's data.
+#' @param vcov_type `"observed"` or `"robust"` (sandwich) errors.
 #' @return A named numeric vector, or `NULL`.
 #' @noRd
-.latents_factor_errors <- function(x, data) {
-  inference <- if (!is.null(data)) .latents_inference(x, data) else {
+.latents_factor_errors <- function(x, data, vcov_type = "observed") {
+  vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type")
+  inference <- if (!is.null(data)) .latents_inference(x, data, vcov_type = vcov_type) else {
     refusals <- c("latents_boundary_fit", "latents_no_converge",
                   "latents_singular_information", "latents_unsupported_inference",
                   "latents_incomplete_fit", "latents_bad_inference_data")
-    tryCatch(.latents_inference(x, NULL), error = function(condition) {
+    tryCatch(.latents_inference(x, NULL, vcov_type = vcov_type), error = function(condition) {
       if (!inherits(condition, refusals)) stop(condition)
       .multilpa_notice(sprintf(
         "No standard errors in this table: %s", conditionMessage(condition)),

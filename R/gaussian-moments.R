@@ -123,7 +123,11 @@
     !structure %in% c("EEE", "VVV")
   # A mixture of factor analysers carries its loadings from one iteration to
   # the next, and its M-step starts from them (R/factor-mixture.R).
-  factor <- if (.latents_is_factor_structure(structure)) {
+  factor <- if (.latents_is_clark_structure(structure)) {
+    # Clark et al.'s models also structure the means (R/factor-mixture-clark.R).
+    .latents_clark_maximize(means, covariance_sums, weights, structure, min_variance,
+                            previous = previous)
+  } else if (.latents_is_factor_structure(structure)) {
     .latents_factor_maximize(covariance_sums, weights, structure, min_variance,
                              previous = previous)
   } else NULL
@@ -171,6 +175,10 @@
                                 c(n_indicators, n_indicators, length(weights)))
   }
   if (!is.null(factor)) result$loadings <- factor$loadings
+  if (!is.null(factor$means)) {
+    result$means <- factor$means
+    result$factor_covariances <- factor$factor_covariances
+  }
   result
 }
 
@@ -187,9 +195,20 @@
   # A factor analyser's bound is on its unique variances, which can reach it
   # while every eigenvalue of the covariance stays above it.
   if (!is.null(parameters$loadings)) {
-    return(any(.latents_factor_uniquenesses(parameters$covariances,
-                                            parameters$loadings) <=
-                 min_variance * (1 + 1e-8)))
+    # Clark et al.'s models also bound their factor variances.
+    factor_bound <- !is.null(parameters$factor_covariances) &&
+      any(vapply(seq_len(dim(parameters$factor_covariances)[3L]), function(profile) {
+        block <- matrix(parameters$factor_covariances[, , profile],
+                        dim(parameters$factor_covariances)[1L])
+        !all(block == 0) &&
+          min(eigen(block, symmetric = TRUE, only.values = TRUE)$values) <=
+            min_variance * (1 + 1e-8)
+      }, logical(1)))
+    return(factor_bound ||
+             any(.latents_factor_uniquenesses(parameters$covariances,
+                                              parameters$loadings,
+                                              parameters$factor_covariances) <=
+                   min_variance * (1 + 1e-8)))
   }
   any(vapply(seq_len(nrow(parameters$means)), function(profile) {
     covariance <- matrix(parameters$covariances[, , profile], ncol(parameters$means))

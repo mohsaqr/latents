@@ -15,7 +15,11 @@ print.multilpa <- function(x, rows = 20L, ...) {
                                       if (n == 1L) "" else if (endsWith(word, "s")) "es" else "s")
   kind <- if (class_model) "latent class analysis" else "latent profile analysis"
   factor <- .latents_factor_structure(x$covariance_structure)
-  if (!is.null(factor)) {
+  if (identical(factor$family, "clark")) {
+    cat(sprintf("Factor mixture model %s (Clark et al., 2013): %s, %s\n",
+                sprintf("FMM-%d", factor$model), plural(x$n_profiles, unit),
+                plural(factor$n_factors, "factor")))
+  } else if (!is.null(factor)) {
     cat(sprintf("Mixture of factor analysers: %s, %s\n", plural(x$n_profiles, unit),
                 plural(factor$n_factors, "factor")))
   } else if (isTRUE(x$single_level)) {
@@ -29,6 +33,13 @@ print.multilpa <- function(x, rows = 20L, ...) {
     sprintf("individuals in %d groups", x$n_groups)
   measurement <- if (class_model) {
     plural(n_categorical, "categorical indicator")
+  } else if (identical(factor$family, "clark")) {
+    sharing <- function(shared) if (shared) "equal" else "varying"
+    sprintf(paste("intercepts %s, loadings %s, factor variances %s and unique",
+                  "variances %s across profiles (%s)"),
+            sharing(factor$intercepts_shared), sharing(factor$loadings_shared),
+            factor$factor_variances, sharing(factor$uniqueness_shared),
+            x$covariance_structure)
   } else if (!is.null(factor)) {
     sharing <- function(shared) if (shared) "equal" else "varying"
     sprintf("loadings %s and unique variances %s across profiles (%s)",

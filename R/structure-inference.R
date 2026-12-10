@@ -280,6 +280,9 @@
   if (identical(chart$form, "factor")) {
     return(.latents_factor_chart_map(phi, chart, derivatives))
   }
+  if (identical(chart$form, "clark")) {
+    return(.latents_clark_chart_map(phi, chart, derivatives))
+  }
   stopifnot("`phi` must carry one value per chart coordinate" =
               is.numeric(phi) && length(phi) == chart$width)
   phi <- unname(phi)
@@ -398,15 +401,19 @@
   d <- length(.multilpa_continuous_names(object))
   chart <- .multilpa_chart(object$covariance_structure, object$n_profiles, d)
   anchor <- .multilpa_chart_anchor(.multilpa_fitted_blocks(object), chart)
-  sigma <- .multilpa_chart_map(phi, chart, anchor)$sigma
+  mapped <- .multilpa_chart_map(phi, chart, anchor)
+  sigma <- mapped$sigma
   variances <- matrix(vapply(sigma, diag, numeric(d)), object$n_profiles, d,
                       byrow = TRUE)
   if (!.multilpa_is_ellipsoidal(object$covariance_structure)) {
     return(list(variances = variances))
   }
+  # A structure that ties the means together (equal intercepts of a factor
+  # mixture model, R/factor-mixture-clark.R) carries them in its chart.
   list(variances = variances,
        covariances = array(unlist(sigma, use.names = FALSE),
-                           c(d, d, object$n_profiles)))
+                           c(d, d, object$n_profiles)),
+       means = mapped$means)
 }
 
 #' Gradients of the log likelihood with respect to each profile's covariance
@@ -477,12 +484,20 @@
   d <- ncol(x)
   chart <- .multilpa_chart(object$covariance_structure, object$n_profiles, d)
   anchor <- .multilpa_chart_anchor(.multilpa_fitted_blocks(object), chart)
-  jacobian <- .multilpa_chart_map(phi, chart, anchor, derivatives = TRUE)$jacobian
+  mapped <- .multilpa_chart_map(phi, chart, anchor, derivatives = TRUE)
+  jacobian <- mapped$jacobian
   gradients <- .multilpa_profile_gradients(parameters, expectation, x, group_index)
-  list(means = gradients$means,
-       covariances = Reduce(`+`, lapply(seq_len(object$n_profiles), function(profile) {
-         gradients$covariance[[profile]] %*% jacobian[[profile]]
-       })))
+  covariances <- Reduce(`+`, lapply(seq_len(object$n_profiles), function(profile) {
+    gradients$covariance[[profile]] %*% jacobian[[profile]]
+  }))
+  # Means that are functions of the chart pass their score through it too.
+  if (!is.null(mapped$mean_jacobian)) {
+    covariances <- covariances + Reduce(`+`, lapply(seq_len(object$n_profiles), function(profile) {
+      columns <- (profile - 1L) * d + seq_len(d)
+      gradients$means[, columns, drop = FALSE] %*% mapped$mean_jacobian[[profile]]
+    }))
+  }
+  list(means = gradients$means, covariances = covariances)
 }
 
 #' Natural spread coefficients differentiated with respect to the chart

@@ -135,6 +135,9 @@
                      group_probabilities = group_weights / sum(group_weights))
   if (!is.null(gaussian$covariances)) parameters$covariances <- gaussian$covariances
   if (!is.null(gaussian$loadings)) parameters$loadings <- gaussian$loadings
+  if (!is.null(gaussian$factor_covariances)) {
+    parameters$factor_covariances <- gaussian$factor_covariances
+  }
   if (noisy) parameters$noise_log_density <- previous$noise_log_density
   if (!is.null(codes)) {
     parameters$response_probabilities <- held$response_probabilities %||%
@@ -2260,7 +2263,8 @@ multilpa <- function(data, vars, id, n_profiles,
   gaussian <- if (n_continuous == 0L) 0L else if (!is.null(structure)) {
     # The constrained structures divide a determinant-one shape out of a
     # volume, so their spread block is not `n_profiles` copies of anything.
-    n_profiles * n_continuous +
+    # A structure that ties the means together counts them itself.
+    .latents_structure_mean_parameters(structure, n_profiles, n_continuous) +
       .multilpa_structure_parameters(structure, n_profiles, n_continuous)
   } else {
     n_profiles * n_continuous +
@@ -2311,7 +2315,9 @@ multilpa <- function(data, vars, id, n_profiles,
   if (!is.null(covariance_pattern)) {
     own_spread <- own_spread - .latents_pattern_zeros(covariance_pattern)
   }
-  own_spread + if ("means" %in% fixed) 0L else n_continuous
+  own_spread + if ("means" %in% fixed) 0L else
+    .latents_structure_mean_parameters(structure, 2L, n_continuous) -
+      .latents_structure_mean_parameters(structure, 1L, n_continuous)
 }
 
 #' Warn when a profile has fewer members than its own parameters

@@ -365,6 +365,10 @@
     x$loadings <- x$loadings[, , order, drop = FALSE]
     dimnames(x$loadings)[[3L]] <- labels
   }
+  if (!is.null(x$factor_covariances)) {
+    x$factor_covariances <- x$factor_covariances[, , order, drop = FALSE]
+    dimnames(x$factor_covariances)[[3L]] <- labels
+  }
   x$profile_probabilities <- x$profile_probabilities[, order, drop = FALSE]
   colnames(x$profile_probabilities) <- labels
   responses <- x$response_probabilities %||% list()
@@ -480,6 +484,9 @@
   }
   if (!is.null(x$loadings)) {
     x$loadings <- x$loadings[, , profile_order, drop = FALSE]
+  }
+  if (!is.null(x$factor_covariances)) {
+    x$factor_covariances <- x$factor_covariances[, , profile_order, drop = FALSE]
   }
   if (!is.null(x$response_probabilities)) {
     x$response_probabilities <- lapply(x$response_probabilities, reorder_rows)
