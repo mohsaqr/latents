@@ -630,11 +630,15 @@
 #'   each, or zero (latent class factor analysis, which needs
 #'   `intercepts = "equal"`). See *Models*.
 #' @param ... Fitting controls shared with [lpa()] and documented in
-#'   [multilpa()]: `n_starts` (default 10), `seed`, `max_iter`, `tol`,
+#'   [multilpa()]: `n_starts` (default 30), `seed`, `max_iter`, `tol`,
 #'   `min_variance` (the lower bound on every unique and factor variance),
-#'   `missing`, `weights`, `search`, `n_screen`, `screen_iter`,
-#'   `select_start`, `boundary`, `acceleration` and `cores`. Other arguments
-#'   are refused.
+#'   `missing`, `weights`, `search` (default `"emEM"`), `n_screen`,
+#'   `screen_iter`, `select_start`, `boundary`, `acceleration` and `cores`.
+#'   Other arguments are refused. Factor mixture likelihoods have many local
+#'   maxima; the default search found the best regular maximum in most but
+#'   not all comparisons with Latent GOLD, so refit a model that will be
+#'   reported with `n_starts = 100` and check that the best log likelihood
+#'   is replicated (`get_results(fit, "starts")`).
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -849,6 +853,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       paste(sprintf("`%s`", allowed), collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
   }
+  # Factor mixture likelihoods have many regular local maxima, and k-means
+  # starts lie close to one another: they replicated a lower maximum in every
+  # start where Latent GOLD's random sets found a higher one (the
+  # latentgold-fmm kit, 2026-12-10). The screened emEM search draws its pool
+  # at random and reaches those maxima.
+  controls$search <- controls$search %||% "emEM"
+  controls$n_starts <- controls$n_starts %||% 30L
   model <- .latents_fmm_structure(data, vars, n_profiles, n_factors,
                                   list(loadings = loadings, variance_model = variance_model,
                                        intercepts = intercepts,

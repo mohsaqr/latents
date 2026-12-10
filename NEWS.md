@@ -61,7 +61,13 @@ Changes since the CRAN release 1.1.9.
   `n_factors` fits a confirmatory model, each factor with its own
   indicators. `enumerate_fmm()` compares numbers of profiles and factor
   structures; the bootstrap, `bootstrap_lrt()` and `sensitivity()` refit
-  these models; `plot()` draws their profile means and loadings.
+  these models; `plot()` draws their profile means and loadings. Its default
+  search is the screened emEM search from 30 random starts, which reached
+  maxima that k-means starts missed in a comparison with Latent GOLD.
+* `sensitivity(fit, resample = "bootstrap")` reports the stability of each
+  profile over bootstrap resamples: the mean Jaccard coefficient with its
+  best match in each refit, and how often the profile dissolves or is
+  recovered (Hennig, 2007).
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it corresponds to the
   Mplus `STARTS` and `STITERATIONS` options; a screened start stops at the
