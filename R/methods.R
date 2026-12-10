@@ -14,7 +14,11 @@ print.multilpa <- function(x, rows = 20L, ...) {
   plural <- function(n, word) sprintf("%d %s%s", n, word,
                                       if (n == 1L) "" else if (endsWith(word, "s")) "es" else "s")
   kind <- if (class_model) "latent class analysis" else "latent profile analysis"
-  if (isTRUE(x$single_level)) {
+  factor <- .latents_factor_structure(x$covariance_structure)
+  if (!is.null(factor)) {
+    cat(sprintf("Mixture of factor analysers: %s, %s\n", plural(x$n_profiles, unit),
+                plural(factor$n_factors, "factor")))
+  } else if (isTRUE(x$single_level)) {
     cat(sprintf("%s%s: %s\n", toupper(substr(kind, 1L, 1L)), substring(kind, 2L),
                 plural(x$n_profiles, unit)))
   } else {
@@ -25,6 +29,11 @@ print.multilpa <- function(x, rows = 20L, ...) {
     sprintf("individuals in %d groups", x$n_groups)
   measurement <- if (class_model) {
     plural(n_categorical, "categorical indicator")
+  } else if (!is.null(factor)) {
+    sharing <- function(shared) if (shared) "equal" else "varying"
+    sprintf("loadings %s and unique variances %s across profiles (%s)",
+            sharing(factor$loadings_shared), sharing(factor$uniqueness_shared),
+            x$covariance_structure)
   } else {
     covariance_model <- x$covariance_model %||% "diagonal"
     paste0(if (!is.null(x$covariance_pattern)) {

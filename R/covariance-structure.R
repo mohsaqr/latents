@@ -123,7 +123,13 @@
 #' @noRd
 .multilpa_structure_parameters <- function(structure, n_profiles, n_continuous) {
   stopifnot("`structure` must be a supported covariance structure" =
-              length(structure) == 1L && structure %in% .multilpa_structures())
+              .multilpa_known_structure(structure))
+  # A mixture of factor analysers counts loadings and unique variances
+  # (R/factor-mixture.R).
+  if (.latents_is_factor_structure(structure)) {
+    return(if (n_continuous == 0L) 0L else
+      .latents_factor_parameters(structure, n_profiles, n_continuous))
+  }
   k <- n_profiles
   d <- n_continuous
   if (d == 0L) return(0L)
@@ -283,7 +289,8 @@
 #' @noRd
 .multilpa_check_structure_inference <- function(x) {
   structure <- x$covariance_structure
-  if (is.null(structure) || structure %in% .multilpa_inferable_structures()) {
+  if (is.null(structure) || structure %in% .multilpa_inferable_structures() ||
+      .latents_is_factor_structure(structure)) {
     return(invisible(NULL))
   }
   stop(errorCondition(sprintf(paste(
@@ -323,6 +330,9 @@
     rep(1 / nrow(variances), nrow(variances))
   } else colMeans(as.matrix(parameters$profile_probabilities))
   weights <- pmax(prevalence * n_observations, .Machine$double.eps)
+  if (.latents_is_factor_structure(structure)) {
+    return(.latents_factor_project(parameters, structure, weights, min_variance))
+  }
   if (.multilpa_is_ellipsoidal(structure)) {
     blocks <- lapply(seq_along(weights), function(profile) {
       block <- if (is.null(parameters$covariances)) {

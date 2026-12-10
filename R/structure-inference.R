@@ -41,8 +41,7 @@
 #' @noRd
 .multilpa_uses_chart <- function(object) {
   structure <- object$covariance_structure
-  !is.null(structure) && length(structure) == 1L && !is.na(structure) &&
-    structure %in% .multilpa_structures() &&
+  !is.null(structure) && .multilpa_known_structure(structure) &&
     !structure %in% .multilpa_separable_structures() &&
     length(.multilpa_continuous_names(object)) > 0L
 }
@@ -74,6 +73,9 @@
 #'   and rotation blocks, their widths and offsets, and `width`, the total.
 #' @noRd
 .multilpa_chart <- function(structure, k, d) {
+  if (.latents_is_factor_structure(structure)) {
+    return(.latents_factor_chart(structure, k, d))
+  }
   stopifnot(
     "`structure` must be a constrained structure" =
       length(structure) == 1L && structure %in% .multilpa_structures() &&
@@ -178,6 +180,9 @@
 #'   `chart` and `anchor`.
 #' @noRd
 .multilpa_chart_encode <- function(object) {
+  if (.latents_is_factor_structure(object$covariance_structure)) {
+    return(.latents_factor_chart_encode(object))
+  }
   ## The names are used only to label the coordinates, in the `kind[...]`
   ## grammar, where every label is escaped so a comma or colon in an indicator
   ## name cannot split it (review 2026-10-26, INF-4).
@@ -272,6 +277,9 @@
 #'   `d vec(Sigma_k) / d phi`.
 #' @noRd
 .multilpa_chart_map <- function(phi, chart, anchor, derivatives = FALSE) {
+  if (identical(chart$form, "factor")) {
+    return(.latents_factor_chart_map(phi, chart, derivatives))
+  }
   stopifnot("`phi` must carry one value per chart coordinate" =
               is.numeric(phi) && length(phi) == chart$width)
   phi <- unname(phi)

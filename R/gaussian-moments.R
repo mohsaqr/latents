@@ -91,7 +91,7 @@
             variance_model %in% c("varying", "equal"),
             covariance_model %in% c("diagonal", "full"),
             is.null(held) || is.list(held),
-            is.null(structure) || structure %in% .multilpa_structures())
+            is.null(structure) || .multilpa_known_structure(structure))
   weights <- colSums(expectation$subject_posteriors)
   n_indicators <- ncol(x)
   components <- lapply(seq_along(weights), function(profile) {
@@ -121,7 +121,13 @@
     identical(covariance_model, "diagonal") && !structure %in% c("EEI", "VVI")
   constrained_full <- .multilpa_is_ellipsoidal(structure) &&
     !structure %in% c("EEE", "VVV")
-  structured <- if (constrained_diagonal) {
+  # A mixture of factor analysers carries its loadings from one iteration to
+  # the next, and its M-step starts from them (R/factor-mixture.R).
+  factor <- if (.latents_is_factor_structure(structure)) {
+    .latents_factor_maximize(covariance_sums, weights, structure, min_variance,
+                             previous = previous)
+  } else NULL
+  structured <- if (!is.null(factor)) factor$covariances else if (constrained_diagonal) {
     .multilpa_structure_variances(.multilpa_scatter_diagonals(covariance_sums),
                                   weights, structure, min_variance)
   } else if (constrained_full) {
@@ -139,7 +145,7 @@
     } else NULL
     if (!is.null(held_covariance)) return(held_covariance)
     if (constrained_diagonal) return(diag(structured[profile, ], n_indicators))
-    if (constrained_full) {
+    if (constrained_full || !is.null(factor)) {
       return(matrix(structured[, , profile], n_indicators, n_indicators))
     }
     covariance <- shared %||% (covariance_sums[[profile]] / weights[profile])
@@ -164,6 +170,7 @@
     result$covariances <- array(unlist(covariances, use.names = FALSE),
                                 c(n_indicators, n_indicators, length(weights)))
   }
+  if (!is.null(factor)) result$loadings <- factor$loadings
   result
 }
 
@@ -176,6 +183,13 @@
   stopifnot(is.list(parameters), min_variance > 0)
   if (is.null(parameters$covariances)) {
     return(any(parameters$variances <= min_variance * (1 + 1e-8)))
+  }
+  # A factor analyser's bound is on its unique variances, which can reach it
+  # while every eigenvalue of the covariance stays above it.
+  if (!is.null(parameters$loadings)) {
+    return(any(.latents_factor_uniquenesses(parameters$covariances,
+                                            parameters$loadings) <=
+                 min_variance * (1 + 1e-8)))
   }
   any(vapply(seq_len(nrow(parameters$means)), function(profile) {
     covariance <- matrix(parameters$covariances[, , profile], ncol(parameters$means))

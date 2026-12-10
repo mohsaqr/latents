@@ -134,6 +134,7 @@
                      profile_probabilities = profile_probabilities,
                      group_probabilities = group_weights / sum(group_weights))
   if (!is.null(gaussian$covariances)) parameters$covariances <- gaussian$covariances
+  if (!is.null(gaussian$loadings)) parameters$loadings <- gaussian$loadings
   if (noisy) parameters$noise_log_density <- previous$noise_log_density
   if (!is.null(codes)) {
     parameters$response_probabilities <- held$response_probabilities %||%
@@ -1367,6 +1368,9 @@ multilpa <- function(data, vars, id, n_profiles,
 #' Prepare a profile-model fit without running its starts
 #' @inheritParams multilpa
 #' @param .call Public fitting call to retain on the result.
+#' @param .factor_structure `NULL`, or a factor-analyser structure code such
+#'   as `"CUU-2"` set by [fmm()]; it replaces the resolved covariance
+#'   structure.
 #' @return A prepared plan, or the existing fit for another fitting engine.
 #' @noRd
 .multilpa_setup <- function(data, vars, id, n_profiles,
@@ -1402,7 +1406,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        direct_effects = character(),
                        search = NULL, n_screen = NULL, screen_iter = NULL,
                        .call = NULL,
-                       .known_index = NULL, constraints = NULL) {
+                       .known_index = NULL, constraints = NULL,
+                       .factor_structure = NULL) {
   .call <- .call %||% match.call()
   # Fixed and equal response probabilities (R/constraints.R) belong to a
   # single-level latent class model; the options that change that model or
@@ -1595,6 +1600,9 @@ multilpa <- function(data, vars, id, n_profiles,
   }
   structure <- .multilpa_resolve_structure(variance_model, covariance_model,
                                            volume, shape, orientation)
+  # `fmm()` names a mixture of factor analysers (R/factor-mixture.R), a
+  # structure with no `multilpa()` argument of its own.
+  if (!is.null(.factor_structure)) structure <- .factor_structure
   # An ellipsoidal structure has an orientation, which a diagonal parameter
   # block cannot carry, so the fit keeps a full covariance array whatever
   # `covariance_model` said.

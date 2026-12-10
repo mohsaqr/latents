@@ -15,7 +15,7 @@
     "group_probabilities", "initial_probabilities", "transition_probabilities",
     "response_probabilities", "ordinal_intercepts",
     "ordinal_locations", "count_means", "count_dispersion", "direct_effects",
-    "categorical_effects")
+    "categorical_effects", "loadings")
 }
 
 #' Flatten the updatable blocks of a parameter list
@@ -93,6 +93,8 @@
   if (!is.null(chart$covariances)) {
     chart$covariances <- sweep(chart$covariances, c(1L, 2L), outer(scales, scales), "*")
   }
+  # Factor loadings are in the units of their indicator.
+  if (!is.null(chart$loadings)) chart$loadings <- sweep(chart$loadings, 1L, scales, "*")
   if (!is.null(chart$direct_effects)) {
     chart$direct_effects[] <- scales[extra$direct$effects$column] /
       extra$direct$scales

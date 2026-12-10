@@ -1,4 +1,4 @@
-# latents 1.4.34
+# latents 1.4.35
 
 Changes since the CRAN release 1.1.9.
 
@@ -42,6 +42,11 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `fmm()` fits mixtures of factor analysers: profiles with their own means
+  and common factors within each profile, the loadings and unique variances
+  equal or varying across profiles (pgmm's CCU, CUU, UCU and UUU).
+  `get_results(fit, "loadings")` and `"unique_variances"` give them with
+  standard errors.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it reproduces the
   Mplus `STARTS` and `STITERATIONS` options.

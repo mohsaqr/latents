@@ -918,6 +918,13 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   if (.multilpa_any_summary(x)) return(.multilpa_stored_catalogue(x))
   stopifnot("`x` must be an object of this package" = .multilpa_any_fit(x))
   c(.multilpa_measurement_catalogue(),
+    # Only a mixture of factor analysers (fmm()) has loadings.
+    if (.latents_is_factor_structure(x$covariance_structure)) list(
+      loadings = .multilpa_table(
+        function(x, data = NULL) .latents_loadings_frame(x, data = data), "data"),
+      unique_variances = .multilpa_table(
+        function(x, data = NULL) .latents_unique_variance_frame(x, data = data),
+        "data")),
     # Only a fit made with `constraints` has the table, so every other fit's
     # catalogue is what it was.
     if (!is.null(x$constraints))

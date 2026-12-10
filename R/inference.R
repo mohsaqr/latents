@@ -2011,11 +2011,12 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "ordinal_intercept", "ordinal_location",
                                  "count_mean", "log_count_mean",
                                  "count_dispersion", "log_count_dispersion",
-                                 "direct_effect", "category_effect")
+                                 "direct_effect", "category_effect",
+                                 "loading", "log_uniqueness")
 
 #' Parameter kinds whose term names a pair, written `a:b`
 #' @noRd
-.multilpa_paired_kinds <- c("covariance", "cholesky", "log_cholesky",
+.multilpa_paired_kinds <- c("covariance", "cholesky", "log_cholesky", "loading",
                             "rotation", "shape_cholesky", "log_shape_cholesky",
                             "response", "response_logit", "response_association",
                             "ordinal_intercept", "direct_effect", "category_effect")

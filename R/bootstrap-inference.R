@@ -72,6 +72,15 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' @return A named list of [multilpa()] arguments.
 #' @noRd
 .multilpa_refit_measurement <- function(x) {
+  # A mixture of factor analysers has no `multilpa()` arguments to refit it
+  # by; refitting from the switches would return another model.
+  if (.latents_is_factor_structure(x$covariance_structure)) {
+    stop(errorCondition(paste(
+      "This verb refits the model, which is not yet available for a mixture",
+      "of factor analysers (fmm()). Use Wald inference, parameter_inference(fit),",
+      "and compare numbers of profiles with compare_models()."),
+      class = "latents_unsupported_inference", call = NULL))
+  }
   extensions <- list(direct_effects = c(
     if (is.null(x$extra_data$direct)) character() else
       .latents_direct_terms(x$extra_data$direct$effects),
