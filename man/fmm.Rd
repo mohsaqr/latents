@@ -59,11 +59,11 @@ each, or zero (latent class factor analysis, which needs
 refused. The reported start is the best among the converged starts with
 no variance at its bound: with variances that differ across profiles the
 likelihood is unbounded at degenerate solutions (a profile of a few
-rows), which random starts reach and which are not estimates. Factor mixture likelihoods have many local
-maxima; the default search found the best regular maximum in most but
-not all comparisons with Latent GOLD, so refit a model that will be
-reported with \code{n_starts = 100} and check that the best log likelihood
-is replicated (\code{get_results(fit, "starts")}).}
+rows), which random starts reach and which are not estimates. Factor
+mixture likelihoods have many local maxima; the default search found the
+best regular maximum in most but not all comparisons with Latent GOLD, so
+refit a model that will be reported with \code{n_starts = 100} and check that
+the best log likelihood is replicated (\code{get_results(fit, "starts")}).}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
