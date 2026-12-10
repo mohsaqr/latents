@@ -1,4 +1,4 @@
-# latents 1.4.38
+# latents 1.5.0
 
 Changes since the CRAN release 1.1.9.
 
@@ -17,8 +17,14 @@ Changes since the CRAN release 1.1.9.
   the Benjamini-Hochberg adjustment it states;
 * you filtered on `p_adjusted` from `get_results(fit, "residuals")`. It was
   the raw p-value (`adjust = "none"` gives it);
-* it uses grand scaling. The standard deviation is now the population one,
-  weighted by any sampling weights;
+* it uses grand centring or scaling. The mean and standard deviation are
+  now weighted by any sampling weights, and the standard deviation is the
+  population one;
+* you used OPG standard errors (`vcov_type = "opg"`) on a fit with grand
+  centring or scaling. Probability standard errors no longer depend on the
+  centring;
+* it is a `"full_cross_level"` fit with groups of unequal size. Its profile
+  prevalences are now the profiles' shares of the individuals;
 * it is a `multilpa(id =, n_group_classes = 1)` fit with sampling weights
   and clusters of unequal size. Its pseudo log likelihood, criteria and
   scaling correction now weight the rows as Mplus `TYPE = COMPLEX` does;
@@ -131,8 +137,6 @@ Changes since the CRAN release 1.1.9.
   standard deviations.
 * `plot_individuals()` takes `persons`: how many persons, or which.
 * Every function has its own help page.
-* Every vignette and article except the verification report has a PDF
-  version.
 
 ## Bug fixes
 
@@ -140,8 +144,8 @@ Changes since the CRAN release 1.1.9.
   could exhaust the machine: each forked worker came to hold a copy of the
   session. Such a session now gets separate worker processes, no more than
   the memory left allows, and fewer run at a time after a loss.
-* `compare_models(test = "lrt")` accepted pairs that are not nested; they
-  are now refused. Comparing shared with group-class slopes failed.
+* `compare_models(test = "lrt")` accepted pairs that are not nested or were
+  fitted to different covariate values; they are now refused. Comparing shared with group-class slopes failed.
 * `lca(count_dispersion = )` fitted the count indicator as Gaussian.
 * `confint()` failed on a covariate fit with `fixed = "measurement"`.
 * `get_results(fit)` and `as.data.frame(fit)` returned an empty profile
@@ -156,7 +160,15 @@ Changes since the CRAN release 1.1.9.
   wrong parameters; such tables are now refused.
 * Person centring of an indicator observed once in a group fitted
   artificial zero deviations; it is now refused.
-* Unused factor levels became membership or random-effect parameters.
+* Unused factor levels became membership or random-effect parameters and
+  were counted in BIC.
+* Two-occasion growth and stayer models that are not identified were
+  reported as converged; they are now refused.
+* `r3step()` reported Wald tests for a separated membership regression; they
+  are now refused.
+* `bootstrap_lrt()` failed every replicate for a categorical fit with a
+  `local_dependence` pair.
+* A one-slope ordinal `mixture_regression()` failed at inference.
 * A ragged transition bootstrap crashed; incompatible resamples now count
   as failures.
 * Weighted fits: some plot subtitles and the posterior-strip means were
