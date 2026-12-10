@@ -1,4 +1,4 @@
-# latents 1.5.0
+# latents 1.5.1
 
 Changes since the CRAN release 1.1.9.
 
@@ -63,7 +63,9 @@ Changes since the CRAN release 1.1.9.
   structures; the bootstrap, `bootstrap_lrt()` and `sensitivity()` refit
   these models; `plot()` draws their profile means and loadings. Its default
   search is the screened emEM search from 30 random starts, which reached
-  maxima that k-means starts missed in a comparison with Latent GOLD.
+  maxima that k-means starts missed in a comparison with Latent GOLD. The
+  reported solution is the best converged start with no variance at its
+  bound.
 * `sensitivity(fit, resample = "bootstrap")` reports the stability of each
   profile over bootstrap resamples: the mean Jaccard coefficient with its
   best match in each refit, and how often the profile dissolves or is
