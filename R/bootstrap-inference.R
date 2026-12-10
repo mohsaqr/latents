@@ -31,6 +31,10 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 .multilpa_refit_arguments <- function(x) {
   stopifnot(inherits(x, "multilpa"))
   .latents_refuse_restricted_refit(x, "A bootstrap or seed sensitivity")
+  # A factor mixture model is refitted by fmm() (`.latents_refit_estimator()`).
+  if (.latents_is_factor_structure(x$covariance_structure)) {
+    return(.latents_fmm_refit_arguments(x))
+  }
   shared <- list(vars = x$vars, id = x$id, n_profiles = x$n_profiles,
                  n_group_classes = x$n_group_classes,
                  categorical = x$categorical %||% character(),
@@ -72,15 +76,10 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 #' @return A named list of [multilpa()] arguments.
 #' @noRd
 .multilpa_refit_measurement <- function(x) {
-  # A mixture of factor analysers has no `multilpa()` arguments to refit it
-  # by; refitting from the switches would return another model.
-  if (.latents_is_factor_structure(x$covariance_structure)) {
-    stop(errorCondition(paste(
-      "This verb refits the model, which is not yet available for a mixture",
-      "of factor analysers (fmm()). Use Wald inference, parameter_inference(fit),",
-      "and compare numbers of profiles with compare_models()."),
-      class = "latents_unsupported_inference", call = NULL))
-  }
+  # A factor mixture model has no `multilpa()` arguments to refit it by; it
+  # is refitted by fmm() from `.latents_fmm_refit_arguments()`.
+  stopifnot("a factor mixture model is refitted by fmm()" =
+              !.latents_is_factor_structure(x$covariance_structure))
   extensions <- list(direct_effects = c(
     if (is.null(x$extra_data$direct)) character() else
       .latents_direct_terms(x$extra_data$direct$effects),
@@ -185,7 +184,7 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
 .multilpa_bootstrap_replicates <- function(x, data, iter, n_starts, max_iter, tol) {
   .multilpa_check_staged_bootstrap(x)
   staged <- isTRUE(x$staged)
-  estimator <- if (staged) fit_staged else multilpa
+  estimator <- if (staged) fit_staged else .latents_refit_estimator(x)
   arguments <- if (staged) .multilpa_staged_refit_arguments(x) else
     .multilpa_refit_arguments(x)
   controls <- .latents_refit_controls(x, n_starts = n_starts,

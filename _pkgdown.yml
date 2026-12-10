@@ -57,6 +57,7 @@ reference:
   contents:
   - enumerate_lpa
   - enumerate_lca
+  - enumerate_fmm
   - enumerate_classes
   - get_candidate
   - get_candidates

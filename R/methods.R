@@ -16,8 +16,8 @@ print.multilpa <- function(x, rows = 20L, ...) {
   kind <- if (class_model) "latent class analysis" else "latent profile analysis"
   factor <- .latents_factor_structure(x$covariance_structure)
   if (identical(factor$family, "clark")) {
-    cat(sprintf("Factor mixture model %s (Clark et al., 2013): %s, %s\n",
-                sprintf("FMM-%d", factor$model), plural(x$n_profiles, unit),
+    cat(sprintf("Factor mixture model %s: %s, %s\n",
+                .latents_clark_title(factor), plural(x$n_profiles, unit),
                 plural(factor$n_factors, "factor")))
   } else if (!is.null(factor)) {
     cat(sprintf("Mixture of factor analysers: %s, %s\n", plural(x$n_profiles, unit),

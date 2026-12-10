@@ -95,9 +95,11 @@
   }
   # Factor loadings are in the units of their indicator; with a reference
   # indicator per factor (R/factor-mixture-clark.R) in its units per the
-  # reference's, and the factor covariances in the references' units.
+  # reference's, and the factor covariances in the references' units. The
+  # references are the first q indicators unless a pattern names others.
   if (!is.null(chart$factor_covariances)) {
-    references <- scales[seq_len(dim(chart$factor_covariances)[1L])]
+    references <- scales[chart$factor_references %||%
+                           seq_len(dim(chart$factor_covariances)[1L])]
     chart$loadings <- sweep(sweep(chart$loadings, 1L, scales, "*"), 2L, references, "/")
     chart$factor_covariances <- sweep(chart$factor_covariances, c(1L, 2L),
                                       outer(references, references), "*")

@@ -81,7 +81,10 @@
 #'     returned, for a model of complete categorical and ordinal indicators
 #'     with one group class that has more free parameters than free cells of
 #'     its table (negative degrees of freedom); a model with membership
-#'     covariates is not judged by that count.}
+#'     covariates is not judged by that count. Raised as a warning too by
+#'     [fmm()] and [enumerate_fmm()] for a latent class factor analysis
+#'     (FMM-1) whose fitted factor means span fewer dimensions than it has
+#'     factors, leaving loadings the likelihood does not depend on.}
 #'   \item{`latents_all_starts_failed`}{Every EM start failed, so no fit was
 #'     produced. The message gives the distinct start errors.}
 #'   \item{`latents_empty_profile`}{A profile has no observed responses for an
@@ -407,6 +410,12 @@
 #'     returned unchanged. See `get_results(fit, "gaussian_diagnostics")` for
 #'     continuous covariance and support diagnostics; none supplies an
 #'     automatic spike classification or an identification guarantee.}
+#'   \item{`latents_collinear_references`}{[fmm()] or [enumerate_fmm()]
+#'     with two or more factors, no pattern and a model of Clark et al.: the
+#'     first `n_factors` indicators, the references, define factors that
+#'     correlate beyond 0.95, so the factor covariances are nearly singular
+#'     and EM may not converge. Put an indicator of each factor first in
+#'     `vars`, or name each factor's indicators in `n_factors`.}
 #'   \item{`latents_all_starts_boundary`}{`boundary = "exclude"` found every
 #'     start with a variance at `min_variance`, so none was set aside and the
 #'     best start across all of them is reported.}

@@ -12,13 +12,14 @@
 # Clark et al. and of Mplus; for one factor, the first indicator's loading).
 # The models are
 #
-#   FMM1  intercepts equal, factor means varying, factor variance zero
-#         (latent class factor analysis), loadings equal;
-#   FMM2  as FMM1 with the factor covariance free and equal across profiles;
-#   FMM3  with the factor covariance free in each profile;
-#   FMM4  intercepts free in each profile, factor means zero, factor
-#         covariance free in each profile, loadings equal;
-#   FMM5  as FMM4 with the loadings free in each profile;
+#   FMM1   intercepts equal, factor means varying, factor variance zero
+#          (latent class factor analysis), loadings equal;
+#   FMM2   as FMM1 with the factor covariance free in each profile;
+#   FMM3   intercepts free in each profile, factor means zero, factor
+#          covariance free in each profile, loadings equal;
+#   FMM4   as FMM3 with the loadings free in each profile;
+#   FMM2E  as FMM2 with the factor covariance free and equal across profiles
+#          (a restriction of FMM2 that Clark et al. do not number);
 #
 # and, suffixed R, the same with unique variances free in each profile. With
 # equal intercepts the first profile's factor means are zero.
@@ -33,8 +34,12 @@
 # expectation step over the factors followed by conditional maximization of
 # the expected complete-data likelihood, x = nu + Lambda eta + e (Rubin &
 # Thayer, 1982). Every step raises the M-step objective, so each EM iteration
-# is a generalized EM step. A variance or factor-covariance eigenvalue is held
-# at or above `min_variance`; the bounded conditional maximum clips it there.
+# is a generalized EM step. A unique variance, and every nonzero eigenvalue of
+# the common covariance Lambda Phi Lambda' the factors imply, is held at or
+# above `min_variance`; the bounded conditional maximum clips it there. The
+# bound is on Lambda Phi Lambda', not on Phi, because Phi is in the units of
+# the reference indicators: a bound on Phi would change the model with the
+# order of `vars`. Mplus has no such bound.
 #
 # Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 # R. J. (2013). Models and strategies for factor mixture analysis: An example
@@ -77,7 +82,8 @@
 
 #' How many free parameters a Clark structure has
 #'
-#' `d q - q^2` loadings per loading matrix (the first `q` rows are fixed),
+#' `d q - q^2` loadings per loading matrix (the first `q` rows are fixed;
+#' with a pattern, the loadings it names besides the references),
 #' `q (q + 1) / 2` factor variances and covariances per free factor
 #' covariance, `d` unique variances per set and, with equal intercepts, `d`
 #' intercepts and `q` factor means for every profile but the first.
@@ -87,7 +93,9 @@
 #' @noRd
 .latents_clark_parameters <- function(factor, k, d) {
   q <- factor$n_factors
-  loadings <- (d * q - q * q) * if (factor$loadings_shared) 1L else k
+  per_matrix <- if (is.null(factor$sets)) d * q - q * q else
+    sum(.latents_factor_layout(factor, d)$free)
+  loadings <- per_matrix * if (factor$loadings_shared) 1L else k
   covariances <- q * (q + 1L) / 2L *
     switch(factor$factor_variances, zero = 0L, equal = 1L, varying = k)
   uniquenesses <- d * if (factor$uniqueness_shared) 1L else k
@@ -99,7 +107,8 @@
 #'
 #' Intercepts varying and factor variances equal are the mixtures of factor
 #' analysers (pgmm's codes); every other identified combination is one of
-#' Clark et al.'s models, coded `FMM<model>[R]-<q>`.
+#' Clark et al.'s models, coded `FMM<model>[R]-<q>` with `<model>` one of
+#' `1`, `2E`, `2`, `3` and `4` (`.latents_clark_models()`).
 #' @param loadings,variance_model,intercepts,factor_variances The switches.
 #' @param n_factors,n_profiles The numbers of factors and profiles.
 #' @return A single code; raises `latents_bad_argument` for a combination that
@@ -124,8 +133,8 @@
   if (identical(intercepts, "equal") && identical(loadings, "varying")) {
     bad(paste(
       "Equal intercepts compare the profiles' factor means on one scale, which",
-      "needs equal loadings (Clark et al.'s FMM-1 to FMM-3). With loadings",
-      "varying, the intercepts vary too: `intercepts = \"varying\"` (FMM-5)."))
+      "needs equal loadings (Clark et al.'s FMM-1 and FMM-2). With loadings",
+      "varying, the intercepts vary too: `intercepts = \"varying\"` (FMM-4)."))
   }
   if (identical(factor_variances, "zero") && n_profiles - 1L < n_factors) {
     stop(errorCondition(sprintf(paste(
@@ -135,21 +144,87 @@
       as.integer(n_factors) + 1L, as.integer(n_profiles)),
       class = "latents_unidentified", call = NULL))
   }
-  model <- if (identical(intercepts, "equal")) {
-    switch(factor_variances, zero = 1L, equal = 2L, varying = 3L)
-  } else if (identical(loadings, "equal")) 4L else 5L
-  sprintf("FMM%d%s-%d", model, if (identical(variance_model, "varying")) "R" else "",
+  models <- .latents_clark_models()
+  model <- models$model[models$intercepts_shared == identical(intercepts, "equal") &
+                          models$loadings_shared == identical(loadings, "equal") &
+                          models$factor_variances == factor_variances]
+  stopifnot("the switches name one model" = length(model) == 1L)
+  sprintf("FMM%s%s-%d", model, if (identical(variance_model, "varying")) "R" else "",
           as.integer(n_factors))
 }
 
-#' Bound the eigenvalues of a factor covariance
-#' @param block A q by q matrix.
-#' @param min_variance The lower bound.
-#' @return The bounded symmetric matrix; `block` itself when it is zero.
+#' The name of a Clark model, with its source
+#' @param factor A parsed Clark structure (`.latents_factor_structure()`).
+#' @return A single string, such as `"FMM-2 (Clark et al., 2013)"`.
 #' @noRd
-.latents_clark_bound <- function(block, min_variance) {
-  if (all(block == 0)) return(block)
-  .multilpa_bound_covariance(block, min_variance)
+.latents_clark_title <- function(factor) {
+  if (identical(factor$model, "2E")) {
+    return("FMM-2E (Clark et al.'s FMM-2 with factor covariances equal across profiles)")
+  }
+  sprintf("FMM-%s (Clark et al., 2013)", factor$model)
+}
+
+#' The factor mixture models of Clark et al. (2013), and FMM-2E
+#'
+#' Clark et al. define four models. FMM-1, latent class factor analysis:
+#' intercepts and loadings equal across profiles, factor variances zero.
+#' FMM-2: as FMM-1 with the factor covariances free in each profile. FMM-3:
+#' loadings equal, intercepts and factor covariances free in each profile.
+#' FMM-4: intercepts, loadings and factor covariances free in each profile.
+#' FMM-2E is FMM-2 with the factor covariances equal across profiles, a
+#' restriction of FMM-2 that Clark et al. do not number. Each has an `R` form
+#' with unique variances free in each profile.
+#' @return A data frame, one row per model: `model` (the code's label),
+#'   `intercepts_shared`, `loadings_shared` and `factor_variances`.
+#' @noRd
+.latents_clark_models <- function() {
+  data.frame(model = c("1", "2E", "2", "3", "4"),
+             intercepts_shared = c(TRUE, TRUE, TRUE, FALSE, FALSE),
+             loadings_shared = c(TRUE, TRUE, TRUE, TRUE, FALSE),
+             factor_variances = c("zero", "equal", "varying", "varying", "varying"),
+             stringsAsFactors = FALSE)
+}
+
+#' The nonzero eigenvalues of the common covariance the factors imply
+#'
+#' Those of `Lambda Phi Lambda'`, computed as the eigenvalues of `R Phi R'`
+#' with `R' R = Lambda' Lambda`. They do not depend on the order of the
+#' indicators or on which indicators scale the factors. The reference rows of
+#' a Clark structure make `Lambda' Lambda` at least the identity, so `R` exists.
+#' @param phi A q by q factor covariance.
+#' @param loadings The d by q loadings.
+#' @return A list with `root` (`R`), `inner` (`R Phi R'`) and `values`.
+#' @noRd
+.latents_factor_common <- function(phi, loadings) {
+  root <- chol(crossprod(loadings))
+  inner <- root %*% ((phi + t(phi)) / 2) %*% t(root)
+  inner <- (inner + t(inner)) / 2
+  list(root = root, inner = inner,
+       values = eigen(inner, symmetric = TRUE, only.values = TRUE)$values)
+}
+
+#' Bound a free factor covariance by the common variance it implies
+#'
+#' Every nonzero eigenvalue of `Lambda Phi Lambda'` is held at or above
+#' `min_variance` (`.latents_factor_common()`). In `R Phi R'` the expected
+#' complete-data likelihood keeps its form (`log |Phi|` and
+#' `tr(Phi^-1 S)` change by a constant), so clipping the eigenvalues of
+#' `R S R'` and mapping back is the conditional maximum under the bound.
+#' A factor covariance the structure fixes at zero is not bounded; callers
+#' handle it by the structure's flag.
+#' @param block A q by q matrix, the unbounded conditional maximum.
+#' @param loadings The d by q loadings it goes with.
+#' @param min_variance The lower bound.
+#' @return The bounded symmetric matrix; `block`, symmetrized, when no
+#'   eigenvalue is below the bound.
+#' @noRd
+.latents_clark_bound <- function(block, loadings, min_variance) {
+  block <- (block + t(block)) / 2
+  common <- .latents_factor_common(block, loadings)
+  if (min(common$values) >= min_variance) return(block)
+  bounded <- .multilpa_bound_covariance(common$inner, min_variance)
+  phi <- backsolve(common$root, t(backsolve(common$root, bounded)))
+  (phi + t(phi)) / 2
 }
 
 #' The covariance and mean of one profile under a Clark state
@@ -183,7 +258,9 @@
 #' @param previous `NULL`, or the previous parameter list to start from.
 #' @param steps The number of conditional maximization cycles.
 #' @return A list with `means` (k by d), `covariances` (d by d by k),
-#'   `loadings` and `factor_covariances`.
+#'   `loadings`, `factor_covariances`, `factor_variances_zero` (whether the
+#'   structure fixes them at zero) and `factor_references` (`NULL` without a
+#'   pattern).
 #' @noRd
 .latents_clark_maximize <- function(means, scatter, weights, structure, min_variance,
                                     previous = NULL,
@@ -213,7 +290,14 @@
   list(means = t(matrix(vapply(profiles, `[[`, numeric(d), "mean"), d, k)),
        covariances = array(unlist(lapply(profiles, `[[`, "sigma"), use.names = FALSE),
                            c(d, d, k)),
-       loadings = state$loadings, factor_covariances = state$factor_covariances)
+       loadings = state$loadings, factor_covariances = state$factor_covariances,
+       # FMM-1 fixes the factor covariances at zero: they carry no bound.
+       factor_variances_zero = identical(factor$factor_variances, "zero"),
+       # A pattern's references, which SQUAREM's chart reads (R/acceleration.R);
+       # without one they are the first q indicators.
+       factor_references = if (!is.null(factor$sets)) {
+         .latents_factor_layout(factor, d)$references
+       })
 }
 
 #' Principal-axis loadings of a covariance matrix in reference form
@@ -261,10 +345,25 @@
   target <- switch(factor$factor_variances,
                    zero = between,
                    if (factor$intercepts_shared) within + between else within)
-  fallback <- list(loadings = rbind(diag(q), matrix(1, d - q, q)),
-                   phi = diag(sqrt(diag(within))[seq_len(q)]^2 / 2, q))
-  shared <- .latents_clark_axes(target, q) %||% fallback
-  own <- lapply(samples, function(block) .latents_clark_axes(block, q) %||% shared)
+  # A pattern starts from each factor's own indicators
+  # (R/factor-mixture-pattern.R).
+  axes <- if (is.null(factor$sets)) function(block) .latents_clark_axes(block, q) else {
+    layout <- .latents_factor_layout(factor, d)
+    function(block) {
+      start <- .latents_pattern_axes(block, layout, min_variance)
+      if (all(is.finite(start$loadings)) && all(is.finite(start$phi))) start
+    }
+  }
+  fallback <- if (is.null(factor$sets)) {
+    list(loadings = rbind(diag(q), matrix(1, d - q, q)),
+         phi = diag(sqrt(diag(within))[seq_len(q)]^2 / 2, q))
+  } else {
+    layout <- .latents_factor_layout(factor, d)
+    list(loadings = layout$fixed + layout$free,
+         phi = diag(diag(within)[layout$references] / 2, q))
+  }
+  shared <- axes(target) %||% fallback
+  own <- lapply(samples, function(block) axes(block) %||% shared)
   pick <- function(profile) if (factor$loadings_shared) shared else own[[profile]]
   loadings <- lapply(seq_len(k), function(profile) pick(profile)$loadings)
   phis <- lapply(seq_len(k), function(profile) {
@@ -308,7 +407,7 @@
   phis <- lapply(seq_len(k), function(profile) {
     if (identical(factor$factor_variances, "zero")) return(matrix(0, q, q))
     block <- matrix(previous$factor_covariances[, , profile], q, q)
-    .latents_clark_bound((block + t(block)) / 2, min_variance)
+    .latents_clark_bound(block, matrix(previous$loadings[, , profile], d, q), min_variance)
   })
   uniquenesses <- t(vapply(seq_len(k), function(profile) {
     loadings <- matrix(previous$loadings[, , profile], d, q)
@@ -399,7 +498,7 @@
   q <- factor$n_factors
   pieces <- lapply(seq_len(k), function(profile) {
     current <- .latents_clark_profile(state, profile)
-    beta <- if (all(current$phi == 0)) matrix(0, q, d) else
+    beta <- if (identical(factor$factor_variances, "zero")) matrix(0, q, d) else
       current$phi %*% t(current$loadings) %*% chol2inv(chol(current$sigma))
     centred <- means[profile, ] - current$mean
     first <- as.vector(state$factor_means[profile, ] + beta %*% centred)
@@ -411,17 +510,45 @@
   })
   free_rows <- seq_len(d)[-seq_len(q)]
   fixed_rows <- diag(q)
-  new_loadings <- if (factor$loadings_shared) {
+  current <- lapply(seq_len(k), function(profile) matrix(state$loadings[, , profile], d, q))
+  # A direction of the factors' second moment below `floor` carries no
+  # information on the loadings: latent class factor analysis whose factor
+  # means do not yet span every factor. The loadings keep their values there
+  # (`.latents_hold_solve()`). The yardstick is the reference indicators'
+  # total variance, the factors' unit.
+  shares <- weights / sum(weights)
+  references <- if (is.null(factor$sets)) seq_len(q) else
+    .latents_factor_layout(factor, d)$references
+  spread <- Reduce(`+`, Map(`*`, samples, shares)) +
+    crossprod(sweep(means, 2L, colSums(means * shares)) * sqrt(shares))
+  floor <- sqrt(.Machine$double.eps) * mean(diag(spread)[references])
+  new_loadings <- if (!is.null(factor$sets)) {
+    # A pattern: each row's conditional maximum in its free loadings, the
+    # references and zeros held (R/factor-mixture-pattern.R).
+    .latents_pattern_loadings(lapply(pieces, `[[`, "cross"), lapply(pieces, `[[`, "second"),
+                              weights, state$uniquenesses, factor$loadings_shared,
+                              .latents_factor_layout(factor, d), current = current,
+                              floor = floor)
+  } else if (factor$loadings_shared) {
     rows <- vapply(free_rows, function(row) {
       precision <- weights / state$uniquenesses[, row]
       left <- Reduce(`+`, Map(function(piece, w) w * piece$cross[row, ], pieces, precision))
       right <- Reduce(`+`, Map(function(piece, w) w * piece$second, pieces, precision))
-      as.vector(solve(right, left))
+      .latents_hold_solve(right, left, current[[1L]][row, ], floor * sum(precision))
     }, numeric(q))
     rep(list(rbind(fixed_rows, matrix(t(rows), length(free_rows), q))), k)
   } else {
-    lapply(pieces, function(piece) {
-      rbind(fixed_rows, piece$cross[free_rows, , drop = FALSE] %*% solve(piece$second))
+    lapply(seq_len(k), function(profile) {
+      piece <- pieces[[profile]]
+      second <- (piece$second + t(piece$second)) / 2
+      spans <- all(eigen(second, symmetric = TRUE, only.values = TRUE)$values > floor)
+      if (spans) {
+        return(rbind(fixed_rows, piece$cross[free_rows, , drop = FALSE] %*% solve(piece$second)))
+      }
+      rows <- vapply(free_rows, function(row) {
+        .latents_hold_solve(second, piece$cross[row, ], current[[profile]][row, ], floor)
+      }, numeric(q))
+      rbind(fixed_rows, matrix(t(rows), length(free_rows), q))
     })
   }
   residual <- vapply(seq_len(k), function(profile) {
@@ -431,7 +558,6 @@
       2 * rowSums(loadings * piece$cross) + rowSums((loadings %*% piece$second) * loadings)
   }, numeric(d))
   residual <- matrix(residual, d, k)
-  shares <- weights / sum(weights)
   uniquenesses <- if (factor$uniqueness_shared) {
     matrix(as.vector(residual %*% shares), k, d, byrow = TRUE)
   } else t(residual)
@@ -445,12 +571,37 @@
   phis <- switch(factor$factor_variances,
     zero = rep(list(matrix(0, q, q)), k),
     equal = rep(list(.latents_clark_bound(Reduce(`+`, Map(`*`, scatters, shares)),
-                                          min_variance)), k),
-    lapply(scatters, .latents_clark_bound, min_variance = min_variance))
+                                          new_loadings[[1L]], min_variance)), k),
+    Map(.latents_clark_bound, scatters, new_loadings,
+        MoreArgs = list(min_variance = min_variance)))
   state$loadings <- array(unlist(new_loadings, use.names = FALSE), c(d, q, k))
   state$uniquenesses <- pmax(uniquenesses, min_variance)
   state$factor_covariances <- array(unlist(phis, use.names = FALSE), c(q, q, k))
   state
+}
+
+#' Solve the normal equations of a loading row, holding what they leave open
+#'
+#' The conditional maximum of `l' left - l' right l / 2` in the row `l`. In
+#' the eigen-directions of `right` at or below `floor` the objective carries
+#' no information (and `left`, a moment in the same factors, none either), so
+#' the row keeps its current value there and is solved in the others. With
+#' every direction above `floor` this is `solve(right, left)`.
+#' @param right A q by q second moment.
+#' @param left The row's cross moment, length q.
+#' @param current The row's current loadings, length q.
+#' @param floor The eigenvalue at or below which a direction is held.
+#' @return The new row, length q.
+#' @noRd
+.latents_hold_solve <- function(right, left, current, floor) {
+  right <- (right + t(right)) / 2
+  decomposition <- eigen(right, symmetric = TRUE)
+  identified <- decomposition$values > floor
+  if (all(identified)) return(as.vector(solve(right, left)))
+  vectors <- decomposition$vectors[, identified, drop = FALSE]
+  gap <- left - as.vector(right %*% current)
+  as.vector(current + vectors %*% (crossprod(vectors, gap) /
+                                     decomposition$values[identified]))
 }
 
 #' Put starting values inside a Clark structure
@@ -483,6 +634,8 @@
   parameters$covariances <- solved$covariances
   parameters$loadings <- solved$loadings
   parameters$factor_covariances <- solved$factor_covariances
+  parameters$factor_references <- solved$factor_references
+  parameters$factor_variances_zero <- solved$factor_variances_zero
   parameters$variances <- matrix(t(vapply(seq_along(weights), function(profile) {
     diag(matrix(solved$covariances[, , profile], d, d))
   }, numeric(d))), length(weights), d)
@@ -515,8 +668,10 @@
   factor <- .latents_factor_structure(structure)
   q <- factor$n_factors
   map <- function(shared) if (shared) rep(1L, k) else seq_len(k)
-  free_rows <- seq_len(d)[-seq_len(q)]
-  positions <- as.matrix(expand.grid(row = free_rows, column = seq_len(q)))
+  layout <- .latents_factor_layout(factor, d)
+  positions <- if (is.null(factor$sets)) {
+    as.matrix(expand.grid(row = seq_len(d)[-seq_len(q)], column = seq_len(q)))
+  } else which(layout$free, arr.ind = TRUE)
   phi_positions <- which(lower.tri(diag(q), diag = TRUE), arr.ind = TRUE)
   loading_rows <- if (factor$loadings_shared) 1L else k
   phi_rows <- switch(factor$factor_variances, zero = 0L, equal = 1L, varying = k)
@@ -538,6 +693,7 @@
        loading_rows = loading_rows, phi_rows = phi_rows,
        uniqueness_rows = uniqueness_rows,
        positions = positions, per_loadings = nrow(positions),
+       fixed_loadings = layout$fixed, references = layout$references,
        phi_positions = phi_positions, per_phi = nrow(phi_positions),
        widths = widths,
        offsets = stats::setNames(cumsum(c(0L, widths))[seq_along(widths)], names(widths)),
@@ -569,21 +725,24 @@
   spread <- sqrt(diag(blocks[[1L]]))
   label <- function(shared, row) if (shared) "shared" else as.character(row)
   means <- unname(as.matrix(object$means))
+  # Each factor's reference loads on it alone with loading one, so the
+  # profiles' factor means differ as the references' means do.
+  references <- chart$references
   mean_part <- if (!chart$intercepts_shared) list() else list(
     list(values = means[1L, ],
          names = sprintf("intercept[shared,%s]", continuous), scale = spread),
-    list(values = as.vector(t(sweep(means[-1L, seq_len(q), drop = FALSE], 2L,
-                                    means[1L, seq_len(q)]))),
+    list(values = as.vector(t(sweep(means[-1L, references, drop = FALSE], 2L,
+                                    means[1L, references]))),
          names = as.vector(t(outer(seq_len(k)[-1L], factors, function(profile, name) {
            sprintf("factor_mean[%s,%s]", profile, name)
          }))),
-         scale = rep(spread[seq_len(q)], k - 1L)))
+         scale = rep(spread[references], k - 1L)))
   positions <- chart$positions
   loading_part <- lapply(seq_len(chart$loading_rows), function(row) {
     list(values = loadings[[row]][positions],
          names = sprintf("loading[%s,%s,%s]", label(chart$loadings_shared, row),
                          continuous[positions[, 1L]], factors[positions[, 2L]]),
-         scale = spread[positions[, 1L]] / spread[positions[, 2L]])
+         scale = spread[positions[, 1L]] / spread[references[positions[, 2L]]])
   })
   phi_positions <- chart$phi_positions
   phi_part <- lapply(seq_len(chart$phi_rows), function(row) {
@@ -591,7 +750,9 @@
     on_diagonal <- phi_positions[, 1L] == phi_positions[, 2L]
     values <- phi[phi_positions]
     values[on_diagonal] <- log(values[on_diagonal])
-    shared <- chart$phi_rows == 1L
+    # Named by the structure's equality switch, as the factor-covariance
+    # table looks them up: one profile's own covariance is not "shared".
+    shared <- identical(chart$factor_variances, "equal")
     list(values = values,
          names = ifelse(on_diagonal,
                         sprintf("log_factor_variance[%s,%s]", label(shared, row),
@@ -640,7 +801,7 @@
   phi_index <- function(row) at("factor_covariances", row, chart$per_phi)
   uniqueness_index <- function(row) at("uniquenesses", row, d)
   loadings <- lapply(seq_len(chart$loading_rows), function(row) {
-    block <- rbind(diag(q), matrix(0, d - q, q))
+    block <- chart$fixed_loadings
     block[chart$positions] <- phi[loading_index(row)]
     block
   })
@@ -754,8 +915,9 @@
   intercepts <- if (factor$intercepts_shared) {
     matrix(means[1L, ], k, d, byrow = TRUE)
   } else means
+  references <- .latents_factor_layout(factor, d)$references
   factor_means <- if (factor$intercepts_shared) {
-    sweep(means[, seq_len(q), drop = FALSE], 2L, means[1L, seq_len(q)])
+    sweep(means[, references, drop = FALSE], 2L, means[1L, references])
   } else matrix(0, k, q)
   list(loadings = loadings, factor_covariances = phis,
        uniquenesses = matrix(uniquenesses, k, d), intercepts = intercepts,
@@ -792,10 +954,11 @@
 #' The intercept table of a Clark fit
 #' @param x A fitted model with a Clark structure.
 #' @param data `NULL`, or the data for the standard errors.
-#' @param vcov_type `"observed"` or `"robust"`.
+#' @param vcov_type `NULL` (parameter_inference()'s default), `"observed"` or
+#'   `"robust"`.
 #' @return One row per profile and indicator.
 #' @noRd
-.latents_intercept_frame <- function(x, data = NULL, vcov_type = "observed") {
+.latents_intercept_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_clark_fit(x)
   parts <- .latents_clark_parts(x)
   vars <- .multilpa_continuous_names(x)
@@ -816,7 +979,7 @@
 #' @inheritParams .latents_intercept_frame
 #' @return One row per profile and factor.
 #' @noRd
-.latents_factor_mean_frame <- function(x, data = NULL, vcov_type = "observed") {
+.latents_factor_mean_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_clark_fit(x)
   parts <- .latents_clark_parts(x)
   q <- ncol(parts$factor_means)
@@ -828,6 +991,7 @@
   frame$standard_error <- .latents_clark_error(errors, "factor_mean",
                                                paste0("profile_", frame$profile),
                                                frame$factor)
+  frame$factor <- .latents_display_factor(frame$factor, x)
   frame
 }
 
@@ -836,7 +1000,7 @@
 #' @return One row per profile and pair of factors (a variance when `factor`
 #'   and `with` are the same).
 #' @noRd
-.latents_factor_covariance_frame <- function(x, data = NULL, vcov_type = "observed") {
+.latents_factor_covariance_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_clark_fit(x)
   parts <- .latents_clark_parts(x)
   factor <- .latents_factor_structure(x$covariance_structure)
@@ -852,6 +1016,8 @@
     stringsAsFactors = FALSE)
   if (identical(factor$factor_variances, "zero")) {
     frame$standard_error <- NA_real_
+    frame$factor <- .latents_display_factor(frame$factor, x)
+    frame$with <- .latents_display_factor(frame$with, x)
     return(frame)
   }
   errors <- .latents_factor_errors(x, data, vcov_type)
@@ -863,6 +1029,8 @@
                                      .latents_term(frame$factor, frame$with))
   # The variances are charted as logarithms; the delta method gives phi * SE.
   frame$standard_error <- ifelse(variance, frame$covariance * log_error, pair_error)
+  frame$factor <- .latents_display_factor(frame$factor, x)
+  frame$with <- .latents_display_factor(frame$with, x)
   frame
 }
 

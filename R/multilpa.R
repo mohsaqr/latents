@@ -137,6 +137,8 @@
   if (!is.null(gaussian$loadings)) parameters$loadings <- gaussian$loadings
   if (!is.null(gaussian$factor_covariances)) {
     parameters$factor_covariances <- gaussian$factor_covariances
+    parameters$factor_references <- gaussian$factor_references
+    parameters$factor_variances_zero <- gaussian$factor_variances_zero
   }
   if (noisy) parameters$noise_log_density <- previous$noise_log_density
   if (!is.null(codes)) {
@@ -1888,10 +1890,24 @@ multilpa <- function(data, vars, id, n_profiles,
                                    supplied = !is.null(start),
                                    screen_iter = screen_iter)
   start_kind <- function(start_index) .latents_start_kind(start_index, n_starts)
+  # A factor mixture model's last start begins from the latent profile model
+  # of the same data and number of profiles (R/factor-mixture.R); under emEM
+  # it always runs to the end.
+  lpa_index <- if (!is.null(.factor_structure) && is.null(start) && !known &&
+                   n_profiles > 1L && n_starts >= 2L) as.integer(n_starts)
+  if (!is.null(lpa_index) && !is.null(screen)) {
+    screen$protect <- c(screen$protect, lpa_index)
+  }
   # Each start runs to completion or is recorded as failed; the best is
   # chosen by the shared rule (see .latents_run_starts()).
   prepare <- function(start_index) {
-    initial <- if (start_index == 1L && !is.null(start)) start else {
+    initial <- if (start_index == 1L && !is.null(start)) start else
+      if (identical(start_index, lpa_index)) {
+        .latents_fmm_lpa_start(data[unique(c(vars, weights))], vars, n_profiles,
+                               structure, centers,
+                               list(n_starts = n_starts, seed = seed, missing = missing,
+                                    weights = weights, min_variance = min_variance))
+      } else {
       # The first start is Ward's hierarchical clustering, deterministic
       # and good at profiles that differ in shape; the rest are k-means
       # from random centres, and in an emEM pool random partitions and

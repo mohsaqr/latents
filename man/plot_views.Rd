@@ -13,7 +13,7 @@ plot_views(x = NULL)
 \item \code{NULL} (default): the views of a fit's \code{plot()} (\code{"profiles"},
 \code{"bars"}, \code{"heatmap"}, \code{"raincloud"}, \code{"parallel"}, \code{"pairs"},
 \code{"responses"}, \code{"probabilities"}, \code{"sequences"}, \code{"transitions"},
-\code{"sizes"}, \code{"entropy"}, \code{"posteriors"}, \code{"avepp"}), a grid's
+\code{"sizes"}, \code{"entropy"}, \code{"posteriors"}, \code{"avepp"}, \code{"loadings"}), a grid's
 \code{"enumeration"} and \code{"tree"}, and \code{"all"};
 \item an enumeration grid from \code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_lpa]{enumerate_lpa()}},
 \code{\link[=enumerate_lca]{enumerate_lca()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}: that grid's

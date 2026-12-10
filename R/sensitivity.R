@@ -331,8 +331,8 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
   shared$max_iter <- max_iter %||% x$max_iter %||% 1000L
   shared$tol <- tol %||% x$tol %||% 1e-8
   list(
-    refit = function(seed) do.call(multilpa, c(list(data = frame), shared,
-                                               list(seed = seed))),
+    refit = function(seed) do.call(.latents_refit_estimator(x),
+                                   c(list(data = frame), shared, list(seed = seed))),
     agreement = function(fit) {
       included <- .multilpa_informative_rows(x) & .multilpa_informative_rows(fit)
       mean(.multilpa_align_labels(fit, x)$subject_profiles[included] ==

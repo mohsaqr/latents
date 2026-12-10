@@ -487,7 +487,10 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
                all = .multilpa_structures())
   codes <- unique(unlist(lapply(model, \(name) sets[[name]] %||% name),
                          use.names = FALSE))
-  unknown <- setdiff(codes, .multilpa_structures())
+  # A factor mixture model's structure code comes from enumerate_fmm(), which
+  # has checked it (R/factor-mixture-enumeration.R).
+  unknown <- setdiff(codes[!vapply(codes, .latents_is_factor_structure, logical(1))],
+                     .multilpa_structures())
   if (length(unknown) > 0L) {
     stop(errorCondition(sprintf(paste(
       "`model` names %s, which this package does not fit. Use \"basic\",",
@@ -1140,6 +1143,9 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' @return A named list.
 #' @noRd
 .multilpa_enumeration_arguments <- function(code, vars, extra) {
+  if (!is.na(code) && .latents_is_factor_structure(code)) {
+    return(list(.factor_structure = code))
+  }
   if (.multilpa_enumeration_patterned(vars, extra) && !is.na(code)) {
     return(list(variance_model = if (identical(code, "EEI")) "equal" else "varying"))
   }
@@ -1839,6 +1845,17 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
       ## dropped direct effects and covariance patterns, so the reference
       ## distribution belonged to a different pair of models than the
       ## statistic compared against it.
+      search <- list(n_starts = control$n_starts, max_iter = control$max_iter,
+                     tol = control$tol, search = control$search,
+                     n_screen = control$n_screen, screen_iter = control$screen_iter,
+                     acceleration = control$acceleration,
+                     select_start = control$select_start, boundary = control$boundary)
+      # A factor mixture model is refitted by fmm() with its own arguments.
+      if (.latents_is_factor_structure(model$covariance_structure)) {
+        return(do.call(.latents_refit_estimator(model), c(list(data = simulated),
+          utils::modifyList(.multilpa_refit_arguments(model),
+                            c(search, list(missing = missing_for(model)))))))
+      }
       family <- .multilpa_refit_measurement(model)
       do.call(multilpa, c(
         list(data = simulated, vars = model$vars, id = model$id,

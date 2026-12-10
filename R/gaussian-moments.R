@@ -178,6 +178,8 @@
   if (!is.null(factor$means)) {
     result$means <- factor$means
     result$factor_covariances <- factor$factor_covariances
+    result$factor_references <- factor$factor_references
+    result$factor_variances_zero <- factor$factor_variances_zero
   }
   result
 }
@@ -195,14 +197,17 @@
   # A factor analyser's bound is on its unique variances, which can reach it
   # while every eigenvalue of the covariance stays above it.
   if (!is.null(parameters$loadings)) {
-    # Clark et al.'s models also bound their factor variances.
-    factor_bound <- !is.null(parameters$factor_covariances) &&
-      any(vapply(seq_len(dim(parameters$factor_covariances)[3L]), function(profile) {
-        block <- matrix(parameters$factor_covariances[, , profile],
-                        dim(parameters$factor_covariances)[1L])
-        !all(block == 0) &&
-          min(eigen(block, symmetric = TRUE, only.values = TRUE)$values) <=
-            min_variance * (1 + 1e-8)
+    # Clark et al.'s models also bound the common covariance their free
+    # factor covariances imply (`.latents_clark_bound()`); FMM-1 fixes them
+    # at zero, which is no bound.
+    factors <- parameters$factor_covariances
+    factor_bound <- !is.null(factors) && !isTRUE(parameters$factor_variances_zero) &&
+      any(vapply(seq_len(dim(factors)[3L]), function(profile) {
+        q <- dim(factors)[1L]
+        common <- .latents_factor_common(
+          matrix(factors[, , profile], q, q),
+          matrix(parameters$loadings[, , profile], dim(parameters$loadings)[1L], q))
+        min(common$values) <= min_variance * (1 + 1e-8)
       }, logical(1)))
     return(factor_bound ||
              any(.latents_factor_uniquenesses(parameters$covariances,

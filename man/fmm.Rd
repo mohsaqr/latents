@@ -27,7 +27,12 @@ fmm(
 \item{n_factors}{Number of factors within each profile; a positive integer
 below the number of indicators small enough for the factor model to be
 identified (the Ledermann bound, \code{(d - q)^2 >= d + q} for \code{d} indicators
-and \code{q} factors).}
+and \code{q} factors; latent class factor analysis, FMM-1, is identified by
+the differences between the profile means instead, and needs more
+profiles than factors). Or a confirmatory model: a list with one element per
+factor, the names of its indicators, named by the factor
+(\code{list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))});
+an indicator may load on more than one factor. See \emph{Rotation}.}
 
 \item{loadings}{\code{"equal"} (default), the same loadings in every profile, or
 \code{"varying"}, each profile its own.}
@@ -76,8 +81,9 @@ the model implies;
 \code{"information_criteria"} and \code{"starts"}, as for \code{\link[=lpa]{lpa()}}.
 }
 
-The factor tables take \code{vcov_type}, \code{"observed"} (default) or
-\code{"robust"} for sandwich (MLR) standard errors. A fixed value (a
+The factor tables take \code{vcov_type}, \code{"observed"} or \code{"robust"} for
+sandwich (MLR) standard errors; omitted, it is \code{\link[=parameter_inference]{parameter_inference()}}'s
+default (robust for a fit with \code{weights}). A fixed value (a
 reference loading, the first profile's factor means) has none.
 
 The covariance structure is recorded as a code followed by the number of
@@ -85,7 +91,7 @@ factors. A mixture of factor analysers has pgmm's code for the loadings
 and unique variances (\code{C} equal, \code{U} varying, then \code{U} for a diagonal
 \code{Psi}): \code{"CUU-2"} is equal loadings, unique variances varying across
 profiles and two factors. A model of Clark et al. has its number, with
-\code{R} when the unique variances vary: \code{"FMM3-1"}, \code{"FMM5R-2"}. The number
+\code{R} when the unique variances vary: \code{"FMM2-1"}, \code{"FMM2E-1"}, \code{"FMM4R-2"}. The number
 of parameters of a mixture of factor analysers is McNicholas and
 Murphy's: \verb{d q - q (q - 1) / 2} per loading matrix and \code{d} per set of
 unique variances, besides the means and the profile proportions; a model
@@ -104,7 +110,8 @@ loadings and unique variances, and the covariance they imply in every
 profile. With \code{intercepts = "equal"} the profiles share their intercepts
 and differ in their factor means, and \code{factor_variances} sets the factor
 variances to zero, equal or varying across profiles: the factor mixture
-models of Lubke and Muthen (2005) and Clark et al. (2013), FMM-1 to FMM-5.
+models (Lubke & Muthen, 2005) FMM-1 to FMM-4 of Clark et al. (2013), and
+FMM-2E, their FMM-2 with factor covariances equal across profiles.
 
 Within profile \code{k} the indicators are normal with mean \code{mu_k} and covariance
 \verb{Lambda_k Lambda_k' + Psi_k}, with \code{n_factors} factors of mean zero and
@@ -118,22 +125,24 @@ et al. the factors have mean \code{alpha_k} and covariance \code{Phi_k}, so that
 }
 \section{Models}{
 
-Clark et al.'s (2013) sequence, from latent class factor analysis to
+Clark et al.'s (2013) four models, from latent class factor analysis to
 measurement non-invariance, with unique variances equal (\code{variance_model}
-\code{"varying"} gives each with profile-specific unique variances):\tabular{lllll}{
+\code{"varying"} gives each with profile-specific unique variances, the code
+suffixed \code{R}), and FMM-2E, Clark et al.'s FMM-2 with the factor
+covariances equal across profiles, a restriction they do not number:\tabular{lllll}{
    Model \tab \code{intercepts} \tab \code{factor_variances} \tab \code{loadings} \tab Factor means \cr
    FMM-1 \tab \code{"equal"} \tab \code{"zero"} \tab \code{"equal"} \tab free \cr
-   FMM-2 \tab \code{"equal"} \tab \code{"equal"} \tab \code{"equal"} \tab free \cr
-   FMM-3 \tab \code{"equal"} \tab \code{"varying"} \tab \code{"equal"} \tab free \cr
-   FMM-4 \tab \code{"varying"} \tab \code{"varying"} \tab \code{"equal"} \tab zero \cr
-   FMM-5 \tab \code{"varying"} \tab \code{"varying"} \tab \code{"varying"} \tab zero \cr
+   FMM-2 \tab \code{"equal"} \tab \code{"varying"} \tab \code{"equal"} \tab free \cr
+   FMM-3 \tab \code{"varying"} \tab \code{"varying"} \tab \code{"equal"} \tab zero \cr
+   FMM-4 \tab \code{"varying"} \tab \code{"varying"} \tab \code{"varying"} \tab zero \cr
+   FMM-2E \tab \code{"equal"} \tab \code{"equal"} \tab \code{"equal"} \tab free \cr
 }
 
 
 With intercepts varying and factor variances equal (the defaults) the
 model is a mixture of factor analysers. With loadings varying each
 profile's loadings carry the scale of its factors, so factor variances
-\code{"equal"} and \code{"varying"} are the same model (FMM-5 is the mixture of
+\code{"equal"} and \code{"varying"} are the same model (FMM-4 is the mixture of
 factor analysers UCU), reported in the two parameterizations \emph{Rotation}
 describes. Combinations that define no model are refused: equal
 intercepts with varying loadings (the factor means would not be on one
@@ -159,7 +168,18 @@ factors. The order of \code{vars} therefore decides the rotation when there
 are two or more factors. The implied covariances, the likelihood and the
 profiles do not depend on it, but convergence does: put a good indicator
 of each factor first, since reference indicators of one factor make the
-factors nearly collinear and the EM algorithm very slow.
+factors nearly collinear and the EM algorithm very slow; \code{fmm()} warns
+when they are.
+
+A confirmatory model (\code{n_factors} a list) has no rotation: every loading
+outside the list is zero. A mixture of factor analysers then has
+uncorrelated factors of variance one, every listed loading free and each
+factor's sign making its loadings sum to a positive number. A model of
+Clark et al. has correlated factors, each identified by its first listed
+indicator, its reference, which loads one on its factor and on no other.
+Each factor needs two indicators, the references must differ, and with
+two or more factors each factor needs at least \code{n_factors - 1} indicators
+that do not load on it.
 }
 
 \section{Estimation}{
@@ -177,14 +197,20 @@ eigenvalues of the factor covariances, are bounded below by
 \code{latents_boundary} warning. Mixtures with profile-specific unique
 variances or loadings have spurious maxima with a small profile of
 nearly collinear rows; check \code{get_results(fit, "profile_probabilities")}
-and the starts.
+and the starts. With two or more starts and profiles, the last start
+begins from the profiles of \code{\link[=lpa]{lpa()}} with a full covariance (\code{"EEE"}, or
+\code{"VVV"} when the model's covariances differ across profiles), which
+reaches maxima the k-means starts can miss; the starts table names it
+\code{"lpa"} under the emEM search.
 
 Standard errors are Wald errors from the observed information
 (\code{\link[=parameter_inference]{parameter_inference()}}, \code{vcov_type = "robust"} for sandwich errors and
 the MLR scaling correction) in the free loadings, log unique variances,
-intercepts, factor means and factor covariances. The bootstrap,
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and \code{\link[=sensitivity]{sensitivity()}}, which refit the model, are not yet
-available for these fits.
+intercepts, factor means and factor covariances. The bootstrap
+(\code{parameter_inference(fit, method = "bootstrap")}), \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}
+and \code{\link[=sensitivity]{sensitivity()}} refit the model by \code{fmm()} with its own arguments.
+\code{\link[=plot]{plot()}} draws the profile means and the loadings; \code{\link[=enumerate_fmm]{enumerate_fmm()}}
+compares numbers of profiles and factor structures.
 }
 
 \section{Conditions}{
@@ -193,9 +219,14 @@ Errors: \code{latents_bad_argument} for an argument outside its range, a
 non-numeric indicator, \code{n_factors} not below the number of indicators,
 a control \code{fmm()} does not take, or a combination of \code{intercepts},
 \code{loadings} and \code{factor_variances} that defines no model (see \emph{Models});
-\code{latents_unidentified} for a number of factors above the Ledermann bound
-or latent class factor analysis with too few profiles. The fitting
-conditions are those of \code{\link[=lpa]{lpa()}}.
+\code{latents_unidentified} for a number of factors above the Ledermann bound,
+latent class factor analysis with too few profiles, or a list in
+\code{n_factors} that identifies no model (see \emph{Rotation});
+\code{latents_bad_argument} also for a list naming a column not in \code{vars} or
+one factor twice. Warnings: \code{latents_collinear_references} when the
+reference indicators of an exploratory model of Clark et al. define
+factors that correlate beyond 0.95. The fitting conditions are those of
+\code{\link[=lpa]{lpa()}}.
 }
 
 \examples{
@@ -208,12 +239,13 @@ fit
 get_results(fit, "loadings")
 get_results(fit, "unique_variances")
 
-# FMM-3: equal intercepts, profiles differing in factor mean and variance
-fmm3 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
+# FMM-2: equal intercepts, profiles differing in factor mean and variance
+fmm2 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
             intercepts = "equal", factor_variances = "varying")
-fmm3
-get_results(fmm3, "factor_means")
-get_results(fmm3, "factor_covariances")
+fmm2
+get_results(fmm2, "factor_means")
+get_results(fmm2, "factor_covariances")
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
 }
 \references{
 Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
@@ -240,5 +272,6 @@ Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
 ECM algorithm: A general framework. \emph{Biometrika, 80}, 267-278.
 }
 \seealso{
-\code{\link[=lpa]{lpa()}} for profiles without factors.
+\code{\link[=lpa]{lpa()}} for profiles without factors; \code{\link[=enumerate_fmm]{enumerate_fmm()}} to
+compare numbers of profiles and factor structures.
 }

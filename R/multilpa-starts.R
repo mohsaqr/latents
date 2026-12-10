@@ -156,6 +156,9 @@
                                                  min_variance) else NA)
     }))
     starts <- .latents_search_columns(starts, found, n_starts, supplied = !is.null(start))
+    # A factor mixture model's start from lpa() (R/factor-mixture.R) is named
+    # where the starts table names its kinds.
+    if (!is.null(lpa_index) && "kind" %in% names(starts)) starts$kind[lpa_index] <- "lpa"
     # A row with no observed indicator contributes nothing to the likelihood and
     # nothing to any estimate, so it must not enlarge the sample size the
     # individual-level BIC penalizes against.

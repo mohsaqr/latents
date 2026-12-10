@@ -1,4 +1,4 @@
-# latents 1.4.36
+# latents 1.4.37
 
 Changes since the CRAN release 1.1.9.
 
@@ -48,9 +48,14 @@ Changes since the CRAN release 1.1.9.
   `get_results(fit, "loadings")` and `"unique_variances"` give them with
   standard errors. With `intercepts = "equal"` and `factor_variances` it
   also fits the factor mixture models of Clark et al. (2013), FMM-1 to
-  FMM-5, whose profiles differ in factor means and variances;
+  FMM-4, and FMM-2E (FMM-2 with factor covariances equal across profiles),
+  whose profiles differ in factor means and variances;
   `"intercepts"`, `"factor_means"` and `"factor_covariances"` give those
-  estimates, with observed or robust (MLR) standard errors.
+  estimates, with observed or robust (MLR) standard errors. A named list in
+  `n_factors` fits a confirmatory model, each factor with its own
+  indicators. `enumerate_fmm()` compares numbers of profiles and factor
+  structures; the bootstrap, `bootstrap_lrt()` and `sensitivity()` refit
+  these models; `plot()` draws their profile means and loadings.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it reproduces the
   Mplus `STARTS` and `STITERATIONS` options.

@@ -3,7 +3,8 @@
 plot.multilpa <-function(x, what = c("profiles", "bars", "heatmap", "raincloud",
                                       "parallel", "pairs", "responses",
                                       "probabilities", "sequences", "sizes",
-                                      "entropy", "posteriors", "avepp", "all"),
+                                      "entropy", "posteriors", "avepp",
+                                      "loadings", "all"),
                           data = NULL, scale = c("raw", "standardized"),
                           category = "last", labels = TRUE, intervals = TRUE,
                           cell_labels = TRUE, main = NULL, subtitle = NULL,
@@ -11,6 +12,8 @@ plot.multilpa <-function(x, what = c("profiles", "bars", "heatmap", "raincloud",
   stopifnot("`x` must be a `multilpa` fit" = inherits(x, "multilpa"))
   .multilpa_check_plot_arguments(list(...), labels, intervals, cell_labels,
                                  category)
+  # A factor mixture model is drawn by its profile means and its loadings.
+  both <- missing(what) && .latents_is_factor_structure(x$covariance_structure)
   what <- if (missing(what)) .multilpa_default_view(x) else
     .latents_match_arg(what, eval(formals(plot.multilpa)$what), "what")
   scale <- .latents_match_arg(scale, c("raw", "standardized"), "scale")
@@ -21,10 +24,14 @@ plot.multilpa <-function(x, what = c("profiles", "bars", "heatmap", "raincloud",
   if (identical(what, "all")) {
     return(.gg_every_view(x, match.call(), parent.frame()))
   }
-  .multilpa_draw_view(x, what, data = data, scale = scale,
-                      category = category, labels = labels,
-                      intervals = intervals, cell_labels = cell_labels,
-                      main = main, subtitle = subtitle, statistic = statistic)
+  views <- if (both) c("profiles", "loadings") else what
+  plots <- stats::setNames(lapply(views, \(view) {
+    .multilpa_draw_view(x, view, data = data, scale = scale,
+                        category = category, labels = labels,
+                        intervals = intervals, cell_labels = cell_labels,
+                        main = main, subtitle = subtitle, statistic = statistic)
+  }), views)
+  if (both) .gg_plots(plots) else plots[[1L]]
 }
 
 #' Validate where a profile summary statistic applies
@@ -90,7 +97,8 @@ plot.multilpa <-function(x, what = c("profiles", "bars", "heatmap", "raincloud",
     sizes = .gg_view_sizes(x, main, subtitle),
     entropy = .gg_view_entropy(x, main, subtitle),
     posteriors = .gg_view_posteriors(x, main, subtitle),
-    avepp = .gg_view_avepp(x, main, subtitle))
+    avepp = .gg_view_avepp(x, main, subtitle),
+    loadings = .gg_view_loadings(x, data, with_errors, main, subtitle))
 }
 
 #' Every view a fit supports, as one list of plots
@@ -622,7 +630,7 @@ plot.multilpa_covariates <-function(x, what = c("profiles", "bars", "heatmap",
 #'   * `NULL` (default): the views of a fit's `plot()` (`"profiles"`,
 #'     `"bars"`, `"heatmap"`, `"raincloud"`, `"parallel"`, `"pairs"`,
 #'     `"responses"`, `"probabilities"`, `"sequences"`, `"transitions"`,
-#'     `"sizes"`, `"entropy"`, `"posteriors"`, `"avepp"`), a grid's
+#'     `"sizes"`, `"entropy"`, `"posteriors"`, `"avepp"`, `"loadings"`), a grid's
 #'     `"enumeration"` and `"tree"`, and `"all"`;
 #'   * an enumeration grid from [enumerate_classes()], [enumerate_lpa()],
 #'     [enumerate_lca()] or [enumerate_regressions()]: that grid's
@@ -669,10 +677,10 @@ plot_views <- function(x = NULL) {
   data.frame(
     type = c("profiles", "bars", "heatmap", "raincloud", "parallel", "pairs",
              "responses", "probabilities", "sequences", "transitions",
-             "sizes", "entropy", "posteriors", "avepp", "enumeration", "tree",
-             "all"),
+             "sizes", "entropy", "posteriors", "avepp", "loadings", "enumeration",
+             "tree", "all"),
     group = c(rep("measurement", 7L), rep("structure", 3L),
-              rep("diagnostics", 4L), rep("selection", 2L), "every"),
+              rep("diagnostics", 4L), "measurement", rep("selection", 2L), "every"),
     description = c(
       "Profile means, medians or modes across indicators, one line per profile",
       "Profile means as grouped bars from zero, with 95% intervals",
@@ -688,6 +696,7 @@ plot_views <- function(x = NULL) {
       "Each case's entropy relative to a flat posterior, by profile",
       "Posterior probability of each case's assigned profile, by profile",
       "Average posterior probability: assigned profile by posterior profile",
+      "Factor loadings of each indicator with 95% intervals, by profile where they vary (a factor mixture model)",
       "Information criteria across a candidate grid (plot any enumeration; or name criteria in `what`; plot_views(grid) lists a grid's views)",
       "How classes split as more are added, one plot per tree (a profile, class or transition grid)",
       "Every view above that this fit has the ingredients for, in one call"

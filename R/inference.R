@@ -357,8 +357,10 @@
                                            independent))
   }
   # Means a structure ties together (equal intercepts of a factor mixture
-  # model) are functions of its chart coordinates, not parameters.
-  if (.latents_structured_means(object)) {
+  # model) are functions of its chart coordinates, not parameters: they have
+  # no unconstrained coordinate, and on the natural scale they keep their
+  # delta-method rows (`.multilpa_inference_jacobian()` maps the chart to them).
+  if (identical(scale, "unconstrained") && .latents_structured_means(object)) {
     patterned <- c(seq_len(widths[["means"]]), patterned)
   }
   held <- object$fixed %||% character()

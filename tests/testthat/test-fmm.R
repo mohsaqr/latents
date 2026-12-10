@@ -162,10 +162,7 @@ test_that("standard errors come from the observed information", {
   expect_true(all(is.finite(robust$standard_error)))
 })
 
-test_that("refitting verbs refuse a mixture of factor analysers", {
-  fit <- fmm(fmm_data(), fmm_vars, n_starts = 2, seed = 1)
-  expect_error(parameter_inference(fit, method = "bootstrap", iter = 2),
-               class = "latents_unsupported_inference")
+test_that("loadings belong to fmm() fits only", {
   expect_error(get_results(lpa(fmm_data(), fmm_vars, n_profiles = 2, n_starts = 1,
                                seed = 1), "loadings"),
                class = "latents_bad_argument")
@@ -180,11 +177,11 @@ test_that("printing names the factor structure", {
 })
 
 # ---------------------------------------------------------------------------
-# Clark et al.'s (2013) factor mixture models FMM-1 to FMM-5
+# Clark et al.'s (2013) factor mixture models FMM-1 to FMM-4
 # (R/factor-mixture-clark.R).
 
 # Two profiles that differ in their factor mean and variance under equal
-# intercepts and loadings: FMM-3.
+# intercepts and loadings: FMM-2.
 clark_data <- function(n = 400L, seed = 21L) {
   set.seed(seed)
   profile <- sample.int(2L, n, replace = TRUE, prob = c(0.6, 0.4))
@@ -198,11 +195,11 @@ clark_data <- function(n = 400L, seed = 21L) {
 
 clark_switches <- list(
   "FMM1-1" = list(intercepts = "equal", factor_variances = "zero"),
-  "FMM2-1" = list(intercepts = "equal", factor_variances = "equal"),
-  "FMM3-1" = list(intercepts = "equal", factor_variances = "varying"),
-  "FMM4-1" = list(factor_variances = "varying"),
-  "FMM5-1" = list(loadings = "varying", factor_variances = "varying"),
-  "FMM5R-1" = list(loadings = "varying", variance_model = "varying",
+  "FMM2E-1" = list(intercepts = "equal", factor_variances = "equal"),
+  "FMM2-1" = list(intercepts = "equal", factor_variances = "varying"),
+  "FMM3-1" = list(factor_variances = "varying"),
+  "FMM4-1" = list(loadings = "varying", factor_variances = "varying"),
+  "FMM4R-1" = list(loadings = "varying", variance_model = "varying",
                    factor_variances = "varying"))
 
 # Runs stopped on purpose before convergence (a likelihood history, a broken
@@ -234,7 +231,7 @@ test_that("fmm() refuses switch combinations that define no model, by class", {
   expect_error(fmm(frame, fmm_vars, n_profiles = 2, n_factors = 2, intercepts = "equal",
                    factor_variances = "zero"), class = "latents_unidentified")
   expect_identical(.latents_fmm_code("equal", "varying", "equal", "varying", 2L, 3L),
-                   "FMM3R-2")
+                   "FMM2R-2")
   expect_identical(.latents_fmm_code("varying", "equal", "varying", "equal", 1L, 2L),
                    "UCU-1")
 })
@@ -245,12 +242,12 @@ test_that("the Clark models count the parameters of Clark et al. and pgmm", {
   }, numeric(1))
   # equivalence/fmm-oracles/models.csv, as Mplus counts them.
   expect_identical(unname(counts), c(19, 20, 21, 26, 31, 37))
-  # Exploratory loadings with q = 2: FMM-5 and FMM-5R are pgmm's UCU and UUU.
+  # Exploratory loadings with q = 2: FMM-4 and FMM-4R are pgmm's UCU and UUU.
   expect_equal(.multilpa_count_parameters(2L, 1L, 6L, NULL, "equal", "full",
-                                          structure = "FMM5-2"), 41)
+                                          structure = "FMM4-2"), 41)
   expect_equal(.multilpa_count_parameters(2L, 1L, 6L, NULL, "equal", "full",
-                                          structure = "FMM5R-2"), 47)
-  fit <- clark_fit("FMM3-1", n_starts = 2, seed = 1)
+                                          structure = "FMM4R-2"), 47)
+  fit <- clark_fit("FMM2-1", n_starts = 2, seed = 1)
   expect_identical(fit$n_parameters, 21)
   expect_equal(fit$bic, -2 * fit$log_likelihood + log(400) * 21, tolerance = 1e-12)
 })
@@ -266,7 +263,7 @@ test_that("latent class factor analysis with two profiles is lpa()'s EEI", {
   expect_identical(fit$n_parameters, reference$n_parameters)
 })
 
-test_that("FMM-5 and FMM-5R are the mixtures of factor analysers UCU and UUU", {
+test_that("FMM-4 and FMM-4R are the mixtures of factor analysers UCU and UUU", {
   frame <- clark_data()
   invisible(lapply(c("equal", "varying"), function(unique) {
     clark <- fmm(frame, fmm_vars, loadings = "varying", variance_model = unique,
@@ -288,14 +285,14 @@ test_that("FMM-5 and FMM-5R are the mixtures of factor analysers UCU and UUU", {
   }))
 })
 
-test_that("one profile of FMM-2 and FMM-4 is stats::factanal()", {
+test_that("one profile of FMM-2E and FMM-3 is stats::factanal()", {
   frame <- clark_data(seed = 4L)
   reference <- stats::factanal(frame, factors = 1, control = list(
     lower = 1e-8, opt = list(maxit = 10000, factr = 1)))
   spread <- sqrt(colMeans(sweep(as.matrix(frame), 2L, colMeans(frame))^2))
   sigma <- diag(spread) %*% (tcrossprod(reference$loadings) +
                                diag(reference$uniquenesses)) %*% diag(spread)
-  invisible(lapply(c("FMM2-1", "FMM4-1"), function(code) {
+  invisible(lapply(c("FMM2E-1", "FMM3-1"), function(code) {
     fit <- clark_fit(code, frame, n_profiles = 1, n_starts = 1, seed = 1, tol = 1e-13,
                      max_iter = 20000)
     expect_equal(fit$log_likelihood, normal_log_likelihood(frame, sigma),
@@ -314,7 +311,7 @@ test_that("the expectation-conditional maximization never lowers the likelihood"
 })
 
 test_that("the Clark tables rebuild the profile means and covariances", {
-  fit <- clark_fit("FMM3-1", n_starts = 3, seed = 2, tol = 1e-12)
+  fit <- clark_fit("FMM2-1", n_starts = 3, seed = 2, tol = 1e-12)
   intercepts <- get_results(fit, "intercepts")
   loadings <- get_results(fit, "loadings")
   factor_means <- get_results(fit, "factor_means")
@@ -346,7 +343,7 @@ test_that("the Clark tables rebuild the profile means and covariances", {
 })
 
 test_that("renumbering the profiles moves the reference of the factor means", {
-  fit <- clark_fit("FMM2-1", n_starts = 3, seed = 2, tol = 1e-12)
+  fit <- clark_fit("FMM2E-1", n_starts = 3, seed = 2, tol = 1e-12)
   swapped <- .multilpa_permute_profiles(fit, 2:1)
   before <- get_results(fit, "factor_means")
   after <- get_results(swapped, "factor_means")
@@ -364,7 +361,7 @@ test_that("renumbering the profiles moves the reference of the factor means", {
 # The analytic derivatives of the chart against central differences; the
 # check is shown to have power by breaking the mean chain on purpose.
 clark_jacobian_gap <- function(map) {
-  fit <- clark_fit("FMM3-1", n_starts = 2, seed = 2)
+  fit <- clark_fit("FMM2-1", n_starts = 2, seed = 2)
   encoded <- .multilpa_chart_encode(fit)
   values <- unname(encoded$values)
   analytic <- map(values, encoded$chart, derivatives = TRUE)
@@ -401,7 +398,7 @@ test_that("the chart's analytic derivatives are the map's, and a wrong one is ca
 })
 
 test_that("standard errors and the MLR correction come from the Clark chart", {
-  fit <- clark_fit("FMM3-1", n_starts = 3, seed = 2, tol = 1e-12)
+  fit <- clark_fit("FMM2-1", n_starts = 3, seed = 2, tol = 1e-12)
   inference <- parameter_inference(fit)
   covariance <- attr(inference, "covariance_unconstrained")
   # The means are functions of the chart, so they are not coordinates.
@@ -436,24 +433,340 @@ test_that("breaking the intercept step breaks the FMM-1 = EEI identity", {
 })
 
 test_that("printing names the Clark model", {
-  fit <- clark_fit("FMM3-1", n_starts = 2, seed = 1, tol = 1e-12)
+  fit <- clark_fit("FMM2-1", n_starts = 2, seed = 1, tol = 1e-12)
   output <- capture.output(print(fit))
-  expect_match(output[1], "Factor mixture model FMM-3 (Clark et al., 2013)", fixed = TRUE)
+  expect_match(output[1], "Factor mixture model FMM-2 (Clark et al., 2013)", fixed = TRUE)
   expect_match(output[2], "factor variances varying", fixed = TRUE)
-  expect_match(output[2], "(FMM3-1)", fixed = TRUE)
+  expect_match(output[2], "(FMM2-1)", fixed = TRUE)
   expect_true(all(c("intercepts", "factor_means", "factor_covariances") %in%
                     names(get_results(fit, "all"))))
+  restricted <- capture.output(print(clark_fit("FMM2E-1", n_starts = 1, seed = 1)))
+  expect_match(restricted[1], "FMM-2E (Clark et al.'s FMM-2 with factor covariances equal",
+               fixed = TRUE)
 })
 
 test_that("structure codes of other models parse to nothing, silently", {
   # Regression: the factor parser coerced every code to a factor count, so
   # each lpa() fit raised "NAs introduced by coercion".
-  invisible(lapply(c("VVV", "EEI", "E", "CUUU-1", "FMM6-1", "FMM-1"), function(code) {
+  invisible(lapply(c("VVV", "EEI", "E", "CUUU-1", "FMM6-1", "FMM5-1", "FMM-1"), function(code) {
     expect_no_warning(parsed <- .latents_factor_structure(code))
     expect_null(parsed)
   }))
   expect_no_warning(lpa(clark_data(), fmm_vars, n_profiles = 2, model = "VVV",
                         n_starts = 1, seed = 1))
-  expect_identical(.latents_factor_structure("FMM5R-2")$n_factors, 2L)
+  expect_identical(.latents_factor_structure("FMM4R-2")$n_factors, 2L)
+  # FMM-2E: Clark et al.'s FMM-2 with the factor covariances equal.
+  restricted <- .latents_factor_structure("FMM2ER-1")
+  expect_identical(restricted$factor_variances, "equal")
+  expect_true(restricted$intercepts_shared)
+  expect_false(restricted$uniqueness_shared)
+  expect_identical(.latents_factor_structure("FMM2-1")$factor_variances, "varying")
+  expect_false(.latents_factor_structure("FMM3-1")$intercepts_shared)
+  expect_false(.latents_factor_structure("FMM4-1")$loadings_shared)
   expect_identical(.latents_factor_structure("CUU-3")$family, "mfa")
+})
+
+# ---------------------------------------------------------------------------
+# Confirmatory patterns (R/factor-mixture-pattern.R), refits, enumeration,
+# the start from lpa() and the plots.
+
+# Two correlated factors, y1-y3 and y4-y6, and two profiles apart in both.
+two_factor_data <- function(n = 400L, seed = 31L) {
+  set.seed(seed)
+  profile <- sample.int(2L, n, replace = TRUE, prob = c(0.5, 0.5))
+  scores <- matrix(stats::rnorm(2L * n), n) %*% chol(matrix(c(1, 0.3, 0.3, 1), 2L))
+  loadings <- cbind(c(1, 0.8, 0.7, 0, 0, 0), c(0, 0, 0, 1, 0.9, 0.6))
+  centres <- rbind(rep(0, 6L), c(2, 1.6, 1.4, -1.5, -1.2, -1))
+  values <- centres[profile, ] + scores %*% t(loadings) +
+    matrix(stats::rnorm(n * 6L, sd = 0.5), n, 6L)
+  frame <- as.data.frame(values)
+  names(frame) <- fmm_vars
+  frame
+}
+
+two_factor_pattern <- list(first = c("y1", "y2", "y3"), second = c("y4", "y5", "y6"))
+
+test_that("a pattern is refused by class when it names no model", {
+  frame <- two_factor_data()
+  expect_error(fmm(frame, fmm_vars, n_factors = list(a = c("y1", "zz"))),
+               class = "latents_bad_argument")
+  expect_error(fmm(frame, fmm_vars, n_factors = list(a = c("y1", "y2"), a = c("y4", "y5"))),
+               class = "latents_bad_argument")
+  # A factor of one indicator, and two factors sharing their reference.
+  expect_error(fmm(frame, fmm_vars, n_factors = list(a = "y1", b = c("y2", "y3"))),
+               class = "latents_unidentified")
+  expect_error(fmm(frame, fmm_vars, n_factors = list(a = c("y1", "y2"), b = c("y1", "y3"))),
+               class = "latents_unidentified")
+})
+
+test_that("a pattern counts its free loadings and names its factors", {
+  frame <- two_factor_data()
+  mfa <- fmm(frame, fmm_vars, n_factors = two_factor_pattern, n_starts = 2, seed = 1)
+  # Six loadings, six unique variances, twelve means, one proportion.
+  expect_identical(as.integer(mfa$n_parameters), 25L)
+  loadings <- get_results(mfa, "loadings")
+  expect_setequal(unique(loadings$factor), c("first", "second"))
+  off_pattern <- (loadings$factor == "first" & loadings$indicator %in% c("y4", "y5", "y6")) |
+    (loadings$factor == "second" & loadings$indicator %in% c("y1", "y2", "y3"))
+  expect_true(all(loadings$loading[off_pattern] == 0))
+  clark <- fmm(frame, fmm_vars, n_factors = two_factor_pattern, intercepts = "equal",
+               factor_variances = "varying", n_starts = 2, seed = 1)
+  # Four free loadings, six intercepts, six unique variances, a factor mean
+  # pair and a 2 x 2 covariance per profile but the first's means, one
+  # proportion: 4 + 6 + 6 + 2 + 6 + 1.
+  expect_identical(as.integer(clark$n_parameters), 25L)
+  covariances <- get_results(clark, "factor_covariances")
+  expect_setequal(unique(covariances$with), c("first", "second"))
+  # The references load one, with no error.
+  references <- subset(get_results(clark, "loadings"),
+                       indicator %in% c("y1", "y4") & loading == 1)
+  expect_identical(nrow(references), 4L)
+  expect_true(all(is.na(references$standard_error)))
+})
+
+test_that("the order of the indicators does not move a confirmatory fit", {
+  frame <- two_factor_data()
+  fit <- fmm(frame, fmm_vars, n_factors = two_factor_pattern, intercepts = "equal",
+             factor_variances = "varying", n_starts = 3, seed = 1)
+  reordered <- fmm(frame, rev(fmm_vars), n_factors = two_factor_pattern,
+                   intercepts = "equal", factor_variances = "varying",
+                   n_starts = 3, seed = 1)
+  expect_equal(reordered$log_likelihood, fit$log_likelihood, tolerance = 1e-8)
+})
+
+test_that("collinear reference indicators warn by class, and only then", {
+  frame <- two_factor_data()
+  # y1 and y2 both measure the first factor.
+  expect_warning(fmm(frame, fmm_vars, n_factors = 2, intercepts = "equal",
+                     factor_variances = "varying", n_starts = 1, seed = 1),
+                 class = "latents_collinear_references")
+  expect_no_warning(fmm(frame, c("y1", "y4", "y2", "y3", "y5", "y6"), n_factors = 2,
+                        intercepts = "equal", factor_variances = "varying",
+                        n_starts = 1, seed = 1))
+})
+
+test_that("the refit arguments refit the same model", {
+  frame <- two_factor_data()
+  fits <- list(
+    fmm(frame, fmm_vars, loadings = "varying", n_starts = 2, seed = 1),
+    fmm(frame, fmm_vars, n_factors = two_factor_pattern, intercepts = "equal",
+        factor_variances = "varying", n_starts = 2, seed = 1),
+    fmm(frame, fmm_vars, n_factors = two_factor_pattern, variance_model = "varying",
+        n_starts = 2, seed = 1))
+  invisible(lapply(fits, function(fit) {
+    refit <- do.call(fmm, c(list(frame), .latents_fmm_refit_arguments(fit),
+                            list(n_starts = 2, seed = 1)))
+    expect_identical(refit$covariance_structure, fit$covariance_structure)
+    expect_equal(refit$log_likelihood, fit$log_likelihood, tolerance = 1e-8)
+  }))
+})
+
+# Two profiles three standard deviations apart, on one factor.
+separated_data <- function(n = 300L, seed = 5L) {
+  set.seed(seed)
+  profile <- sample.int(2L, n, replace = TRUE)
+  values <- rbind(rep(0, 6L), rep(3, 6L))[profile, ] +
+    outer(stats::rnorm(n), c(0.9, 0.8, 0.7, 0.6, 0.8, 0.5)) +
+    matrix(stats::rnorm(n * 6L, sd = 0.5), n, 6L)
+  frame <- as.data.frame(values)
+  names(frame) <- fmm_vars
+  frame
+}
+
+test_that("bootstrap standard errors are close to the Wald errors when profiles separate", {
+  skip_on_cran()
+  fit <- fmm(separated_data(), fmm_vars, n_starts = 1, seed = 1)
+  boot <- parameter_inference(fit, method = "bootstrap", iter = 40, seed = 1)
+  wald <- parameter_inference(fit)
+  informative <- wald$standard_error > 0
+  ratio <- boot$standard_error[informative] / wald$standard_error[informative]
+  expect_gt(stats::median(ratio), 0.75)
+  expect_lt(stats::median(ratio), 1.35)
+})
+
+test_that("the bootstrap likelihood ratio test refits fmm() under both models", {
+  skip_on_cran()
+  frame <- separated_data()
+  one <- fmm(frame, fmm_vars, n_profiles = 1, n_starts = 1, seed = 1)
+  two <- fmm(frame, fmm_vars, n_profiles = 2, n_starts = 1, seed = 1)
+  test <- as.data.frame(bootstrap_lrt(one, two, iter = 19, seed = 1))
+  expect_identical(test$n_valid, 19L)
+  # Every replicate drawn from one profile falls short of the observed
+  # statistic, so the p value is its floor, 1 / (iter + 1).
+  expect_gt(test$statistic, 100)
+  expect_equal(test$p_value, 1 / 20)
+})
+
+test_that("seed sensitivity refits fmm() and finds one maximum", {
+  fit <- fmm(separated_data(), fmm_vars, n_starts = 1, seed = 1)
+  seeds <- as.data.frame(sensitivity(fit, seeds = 1:3))
+  expect_identical(nrow(seeds), 3L)
+  expect_true(all(abs(seeds$log_likelihood - fit$log_likelihood) < 1e-6))
+})
+
+test_that("the last start begins from lpa() and is named so", {
+  fit <- fmm(two_factor_data(), fmm_vars, n_factors = two_factor_pattern,
+             search = "emEM", n_starts = 3, seed = 1)
+  starts <- get_results(fit, "starts")
+  expect_identical(starts$kind[3], "lpa")
+  expect_identical(starts$stage[3], "final")
+})
+
+test_that("enumerate_fmm() crosses profiles and structures as fmm() fits them", {
+  frame <- two_factor_data()
+  grid <- enumerate_fmm(frame, fmm_vars, n_profiles = 1:2, n_factors = two_factor_pattern,
+                        model = c("CCU", "FMM-2"), n_starts = 2, seed = 1)
+  candidates <- get_candidates(grid)
+  expect_identical(nrow(candidates), 4L)
+  expect_setequal(unique(candidates$model), c("CCU-2(1,2,3|4,5,6)", "FMM2-2(1,2,3|4,5,6)"))
+  # Each candidate is the fit fmm() returns.
+  direct <- fmm(frame, fmm_vars, n_profiles = 2, n_factors = two_factor_pattern,
+                intercepts = "equal", factor_variances = "varying", n_starts = 2, seed = 1)
+  candidate <- get_candidate(grid, 2, model = "FMM2-2(1,2,3|4,5,6)")
+  expect_equal(candidate$log_likelihood, direct$log_likelihood, tolerance = 1e-8)
+  expect_identical(dimnames(candidate$loadings)[[2]], c("first", "second"))
+  expect_identical(as.character(candidate$call[[1]]), "fmm")
+  lmr <- get_results(grid, "lmr")
+  expect_identical(nrow(lmr), 2L)
+  expect_true(all(lmr$vlmr_p >= 0 & lmr$vlmr_p <= 1))
+})
+
+test_that("enumerate_fmm() refuses unknown structures and contradictions by class", {
+  frame <- two_factor_data()
+  expect_error(enumerate_fmm(frame, fmm_vars, model = "VVV"), class = "latents_bad_argument")
+  expect_error(enumerate_fmm(frame, fmm_vars, model = "CCU", loadings = "varying"),
+               class = "latents_bad_argument")
+  expect_error(enumerate_fmm(frame, fmm_vars, id = "y1"), class = "latents_bad_argument")
+})
+
+test_that("plot() draws an fmm() fit's profile means and loadings", {
+  skip_if_not_installed("ggplot2")
+  fit <- fmm(two_factor_data(), fmm_vars, n_factors = two_factor_pattern,
+             loadings = "varying", n_starts = 2, seed = 1)
+  plots <- plot(fit)
+  expect_s3_class(plots, "latents_plots")
+  expect_identical(names(plots), c("profiles", "loadings"))
+  loadings <- plot(fit, what = "loadings")
+  expect_s3_class(loadings, "ggplot")
+  # One point per profile, indicator and factor of the pattern.
+  expect_identical(nrow(loadings$data), 2L * 6L * 2L)
+  expect_error(plot(lpa(fmm_data(), fmm_vars, n_profiles = 2, n_starts = 1, seed = 1),
+                    what = "loadings"),
+               class = "latents_nothing_to_plot")
+})
+
+# Review of 1.4.36 (2026-12-10): each test failed on that commit.
+
+test_that("the factor-variance bound does not depend on the order of vars", {
+  # One factor with loadings 0.25, 1, 1.3: with the first indicator as the
+  # reference its factor variance is 0.0625, below min_variance = 0.2, so a
+  # bound on Phi itself was active in one order and not the other.
+  set.seed(5)
+  loadings <- c(0.25, 1, 1.3)
+  draws <- matrix(stats::rnorm(600), 200L, 3L) %*% chol(diag(3) + tcrossprod(loadings))
+  frame <- as.data.frame(draws)
+  names(frame) <- c("a", "b", "c")
+  fit_order <- function(vars) {
+    fmm(frame, vars, n_profiles = 1, n_factors = 1, intercepts = "equal",
+        factor_variances = "varying", min_variance = 0.2, n_starts = 1, seed = 1,
+        tol = 1e-12, max_iter = 5000)
+  }
+  first <- fit_order(c("a", "b", "c"))
+  second <- fit_order(c("b", "a", "c"))
+  expect_equal(first$log_likelihood, second$log_likelihood, tolerance = 1e-7)
+  expect_false(first$boundary)
+  swap <- c(2L, 1L, 3L)
+  expect_equal(unname(first$covariances[, , 1L]),
+               unname(second$covariances[swap, swap, 1L]), tolerance = 1e-5)
+})
+
+test_that("a free factor covariance is bounded and flagged even at zero", {
+  loadings <- matrix(c(1, 0.5, 0.4), 3L, 1L)
+  bounded <- .latents_clark_bound(matrix(0, 1L, 1L), loadings, 0.1)
+  common <- .latents_factor_common(bounded, loadings)$values
+  expect_equal(common, 0.1, tolerance = 1e-12)
+  parameters <- list(covariances = array(diag(3), c(3L, 3L, 1L)),
+                     loadings = array(loadings, c(3L, 1L, 1L)),
+                     factor_covariances = array(0, c(1L, 1L, 1L)),
+                     factor_variances_zero = FALSE)
+  expect_true(.multilpa_covariance_boundary(parameters, 0.1))
+  parameters$factor_variances_zero <- TRUE
+  expect_false(.multilpa_covariance_boundary(parameters, 0.1))
+})
+
+test_that("the canonical rotation does not pivot and keeps Lambda Lambda'", {
+  loadings <- rbind(c(1000, 0, 0), c(1000, 9e-5, 0), c(0, 0, 1), c(0, 1, 0), c(1, 2, 3))
+  rotated <- .latents_factor_canonical(loadings)
+  expect_equal(tcrossprod(rotated), tcrossprod(loadings), tolerance = 1e-12)
+  expect_equal(tcrossprod(rotated)[2L, 4L], 9e-5, tolerance = 1e-10)
+  expect_true(all(rotated[upper.tri(rotated)] == 0))
+})
+
+test_that("profile means a structure ties together keep their standard errors", {
+  fit <- clark_fit("FMM2-1", n_starts = 2, seed = 1, tol = 1e-10)
+  profiles <- get_results(fit, "profiles")
+  expect_true(all(is.finite(profiles$mean_standard_error)))
+  expect_true(all(profiles$mean_standard_error > 0))
+  # The first profile's means are the shared intercepts.
+  intercepts <- get_results(fit, "intercepts")
+  first <- profiles$profile == 1L
+  expect_equal(profiles$mean_standard_error[first],
+               intercepts$standard_error[intercepts$profile == 1L], tolerance = 1e-8)
+})
+
+test_that("the factor tables of a weighted fit take parameter_inference()'s default", {
+  frame <- clark_data()
+  frame$w <- rep(c(0.6, 1.4), length.out = nrow(frame))
+  fit <- fmm(frame, fmm_vars, n_profiles = 2, weights = "w", n_starts = 2, seed = 1)
+  omitted <- get_results(fit, "loadings")
+  robust <- get_results(fit, "loadings", vcov_type = "robust")
+  expect_identical(omitted, robust)
+  expect_true(any(is.finite(omitted$standard_error)))
+  expect_true("loadings" %in% names(get_results(fit, "all")))
+  expect_error(get_results(fit, "loadings", vcov_type = "observed"),
+               class = "latents_unsupported_weights")
+})
+
+test_that("FMM-1 is identified by its profile means, not the Ledermann bound", {
+  frame <- clark_data()
+  two <- c("y1", "y2")
+  fit <- fmm(frame, two, n_profiles = 2, n_factors = 1, intercepts = "equal",
+             factor_variances = "zero", n_starts = 5, seed = 1, tol = 1e-12)
+  eei <- lpa(frame, two, n_profiles = 2, model = "EEI", n_starts = 5, seed = 1, tol = 1e-12)
+  expect_identical(as.integer(fit$n_parameters), as.integer(eei$n_parameters))
+  expect_equal(fit$log_likelihood, eei$log_likelihood, tolerance = 1e-6)
+  # A factor covariance model on two indicators is still refused.
+  expect_error(fmm(frame, two, n_profiles = 2, intercepts = "equal",
+                   factor_variances = "varying"), class = "latents_unidentified")
+})
+
+test_that("a one-profile factor covariance has its standard error", {
+  fit <- clark_fit("FMM2-1", n_profiles = 1, n_starts = 1, seed = 1, tol = 1e-10)
+  covariances <- get_results(fit, "factor_covariances")
+  expect_true(all(is.finite(covariances$standard_error)))
+  expect_true(all(covariances$standard_error > 0))
+})
+
+test_that("FMM-1 keeps its loadings where the factor means give no information", {
+  # Regression: equal profile means leave the factors' second moment
+  # (nearly) zero, and the loading update solved it anyway: an unclassed
+  # singular-system error, or loadings thrown far from where they were.
+  expect_identical(.latents_hold_solve(matrix(0, 1L, 1L), 0, 0.7, 0), 0.7)
+  expect_equal(.latents_hold_solve(diag(c(2, 0)), c(4, 0), c(1, 0.3), 1e-12), c(2, 0.3))
+  expect_equal(.latents_hold_solve(diag(2), c(1, 2), c(0, 0), 0), c(1, 2))
+  fit <- clark_fit("FMM1-1", n_starts = 2, seed = 1)
+  frame <- clark_data()
+  equal_means <- matrix(colMeans(frame), 2L, 6L, byrow = TRUE)
+  scatter <- rep(list(stats::cov(frame) * nrow(frame) / 2), 2L)
+  previous <- list(loadings = unname(fit$loadings),
+                   factor_covariances = unname(fit$factor_covariances),
+                   covariances = unname(fit$covariances), means = unname(fit$means))
+  solved <- .latents_clark_maximize(equal_means, scatter, rep(nrow(frame) / 2, 2L),
+                                    "FMM1-1", 1e-6, previous = previous, steps = 3L)
+  expect_equal(solved$loadings, previous$loadings, tolerance = 1e-8)
+  # At convergence a rank-deficient FMM-1 warns by class.
+  flat <- fit
+  flat$means[] <- equal_means
+  expect_warning(.latents_warn_unspanned_factors(flat), class = "latents_unidentified")
+  expect_silent(.latents_warn_unspanned_factors(fit))
 })

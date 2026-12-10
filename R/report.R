@@ -689,6 +689,9 @@ report <- function(x, data = NULL, plots = TRUE,
                !.multilpa_is_transformed(x))
     }
     if (identical(view, "probabilities")) return(!is.null(x$profile_probabilities))
+    if (identical(view, "loadings")) {
+      return(.latents_is_factor_structure(x$covariance_structure))
+    }
     # The two case-level diagnostics separate cases by profile, so a
     # single-profile fit has nothing for them to separate: every case sits in
     # the one profile with probability one.
