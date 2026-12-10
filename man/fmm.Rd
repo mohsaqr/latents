@@ -237,8 +237,9 @@ factors that correlate beyond 0.95. The fitting conditions are those of
 set.seed(1)
 srl_vars <- c("cognitive_strategies", "intrinsic_value", "self_efficacy",
               "self_regulation", "test_anxiety")
+# Five starts keep the example short; the default is 30.
 fit <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
-           variance_model = "varying")
+           variance_model = "varying", n_starts = 5)
 fit
 get_results(fit, "loadings")
 get_results(fit, "unique_variances")
@@ -246,7 +247,7 @@ get_results(fit, "unique_variances")
 \donttest{
 # FMM-2: equal intercepts, profiles differing in factor mean and variance
 fmm2 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
-            intercepts = "equal", factor_variances = "varying")
+            intercepts = "equal", factor_variances = "varying", n_starts = 5)
 fmm2
 get_results(fmm2, "factor_means")
 get_results(fmm2, "factor_covariances")
