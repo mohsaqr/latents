@@ -86,10 +86,13 @@ test_that("observed, robust (CR1) and OPG covariances match independent numDeriv
                    tolerance = 1e-6 * max(abs(sandwich_covariance)), measure = "absolute",
                    note = "Reference: CR1 sandwich from numDeriv::grad() group scores and numDeriv::hessian() of the independent likelihood.")
   # 1e-6 relative, the original tolerance.
-  expect_reference(attr(robust, "scaling_correction"), sum(diag(covariance %*% meat)) / length(theta),
+  # The correction carries the same G / (G - 1) as the sandwich (the Mplus
+  # TYPE = COMPLEX convention, 1.4.32).
+  expect_reference(attr(robust, "scaling_correction"),
+                   sum(diag(covariance %*% meat)) / length(theta) * n_groups / (n_groups - 1),
                    reference = "numDeriv", covers = c("multilpa()", "parameter_inference.multilpa()"),
                    quantity = "robust scaling correction", tolerance = 1e-6, measure = "relative",
-                   note = "Reference: trace of A^-1 B over the number of parameters, from numDeriv derivatives of the independent likelihood.")
+                   note = "Reference: G / (G - 1) times the trace of A^-1 B over the number of parameters, from numDeriv derivatives of the independent likelihood.")
   opg <- parameter_inference(fit, vcov_type = "opg")
   opg_covariance <- solve(meat)
   expect_reference(unname(attr(opg, "covariance_unconstrained")), opg_covariance,
