@@ -269,9 +269,11 @@
 #' @param cgroup_root Mount point of the control-group tree.
 #' @return One number of bytes, or `NA_real_` when the platform cannot say.
 #' @noRd
-.latents_available_memory <- function(meminfo = "/proc/meminfo",
-                                      cgroup = "/proc/self/cgroup",
-                                      cgroup_root = "/sys/fs/cgroup") {
+# The defaults are the Linux kernel's own interfaces, which live at fixed
+# absolute paths; tests pass other files.
+.latents_available_memory <- function(meminfo = "/proc/meminfo", # nolint: absolute_path_linter.
+                                      cgroup = "/proc/self/cgroup", # nolint: absolute_path_linter.
+                                      cgroup_root = "/sys/fs/cgroup") { # nolint: absolute_path_linter.
   if (!file.exists(meminfo)) return(NA_real_)
   line <- grep("^MemAvailable:", readLines(meminfo, warn = FALSE), value = TRUE)
   kilobytes <- as.numeric(gsub("[^0-9]", "", line))
@@ -313,7 +315,7 @@
 #' @param status Path of the kernel's report on this process.
 #' @return One number of bytes, or `NA_real_` when the platform cannot say.
 #' @noRd
-.latents_process_memory <- function(status = "/proc/self/status") {
+.latents_process_memory <- function(status = "/proc/self/status") { # nolint: absolute_path_linter.
   if (!file.exists(status)) return(NA_real_)
   line <- grep("^VmRSS:", readLines(status, warn = FALSE), value = TRUE)
   kilobytes <- as.numeric(gsub("[^0-9]", "", line))
