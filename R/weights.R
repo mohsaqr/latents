@@ -11,14 +11,28 @@
 #' every other weight, so adding four zero-weight groups to fifteen scaled the
 #' log likelihood by 19/15 (review 2026-10-26, ML-1).
 #'
+#' Rows grouped into clusters with no group-level model (`multilpa(id =,
+#' n_group_classes = 1)`, Mplus `TYPE = COMPLEX`) are the observations: the
+#' clusters group them only for the standard errors. Their weights are scaled,
+#' as Mplus scales them, so the rows of positive weight sum to their number
+#' (`rows = TRUE`); the units would sum to the number of clusters instead, and
+#' with clusters of unequal size the pseudo log likelihood, the information
+#' criteria and the MLR scaling correction would differ from Mplus's by a
+#' constant factor (equivalence/mplus-fixtures, complex-weights). Estimates and
+#' robust errors do not depend on this scale.
+#'
 #' @param data The data frame of the fit.
 #' @param weights `NULL`, or the name of a numeric column of `data`.
 #' @param group_index Integer unit of each row, `1..n_groups`.
 #' @param n_groups Number of units.
+#' @param rows Whether to scale the rows, not the units, to their number.
 #' @return `NULL` for no weights, otherwise a numeric vector of length
-#'   `n_groups` that sums to the number of units with a positive weight.
+#'   `n_groups` (one weight per unit) that sums to the number of units with a
+#'   positive weight, or, with `rows = TRUE`, whose value on each row sums to
+#'   the number of rows with a positive weight.
 #' @noRd
-.latents_sampling_weights <- function(data, weights, group_index, n_groups) {
+.latents_sampling_weights <- function(data, weights, group_index, n_groups, rows = FALSE) {
+  stopifnot("`rows` must be TRUE or FALSE" = isTRUE(rows) || isFALSE(rows))
   if (is.null(weights)) return(NULL)
   if (!is.character(weights) || length(weights) != 1L || is.na(weights) ||
       !weights %in% names(data)) {
@@ -59,6 +73,10 @@
   # sampled unit into an absent unit, or lower the normalization of every
   # other weight. Its negligible mass is represented by the smallest double.
   relative[unit > 0 & relative == 0] <- .Machine$double.xmin * .Machine$double.eps
+  if (rows) {
+    per_row <- relative[group_index]
+    return(relative * (sum(per_row > 0) / sum(per_row)))
+  }
   relative * (sum(unit > 0) / sum(relative))
 }
 

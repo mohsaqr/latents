@@ -384,3 +384,30 @@ test_that("weighted mixture regressions reproduce duplication at every nesting",
                                      weights = "w", n_starts = 1),
                class = "latents_unsupported_weights")
 })
+
+test_that("clustered single-level weights scale the rows to n, as Mplus TYPE = COMPLEX", {
+  set.seed(3)
+  sizes <- c(3, 5, 8, 12, 20, 4, 6, 9, 15, 18)
+  data <- data.frame(cluster = rep(seq_along(sizes), sizes))
+  n <- nrow(data)
+  class <- sample(1:2, n, TRUE)
+  data$a <- c(0, 3)[class] + rnorm(n)
+  data$b <- c(0, 2)[class] + rnorm(n)
+  data$w <- rep(c(1, 2, 0.5, 3, 1, 2, 1.5, 1, 2.5, 0.7), sizes)
+  clustered <- multilpa(data, c("a", "b"), id = "cluster", n_profiles = 2,
+                        n_group_classes = 1, weights = "w", seed = 1)
+  rows <- lpa(data, c("a", "b"), n_profiles = 2, weights = "w", seed = 1)
+  two_level <- multilpa(data, c("a", "b"), id = "cluster", n_profiles = 2,
+                        n_group_classes = 2, weights = "w", seed = 1)
+  # The rows are the observations: their weights sum to n, so the clusters
+  # change the standard errors only, not the pseudo likelihood.
+  expect_equal(sum(clustered$sampling_weights[clustered$group_index]), n)
+  expect_equal(clustered$log_likelihood, rows$log_likelihood, tolerance = 1e-8)
+  # A group-level model weights its groups: they sum to the number of groups.
+  expect_equal(sum(two_level$sampling_weights), length(sizes))
+  # The scale moves the likelihood, never the estimates or the robust errors.
+  unit_scaled <- .latents_sampling_weights(data, "w", clustered$group_index,
+                                           length(sizes))
+  ratio <- unname(clustered$sampling_weights / unit_scaled)
+  expect_equal(ratio, rep(ratio[1], length(sizes)))
+})

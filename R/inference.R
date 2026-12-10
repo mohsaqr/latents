@@ -1903,7 +1903,8 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   if (!is.null(object$weights)) {
     supplied_weights <- tryCatch(
       .latents_sampling_weights(data, object$weights, object$group_index,
-                               object$n_groups),
+                               object$n_groups,
+                               rows = identical(as.integer(object$n_group_classes), 1L)),
       error = function(condition) {
         stop(errorCondition(paste("data must reproduce the fitted sampling weights:",
                                   conditionMessage(condition)),

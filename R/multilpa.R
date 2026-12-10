@@ -1726,7 +1726,12 @@ multilpa <- function(data, vars, id, n_profiles,
   group_index <- groups$index
   group_ids <- groups$ids
   n_groups <- groups$n
-  sampling_weights <- .latents_sampling_weights(data, weights, group_index, n_groups)
+  # Without a group-level model the rows are the observations and carry the
+  # weights' scale, as Mplus TYPE = COMPLEX; a single-level fit's rows are its
+  # units, so the scale is the same there.
+  sampling_weights <- .latents_sampling_weights(
+    data, weights, group_index, n_groups,
+    rows = identical(as.integer(n_group_classes), 1L))
   # The groups that enter the likelihood. A group of weight zero is neither
   # counted nor classified, so no data check may lean on it (review
   # 2026-10-26, ML-2).

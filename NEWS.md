@@ -1,4 +1,4 @@
-# latents 1.4.32
+# latents 1.4.33
 
 Changes since the CRAN release 1.1.9.
 
@@ -19,6 +19,10 @@ Changes since the CRAN release 1.1.9.
   the raw p-value (`adjust = "none"` gives it);
 * it uses grand scaling. The standard deviation is now the population one,
   weighted by any sampling weights;
+* it is a `multilpa(id =, n_group_classes = 1)` fit with sampling weights
+  and clusters of unequal size. Its pseudo log likelihood, criteria and
+  scaling correction now weight the rows as Mplus `TYPE = COMPLEX` does;
+  estimates and standard errors are unchanged;
 * it is an `lta()` fit with homogeneous transitions and
   `drop_empty = FALSE`. Its BIC now counts every row with a positive weight;
 * it is a `mixture_regression()` fit, growth mixtures included. The default
