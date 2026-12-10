@@ -48,7 +48,13 @@ utils::globalVariables(c("seed", "status"))
 #' is computed, and the largest is the class's stability in that resample
 #' (Hennig 2007; the statistic of `fpc::clusterboot()` with
 #' `multipleboot = FALSE`). Being a maximum over the refit's classes, it does
-#' not depend on how the refit numbers them. Hennig's guidance (in
+#' not depend on how the refit numbers them. A class is summarised over the
+#' resamples that contain at least one of its members (Hennig's
+#' \eqn{B^*}{B*}); `fpc::clusterboot()` instead counts a resample without any
+#' member as a Jaccard of 0, which differs only for classes of a few
+#' observations. Rows with no observed indicator are not scored. In a
+#' multilevel fit the groups are resampled and the table describes the
+#' individual-level classes. Hennig's guidance (in
 #' `fpc::clusterboot()`): a class with a mean Jaccard below 0.6 should not be
 #' trusted; between 0.6 and 0.75 it indicates a pattern whose membership is
 #' doubtful; 0.75 or above marks a stable class and 0.85 or above a highly
@@ -57,15 +63,18 @@ utils::globalVariables(c("seed", "status"))
 #' number stream: call `set.seed()` first for a reproducible table, which
 #' is then the same for any `cores`.
 #'
-#' The bootstrap refits profile and class fits. Transition and growth fits,
-#' [fit_staged()] results and sampling-weighted fits are refused with
-#' `latents_unsupported_sensitivity`. A resample whose refit fails or does
-#' not converge is left out of the summaries, counted in `n_dropped` and in a
-#' `latents_sensitivity_dropped` warning; fewer than two usable resamples
-#' raise `latents_bootstrap_failed`. Dropping biases the table towards
-#' stability: a resample on which the model is unstable is more likely to
-#' fail, so the more resamples are dropped, the more the mean Jaccard may
-#' overstate the stability of the classes.
+#' The bootstrap refits profile and class fits, including [fmm()] fits.
+#' Transition and growth fits, [fit_staged()] results, sampling-weighted fits
+#' and fits with a noise component are refused with
+#' `latents_unsupported_sensitivity`, and a reference fit that did not
+#' converge with `latents_no_converge`. A resample is left out of the
+#' summaries when its refit fails or does not converge, or when it lacks a
+#' category of a categorical indicator (the refit would be a different
+#' model); it is counted in `n_dropped` and in a
+#' `latents_sensitivity_dropped` warning, and fewer than two usable resamples
+#' raise `latents_bootstrap_failed`. The table describes the usable resamples
+#' only: if refits fail more often where the classes are unstable, the mean
+#' Jaccard overstates their stability, the more so the more are dropped.
 #'
 #' @details
 #' Replication across seeds complements replication across starts within one
@@ -109,7 +118,8 @@ utils::globalVariables(c("seed", "status"))
 #'   and spans no more than `tolerance`. Only converged refits receive an
 #'   optimum index or a best flag. Defaults to the reference fit's
 #'   replication tolerance, 1e-6 per observed value. Not used with
-#'   `resample = "bootstrap"`.
+#'   `resample = "bootstrap"` (supplying it there raises
+#'   `latents_bad_argument`).
 #' @param cores Number of processor cores (default 1). The seeds are refitted
 #'   in parallel, one seed per worker at a time, each refit on one core. Every
 #'   refit sets its own seed, so the result is identical to `cores = 1`.
@@ -164,12 +174,12 @@ utils::globalVariables(c("seed", "status"))
 #'       percentiles of the class's Jaccard values across the usable
 #'       resamples: the spread of the stability, not a confidence interval
 #'       for `mean_jaccard`.}
-#'     \item{`dissolution_rate`}{the share of resamples in which the
-#'       Jaccard is at most 0.5.}
-#'     \item{`recovery_rate`}{the share of resamples in which it exceeds
-#'       0.75.}
-#'     \item{`n_resamples`}{integer: the usable resamples the row
-#'       summarises.}
+#'     \item{`dissolution_rate`}{the share of the row's resamples in which
+#'       the Jaccard is at most 0.5.}
+#'     \item{`recovery_rate`}{the share of the row's resamples in which it
+#'       exceeds 0.75.}
+#'     \item{`n_resamples`}{integer: the resamples the row summarises, those
+#'       with a usable refit that contain at least one member of the class.}
 #'     \item{`n_dropped`}{integer: the resamples whose refit failed or did
 #'       not converge, left out (the same on every row; see "Bootstrap
 #'       stability" for the bias this introduces).}
@@ -542,15 +552,25 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
   replicates <- .sensitivity_bootstrap_jaccard(x, data, iter, n_starts, max_iter,
                                                tol, cores)
   jaccard <- replicates$jaccard
-  bounds <- apply(jaccard, 2L, stats::quantile, probs = c(0.025, 0.975), names = FALSE)
+  # Hennig's (2007, section 2) mean is over the resamples that contain at
+  # least one member of the class (his B*): a class none of whose members was
+  # drawn cannot be found again, so that resample says nothing about it. Such
+  # a cell is NA in `jaccard`; each row is summarised over its own cells.
+  summarise <- function(statistic) {
+    vapply(seq_len(ncol(jaccard)), function(k) {
+      present <- jaccard[!is.na(jaccard[, k]), k]
+      if (length(present) == 0L) NA_real_ else statistic(present)
+    }, numeric(1))
+  }
   table <- data.frame(
     profile = seq_len(x$n_profiles),
-    mean_jaccard = colMeans(jaccard),
+    mean_jaccard = summarise(mean),
     # The spread of the per-resample values, not an interval for the mean.
-    jaccard_low = bounds[1L, ], jaccard_high = bounds[2L, ],
-    dissolution_rate = colMeans(jaccard <= .latents_dissolution),
-    recovery_rate = colMeans(jaccard > .latents_recovery),
-    n_resamples = nrow(jaccard),
+    jaccard_low = summarise(function(values) stats::quantile(values, 0.025, names = FALSE)),
+    jaccard_high = summarise(function(values) stats::quantile(values, 0.975, names = FALSE)),
+    dissolution_rate = summarise(function(values) mean(values <= .latents_dissolution)),
+    recovery_rate = summarise(function(values) mean(values > .latents_recovery)),
+    n_resamples = as.integer(colSums(!is.na(jaccard))),
     n_dropped = replicates$iter - nrow(jaccard),
     row.names = NULL, stringsAsFactors = FALSE)
   column <- .latents_column
@@ -593,6 +613,14 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
   # Resampling units with equal probability ignores the sampling design the
   # weights describe, so the resamples would not be draws of that population.
   if (.latents_is_weighted(x)) refuse("a sampling-weighted fit")
+  # A noise component is not a class: an observation moving between a class
+  # and the noise has no counterpart in Hennig's statistic.
+  if (isTRUE(x$noise)) refuse("a fit with a noise component")
+  if (!isTRUE(x$converged)) {
+    stop(errorCondition(
+      "The reference fit did not converge; assess its stability only once it has.",
+      class = "latents_no_converge", call = NULL))
+  }
   family <- .sensitivity_profiles(x, data, n_starts, max_iter, tol)
   rows_by_group <- split(seq_len(nrow(family$frame)), x$group_index)
   stopifnot("each unit of the fit has rows in the data" =
@@ -604,7 +632,7 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
   }
   refit_seeds <- sample.int(.Machine$integer.max, length(draws))
   reference <- x$subject_profiles
-  informative <- .multilpa_informative_rows(x)
+  scored <- .sensitivity_scored_rows(x)
   outcomes <- .latents_map_candidates(seq_along(draws), function(i) {
     units <- unique(draws[[i]])
     rows <- unlist(rows_by_group[units], use.names = FALSE)
@@ -613,10 +641,24 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
                     error = function(condition) condition)
     if (inherits(fit, "condition")) return(conditionMessage(fit))
     if (!isTRUE(fit$converged)) return("the refit did not converge")
-    included <- informative[rows] & .multilpa_informative_rows(fit)
-    .latents_class_jaccard(reference[rows][included], fit$subject_profiles[included],
-                           x$n_profiles, fit$n_profiles)
-  }, cores)
+    # A resample that misses a rare category refits that indicator with one
+    # category fewer: a different model, not a refit of this one (the rule of
+    # the parameter bootstrap, R/bootstrap-inference.R).
+    missed <- names(x$categorical_levels)[!vapply(names(x$categorical_levels), function(item) {
+      identical(fit$categorical_levels[[item]], x$categorical_levels[[item]])
+    }, logical(1))]
+    if (length(missed) > 0L) {
+      return(sprintf("the resample does not contain every category of %s",
+                     paste(sprintf("\"%s\"", missed), collapse = ", ")))
+    }
+    included <- scored[rows] & .sensitivity_scored_rows(fit)
+    members <- reference[rows][included]
+    jaccard <- .latents_class_jaccard(members, fit$subject_profiles[included],
+                                      x$n_profiles, fit$n_profiles)
+    # No member of the class was drawn: the resample cannot recover it (B*).
+    jaccard[tabulate(members, nbins = x$n_profiles) == 0L] <- NA_real_
+    jaccard
+  }, cores, on_lost = function(task, message) message)
   failed <- vapply(outcomes, is.character, logical(1))
   if (sum(!failed) < 2L) {
     stop(errorCondition(sprintf(
@@ -627,8 +669,9 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
   if (any(failed)) {
     warning(warningCondition(sprintf(paste(
       "%d of %d resamples did not produce a usable refit and are left out of",
-      "the summaries; resamples on which the model is unstable fail more",
-      "often, so the table may overstate stability. First reason: %s"),
+      "the summaries, which describe the usable resamples only; if refits fail",
+      "more often where the classes are unstable, the table overstates",
+      "stability. First reason: %s"),
       sum(failed), length(draws), outcomes[[which(failed)[1L]]]),
       class = "latents_sensitivity_dropped", call = NULL))
   }
@@ -636,6 +679,19 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
        messages = vapply(outcomes, function(outcome) {
          if (is.character(outcome)) outcome else NA_character_
        }, character(1)))
+}
+
+#' Rows whose class assignment rests on data
+#'
+#' A row with no observed indicator is assigned by the class sizes alone; it
+#' says nothing about whether a class is found again, under either
+#' `drop_empty` convention, so it is never scored.
+#' @param x A fitted profile or class model.
+#' @return A logical vector, one per row of the fitting data.
+#' @noRd
+.sensitivity_scored_rows <- function(x) {
+  n_rows <- NROW(x$subject_posteriors)
+  (x$informative %||% rep(TRUE, n_rows)) & .multilpa_carrying_rows(x, n_rows)
 }
 
 #' Each reference class's Jaccard with its best match in another partition
@@ -652,7 +708,9 @@ plot.latents_sensitivity <-function(x, main = NULL, subtitle = NULL, ...) {
 #' @noRd
 .latents_class_jaccard <- function(reference, candidate, n_reference, n_candidate) {
   stopifnot("the partitions describe the same observations" =
-              length(reference) == length(candidate))
+              length(reference) == length(candidate),
+            "every observation has a class in both partitions" =
+              !anyNA(reference) && !anyNA(candidate))
   vapply(seq_len(n_reference), function(k) {
     in_reference <- reference == k
     max(c(0, vapply(seq_len(n_candidate), function(j) {

@@ -55,6 +55,9 @@ test_that("T1: latents' Jaccard reproduces fpc::clujaccard() on the saved resamp
                                        n_reference, max(case$partitions[[b]]))
     }, numeric(n_reference))
     expect_identical(unname(actual), unname(case$jaccard))
+    # T0, as oracle.R checked it when the fixture was written: clusterboot()'s
+    # own per-resample values are the clujaccard() values.
+    expect_identical(unname(case$bootresult), unname(case$jaccard))
     expect_reference(as.vector(actual), as.vector(case$jaccard), reference = oracle,
                      covers = "sensitivity()", authority = "open-source",
                      quantity = sprintf("%s: Jaccard of each class with its best match, per resample (K x 200)", name),

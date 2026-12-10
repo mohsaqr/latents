@@ -235,3 +235,129 @@ test_that("the seed table is what it was when resample is left out", {
   expect_identical(sensitivity(fit, seeds = 1:3, n_starts = 2L),
                    sensitivity(fit, seeds = 1:3, n_starts = 2L, resample = "seeds"))
 })
+
+# Fixes from the 2026-12-10 audit --------------------------------------------
+
+test_that("two empty sets score 0 and a missing class label is refused", {
+  jaccard <- latents:::.latents_class_jaccard
+  # Reference class 3 and candidate class 3 are both empty: 0/0 counts as 0.
+  expect_identical(jaccard(c(1L, 2L), c(1L, 2L), 3L, 3L), c(1, 1, 0))
+  expect_error(jaccard(c(1L, NA), c(1L, 2L), 2L, 2L), "has a class")
+})
+
+test_that("a class is summarised over the resamples that contain it (Hennig's B*)", {
+  skip_on_cran()
+  fit <- two_profile_fit()
+  members <- which(fit$subject_profiles == 1L)
+  others <- which(fit$subject_profiles == 2L)
+  # Resample 1 draws both classes; resamples 2 and 3 draw no member of class 1.
+  draws <- list(c(members, others), others, others)
+  set.seed(1)
+  replicates <- quietly(latents:::.sensitivity_bootstrap_jaccard(
+    fit, NULL, 3L, NULL, NULL, NULL, 1L, draws = draws))
+  expect_identical(is.na(replicates$jaccard[, 1L]), c(FALSE, TRUE, TRUE))
+  expect_false(anyNA(replicates$jaccard[, 2L]))
+  local_mocked_bindings(.sensitivity_bootstrap_jaccard = function(...) replicates)
+  table <- as.data.frame(sensitivity(fit, resample = "bootstrap", iter = 3L))
+  expect_identical(table$n_resamples, c(1L, 3L))
+  expect_identical(table$mean_jaccard[1L], replicates$jaccard[1L, 1L])
+  expect_identical(table$jaccard_high[1L], replicates$jaccard[1L, 1L])
+  expect_identical(table$mean_jaccard[2L], mean(replicates$jaccard[, 2L]))
+  expect_identical(table$jaccard_high[2L],
+                   stats::quantile(replicates$jaccard[, 2L], 0.975, names = FALSE))
+})
+
+test_that("a resample without every category is dropped, not refitted as another model", {
+  skip_on_cran()
+  set.seed(11)
+  data <- data.frame(
+    u1 = factor(c(sample(c("a", "b"), 60L, TRUE, c(0.9, 0.1)),
+                  sample(c("a", "b"), 60L, TRUE, c(0.1, 0.9)))),
+    u2 = factor(c(sample(c("a", "b"), 60L, TRUE, c(0.85, 0.15)),
+                  sample(c("a", "b"), 60L, TRUE, c(0.15, 0.85)))),
+    u3 = factor(c(sample(c("a", "b"), 60L, TRUE, c(0.9, 0.1)),
+                  sample(c("a", "b"), 59L, TRUE, c(0.1, 0.9)), "c")))
+  fit <- quietly(lca(data, c("u1", "u2", "u3"), n_profiles = 2L, n_starts = 2L, seed = 1L))
+  with_c <- seq_len(nrow(data))
+  without_c <- with_c[-nrow(data)]
+  set.seed(1)
+  expect_warning(
+    replicates <- latents:::.sensitivity_bootstrap_jaccard(
+      fit, NULL, 3L, NULL, NULL, NULL, 1L, draws = list(with_c, without_c, with_c)),
+    class = "latents_sensitivity_dropped")
+  expect_identical(nrow(replicates$jaccard), 2L)
+  expect_match(replicates$messages[2L], "every category")
+})
+
+test_that("noise and unconverged reference fits are refused by class", {
+  skip_on_cran()
+  data <- two_profile_data()
+  noisy <- quietly(lpa(data, c("a", "b"), n_profiles = 2L, noise = TRUE,
+                       n_starts = 1L, seed = 1L))
+  expect_error(sensitivity(noisy, resample = "bootstrap", iter = 2L),
+               class = "latents_unsupported_sensitivity")
+  unconverged <- two_profile_fit()
+  unconverged$converged <- FALSE
+  expect_error(sensitivity(unconverged, resample = "bootstrap", iter = 2L),
+               class = "latents_no_converge")
+})
+
+test_that("a lost worker is a dropped resample", {
+  fit <- two_profile_fit()
+  local_mocked_bindings(.latents_map_candidates = function(indices, fun, cores, on_lost = NULL, ...) {
+    outcomes <- lapply(indices, fun)
+    outcomes[[2L]] <- on_lost(2L, "the worker was lost")
+    outcomes
+  })
+  set.seed(1)
+  expect_warning(table <- sensitivity(fit, resample = "bootstrap", iter = 4L, cores = 2L),
+                 class = "latents_sensitivity_dropped")
+  expect_identical(as.data.frame(table)$n_dropped, c(1L, 1L))
+})
+
+test_that("cores reaches the worker pool", {
+  fit <- two_profile_fit()
+  seen <- NULL
+  real <- latents:::.latents_map_candidates
+  local_mocked_bindings(.latents_map_candidates = function(indices, fun, cores, ...) {
+    seen <<- cores
+    real(indices, fun, 1L, ...)
+  })
+  set.seed(1)
+  sensitivity(fit, resample = "bootstrap", iter = 2L, cores = 2L)
+  expect_identical(as.integer(seen), 2L)
+})
+
+test_that("a multilevel resample scores the rows of the drawn groups", {
+  skip_on_cran()
+  set.seed(4)
+  data <- data.frame(school = rep(seq_len(16L), each = 8L),
+                     a = c(stats::rnorm(64L, -2), stats::rnorm(64L, 2)),
+                     b = c(stats::rnorm(64L, -1.5), stats::rnorm(64L, 1.5)))
+  fit <- quietly(multilpa(data, c("a", "b"), "school", n_profiles = 2L,
+                          n_group_classes = 1L, n_starts = 2L, seed = 1L))
+  # Every group, in order: the refit sees the fitting data, so each class is
+  # found again exactly.
+  set.seed(2)
+  replicates <- quietly(latents:::.sensitivity_bootstrap_jaccard(
+    fit, NULL, 2L, NULL, NULL, NULL, 1L,
+    draws = list(seq_len(16L), rev(seq_len(16L)))))
+  expect_equal(replicates$jaccard[1L, ], c(1, 1))
+  expect_equal(replicates$jaccard[2L, ], c(1, 1))
+})
+
+test_that("a factor mixture fit is refitted on resamples", {
+  skip_on_cran()
+  set.seed(5)
+  factor_scores <- c(stats::rnorm(100L, -1.5), stats::rnorm(100L, 1.5))
+  data <- as.data.frame(vapply(c(1, 0.8, 0.9, 0.7), function(loading) {
+    loading * factor_scores + stats::rnorm(200L, sd = 0.6)
+  }, numeric(200L)))
+  names(data) <- paste0("y", 1:4)
+  fit <- quietly(fmm(data, names(data), n_profiles = 2L, n_factors = 1L,
+                     n_starts = 2L, seed = 1L))
+  set.seed(6)
+  table <- as.data.frame(quietly(sensitivity(fit, resample = "bootstrap", iter = 3L)))
+  expect_identical(nrow(table), 2L)
+  expect_true(all(table$mean_jaccard >= 0 & table$mean_jaccard <= 1))
+})
