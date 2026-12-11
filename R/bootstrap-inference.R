@@ -207,6 +207,9 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
                               names(measurement_controls)],
       measurement_controls)
   }
+  reference_names <- names(.multilpa_coefficients(x, "natural"))
+  stopifnot("the coefficients of a fit have distinct names" =
+              anyDuplicated(reference_names) == 0L)
   .latents_cluster_bootstrap(
     data, x$group_index, x$n_groups, x$id, iter,
     refit = function(resampled) {
@@ -228,9 +231,17 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
         return(sprintf("the resample does not contain every category of %s",
                        paste(sprintf("\"%s\"", missed), collapse = ", ")))
       }
-      unname(.multilpa_coefficients(.multilpa_align_labels(fit, x), "natural"))
+      # Matched by name, not position: a coefficient sits where its refit
+      # put it, and a direct effect named elsewhere must not take another's
+      # place (review M3, D3).
+      estimates <- .multilpa_coefficients(.multilpa_align_labels(fit, x), "natural")
+      if (anyDuplicated(names(estimates)) > 0L ||
+          !setequal(names(estimates), reference_names)) {
+        return("the replicate's coefficients could not be matched to the original's by name")
+      }
+      unname(estimates[reference_names])
     },
-    reference_names = names(.multilpa_coefficients(x, "natural")))
+    reference_names = reference_names)
 }
 
 #' Percentile bootstrap inference for a fitted model

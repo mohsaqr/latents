@@ -330,15 +330,21 @@
   unique_effects <- unique(data.frame(indicator = effects$indicator,
                                       covariate = effects$covariate,
                                       varying = varying, stringsAsFactors = FALSE))
-  groups <- unique(unique_effects[c("indicator", "varying")])
-  terms <- vapply(seq_len(nrow(groups)), function(row) {
-    chosen <- unique_effects$indicator == groups$indicator[[row]] &
-      unique_effects$varying == groups$varying[[row]]
-    sprintf("%s ~ %s", groups$indicator[[row]],
-            paste(unique_effects$covariate[chosen], collapse = " + "))
-  }, character(1))
-  if (!any(groups$varying)) return(terms)
-  stats::setNames(as.list(ifelse(groups$varying, "varying", "equal")), terms)
+  if (nrow(unique_effects) == 0L) return(character())
+  # One term per run of consecutive effects of one indicator and kind, so the
+  # argument parses back to the effects in the order the table has them: a
+  # refit's effects then sit where the fit's do. Gathering an indicator's
+  # effects into one term reordered `"u ~ a", "v ~ b", "u ~ c"`, and the
+  # bootstrap read the refit's `u ~ c` as `v ~ b` (review M3, D3).
+  key <- paste(unique_effects$indicator, unique_effects$varying, sep = "\r")
+  run <- cumsum(c(TRUE, key[-1L] != key[-length(key)]))
+  first <- !duplicated(run)
+  terms <- vapply(split(unique_effects$covariate, run), paste, character(1),
+                  collapse = " + ")
+  terms <- sprintf("%s ~ %s", unique_effects$indicator[first], unname(terms))
+  kinds <- unique_effects$varying[first]
+  if (!any(kinds)) return(terms)
+  stats::setNames(as.list(ifelse(kinds, "varying", "equal")), terms)
 }
 
 #' Join two `direct_effects` arguments
