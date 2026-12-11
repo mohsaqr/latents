@@ -79,6 +79,18 @@
 #' @return `data` with the indicator columns replaced.
 #' @noRd
 .lta_simulate <- function(fit, data) {
+  .lta_simulate_truth(fit, data)$data
+}
+
+#' The draw of `.lta_simulate()`, with the states and classes it drew
+#' @inheritParams .lta_simulate
+#' @param carry_missing Whether the data's missing indicator values are
+#'   carried into the draw, as a bootstrap of a FIML fit needs; [simulate()]
+#'   draws every value.
+#' @return A list with `data` (as `.lta_simulate()`), `profile` (each row's
+#'   state) and `group_class` (each row's group class, known or drawn).
+#' @noRd
+.lta_simulate_truth <- function(fit, data, carry_missing = TRUE) {
   view <- .lta_general_view(fit, data)
   p <- view$parameters
   K <- view$n_profiles # nolint: object_name_linter. The number of profiles.
@@ -150,7 +162,10 @@
     }
   }))
   # Missing values stay where the data had them (FIML fits).
-  .multilpa_carry_missingness(simulated, data, view$vars)
+  if (carry_missing) simulated <- .multilpa_carry_missingness(simulated, data, view$vars)
+  group_of_row <- integer(nrow(data))
+  group_of_row[layout$slot[observed]] <- row(layout$slot)[observed]
+  list(data = simulated, profile = profile, group_class = classes[group_of_row])
 }
 
 #' Draw continuous indicators given each row's profile
@@ -247,8 +262,10 @@
 #' search (see `.latents_refit_controls()`).
 #' @noRd
 .lta_refit <- function(fit, data, n_starts = NULL, max_iter = NULL, tol = NULL,
-                       seed = NULL) {
+                       seed = NULL, n_profiles = NULL) {
   a <- .lta_arguments(fit)
+  # A Monte Carlo study refits the specification with other numbers of profiles.
+  if (!is.null(n_profiles)) a$n_profiles <- n_profiles
   control <- .latents_refit_controls(fit, n_starts, max_iter, tol)
   # A known-class fit's group classes are its known classes, refitted as such.
   lta(data, a$vars, a$id, n_profiles = a$n_profiles, time = a$time,

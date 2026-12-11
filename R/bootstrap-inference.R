@@ -65,6 +65,41 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
   c(shared, .multilpa_refit_measurement(x))
 }
 
+#' The `multilpa()` arguments of a simulate-and-refit replicate
+#'
+#' What the parametric bootstrap likelihood-ratio test and [monte_carlo()]
+#' give [multilpa()] to refit a model, with or without membership covariates,
+#' to data simulated from a fit: the model's own specification without its
+#' search controls, which each verb sets itself.
+#' @param model A fitted `multilpa` or `multilpa_covariates` model.
+#' @param covariates Whether the model has membership covariates.
+#' @return A named list of [multilpa()] arguments.
+#' @noRd
+.multilpa_simulation_refit_arguments <- function(model, covariates) {
+  c(list(vars = model$vars, id = model$id, n_profiles = model$n_profiles,
+         n_group_classes = model$n_group_classes),
+    .multilpa_refit_measurement(model),
+    list(min_variance = model$min_variance,
+         centering = model$centering %||% "none",
+         scaling = model$scaling %||% "none",
+         drop_empty = model$drop_empty %||% TRUE,
+         categorical = model$categorical %||% character(),
+         ordinal = model$ordinal %||% character(),
+         count = model$count %||% character(),
+         count_model = model$extra_data$count_model %||% "poisson",
+         count_dispersion = model$extra_data$count_dispersion %||% "varying",
+         censored = model$censored %||% character(),
+         censoring = .latents_refit_censoring(model),
+         ordinal_model = .latents_ordinal_model(model$extra_data),
+         link = model$extra_data$ordinal_link %||% "logit",
+         min_probability = model$min_probability %||% 1e-10,
+         missing = model$missing %||% "error"),
+    if (covariates) list(
+      profile_covariates = model$profile_covariates,
+      group_covariates = model$group_covariates,
+      profile_slopes = model$profile_slopes %||% "shared"))
+}
+
 #' The arguments that refit a fit's covariance and its measurement extensions
 #'
 #' One place for every verb that refits a model (bootstrap inference, seed

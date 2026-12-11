@@ -1174,6 +1174,19 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' @return Simulated data frame with the original group layout.
 #' @noRd
 .multilpa_simulate <- function(object) {
+  .multilpa_simulate_truth(object)$data
+}
+
+#' Generate observations and their classes from a fitted discrete multilevel
+#' model
+#'
+#' The draw of `.multilpa_simulate()`, in the same order, with the classes it
+#' drew kept beside the data: what [simulate()] reports as the true classes.
+#' @param object Fitted model.
+#' @return A list with `data` (as `.multilpa_simulate()`), `profile` (each
+#'   row's profile) and `group_class` (each row's group class).
+#' @noRd
+.multilpa_simulate_truth <- function(object) {
   stopifnot(inherits(object, "multilpa"), !inherits(object, "multilpa_covariates"))
   group_class <- sample.int(object$n_group_classes, object$n_groups,
                             replace = TRUE, prob = object$group_probabilities)
@@ -1185,7 +1198,8 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
   # keeps them as observed.
   covariates <- .latents_direct_covariate_frame(object$extra_data)
   if (!is.null(covariates)) result[names(covariates)] <- covariates
-  result
+  list(data = result, profile = profile,
+       group_class = group_class[object$group_index])
 }
 
 #' Generate observations from a fitted covariate model, holding the covariates
@@ -1201,6 +1215,15 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' @return `frame` with simulated indicators.
 #' @noRd
 .multilpa_cov_simulate <- function(object, frame) {
+  .multilpa_cov_simulate_truth(object, frame)$data
+}
+
+#' The draw of `.multilpa_cov_simulate()`, with the classes it drew
+#' @inheritParams .multilpa_cov_simulate
+#' @return A list with `data` (as `.multilpa_cov_simulate()`), `profile` and
+#'   `group_class` (one per row).
+#' @noRd
+.multilpa_cov_simulate_truth <- function(object, frame) {
   stopifnot(inherits(object, "multilpa_covariates"))
   group_prior <- .multilpa_softmax(object$group_design, object$group_coefficients)
   group_class <- .latents_draw_rows(group_prior)[object$group_index]
@@ -1214,7 +1237,7 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
   profile <- .latents_draw_rows(profile_prior)
   simulated <- .multilpa_draw_indicators(object, profile)
   frame[object$vars] <- simulated[object$vars]
-  frame
+  list(data = frame, profile = profile, group_class = group_class)
 }
 
 #' Give simulated data the observed data's missing values
@@ -1908,37 +1931,15 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
           utils::modifyList(.multilpa_refit_arguments(model),
                             c(search, list(missing = missing_for(model)))))))
       }
-      family <- .multilpa_refit_measurement(model)
+      arguments <- .multilpa_simulation_refit_arguments(model, covariate_family)
       do.call(multilpa, c(
-        list(data = simulated, vars = model$vars, id = model$id,
-             n_profiles = model$n_profiles,
-             n_group_classes = model$n_group_classes),
-        family,
+        list(data = simulated), arguments,
         list(n_starts = control$n_starts, max_iter = control$max_iter,
              tol = control$tol, search = control$search,
              n_screen = control$n_screen, screen_iter = control$screen_iter,
              acceleration = control$acceleration,
              select_start = control$select_start, boundary = control$boundary,
-             min_variance = model$min_variance,
-             centering = model$centering %||% "none",
-             scaling = model$scaling %||% "none",
-             drop_empty = model$drop_empty %||% TRUE,
-             categorical = model$categorical %||% character(),
-             ordinal = model$ordinal %||% character(),
-             count = model$count %||% character(),
-             count_model = model$extra_data$count_model %||% "poisson",
-             count_dispersion = model$extra_data$count_dispersion %||% "varying",
-             censored = model$censored %||% character(),
-             censoring = .latents_refit_censoring(model),
-             ordinal_model = .latents_ordinal_model(model$extra_data),
-             link = model$extra_data$ordinal_link %||% "logit",
-             min_probability = model$min_probability %||% 1e-10,
-             missing = missing_for(model),
-             start = constraint$start, fixed = constraint$fixed),
-        if (covariate_family) list(
-          profile_covariates = model$profile_covariates,
-          group_covariates = model$group_covariates,
-          profile_slopes = model$profile_slopes %||% "shared")))
+             start = constraint$start, fixed = constraint$fixed)))
     }, list(null_model, alternative_model), controls)
     statistic <- 2 * (models[[2L]]$log_likelihood - models[[1L]]$log_likelihood)
     # The statistic reads only the maximized likelihoods. A covariate refit

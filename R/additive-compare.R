@@ -20,6 +20,15 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
 #' @return A data frame with the fit's `id` column and indicators.
 #' @noRd
 .additive_simulate <- function(x) {
+  .additive_simulate_truth(x)$data
+}
+
+#' The draw of `.additive_simulate()`, with each row's group class
+#' @inheritParams .additive_simulate
+#' @return A list with `data` (as `.additive_simulate()`) and `group_class`
+#'   (one per row).
+#' @noRd
+.additive_simulate_truth <- function(x) {
   stats <- x$sufficient_statistics
   n_classes <- length(x$group_probabilities)
   d <- length(x$vars)
@@ -34,9 +43,10 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
     sqrt(x$within_variances[row_class, , drop = FALSE])
   ratings <- intercepts[stats$index, , drop = FALSE] + noise
   colnames(ratings) <- x$vars
-  cbind(stats::setNames(data.frame(stats$ids[stats$index],
-                                   stringsAsFactors = FALSE), x$id),
-        as.data.frame(ratings))
+  list(data = cbind(stats::setNames(data.frame(stats$ids[stats$index],
+                                               stringsAsFactors = FALSE), x$id),
+                    as.data.frame(ratings)),
+       group_class = row_class)
 }
 
 #' Is one group-class model nested in another?
