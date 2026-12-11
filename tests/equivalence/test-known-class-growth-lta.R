@@ -229,7 +229,8 @@ lta_statistics <- function(fit) {
 }
 
 test_that("User's Guide ex8.13, a transition model with a known class, is Mplus 9.1.1's", {
-  wide <- utils::read.table(reference_data("data/known-class-ex8.13.dat"))
+  # The posted file also holds the generating classes; Mplus reads the first 11.
+  wide <- utils::read.table(reference_data("data/known-class-ex8.13.dat"))[1:11]
   names(wide) <- c(sprintf("u1%d", 1:5), sprintf("u2%d", 1:5), "g")
   items <- sprintf("v%d", 1:5)
   fit <- lta(transition_long(wide, "u", 2L, 5L), items, id = "id", n_profiles = 3L, time = "time",
@@ -428,7 +429,8 @@ test_that("latent class growth with known classes is lcmm::hlme's with the known
 
 test_that("ex8.13's transition model with a known class is LMest's with the class on the initial and transition logits", {
   skip_without_reference("LMest")
-  wide <- utils::read.table(reference_data("data/known-class-ex8.13.dat"))
+  # The posted file also holds the generating classes; Mplus reads the first 11.
+  wide <- utils::read.table(reference_data("data/known-class-ex8.13.dat"))[1:11]
   names(wide) <- c(sprintf("u1%d", 1:5), sprintf("u2%d", 1:5), "g")
   items <- sprintf("v%d", 1:5)
   long <- transition_long(wide, "u", 2L, 5L)
