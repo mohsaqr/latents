@@ -1,4 +1,4 @@
-# latents 1.5.5
+# latents 1.5.6
 
 Changes since the CRAN release 1.1.9.
 
@@ -80,7 +80,12 @@ Changes since the CRAN release 1.1.9.
   class growth models of such counts: `family = "zero_inflated_poisson"` and
   `"zero_inflated_negative_binomial"`. Each
   class has its own zero-inflation probability, or all share one with
-  `inflation = "equal"`.
+  `inflation = "equal"`. `inflation_covariates` regresses the inflation
+  logit on covariates with slopes shared by the classes, as Mplus does
+  (`u#1 ON x`); `get_results(fit, "inflation")` gives those logits. One
+  class reproduces `pscl::zeroinfl(y ~ x | z)`, and the Mplus User's Guide
+  examples 7.2 (mixture regression) and 8.11 (latent class growth) agree
+  with Mplus 9.1.1 in every estimate and MLR error.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it corresponds to the
   Mplus `STARTS` and `STITERATIONS` options; a screened start stops at the
