@@ -1227,7 +1227,7 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   vcov_type <- .multilpa_transformed_vcov(x, vcov_type, vcov_defaulted)
   .multilpa_check_regularity(x, vcov_type, boundary)
   .multilpa_check_structure_inference(x)
-  if (!is.null(x$prior)) {
+  if (.latents_posterior_mode(x$prior)) {
     stop(errorCondition(paste(
       "Wald standard errors invert the curvature of the likelihood at its",
       "maximum, and a fit made with `prior` sits at the posterior mode instead,",
@@ -1723,6 +1723,24 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
     extra[!known], verb,
     paste("Its other arguments go to parameter_inference(); choose the",
           "covariance with `vcov_type =`."))
+}
+
+#' Is a fit's prior a posterior mode rather than maximum likelihood?
+#'
+#' Latent GOLD's Bayes constants all at zero add nothing to the log
+#' likelihood, so `bayes_constants(0, 0, 0)` is maximum likelihood and is
+#' treated as no prior by the verbs that need one (Wald inference, polish(),
+#' the likelihood-ratio test).
+#' @param prior A fit's `prior`: `NULL`, a `latents_prior` or a
+#'   `latents_bayes_constants`.
+#' @return A single logical.
+#' @noRd
+.latents_posterior_mode <- function(prior) {
+  if (is.null(prior)) return(FALSE)
+  if (!.latents_is_bayes(prior)) return(TRUE)
+  constants <- unlist(prior[c("latent", "categorical", "variances")], use.names = FALSE)
+  # The constants are validated non-negative: none above zero is all zero.
+  any(constants > 0)
 }
 
 #' Check that a fit admits Wald inference at all

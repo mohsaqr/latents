@@ -31,13 +31,14 @@
         "information criteria"))
     }
     .multilpa_refuse_noise(fit, "`compare_models(test = \"lrt\")`")
-    if (!is.null(fit$prior)) {
+    if (.latents_posterior_mode(fit$prior)) {
       stop(errorCondition(paste(
         "`compare_models(test = \"lrt\")` needs maximum-likelihood fits; a fit",
         "with `prior` is estimated at a posterior mode. Refit without `prior`."),
         class = "latents_unsupported_prior", call = NULL))
     }
   })
+  .latents_lrt_check_designs(models, labels, scaled)
   converged <- vapply(models, function(fit) isTRUE(fit$converged), logical(1))
   if (!all(converged)) {
     stop(errorCondition(sprintf(paste(
