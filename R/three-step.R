@@ -1394,9 +1394,13 @@ three_step <- function(x, data, outcome,
 #'   errors are then computed in each category of the `dif` covariates (at
 #'   most 10 values each), and each unit's assigned class is weighed by the
 #'   errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-#'   `dif =`). Every step-one covariate must be in `dif`. Only for a profile
-#'   or class fit at `level = "individuals"` without `by_group_class`; other
-#'   fits raise `latents_unsupported_three_step`. Default: none.
+#'   `dif =`). Every step-one covariate must be in `dif`. Fit step one as
+#'   they prescribe, with the `dif` covariates both as `profile_covariates`
+#'   and in `direct_effects`: with the direct effects alone, the classes'
+#'   dependence on the covariate leaks into the direct effects and the
+#'   adjustment removes only part of the bias. Only for a profile or class
+#'   fit at `level = "individuals"` without `by_group_class`; other fits
+#'   raise `latents_unsupported_three_step`. Default: none.
 #'
 #' @return A `data.frame`, one row per coefficient.
 #'

@@ -133,9 +133,13 @@ indicator, or has them as membership covariates. The classification
 errors are then computed in each category of the \code{dif} covariates (at
 most 10 values each), and each unit's assigned class is weighed by the
 errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-\verb{dif =}). Every step-one covariate must be in \code{dif}. Only for a profile
-or class fit at \code{level = "individuals"} without \code{by_group_class}; other
-fits raise \code{latents_unsupported_three_step}. Default: none.}
+\verb{dif =}). Every step-one covariate must be in \code{dif}. Fit step one as
+they prescribe, with the \code{dif} covariates both as \code{profile_covariates}
+and in \code{direct_effects}: with the direct effects alone, the classes'
+dependence on the covariate leaks into the direct effects and the
+adjustment removes only part of the bias. Only for a profile or class
+fit at \code{level = "individuals"} without \code{by_group_class}; other fits
+raise \code{latents_unsupported_three_step}. Default: none.}
 }
 \value{
 A \code{data.frame}, one row per coefficient.
