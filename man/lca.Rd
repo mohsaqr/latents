@@ -72,7 +72,10 @@ response probabilities, one row per probability: \code{class} (or
 \code{profile}), \code{indicator}, \code{category} (a label as in the \code{"responses"}
 table), and either \code{value}, the number the probability is fixed at, or
 \code{equal}, a label shared by probabilities held equal. See \emph{Fixed and
-equal response probabilities}.}
+equal response probabilities}. A \code{parameter} column (default
+\code{"probability"}) also fixes and equates means, variances and class
+proportions; see \emph{Fixed and equal means, variances and class
+proportions} in \code{\link[=lpa]{lpa()}}.}
 
 \item{defaults}{Whose defaults fill in the arguments the call leaves out:
 \code{"latents"} (default) or \code{"mplus"} (Mplus 9.1: \code{missing = "fiml"}). An
@@ -91,9 +94,9 @@ tables by name, among them:
 indicator and category, with the response probability and its
 standard error;
 \item \code{"constraints"} (with \code{constraints} only): one row per constrained
-probability, \code{profile}, \code{indicator}, \code{category}, \code{constraint}
-(\code{"fixed"} or \code{"equal"}), \code{set}, \code{value} and the estimate
-\code{probability};
+parameter, \code{profile}, \code{parameter}, \code{indicator}, \code{category},
+\code{constraint} (\code{"fixed"} or \code{"equal"}), \code{set}, \code{value} and
+\code{estimate};
 \item \code{"profile_probabilities"}: the proportion of each class;
 \item \code{"assignments"}: the data with each row's most likely class and its
 posterior probabilities;
@@ -177,9 +180,10 @@ determined probability has none (\code{NA} in \code{"responses"}, named in the
 probabilities share one.
 \item \code{compare_models(constrained, free, test = "lrt")} tests the
 constraints; the second fit's constraints must hold in the first.
-\item Constraints take \code{missing}, weights and the start controls; not
+\item Constraints take \code{missing}, weights, the start controls and
+continuous indicators beside the categorical ones; not
 \code{known_class}, covariates, \code{direct_effects}, \code{local_dependence},
-\code{fixed}, \code{prior}, \code{noise}, ordinal, count or continuous indicators
+\code{fixed}, \code{prior}, \code{noise}, ordinal or count indicators
 (\code{latents_bad_argument}). A table that is malformed, names an unknown
 class, indicator or category, fixes a value out of range, names a
 probability twice, has a set of one, or cannot be met by any

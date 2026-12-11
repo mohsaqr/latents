@@ -215,6 +215,62 @@ estimates and standard errors agree. Latent GOLD's default
 (posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
 }
 
+\section{Fixed and equal means, variances and class proportions}{
+
+\code{constraints} (see \code{\link[=lca]{lca()}} for response probabilities) also fixes and
+equates means, variances and class proportions, as Mplus does with \code{@}
+and equality labels in a class-specific \code{MODEL} and Latent GOLD with
+\code{=} restrictions. Its rows carry \code{parameter}: \code{"mean"} and
+\code{"variance"} with \code{class} (or \code{profile}) and \code{indicator};
+\code{"proportion"} with \code{class} alone; and either \code{value}, the number the
+parameter is fixed at (on the data's own scale), or \code{equal}, a label
+shared by parameters held equal, across classes or indicators. A row
+without \code{parameter} (or with \code{"probability"}) is a response
+probability, so the tables \code{\link[=lca]{lca()}} takes are unchanged.
+\itemize{
+\item Under a structure with equal variances (\code{"EEI"}) a class has no
+variance of its own: a variance row restricts the shared variance of
+its indicator, whichever class it names.
+\item Estimation: a constrained M-step, exact for the proportions (one
+simplex, as for response probabilities) and conditional for the
+Gaussian part, an expectation/conditional-maximisation step (Meng and
+Rubin, 1993): the means given the previous variances (an equality
+set is the precision-weighted pooled mean), then the variances given
+the means (an equality set pools the sums of squares). Each step
+raises the likelihood, missing values are integrated out under
+\code{missing = "fiml"}, and every start begins on the constraints. The
+parameter count is the dimension of the constrained set; a fixed
+parameter has no standard error (\code{NA} in \code{"profiles"}, named in
+\code{fixed_by_constraints}), equal parameters share one, and
+\code{compare_models(constrained, free, test = "lrt")} tests the
+constraints. Class numbers are kept as described in \code{\link[=lca]{lca()}}.
+\item Means and variances are constrained under a diagonal structure,
+\code{"VVI"} or \code{"EEI"} (\code{variance_model} and \code{covariance_model} at their
+defaults, or \code{"equal"}), and not with centring or scaling, known
+classes, covariates, \code{prior}, \code{noise}, \code{fixed} or \code{direct_effects}
+(\code{latents_bad_argument}). Proportions are not constrained with
+membership covariates, which make them functions of the covariates.
+A row that names an unknown class or indicator, fixes a variance
+below \code{min_variance} or a proportion outside (0, 1), sets
+proportions that cannot sum to one, names a parameter twice or puts
+two kinds in one set is refused with \code{latents_bad_constraints}.
+}
+
+Compared in \code{equivalence/constraints-parameters} with the Mplus Demo
+9.1.1 (ML and MLR) and Latent GOLD 6.1 on three data sets, with missing
+values and a binary indicator: log likelihood, parameter count,
+estimates and standard errors agree. Mplus's errors of a fixed class
+proportion with the others free, which it can write only through
+\verb{MODEL CONSTRAINT}, are up to 3\% from the inverse Hessian, which
+latents gives. Equal proportions also agree with mclust's \code{equalPro},
+MoEClust and Rmixmod.
+}
+
+\references{
+Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via
+the ECM algorithm: A general framework. \emph{Biometrika}, 80(2), 267-278.
+\doi{10.1093/biomet/80.2.267}
+}
 \examples{
 fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",
                   "self_efficacy", "self_regulation", "test_anxiety"),
@@ -239,6 +295,18 @@ compare_models(same, means, test = "lrt")
 mplus <- lpa(srl, vars, n_profiles = 2, defaults = "mplus", n_starts = 2,
              seed = 1)
 get_results(mplus, "defaults")
+
+# Profiles equally large, with the same test-anxiety mean; tested
+# against the free model.
+rules <- data.frame(class = c(1, 2, 1, 2),
+                    parameter = c("mean", "mean", "proportion", "proportion"),
+                    indicator = c("test_anxiety", "test_anxiety", NA, NA),
+                    equal = c("anxiety", "anxiety", "size", "size"))
+free <- lpa(srl, vars, n_profiles = 2, n_starts = 3, seed = 1)
+constrained <- lpa(srl, vars, n_profiles = 2, constraints = rules,
+                   n_starts = 3, seed = 1)
+get_results(constrained, "constraints")
+compare_models(constrained, free, test = "lrt")
 }
 \seealso{
 \code{\link[=lca]{lca()}} for categorical indicators; \code{\link[=multilpa]{multilpa()}} for the two-level

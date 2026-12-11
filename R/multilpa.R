@@ -1135,8 +1135,10 @@
 #'   `latents_boundary` warning. `"exclude"` chooses among the starts with no
 #'   variance at the bound; when every start is at the bound the best is
 #'   reported with a `latents_all_starts_boundary` warning.
-#' @param constraints `NULL` (default), or fixed and equal response
-#'   probabilities; see [lca()], which documents the argument.
+#' @param constraints `NULL` (default), or fixed and equal parameters of a
+#'   single-level model: response probabilities (see [lca()], which
+#'   documents the argument), means, variances and class proportions (see
+#'   [lpa()]).
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without

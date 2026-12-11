@@ -178,6 +178,56 @@
 #'   with and without missing values: the log likelihood, parameter count,
 #'   estimates and standard errors agree. Latent GOLD's default
 #'   (posterior-mode) run of example 7.9 has a log likelihood 0.002 lower.
+#' @section Fixed and equal means, variances and class proportions:
+#'   `constraints` (see [lca()] for response probabilities) also fixes and
+#'   equates means, variances and class proportions, as Mplus does with `@`
+#'   and equality labels in a class-specific `MODEL` and Latent GOLD with
+#'   `=` restrictions. Its rows carry `parameter`: `"mean"` and
+#'   `"variance"` with `class` (or `profile`) and `indicator`;
+#'   `"proportion"` with `class` alone; and either `value`, the number the
+#'   parameter is fixed at (on the data's own scale), or `equal`, a label
+#'   shared by parameters held equal, across classes or indicators. A row
+#'   without `parameter` (or with `"probability"`) is a response
+#'   probability, so the tables [lca()] takes are unchanged.
+#'   * Under a structure with equal variances (`"EEI"`) a class has no
+#'     variance of its own: a variance row restricts the shared variance of
+#'     its indicator, whichever class it names.
+#'   * Estimation: a constrained M-step, exact for the proportions (one
+#'     simplex, as for response probabilities) and conditional for the
+#'     Gaussian part, an expectation/conditional-maximisation step (Meng and
+#'     Rubin, 1993): the means given the previous variances (an equality
+#'     set is the precision-weighted pooled mean), then the variances given
+#'     the means (an equality set pools the sums of squares). Each step
+#'     raises the likelihood, missing values are integrated out under
+#'     `missing = "fiml"`, and every start begins on the constraints. The
+#'     parameter count is the dimension of the constrained set; a fixed
+#'     parameter has no standard error (`NA` in `"profiles"`, named in
+#'     `fixed_by_constraints`), equal parameters share one, and
+#'     `compare_models(constrained, free, test = "lrt")` tests the
+#'     constraints. Class numbers are kept as described in [lca()].
+#'   * Means and variances are constrained under a diagonal structure,
+#'     `"VVI"` or `"EEI"` (`variance_model` and `covariance_model` at their
+#'     defaults, or `"equal"`), and not with centring or scaling, known
+#'     classes, covariates, `prior`, `noise`, `fixed` or `direct_effects`
+#'     (`latents_bad_argument`). Proportions are not constrained with
+#'     membership covariates, which make them functions of the covariates.
+#'     A row that names an unknown class or indicator, fixes a variance
+#'     below `min_variance` or a proportion outside (0, 1), sets
+#'     proportions that cannot sum to one, names a parameter twice or puts
+#'     two kinds in one set is refused with `latents_bad_constraints`.
+#'
+#'   Compared in `equivalence/constraints-parameters` with the Mplus Demo
+#'   9.1.1 (ML and MLR) and Latent GOLD 6.1 on three data sets, with missing
+#'   values and a binary indicator: log likelihood, parameter count,
+#'   estimates and standard errors agree. Mplus's errors of a fixed class
+#'   proportion with the others free, which it can write only through
+#'   `MODEL CONSTRAINT`, are up to 3% from the inverse Hessian, which
+#'   latents gives. Equal proportions also agree with mclust's `equalPro`,
+#'   MoEClust and Rmixmod.
+#' @references
+#'   Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via
+#'   the ECM algorithm: A general framework. *Biometrika*, 80(2), 267-278.
+#'   \doi{10.1093/biomet/80.2.267}
 #' @seealso [lca()] for categorical indicators; [multilpa()] for the two-level
 #'   model; [enumerate_lpa()] to compare numbers of profiles.
 #' @examples
@@ -204,6 +254,18 @@
 #' mplus <- lpa(srl, vars, n_profiles = 2, defaults = "mplus", n_starts = 2,
 #'              seed = 1)
 #' get_results(mplus, "defaults")
+#'
+#' # Profiles equally large, with the same test-anxiety mean; tested
+#' # against the free model.
+#' rules <- data.frame(class = c(1, 2, 1, 2),
+#'                     parameter = c("mean", "mean", "proportion", "proportion"),
+#'                     indicator = c("test_anxiety", "test_anxiety", NA, NA),
+#'                     equal = c("anxiety", "anxiety", "size", "size"))
+#' free <- lpa(srl, vars, n_profiles = 2, n_starts = 3, seed = 1)
+#' constrained <- lpa(srl, vars, n_profiles = 2, constraints = rules,
+#'                    n_starts = 3, seed = 1)
+#' get_results(constrained, "constraints")
+#' compare_models(constrained, free, test = "lrt")
 #' @export
 lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
                 invariance = c("measurement", "full", "means", "none"),
@@ -304,7 +366,10 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   `profile`), `indicator`, `category` (a label as in the `"responses"`
 #'   table), and either `value`, the number the probability is fixed at, or
 #'   `equal`, a label shared by probabilities held equal. See *Fixed and
-#'   equal response probabilities*.
+#'   equal response probabilities*. A `parameter` column (default
+#'   `"probability"`) also fixes and equates means, variances and class
+#'   proportions; see *Fixed and equal means, variances and class
+#'   proportions* in [lpa()].
 #' @param defaults Whose defaults fill in the arguments the call leaves out:
 #'   `"latents"` (default) or `"mplus"` (Mplus 9.1: `missing = "fiml"`). An
 #'   argument given in the call
@@ -319,9 +384,9 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'     indicator and category, with the response probability and its
 #'     standard error;
 #'   * `"constraints"` (with `constraints` only): one row per constrained
-#'     probability, `profile`, `indicator`, `category`, `constraint`
-#'     (`"fixed"` or `"equal"`), `set`, `value` and the estimate
-#'     `probability`;
+#'     parameter, `profile`, `parameter`, `indicator`, `category`,
+#'     `constraint` (`"fixed"` or `"equal"`), `set`, `value` and
+#'     `estimate`;
 #'   * `"profile_probabilities"`: the proportion of each class;
 #'   * `"assignments"`: the data with each row's most likely class and its
 #'     posterior probabilities;
@@ -376,9 +441,10 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'     probabilities share one.
 #'   * `compare_models(constrained, free, test = "lrt")` tests the
 #'     constraints; the second fit's constraints must hold in the first.
-#'   * Constraints take `missing`, weights and the start controls; not
+#'   * Constraints take `missing`, weights, the start controls and
+#'     continuous indicators beside the categorical ones; not
 #'     `known_class`, covariates, `direct_effects`, `local_dependence`,
-#'     `fixed`, `prior`, `noise`, ordinal, count or continuous indicators
+#'     `fixed`, `prior`, `noise`, ordinal or count indicators
 #'     (`latents_bad_argument`). A table that is malformed, names an unknown
 #'     class, indicator or category, fixes a value out of range, names a
 #'     probability twice, has a set of one, or cannot be met by any
