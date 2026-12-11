@@ -9,16 +9,20 @@ score_tests(x, adjust = "BH")
 \arguments{
 \item{x}{A single-level fitted model from \code{\link[=lpa]{lpa()}} (diagonal covariance,
 \code{"EEI"} or \code{"VVI"}, every indicator continuous) or \code{\link[=lca]{lca()}} (every
-indicator categorical), without missing values, membership covariates,
-direct effects, local dependencies, constraints, fixed parameters,
-sampling weights, a prior or a noise component.}
+indicator categorical), converged, without missing values, membership
+covariates, direct effects, local dependencies, constraints of any kind,
+fixed parameters, a parameter on its bound, sampling weights, a survey
+design (\code{strata}, \code{fpc}), a prior (other than
+\code{bayes_constants(0, 0, 0)}, which is maximum likelihood) or a noise
+component.}
 
 \item{adjust}{Multiplicity correction across the rows, any
 \code{\link[stats:p.adjust]{stats::p.adjust()}} method (default \code{"BH"}).}
 }
 \value{
 A data frame of class \code{latents_table}, one row per pair of
-indicators and scope (\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}):
+indicators and scope (\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}; one
+\code{"profile_1"} row per pair for a one-class model):
 \code{class}, \code{indicator_1},
 \code{indicator_2}, \code{parameter} (\code{"covariance"} or \code{"association"}), \code{df},
 \code{statistic}, \code{p_value}, \code{p_adjusted}, \code{epc} and \code{epc_z} (\code{NA} when
@@ -58,7 +62,9 @@ is a quarter of it). \code{class} is \code{"profile_k"} for a dependence in clas
 \code{k} alone (Mplus's modification index for \code{WITH} in a class),
 \code{"shared"} for one dependence common to every class (Latent GOLD's
 \verb{a <-> b}), and \code{"varying"} for a separate dependence in every class,
-tested jointly (Latent GOLD's \verb{a <-> b | Class}).
+tested jointly (Latent GOLD's \verb{a <-> b | Class}). A one-class model
+has \code{"profile_1"} rows only: with one class the shared and the varying
+dependence are that same restriction.
 
 The score statistic is referred to the chi-square distribution with \code{df}
 degrees of freedom (\code{(C_a - 1)(C_b - 1)} for categorical items and 1 for
@@ -67,7 +73,9 @@ corrects across all rows with \code{adjust}. The EPC
 and its standardized form (the EPC divided by its standard error under
 the extended model, a z value) are reported for a one-parameter set. The
 derivatives are the observed information at the restricted estimates,
-computed by central differences of the complex-step gradient. With the
+computed by central differences of the complex-step gradient, each
+coordinate probed on its own scale (a mean on its standard deviation, an
+omitted covariance on the fitted variances). With the
 observed information the statistic depends on how the omitted parameter
 enters (a covariance gives another value than the precision element when
 the dependence is strong); a large score marks a dependence to free and

@@ -40,7 +40,9 @@
 #' `k` alone (Mplus's modification index for `WITH` in a class),
 #' `"shared"` for one dependence common to every class (Latent GOLD's
 #' `a <-> b`), and `"varying"` for a separate dependence in every class,
-#' tested jointly (Latent GOLD's `a <-> b | Class`).
+#' tested jointly (Latent GOLD's `a <-> b | Class`). A one-class model
+#' has `"profile_1"` rows only: with one class the shared and the varying
+#' dependence are that same restriction.
 #'
 #' The score statistic is referred to the chi-square distribution with `df`
 #' degrees of freedom (`(C_a - 1)(C_b - 1)` for categorical items and 1 for
@@ -49,7 +51,9 @@
 #' and its standardized form (the EPC divided by its standard error under
 #' the extended model, a z value) are reported for a one-parameter set. The
 #' derivatives are the observed information at the restricted estimates,
-#' computed by central differences of the complex-step gradient. With the
+#' computed by central differences of the complex-step gradient, each
+#' coordinate probed on its own scale (a mean on its standard deviation, an
+#' omitted covariance on the fitted variances). With the
 #' observed information the statistic depends on how the omitted parameter
 #' enters (a covariance gives another value than the precision element when
 #' the dependence is strong); a large score marks a dependence to free and
@@ -57,13 +61,17 @@
 #'
 #' @param x A single-level fitted model from [lpa()] (diagonal covariance,
 #'   `"EEI"` or `"VVI"`, every indicator continuous) or [lca()] (every
-#'   indicator categorical), without missing values, membership covariates,
-#'   direct effects, local dependencies, constraints, fixed parameters,
-#'   sampling weights, a prior or a noise component.
+#'   indicator categorical), converged, without missing values, membership
+#'   covariates, direct effects, local dependencies, constraints of any kind,
+#'   fixed parameters, a parameter on its bound, sampling weights, a survey
+#'   design (`strata`, `fpc`), a prior (other than
+#'   `bayes_constants(0, 0, 0)`, which is maximum likelihood) or a noise
+#'   component.
 #' @param adjust Multiplicity correction across the rows, any
 #'   [stats::p.adjust()] method (default `"BH"`).
 #' @return A data frame of class `latents_table`, one row per pair of
-#'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`):
+#'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`; one
+#'   `"profile_1"` row per pair for a one-class model):
 #'   `class`, `indicator_1`,
 #'   `indicator_2`, `parameter` (`"covariance"` or `"association"`), `df`,
 #'   `statistic`, `p_value`, `p_adjusted`, `epc` and `epc_z` (`NA` when
@@ -110,8 +118,12 @@ score_tests <- function(x, adjust = "BH") {
   p <- length(theta)
   # The free parameters' information, once: minus the Hessian, from central
   # differences of the complex-step gradient.
+  # Each coordinate is probed on its own scale (a mean on its indicator's
+  # standard deviation), so a small variance does not put the probe outside
+  # the positive definite region.
+  steps <- ifelse(is.na(model$scale), 1e-4 * pmax(1, abs(theta)), 1e-4 * model$scale)
   restricted <- function(t) model$log_likelihood(t, NULL)
-  information <- -.latents_gradient_jacobian(restricted, theta, seq_len(p))
+  information <- -.latents_gradient_jacobian(restricted, theta, seq_len(p), steps)
   information <- (information + t(information)) / 2
   if (inherits(tryCatch(chol(information), error = identity), "error")) {
     stop(errorCondition(paste(
@@ -130,7 +142,8 @@ score_tests <- function(x, adjust = "BH") {
     gradient <- .latents_complex_gradient(extended, at)[omitted]
     # Columns of the extended Hessian for the omitted parameters: their
     # cross derivatives with the free ones, and their own block.
-    columns <- -.latents_gradient_jacobian(extended, at, omitted)
+    columns <- -.latents_gradient_jacobian(extended, at, omitted,
+                                           c(steps, rep(1e-4, size)))
     cross <- columns[seq_len(p), , drop = FALSE]
     own <- columns[omitted, , drop = FALSE]
     own <- (own + t(own)) / 2
@@ -199,10 +212,12 @@ score_tests <- function(x, adjust = "BH") {
 #' @param f A function of one numeric vector.
 #' @param at The point.
 #' @param columns The coordinates to differentiate the gradient along.
+#' @param steps The step of each coordinate of `at`.
 #' @return A `length(at)` by `length(columns)` matrix.
 #' @noRd
-.latents_gradient_jacobian <- function(f, at, columns) {
-  steps <- 1e-4 * pmax(1, abs(at))
+.latents_gradient_jacobian <- function(f, at, columns, steps = 1e-4 * pmax(1, abs(at))) {
+  stopifnot("one positive step per coordinate" =
+              length(steps) == length(at) && all(steps > 0))
   matrix(vapply(columns, function(j) {
     up <- at
     up[j] <- up[j] + steps[j]
@@ -243,16 +258,28 @@ score_tests <- function(x, adjust = "BH") {
     refuse("it takes a single-level model.")
   }
   if (.latents_is_weighted(x)) refuse("sampling weights are not supported.")
+  if (.latents_has_design(x)) {
+    refuse(paste("`strata` and `fpc` define a design-based variance, and the score",
+                 "statistic's chi-square reference is model-based."))
+  }
   if (isTRUE(x$noise)) refuse("a noise component is not supported.")
-  if (!is.null(x$prior)) refuse("a fit with `prior` is not at a maximum of the likelihood.")
+  if (.latents_posterior_mode(x)) {
+    refuse("a fit with `prior` is not at a maximum of the likelihood.")
+  }
   if (!is.null(x$local_dependence) || !is.null(x$covariance_pattern)) {
     refuse("the model already frees local dependencies.")
   }
-  if (!is.null(x$extra_data$direct) || !is.null(x$extra_data$item_direct) ||
-      length(x$fixed %||% character()) > 0L || !is.null(x$constraints)) {
+  if (length(.latents_fit_direct_argument(x$extra_data)) > 0L ||
+      length(x$fixed %||% character()) > 0L || .latents_has_constraints(x)) {
     refuse("direct effects, fixed parameters and constraints are not supported.")
   }
   if (!isTRUE(x$converged)) refuse("the fit did not converge.")
+  # The free parameters are charted without bounds; a parameter on its bound
+  # (a variance at `min_variance`, a probability at its floor) has no score
+  # in that chart, and the chi-square reference does not hold there.
+  if (.latents_boundary_active(x)) {
+    refuse("a parameter is on its bound (a variance or a response probability at its floor).")
+  }
   continuous <- .multilpa_continuous_names(x)
   categorical <- x$categorical %||% character()
   others <- setdiff(x$vars, c(continuous, categorical))
@@ -284,7 +311,8 @@ score_tests <- function(x, adjust = "BH") {
 #'
 #' A dependence in one class (`"profile_k"`), one dependence shared by every
 #' class (`"shared"`), and a separate dependence in every class, tested
-#' jointly (`"varying"`).
+#' jointly (`"varying"`). A one-class model has only `"profile_1"`: its
+#' shared and varying dependences are the same restriction.
 #' @param vars Indicator names.
 #' @param n_classes Number of classes.
 #' @return A list of sets with `label`, `classes`, `varying`, `items` (two
@@ -294,9 +322,9 @@ score_tests <- function(x, adjust = "BH") {
   pairs <- utils::combn(seq_along(vars), 2L, simplify = FALSE)
   scopes <- c(lapply(seq_len(n_classes), function(k) {
     list(label = sprintf("profile_%d", k), classes = k, varying = FALSE)
-  }), list(list(label = "shared", classes = seq_len(n_classes), varying = FALSE)),
-  if (n_classes > 1L) list(list(label = "varying", classes = seq_len(n_classes),
-                                varying = TRUE)))
+  }), if (n_classes > 1L) list(
+    list(label = "shared", classes = seq_len(n_classes), varying = FALSE),
+    list(label = "varying", classes = seq_len(n_classes), varying = TRUE)))
   unlist(lapply(pairs, function(pair) lapply(scopes, function(scope) {
     c(scope, list(items = vars[pair], index = pair))
   })), recursive = FALSE)
@@ -312,10 +340,25 @@ score_tests <- function(x, adjust = "BH") {
 #' covariance is `-w * variance_a * variance_b`, the precision element to
 #' the order the score test uses, the parameterization of Mplus and Latent
 #' GOLD. A `"shared"` set adds one covariance common to its classes.
+#'
+#' Each omitted parameter enters unit free, divided by a constant from the
+#' fitted variances: `w sqrt(variance_a variance_b)` for a precision element
+#' in class `k` (at class `k`'s fitted variances) and the covariance over the
+#' smallest fitted `sqrt(variance_a variance_b)` for a shared one. A linear
+#' change of scale leaves the score statistic unchanged and the EPC is
+#' returned in covariance units, but the probes of the derivatives then stay
+#' inside the positive definite region whatever the indicators' units.
+#' `scale` gives each free coordinate's natural step: the standard
+#' deviation for a mean, `NA` (the default step) for the others.
 #' @noRd
 .latents_score_gaussian <- function(y, logits, means, variances, equal, sets) {
   n_classes <- nrow(means)
   n_vars <- ncol(means)
+  # The units of the omitted parameters, from the fitted variances.
+  precision_unit <- function(set, k) 1 / sqrt(prod(variances[k, set$index]))
+  shared_unit <- function(set) {
+    min(sqrt(variances[set$classes, set$index[[1L]]] * variances[set$classes, set$index[[2L]]]))
+  }
   log_variances <- if (equal) log(variances[1L, ]) else log(as.vector(t(variances)))
   theta <- c(logits, as.vector(t(means)), log_variances)
   unpack <- function(t) {
@@ -338,8 +381,12 @@ score_tests <- function(x, adjust = "BH") {
       if (!is.null(omitted) && k %in% omitted$set$classes) {
         j <- omitted$set$index[[1L]]
         l <- omitted$set$index[[2L]]
-        covariance <- if (identical(omitted$set$label, "shared")) omitted$value else
-          -omitted$value[[if (omitted$set$varying) k else 1L]] * variance[j] * variance[l]
+        covariance <- if (identical(omitted$set$label, "shared")) {
+          omitted$value * shared_unit(omitted$set)
+        } else {
+          -omitted$value[[if (omitted$set$varying) k else 1L]] * precision_unit(omitted$set, k) *
+            variance[j] * variance[l]
+        }
         determinant <- variance[j] * variance[l] - covariance^2
         quadratic <- (variance[l] * residual[, j]^2 - 2 * covariance * residual[, j] *
                         residual[, l] + variance[j] * residual[, l]^2) / determinant
@@ -357,11 +404,13 @@ score_tests <- function(x, adjust = "BH") {
   # The EPC of a one-parameter set is reported as the class covariance it
   # implies (Mplus's EPC), its z value in the same direction.
   epc_scale <- function(set) {
-    if (identical(set$label, "shared")) return(1)
-    -prod(variances[set$classes, set$index])
+    if (identical(set$label, "shared")) return(shared_unit(set))
+    -prod(variances[set$classes, set$index]) * precision_unit(set, set$classes)
   }
+  scale <- c(rep(NA_real_, n_classes - 1L), sqrt(as.vector(t(variances))),
+             rep(NA_real_, length(log_variances)))
   list(theta = theta, log_likelihood = log_likelihood, sets = sets,
-       parameter = "covariance", epc_scale = epc_scale)
+       parameter = "covariance", epc_scale = epc_scale, scale = scale)
 }
 
 #' The extended likelihood of a latent class model for categorical items
@@ -419,7 +468,8 @@ score_tests <- function(x, adjust = "BH") {
     c(set, list(size = block * if (set$varying) length(set$classes) else 1L))
   })
   list(theta = theta, log_likelihood = log_likelihood, sets = sets,
-       parameter = "association", epc_scale = function(set) 1)
+       parameter = "association", epc_scale = function(set) 1,
+       scale = rep(NA_real_, length(theta)))
 }
 
 #' Log of a sum of exponentials of a vector, real or complex
