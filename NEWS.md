@@ -70,7 +70,8 @@ Changes since the CRAN release 1.1.9.
   profile over bootstrap resamples: the mean Jaccard coefficient with its
   best match in each refit, and how often the profile dissolves or is
   recovered (Hennig, 2007).
-* `polish(fit)` takes a fitted `lpa()`, `lca()` or `multilpa()` model the
+* `polish(fit)` takes a fitted `lpa()`, `lca()`, `multilpa()` or
+  `mixture_regression()` model the
   last distance to its maximum by a quasi-Newton search and Newton steps on
   the scores. EM stops a little short of the maximum where profiles
   overlap; the polished fit is for comparing estimates digit by digit.

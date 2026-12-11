@@ -11,15 +11,21 @@
 #' falls. Fitting itself is unchanged; `polish()` is for results compared
 #' with another program digit by digit.
 #'
-#' @param x A fit from [lpa()], [lca()] or [multilpa()] with profiles
-#'   (`family = "profiles"`) and continuous, binary or nominal indicators,
-#'   without covariates, a prior or a noise component, and with no variance
-#'   or probability at its bound. Factor mixtures and fits with ordinal or
-#'   count indicators are not taken yet.
-#' @param tol The convergence tolerance of the refit from the polished
-#'   estimates.
+#' @param x A fitted model:
+#'   * from [lpa()], [lca()] or [multilpa()] with profiles
+#'     (`family = "profiles"`) and continuous, binary or nominal indicators,
+#'     without covariates, a prior or a noise component, and with no variance
+#'     or probability at its bound. Factor mixtures and fits with ordinal or
+#'     count indicators are not taken yet;
+#'   * from [mixture_regression()], with no estimate at a bound and no
+#'     separating class. Growth mixtures are finished by a quasi-Newton
+#'     search when they are fitted and are not taken.
+#' @param tol The convergence tolerance: of the refit from the polished
+#'   estimates, and of the quasi-Newton search.
 #' @return The fitted model, of the same class as `x`, at the polished
-#'   estimates. `get_results(fit, "fit")` describes it as it does any fit.
+#'   estimates. `get_results(fit, "fit")` describes it as it does any fit. A
+#'   mixture regression keeps its record of starts, and its standard errors
+#'   are recomputed at the polished estimates.
 #'   A fit that cannot be polished is refused with a `latents_bad_argument`
 #'   error; a search that does not raise the log likelihood returns `x`
 #'   with a `latents_not_polished` warning.
@@ -37,6 +43,7 @@ polish <- function(x, tol = 1e-12) {
   stopifnot(
     "`tol` must be a single positive number" =
       is.numeric(tol) && length(tol) == 1L && is.finite(tol) && tol > 0)
+  if (inherits(x, "latents_mixture_regression")) return(.polish_mixture_regression(x, tol))
   .polish_check(x)
   data <- .multilpa_resolve_data(x, NULL)
   prepared <- .multilpa_inference_matrix(x, data)
@@ -149,4 +156,62 @@ polish <- function(x, tol = 1e-12) {
     if (max(abs(current)) < 1e-10) break
   }
   point
+}
+
+#' Polish a mixture regression
+#'
+#' The same search on the packed coordinates of the regression mixture
+#' (`.mixture_pack()`), with the analytic total score. The fit keeps its
+#' search record; its estimates, posteriors, log likelihood and inference are
+#' those of the polished point.
+#'
+#' @param x A `latents_mixture_regression` fit.
+#' @param tol The tolerance of the quasi-Newton search.
+#' @return The fit at the polished estimates.
+#' @noRd
+.polish_mixture_regression <- function(x, tol) {
+  refuse <- function(what) {
+    stop(errorCondition(sprintf("`polish()` does not take %s.", what),
+                        class = "latents_bad_argument", call = NULL))
+  }
+  if (!identical(class(x)[1L], "latents_mixture_regression")) {
+    refuse(sprintf("a fit of class `%s`", class(x)[1L]))
+  }
+  if (!isTRUE(x$converged)) refuse("a fit that did not converge")
+  spec <- .mixture_carrying_spec(x$spec)
+  template <- x$params
+  theta <- .mixture_pack(spec, template)
+  separating <- isTRUE(template$separation) || isTRUE(template$membership_separation) ||
+    isTRUE(template$group_separation)
+  if (separating || any(.mixture_boundary_coordinates(spec, theta))) {
+    refuse("a fit with an estimate at its bound or a separating class, which has no interior maximum")
+  }
+  labels <- names(theta)
+  at <- function(point) .mixture_unpack(spec, stats::setNames(point, labels), template)
+  value <- function(point) -.mixture_expectation(spec, at(point))$log_likelihood
+  gradient <- function(point) {
+    -unname(.mixture_total_score(spec, stats::setNames(point, labels), template))
+  }
+  finish <- .latents_quasi_newton(
+    unname(theta), rep(-Inf, length(theta)), value, gradient, tol,
+    control = list(maxit = 1000L, factr = 10, pgtol = 0), scale = .mixture_observed(spec))
+  if (!finish$improved) {
+    warning(warningCondition(paste(
+      "The quasi-Newton search did not raise the log likelihood, so the fit is",
+      "returned as it was."), class = "latents_not_polished", call = NULL))
+    return(x)
+  }
+  # Each coordinate is stepped on its own standard-error scale, as the
+  # observed information of this model is (`.mixture_observed_information()`).
+  unit_scores <- .mixture_unit_scores(spec, at(finish$par),
+                                      .mixture_expectation(spec, at(finish$par)))
+  steps <- 1e-3 / sqrt(pmax(colSums(unit_scores^2), .Machine$double.eps))
+  polished <- x
+  polished$params <- at(.polish_newton(finish$par, gradient, steps))
+  polished$expectation <- .mixture_expectation(x$spec, polished$params, weighted = FALSE)
+  polished$log_likelihood <- .mixture_expectation(spec, polished$params)$log_likelihood
+  if (!is.null(x$inference)) {
+    polished$inference <- .mixture_inference(polished, x$inference$vcov_type)
+  }
+  polished
 }

@@ -81,3 +81,26 @@ test_that("fits polish() cannot take are refused by class", {
   fit <- quietly(lpa(data, names(data), n_profiles = 2, seed = 1))
   expect_error(polish(fit, tol = -1))
 })
+
+test_that("a mixture regression is polished to a stationary point", {
+  set.seed(1)
+  n <- 500
+  truth <- sample(1:2, n, TRUE)
+  x <- stats::rnorm(n)
+  data <- data.frame(x = x, y = stats::rnorm(n, c(0, 1.5)[truth] + c(1, -0.5)[truth] * x,
+                                             c(1, 0.8)[truth]))
+  fit <- quietly(mixture_regression(y ~ x, data, n_classes = 2, seed = 1))
+  tight <- quietly(mixture_regression(y ~ x, data, n_classes = 2, seed = 1, tol = 1e-14,
+                                      max_iter = 100000))
+  polished <- quietly(polish(fit))
+  expect_gte(as.numeric(logLik(polished)), as.numeric(logLik(fit)))
+  expect_equal(as.numeric(logLik(polished)), as.numeric(logLik(tight)), tolerance = 1e-12)
+  # The score norm the inference records falls by orders of magnitude.
+  expect_lt(polished$inference$score_norm, 1e-6)
+  expect_lt(polished$inference$score_norm, fit$inference$score_norm / 1000)
+  expect_lt(max(abs(polished$params$beta - tight$params$beta)), 1e-5)
+  expect_gt(max(abs(fit$params$beta - tight$params$beta)),
+            10 * max(abs(polished$params$beta - tight$params$beta)))
+  expect_identical(class(polished), class(fit))
+  expect_identical(polished$inference$vcov_type, fit$inference$vcov_type)
+})
