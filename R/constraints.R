@@ -568,14 +568,15 @@
 #'
 #' @param given A named logical vector: which conflicting options the call
 #'   uses.
+#' @param what The constrained parameters the refusal is about.
 #' @return `NULL`, invisibly, or `latents_bad_argument`.
 #' @noRd
-.latents_check_constraint_conflicts <- function(given) {
+.latents_check_constraint_conflicts <- function(given, what = NULL) {
   if (!any(given)) return(invisible(NULL))
   stop(errorCondition(sprintf(paste(
-    "`constraints` fixes and equates the response probabilities of a",
-    "single-level latent class model of categorical indicators; it is not",
-    "combined with %s."), paste(names(given)[given], collapse = ", ")),
+    "`constraints` fixes and equates %s of a single-level profile or latent",
+    "class model; it is not combined with %s."),
+    what %||% "the parameters", paste(names(given)[given], collapse = ", ")),
     class = "latents_bad_argument", call = NULL))
 }
 
@@ -629,16 +630,38 @@
   estimate <- .latents_read_cells(x$response_probabilities, cells)
   bound <- if (is.null(floor)) integer() else
     which(cells$role != "fixed" & !compiled$determined & estimate <= floor)
+  positions <- .latents_constraint_positions(x)
+  chart <- .latents_simplex_chart(
+    cells, estimate, positions,
+    names(.multilpa_coefficients(x, "natural"))[positions$natural], bound)
+  chart$n_free <- compiled$n_free
+  chart
+}
+
+#' The chart of constrained simplexes, for any block of probabilities
+#'
+#' The algebra of `.latents_constraint_chart()`, for cells laid out as
+#' `.latents_constraint_cells()` lays them out: the response probabilities'
+#' cells, or the one simplex of the class proportions.
+#' @param cells The constrained cells.
+#' @param estimate The fitted probability of each cell.
+#' @param positions A list with `natural` (one position per cell in the
+#'   natural coefficients), `logit` (one per cell that is not its simplex's
+#'   last, in the unconstrained ones) and `logit_cells`.
+#' @param natural_names The natural coefficient name of each cell.
+#' @param bound Cells held at their bound.
+#' @return The chart, as `.latents_constraint_chart()` describes it.
+#' @noRd
+.latents_simplex_chart <- function(cells, estimate, positions, natural_names,
+                                   bound = integer()) {
   cells$role[bound] <- "fixed"
   cells$value[bound] <- estimate[bound]
   basis <- .latents_constraint_basis(cells, .latents_constraint_system(cells)$A)
   directions <- basis$N
-  positions <- .latents_constraint_positions(x)
   logit_cells <- positions$logit_cells
   last_of <- match(cells$simplex[logit_cells], cells$simplex[cells$last])
   last_cells <- which(cells$last)[last_of]
   probabilities <- function(phi) estimate + as.vector(directions %*% phi)
-  natural_names <- names(.multilpa_coefficients(x, "natural"))[positions$natural]
   touched <- abs(directions) > 0
   scale <- vapply(seq_len(ncol(directions)), function(j) {
     min((estimate * (1 - estimate))[touched[, j]] / abs(directions[touched[, j], j]))
@@ -646,7 +669,7 @@
   list(
     width = ncol(directions), natural = positions$natural, logit = positions$logit,
     estimated = rowSums(touched) > 0, names = natural_names[basis$free],
-    scale = scale, bound = bound,
+    scale = scale, bound = bound, n_free = ncol(directions),
     logits = function(phi) {
       p <- probabilities(phi)
       log(p[logit_cells]) - log(p[last_cells])

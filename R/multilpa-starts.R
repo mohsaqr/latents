@@ -18,7 +18,8 @@
                accelerate_em = identical(acceleration, "squarem"),
                sampling_weights = sampling_weights, extra = fitting_extra,
                covariance_pattern = covariance_pattern, pause = pause,
-               resume = resume, constraints = response_constraints)
+               resume = resume, constraints = response_constraints,
+               parameter_constraints = parameter_constraints)
   })
 }
 
@@ -137,7 +138,8 @@
     n_parameters <- n_parameters_unconstrained -
       .multilpa_fixed_parameters(fixed, n_profiles, ncol(x), n_categories,
                                  variance_model, covariance_model) -
-      (response_constraints$reduction %||% 0L)
+      (response_constraints$reduction %||% 0L) -
+      (parameter_constraints$reduction %||% 0L)
     ## A held fit is comparable with other held fits on `n_parameters` and with a
     ## joint fit on the count that includes the measurement it was handed. Only
     ## `fit_staged()` used to record the second one, so `print()` fell through
@@ -278,6 +280,9 @@
     # Recorded only when used, so a fit without local dependence has exactly the
     # fields it always had.
     if (!is.null(response_constraints)) result$constraints <- response_constraints
+    if (!is.null(parameter_constraints)) {
+      result$parameter_constraints <- parameter_constraints
+    }
     if (!is.null(covariance_pattern)) {
       result$covariance_pattern <- covariance_pattern
       # A covariance pair is in every class, whichever form named it.

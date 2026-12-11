@@ -58,7 +58,8 @@
                                   n_categories = NULL, min_probability = 1e-10,
                                   held = NULL, structure = NULL,
                                   previous = NULL, prior = NULL, extra = NULL,
-                                  covariance_pattern = NULL, constraints = NULL) {
+                                  covariance_pattern = NULL, constraints = NULL,
+                                  parameter_constraints = NULL) {
   stopifnot(is.matrix(x), is.list(expectation),
             variance_model %in% c("varying", "equal"), min_variance > 0,
             is.null(held) || is.list(held))
@@ -126,10 +127,23 @@
     means <- gaussian$means
     variances <- gaussian$variances
   }
+  # Fixed and equal means and variances (R/parameter-constraints.R): the
+  # diagonal models' ECM step replaces both blocks.
+  if (!is.null(parameter_constraints$means) || !is.null(parameter_constraints$variances)) {
+    constrained_gaussian <- .latents_constrained_gaussian(
+      x, gaussian_expectation$subject_posteriors, previous$variances,
+      parameter_constraints, min_variance)
+    means <- constrained_gaussian$means
+    variances <- constrained_gaussian$variances
+  }
   n_columns <- ncol(expectation$subject_posteriors)
   profile_counts <- t(matrix(vapply(expectation$joint, colSums, numeric(n_columns)),
                              nrow = n_columns, ncol = length(group_weights)))
   profile_probabilities <- profile_counts / rowSums(profile_counts)
+  if (!is.null(parameter_constraints$proportions)) {
+    profile_probabilities[1L, ] <- .latents_constrained_proportions(
+      profile_counts[1L, ], parameter_constraints)
+  }
   parameters <- list(means = means, variances = variances,
                      profile_probabilities = profile_probabilities,
                      group_probabilities = group_weights / sum(group_weights))
@@ -728,7 +742,8 @@
                         held = NULL, structure = NULL, prior = NULL,
                         accelerate_em = TRUE, sampling_weights = NULL,
                         extra = NULL, covariance_pattern = NULL, pause = Inf,
-                        resume = NULL, constraints = NULL) {
+                        resume = NULL, constraints = NULL,
+                        parameter_constraints = NULL) {
   stopifnot(is.matrix(x), is.list(parameters), max_iter >= 0L, tol > 0,
             length(group_index) == nrow(x), min_variance > 0,
             variance_model %in% c("varying", "equal"))
@@ -752,7 +767,8 @@
                              covariance_model, codes, n_categories,
                              min_probability, held, structure, point, prior, extra,
                              covariance_pattern = covariance_pattern,
-                             constraints = constraints)
+                             constraints = constraints,
+                             parameter_constraints = parameter_constraints)
     },
     max_iter = max_iter, tol = tol,
     settings = .latents_em_settings(
@@ -1417,10 +1433,13 @@ multilpa <- function(data, vars, id, n_profiles,
                        .known_index = NULL, constraints = NULL,
                        .factor_structure = NULL) {
   .call <- .call %||% match.call()
-  # Fixed and equal response probabilities (R/constraints.R) belong to a
-  # single-level latent class model; the options that change that model or
-  # fit it by another engine are refused before any of them takes over.
+  # Fixed and equal parameters (R/constraints.R, R/parameter-constraints.R)
+  # belong to a single-level profile or latent class model; the options that
+  # change that model or fit it by another engine are refused before any of
+  # them takes over.
+  split_constraints <- NULL
   if (!is.null(constraints)) {
+    split_constraints <- .latents_split_constraints(constraints)
     .latents_check_constraint_conflicts(c(
       "`local_dependence`" = length(local_dependence) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
@@ -1432,8 +1451,14 @@ multilpa <- function(data, vars, id, n_profiles,
       "`noise`" = isTRUE(noise),
       "`ordinal`, `count` or `censored` indicators" =
         length(c(ordinal, count, censored)) > 0L,
-      "continuous indicators" = !all(vars %in% categorical),
       "known classes" = !is.null(.known_index)))
+    if (!is.null(split_constraints$parameters) &&
+        any(split_constraints$parameters$parameter %in% c("mean", "variance"))) {
+      .latents_check_constraint_conflicts(c(
+        "`centering` or `scaling`" =
+          !identical(centering[[1L]], "none") || !identical(scaling[[1L]], "none")),
+        "means and variances")
+    }
   }
   # Read before any argument is reassigned: missing() is FALSE afterwards.
   covariance_model_given <- !missing(covariance_model)
@@ -1817,11 +1842,27 @@ multilpa <- function(data, vars, id, n_profiles,
   fixed <- .multilpa_validate_fixed(fixed, start, covariance_model, ncol(x),
                                     n_categories)
   response_constraints <- NULL
+  parameter_constraints <- NULL
   if (!is.null(constraints)) {
     .latents_check_constraint_conflicts(c(
       "group classes" = n_group_classes != 1L))
-    response_constraints <- .latents_compile_constraints(
-      constraints, n_profiles, categorical, encoded$levels, min_probability)
+    if (!is.null(split_constraints$probability)) {
+      response_constraints <- .latents_compile_constraints(
+        split_constraints$probability, n_profiles, categorical, encoded$levels,
+        min_probability)
+    }
+    if (!is.null(split_constraints$parameters)) {
+      # Means and variances are constrained in the diagonal models, whose
+      # M-step is closed form per indicator (R/parameter-constraints.R).
+      if (any(split_constraints$parameters$parameter %in% c("mean", "variance"))) {
+        .latents_check_constraint_conflicts(c(
+          "a covariance structure other than EEI or VVI" =
+            !structure %in% c("EEI", "VVI")), "means and variances")
+      }
+      parameter_constraints <- .latents_compile_parameter_constraints(
+        split_constraints$parameters, n_profiles, colnames(x), variance_model,
+        min_variance)
+    }
   }
   # Identification by counting: a complete table of discrete indicators has
   # fewer free cells than the model has parameters (review 2026-10-27, CORE-5).
@@ -1835,7 +1876,8 @@ multilpa <- function(data, vars, id, n_profiles,
         .latents_independent_parameters(codes) -
         .multilpa_fixed_parameters(fixed, n_profiles, 0L, n_categories,
                                    variance_model, covariance_model) -
-        (response_constraints$reduction %||% 0L))
+        (response_constraints$reduction %||% 0L) -
+        (parameter_constraints$reduction %||% 0L))
   }
   # A noise start carries its proportion beside the profile probabilities;
   # it is taken out here so the ordinary validation sees the ordinary shape.
@@ -1856,6 +1898,9 @@ multilpa <- function(data, vars, id, n_profiles,
   # offsets. This is a translation, with no density Jacobian or scale change.
   centers <- .multilpa_initialization_center(x, sampling_weights[group_index])
   x <- sweep(x, 2L, centers, "-")
+  # A fixed or equal mean is stated in the data's units; the fit works in
+  # the centred ones.
+  if (!is.null(parameter_constraints)) parameter_constraints$centers <- centers
   # Direct effects are fitted on centred covariates too: an intercept and the
   # effect of a covariate far from zero are nearly collinear, which makes the
   # conditional M-steps crawl (4911 EM iterations for a covariate centred at
@@ -1941,6 +1986,7 @@ multilpa <- function(data, vars, id, n_profiles,
     # report a measurement solution that was neither estimated nor supplied.
     initial <- .multilpa_apply_held(initial, held)
     initial <- .latents_constrain_start(initial, response_constraints, min_probability)
+    initial <- .latents_constrain_parameter_start(initial, parameter_constraints)
     initial <- .multilpa_project_start(initial, structure, nrow(x), min_variance)
     # A random start begins with a tenth of the mass on the noise component;
     # a supplied start with the proportion it supplied.
@@ -1960,7 +2006,8 @@ multilpa <- function(data, vars, id, n_profiles,
     c("x", "group_index", "variance_model", "min_variance", "max_iter", "tol",
       "covariance_model", "codes", "n_categories", "min_probability", "held",
       "structure", "prior_parameters", "acceleration", "sampling_weights",
-      "fitting_extra", "covariance_pattern", "response_constraints"),
+      "fitting_extra", "covariance_pattern", "response_constraints",
+      "parameter_constraints"),
     n_observed = .latents_observed_values(
       x, codes, .latents_extra_matrix(fitting_extra),
       row_weights = if (is.null(sampling_weights)) NULL else
