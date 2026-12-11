@@ -757,7 +757,10 @@
 #'   `call`.
 #' @noRd
 .latents_fit_local_dependence <- function(call, env, local_dependence) {
-  arguments <- mget(setdiff(names(call)[-1L], "local_dependence"), envir = env)
+  # `strata` and `fpc` are not arguments of the setup whose environment this
+  # is: multilpa() reads the design onto the fit this returns (review E7).
+  arguments <- mget(setdiff(names(call)[-1L], c("local_dependence", "strata", "fpc")),
+                    envir = env)
   # The classes of a restricted pair are read against the number of classes;
   # an invalid `n_profiles` is left for the fit itself to refuse.
   n_profiles <- arguments$n_profiles
