@@ -756,10 +756,8 @@
     })
   }), recursive = FALSE)
   positions <- unlist(groups)
-  if (anyNA(positions) || anyDuplicated(positions)) {
-    stop(errorCondition("Internal error: the ordinal thresholds cannot be located.",
-                        class = "latents_internal_error", call = NULL))
-  }
+  stopifnot("every ordinal threshold of the transition fit is located once" =
+              !anyNA(positions) && !anyDuplicated(positions))
   groups
 }
 
