@@ -306,11 +306,21 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
   # negative-binomial dispersion at the Poisson limit, an ordinal threshold
   # gap at zero) or a growth start that could not be built is a valid
   # replicate: its warning is not repeated either, and does not invalidate it.
+  # A count outcome stored as one two-column column (Y <- cbind(s, f)) is
+  # drawn as successes and refilled as successes and failures of the same
+  # trials, so the refits keep their trial counts (review 2026-12-11).
+  observed_response <- base_data[[response]]
   statistics <- vapply(seq_len(replicates), function(b) {
     simulated <- base_data
-    simulated[[response]] <- if (inherits(null_fit, "latents_growth_mixture")) {
+    draw <- if (inherits(null_fit, "latents_growth_mixture")) {
       .growth_draw(null_fit)
     } else .mixture_draw(null_fit)
+    if (is.matrix(observed_response)) {
+      counts <- observed_response
+      counts[] <- cbind(draw, null_fit$spec$trials - draw)
+      draw <- counts
+    }
+    simulated[[response]] <- draw
     warned <- FALSE
     refit <- function(n) {
       tryCatch(withCallingHandlers(
