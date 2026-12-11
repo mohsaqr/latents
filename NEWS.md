@@ -1,3 +1,27 @@
+# latents 1.5.12
+
+## New features
+
+* `mixture_regression()` gains `known_class =` and `invariance =`: known
+  classes (Mplus `KNOWNCLASS`) in mixture regressions and growth mixtures,
+  with or without random effects. `invariance` sets what else is equal across
+  the known classes: `"measurement"` (default), `"variances"`, `"full"` or
+  `"none"`. The log likelihood includes the known classes' multinomial term
+  and the parameter count their H - 1 logits, as Mplus's do. Tables carry a
+  `known_class` column; `get_results(fit, "known_classes")` gives their counts
+  and proportions; `coef()`, `vcov()` and `compare_models()` (with
+  `test = "lrt"` across nested invariance levels) take the fits. See
+  `?known-classes-mixture`. Verified against Mplus 9.1.1 (User's Guide ex8.8
+  and simulated designs), Latent GOLD 6.1 and `lcmm::hlme()`.
+* `lta()` gains `known_class =`: initial and transition probabilities free in
+  every known class, the measurement model shared (User's Guide ex8.13).
+  Verified against Mplus 9.1.1 (ex8.13 and simulated designs), Latent GOLD 6.1
+  and LMest.
+* Wider verification of the censored-normal and zero-inflated mixture
+  regressions: Mplus 9.1.1 on six more models (heavy censoring, ceilings, ZINB
+  with an inflation covariate, ZIP and ZINB trajectories), Latent GOLD 6.1 on
+  eleven mixtures, censReg, flexmix and crimCV.
+
 # latents 1.5.11
 
 ## New features
