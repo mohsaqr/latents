@@ -173,6 +173,13 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
     .multilpa_reject_extra_arguments(arguments[unknown], "enumerate_regressions()",
       "Its `...` takes named arguments of mixture_regression(), such as `family`, `id` or `common`.")
   }
+  if (!is.null(arguments$known_class)) {
+    stop(errorCondition(paste(
+      "enumerate_regressions() does not enumerate fits with `known_class`: fit",
+      "each number of classes with mixture_regression(known_class = ) and",
+      "compare them with compare_models()."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (bootstrap > 0 && !is.null(arguments$weights)) {
     .latents_refuse_weights(paste(
       "the bootstrap likelihood ratio test: it draws samples from the fitted",

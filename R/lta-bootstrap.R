@@ -191,8 +191,11 @@
   if (inherits(reference, "multilpa_transitions")) {
     permuted <- .lta_permute_transitions(replicate, profile_order,
                                          seq_len(replicate$n_group_classes))
-    class_order <- .multilpa_match_order(.lta_class_signature(reference),
-                                         .lta_class_signature(permuted))
+    # Known classes are observed and keep their order; latent group classes
+    # are matched.
+    class_order <- if (inherits(reference, "multilpa_known_transitions"))
+      seq_len(permuted$n_group_classes) else
+        .multilpa_match_order(.lta_class_signature(reference), .lta_class_signature(permuted))
     return(.multilpa_transition_encode(
       .lta_permute_transitions(permuted, seq_len(permuted$n_profiles), class_order),
       "natural"))

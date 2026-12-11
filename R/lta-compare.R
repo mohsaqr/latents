@@ -17,7 +17,8 @@
        model = fit$covariance_structure,
        min_variance = fit$min_variance, min_probability = fit$min_probability,
        drop_empty = fit$drop_empty %||% TRUE,
-       acceleration = fit$acceleration %||% "squarem")
+       acceleration = fit$acceleration %||% "squarem",
+       known_class = fit$known_class$variable)
 }
 
 #' A transition fit in the general engine's parameterization
@@ -83,8 +84,9 @@
   layout <- view$layout
   n_groups <- nrow(layout$slot)
   n_classes <- length(p$group_probabilities)
-  classes <- sample.int(n_classes, n_groups, replace = TRUE,
-                        prob = p$group_probabilities)
+  # Known classes are observed: each unit keeps its own, as its data does.
+  classes <- if (inherits(fit, "multilpa_known_transitions")) fit$known_class$index else
+    sample.int(n_classes, n_groups, replace = TRUE, prob = p$group_probabilities)
   states <- matrix(NA_integer_, n_groups, layout$n_occasions)
   # Each occasion's state depends on the previous one(s); the draw is
   # vectorized over groups and sequential over occasions.
@@ -205,6 +207,8 @@
       rank(substr(structure_for(b), position, position), c("I", "E", "V"))
   }, logical(1)))
   identical(a$vars, b$vars) && identical(a$id, b$id) && identical(a$time, b$time) &&
+    identical(a$known_class, b$known_class) &&
+    identical(null$known_class$index, alternative$known_class$index) &&
     identical(null$weights, alternative$weights) &&
     isTRUE(all.equal(unname(null$sampling_weights),
                      unname(alternative$sampling_weights), tolerance = 1e-12)) &&
@@ -243,8 +247,10 @@
                        seed = NULL) {
   a <- .lta_arguments(fit)
   control <- .latents_refit_controls(fit, n_starts, max_iter, tol)
+  # A known-class fit's group classes are its known classes, refitted as such.
   lta(data, a$vars, a$id, n_profiles = a$n_profiles, time = a$time,
-      n_group_classes = a$n_group_classes, variance_model = a$variance_model,
+      n_group_classes = if (is.null(a$known_class)) a$n_group_classes else 1L,
+      known_class = a$known_class, variance_model = a$variance_model,
       categorical = a$categorical %||% character(), occasions = a$occasions,
       transitions = a$transitions, transition_covariates = a$transition_covariates,
       initial_covariates = a$initial_covariates, measurement = a$measurement,
@@ -445,6 +451,13 @@
                                 paste(sprintf("`%s`", unknown), collapse = ", "),
                                 if (length(unknown) == 1L) "is" else "are"),
                         class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.null(extra$known_class)) {
+    stop(errorCondition(paste(
+      "`enumerate_classes()` does not enumerate transition models with",
+      "`known_class`: fit each number of profiles with lta(known_class = ) and",
+      "compare them with compare_models()."),
+      class = "latents_bad_argument", call = NULL))
   }
   if (!isFALSE(extra$random_intercept %||% FALSE)) {
     stop(errorCondition(paste(
