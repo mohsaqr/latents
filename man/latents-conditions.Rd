@@ -133,7 +133,8 @@ Wald inference does not apply at the parameter boundary, so standard
 errors are unavailable under the requested inference method.}
 \item{\code{latents_singular_information}}{The observed information is not
 positive definite or is numerically singular, so no standard error can
-be formed.}
+be formed; also raised by \code{\link[=score_tests]{score_tests()}} when the information of the
+fitted parameters is not positive definite.}
 \item{\code{latents_unknown_candidate}}{The requested profile and group-class
 combination was not enumerated.}
 \item{\code{latents_failed_candidate}}{An enumerated candidate could not be
@@ -156,7 +157,9 @@ the two models.}
 restriction is singular at the null, so the likelihood-ratio statistic
 has no chi-square reference: in \code{compare_models(test = "lrt")}, a
 spherical covariance structure (EII, VII) within EVE, VVE, EEV or VEV.
-Also inherits from \code{latents_bad_nesting}.}
+Also inherits from \code{latents_bad_nesting}. Raised alone by
+\code{\link[=wald_test]{wald_test()}} when a test's restrictions are linearly dependent, so
+their covariance cannot be inverted.}
 \item{\code{latents_incomparable_models}}{Two models were fitted to different
 data, or differ in covariance structure, centering, scaling mode or
 \code{drop_empty} where the comparison requires them to match.}
@@ -225,7 +228,18 @@ measurement block through \code{fixed}, or a staged fit whose measurement
 was estimated on different data or has unknown provenance. Also raised by
 \code{vcov(scale = "unconstrained")} for a bootstrap covariance, and by the
 bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and seed sensitivity for a fit with a pair
-dependent in some classes only (\code{local_dependence = list(...)}).}
+dependent in some classes only (\code{local_dependence = list(...)}); and
+by \code{compare_models(test = "vuong")} for known-class fits.}
+\item{\code{latents_unsupported_fit_statistic}}{A fit statistic was requested
+for a fit it is not defined or implemented for: \code{\link[=goodness_of_fit]{goodness_of_fit()}}
+and \code{\link[=get_response_patterns]{get_response_patterns()}} for continuous or count indicators,
+membership covariates, transitions, two-level fits, direct effects or
+sampling weights; \code{\link[=get_indicator_entropy]{get_indicator_entropy()}} for membership
+covariates, group classes or a noise component; \code{\link[=get_moment_residuals]{get_moment_residuals()}}
+without continuous indicators, with missing continuous values, direct
+effects, centering or scaling, or a noise component; \code{\link[=score_tests]{score_tests()}}
+outside its single-level, diagonal (EEI, VVI) or all-categorical
+scope.}
 \item{\code{latents_unsupported_prior}}{\code{multilpa(prior = )} was combined
 with an option the conjugate prior is not defined for: the VEE, EVE,
 VVE or EVV covariance structure (mclust defines none), categorical
@@ -446,8 +460,13 @@ group class is supported by fewer than 50 effective groups (see
 \code{effective_groups} in \code{\link[=get_results]{get_results()}}), because it is small, poorly
 separated, or both. Standard errors are reported, but intervals for
 class means and weights may be miscalibrated.}
+\item{\code{latents_unidentified_dependence}}{Warning from \code{\link[=score_tests]{score_tests()}}: a
+freed dependence is not identified at the fitted estimates (its
+information given the free parameters is not positive definite), so
+its statistic is \code{NA}.}
 \item{\code{latents_failed_replicates}}{Some bootstrap replicates failed
-validation, so the bootstrap p-value is \code{NA}.}
+validation, so the bootstrap p-value is \code{NA}. Also raised by
+\code{goodness_of_fit(iter = )} when replicates fail to refit.}
 \item{\code{latents_single_level}}{A message, not a warning: \code{id = NULL} was
 passed, so the fit has one observation per unit and no second level.
 Raised by \code{\link[=multilpa]{multilpa()}} on every such fit and once by an
