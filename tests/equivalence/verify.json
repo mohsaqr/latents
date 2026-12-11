@@ -119,6 +119,12 @@
     },
     "AER": {
       "authority": "open-source"
+    },
+    "censReg": {
+      "authority": "open-source"
+    },
+    "crimCV": {
+      "authority": "open-source"
     }
   },
   "related": {

@@ -55,6 +55,54 @@ test_that("one censored-normal class is AER::tobit, censored below, above and on
   }))
 })
 
+# A second Tobit reference on another data set: censReg::censReg() (maxLik's
+# Newton-Raphson on the Tobit likelihood, Henningsen), with 44 % of the
+# outcomes at the floor and 21 % at the ceiling.
+heavy_tobit_rows <- function(seed = 31, n = 600) {
+  withr::with_seed(seed, {
+    x <- stats::rnorm(n)
+    z <- stats::rnorm(n)
+    latent <- 0.3 + 1.1 * x - 0.5 * z + stats::rnorm(n, sd = 1.5)
+    data.frame(x = x, z = z, y = pmin(pmax(latent, 0), 2))
+  })
+}
+
+test_that("one censored-normal class is censReg::censReg, censored below, above and on both sides", {
+  skip_without_reference("censReg")
+  data <- heavy_tobit_rows()
+  covers <- c("mixture_regression()", "logLik.latents_mixture_regression()",
+              "coef.latents_mixture_regression()", "vcov.latents_mixture_regression()")
+  invisible(lapply(c("below", "above", "both"), function(side) {
+    fit <- mixture_regression(y ~ x + z, data, n_classes = 1, family = "censored_normal",
+                              censoring = side, tol = 1e-13)
+    reference <- censReg::censReg(y ~ x + z, data = data,
+                                  left = if (side == "above") -Inf else min(data$y),
+                                  right = if (side == "below") Inf else max(data$y),
+                                  method = "NR", iterlim = 1000, tol = 1e-14, reltol = 1e-15, gradtol = 1e-10)
+    # Both maximise the same likelihood (latents' EM at tol = 1e-13,
+    # censReg's Newton-Raphson to a gradient of 1e-10): 1e-10 relative,
+    # fixed before the first run.
+    expect_reference(as.numeric(logLik(fit)), as.numeric(stats::logLik(reference)),
+                     reference = "censReg", covers = covers,
+                     quantity = sprintf("log likelihood, one class, censored %s (second data set)", side),
+                     tolerance = 1e-10, measure = "relative")
+    # censReg's coefficients end with logSigma, latents' log_sigma.
+    estimates <- coef(fit)
+    terms <- c("(Intercept)", "x", "z", "log sigma")
+    expect_reference(unname(estimates[c("coefficient.class_1.(Intercept)", "coefficient.class_1.x",
+                                        "coefficient.class_1.z", "log_sigma.class_1")]),
+                     unname(stats::coef(reference)), reference = "censReg", covers = covers,
+                     quantity = sprintf("coefficients and log sigma, one class, censored %s (second data set)", side),
+                     tolerance = 1e-6, key = terms)
+    # Both are the inverse observed information (censReg's analytic
+    # Hessian under Newton-Raphson), on the same coordinates.
+    expect_reference(unname(sqrt(diag(vcov(fit)))), unname(sqrt(diag(stats::vcov(reference)))),
+                     reference = "censReg", covers = covers,
+                     quantity = sprintf("standard errors, one class, censored %s (second data set)", side),
+                     tolerance = 1e-5, measure = "relative", key = terms)
+  }))
+})
+
 test_that("one weighted censored-normal class is AER::tobit with case weights", {
   skip_without_reference("AER")
   data <- tobit_rows()
