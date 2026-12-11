@@ -90,7 +90,9 @@ utils::globalVariables(c("estimate", "label", "source", "conf_low", "conf_high")
 #'   For fits with sampling weights the default is `"robust"`, and the other
 #'   types are refused with `latents_unsupported_weights`; for fits with
 #'   person centring or scaling the default is `"robust"` too, and the other
-#'   types raise `latents_unsupported_inference`.
+#'   types raise `latents_unsupported_inference`; for fits with `strata` or
+#'   `fpc` the default is `"robust"`, and the other types raise
+#'   `latents_bad_argument`.
 #' @param adjust Multiplicity correction applied to the pooled p-values to
 #'   give `p_adjusted`:
 #'   * `"none"` (default): no correction (`p_adjusted` equals `p_value`);
@@ -177,6 +179,8 @@ pool_imputations <- function(imputed, vars, id, n_profiles, ..., level = 0.95,
   # A person-centred or person-scaled fit, like a weighted one, has sandwich
   # errors only (`.multilpa_transformed_vcov()`).
   vcov_type <- .multilpa_transformed_vcov(reference, vcov_type, vcov_defaulted)
+  # A sampling design (`strata`, `fpc`) has the sandwich only (review E8).
+  vcov_type <- .latents_design_vcov(reference, vcov_type, vcov_defaulted)
   alignments <- lapply(fits, .multilpa_pool_align, reference = reference)
   aligned <- lapply(alignments, `[[`, "fit")
   tables <- lapply(seq_along(aligned), function(index) {

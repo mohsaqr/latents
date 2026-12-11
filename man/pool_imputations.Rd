@@ -43,7 +43,9 @@ as in \code{\link[=parameter_inference]{parameter_inference()}}:
 For fits with sampling weights the default is \code{"robust"}, and the other
 types are refused with \code{latents_unsupported_weights}; for fits with
 person centring or scaling the default is \code{"robust"} too, and the other
-types raise \code{latents_unsupported_inference}.}
+types raise \code{latents_unsupported_inference}; for fits with \code{strata} or
+\code{fpc} the default is \code{"robust"}, and the other types raise
+\code{latents_bad_argument}.}
 
 \item{adjust}{Multiplicity correction applied to the pooled p-values to
 give \code{p_adjusted}:
