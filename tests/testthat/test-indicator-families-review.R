@@ -295,3 +295,36 @@ test_that("lta() takes profiles that only censored indicators tell apart", {
   expect_s3_class(fit, "multilpa_lta")
   expect_identical(nrow(get_results(fit, "censored")), 2L)
 })
+
+test_that("refits to simulated samples keep the fit's censoring points", {
+  # Finding 12: a replicate with no draw at the censoring point recomputed
+  # the bound as its smallest draw (0.097) and treated that draw as censored.
+  set.seed(12)
+  n <- 60
+  rows <- data.frame(x = rnorm(n), y = pmax(rnorm(n, 2.3), 0))
+  rows$y[1] <- 0
+  fit <- quietly(lpa(rows, c("x", "y"), 1, censored = "y", seed = 1))
+  set.seed(3)
+  draws <- lapply(seq_len(20), function(i) .multilpa_simulate(fit))
+  uncensored <- Filter(function(draw) !any(draw$y == 0), draws)
+  expect_gt(length(uncensored), 0L)
+  simulated <- uncensored[[1L]]
+  refit <- quietly(do.call(.latents_refit_estimator(fit), c(
+    list(data = simulated), .multilpa_refit_arguments(fit),
+    list(n_starts = 1L, seed = 1L))))
+  expect_identical(refit$extra_data$censored_bounds, fit$extra_data$censored_bounds)
+  expect_identical(attributes(refit$extra_data$censoring), list(names = "y"))
+  # A value beyond the fitted points is refused.
+  expect_error(lpa(transform(simulated[c("x", "y")], y = y - 1), c("x", "y"), 1,
+                   censored = "y",
+                   censoring = .latents_refit_censoring(fit)),
+               class = "latents_bad_data")
+  # The transition refit takes them too.
+  long <- review_transitions()
+  long$y <- pmax(rnorm(nrow(long), c(1.5, 3)[long$profile]), 0)
+  transition <- quietly(lta(long, "y", "id", 2, "time", censored = "y", n_starts = 1,
+                            seed = 1))
+  shifted <- transform(long, y = ifelse(y == 0, 0.5, y + 0.5))
+  again <- quietly(.lta_refit(transition, shifted, n_starts = 1L, seed = 1L))
+  expect_identical(again$extra_data$censored_bounds, transition$extra_data$censored_bounds)
+})

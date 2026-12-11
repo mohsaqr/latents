@@ -42,6 +42,10 @@
 #' vector named by those indicators giving each its own side. The whole
 #' default vector means `"below"`.
 #'
+#' A refit's `censoring` (`.latents_refit_censoring()`) also carries the
+#' fitted censoring points in its `censoring_points` attribute, which the
+#' resolved sides keep.
+#'
 #' @param censored Names of the censored indicators.
 #' @param censoring The side(s).
 #' @return A character vector named by `censored`; empty when nothing is
@@ -65,7 +69,14 @@
     "A named `censoring` must name every `censored` indicator exactly once" =
       setequal(names(censoring), censored) && !anyDuplicated(names(censoring)) &&
       length(censoring) == length(censored))
-  censoring[censored]
+  points <- attr(censoring, "censoring_points")
+  resolved <- censoring[censored]
+  if (!is.null(points)) {
+    .latents_require("The censoring points must cover every `censored` indicator" =
+                       is.matrix(points) && all(censored %in% colnames(points)))
+    attr(resolved, "censoring_points") <- points[, censored, drop = FALSE]
+  }
+  resolved
 }
 
 #' Prepare the censored indicators
@@ -73,14 +84,19 @@
 #' @param data The data frame of the fit.
 #' @param censored Names of the censored indicators.
 #' @param censoring Their sides, named (`.latents_resolve_censoring()`).
+#'   With a `censoring_points` attribute (a refit), those points are the
+#'   bounds instead of the observed minimum and maximum: a bootstrap or
+#'   simulated sample need not reach the fitted censoring point, and its
+#'   smallest draw is not censored (review 2026-12-11).
 #' @param contributing One logical per row, `FALSE` for a row of weight zero.
 #' @return `NULL` when nothing is censored; otherwise a list with `censored`
 #'   (a numeric matrix), `censored_bounds` (2 x J, rows `lower` and `upper`,
 #'   infinite on an uncensored side) and `censoring`. Refusals are
-#'   `latents_bad_data`.
+#'   `latents_bad_data`, among them a value beyond given censoring points.
 #' @noRd
 .latents_prepare_censored <- function(data, censored, censoring, contributing) {
   if (length(censored) == 0L) return(NULL)
+  points <- attr(censoring, "censoring_points")
   values <- matrix(vapply(censored, function(name) {
     value <- data[[name]]
     observed <- value[!is.na(value)]
@@ -94,8 +110,15 @@
   dimnames = list(NULL, censored))
   bounds <- vapply(censored, function(name) {
     carried <- values[contributing & !is.na(values[, name]), name]
-    if (length(carried) == 0L) return(c(lower = -Inf, upper = Inf))
-    bound <- .mixture_censoring_bounds(carried, censoring[[name]])
+    if (length(carried) == 0L && is.null(points)) return(c(lower = -Inf, upper = Inf))
+    bound <- if (is.null(points)) .mixture_censoring_bounds(carried, censoring[[name]]) else
+      c(lower = points[["lower", name]], upper = points[["upper", name]])
+    if (any(carried < bound[["lower"]] | carried > bound[["upper"]])) {
+      stop(errorCondition(sprintf(paste(
+        "Censored indicator `%s` has values beyond the fit's censoring points",
+        "(%s to %s)."), name, format(bound[["lower"]]), format(bound[["upper"]])),
+        class = "latents_bad_data", call = NULL))
+    }
     # The normal part needs values strictly inside the bounds; without them
     # its mean and variance are not identified.
     if (sum(carried > bound[["lower"]] & carried < bound[["upper"]]) < 2L) {
@@ -106,7 +129,8 @@
     bound
   }, numeric(2))
   dimnames(bounds) <- list(c("lower", "upper"), censored)
-  list(censored = values, censored_bounds = bounds, censoring = censoring[censored])
+  list(censored = values, censored_bounds = bounds,
+       censoring = stats::setNames(as.character(censoring[censored]), censored))
 }
 
 #' Fix how the censored variances vary across profiles
@@ -703,12 +727,19 @@
 }
 
 #' The `censoring` argument that refits a fit's censored indicators
+#'
+#' The sides, carrying the fit's censoring points in a `censoring_points`
+#' attribute, so that a refit to a resample or a simulated sample keeps the
+#' fit's bounds (`.latents_prepare_censored()`).
 #' @param fit A fit.
 #' @return The fit's named sides, or `"below"` when it has none.
 #' @noRd
 .latents_refit_censoring <- function(fit) {
   sides <- fit$extra_data$censoring
-  if (length(sides) == 0L) "below" else sides
+  if (length(sides) == 0L) return("below")
+  sides <- stats::setNames(as.character(sides), names(sides))
+  attr(sides, "censoring_points") <- fit$extra_data$censored_bounds
+  sides
 }
 
 # Cumulative-link ordinal indicators -------------------------------------------

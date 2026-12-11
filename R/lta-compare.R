@@ -260,7 +260,7 @@
       count_model = a$count_model %||% "poisson",
       count_dispersion = a$count_dispersion %||% "varying", weights = fit$weights,
       censored = a$censored %||% character(),
-      censoring = if (length(a$censored) > 0L) a$censoring else "below",
+      censoring = .latents_refit_censoring(fit),
       ordinal_model = a$ordinal_model %||% "adjacent", link = a$link %||% "logit",
       n_starts = control$n_starts, max_iter = control$max_iter,
       tol = control$tol, min_variance = a$min_variance,
