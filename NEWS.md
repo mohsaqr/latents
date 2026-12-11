@@ -1,4 +1,4 @@
-# latents 1.5.4
+# latents 1.5.5
 
 Changes since the CRAN release 1.1.9.
 
@@ -75,9 +75,10 @@ Changes since the CRAN release 1.1.9.
   last distance to its maximum by a quasi-Newton search and Newton steps on
   the scores. EM stops a little short of the maximum where profiles
   overlap; the polished fit is for comparing estimates digit by digit.
-* `mixture_regression(family = "zero_inflated_poisson")` fits mixtures of
-  zero-inflated Poisson regressions, for counts with more zeros than a
-  Poisson gives, including latent class growth models of such counts. Each
+* `mixture_regression()` fits mixtures of zero-inflated count regressions,
+  for counts with more zeros than their distribution gives, including latent
+  class growth models of such counts: `family = "zero_inflated_poisson"` and
+  `"zero_inflated_negative_binomial"`. Each
   class has its own zero-inflation probability, or all share one with
   `inflation = "equal"`.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
