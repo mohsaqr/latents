@@ -18,7 +18,8 @@
 #'   * `NULL` (default): the object's primary table, the same table as
 #'     `as.data.frame(x)` and the first one listed for the object below. A
 #'     profile or class fit without continuous indicators returns the first
-#'     of `"responses"`, `"ordinal"` and `"count_means"` that it has; a
+#'     of `"responses"`, `"ordinal"`, `"count_means"` and `"censored"` that
+#'     it has; a
 #'     general transition fit (class `multilpa_lta`) returns `"transitions"`;
 #'   * one table name, matched in full and not by its first letters;
 #'   * `"all"`: every table the object builds by default, as a named list.
@@ -69,7 +70,14 @@
 #'     `location` (the profile's location on the indicator's latent scale)
 #'     and `location_standard_error`. `"count_means"` has one row per
 #'     profile and indicator: `profile`, `indicator`, `mean`,
-#'     `standard_error`. Take `data`.}
+#'     `standard_error`, and under a negative-binomial or zero-inflated
+#'     `count_model` also `dispersion`, `inflation` (the probability of a
+#'     structural zero) and their standard errors. Take `data`.}
+#'   \item{`"censored"`}{Only for fits with `censored` indicators. One row
+#'     per profile and indicator: `profile`, `indicator`, `censoring`,
+#'     `lower` and `upper` (the censoring points, infinite on an uncensored
+#'     side), and the `mean` and `variance` of the latent normal variable with
+#'     `standard_error` and `variance_standard_error`. Takes `data`.}
 #'   \item{`"local_dependence"`, `"direct_effects"`}{For fits with those
 #'     arguments. Local dependence has `pair`, `kind`, `profile`, `item_1`,
 #'     `category_1`, `item_2`, `category_2`, `probability`, `independent`,
@@ -424,10 +432,11 @@
 #'     parameters as log odds, one row per coefficient, with standard error,
 #'     test, interval and `odds_ratio`.} \item{`"second_order_transitions"`,
 #'     `"second_order_coefficients"`}{Only for `order = 2`.} \item{`"profiles"`,
-#'     `"covariances"`, `"responses"`, `"ordinal"`, `"count_means"`}{The
-#'     measurement model, each with an `occasion` column: profile means and
-#'     variances, covariances (under `covariance_model = "full"`), and the
-#'     categorical, ordinal and count models of fits with such indicators.}
+#'     `"covariances"`, `"responses"`, `"ordinal"`, `"count_means"`,
+#'     `"censored"`}{The measurement model, each with an `occasion` column:
+#'     profile means and variances, covariances (under `covariance_model =
+#'     "full"`), and the categorical, ordinal, count and censored models of
+#'     fits with such indicators.}
 #'   \item{`"group_classes"`}{One row per group class: `group_class`, `weight`,
 #'     `count`.} \item{`"assignments"`, `"posteriors"`, `"entropy"`,
 #'     `"information_criteria"`}{As for the other transition fits, with the same
@@ -724,7 +733,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   }
   carried <- c(responses = length(x$response_probabilities) > 0L,
                ordinal = !is.null(x$extra_data$ordinal),
-               count_means = !is.null(x$extra_data$count))
+               count_means = !is.null(x$extra_data$count),
+               censored = !is.null(x$extra_data$censored))
   available <- names(carried)[carried & names(carried) %in% choices]
   if (length(available) == 0L) first else available[[1L]]
 }

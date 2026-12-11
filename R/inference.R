@@ -1449,7 +1449,8 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   ## A Wald test of a variance against zero is not a question worth asking; the
   ## interval still is.
   bounded <- result$parameter %in% c("variance", "probability", "response",
-                                      "count_mean", "count_dispersion") |
+                                      "count_mean", "count_dispersion",
+                                      "count_inflation", "censored_variance") |
     (result$parameter == "covariance" &
        result$term %in% .latents_term(continuous, continuous))
   result$statistic[bounded] <- NA_real_
@@ -1743,6 +1744,14 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
       "Wald inference does not apply; refit with `count_model = \"poisson\"`."),
       class = "latents_boundary_fit", call = NULL))
   }
+  if (length(object$count_inflation) > 0L &&
+      any(object$count_inflation <= stats::plogis(.latents_min_inflation_logit) *
+            (1 + 1e-6))) {
+    stop(errorCondition(paste(
+      "A zero-inflation probability is at its floor (no excess zeros in that",
+      "profile), where Wald inference does not apply; refit without zero",
+      "inflation."), class = "latents_boundary_fit", call = NULL))
+  }
   if (any(object$profile_probabilities <= 0) || any(object$group_probabilities <= 0)) {
     stop(errorCondition(
       "Wald inference requires strictly positive mixing probabilities.",
@@ -1856,14 +1865,19 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
   if (!is.null(object$extra_data)) {
     extra <- .latents_prepare_extra(data, object$ordinal, object$count,
                                     object$missing %||% "error",
-                                    contributing = contributing)
+                                    contributing = contributing,
+                                    censored = object$censored %||% character(),
+                                    censoring = object$extra_data$censoring)
     # A carrier can hold direct effects alone, with no indicator to compare.
-    if (length(c(object$ordinal, object$count)) > 0L &&
+    if (length(c(object$ordinal, object$count, object$censored)) > 0L &&
         (!identical(unname(extra$ordinal), unname(object$extra_data$ordinal)) ||
            !identical(extra$ordinal_levels, object$extra_data$ordinal_levels) ||
-           !identical(unname(extra$count), unname(object$extra_data$count)))) {
+           !identical(unname(extra$count), unname(object$extra_data$count)) ||
+           !identical(unname(extra$censored), unname(object$extra_data$censored)) ||
+           !identical(unname(extra$censored_bounds),
+                      unname(object$extra_data$censored_bounds)))) {
       stop(errorCondition(
-        "data must reproduce the original ordinal and count indicators.",
+        "data must reproduce the original ordinal, count and censored indicators.",
         class = "latents_bad_inference_data", call = NULL))
     }
     direct <- object$extra_data$direct
@@ -2022,9 +2036,12 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "shape_cholesky", "log_shape_cholesky",
                                  "response", "response_logit",
                                  "response_association",
-                                 "ordinal_intercept", "ordinal_location",
+                                 "ordinal_intercept", "ordinal_threshold", "ordinal_location",
                                  "count_mean", "log_count_mean",
                                  "count_dispersion", "log_count_dispersion",
+                                 "count_inflation", "logit_count_inflation",
+                                 "censored_mean", "censored_variance",
+                                 "log_censored_variance",
                                  "direct_effect", "category_effect",
                                  "loading", "log_uniqueness", "intercept",
                                  "factor_mean", "log_factor_variance",
@@ -2036,7 +2053,8 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                             "factor_covariance",
                             "rotation", "shape_cholesky", "log_shape_cholesky",
                             "response", "response_logit", "response_association",
-                            "ordinal_intercept", "direct_effect", "category_effect")
+                            "ordinal_intercept", "ordinal_threshold", "direct_effect",
+                            "category_effect")
 
 #' Multiplicity corrections an inference verb accepts
 #'

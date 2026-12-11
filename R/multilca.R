@@ -142,5 +142,6 @@ multilca <- function(data, vars, id, n_profiles, n_group_classes = 2L, ...) {
       if (length(unknown) == 1L) "is" else "are"),
       class = "latents_bad_categorical", call = NULL))
   }
-  union(setdiff(vars, c(extra[["ordinal"]], extra[["count"]])), categorical)
+  union(setdiff(vars, c(extra[["ordinal"]], extra[["count"]], extra[["censored"]])),
+        categorical)
 }

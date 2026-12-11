@@ -269,7 +269,8 @@ utils::globalVariables(c(
     stop(errorCondition(
       paste("This model has no continuous indicators; draw its category",
             "probabilities with plot_responses(), or read them with",
-            "get_results(fit, \"responses\"), \"ordinal\" or \"count_means\"."),
+            "get_results(fit, \"responses\"), \"ordinal\", \"count_means\" or",
+            "\"censored\"."),
       class = "latents_no_continuous", call = NULL))
   }
   reason <- if (is.character(errors)) errors else NULL
@@ -780,7 +781,7 @@ utils::globalVariables(c(
   if (is.null(extra$ordinal)) return(categorical)
   ordinal <- lapply(seq_len(ncol(extra$ordinal)), function(j) {
     probability <- exp(.latents_ordinal_log_probabilities(
-      x$ordinal_intercepts[[j]], x$ordinal_locations[, j]))
+      x$ordinal_intercepts[[j]], x$ordinal_locations[, j], extra))
     matrix(probability, nrow = x$n_profiles,
            dimnames = list(sprintf("profile_%d", seq_len(x$n_profiles)),
                            extra$ordinal_levels[[j]]))
@@ -897,7 +898,8 @@ utils::globalVariables(c(
   kinds <- list(
     list(vars = x$categorical, text = "categorical %s (what = \"responses\")"),
     list(vars = x$ordinal, text = "ordinal %s (get_results(fit, \"ordinal\"))"),
-    list(vars = x$count, text = "count %s (get_results(fit, \"count_means\"))"))
+    list(vars = x$count, text = "count %s (get_results(fit, \"count_means\"))"),
+    list(vars = x$censored, text = "censored %s (get_results(fit, \"censored\"))"))
   parts <- vapply(kinds, \(kind) {
     missing_vars <- setdiff(as.character(kind$vars), drawn)
     if (length(missing_vars) == 0L) return(NA_character_)

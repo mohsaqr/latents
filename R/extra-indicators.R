@@ -45,12 +45,20 @@
 #' @return `NULL` when neither is given; otherwise a list with `ordinal` (an
 #'   integer code matrix, codes 1..K), `ordinal_levels` (the category labels
 #'   per indicator), `ordinal_categories` (K per indicator) and `count` (a
-#'   numeric matrix of non-negative integers).
+#'   numeric matrix of non-negative integers); with censored indicators also
+#'   `censored`, `censored_bounds` and `censoring`
+#'   (`.latents_prepare_censored()`).
+#' @param censored Names of the censored indicators.
+#' @param censoring Their censoring sides, as `.latents_resolve_censoring()`
+#'   returns them.
 #' @noRd
 .latents_prepare_extra <- function(data, ordinal = character(),
                                    count = character(), missing = "error",
-                                   contributing = NULL) {
-  if (length(ordinal) == 0L && length(count) == 0L) return(NULL)
+                                   contributing = NULL, censored = character(),
+                                   censoring = NULL) {
+  if (length(ordinal) == 0L && length(count) == 0L && length(censored) == 0L) {
+    return(NULL)
+  }
   contributing <- contributing %||% rep(TRUE, nrow(data))
   stopifnot("`contributing` must hold one logical per row" =
               is.logical(contributing) && !anyNA(contributing) &&
@@ -141,17 +149,27 @@
   if (!is.null(counts)) {
     .latents_refuse_missing_values(counts[contributing, , drop = FALSE], missing)
   }
+  censored_block <- .latents_prepare_censored(
+    data, censored, censoring %||% .latents_resolve_censoring(censored, "below"),
+    contributing)
+  if (!is.null(censored_block)) {
+    .latents_refuse_missing_values(
+      censored_block$censored[contributing, , drop = FALSE], missing)
+  }
   observed <- c(if (is.null(ordinal_codes)) NULL else colSums(!is.na(carried_codes)),
                 if (is.null(counts)) NULL else
-                  colSums(!is.na(counts[contributing, , drop = FALSE])))
+                  colSums(!is.na(counts[contributing, , drop = FALSE])),
+                if (is.null(censored_block)) NULL else
+                  colSums(!is.na(censored_block$censored[contributing, , drop = FALSE])))
   if (any(observed == 0L)) {
     stop(errorCondition(if (excluded)
       "Every indicator needs an observed row with positive sampling weight." else
       "Every indicator must have observed values.",
       class = "latents_bad_data", call = NULL))
   }
-  result <- list(ordinal = ordinal_codes, ordinal_levels = ordinal_levels,
-                 ordinal_categories = as.integer(categories), count = counts)
+  result <- c(list(ordinal = ordinal_codes, ordinal_levels = ordinal_levels,
+                   ordinal_categories = as.integer(categories), count = counts),
+              censored_block)
   # Only ambiguous numeric displays need an additional native-value map.
   # Ordinary category labels and ordinary fitted-object shapes stay unchanged.
   native <- stats::setNames(lapply(ordinal, function(name) {
@@ -184,16 +202,24 @@
 #' @noRd
 .latents_extra_names <- function(extra) {
   list(ordinal = colnames(extra$ordinal) %||% character(),
-       count = colnames(extra$count) %||% character())
+       count = colnames(extra$count) %||% character(),
+       censored = colnames(extra$censored) %||% character())
 }
 
 #' Log category probabilities of one ordinal indicator, profiles x categories
 #'
-#' @param intercepts The K - 1 intercepts a_2..a_K (a_1 = 0).
+#' @param intercepts The K - 1 intercepts a_2..a_K (a_1 = 0), or under the
+#'   cumulative model the K - 1 thresholds.
 #' @param locations The C profile locations (the last is 0).
+#' @param extra Prepared indicators, whose `ordinal_model` and
+#'   `ordinal_link` choose the model; `NULL` is the adjacent-category one.
 #' @return A C x K matrix of log probabilities.
 #' @noRd
-.latents_ordinal_log_probabilities <- function(intercepts, locations) {
+.latents_ordinal_log_probabilities <- function(intercepts, locations, extra = NULL) {
+  if (.latents_cumulative(extra)) {
+    return(.latents_cumulative_log_probabilities(intercepts, locations,
+                                                 extra$ordinal_link %||% "logit"))
+  }
   scores <- seq_along(c(0, intercepts)) - 1
   logits <- outer(locations, scores) + matrix(c(0, intercepts), length(locations),
                                               length(scores), byrow = TRUE)
@@ -221,7 +247,7 @@
   }
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
     log_probability <- .latents_ordinal_log_probabilities(
-      parameters$ordinal_intercepts[[j]], parameters$ordinal_locations[, j])
+      parameters$ordinal_intercepts[[j]], parameters$ordinal_locations[, j], extra)
     code <- extra$ordinal[, j]
     contribution <- matrix(0, n_rows, n_profiles)
     observed <- !is.na(code)
@@ -233,12 +259,11 @@
     observed <- !is.na(value)
     contribution <- matrix(0, n_rows, n_profiles)
     means <- parameters$count_means[, j]
-    contribution[observed, ] <- if (.latents_negative_binomial(extra)) {
-      dispersion <- parameters$count_dispersion[, j]
-      vapply(seq_len(n_profiles), function(profile) {
-        stats::dnbinom(value[observed], size = 1 / dispersion[profile],
-                       mu = means[profile], log = TRUE)
-      }, numeric(sum(observed)))
+    contribution[observed, ] <- if (.latents_negative_binomial(extra) ||
+                                    .latents_zero_inflated(extra)) {
+      .latents_count_log_density(value[observed], extra, means,
+                                 parameters$count_dispersion[, j],
+                                 parameters$count_inflation[, j])
     } else {
       vapply(means, function(mean) {
         stats::dpois(value[observed], lambda = mean, log = TRUE)
@@ -246,7 +271,8 @@
     }
     if (!offset) return(contribution)
     row_offset <- rep(0, n_rows)
-    if (any(observed) && !.latents_negative_binomial(extra)) {
+    if (any(observed) && !.latents_negative_binomial(extra) &&
+        !.latents_zero_inflated(extra)) {
       # In Poisson log ratios the log-factorial cancels. Form the ratio
       # directly, rather than subtracting two log pmfs of size 1e17 whose
       # difference can still contain meaningful class evidence.
@@ -265,8 +291,14 @@
     }
     list(log_density = contribution, offset = row_offset)
   })
-  if (!offset) return(Reduce(`+`, c(ordinal, count), total))
-  blocks <- c(lapply(ordinal, function(block) {
+  censored <- lapply(seq_len(ncol(extra$censored) %||% 0L), function(j) {
+    pieces <- .latents_censored_pieces(extra, parameters, j)
+    contribution <- matrix(0, n_rows, n_profiles)
+    contribution[pieces$observed, ] <- pieces$log_density
+    contribution
+  })
+  if (!offset) return(Reduce(`+`, c(ordinal, count, censored), total))
+  blocks <- c(lapply(c(ordinal, censored), function(block) {
     list(log_density = block, offset = rep(0, n_rows))
   }), count)
   # Remove each indicator's common contribution before summing: a huge
@@ -388,6 +420,11 @@
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
     counts <- .latents_ordinal_counts(extra$ordinal[, j], posteriors,
                                       extra$ordinal_categories[[j]])
+    if (.latents_cumulative(extra)) {
+      return(.latents_cumulative_maximize(counts, previous$ordinal_intercepts[[j]],
+                                          previous$ordinal_locations[, j],
+                                          extra$ordinal_link))
+    }
     .latents_ordinal_maximize(counts, previous$ordinal_intercepts[[j]],
                               previous$ordinal_locations[, j])
   })
@@ -405,7 +442,30 @@
     dimnames(count_means) <- list(NULL, colnames(extra$count))
   }
   count_dispersion <- NULL
-  if (.latents_negative_binomial(extra)) {
+  count_inflation <- NULL
+  if (.latents_zero_inflated(extra)) {
+    # Zero-inflated: an inner EM over the structural zeros, from the current
+    # point or, at the start, the Poisson means, a moment dispersion and the
+    # excess share of zeros.
+    negative_binomial <- .latents_negative_binomial(extra)
+    solved <- lapply(seq_len(ncol(extra$count)), function(j) {
+      value <- extra$count[, j]
+      start_means <- previous$count_means[, j] %||% count_means[, j]
+      start_dispersion <- if (negative_binomial) previous$count_dispersion[, j] %||%
+        .latents_moment_dispersion(value, posteriors, count_means[, j])
+      start_inflation <- previous$count_inflation[, j] %||%
+        .latents_moment_inflation(value, posteriors, count_means[, j])
+      .latents_zero_inflated_maximize(value, posteriors, extra, start_means,
+                                      start_dispersion, start_inflation)
+    })
+    blocks_of <- function(field) {
+      matrix(vapply(solved, `[[`, numeric(n_profiles), field), n_profiles,
+             dimnames = list(NULL, colnames(extra$count)))
+    }
+    count_means <- blocks_of("means")
+    count_inflation <- blocks_of("inflation")
+    if (negative_binomial) count_dispersion <- blocks_of("dispersion")
+  } else if (.latents_negative_binomial(extra)) {
     # Negative binomial: the mean and the dispersion are solved together, from
     # the current point (or, at the start, the Poisson means and a moment
     # dispersion).
@@ -422,13 +482,15 @@
     count_dispersion <- matrix(vapply(solved, `[[`, numeric(n_profiles), "dispersion"),
                                n_profiles, dimnames = list(NULL, colnames(extra$count)))
   }
-  list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
+  c(list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
          stats::setNames(lapply(ordinal, `[[`, "intercepts"), colnames(extra$ordinal)),
        ordinal_locations = if (length(ordinal) == 0L) NULL else
          matrix(vapply(ordinal, `[[`, numeric(n_profiles), "locations"),
                 n_profiles, length(ordinal),
                 dimnames = list(NULL, colnames(extra$ordinal))),
-       count_means = count_means, count_dispersion = count_dispersion)
+       count_means = count_means, count_dispersion = count_dispersion,
+       count_inflation = count_inflation),
+    .latents_censored_maximize_all(extra, posteriors, previous))
 }
 
 #' Starting values from a hard assignment of the rows
@@ -458,7 +520,8 @@
 #' @noRd
 .latents_extra_clustering <- function(extra) {
   if (is.null(extra)) return(NULL)
-  columns <- cbind(extra$ordinal, if (!is.null(extra$count)) log1p(extra$count))
+  columns <- cbind(extra$ordinal, if (!is.null(extra$count)) log1p(extra$count),
+                   extra$censored)
   if (is.null(columns) || ncol(columns) == 0L) return(NULL)
   matrix(vapply(seq_len(ncol(columns)), function(j) {
     value <- columns[, j]
@@ -477,6 +540,9 @@
                length(extra$ordinal_categories) * (n_profiles - 1L) +
                (ncol(extra$count) %||% 0L) * n_profiles +
                (ncol(extra$count) %||% 0L) * .latents_dispersion_rows(extra, n_profiles) +
+               (ncol(extra$count) %||% 0L) * .latents_zero_inflated(extra) * n_profiles +
+               (ncol(extra$censored) %||% 0L) *
+                 (n_profiles + .latents_censored_variance_rows(extra, n_profiles)) +
                NROW(extra$direct$effects) + NROW(extra$item_direct$effects))
 }
 
@@ -485,38 +551,42 @@
 #' @noRd
 .latents_extra_matrix <- function(extra) {
   if (is.null(extra)) return(NULL)
-  cbind(extra$ordinal, extra$count)
+  cbind(extra$ordinal, extra$count, extra$censored)
 }
 
 #' Validate the ordinal and count indicator names and their pairings
 #'
-#' @param vars,categorical,ordinal,count The indicator arguments of the fit.
+#' @param vars,categorical,ordinal,count,censored The indicator arguments of
+#'   the fit.
 #' @param unsupported Named logicals: options the new indicators do not take
 #'   yet; a `TRUE` one is refused.
 #' @return `NULL`, invisibly. A non-character or `NA` name raises
 #'   `latents_bad_argument`.
 #' @noRd
 .latents_check_extra_arguments <- function(vars, categorical, ordinal, count,
-                                           unsupported = list()) {
+                                           unsupported = list(),
+                                           censored = character()) {
   # Classed, as every other argument contract of the fitting verbs: a bare
   # stopifnot() raised an unclassed error here (audit 2026-11-01).
   .latents_require(
     "`ordinal` must be a character vector of indicator names" =
       is.character(ordinal) && !anyNA(ordinal),
     "`count` must be a character vector of indicator names" =
-      is.character(count) && !anyNA(count))
-  if (length(ordinal) == 0L && length(count) == 0L) return(invisible(NULL))
-  typed <- c(categorical, ordinal, count)
-  if (!all(c(ordinal, count) %in% vars) || anyDuplicated(typed)) {
+      is.character(count) && !anyNA(count),
+    "`censored` must be a character vector of indicator names" =
+      is.character(censored) && !anyNA(censored))
+  if (length(c(ordinal, count, censored)) == 0L) return(invisible(NULL))
+  typed <- c(categorical, ordinal, count, censored)
+  if (!all(c(ordinal, count, censored) %in% vars) || anyDuplicated(typed)) {
     stop(errorCondition(paste(
-      "`ordinal` and `count` must name indicators in `vars`, and each indicator",
-      "can have one type only (categorical, ordinal or count)."),
+      "`ordinal`, `count` and `censored` must name indicators in `vars`, and each",
+      "indicator can have one type only (categorical, ordinal, count or censored)."),
       class = "latents_bad_argument", call = NULL))
   }
   refused <- names(unsupported)[vapply(unsupported, isTRUE, logical(1))]
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(
-      "Ordinal and count indicators are not supported with %s yet.",
+      "Ordinal, count and censored indicators are not supported with %s yet.",
       paste(refused, collapse = ", ")),
       class = "latents_unsupported_indicator", call = NULL))
   }
@@ -542,6 +612,14 @@
   if (!is.null(parameters$count_dispersion)) {
     dimnames(parameters$count_dispersion) <- list(profile_names, colnames(extra$count))
   }
+  if (!is.null(parameters$count_inflation)) {
+    dimnames(parameters$count_inflation) <- list(profile_names, colnames(extra$count))
+  }
+  if (!is.null(parameters$censored_means)) {
+    dimnames(parameters$censored_means) <- list(profile_names, colnames(extra$censored))
+    dimnames(parameters$censored_variances) <- list(profile_names,
+                                                    colnames(extra$censored))
+  }
   if (!is.null(parameters$direct_effects)) {
     effects <- extra$direct$effects
     names(parameters$direct_effects) <- paste(effects$indicator, effects$covariate, sep = ":")
@@ -556,9 +634,11 @@
 
 #' The measurement model a fit's indicator types make up
 #' @noRd
-.latents_measurement_model <- function(gaussian, categorical, ordinal, count) {
+.latents_measurement_model <- function(gaussian, categorical, ordinal, count,
+                                       censored = character()) {
   present <- c(gaussian = gaussian, categorical = categorical,
-               ordinal = length(ordinal) > 0L, count = length(count) > 0L)
+               ordinal = length(ordinal) > 0L, count = length(count) > 0L,
+               censored = length(censored) > 0L)
   if (sum(present) == 1L) names(present)[present] else "mixed"
 }
 
@@ -584,11 +664,14 @@
   ## level cannot split it (review 2026-10-26, INF-4).
   escape <- .latents_parameter_component
   names_of <- lapply(.latents_extra_names(extra), escape)
+  # A cumulative model's intercepts are its thresholds.
+  intercept_kind <- if (.latents_cumulative(extra)) "ordinal_threshold" else
+    "ordinal_intercept"
   ordinal <- lapply(seq_along(names_of$ordinal), function(j) {
     indicator <- names_of$ordinal[[j]]
     intercepts <- unname(parameters$ordinal_intercepts[[j]])
     locations <- unname(parameters$ordinal_locations[, j])[seq_len(n_profiles - 1L)]
-    c(stats::setNames(intercepts, sprintf("ordinal_intercept[shared,%s,%s]", indicator,
+    c(stats::setNames(intercepts, sprintf("%s[shared,%s,%s]", intercept_kind, indicator,
                                           escape(as.character(
                                             extra$ordinal_levels[[j]][-1L])))),
       stats::setNames(locations, sprintf("ordinal_location[%d,%s]",
@@ -602,15 +685,37 @@
       if (natural) means else log(means),
       sprintf(if (natural) "count_mean[%d,%s]" else "log_count_mean[%d,%s]",
               seq_len(n_profiles), indicator))
-    if (!.latents_negative_binomial(extra)) return(mean_values)
     rows <- .latents_dispersion_rows(extra, n_profiles)
-    dispersion <- unname(parameters$count_dispersion[seq_len(rows), j])
-    outcome <- if (identical(extra$count_dispersion, "equal")) "shared" else
-      as.character(seq_len(rows))
-    c(mean_values, stats::setNames(
-      if (natural) dispersion else log(dispersion),
-      sprintf(if (natural) "count_dispersion[%s,%s]" else "log_count_dispersion[%s,%s]",
-              outcome, indicator)))
+    dispersion <- if (rows > 0L) {
+      values <- unname(parameters$count_dispersion[seq_len(rows), j])
+      outcome <- if (identical(extra$count_dispersion, "equal")) "shared" else
+        as.character(seq_len(rows))
+      stats::setNames(
+        if (natural) values else log(values),
+        sprintf(if (natural) "count_dispersion[%s,%s]" else "log_count_dispersion[%s,%s]",
+                outcome, indicator))
+    }
+    # A structural-zero probability is estimated on the logit scale.
+    inflation <- if (.latents_zero_inflated(extra)) {
+      values <- unname(parameters$count_inflation[, j])
+      stats::setNames(
+        if (natural) values else stats::qlogis(values),
+        sprintf(if (natural) "count_inflation[%d,%s]" else "logit_count_inflation[%d,%s]",
+                seq_len(n_profiles), indicator))
+    }
+    c(mean_values, dispersion, inflation)
+  })
+  censored <- lapply(seq_along(names_of$censored), function(j) {
+    indicator <- names_of$censored[[j]]
+    rows <- .latents_censored_variance_rows(extra, n_profiles)
+    variances <- unname(parameters$censored_variances[seq_len(rows), j])
+    outcome <- if (rows == 1L) "shared" else as.character(seq_len(rows))
+    c(stats::setNames(unname(parameters$censored_means[, j]),
+                      sprintf("censored_mean[%d,%s]", seq_len(n_profiles), indicator)),
+      stats::setNames(
+        if (natural) variances else log(variances),
+        sprintf(if (natural) "censored_variance[%s,%s]" else
+          "log_censored_variance[%s,%s]", outcome, indicator)))
   })
   # Direct effects are regression coefficients, the same on both scales.
   effects <- extra$direct$effects
@@ -626,7 +731,7 @@
     stats::setNames(unname(parameters$categorical_effects),
                     sprintf("category_effect[%s,%s,%s]", escape(item_effects$category),
                             escape(item_effects$indicator), escape(item_effects$covariate)))
-  unlist(c(ordinal, count, list(categorical_direct), list(direct)))
+  unlist(c(ordinal, count, censored, list(categorical_direct), list(direct)))
 }
 
 #' Number of ordinal and count coordinates (the same on both scales)
@@ -650,10 +755,17 @@
     list(intercepts = take(k - 1L), locations = c(take(n_profiles - 1L), 0))
   })
   negative_binomial <- .latents_negative_binomial(extra)
+  zero_inflated <- .latents_zero_inflated(extra)
   rows <- .latents_dispersion_rows(extra, n_profiles)
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
     list(means = exp(take(n_profiles)),
-         dispersion = if (negative_binomial) rep_len(exp(take(rows)), n_profiles))
+         dispersion = if (negative_binomial) rep_len(exp(take(rows)), n_profiles),
+         inflation = if (zero_inflated) stats::plogis(take(n_profiles)))
+  })
+  variance_rows <- .latents_censored_variance_rows(extra, n_profiles)
+  censored <- lapply(seq_len(ncol(extra$censored) %||% 0L), function(j) {
+    list(means = take(n_profiles),
+         variances = rep_len(exp(take(variance_rows)), n_profiles))
   })
   categorical_direct <- take(NROW(extra$item_direct$effects))
   direct <- take(NROW(extra$direct$effects))
@@ -666,6 +778,12 @@
          matrix(vapply(count, `[[`, numeric(n_profiles), "means"), n_profiles),
        count_dispersion = if (length(count) == 0L || !negative_binomial) NULL else
          matrix(vapply(count, `[[`, numeric(n_profiles), "dispersion"), n_profiles),
+       count_inflation = if (length(count) == 0L || !zero_inflated) NULL else
+         matrix(vapply(count, `[[`, numeric(n_profiles), "inflation"), n_profiles),
+       censored_means = if (length(censored) == 0L) NULL else
+         matrix(vapply(censored, `[[`, numeric(n_profiles), "means"), n_profiles),
+       censored_variances = if (length(censored) == 0L) NULL else
+         matrix(vapply(censored, `[[`, numeric(n_profiles), "variances"), n_profiles),
        direct_effects = if (length(direct) == 0L) NULL else direct,
        categorical_effects = if (length(categorical_direct) == 0L) NULL else
          categorical_direct)
@@ -701,6 +819,11 @@
     code <- extra$ordinal[, j]
     observed <- !is.na(code)
     n_categories <- extra$ordinal_categories[[j]]
+    if (.latents_cumulative(extra)) {
+      return(.latents_cumulative_scores(code, posteriors, parameters$ordinal_intercepts[[j]],
+                                        parameters$ordinal_locations[, j],
+                                        extra$ordinal_link))
+    }
     probability <- exp(.latents_ordinal_log_probabilities(
       parameters$ordinal_intercepts[[j]], parameters$ordinal_locations[, j]))
     weight <- posteriors * observed
@@ -721,6 +844,9 @@
     value <- extra$count[, j]
     observed <- !is.na(value)
     means <- parameters$count_means[, j]
+    if (.latents_zero_inflated(extra)) {
+      return(.latents_zero_inflated_scores(extra, value, posteriors, parameters, j))
+    }
     if (!.latents_negative_binomial(extra)) {
       residual <- outer(ifelse(observed, value, 0), rep(1, n_profiles)) -
         outer(observed * 1, means)
@@ -735,7 +861,9 @@
     }
     cbind(mean_scores, dispersion_scores)
   })
-  rows <- do.call(cbind, c(ordinal, count))
+  censored <- if (is.null(extra$censored)) NULL else
+    list(.latents_censored_scores(extra, posteriors, parameters))
+  rows <- do.call(cbind, c(ordinal, count, censored))
   n_out <- if (is.null(group_index)) 1L else max(group_index)
   indicator_scores <- if (is.null(rows)) matrix(numeric(0), n_out, 0L) else
     if (is.null(group_index)) matrix(colSums(rows), 1L) else
@@ -757,9 +885,14 @@
 #' @noRd
 .latents_extra_jacobian <- function(parameters, extra, n_profiles) {
   natural <- .latents_extra_coordinates(parameters, extra, n_profiles, "natural")
-  is_count <- startsWith(names(natural), "count_mean") |
-    startsWith(names(natural), "count_dispersion")
-  diag(ifelse(is_count, natural, 1), nrow = length(natural))
+  # Log-scale coordinates map by the value itself, logit-scale ones by
+  # p (1 - p).
+  is_log <- startsWith(names(natural), "count_mean") |
+    startsWith(names(natural), "count_dispersion") |
+    startsWith(names(natural), "censored_variance")
+  is_logit <- startsWith(names(natural), "count_inflation")
+  diag(ifelse(is_log, natural, ifelse(is_logit, natural * (1 - natural), 1)),
+       nrow = length(natural))
 }
 
 #' The ordinal indicators as a tidy table
@@ -768,7 +901,8 @@
 #' @param data Optional fitting data, as for the other measurement tables.
 #' @return One row per profile, ordinal indicator and category: `profile`,
 #'   `indicator`, `category`, `probability`, the profile's `location` on that
-#'   indicator (zero for the last, reference profile) and
+#'   indicator (zero for the last, reference profile), under the cumulative
+#'   model the profile's `threshold` (`NA` for the last category), and
 #'   `location_standard_error`.
 #' @noRd
 .latents_ordinal_frame <- function(x, data = NULL, standard_errors = TRUE) {
@@ -781,7 +915,7 @@
   frame <- do.call(rbind, lapply(seq_len(ncol(extra$ordinal)), function(j) {
     levels_for <- extra$ordinal_levels[[j]]
     probability <- exp(.latents_ordinal_log_probabilities(
-      x$ordinal_intercepts[[j]], x$ordinal_locations[, j]))
+      x$ordinal_intercepts[[j]], x$ordinal_locations[, j], extra))
     data.frame(profile = rep(seq_len(n_profiles), times = length(levels_for)),
                indicator = colnames(extra$ordinal)[[j]],
                category = rep(levels_for, each = n_profiles),
@@ -789,6 +923,14 @@
                location = rep(unname(x$ordinal_locations[, j]), times = length(levels_for)),
                stringsAsFactors = FALSE)
   }))
+  if (.latents_cumulative(extra)) {
+    # Each profile's own thresholds, tau_k - eta_c, on the link scale: Mplus's
+    # class thresholds. The last category has none.
+    frame$threshold <- unlist(lapply(seq_len(ncol(extra$ordinal)), function(j) {
+      thresholds <- c(unname(x$ordinal_intercepts[[j]]), NA_real_)
+      as.vector(outer(-unname(x$ordinal_locations[, j]), thresholds, "+"))
+    }))
+  }
   if (isTRUE(standard_errors)) {
     errors <- .multilpa_table_errors(x, data, boundary = "fix")
     frame$location_standard_error <- if (is.null(errors)) NA_real_ else
@@ -808,9 +950,10 @@
 #' @param x A fit carrying count indicators.
 #' @param data Optional fitting data.
 #' @return One row per profile and count indicator: `profile`, `indicator`,
-#'   `mean` and, for negative-binomial counts, `dispersion`; with
-#'   `standard_errors`, also `standard_error` and (negative binomial)
-#'   `dispersion_standard_error`.
+#'   `mean`, for negative-binomial counts `dispersion` and for zero-inflated
+#'   ones `inflation` (the structural-zero probability); with
+#'   `standard_errors`, also `standard_error`, `dispersion_standard_error`
+#'   and `inflation_standard_error` for the blocks present.
 #' @noRd
 .latents_count_frame <- function(x, data = NULL, standard_errors = TRUE) {
   means <- x$count_means
@@ -823,6 +966,8 @@
                       mean = as.vector(means), stringsAsFactors = FALSE)
   negative_binomial <- !is.null(x$count_dispersion)
   if (negative_binomial) frame$dispersion <- as.vector(x$count_dispersion)
+  zero_inflated <- !is.null(x$count_inflation)
+  if (zero_inflated) frame$inflation <- as.vector(x$count_inflation)
   if (!isTRUE(standard_errors)) return(frame)
   errors <- .multilpa_table_errors(x, data, boundary = "fix")
   frame$standard_error <- if (is.null(errors)) NA_real_ else
@@ -834,6 +979,10 @@
       .multilpa_match_error(errors, "count_dispersion",
                             if (shared) rep("shared", nrow(frame)) else frame$profile,
                             frame$indicator)
+  }
+  if (zero_inflated) {
+    frame$inflation_standard_error <- if (is.null(errors)) NA_real_ else
+      .multilpa_match_error(errors, "count_inflation", frame$profile, frame$indicator)
   }
   frame
 }
@@ -847,7 +996,10 @@
         .latents_ordinal_frame(x, data = data), "data")),
     if (!is.null(x$extra_data$count))
       list(count_means = .multilpa_table(function(x, data = NULL)
-        .latents_count_frame(x, data = data), "data")))
+        .latents_count_frame(x, data = data), "data")),
+    if (!is.null(x$extra_data$censored))
+      list(censored = .multilpa_table(function(x, data = NULL)
+        .latents_censored_frame(x, data = data), "data")))
 }
 
 #' Draw ordinal and count indicators from a fit, given each row's profile
@@ -865,20 +1017,25 @@
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
     levels_for <- extra$ordinal_levels[[j]]
     probability <- exp(.latents_ordinal_log_probabilities(
-      object$ordinal_intercepts[[j]], object$ordinal_locations[, j]))
+      object$ordinal_intercepts[[j]], object$ordinal_locations[, j], extra))
     factor(levels_for[.latents_draw_rows(probability[profile, , drop = FALSE])],
            levels = levels_for, ordered = TRUE)
   })
   names(ordinal) <- colnames(extra$ordinal)
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
     means <- object$count_means[profile, j]
-    as.numeric(if (.latents_negative_binomial(extra)) {
+    drawn <- as.numeric(if (.latents_negative_binomial(extra)) {
       stats::rnbinom(length(profile), size = 1 / object$count_dispersion[profile, j],
                      mu = means)
     } else stats::rpois(length(profile), means))
+    if (!.latents_zero_inflated(extra)) return(drawn)
+    # A structural zero replaces the count with its profile's probability.
+    structural <- stats::runif(length(profile)) < object$count_inflation[profile, j]
+    drawn[structural] <- 0
+    drawn
   })
   names(count) <- colnames(extra$count)
-  c(ordinal, count)
+  c(ordinal, count, .latents_draw_censored(object, profile))
 }
 
 #' Encode new rows' ordinal and count indicators as a fit encoded its own
@@ -939,11 +1096,19 @@
        ordinal_categories = extra$ordinal_categories, count = count,
        count_model = extra$count_model, count_dispersion = extra$count_dispersion,
        direct = if (!is.null(extra$direct)) .latents_direct_like(extra$direct, newdata))
+  if (!is.null(extra$censored)) {
+    result$censored <- .latents_censored_like(extra, newdata, checked)
+    result[c("censored_bounds", "censoring", "censored_variance")] <-
+      extra[c("censored_bounds", "censoring", "censored_variance")]
+  }
   if (!is.null(extra$item_direct)) {
     result$item_direct <- .latents_categorical_direct_like(extra$item_direct,
                                                                   newdata)
   }
   if (!is.null(extra$ordinal_values)) result$ordinal_values <- extra$ordinal_values
+  if (.latents_cumulative(extra)) {
+    result[c("ordinal_model", "ordinal_link")] <- extra[c("ordinal_model", "ordinal_link")]
+  }
   result
 }
 
@@ -953,13 +1118,22 @@
 .latents_print_extra <- function(x) {
   pieces <- c(
     if (length(x$ordinal) > 0L) sprintf(
-      "ordinal %s (adjacent-category logit; get_results(x, \"ordinal\"))",
-      paste(x$ordinal, collapse = ", ")),
+      "ordinal %s (%s; get_results(x, \"ordinal\"))",
+      paste(x$ordinal, collapse = ", "),
+      if (.latents_cumulative(x$extra_data)) sprintf("cumulative %s",
+                                                     x$extra_data$ordinal_link) else
+        "adjacent-category logit"),
     if (length(x$count) > 0L) sprintf(
       "count %s (%s; get_results(x, \"count_means\"))",
       paste(x$count, collapse = ", "),
-      if (.latents_negative_binomial(x$extra_data)) sprintf(
-        "negative binomial, %s dispersion", x$extra_data$count_dispersion) else "Poisson"),
+      paste0(if (.latents_zero_inflated(x$extra_data)) "zero-inflated ",
+             if (.latents_negative_binomial(x$extra_data)) sprintf(
+               "negative binomial, %s dispersion", x$extra_data$count_dispersion) else
+                 "Poisson")),
+    if (length(x$extra_data$censored) > 0L) sprintf(
+      "censored %s (censored normal; get_results(x, \"censored\"))",
+      paste(sprintf("%s (%s)", colnames(x$extra_data$censored), x$extra_data$censoring),
+            collapse = ", ")),
     if (!is.null(x$extra_data$direct)) sprintf(
       "direct effects %s (get_results(x, \"direct_effects\"))",
       paste(.latents_direct_terms(x$extra_data$direct$effects), collapse = ", ")),
@@ -985,7 +1159,11 @@
   names(ordinal) <- colnames(extra$ordinal)
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) extra$count[, j])
   names(count) <- colnames(extra$count)
-  c(ordinal, count)
+  censored <- lapply(seq_len(ncol(extra$censored) %||% 0L), function(j) {
+    extra$censored[, j]
+  })
+  names(censored) <- colnames(extra$censored)
+  c(ordinal, count, censored)
 }
 
 #' Tidy labels of the ordinal and count coordinates
@@ -1013,7 +1191,7 @@
     located <- profiles[-length(profiles)]
     rbind(row(rep("shared", length(categories)),
               .latents_term(rep(indicator, length(categories)), categories),
-              "ordinal_intercept"),
+              if (.latents_cumulative(extra)) "ordinal_threshold" else "ordinal_intercept"),
           row(located, rep(indicator, length(located)), "ordinal_location"))
   })
   dispersion_outcomes <- if (identical(extra$count_dispersion, "equal")) "shared" else
@@ -1023,7 +1201,17 @@
               if (free) "log_count_mean" else "count_mean"),
           if (.latents_negative_binomial(extra))
             row(dispersion_outcomes, rep(indicator, length(dispersion_outcomes)),
-                if (free) "log_count_dispersion" else "count_dispersion"))
+                if (free) "log_count_dispersion" else "count_dispersion"),
+          if (.latents_zero_inflated(extra))
+            row(profiles, rep(indicator, length(profiles)),
+                if (free) "logit_count_inflation" else "count_inflation"))
+  })
+  variance_outcomes <- if (identical(extra$censored_variance, "equal")) "shared" else
+    profiles
+  censored <- lapply(colnames(extra$censored) %||% character(), function(indicator) {
+    rbind(row(profiles, rep(indicator, length(profiles)), "censored_mean"),
+          row(variance_outcomes, rep(indicator, length(variance_outcomes)),
+              if (free) "log_censored_variance" else "censored_variance"))
   })
   effects <- extra$direct$effects
   direct <- if (!is.null(effects)) {
@@ -1035,7 +1223,8 @@
     row(item_effects$category, .latents_term(item_effects$indicator, item_effects$covariate),
         "direct_effect")
   }
-  do.call(rbind, c(list(empty), ordinal, count, list(categorical_direct), list(direct)))
+  do.call(rbind, c(list(empty), ordinal, count, censored, list(categorical_direct),
+                   list(direct)))
 }
 
 #' The rows of prepared ordinal and count indicators
@@ -1047,6 +1236,7 @@
   if (is.null(extra)) return(NULL)
   if (!is.null(extra$ordinal)) extra$ordinal <- extra$ordinal[rows, , drop = FALSE]
   if (!is.null(extra$count)) extra$count <- extra$count[rows, , drop = FALSE]
+  if (!is.null(extra$censored)) extra$censored <- extra$censored[rows, , drop = FALSE]
   if (!is.null(extra$direct)) {
     extra$direct$covariates <- extra$direct$covariates[rows, , drop = FALSE]
   }
@@ -1063,12 +1253,12 @@
 #' `occasion` column that is `NA` when measurement is invariant.
 #'
 #' @param fit A `multilpa_lta` fit.
-#' @param what `"ordinal"` or `"count_means"`.
+#' @param what `"ordinal"`, `"count_means"` or `"censored"`.
 #' @return A data frame.
 #' @noRd
 .lta_extra_table <- function(fit, what) {
-  build <- if (identical(what, "ordinal")) .latents_ordinal_frame else
-    .latents_count_frame
+  build <- switch(what, ordinal = .latents_ordinal_frame,
+                  censored = .latents_censored_frame, .latents_count_frame)
   do.call(rbind, lapply(seq_along(fit$measurement), function(b) {
     block <- c(fit$measurement[[b]],
                list(n_profiles = fit$n_profiles, extra_data = fit$extra_data))
@@ -1104,10 +1294,10 @@
   drawn
 }
 
-#' Does a fit model its counts as negative binomial?
+#' Does a fit model its counts as negative binomial (zero-inflated or not)?
 #' @noRd
 .latents_negative_binomial <- function(extra) {
-  identical(extra$count_model, "negative_binomial")
+  .mixture_overdispersed(extra$count_model %||% "poisson")
 }
 
 #' How many dispersion rows each negative-binomial count indicator has
@@ -1131,22 +1321,22 @@
 #' @noRd
 .latents_warn_unused_count_arguments <- function(count, count_model, count_dispersion) {
   unused <- c(
-    if (length(count) == 0L && identical(count_model, "negative_binomial"))
+    if (length(count) == 0L && !identical(count_model, "poisson"))
       list(count_model = count_model),
     if (identical(count_dispersion, "equal") &&
-        (length(count) == 0L || !identical(count_model, "negative_binomial")))
+        (length(count) == 0L || !.mixture_overdispersed(count_model)))
       list(count_dispersion = count_dispersion))
   # Reached through lpa(), lca(), multilca() and the enumerations too, so the
   # message names the model rather than one verb.
   .latents_warn_unused_arguments(
     unused, "This model",
     paste("`count_model` applies to the indicators named in `count`, and",
-          "`count_dispersion` to `count_model = \"negative_binomial\"`."))
+          "`count_dispersion` to a negative-binomial `count_model`."))
 }
 
 #' Attach the count model to prepared indicators
 #' @param extra Prepared indicators, or `NULL`.
-#' @param count_model `"poisson"` or `"negative_binomial"`.
+#' @param count_model One of `.latents_count_models`.
 #' @param count_dispersion `"varying"` or `"equal"`.
 #' @return `extra` with the two fields set.
 #' @noRd

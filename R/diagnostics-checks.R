@@ -39,10 +39,13 @@
   count_means <- c(x$count_means, unlist(lapply(measurement, `[[`, "count_means")))
   dispersion <- c(x$count_dispersion,
                    unlist(lapply(measurement, `[[`, "count_dispersion")))
+  inflation <- c(x$count_inflation, unlist(lapply(measurement, `[[`, "count_inflation")))
   floor <- .multilpa_probability_floor(x)
   any(response <= floor, na.rm = TRUE) ||
     any(count_means <= 1e-8, na.rm = TRUE) ||
-    any(dispersion <= .latents_min_dispersion * (1 + 1e-6), na.rm = TRUE)
+    any(dispersion <= .latents_min_dispersion * (1 + 1e-6), na.rm = TRUE) ||
+    any(inflation <= stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6),
+        na.rm = TRUE)
 }
 
 .latents_check_references <- c(
@@ -96,7 +99,7 @@
                                                      unfinished - replication$n_failed))
   }
   boundary <- if (any(vapply(c("boundary", "random_boundary", "response_probabilities",
-                                "count_means", "count_dispersion"),
+                                "count_means", "count_dispersion", "count_inflation"),
                               function(name) !is.null(x[[name]]), logical(1))))
     .latents_boundary_active(x) else NULL
   if (!is.null(boundary)) {

@@ -629,8 +629,9 @@
   on_diagonal <- parameter == "covariance" &
     term %in% .latents_term(continuous, continuous)
   ifelse(parameter %in% c("probability", "response", "initial_probability",
-                          "transition_probability"), "probability",
-         ifelse(parameter %in% c("variance", "count_mean", "count_dispersion") |
+                          "transition_probability", "count_inflation"), "probability",
+         ifelse(parameter %in% c("variance", "count_mean", "count_dispersion",
+                                 "censored_variance") |
                   on_diagonal,
                 "positive", "real"))
 }

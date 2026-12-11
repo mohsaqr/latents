@@ -169,7 +169,7 @@
   if (length(x$ordinal_intercepts) > 0L) {
     blocks$ordinal <- do.call(cbind, lapply(seq_along(x$ordinal_intercepts), function(j) {
       exp(.latents_ordinal_log_probabilities(x$ordinal_intercepts[[j]],
-                                            x$ordinal_locations[, j]))
+                                            x$ordinal_locations[, j], x$extra_data))
     }))
   }
   if (length(x$count_means) > 0L) {
@@ -192,6 +192,12 @@
       variance <- x$count_means + dispersion * x$count_means^2
       blocks$count_spread <- log1p(sweep(unname(variance), 2L, spread^2, "/"))
     }
+    if (length(x$count_inflation) > 0L) blocks$count_inflation <- unname(x$count_inflation)
+  }
+  if (length(x$censored_means) > 0L) {
+    spread <- sqrt(colMeans(reference$censored_variances))
+    spread[!is.finite(spread) | spread <= 0] <- 1
+    blocks$censored <- sweep(unname(x$censored_means), 2L, spread, "/")
   }
   blocks
 }
@@ -291,9 +297,14 @@
   if (length(x$ordinal_intercepts) > 0L) {
     locations <- x$ordinal_locations[order, , drop = FALSE]
     reference <- locations[nrow(locations), ]
+    # The new reference profile's location moves into the intercepts:
+    # a_k + (k - 1) eta for the adjacent-category model's intercepts a_2..a_K,
+    # tau_k - eta for a cumulative model's thresholds.
+    cumulative <- .latents_cumulative(x$extra_data)
     x$ordinal_intercepts <- lapply(seq_along(x$ordinal_intercepts), function(j) {
       intercepts <- x$ordinal_intercepts[[j]]
-      intercepts + seq_along(intercepts) * reference[j]
+      if (cumulative) intercepts - reference[j] else
+        intercepts + seq_along(intercepts) * reference[j]
     })
     names(x$ordinal_intercepts) <- x$ordinal
     x$ordinal_locations <- sweep(locations, 2L, reference, "-")
@@ -307,6 +318,14 @@
     x$count_dispersion <- x$count_dispersion[order, , drop = FALSE]
     rownames(x$count_dispersion) <- labels
   }
+  blocks <- intersect(c("count_inflation", "censored_means", "censored_variances"),
+                      names(x))
+  x[blocks] <- lapply(x[blocks], function(block) {
+    if (is.null(block)) return(block)
+    block <- block[order, , drop = FALSE]
+    rownames(block) <- labels
+    block
+  })
   x
 }
 

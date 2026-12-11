@@ -18,8 +18,9 @@ predict.multilpa <- function(object, newdata = NULL,
                                    "group_probabilities",
                                    "response_probabilities", "ordinal_intercepts",
                                    "ordinal_locations", "count_means",
-                                   "count_dispersion", "direct_effects",
-                                   "categorical_effects"),
+                                   "count_dispersion", "count_inflation",
+                                   "censored_means", "censored_variances",
+                                   "direct_effects", "categorical_effects"),
                                  names(object))]
   if (isTRUE(object$noise)) {
     # The fit reports the noise share apart from the Gaussian profiles' shares

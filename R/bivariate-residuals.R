@@ -208,7 +208,7 @@
     stats::setNames(lapply(seq_along(ordinal_names), function(j) {
       list(codes = prepared$ordinal[, j],
            probabilities = exp(.latents_ordinal_log_probabilities(
-             x$ordinal_intercepts[[j]], x$ordinal_locations[, j])))
+             x$ordinal_intercepts[[j]], x$ordinal_locations[, j], extra)))
     }), ordinal_names)
   }
   c(nominal, ordinal)
@@ -298,8 +298,8 @@
 #' @param continuous The Gaussian indicators.
 #' @param discrete From `.multilpa_discrete_items()`.
 #' @return A list with `values` (a rows-by-indicators numeric matrix, `NA`
-#'   where unobserved) and `kind` (`"gaussian"`, `"discrete"` or `"count"`
-#'   per column).
+#'   where unobserved) and `kind` (`"gaussian"`, `"discrete"`, `"count"` or
+#'   `"censored"` per column).
 #' @noRd
 .multilpa_pair_values <- function(x, data, continuous, discrete) {
   gaussian <- if (length(continuous) == 0L) NULL else
@@ -307,16 +307,19 @@
                           x$extra_data, x)
   count_names <- colnames(x$extra_data$count) %||% character()
   sampling <- .multilpa_level_weights(x, "individuals", x$n_observations)
-  counts <- if (length(count_names) == 0L) NULL else
+  censored_names <- colnames(x$extra_data$censored) %||% character()
+  prepared <- if (length(c(count_names, censored_names)) == 0L) NULL else
     .latents_prepare_extra_like(x, data, contributing = if (is.null(sampling)) NULL else
-      sampling > 0)$count
+      sampling > 0)
   coded <- if (length(discrete) == 0L) NULL else
     matrix(as.numeric(unlist(lapply(discrete, `[[`, "codes"), use.names = FALSE)),
            nrow(data), length(discrete), dimnames = list(NULL, names(discrete)))
-  values <- cbind(gaussian, coded, counts)
+  # A censored indicator has no bivariate normal model with the others, so
+  # its pairs are judged by the residual correlation, as a count's are.
+  values <- cbind(gaussian, coded, prepared$count, prepared$censored)
   kind <- c(rep("gaussian", length(continuous)), rep("discrete", length(discrete)),
-            rep("count", length(count_names)))
-  names(kind) <- c(continuous, names(discrete), count_names)
+            rep("count", length(count_names)), rep("censored", length(censored_names)))
+  names(kind) <- c(continuous, names(discrete), count_names, censored_names)
   # The fit's own indicator order, so a pair reads the way the model names it.
   order_of <- order(match(names(kind), x$vars))
   list(values = values[, order_of, drop = FALSE], kind = kind[order_of])

@@ -14,7 +14,8 @@
   c("means", "variances", "covariances", "profile_probabilities",
     "group_probabilities", "initial_probabilities", "transition_probabilities",
     "response_probabilities", "ordinal_intercepts",
-    "ordinal_locations", "count_means", "count_dispersion", "direct_effects",
+    "ordinal_locations", "count_means", "count_dispersion", "count_inflation",
+    "censored_means", "censored_variances", "direct_effects",
     "categorical_effects", "loadings", "factor_covariances")
 }
 
@@ -187,6 +188,16 @@
   }
   if (length(parameters$variances) > 0L &&
       (any(!is.finite(parameters$variances)) || any(parameters$variances <= 0))) {
+    return(FALSE)
+  }
+  if (length(parameters$count_inflation) > 0L &&
+      !all(is.finite(parameters$count_inflation) & parameters$count_inflation > 0 &
+             parameters$count_inflation < 1)) {
+    return(FALSE)
+  }
+  if (length(parameters$censored_variances) > 0L &&
+      (!all(is.finite(c(parameters$censored_means, parameters$censored_variances))) ||
+         any(parameters$censored_variances <= 0))) {
     return(FALSE)
   }
   covariances <- parameters$covariances
