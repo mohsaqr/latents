@@ -574,10 +574,10 @@
 #' of the covariates, the count part held. Its gradient is exact: by
 #' Fisher's identity, `tau_ik (s_ik - pi_ik)` times the design, with `s_ik`
 #' the probability that row i's zero is structural in class k. The curvature
-#' is that of the complete-data (fractional logistic) likelihood, `tau pi (1 -
-#' pi)`, positive definite and no smaller than the observed one, so each
-#' Newton direction ascends; a step is halved until the objective does not
-#' fall. Intercept logits are held within `.latents_min_inflation_logit` and
+#' is the observed one where it is positive definite, otherwise that of the
+#' complete-data (fractional logistic) likelihood, `tau pi (1 - pi)`, which
+#' always is, so each Newton direction ascends; a step is halved until the
+#' objective does not fall. Intercept logits are held within `.latents_min_inflation_logit` and
 #' its negative, as without covariates.
 #'
 #' @param spec The model specification.
@@ -614,21 +614,26 @@
              params$inflation_slopes)
   current <- objective(params)
   scale <- 1 + sum(tau)
+  # The information matrix of (intercepts, slopes) from per-row, per-class
+  # weights.
+  information_of <- function(weights) {
+    intercept <- colSums(weights)
+    cross <- crossprod(design, weights)
+    if (shared) {
+      intercept <- sum(intercept)
+      cross <- matrix(rowSums(cross), ncol = 1L)
+    }
+    rbind(cbind(diag(intercept, n_intercepts), t(cross)),
+          cbind(cross, crossprod(design, design * rowSums(weights))))
+  }
   iteration <- 0L
   # Newton steps refine one estimate in sequence; nothing to vectorize.
   while (iteration < max_newton) {
     probability <- .mixture_inflation_probability(spec, at(theta))
-    residual <- tau * (.mixture_structural_zero(spec$y, base, probability) -
-                         probability)
-    curvature <- tau * probability * (1 - probability)
+    share <- .mixture_structural_zero(spec$y, base, probability)
+    residual <- tau * (share - probability)
     intercept_gradient <- colSums(residual)
-    intercept_curvature <- colSums(curvature)
-    cross <- crossprod(design, curvature)
-    if (shared) {
-      intercept_gradient <- sum(intercept_gradient)
-      intercept_curvature <- sum(intercept_curvature)
-      cross <- matrix(rowSums(cross), ncol = 1L)
-    }
+    if (shared) intercept_gradient <- sum(intercept_gradient)
     gradient <- c(intercept_gradient, drop(crossprod(design, rowSums(residual))))
     # An intercept at its bound with the gradient pushing outward is held.
     intercepts <- theta[intercept_index]
@@ -636,13 +641,20 @@
                 (intercepts >= limit - 1e-12 & intercept_gradient > 0),
               logical(ncol(design)))
     if (all(held | abs(gradient) <= 1e-10 * scale)) break
-    information <- rbind(
-      cbind(diag(intercept_curvature, n_intercepts), t(cross)),
-      cbind(cross, crossprod(design, design * rowSums(curvature))))
     free <- !held
+    # The observed information, tau (p (1 - p) - s (1 - s)) per row and class
+    # (s moves with the logit as s (1 - s)), where it is positive definite:
+    # Newton then converges quadratically. Elsewhere (the zero-inflated
+    # density is not concave in the logit) the complete-data information
+    # tau p (1 - p), which is, so the direction still ascends.
+    observed <- information_of(tau * (probability * (1 - probability) -
+                                        share * (1 - share)))[free, free, drop = FALSE]
+    definite <- min(eigen(observed, symmetric = TRUE, only.values = TRUE)$values) >
+      1e-10 * max(1, max(abs(diag(observed))))
     direction <- numeric(length(theta))
-    direction[free] <- qr.solve(information[free, free, drop = FALSE],
-                                gradient[free])
+    direction[free] <- qr.solve(if (definite) observed else
+      information_of(tau * probability * (1 - probability))[free, free, drop = FALSE],
+      gradient[free])
     direction <- direction * min(1, 5 / max(abs(direction)))
     step <- 1
     accepted <- FALSE
@@ -681,19 +693,29 @@
   mu <- exp(.mixture_linear_predictors(spec, params))
   shared <- identical(spec$variance, "equal")
   floor <- log(.latents_min_dispersion)
-  # Under zero inflation a zero counts towards the dispersion only as far as
-  # it is not structural: d log f / d alpha is that share of the count
-  # part's derivative. The share is held at the entering dispersion; every
-  # step is still accepted on the full objective.
-  count_weight <- if (.mixture_zero_inflated(spec$family)) {
-    tau * (1 - .mixture_structural_zero(
-      spec$y, .mixture_count_log_density(spec, params, log(mu)),
-      .mixture_inflation_probability(spec, params)))
-  } else tau
+  zero_inflated <- .mixture_zero_inflated(spec$family)
+  # The means and any zero inflation are held in this step: the objective is
+  # the posterior-weighted density of the counts at those means.
+  inflation <- if (zero_inflated) .mixture_inflation_probability(spec, params)
+  count_density <- function(alpha) {
+    .mixture_negative_binomial_log_density(
+      spec$y, mu, matrix(alpha, nrow(mu), ncol(mu), byrow = TRUE))
+  }
   objective <- function(alpha) {
-    point <- params
-    point$sigma2 <- alpha
-    .mixture_regression_objective(spec, point, tau)
+    base <- count_density(alpha)
+    sum(tau * if (zero_inflated) {
+      .mixture_zero_inflated_log_density(spec$y, base, inflation)
+    } else base)
+  }
+  # Under zero inflation a zero counts towards the dispersion only as far as
+  # it is not structural: with s the structural-zero probability at the same
+  # dispersion and g, h the count part's first and second derivatives in log
+  # alpha, d log f = (1 - s) g and d2 log f = (1 - s) h - s (1 - s) g^2 (s
+  # moves with alpha as -s (1 - s) g). Both are the objective's own, so Newton
+  # converges quadratically and its steps are accepted.
+  structural <- function(alpha) {
+    if (!zero_inflated) return(0)
+    .mixture_structural_zero(spec$y, count_density(alpha), inflation)
   }
   log_alpha <- log(pmax(params$sigma2, .latents_min_dispersion))
   if (shared) log_alpha <- log_alpha[1L]
@@ -702,10 +724,12 @@
   iteration <- 0L
   # Newton steps refine one estimate in sequence; nothing to vectorize.
   while (iteration < max_newton) {
+    share <- structural(expand(log_alpha))
     derivatives <- .latents_negative_binomial_dispersion_derivatives(
       spec$y, mu, expand(log_alpha))
-    gradient <- colSums(count_weight * derivatives$score)
-    curvature <- colSums(count_weight * derivatives$curvature)
+    gradient <- colSums(tau * (1 - share) * derivatives$score)
+    curvature <- colSums(tau * (1 - share) *
+                           (derivatives$curvature - share * derivatives$score^2))
     if (shared) {
       gradient <- sum(gradient)
       curvature <- sum(curvature)
@@ -732,7 +756,9 @@
   # non-positive score at zero makes it a local maximum only: the profile in
   # alpha can rise again to a higher interior maximum, so a class moves to the
   # floor only when that does not lower its own objective.
-  score_at_zero <- colSums(count_weight * ((spec$y - mu)^2 - spec$y)) / 2
+  score_at_zero <- colSums(
+    tau * (1 - structural(rep_len(.latents_min_dispersion, spec$n_classes))) *
+      ((spec$y - mu)^2 - spec$y)) / 2
   boundary <- if (shared) sum(score_at_zero) <= 0 else score_at_zero <= 0
   if (any(boundary)) {
     class_objective <- function(values) {
@@ -768,9 +794,40 @@
 #' a non-finite likelihood (a separating logit) ends the run, and a decrease
 #' is a classed defect.
 #' @noRd
-.mixture_em_settings <- function(stop_scale = NULL) {
+.mixture_em_settings <- function(stop_scale = NULL, accelerate = NULL) {
   .latents_em_settings(decrease_tolerance = 1e-7, decrease_condition = "classed",
-                       stop_on_nonfinite = TRUE, stop_scale = stop_scale)
+                       stop_on_nonfinite = TRUE, stop_scale = stop_scale,
+                       accelerate = accelerate)
+}
+
+#' SQUAREM for a mixture regression, in its packed coordinates
+#'
+#' The packed vector of `.mixture_pack()` (coefficients, log dispersions or
+#' standard deviations, inflation and class logits, ordinal log gaps) is
+#' unconstrained, so an extrapolated point is a parameter list as long as it
+#' is finite and respects the bounds EM itself keeps: a Gaussian variance at
+#' least `min_variance`, a dispersion at least `.latents_min_dispersion`, an
+#' inflation logit within `.latents_min_inflation_logit` and its negative.
+#' The kernel keeps an extrapolated point only when an EM step from it ends
+#' no lower than two plain steps (`.latents_squarem_cycle()`; Varadhan and
+#' Roland, 2008).
+#' @param spec The model specification.
+#' @return The `flatten`, `restore` and `valid` functions of the EM kernel.
+#' @noRd
+.mixture_accelerator <- function(spec) {
+  list(
+    flatten = function(point) unname(.mixture_pack(spec, point)),
+    restore = function(point, values) .mixture_unpack(spec, values, point),
+    valid = function(point) {
+      theta <- .mixture_pack(spec, point)
+      dispersion <- startsWith(names(theta), "log_dispersion.")
+      inflation <- grepl("^logit_inflation\\.(class_[0-9]+|all)$", names(theta))
+      all(is.finite(theta)) &&
+        all(theta[dispersion] >= log(.latents_min_dispersion) - 1e-12) &&
+        all(abs(theta[inflation]) <= -.latents_min_inflation_logit + 1e-12) &&
+        (!identical(spec$family, "gaussian") ||
+           all(point$sigma2 >= spec$min_variance * (1 - 1e-12)))
+    })
 }
 
 #' The outcomes a mixture regression likelihood sums over
@@ -792,13 +849,15 @@
 #'   `history` and `degenerate` (a class emptied or a variance hit the floor).
 #' @noRd
 .mixture_em <- function(spec, params, max_iter, tol) {
+  accelerator <- if (identical(spec$acceleration, "squarem")) .mixture_accelerator(spec)
   fit <- .latents_em(params, function(point) .mixture_expectation(spec, point),
                      function(point, expectation) {
                        .mixture_maximization(spec, point, expectation)
                      },
                      max_iter, tol,
                      # A unit-free stop (review 2026-10-26 round 2, K2-6).
-                     .mixture_em_settings(stop_scale = .mixture_observed(spec)))
+                     .mixture_em_settings(stop_scale = .mixture_observed(spec),
+                                          accelerate = accelerator))
   params <- fit$state
   expectation <- fit$expectation
   converged <- fit$converged
