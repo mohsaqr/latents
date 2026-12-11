@@ -1,3 +1,26 @@
+# latents 1.5.15
+
+## Bug fixes
+
+* Censored (Tobit) indicators: the M-step no longer depends on the
+  indicator's origin and scale; an occasion's block keeps the variance floor
+  of the whole data (occasion-specific `lta()` with FIML no longer fails); a
+  profile with less than one value inside the bounds is a boundary fit;
+  row alignment checks the censored values; refits keep the fitted censoring
+  points; `lta()` counts censored indicators when checking distinct rows; a
+  categorical plus censored `lca()` no longer warns of negative degrees of
+  freedom.
+* Zero-inflated counts: the inflation update is its exact maximum with the
+  count part held, so EM no longer stops far from the maximum after the
+  inflation reaches its floor; an inflation at its cap refuses Wald inference.
+* Cumulative ordinal indicators in `lta()`: the quasi-Newton finish keeps the
+  thresholds ordered, and an indicator declaring an unobserved category
+  refuses Wald inference under either ordinal model. Bootstrap label matching
+  reads cumulative items and censored variances.
+* An unused `count_model` no longer breaks fits whose prepared indicators
+  hold no counts.
+* The known-class help example uses the bundled `growth_schools` data.
+
 # latents 1.5.14
 
 ## Bug fixes
