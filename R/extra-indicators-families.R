@@ -273,6 +273,11 @@
 #' and one at the upper bound d log Phi(gamma - h d). The exact Hessian is
 #' negative definite, so each Newton direction ascends; a step is halved until
 #' the objective does not fall. The variance is held at or above `floor`.
+#' The update runs on the indicator standardized by its observed mean and
+#' standard deviation and maps back, so it is equivariant under a shift or a
+#' rescaling of the data: in raw coordinates a far-off origin (values near
+#' 1e8) makes h y - gamma a difference of two huge numbers and the Hessian
+#' too ill-conditioned for the Newton step (review 2026-12-11).
 #'
 #' @param value The indicator's values (`NA` where unobserved).
 #' @param bounds `c(lower =, upper =)`.
@@ -292,10 +297,20 @@
   weight <- posteriors[observed, , drop = FALSE]
   n_profiles <- ncol(posteriors)
   n_scale <- if (shared) 1L else n_profiles
-  h_max <- if (floor > 0) 1 / sqrt(floor) else Inf
+  # Which rows sit at a bound is read on the raw values, before the
+  # standardization below can round one off its bound.
   lower <- y <= bounds[["lower"]]
   upper <- y >= bounds[["upper"]]
   interior <- !lower & !upper
+  centre <- if (length(y) > 0L) mean(y) else 0
+  spread <- if (length(y) > 1L) stats::sd(y) else 0
+  if (!is.finite(spread) || spread <= 0) spread <- 1
+  y <- (y - centre) / spread
+  bounds <- (bounds - centre) / spread
+  means <- (means - centre) / spread
+  variances <- variances / spread^2
+  floor <- floor / spread^2
+  h_max <- if (floor > 0) 1 / sqrt(floor) else Inf
   unpack <- function(theta) {
     list(gamma = theta[seq_len(n_profiles)],
          h = rep_len(theta[n_profiles + seq_len(n_scale)], n_profiles))
@@ -397,7 +412,7 @@
     iteration <- iteration + 1L
   }
   at <- unpack(theta)
-  list(means = at$gamma / at$h, variances = 1 / at$h^2)
+  list(means = centre + spread * at$gamma / at$h, variances = spread^2 / at$h^2)
 }
 
 #' A moment start for the censored indicators: weighted mean and variance
