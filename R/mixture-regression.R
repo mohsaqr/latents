@@ -31,7 +31,9 @@
 #'     Poisson gives, log link;
 #'   * `"zero_inflated_negative_binomial"`: such a count that is also more
 #'     dispersed than a Poisson, log link;
-#'   * `"ordinal"`: an ordered categorical outcome, cumulative logit link.
+#'   * `"ordinal"`: an ordered categorical outcome, cumulative logit link;
+#'   * `"censored_normal"`: a continuous outcome with a floor or ceiling
+#'     (censored normal, or Tobit), identity link; see `censoring`.
 #'
 #'   See *Families* for the accepted outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
@@ -236,6 +238,11 @@
 #'
 #'   A growth mixture (`random`) has its own EM and quasi-Newton finish, and
 #'   seeds it with plain EM whichever is given.
+#' @param censoring Where a `"censored_normal"` outcome is censored: at
+#'   its observed minimum (`"below"`, the default: a floor), its observed
+#'   maximum (`"above"`: a ceiling) or both. A value at a censoring point
+#'   says only that the outcome lies at or beyond it. Refused with any other
+#'   family.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -368,6 +375,18 @@
 #' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
 #' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
 #'
+#' `"censored_normal"`: a latent normal outcome with an identity link and a
+#' residual standard deviation per class or one shared (`variance`),
+#' observed at the censoring point when it lies beyond it (Tobin, 1958): a
+#' value at the point contributes the probability of lying beyond it, any
+#' other value the normal density. The points are the observed minimum and
+#' maximum, as Mplus takes them (`CENSORED ARE y (b)` and `(a)`), on the
+#' sides `censoring` names. The coefficients and the residual standard
+#' deviation are those of the latent outcome; the class mean (fitted values)
+#' is the mean of the censored outcome. With a time predictor, `id` and
+#' `class_level = "group"` it is the censored-normal trajectory model of
+#' PROC TRAJ (`CNORM`).
+#'
 #' `"ordinal"`: a cumulative-logit (proportional-odds) regression within each
 #' class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
 #' - x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
@@ -426,6 +445,15 @@
 #' @seealso [enumerate_regressions()] to compare numbers of classes;
 #'   [plot_trajectories()], [plot_coefficients()] and, for fits that classify
 #'   persons, [plot_classification()].
+#' @references
+#' Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+#'
+#' Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
+#'
+#' Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
+#'
+#' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.
+#'
 #' @examples
 #' fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
 #'                           n_starts = 3, seed = 1)
@@ -452,7 +480,8 @@
 mixture_regression <- function(formula, data, n_classes,
                    family = c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson",
-                              "zero_inflated_negative_binomial", "ordinal"),
+                              "zero_inflated_negative_binomial", "ordinal",
+                              "censored_normal"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -471,8 +500,10 @@ mixture_regression <- function(formula, data, n_classes,
                    inflation_covariates = NULL,
                    defaults = c("latents", "mplus"),
                    search = c("informed", "random"),
-                   acceleration = c("squarem", "none")) {
+                   acceleration = c("squarem", "none"),
+                   censoring = c("below", "above", "both")) {
   vcov_defaulted <- missing(vcov_type)
+  censoring_given <- !missing(censoring)
   # A preset fills in the arguments the caller left out, before any of them is
   # read; the fit is then the one that call with them written out would give.
   defaults <- .latents_match_formal(defaults)
@@ -483,6 +514,7 @@ mixture_regression <- function(formula, data, n_classes,
   inflation <- .latents_match_formal(inflation)
   search <- .latents_match_formal(search)
   acceleration <- .latents_match_formal(acceleration)
+  censoring <- .latents_match_formal(censoring)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -566,7 +598,9 @@ mixture_regression <- function(formula, data, n_classes,
                        variance, min_variance, missing, random, cluster,
                        support = .mixture_row_support(data, weights),
                        thresholds = thresholds, inflation = inflation,
-                       inflation_covariates = inflation_covariates)
+                       inflation_covariates = inflation_covariates,
+                       censoring = if (identical(family, "censored_normal")) censoring else
+                         if (censoring_given) "given")
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -716,7 +750,7 @@ mixture_regression <- function(formula, data, n_classes,
   spec$sampling_weights <- unit_weights
   spec$row_weights <- unit_weights[unit_index]
   spec$weights <- weights
-  if (identical(spec$family, "gaussian") && !is.null(min_variance)) {
+  if (.mixture_normal(spec$family) && !is.null(min_variance)) {
     carrying <- spec$row_weights > 0
     reference <- .mixture_gaussian_reference(
       spec$y[carrying], spec$offset[carrying],
@@ -798,7 +832,7 @@ mixture_regression <- function(formula, data, n_classes,
                          group_membership, variance, min_variance, missing,
                          random = NULL, cluster = NULL, support = NULL,
                          thresholds = "varying", inflation = "varying",
-                         inflation_covariates = NULL) {
+                         inflation_covariates = NULL, censoring = NULL) {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
@@ -833,10 +867,14 @@ mixture_regression <- function(formula, data, n_classes,
       "`class_level = \"group\"` a group already has a single class. Use",
       "`class_level = \"observation\"` for the two-level model."))
   }
+  if (!is.null(censoring) && !identical(family, "censored_normal")) {
+    bad_argument(paste("`censoring` names the bounds of a censored outcome; it",
+                       "needs `family = \"censored_normal\"`."))
+  }
   if (!identical(variance, "varying") &&
-      !(identical(family, "gaussian") || .mixture_overdispersed(family))) {
-    bad_argument(paste("`variance` applies to the gaussian and negative",
-                       "binomial families only."))
+      !(.mixture_normal(family) || .mixture_overdispersed(family))) {
+    bad_argument(paste("`variance` applies to the gaussian, censored normal and",
+                       "negative binomial families only."))
   }
   if (!is.null(id) && !id %in% names(data)) {
     bad_argument(sprintf("`id` names column `%s`, which `data` does not have.",
@@ -990,7 +1028,10 @@ mixture_regression <- function(formula, data, n_classes,
                         class = "latents_bad_data", call = NULL))
   }
 
-  y_variance <- if (identical(family, "gaussian"))
+  bounds <- if (identical(family, "censored_normal")) {
+    .mixture_censoring_bounds(response$y, censoring)
+  }
+  y_variance <- if (.mixture_normal(family))
     .mixture_gaussian_reference(response$y, offset, full_design) else 1
   clusters <- if (is.null(cluster)) NULL else
     .growth_cluster_spec(data[[cluster]], group_index, row_membership,
@@ -1009,7 +1050,8 @@ mixture_regression <- function(formula, data, n_classes,
     n_group_classes = if (identical(nesting, "two-level")) n_group_classes else 1L,
     y = response$y, trials = response$trials,
     log_normalizer = switch(family,
-      gaussian = rep(0, n),
+      gaussian = ,
+      censored_normal = rep(0, n),
       binomial = lchoose(response$trials, response$y),
       poisson = ,
       zero_inflated_poisson = ,
@@ -1043,12 +1085,36 @@ mixture_regression <- function(formula, data, n_classes,
                       category_values = response$values,
                       category_kind = response$kind),
     if (identical(thresholds, "equal")) list(thresholds = "equal"),
+    if (!is.null(bounds)) list(censoring = censoring, bounds = bounds),
     if (.mixture_zero_inflated(family)) list(
       inflation = inflation, inflation_covariates = inflation_covariates,
       inflation_design = inflation_design,
       inflation_x = inflation_design$matrix))
   if (ordinal) .ordinal_check_patterns(spec)
   spec
+}
+
+#' Censoring points of a censored-normal outcome
+#'
+#' The observed minimum (`"below"`), maximum (`"above"`) or both, as Mplus
+#' takes them for `CENSORED ARE y (b)` and `(a)`: a value at a censoring
+#' point says only that the latent normal outcome lies at or beyond it.
+#' @param y The outcome on the fitted rows.
+#' @param censoring `"below"`, `"above"` or `"both"`.
+#' @return A named vector `c(lower =, upper =)`, infinite on a side that is
+#'   not censored; `latents_not_identified` when every value is at a bound
+#'   (the residual standard deviation then has no information).
+#' @noRd
+.mixture_censoring_bounds <- function(y, censoring) {
+  bounds <- c(lower = if (censoring %in% c("below", "both")) min(y) else -Inf,
+              upper = if (censoring %in% c("above", "both")) max(y) else Inf)
+  if (all(y <= bounds[["lower"]] | y >= bounds[["upper"]])) {
+    stop(errorCondition(paste(
+      "Every value of the censored outcome is at a censoring point, so its",
+      "spread cannot be estimated. Check `censoring`, or use a binary family."),
+      class = "latents_not_identified", call = NULL))
+  }
+  bounds
 }
 
 #' Refuse repeated categorical mixtures with too few response patterns

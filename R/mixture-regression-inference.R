@@ -29,7 +29,8 @@
   common <- if (ncol(spec$z) == 0L) numeric() else stats::setNames(
     params$common, paste0("coefficient.common.", colnames(spec$z)))
   dispersion <- switch(spec$family,
-    gaussian = if (identical(spec$variance, "equal")) {
+    gaussian = ,
+    censored_normal = if (identical(spec$variance, "equal")) {
       c(log_sigma.all = 0.5 * log(params$sigma2[[1L]]))
     } else stats::setNames(0.5 * log(params$sigma2), paste0("log_sigma.", class_names)),
     negative_binomial = ,
@@ -80,7 +81,7 @@
       params$inflation_slopes[] <- take(ncol(spec$inflation_x))
     }
   }
-  if (identical(spec$family, "gaussian")) {
+  if (.mixture_normal(spec$family)) {
     params$sigma2 <- if (identical(spec$variance, "equal")) {
       rep(exp(2 * take(1L)), k)
     } else exp(2 * take(k))
@@ -110,7 +111,8 @@
   derivative <- if (is.null(ordinal)) {
     .mixture_family_derivatives(spec$family, spec$y, spec$trials, eta,
                                 params$sigma2,
-                                .mixture_inflation_probability(spec, params))$gradient
+                                .mixture_inflation_probability(spec, params),
+                                spec$bounds)$gradient
   } else -(ordinal$upper + ordinal$lower)
   weighted <- tau * derivative
   regression <- do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
@@ -147,11 +149,14 @@
     } else standardized
   } else if (!is.null(ordinal)) {
     .ordinal_threshold_scores(spec, params, tau, ordinal)
-  } else if (!identical(spec$family, "gaussian")) {
+  } else if (!.mixture_normal(spec$family)) {
     matrix(0, spec$n, 0L)
   } else {
-    residual2 <- (spec$y - eta)^2
-    standardized <- tau * (sweep(residual2, 2L, params$sigma2, "/") - 1)
+    # d log f / d log sigma: (r / sigma)^2 - 1 inside the bounds, -a lambda(a)
+    # at a censoring point.
+    standardized <- tau * if (identical(spec$family, "censored_normal")) {
+      .mixture_censored_pieces(spec$y, eta, params$sigma2, spec$bounds)$score_log_sigma
+    } else sweep((spec$y - eta)^2, 2L, params$sigma2, "/") - 1
     if (identical(spec$variance, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized

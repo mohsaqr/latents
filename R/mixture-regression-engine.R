@@ -94,7 +94,65 @@
     zero_inflated_negative_binomial = .mixture_zero_inflated_log_density(
       y, .mixture_count_log_density(spec, params, eta),
       .mixture_inflation_probability(spec, params)),
-    ordinal = .ordinal_log_density(spec, params, eta))
+    ordinal = .ordinal_log_density(spec, params, eta),
+    censored_normal = .mixture_censored_pieces(spec$y, eta, params$sigma2, spec$bounds,
+                                               derivatives = FALSE)$log_density)
+}
+
+#' Censored-normal (Tobit) log density and its derivatives
+#'
+#' A latent normal outcome with mean eta and standard deviation sigma,
+#' observed at the censoring point when it lies beyond it (Tobin, 1958). A
+#' row inside the bounds has the normal density; a row at the lower bound c
+#' has log Phi(a), a = (c - eta) / sigma, and one at the upper bound d has
+#' log Phi(b), b = (eta - d) / sigma. With lambda = phi / Phi (the inverse
+#' Mills ratio, in logs so that it stays finite far in the tail), the
+#' derivatives at a bound are, in eta, -/+ lambda / sigma and the
+#' information lambda (a + lambda) / sigma^2 (positive: log Phi is concave),
+#' and, in s = log sigma, -a lambda and a lambda (1 - a (a + lambda)), which
+#' can be positive.
+#'
+#' @param y The outcome, one per row.
+#' @param eta Means, rows by classes.
+#' @param sigma2 Variances, one per class.
+#' @param bounds `c(lower =, upper =)`, infinite on an uncensored side.
+#' @param derivatives Whether to compute the derivatives too.
+#' @return A list of rows-by-classes matrices: `log_density`, and with
+#'   `derivatives`, `gradient` and `weight` (the first and minus the second
+#'   derivative in eta) and `score_log_sigma` and `curvature_log_sigma` (the
+#'   first and second derivative in log sigma).
+#' @references Tobin, J. (1958). Estimation of relationships for limited
+#'   dependent variables. Econometrica, 26(1), 24-36.
+#' @noRd
+.mixture_censored_pieces <- function(y, eta, sigma2, bounds, derivatives = TRUE) {
+  sigma <- matrix(sqrt(sigma2), nrow(eta), ncol(eta), byrow = TRUE)
+  standardized <- (y - eta) / sigma
+  out <- list(log_density = -0.5 * log(2 * pi) - log(sigma) - standardized^2 / 2)
+  if (derivatives) {
+    out$gradient <- standardized / sigma
+    out$weight <- 1 / sigma^2
+    out$score_log_sigma <- standardized^2 - 1
+    out$curvature_log_sigma <- -2 * standardized^2
+  }
+  censored <- list(list(rows = y <= bounds[["lower"]], sign = -1,
+                        point = (bounds[["lower"]] - eta) / sigma),
+                   list(rows = y >= bounds[["upper"]], sign = 1,
+                        point = (eta - bounds[["upper"]]) / sigma))
+  # The two sides fill disjoint rows of the same matrices.
+  Reduce(function(pieces, side) {
+    rows <- side$rows
+    if (!any(rows)) return(pieces)
+    a <- side$point[rows, , drop = FALSE]
+    pieces$log_density[rows, ] <- stats::pnorm(a, log.p = TRUE)
+    if (!derivatives) return(pieces)
+    s <- sigma[rows, , drop = FALSE]
+    mills <- exp(stats::dnorm(a, log = TRUE) - stats::pnorm(a, log.p = TRUE))
+    pieces$gradient[rows, ] <- side$sign * mills / s
+    pieces$weight[rows, ] <- mills * (a + mills) / s^2
+    pieces$score_log_sigma[rows, ] <- -a * mills
+    pieces$curvature_log_sigma[rows, ] <- a * mills * (1 - a * (a + mills))
+    pieces
+  }, censored, out)
 }
 
 #' Negative-binomial (NB2) log density, accurate near the Poisson limit
@@ -146,6 +204,12 @@
 #' @noRd
 .mixture_zero_inflated <- function(family) {
   family %in% c("zero_inflated_poisson", "zero_inflated_negative_binomial")
+}
+
+#' Families with a normal residual whose variance `sigma2` holds per class
+#' @noRd
+.mixture_normal <- function(family) {
+  family %in% c("gaussian", "censored_normal")
 }
 
 #' Families with a negative-binomial dispersion per class
@@ -269,14 +333,16 @@
 #' @param sigma2 Gaussian variances, one per class.
 #' @param inflation Structural-zero probabilities, one per class or a
 #'   rows-by-classes matrix (zero-inflated families only).
+#' @param bounds Censoring points (censored-normal family only).
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
 #'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
 #'   the complete-data likelihood given the structural-zero probabilities,
 #'   which is positive where the observed information need not be.
 #' @noRd
 .mixture_family_derivatives <- function(family, y, trials, eta, sigma2,
-                                        inflation = NULL) {
+                                        inflation = NULL, bounds = NULL) {
   switch(family,
+    censored_normal = .mixture_censored_pieces(y, eta, sigma2, bounds)[c("gradient", "weight")],
     gaussian = {
       precision <- matrix(1 / sigma2, nrow(eta), ncol(eta), byrow = TRUE)
       list(gradient = (y - eta) * precision, weight = precision)
@@ -433,7 +499,8 @@
     eta <- .mixture_linear_predictors(spec, pars)
     pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
                                          eta, pars$sigma2,
-                                         .mixture_inflation_probability(spec, pars))
+                                         .mixture_inflation_probability(spec, pars),
+                                         spec$bounds)
     score_weight <- tau * pieces$gradient
     info_weight <- tau * pieces$weight
     gradient <- c(as.vector(crossprod(spec$x, score_weight)),
@@ -495,7 +562,7 @@
   # A raw slope changes with predictor units. Detect extreme fitted linear
   # predictors, which are invariant to that change of coordinates.
   supported <- (spec$row_weights %||% rep(1, spec$n)) > 0
-  params$separation <- !identical(spec$family, "gaussian") &&
+  params$separation <- !.mixture_normal(spec$family) &&
     any(abs(.mixture_linear_predictors(spec, params)[supported, , drop = FALSE]) > 30)
   if (intercept > 0L) {
     params$beta[intercept, ] <- params$beta[intercept, ] -
@@ -522,6 +589,9 @@
   if (.mixture_zero_inflated(spec$family)) {
     params <- .mixture_update_inflation(spec, params, tau)
   }
+  if (identical(spec$family, "censored_normal")) {
+    return(.mixture_update_censored_variance(spec, params, tau))
+  }
   if (!identical(spec$family, "gaussian")) return(params)
   residual2 <- (spec$y - .mixture_linear_predictors(spec, params))^2
   weighted <- colSums(tau * residual2)
@@ -530,6 +600,71 @@
     rep(sum(weighted) / sum(sizes), spec$n_classes)
   } else weighted / pmax(sizes, .Machine$double.eps)
   params$sigma2 <- pmax(sigma2, spec$min_variance)
+  params
+}
+
+#' M-step for the censored-normal standard deviations
+#'
+#' Newton in s = log sigma on the posterior-weighted log likelihood, the
+#' means held: one coordinate per class, or one shared under `variance =
+#' "equal"`. The classes' objectives are separate, so each has its own step,
+#' halved until its objective does not fall. Where a class's curvature is not
+#' negative (a censored row's can be positive) the complete-data curvature,
+#' -2 per unit of posterior weight, takes its place, which keeps the
+#' direction ascending. A standard deviation is held at the floor
+#' `sqrt(min_variance)` when its gradient points below it.
+#'
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @param tau Row posteriors.
+#' @param max_newton Maximum Newton iterations.
+#' @return The parameter list with `sigma2` updated.
+#' @noRd
+.mixture_update_censored_variance <- function(spec, params, tau, max_newton = 50L) {
+  eta <- .mixture_linear_predictors(spec, params)
+  shared <- identical(spec$variance, "equal")
+  collapse <- function(columns) if (shared) sum(columns) else columns
+  pieces_at <- function(log_sigma) {
+    .mixture_censored_pieces(spec$y, eta, exp(2 * rep_len(log_sigma, spec$n_classes)),
+                             spec$bounds)
+  }
+  objective <- function(pieces) collapse(colSums(tau * pieces$log_density))
+  floor <- 0.5 * log(spec$min_variance)
+  log_sigma <- 0.5 * log(if (shared) params$sigma2[[1L]] else params$sigma2)
+  pieces <- pieces_at(log_sigma)
+  current <- objective(pieces)
+  weight <- collapse(colSums(tau))
+  iteration <- 0L
+  # Newton steps refine one estimate in sequence; nothing to vectorize.
+  while (iteration < max_newton) {
+    gradient <- collapse(colSums(tau * pieces$score_log_sigma))
+    held <- log_sigma <= floor + 1e-12 & gradient < 0
+    moving <- !held & abs(gradient) > 1e-10 * (1 + weight)
+    if (!any(moving)) break
+    curvature <- collapse(colSums(tau * pieces$curvature_log_sigma))
+    curvature <- ifelse(curvature < 0, curvature, -2 * pmax(weight, 1e-12))
+    direction <- ifelse(moving, -gradient / curvature, 0)
+    step <- rep(1, length(log_sigma))
+    accepted <- log_sigma
+    # Halve each class's step until its own objective does not fall.
+    while (any(moving)) {
+      candidate <- ifelse(moving, pmax(log_sigma + step * direction, floor), log_sigma)
+      value <- objective(pieces_at(candidate))
+      good <- moving & is.finite(value) & value >= current - 1e-12 * (1 + abs(current))
+      accepted[good] <- candidate[good]
+      moving <- moving & !good
+      step[moving] <- step[moving] / 2
+      moving <- moving & step > 1e-10
+    }
+    if (all(accepted == log_sigma)) break
+    log_sigma <- accepted
+    pieces <- pieces_at(log_sigma)
+    previous <- current
+    current <- objective(pieces)
+    iteration <- iteration + 1L
+    if (sum(current) - sum(previous) <= 1e-13 * (1 + abs(sum(current)))) break
+  }
+  params$sigma2[] <- exp(2 * rep_len(log_sigma, spec$n_classes))
   params
 }
 
@@ -825,7 +960,7 @@
       all(is.finite(theta)) &&
         all(theta[dispersion] >= log(.latents_min_dispersion) - 1e-12) &&
         all(abs(theta[inflation]) <= -.latents_min_inflation_logit + 1e-12) &&
-        (!identical(spec$family, "gaussian") ||
+        (!.mixture_normal(spec$family) ||
            all(point$sigma2 >= spec$min_variance * (1 - 1e-12)))
     })
 }
@@ -872,7 +1007,7 @@
       spec$n_categories - 1L
     } else 1L
   degenerate <- any(sizes < class_parameters) ||
-    (identical(spec$family, "gaussian") &&
+    (.mixture_normal(spec$family) &&
        any(params$sigma2 <= spec$min_variance * (1 + 1e-8)))
   list(params = params, expectation = expectation, converged = converged,
        iterations = iteration, history = history, degenerate = degenerate)

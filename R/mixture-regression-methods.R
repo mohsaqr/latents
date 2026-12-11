@@ -56,6 +56,7 @@
   eta <- .mixture_linear_predictors(spec, params)
   switch(spec$family,
     gaussian = eta,
+    censored_normal = .mixture_censored_mean(eta, params$sigma2, spec$bounds),
     binomial = spec$trials * stats::plogis(eta),
     poisson = ,
     negative_binomial = exp(eta),
@@ -63,6 +64,31 @@
     zero_inflated_negative_binomial = exp(eta) *
       (1 - .mixture_inflation_probability(spec, params)),
     ordinal = .ordinal_expected_scores(eta, params$thresholds))
+}
+
+#' Mean of a censored-normal outcome
+#'
+#' The expectation of the latent normal clamped to the censoring points
+#' [l, u]: l Phi(alpha) + u (1 - Phi(beta)) + eta (Phi(beta) - Phi(alpha)) +
+#' sigma (phi(alpha) - phi(beta)), alpha = (l - eta) / sigma and beta = (u -
+#' eta) / sigma; an infinite bound contributes nothing.
+#' @param eta Latent means, rows by classes.
+#' @param sigma2 Variances, one per class.
+#' @param bounds `c(lower =, upper =)`.
+#' @return A rows-by-classes matrix.
+#' @noRd
+.mixture_censored_mean <- function(eta, sigma2, bounds) {
+  sigma <- matrix(sqrt(sigma2), nrow(eta), ncol(eta), byrow = TRUE)
+  side <- function(bound, sign) {
+    if (!is.finite(bound)) return(list(cdf = (1 - sign) / 2, density = 0, mass = 0))
+    point <- (bound - eta) / sigma
+    tail <- stats::pnorm(sign * point)
+    list(cdf = stats::pnorm(point), density = stats::dnorm(point), mass = bound * tail)
+  }
+  lower <- side(bounds[["lower"]], 1)
+  upper <- side(bounds[["upper"]], -1)
+  lower$mass + upper$mass + eta * (upper$cdf - lower$cdf) +
+    sigma * (lower$density - upper$density)
 }
 
 #' Coefficient table
@@ -98,7 +124,7 @@
   table$p_adjusted <- NA_real_
   table$p_adjusted[slopes] <- stats::p.adjust(table$p_value[slopes],
                                               method = "BH")
-  if (!identical(spec$family, "gaussian")) {
+  if (!.mixture_normal(spec$family)) {
     table$exp_estimate <- exp(table$estimate)
     table$exp_estimate[!slopes] <- NA_real_
   }
@@ -134,7 +160,7 @@
         (unit_weights %||% rep(1, nrow(unit_tau)))[assigned]) else NA_real_
     }, numeric(1)),
     row.names = NULL)
-  if (identical(spec$family, "gaussian")) {
+  if (.mixture_normal(spec$family)) {
     sigma_names <- if (identical(spec$variance, "equal")) {
       rep("log_sigma.all", spec$n_classes)
     } else paste0("log_sigma.", class_names)

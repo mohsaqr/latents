@@ -59,7 +59,7 @@
     beta = matrix(0, ncol(spec$x), n_classes,
                   dimnames = list(colnames(spec$x), class_names)),
     common = stats::setNames(numeric(ncol(spec$z)), colnames(spec$z)),
-    sigma2 = rep(if (identical(spec$family, "gaussian"))
+    sigma2 = rep(if (.mixture_normal(spec$family))
       max(stats::var(spec$y), spec$min_variance) else 1, n_classes))
   if (.mixture_zero_inflated(spec$family)) {
     # Half the observed zeros as structural: a start inside the bounds.
@@ -113,7 +113,8 @@
                                       matrix(1, spec$n, 1L))
   spec$y - spec$trials *
     switch(spec$family,
-           gaussian = drop(.mixture_linear_predictors(pooled, params)),
+           gaussian = ,
+           censored_normal = drop(.mixture_linear_predictors(pooled, params)),
            binomial = stats::plogis(
              drop(.mixture_linear_predictors(pooled, params))),
            poisson = ,
@@ -155,7 +156,8 @@
 #' @noRd
 .mixture_working_outcome <- function(spec) {
   switch(spec$family,
-         gaussian = spec$y - spec$offset,
+         gaussian = ,
+         censored_normal = spec$y - spec$offset,
          binomial = log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
          poisson = ,
          zero_inflated_poisson = ,
@@ -564,7 +566,7 @@
 .mixture_count_parameters <- function(spec) {
   k <- spec$n_classes
   regression <- ncol(spec$x) * k + ncol(spec$z)
-  dispersion <- if (identical(spec$family, "gaussian") ||
+  dispersion <- if (.mixture_normal(spec$family) ||
                     .mixture_overdispersed(spec$family)) {
     if (identical(spec$variance, "equal")) 1L else k
   } else if (identical(spec$family, "ordinal")) {

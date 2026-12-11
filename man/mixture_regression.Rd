@@ -10,7 +10,8 @@ mixture_regression(
   data,
   n_classes,
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
-    "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal"),
+    "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal",
+    "censored_normal"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -38,7 +39,8 @@ mixture_regression(
   inflation_covariates = NULL,
   defaults = c("latents", "mplus"),
   search = c("informed", "random"),
-  acceleration = c("squarem", "none")
+  acceleration = c("squarem", "none"),
+  censoring = c("below", "above", "both")
 )
 }
 \arguments{
@@ -61,7 +63,9 @@ log link;
 Poisson gives, log link;
 \item \code{"zero_inflated_negative_binomial"}: such a count that is also more
 dispersed than a Poisson, log link;
-\item \code{"ordinal"}: an ordered categorical outcome, cumulative logit link.
+\item \code{"ordinal"}: an ordered categorical outcome, cumulative logit link;
+\item \code{"censored_normal"}: a continuous outcome with a floor or ceiling
+(censored normal, or Tobit), identity link; see \code{censoring}.
 }
 
 See \emph{Families} for the accepted outcome codings.}
@@ -315,6 +319,12 @@ in 1.5.7; the same maxima).
 
 A growth mixture (\code{random}) has its own EM and quasi-Newton finish, and
 seeds it with plain EM whichever is given.}
+
+\item{censoring}{Where a \code{"censored_normal"} outcome is censored: at
+its observed minimum (\code{"below"}, the default: a floor), its observed
+maximum (\code{"above"}: a ceiling) or both. A value at a censoring point
+says only that the outcome lies at or beyond it. Refused with any other
+family.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
@@ -469,6 +479,18 @@ table gives each class's probability averaged over its rows.
 \code{"zero_inflated_negative_binomial"}: the same structural zero over NB2
 counts (Greene, 1994), with the dispersion of \code{"negative_binomial"}.
 
+\code{"censored_normal"}: a latent normal outcome with an identity link and a
+residual standard deviation per class or one shared (\code{variance}),
+observed at the censoring point when it lies beyond it (Tobin, 1958): a
+value at the point contributes the probability of lying beyond it, any
+other value the normal density. The points are the observed minimum and
+maximum, as Mplus takes them (\code{CENSORED ARE y (b)} and \code{(a)}), on the
+sides \code{censoring} names. The coefficients and the residual standard
+deviation are those of the latent outcome; the class mean (fitted values)
+is the mean of the censored outcome. With a time predictor, \code{id} and
+\code{class_level = "group"} it is the censored-normal trajectory model of
+PROC TRAJ (\code{CNORM}).
+
 \code{"ordinal"}: a cumulative-logit (proportional-odds) regression within each
 class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
 - x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
@@ -525,6 +547,15 @@ Every refusal and warning is a classed condition; \link{latents-conditions}
 lists them.
 }
 
+\references{
+Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+
+Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
+
+Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
+
+Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.
+}
 \examples{
 fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
                           n_starts = 3, seed = 1)

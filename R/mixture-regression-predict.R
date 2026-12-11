@@ -93,7 +93,8 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
     new$y <- response$y
     new$trials <- response$trials
     new$log_normalizer <- switch(spec$family,
-      gaussian = rep(0, new$n),
+      gaussian = ,
+      censored_normal = rep(0, new$n),
       binomial = lchoose(response$trials, response$y),
       poisson = ,
       zero_inflated_poisson = ,
@@ -272,6 +273,8 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
   }
   switch(spec$family,
     gaussian = stats::rnorm(spec$n, eta, sqrt(params$sigma2[classes])),
+    censored_normal = pmin(pmax(stats::rnorm(spec$n, eta, sqrt(params$sigma2[classes])),
+                                spec$bounds[["lower"]]), spec$bounds[["upper"]]),
     binomial = stats::rbinom(spec$n, spec$trials, stats::plogis(eta)),
     poisson = stats::rpois(spec$n, exp(eta)),
     zero_inflated_poisson = stats::rpois(spec$n, exp(eta)) *
