@@ -88,7 +88,8 @@
 #' reads: per measurement block, the class means, each categorical indicator's
 #' response probabilities, the ordinal category probabilities and the count
 #' means and negative-binomial spread features, side by side, and optionally
-#' a mixing column.
+#' a mixing column. Class-varying direct effects join them, standardized
+#' (`.latents_varying_effect_signature()`).
 #'
 #' Every column is put in units where a difference of one is a large
 #' difference. Means are divided by the indicator's own within-class standard
@@ -154,6 +155,8 @@
     if (length(block$response_probabilities) > 0L) {
       parts$response <- do.call(cbind, lapply(block$response_probabilities, unname))
     }
+    # Classes may differ in their class-varying direct effects alone.
+    parts$slopes <- .latents_varying_effect_signature(block, scale)
     c(parts, .multilpa_extra_signature(block, scale))
   }), recursive = FALSE)
   if (!is.null(mixing)) features$mixing <- matrix(mixing, ncol = 1L)
@@ -330,7 +333,93 @@
     rownames(block) <- labels
     block
   })
+  # Class-varying direct effects belong to their classes and move with them
+  # (review M3, D2); a shared effect has no class and stays.
+  extra <- x$extra_data
+  x$direct_effects <- .latents_permute_effect_values(extra$direct$effects,
+                                                     x$direct_effects, order)
+  x$location_effects <- .latents_permute_effect_values(extra$location_direct$effects,
+                                                       x$location_effects, order)
+  x$categorical_effects <- .latents_permute_effect_values(extra$item_direct$effects,
+                                                          x$categorical_effects, order)
   x
+}
+
+#' Relabel the class-varying entries of a vector of direct effects
+#'
+#' A class-varying effect has one row per class in its carrier's effects
+#' table, `class` its number; the row of new class `j` takes the value of the
+#' same effect's row of old class `order[j]`. Shared effects (`class` `NA`)
+#' keep their values, and every entry keeps its name, which names a row of
+#' the table, not a value.
+#' @param effects A carrier's effects table (with `class`), or `NULL`.
+#' @param values The effects, one per row of `effects`, or `NULL`.
+#' @param order Integer permutation: new class `j` is old class `order[j]`.
+#' @return `values`, relabelled; unchanged without class-varying effects.
+#' @noRd
+.latents_permute_effect_values <- function(effects, values, order) {
+  if (is.null(effects) || length(values) == 0L || is.null(effects$class) ||
+      all(is.na(effects$class))) {
+    return(values)
+  }
+  stopifnot("one effect per row of the effects table" = length(values) == nrow(effects))
+  class <- effects$class
+  varying <- !is.na(class)
+  key <- do.call(paste, c(unname(as.list(effects[setdiff(names(effects), "class")])),
+                          sep = "\r"))
+  source <- seq_along(values)
+  source[varying] <- match(paste(key[varying], order[class[varying]], sep = "\r"),
+                           paste(key, class, sep = "\r"))
+  stopifnot("every class-varying effect has a row in every class" = !anyNA(source))
+  stats::setNames(unname(values)[source], names(values))
+}
+
+#' Class-varying direct effects as signature columns
+#'
+#' Two classes can share their means and differ in how a covariate moves an
+#' indicator; their class-varying effects tell them apart. Each effect is put
+#' in standardized units: per standard deviation of its covariate, and for a
+#' continuous indicator per within-class standard deviation of the
+#' indicator (from `reference`), as the means are. Ordinal, count and
+#' categorical effects are already on a logit or log scale.
+#' @param x A fit with direct effects.
+#' @param reference The fit whose scale the columns are measured in.
+#' @return A classes-by-effects matrix, or `NULL` without class-varying
+#'   effects.
+#' @noRd
+.latents_varying_effect_signature <- function(x, reference) {
+  extra <- x$extra_data
+  n_profiles <- x$n_profiles %||% nrow(x$means)
+  if (is.null(extra) || is.null(n_profiles)) return(NULL)
+  columns <- function(effects, values, scale) {
+    if (is.null(effects) || length(values) != nrow(effects) || is.null(effects$class)) {
+      return(NULL)
+    }
+    varying <- !is.na(effects$class)
+    if (!any(varying)) return(NULL)
+    standardized <- unname(values) * scale
+    # Rows come one per class, in class order, within each effect.
+    matrix(standardized[varying][order(effects$class[varying], seq_len(sum(varying)))],
+           n_profiles, byrow = TRUE)
+  }
+  direct <- extra$direct
+  continuous <- if (!is.null(direct) && length(reference$variances) > 0L) {
+    spread <- sqrt(colMeans(reference$variances))[direct$effects$column]
+    spread[!is.finite(spread) | spread <= 0] <- 1
+    covariate <- apply(direct$covariates[, direct$effects$covariate_column, drop = FALSE],
+                       2L, stats::sd)
+    columns(direct$effects, x$direct_effects, covariate / spread)
+  }
+  scales_of <- function(carrier, reference_carrier) {
+    if (length(reference_carrier$scales) == length(carrier$scales)) reference_carrier$scales else
+      carrier$scales
+  }
+  location <- columns(extra$location_direct$effects, x$location_effects,
+                      scales_of(extra$location_direct, reference$extra_data$location_direct))
+  item <- columns(extra$item_direct$effects, x$categorical_effects,
+                  scales_of(extra$item_direct, reference$extra_data$item_direct))
+  pieces <- Filter(Negate(is.null), list(continuous, location, item))
+  if (length(pieces) == 0L) NULL else do.call(cbind, pieces)
 }
 
 #' Relabel the per-profile rows of a stored Gaussian diagnostics table
