@@ -1,4 +1,4 @@
-# latents 1.5.6
+# latents 1.5.7
 
 Changes since the CRAN release 1.1.9.
 
@@ -48,6 +48,20 @@ Changes since the CRAN release 1.1.9.
 
 ## New features
 
+* `mixture_regression(acceleration = "squarem")`, the new default, runs EM
+  with SQUAREM (Varadhan and Roland, 2008), as `multilpa()`, `lta()` and
+  `fmm()` do: typically a half to a quarter of the iterations, ending nearer
+  the maximum. A cycle is kept only where it ends no lower than two plain EM
+  steps, so a fit's log likelihood is never lower than plain EM's; where plain
+  EM stopped short (a start still climbing at `max_iter`, or a class
+  collapsing onto a few rows along a separating direction) the accelerated
+  fit can end higher, with the separation warning. `acceleration = "none"`
+  gives plain EM and the fits of 1.5.6 exactly, except the zero-inflated
+  families, whose inner steps changed (below; the same maxima, not the same
+  digits). Growth mixtures (`random`) are unchanged.
+* Zero-inflated negative-binomial mixtures fit several times faster: the
+  dispersion and inflation steps use the exact derivatives of their
+  objective, so their Newton steps converge instead of being halved away.
 * `fmm()` fits mixtures of factor analysers: profiles with their own means
   and common factors within each profile, the loadings and unique variances
   equal or varying across profiles (pgmm's CCU, CUU, UCU and UUU).
