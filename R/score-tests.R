@@ -263,7 +263,7 @@ score_tests <- function(x, adjust = "BH") {
                  "statistic's chi-square reference is model-based."))
   }
   if (isTRUE(x$noise)) refuse("a noise component is not supported.")
-  if (.latents_posterior_mode(x)) {
+  if (.latents_posterior_mode(x$prior)) {
     refuse("a fit with `prior` is not at a maximum of the likelihood.")
   }
   if (!is.null(x$local_dependence) || !is.null(x$covariance_pattern)) {

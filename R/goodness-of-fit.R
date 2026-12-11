@@ -180,7 +180,7 @@
       "the statistics compare cell counts, so every indicator must be categorical or",
       "ordinal; %s is not."), paste(sprintf("`%s`", x$vars[!discrete]), collapse = ", ")))
   }
-  if (.latents_posterior_mode(x)) {
+  if (.latents_posterior_mode(x$prior)) {
     stop(errorCondition(sprintf(paste(
       "%s() compares cell counts with a maximum-likelihood fit; this fit is",
       "estimated at a posterior mode (`prior`). Refit without `prior`, or with",
@@ -194,21 +194,6 @@
       class = "latents_no_converge", call = NULL))
   }
   invisible(NULL)
-}
-
-#' Is a fit estimated at a posterior mode rather than a maximum of the likelihood?
-#'
-#' Latent GOLD's Bayes constants all at zero add no prior, so such a fit is a
-#' maximum-likelihood fit; any other prior is not.
-#' @param x A fit.
-#' @return A single logical.
-#' @noRd
-.latents_posterior_mode <- function(x) {
-  prior <- x$prior
-  if (is.null(prior)) return(FALSE)
-  if (!.latents_is_bayes(prior)) return(TRUE)
-  constants <- unlist(prior[c("latent", "categorical", "variances")], use.names = FALSE)
-  any(constants > 0)
 }
 
 #' The four overall statistics from observed and expected cell counts
