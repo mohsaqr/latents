@@ -733,19 +733,87 @@
        covariance_model = fit$covariance_model, covariance_structure = fit$covariance_structure)
 }
 
+#' Positions of each cumulative ordinal indicator's thresholds in the
+#' estimation-scale vector
+#' @param spec A fit or its specification.
+#' @return A list of integer vectors, one per measurement block and cumulative
+#'   ordinal indicator, the thresholds in increasing order; empty for an
+#'   adjacent-category model.
+#' @noRd
+.lta_threshold_groups <- function(spec) {
+  extra <- spec$extra_data
+  if (is.null(extra$ordinal) || !.latents_cumulative(extra)) return(list())
+  names_all <- .lta_names(spec)
+  blocks <- if (length(spec$measurement) == 1L) "all" else
+    paste0("occasion_", seq_along(spec$measurement))
+  indicators <- colnames(extra$ordinal)
+  groups <- unlist(lapply(blocks, function(block) {
+    lapply(seq_along(indicators), function(j) {
+      match(paste("ordinal_threshold", block, indicators[[j]],
+                  extra$ordinal_levels[[j]][-1L], sep = "."), names_all)
+    })
+  }), recursive = FALSE)
+  positions <- unlist(groups)
+  if (anyNA(positions) || anyDuplicated(positions)) {
+    stop(errorCondition("Internal error: the ordinal thresholds cannot be located.",
+                        class = "latents_internal_error", call = NULL))
+  }
+  groups
+}
+
+#' The ordered-threshold chart of the quasi-Newton finish
+#'
+#' Cumulative thresholds must increase, and L-BFGS-B has no ordering
+#' constraint: searched raw, the finish can reverse them, where the clipped
+#' category probabilities sum to more than one and the likelihood is no
+#' likelihood (review 2026-12-11). Each indicator's thresholds are searched
+#' as the first one and the logs of the gaps, tau_k = tau_1 + sum_(m < k)
+#' exp(g_m), as `mixture_regression()` searches its ordinal outcome.
+#' @param groups `.lta_threshold_groups()`.
+#' @return A list of functions: `to_search(theta)`, `to_pack(point)` and
+#'   `gradient(gradient, point)`, the chain rule from the packed gradient.
+#' @noRd
+.lta_ordered_chart <- function(groups) {
+  gapped <- function(group) group[-1L]
+  list(
+    to_search = function(theta) {
+      Reduce(function(point, group) {
+        point[gapped(group)] <- log(pmax(diff(theta[group]), .Machine$double.xmin))
+        point
+      }, groups, theta)
+    },
+    to_pack = function(point) {
+      Reduce(function(theta, group) {
+        theta[group] <- point[group[[1L]]] + c(0, cumsum(exp(point[gapped(group)])))
+        theta
+      }, groups, point)
+    },
+    gradient = function(gradient, point) {
+      Reduce(function(out, group) {
+        # d tau_k / d g_m = exp(g_m) for k > m: the tail sums of the gradient.
+        tail_sums <- rev(cumsum(rev(gradient[group])))
+        out[group[[1L]]] <- tail_sums[[1L]]
+        out[gapped(group)] <- exp(point[gapped(group)]) * tail_sums[-1L]
+        out
+      }, groups, gradient)
+    })
+}
+
 #' Finish EM with a bounded quasi-Newton search on the exact likelihood
 #'
 #' EM converges slowly when profiles are weakly separated. From the EM point,
 #' L-BFGS-B maximizes the log likelihood with the analytic gradient, keeping
 #' log variances at or above log(min_variance); the point is kept only if the
-#' likelihood rises.
+#' likelihood rises. Cumulative ordinal thresholds are searched in the
+#' ordered chart of `.lta_ordered_chart()`.
 #' @param spec The fit-shaped specification the pack/unpack and score helpers
 #'   read.
 #' @return A list with `parameters`, `log_likelihood`, `gradient` (max abs)
 #'   and `converged`.
 #' @noRd
 .lta_quasi_newton <- function(spec, parameters, min_variance, tol) {
-  theta <- .lta_pack(parameters, spec$variance_model, spec$extra_data)
+  chart <- .lta_ordered_chart(.lta_threshold_groups(spec))
+  theta <- chart$to_search(.lta_pack(parameters, spec$variance_model, spec$extra_data))
   names_all <- .lta_names(spec)
   lower <- ifelse(startsWith(names_all, "log_variance."), log(min_variance), -Inf)
   lower[startsWith(names_all, "log_count_mean.")] <- log(1e-10)
@@ -753,10 +821,12 @@
   lower[startsWith(names_all, "logit_count_inflation.")] <- .latents_min_inflation_logit
   value <- function(v) {
     -.lta_expectation(spec$x, spec$codes, spec$layout, spec$designs,
-                      .lta_unpack(v, spec), spec$occasion_of_row,
+                      .lta_unpack(chart$to_pack(v), spec), spec$occasion_of_row,
                       spec$sampling_weights, spec$extra_data)$log_likelihood
   }
-  gradient <- function(v) -colSums(.lta_group_scores(v, spec))
+  gradient <- function(v) {
+    chart$gradient(-colSums(.lta_group_scores(chart$to_pack(v), spec)), v)
+  }
   # A transition never observed has its maximum at probability zero, where the
   # logit runs off and the gradient decays without vanishing; that boundary is
   # flagged separately (see .lta_probability_boundary()). Near it each
@@ -788,7 +858,8 @@
   }
   final_gradient <- gradient(finish$par)
   free <- !(finish$par <= lower + 1e-12 & final_gradient > 0)
-  list(parameters = .lta_unpack(finish$par, spec), log_likelihood = -finish$value,
+  list(parameters = .lta_unpack(chart$to_pack(finish$par), spec),
+       log_likelihood = -finish$value,
        gradient = max(abs(final_gradient[free]), 0),
        converged = finish$converged)
 }

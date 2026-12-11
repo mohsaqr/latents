@@ -45,3 +45,40 @@ test_that("the censored update is equivariant under a shift of the data", {
   }
   expect_equal(rescaled, scaled, tolerance = 1e-6)
 })
+
+test_that("the transition finish keeps cumulative thresholds ordered", {
+  # Finding 2: with an empty middle category the raw search reversed the
+  # thresholds (39.9, -29.1), where the category probabilities summed to 2.
+  long <- review_transitions()
+  long$x <- rnorm(nrow(long), c(0, 1.5)[long$profile])
+  long$o <- factor(ifelse(runif(nrow(long)) < c(0.3, 0.7)[long$profile], "high", "low"),
+                   levels = c("low", "middle", "high"))
+  fit <- quietly(lta(long, c("x", "o"), "id", 2, "time", ordinal = "o",
+                     ordinal_model = "cumulative", n_starts = 2, seed = 1),
+                 c(.multilpa_expected_warnings, "latents_unused_category"))
+  thresholds <- fit$measurement[[1L]]$ordinal_intercepts$o
+  expect_true(all(diff(thresholds) >= 0))
+  probabilities <- exp(.latents_cumulative_log_probabilities(
+    thresholds, fit$measurement[[1L]]$ordinal_locations[, "o"]))
+  expect_equal(rowSums(probabilities), c(1, 1), tolerance = 1e-12)
+  # Without the empty category the model is the same binary logit model.
+  dropped <- quietly(lta(transform(long, o = droplevels(o)), c("x", "o"), "id", 2,
+                         "time", ordinal = "o", ordinal_model = "cumulative",
+                         n_starts = 2, seed = 1))
+  expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(dropped)), tolerance = 1e-6)
+})
+
+test_that("the ordered-threshold chart round-trips and carries the gradient", {
+  groups <- list(c(2L, 3L, 4L))
+  chart <- .lta_ordered_chart(groups)
+  theta <- c(0.3, -1, 0.5, 2.25, 7)
+  point <- chart$to_search(theta)
+  expect_equal(chart$to_pack(point), theta, tolerance = 1e-14)
+  objective <- function(v) sum(sin(chart$to_pack(v)) * seq_along(v))
+  packed_gradient <- cos(theta) * seq_along(theta)
+  numeric_gradient <- vapply(seq_along(point), function(i) {
+    step <- replace(numeric(length(point)), i, 1e-6)
+    (objective(point + step) - objective(point - step)) / 2e-6
+  }, numeric(1))
+  expect_equal(chart$gradient(packed_gradient, point), numeric_gradient, tolerance = 1e-7)
+})

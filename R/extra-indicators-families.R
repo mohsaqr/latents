@@ -718,8 +718,10 @@
 #' @param thresholds The K - 1 thresholds, increasing.
 #' @param locations The C profile locations.
 #' @param link `"logit"` or `"probit"`.
-#' @return A C x K matrix of log probabilities; `-Inf` where the thresholds
-#'   are out of order.
+#' @return A C x K matrix of log probabilities; `-Inf` for a category whose
+#'   thresholds are out of order. Out of order, the other categories'
+#'   probabilities no longer sum to one, so callers keep the thresholds
+#'   ordered (`.latents_cumulative_maximize()`, `.lta_ordered_chart()`).
 #' @noRd
 .latents_cumulative_log_probabilities <- function(thresholds, locations, link = "logit") {
   cdf <- .latents_link_functions(link)$cdf
