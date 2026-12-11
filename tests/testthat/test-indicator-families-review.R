@@ -285,3 +285,13 @@ test_that("transition bootstrap matching reads cumulative items and censored var
   expect_equal(signature[, 7], unname(log(block$censored_variances[, "y"] / spread^2)),
                tolerance = 1e-12)
 })
+
+test_that("lta() takes profiles that only censored indicators tell apart", {
+  # Finding 11: the distinct-row count left the censored columns out and
+  # refused two profiles of a censored-only model.
+  long <- review_transitions()
+  long$y <- pmax(rnorm(nrow(long), c(0, 2)[long$profile]), 0)
+  fit <- quietly(lta(long, "y", "id", 2, "time", censored = "y", n_starts = 2, seed = 1))
+  expect_s3_class(fit, "multilpa_lta")
+  expect_identical(nrow(get_results(fit, "censored")), 2L)
+})

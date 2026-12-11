@@ -974,7 +974,8 @@
   min_variance <- .latents_resolve_min_variance(
     min_variance, x,
     if (is.null(sampling_weights)) NULL else sampling_weights[groups$index])
-  distinct_rows <- nrow(unique(cbind(x, codes, extra$ordinal, extra$count)[
+  # Every indicator distinguishes rows, the censored ones too.
+  distinct_rows <- nrow(unique(cbind(x, codes, .latents_extra_matrix(extra))[
     carrying[groups$index], , drop = FALSE]))
   if (n_profiles > distinct_rows || n_group_classes > sum(carrying)) {
     stop(errorCondition(paste(
