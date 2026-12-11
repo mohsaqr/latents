@@ -9,6 +9,7 @@ get_moment_residuals(x)
 \arguments{
 \item{x}{A fitted model with continuous indicators from \code{\link[=lpa]{lpa()}},
 \code{\link[=multilpa]{multilpa()}}, \code{\link[=fmm]{fmm()}} or a class model with continuous indicators,
+with or without membership covariates,
 without a noise component, direct effects, centering, scaling or
 missing continuous values.}
 }
@@ -41,7 +42,11 @@ Within profile \code{k}, each unit is weighted by its posterior probability
 covariance matrix. Overall, the observed moments are the sample mean and
 the maximum-likelihood covariance (divisor \code{n}), and the estimated ones
 those of the mixture, \verb{mu = sum pi_k mu_k} and
-\verb{Sigma = sum pi_k (Sigma_k + mu_k mu_k') - mu mu'}. \code{residual} is
+\verb{Sigma = sum pi_k (Sigma_k + (mu_k - mu)(mu_k - mu)')}, computed from the
+differences of the class means so that a large common offset loses no
+precision. With membership covariates \code{pi_k} is the (weighted) average of
+the units' prior probabilities, which averages the moments each unit's
+covariates imply. \code{residual} is
 observed minus estimated (Mplus RESIDUAL), and \code{scaled_residual} the
 residual divided by the estimated standard deviation of a mean, or by
 the product of the two estimated standard deviations of a variance or

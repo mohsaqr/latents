@@ -22,7 +22,11 @@
 #' covariance matrix. Overall, the observed moments are the sample mean and
 #' the maximum-likelihood covariance (divisor `n`), and the estimated ones
 #' those of the mixture, `mu = sum pi_k mu_k` and
-#' `Sigma = sum pi_k (Sigma_k + mu_k mu_k') - mu mu'`. `residual` is
+#' `Sigma = sum pi_k (Sigma_k + (mu_k - mu)(mu_k - mu)')`, computed from the
+#' differences of the class means so that a large common offset loses no
+#' precision. With membership covariates `pi_k` is the (weighted) average of
+#' the units' prior probabilities, which averages the moments each unit's
+#' covariates imply. `residual` is
 #' observed minus estimated (Mplus RESIDUAL), and `scaled_residual` the
 #' residual divided by the estimated standard deviation of a mean, or by
 #' the product of the two estimated standard deviations of a variance or
@@ -34,6 +38,7 @@
 #'
 #' @param x A fitted model with continuous indicators from [lpa()],
 #'   [multilpa()], [fmm()] or a class model with continuous indicators,
+#'   with or without membership covariates,
 #'   without a noise component, direct effects, centering, scaling or
 #'   missing continuous values.
 #' @return A data frame of class `latents_table`, one row per profile (then
@@ -110,13 +115,8 @@ get_moment_residuals <- function(x) {
     w <- weights * posteriors[, k]
     .latents_weighted_moments(y, w)
   })
-  shares <- drop(x$group_probabilities %*% x$profile_probabilities)
-  mixture_mean <- drop(crossprod(shares, means))
-  second <- Reduce(`+`, lapply(seq_len(n_profiles), function(k) {
-    shares[k] * (estimated[[k]]$covariance + tcrossprod(estimated[[k]]$mean))
-  }))
-  estimated$overall <- list(mean = mixture_mean,
-                            covariance = second - tcrossprod(mixture_mean))
+  shares <- .latents_moment_shares(x, keep, weights)
+  estimated$overall <- .latents_mixture_moments(shares, estimated)
   observed$overall <- .latents_weighted_moments(y, weights)
   labels <- c(sprintf("profile_%d", seq_len(n_profiles)), "overall")
   table <- do.call(rbind, Map(.latents_moment_rows, labels, observed, estimated,
@@ -165,4 +165,51 @@ get_moment_residuals <- function(x) {
   covariances$residual <- covariances$observed - covariances$estimated
   covariances$scaled_residual <- covariances$residual / (sd[first] * sd[second])
   rbind(means, covariances)
+}
+
+#' The class shares the overall moments are implied with
+#'
+#' Without membership covariates, the model's shares. With them, each unit
+#' has its own prior probabilities, and the mixture implied for the sample is
+#' their (weighted) average over the units: the implied mean and covariance
+#' are linear in the shares, so averaging the shares averages the units'
+#' implied moments.
+#' @param x The fit.
+#' @param keep The rows the moments are computed over.
+#' @param weights Their weights.
+#' @return One share per profile, summing to one.
+#' @noRd
+.latents_moment_shares <- function(x, keep, weights) {
+  if (!inherits(x, "multilpa_covariates")) {
+    return(drop(x$group_probabilities %*% x$profile_probabilities))
+  }
+  group_prior <- .multilpa_softmax(x$group_design, x$group_coefficients)
+  rows <- Reduce(`+`, lapply(seq_along(x$profile_design), function(class) {
+    .multilpa_softmax(x$profile_design[[class]], x$profile_coefficients) *
+      group_prior[x$group_index, class]
+  }))
+  stopifnot("one prior row per observation" = nrow(rows) == length(keep))
+  shares <- colSums(rows[keep, , drop = FALSE] * weights) / sum(weights)
+  shares / sum(shares)
+}
+
+#' The mean and covariance a mixture implies, computed about its first mean
+#'
+#' `Sigma = sum pi_k (Sigma_k + (mu_k - mu)(mu_k - mu)')`, the deviations
+#' taken from differences of the class means, so a large common offset does
+#' not cancel the between-class spread.
+#' @param shares The class shares.
+#' @param estimated A list of `mean` and `covariance`, one per class.
+#' @return A list of `mean` and `covariance`.
+#' @noRd
+.latents_mixture_moments <- function(shares, estimated) {
+  classes <- seq_along(shares)
+  origin <- estimated[[1L]]$mean
+  offsets <- lapply(classes, \(k) estimated[[k]]$mean - origin)
+  centre <- Reduce(`+`, Map(`*`, shares, offsets))
+  covariance <- Reduce(`+`, lapply(classes, function(k) {
+    deviation <- offsets[[k]] - centre
+    shares[[k]] * (estimated[[k]]$covariance + tcrossprod(deviation))
+  }))
+  list(mean = origin + centre, covariance = covariance)
 }
