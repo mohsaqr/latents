@@ -264,3 +264,24 @@ test_that("row alignment checks the censored indicators", {
                class = "latents_bad_inference_data")
   expect_identical(nrow(get_results(fit, "assignments", data = rows)), as.integer(n))
 })
+
+test_that("transition bootstrap matching reads cumulative items and censored variances", {
+  # Finding 10: the signature read cumulative thresholds with the
+  # adjacent-category formula (0.98, 0.01, 0.01 for the probabilities 0.50,
+  # 0.32, 0.18) and left the censored variances out.
+  long <- review_transitions()
+  long$x <- rnorm(nrow(long), c(0, 1.5)[long$profile])
+  long$o <- cut(rnorm(nrow(long), c(-0.5, 0.8)[long$profile]), c(-Inf, -0.5, 0.5, Inf),
+                labels = c("a", "b", "c"))
+  long$y <- pmax(rnorm(nrow(long), 0.5, c(0.5, 2)[long$profile]), 0)
+  fit <- quietly(lta(long, c("x", "o", "y"), "id", 2, "time", ordinal = "o",
+                     ordinal_model = "cumulative", censored = "y", n_starts = 2, seed = 1))
+  signature <- unname(.lta_profile_signature(fit, fit))
+  block <- fit$measurement[[1L]]
+  probabilities <- exp(.latents_cumulative_log_probabilities(
+    block$ordinal_intercepts$o, block$ordinal_locations[, "o"]))
+  expect_equal(signature[, 3:5], unname(probabilities), tolerance = 1e-12)
+  spread <- sqrt(mean(block$censored_variances[, "y"]))
+  expect_equal(signature[, 7], unname(log(block$censored_variances[, "y"] / spread^2)),
+               tolerance = 1e-12)
+})

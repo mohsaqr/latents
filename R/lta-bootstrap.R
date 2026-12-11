@@ -219,11 +219,16 @@
 #' @return A profiles-by-features matrix.
 #' @noRd
 .lta_profile_signature <- function(x, reference) {
+  # Each block carries the fit's prepared indicators, which say how its
+  # ordinal parameters read: a cumulative model's are thresholds, not
+  # adjacent-category intercepts (review 2026-12-11).
   blocks_of <- function(fit) {
     blocks <- if (inherits(fit, "multilpa_lta")) fit$measurement else
       list(list(means = fit$means, variances = fit$variances,
                 response_probabilities = fit$response_probabilities))
-    lapply(blocks, function(block) c(block, list(n_profiles = fit$n_profiles)))
+    lapply(blocks, function(block) {
+      c(block, list(n_profiles = fit$n_profiles, extra_data = fit$extra_data))
+    })
   }
   signature <- .latents_measurement_signature(blocks_of(x), blocks_of(reference))
   stopifnot("a transition fit must have measurement to match profiles on" =

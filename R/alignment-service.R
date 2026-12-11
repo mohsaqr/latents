@@ -160,7 +160,8 @@
   do.call(cbind, features)
 }
 
-#' Ordinal probabilities, count means and NB spreads for label matching
+#' Ordinal probabilities, count means and NB spreads, censored means and
+#' variances for label matching
 #' @param x,reference Fitted models with the same extra indicators.
 #' @return A list of profiles-by-features matrices.
 #' @noRd
@@ -198,6 +199,9 @@
     spread <- sqrt(colMeans(reference$censored_variances))
     spread[!is.finite(spread) | spread <= 0] <- 1
     blocks$censored <- sweep(unname(x$censored_means), 2L, spread, "/")
+    # As for the normal variances: equal means do not make two profiles
+    # equivalent, and log variance ratios are unit invariant.
+    blocks$censored_spread <- log(sweep(unname(x$censored_variances), 2L, spread^2, "/"))
   }
   blocks
 }
