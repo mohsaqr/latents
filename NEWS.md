@@ -1,3 +1,26 @@
+# latents 1.5.13
+
+## Bug fixes
+
+* Probit `mixture_regression()` fits: the curvature far in the tails keeps its
+  sign (it could turn negative beyond |eta| of about 40), very short
+  ordered-probit intervals keep a finite log probability, and complete
+  separation is now detected by vanishing curvature and warned
+  (`latents_separation`).
+* Nominal family: the softmax and the M-step stay exact under large predictor
+  values (the fit no longer depends on the predictors' origin); a category
+  label containing `:` is refused, since it would make coefficient names
+  ambiguous; whole-number categories are labelled in full (`1e15 + 2` no
+  longer merges with `1e15`); an offset term is refused on the formula.
+* Identification guards refuse two repeated categorical outcomes per person
+  without predictors (Kruskal 1977; Allman, Matias & Rhodes 2009), groups
+  holding one weighted row, patterns found only on zero-weight rows, and
+  zero-trial rows padding a one-trial binomial response.
+* A binomial factor outcome in new data is read by the fitted levels;
+  `three_step()` refuses a variable used inside a two-column count response;
+  the grouped nominal coefficient plot names the category; the bootstrap LRT
+  of `enumerate_regressions()` keeps the trials of an `I(cbind())` response.
+
 # latents 1.5.12
 
 ## New features
