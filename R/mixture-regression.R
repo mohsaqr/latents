@@ -1019,8 +1019,16 @@ mixture_regression <- function(formula, data, n_classes,
                               group_index, "group_membership")
   }
 
-  if (n_classes > 1L && identical(family, "binomial") && all(response$trials == 1) &&
-      !identical(nesting, "group")) {
+  # Rows of weight zero are not in the sample, so they neither add a repeat
+  # to a person nor a covariate pattern (review 2026-12-11).
+  carried <- if (is.null(support)) rep(TRUE, n) else support[kept_rows]
+  # A person seen once is a row: singleton groups identify no more than rows.
+  singleton_groups <- identical(nesting, "group") &&
+    all(tabulate(group_index[carried], n_groups) <= 1L)
+  # A row of zero trials carries no outcome: the guard reads the others.
+  if (n_classes > 1L && identical(family, "binomial") &&
+      all(response$trials[carried & response$trials > 0] == 1) &&
+      (!identical(nesting, "group") || singleton_groups)) {
     stop(errorCondition(paste(
       "A mixture of binary regressions with one binary outcome per class",
       "assignment is not supported. Identification depends on the covariate",
@@ -1030,11 +1038,9 @@ mixture_regression <- function(formula, data, n_classes,
       "`cbind(successes, failures)`."),
       class = "latents_not_identified", call = NULL))
   }
-  # A person seen once is a row: singleton groups identify no more than rows.
   # Inflation covariates with slopes shared by the classes identify each
   # class's intercept through the ratios of the counts' state masses.
-  one_row_each <- identical(nesting, "observation") ||
-    (identical(nesting, "group") && all(tabulate(group_index) == 1L))
+  one_row_each <- identical(nesting, "observation") || singleton_groups
   if (n_classes > 1L && .mixture_zero_inflated(family) && one_row_each &&
       identical(inflation, "varying") && ncol(w) == 1L && is.null(inflation_design)) {
     # The mixture is sum_k w_k pi_k at zero plus the Poisson parts weighted
@@ -1049,7 +1055,8 @@ mixture_regression <- function(formula, data, n_classes,
   }
   if (categorical) {
     # An intercept of a nominal outcome is a design column like any other.
-    .ordinal_check_identified(length(response$levels), n_classes, nesting,
+    .ordinal_check_identified(length(response$levels), n_classes,
+                              if (singleton_groups) "observation" else nesting,
                               length(setdiff(c(varying_names, common_names), "(Intercept)")),
                               family)
   }
@@ -1070,7 +1077,6 @@ mixture_regression <- function(formula, data, n_classes,
 
   bounds <- if (identical(family, "censored_normal")) {
     # Rows of zero weight neither set nor move a bound.
-    carried <- if (is.null(support)) rep(TRUE, n) else support[kept_rows]
     .mixture_censoring_bounds(response$y[carried], censoring)
   }
   y_variance <- if (.mixture_normal(family))
@@ -1134,7 +1140,7 @@ mixture_regression <- function(formula, data, n_classes,
       inflation = inflation, inflation_covariates = inflation_covariates,
       inflation_design = inflation_design,
       inflation_x = inflation_design$matrix))
-  if (categorical) .ordinal_check_patterns(spec)
+  if (categorical) .ordinal_check_patterns(spec, carried, one_row_each)
   spec
 }
 
@@ -1166,8 +1172,22 @@ mixture_regression <- function(formula, data, n_classes,
 #' With no predictors and constant offsets, repeated observations of a person
 #' are exchangeable within class. Their count vector determines the person's
 #' likelihood, so it bounds the number of identifiable parameters.
+#'
+#' A categorical outcome also needs three repeats. With two, the data are the
+#' pair distribution A diag(pi) A' of the classes' category probabilities A
+#' (C x K), a symmetric matrix of rank K that a continuum of other pairs
+#' (B, rho), B = A M for invertible M, factor the same way: the mixture is
+#' not identified whatever the count of parameters (review 2026-12-11: K = 2,
+#' C = 3 and T = 2 passed the count bound, 5 against 5). Three conditionally
+#' independent repeats identify it generically (Kruskal 1977; Allman, Matias
+#' and Rhodes 2009).
 #' @param spec The regression specification.
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @references Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness
+#'   of trilinear decompositions. Linear Algebra and its Applications, 18(2),
+#'   95-138. Allman, E. S., Matias, C., & Rhodes, J. A. (2009).
+#'   Identifiability of parameters in latent structure models with many
+#'   observed variables. The Annals of Statistics, 37(6A), 3099-3132.
 #' @noRd
 .mixture_check_group_capacity <- function(spec) {
   stopifnot(is.list(spec))
@@ -1183,6 +1203,15 @@ mixture_regression <- function(formula, data, n_classes,
     capacity <- max(rowsum(trials, groups, reorder = FALSE))
   } else {
     largest <- max(tabulate(groups, spec$n_groups))
+    if (largest < 3L) {
+      stop(errorCondition(sprintf(paste(
+        "A mixture of repeated %s outcomes without predictors needs at least",
+        "three outcomes from some class assignment; with at most %d, the",
+        "classes' category probabilities are not identified (the pair",
+        "distribution has many class decompositions). Give persons three or",
+        "more outcomes, or add predictors."), spec$family, largest),
+        class = "latents_not_identified", call = NULL))
+    }
     capacity <- choose(largest + spec$n_categories - 1L,
                        spec$n_categories - 1L) - 1
   }

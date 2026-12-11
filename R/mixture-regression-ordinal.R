@@ -577,10 +577,14 @@
       }))
       information <- rbind(cbind(information, cross), cbind(t(cross), common_block))
     }
-    if (is.null(restriction)) return(.mixture_newton_direction(information, gradient))
-    drop(restriction %*% .mixture_newton_direction(
-      crossprod(restriction, information %*% restriction),
-      drop(crossprod(restriction, gradient))))
+    if (is.null(restriction)) return(list(gradient = gradient, information = information))
+    list(gradient = drop(crossprod(restriction, gradient)),
+         information = crossprod(restriction, information %*% restriction))
+  }
+  newton_step <- function(pars) {
+    system <- joint(.ordinal_derivatives(spec, pars, .mixture_linear_predictors(spec, pars)))
+    direction <- .mixture_newton_direction(system$information, system$gradient)
+    if (is.null(restriction)) direction else drop(restriction %*% direction)
   }
   current <- objective(params)
   iteration <- 0L
