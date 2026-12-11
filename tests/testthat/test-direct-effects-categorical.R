@@ -285,7 +285,9 @@ test_that("categorical direct effects the model cannot hold are refused by class
   expect_error(fit_with("nom ~ gappy"), class = "latents_bad_data")
   expect_error(fit_with("nom ~ label"), class = "latents_bad_data")
   expect_error(fit_with("nom ~ z", noise = TRUE), class = "latents_bad_argument")
-  expect_error(fit_with("nom ~ z", ordinal = "nom"), class = "latents_bad_argument")
+  # An ordinal item takes its direct effect on its location (LCA-08,
+  # test-direct-effects-location.R).
+  expect_s3_class(quietly(fit_with("nom ~ z", ordinal = "nom")), "multilpa")
   plain <- quietly(lca(data, items, 2, n_starts = 1, seed = 1))
   expect_error(lca(data, items, 2, n_starts = 1, seed = 1, start = starting_values(plain),
                    direct_effects = "nom ~ z"), class = "latents_bad_argument")

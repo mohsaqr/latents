@@ -212,10 +212,10 @@ test_that("direct effects the model cannot hold raise their documented classes",
     expect_error(fit_with(effects), class = "latents_bad_argument")
   }))
   # A categorical target takes direct effects since they were extended to
-  # categorical indicators (test-direct-effects-categorical.R); an ordinal one
-  # does not.
-  expect_error(fit_with("item ~ z", indicators = c(vars, "item"), ordinal = "item"),
-               class = "latents_bad_argument")
+  # categorical indicators (test-direct-effects-categorical.R), and an
+  # ordinal one since LCA-08 (test-direct-effects-location.R).
+  expect_s3_class(suppressMessages(fit_with("item ~ z", indicators = c(vars, "item"),
+                                            ordinal = "item")), "multilpa")
   # Settings direct effects are not combined with.
   expect_error(fit_with("y3 ~ z", model = "EEE"), class = "latents_bad_argument")
   expect_error(fit_with("y3 ~ z", model = "VVV"), class = "latents_bad_argument")
