@@ -178,3 +178,48 @@ test_that("a Tobit mixture regression and CNORM trajectories are Mplus 9.1.1's",
                    quantity = "model-estimated class proportions, censored mixtures",
                    tolerance = 0.000005, key = "key")
 })
+
+mplus_families <- reference_fixture("fixtures/regression-families-mplus.json")
+
+# Mplus 9.1.1 (full) on three more data sets of equivalence/mplus-fixtures
+# case 18: a Tobit mixture regression with 41.5 % of 1000 outcomes at the
+# floor, a three-class Tobit mixture regression with a ceiling (19 % of 900 at
+# it) and one residual variance, and two-class CNORM trajectories with a
+# ceiling (350 persons, five waves). Rows built by helper-regression-families.R.
+test_that("heavy floor censoring, a three-class ceiling and CNORM trajectories with a ceiling are Mplus 9.1.1's", {
+  compared <- regression_families_rows(c("tobitheavy", "tobitabove", "cnormabove"), mplus_families)
+  side <- regression_families_side
+  covers <- c("mixture_regression()", "logLik.latents_mixture_regression()")
+  counts <- compared$fit[compared$fit$quantity == "parameters", ]
+  expect_reference(side(counts, "actual"), side(counts, "expected"), reference = mplus_families,
+                   covers = covers, quantity = "number of free parameters, case 18 censored models",
+                   tolerance = 0, key = "key")
+  # Printed to three decimals: half a unit of the last digit, the
+  # convention of the Mplus kits, fixed before the case was run.
+  likelihoods <- compared$fit[compared$fit$quantity != "parameters", ]
+  expect_reference(side(likelihoods, "actual"), side(likelihoods, "expected"), reference = mplus_families,
+                   covers = covers, quantity = "log likelihood and BIC, case 18 censored models",
+                   tolerance = 0.0005, key = "key")
+  expect_reference(side(compared$estimates, "actual"), side(compared$estimates, "expected"),
+                   reference = mplus_families,
+                   covers = c("mixture_regression()", "get_results.latents_mixture_regression()"),
+                   quantity = "every class's coefficients and residual variance, case 18 censored models",
+                   tolerance = 0.0005, key = "key")
+  expect_reference(side(compared$errors, "actual"), side(compared$errors, "expected"),
+                   reference = mplus_families,
+                   covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
+                   quantity = "observed-information standard errors, case 18 censored models",
+                   tolerance = 0.0005, key = "key")
+  # Proportions printed to five decimals.
+  expect_reference(side(compared$proportions, "actual"), side(compared$proportions, "expected"),
+                   reference = mplus_families, covers = "mixture_regression()",
+                   quantity = "model-estimated class proportions, case 18 censored models",
+                   tolerance = 0.000005, key = "key")
+  expect_reference(side(compared$logits, "actual"), side(compared$logits, "expected"),
+                   reference = mplus_families, covers = c("mixture_regression()", "coef.latents_mixture_regression()"),
+                   quantity = "class logits [c#j], case 18 censored models", tolerance = 0.0005, key = "key")
+  expect_reference(side(compared$logits, "actual_se"), side(compared$logits, "expected_se"),
+                   reference = mplus_families, covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
+                   quantity = "class logit standard errors (delta method), case 18 censored models",
+                   tolerance = 0.0005, key = "key")
+})

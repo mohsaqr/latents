@@ -1,0 +1,532 @@
+{
+  "fit": [
+    {
+      "model": "tobitheavy",
+      "log_likelihood": -1157.942,
+      "n_parameters": 9,
+      "aic": 2333.885,
+      "bic": 2378.055
+    },
+    {
+      "model": "tobitabove",
+      "log_likelihood": -1345.689,
+      "n_parameters": 9,
+      "aic": 2709.377,
+      "bic": 2752.599
+    },
+    {
+      "model": "cnormabove",
+      "log_likelihood": -2100.078,
+      "n_parameters": 6,
+      "aic": 4212.155,
+      "bic": 4235.303
+    },
+    {
+      "model": "zinbcov",
+      "log_likelihood": -2138.358,
+      "n_parameters": 9,
+      "aic": 4294.715,
+      "bic": 4340.526
+    },
+    {
+      "model": "ziptraj",
+      "log_likelihood": -4111.16,
+      "n_parameters": 7,
+      "aic": 8236.32,
+      "bic": 8265.822
+    },
+    {
+      "model": "zinbtraj",
+      "log_likelihood": -3968.946,
+      "n_parameters": 8,
+      "aic": 7953.892,
+      "bic": 7986.766
+    }
+  ],
+  "parameters": [
+    {
+      "model": "tobitheavy",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "xa",
+      "estimate": 0.969,
+      "se": 0.103
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "za",
+      "estimate": 0.107,
+      "se": 0.075
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "xa",
+      "estimate": 0.316,
+      "se": 0.052
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "za",
+      "estimate": -0.316,
+      "se": 0.043
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.506,
+      "se": 0.126
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.308,
+      "se": 0.075
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 1,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.818,
+      "se": 0.147
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 2,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.439,
+      "se": 0.058
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "xb",
+      "estimate": 0.941,
+      "se": 0.172
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "xb",
+      "estimate": -0.569,
+      "se": 0.051
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 3,
+      "kind": "coefficient",
+      "term": "xb",
+      "estimate": 0.521,
+      "se": 0.038
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 2.96,
+      "se": 0.181
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.608,
+      "se": 0.053
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 3,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.026,
+      "se": 0.041
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 1,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.373,
+      "se": 0.027
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 2,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.373,
+      "se": 0.027
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 3,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.373,
+      "se": 0.027
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.493,
+      "se": 0.086
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": 0.082,
+      "se": 0.029
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.395,
+      "se": 0.088
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": 0.424,
+      "se": 0.034
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 1,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.581,
+      "se": 0.024
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 2,
+      "kind": "variance",
+      "term": "sigma2",
+      "estimate": 0.581,
+      "se": 0.024
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "xd",
+      "estimate": 0.408,
+      "se": 0.1
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "xd",
+      "estimate": -0.3,
+      "se": 0.069
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.446,
+      "se": 0.137
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.488,
+      "se": 0.111
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 1,
+      "kind": "dispersion",
+      "term": "alpha",
+      "estimate": 0.414,
+      "se": 0.207
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 2,
+      "kind": "dispersion",
+      "term": "alpha",
+      "estimate": 0.213,
+      "se": 0.089
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": null,
+      "kind": "inflation",
+      "term": "(Intercept)",
+      "estimate": -0.796,
+      "se": 0.201
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": null,
+      "kind": "inflation",
+      "term": "zd",
+      "estimate": 0.616,
+      "se": 0.119
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.192,
+      "se": 0.073
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": 0.163,
+      "se": 0.022
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.254,
+      "se": 0.065
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": -0.113,
+      "se": 0.028
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 1,
+      "kind": "inflation",
+      "term": "(Intercept)",
+      "estimate": -1.884,
+      "se": 0.241
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 2,
+      "kind": "inflation",
+      "term": "(Intercept)",
+      "estimate": -0.221,
+      "se": 0.091
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.334,
+      "se": 0.182
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 1,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": 0.256,
+      "se": 0.058
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.456,
+      "se": 0.108
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 2,
+      "kind": "coefficient",
+      "term": "wave",
+      "estimate": -0.16,
+      "se": 0.052
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 1,
+      "kind": "dispersion",
+      "term": "alpha",
+      "estimate": 0.275,
+      "se": 0.043
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 2,
+      "kind": "dispersion",
+      "term": "alpha",
+      "estimate": 0.275,
+      "se": 0.043
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": null,
+      "kind": "inflation",
+      "term": "(Intercept)",
+      "estimate": -1.048,
+      "se": 0.135
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": null,
+      "kind": "inflation",
+      "term": "wave",
+      "estimate": 0.237,
+      "se": 0.046
+    }
+  ],
+  "proportions": [
+    {
+      "model": "tobitheavy",
+      "mplus_class": 1,
+      "proportion": 0.60506
+    },
+    {
+      "model": "tobitheavy",
+      "mplus_class": 2,
+      "proportion": 0.39494
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 1,
+      "proportion": 0.2065
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 2,
+      "proportion": 0.38906
+    },
+    {
+      "model": "tobitabove",
+      "mplus_class": 3,
+      "proportion": 0.40444
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 1,
+      "proportion": 0.50417
+    },
+    {
+      "model": "cnormabove",
+      "mplus_class": 2,
+      "proportion": 0.49583
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 1,
+      "proportion": 0.6196
+    },
+    {
+      "model": "zinbcov",
+      "mplus_class": 2,
+      "proportion": 0.3804
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 1,
+      "proportion": 0.56086
+    },
+    {
+      "model": "ziptraj",
+      "mplus_class": 2,
+      "proportion": 0.43914
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 1,
+      "proportion": 0.52892
+    },
+    {
+      "model": "zinbtraj",
+      "mplus_class": 2,
+      "proportion": 0.47108
+    }
+  ],
+  "logits": [
+    {
+      "model": "tobitheavy",
+      "j": 1,
+      "estimate": 0.427,
+      "se": 0.167
+    },
+    {
+      "model": "tobitabove",
+      "j": 1,
+      "estimate": -0.672,
+      "se": 0.123
+    },
+    {
+      "model": "tobitabove",
+      "j": 2,
+      "estimate": -0.039,
+      "se": 0.12
+    },
+    {
+      "model": "cnormabove",
+      "j": 1,
+      "estimate": 0.017,
+      "se": 0.276
+    },
+    {
+      "model": "zinbcov",
+      "j": 1,
+      "estimate": 0.488,
+      "se": 0.354
+    },
+    {
+      "model": "ziptraj",
+      "j": 1,
+      "estimate": 0.245,
+      "se": 0.21
+    },
+    {
+      "model": "zinbtraj",
+      "j": 1,
+      "estimate": 0.116,
+      "se": 0.389
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-regression-families-mplus.R",
+    "generated_at": "2026-12-11T18:04:07+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/regression-families-wide.dat",
+        "sha256": "1bcb15c2c25e5fa8ffba8bf1a829d6e95cb5ac2668753e16a9f04b489f095843"
+      }
+    ],
+    "source": "equivalence/mplus-fixtures case 18 (regression-families-wide), Mplus 9.1.1 (full), ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 200 50, PROCESSORS = 1, LOGCRITERION = 1e-10, RLOGCRITERION = 1e-12, MCONVERGENCE = 1e-9: returned/regression-families-wide-<model>.out"
+  }
+}

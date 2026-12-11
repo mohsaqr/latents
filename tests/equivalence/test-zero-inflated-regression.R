@@ -182,3 +182,52 @@ test_that("User's Guide examples 7.2 and 8.11 are Mplus 9.1.1's zero-inflated Po
                    key = "key",
                    note = "Mplus's MLR errors carry no n / (n - 1) factor and latents' do (CR1): latents' times sqrt((n - 1) / n).")
 })
+
+mplus_families <- reference_fixture("fixtures/regression-families-mplus.json")
+
+# Mplus 9.1.1 (full) on three more data sets of equivalence/mplus-fixtures
+# case 18: a zero-inflated negative-binomial mixture regression with a
+# dispersion per class and the inflation logit on a covariate (n = 1200),
+# zero-inflated Poisson trajectories with an inflation probability per class
+# (500 persons, five waves), and zero-inflated negative-binomial trajectories
+# with one dispersion and the inflation logit linear in the wave (450
+# persons). Rows built by helper-regression-families.R.
+test_that("a ZINB regression with an inflation covariate and ZIP and ZINB trajectories are Mplus 9.1.1's", {
+  compared <- regression_families_rows(c("zinbcov", "ziptraj", "zinbtraj"), mplus_families)
+  side <- regression_families_side
+  covers <- c("mixture_regression()", "logLik.latents_mixture_regression()")
+  counts <- compared$fit[compared$fit$quantity == "parameters", ]
+  expect_reference(side(counts, "actual"), side(counts, "expected"), reference = mplus_families,
+                   covers = covers, quantity = "number of free parameters, case 18 zero-inflated models",
+                   tolerance = 0, key = "key")
+  # Printed to three decimals: half a unit of the last digit, the
+  # convention of the Mplus kits, fixed before the case was run.
+  likelihoods <- compared$fit[compared$fit$quantity != "parameters", ]
+  expect_reference(side(likelihoods, "actual"), side(likelihoods, "expected"), reference = mplus_families,
+                   covers = covers, quantity = "log likelihood and BIC, case 18 zero-inflated models",
+                   tolerance = 0.0005, key = "key")
+  # Mplus's NB dispersion is latents' NB2 alpha; its inflation logits
+  # (u#1) are latents' logit_inflation.
+  expect_reference(side(compared$estimates, "actual"), side(compared$estimates, "expected"),
+                   reference = mplus_families,
+                   covers = c("mixture_regression()", "get_results.latents_mixture_regression()"),
+                   quantity = "count coefficients, dispersions and inflation logits, case 18 zero-inflated models",
+                   tolerance = 0.0005, key = "key")
+  expect_reference(side(compared$errors, "actual"), side(compared$errors, "expected"),
+                   reference = mplus_families,
+                   covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
+                   quantity = "observed-information standard errors, case 18 zero-inflated models",
+                   tolerance = 0.0005, key = "key")
+  # Proportions printed to five decimals.
+  expect_reference(side(compared$proportions, "actual"), side(compared$proportions, "expected"),
+                   reference = mplus_families, covers = "mixture_regression()",
+                   quantity = "model-estimated class proportions, case 18 zero-inflated models",
+                   tolerance = 0.000005, key = "key")
+  expect_reference(side(compared$logits, "actual"), side(compared$logits, "expected"),
+                   reference = mplus_families, covers = c("mixture_regression()", "coef.latents_mixture_regression()"),
+                   quantity = "class logits [c#j], case 18 zero-inflated models", tolerance = 0.0005, key = "key")
+  expect_reference(side(compared$logits, "actual_se"), side(compared$logits, "expected_se"),
+                   reference = mplus_families, covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
+                   quantity = "class logit standard errors (delta method), case 18 zero-inflated models",
+                   tolerance = 0.0005, key = "key")
+})
