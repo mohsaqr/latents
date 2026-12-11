@@ -1,0 +1,153 @@
+{
+  "fit": [
+    {
+      "model": "regression",
+      "log_likelihood": -906.666,
+      "n_parameters": 9,
+      "aic": 1831.332,
+      "bic": 1870.904
+    },
+    {
+      "model": "trajectory",
+      "log_likelihood": -2088.835,
+      "n_parameters": 6,
+      "aic": 4189.671,
+      "bic": 4213.619
+    }
+  ],
+  "parameters": [
+    {
+      "model": "regression",
+      "mplus_class": 1,
+      "term": "x",
+      "estimate": -0.619,
+      "se": 0.067
+    },
+    {
+      "model": "regression",
+      "mplus_class": 1,
+      "term": "z",
+      "estimate": 0.201,
+      "se": 0.057
+    },
+    {
+      "model": "regression",
+      "mplus_class": 1,
+      "term": "(Intercept)",
+      "estimate": 2.568,
+      "se": 0.061
+    },
+    {
+      "model": "regression",
+      "mplus_class": 1,
+      "term": "residual variance",
+      "estimate": 0.544,
+      "se": 0.084
+    },
+    {
+      "model": "regression",
+      "mplus_class": 2,
+      "term": "x",
+      "estimate": 0.846,
+      "se": 0.096
+    },
+    {
+      "model": "regression",
+      "mplus_class": 2,
+      "term": "z",
+      "estimate": 0.233,
+      "se": 0.077
+    },
+    {
+      "model": "regression",
+      "mplus_class": 2,
+      "term": "(Intercept)",
+      "estimate": 0.135,
+      "se": 0.088
+    },
+    {
+      "model": "regression",
+      "mplus_class": 2,
+      "term": "residual variance",
+      "estimate": 1.089,
+      "se": 0.245
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 1,
+      "term": "(Intercept)",
+      "estimate": -0.241,
+      "se": 0.066
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 1,
+      "term": "wave",
+      "estimate": 0.084,
+      "se": 0.033
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 2,
+      "term": "(Intercept)",
+      "estimate": 0.968,
+      "se": 0.078
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 2,
+      "term": "wave",
+      "estimate": 0.516,
+      "se": 0.042
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 1,
+      "term": "residual variance",
+      "estimate": 1.09,
+      "se": 0.054
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 2,
+      "term": "residual variance",
+      "estimate": 1.09,
+      "se": 0.054
+    }
+  ],
+  "proportions": [
+    {
+      "model": "regression",
+      "mplus_class": 1,
+      "proportion": 0.4462
+    },
+    {
+      "model": "regression",
+      "mplus_class": 2,
+      "proportion": 0.5538
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 1,
+      "proportion": 0.65325
+    },
+    {
+      "model": "trajectory",
+      "mplus_class": 2,
+      "proportion": 0.34675
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-censored-mplus.R",
+    "generated_at": "2026-12-11T17:23:07+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/censored-regression.dat",
+        "sha256": "5ca5c4ba97853331c3c9c0a2e080637e37a45d906e840d57b763f556bfb39fa0"
+      }
+    ],
+    "source": "equivalence/mplus-fixtures case 15 (censored-regression), Mplus 9.1.1 Demo, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 200 50, PROCESSORS = 1: returned/censored-regression-regression.out and -trajectory.out"
+  }
+}
