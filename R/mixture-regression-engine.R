@@ -352,6 +352,26 @@
   family %in% c("zero_inflated_poisson", "zero_inflated_negative_binomial")
 }
 
+#' Classes of a zero-inflated mixture with less than one positive count
+#'
+#' A zero-inflated class's structural-zero probability and count part are told
+#' apart by its positive counts. A class whose posterior weight on them is
+#' below one (its rows' counts all zero) has a likelihood that depends on its
+#' count part and probability only through its probability of a zero, pi +
+#' (1 - pi) f(0): flat along a ridge on which EM stops anywhere (a count
+#' mean of 0.0025 with a probability of 0.36, or a log mean running to minus
+#' infinity), so neither has a standard error (review 2026-12-11; the rule
+#' of `.latents_inflation_unsupported()` for count indicators).
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @return One logical per class; all `FALSE` for other families.
+#' @noRd
+.mixture_inflation_unsupported <- function(spec, params) {
+  if (!.mixture_zero_inflated(spec$family)) return(rep(FALSE, spec$n_classes))
+  tau <- .mixture_expectation(spec, params)$tau
+  colSums(tau * (spec$y > 0)) < 1
+}
+
 #' Families with a normal residual whose variance `sigma2` holds per class
 #' @noRd
 .mixture_normal <- function(family) {
@@ -909,8 +929,15 @@
   } else colSums(tau * structural) / pmax(colSums(tau), .Machine$double.eps)
   # The posterior-weighted log likelihood is concave in each probability, so
   # a non-positive derivative at zero, sum tau (1[y = 0] / f(0) - 1), puts
-  # its maximum there. EM itself only creeps towards that boundary.
-  at_zero <- colSums(tau * (ifelse(spec$y == 0, exp(-base), 0) - 1))
+  # its maximum there. EM itself only creeps towards that boundary. 1 / f(0)
+  # is each class's own: `ifelse()` on the row test returned a vector, so
+  # every class read the first class's column, and a class with excess zeros
+  # was put on the boundary whenever the first class's count mean was small
+  # (the likelihood then fell, raised as latents_em_decrease).
+  zero <- spec$y == 0
+  inverse_zero <- matrix(0, nrow(base), ncol(base))
+  inverse_zero[zero, ] <- exp(-base[zero, , drop = FALSE])
+  at_zero <- colSums(tau * (inverse_zero - 1))
   if (identical(spec$inflation, "equal")) at_zero <- rep(sum(at_zero), spec$n_classes)
   share[at_zero <= 0] <- 0
   bound <- stats::plogis(.latents_min_inflation_logit)

@@ -291,3 +291,55 @@ test_that("inflation covariates the model cannot take are refused", {
                                   inflation_covariates = 3),
                class = "latents_bad_argument")
 })
+
+test_that("a zero-inflated class with no positive count is a boundary fit", {
+  # Class 1's counts are all zero. Two defects (review 2026-12-11): the
+  # inflation M-step read every class's probability of a zero from the first
+  # class's column (`ifelse()` on the row test), which put the other class's
+  # inflation on its floor and raised latents_em_decrease; and a class with
+  # less than one positive count stopped on the flat ridge of its count part
+  # and inflation (mean 0.0025, probability 0.36) with standard errors and no
+  # warning.
+  panel <- function(seed) {
+    withr::with_seed(seed, {
+      class <- rep(1:2, c(75, 75))
+      rows <- data.frame(id = rep(1:150, each = 4), x = stats::rnorm(600))
+      own <- class[rows$id]
+      rows$y <- ifelse(own == 1L, 0L, ifelse(stats::runif(600) < 0.2, 0L,
+                                             stats::rpois(600, exp(1 + 0.3 * rows$x))))
+      rows
+    })
+  }
+  invisible(lapply(c(2, 12), function(seed) {
+    rows <- panel(seed)
+    raised <- character()
+    fit <- withCallingHandlers(
+      mixture_regression(y ~ x, rows, 2, family = "zero_inflated_poisson", id = "id",
+                         class_level = "group", n_starts = 5, seed = seed),
+      warning = function(w) {
+        raised <<- c(raised, class(w))
+        invokeRestart("muffleWarning")
+      })
+    expect_true("latents_boundary" %in% raised)
+    empty <- which(.mixture_inflation_unsupported(fit$spec, fit$params))
+    expect_length(empty, 1L)
+    errors <- sqrt(diag(vcov(fit)))
+    held <- grepl(sprintf("^(coefficient|logit_inflation)\\.class_%d\\.", empty), names(errors)) |
+      names(errors) == sprintf("logit_inflation.class_%d", empty)
+    expect_identical(sum(held), 3L)
+    expect_true(all(is.na(errors[held])))
+    expect_true(all(is.finite(errors[!held])))
+  }))
+  # The update itself, at the fitted point of seed 12, where class 1 is the
+  # empty one (count mean near zero): class 2's probability is an EM fixed
+  # point, not put on the floor by class 1's probability of a zero.
+  rows <- panel(12)
+  fit <- withCallingHandlers(
+    mixture_regression(y ~ x, rows, 2, family = "zero_inflated_poisson", id = "id",
+                       class_level = "group", n_starts = 5, seed = 12),
+    warning = function(w) invokeRestart("muffleWarning"))
+  expect_identical(which(.mixture_inflation_unsupported(fit$spec, fit$params)), 1L)
+  tau <- .mixture_expectation(fit$spec, fit$params)$tau
+  updated <- .mixture_update_inflation(fit$spec, fit$params, tau)
+  expect_equal(updated$inflation[[2L]], fit$params$inflation[[2L]], tolerance = 1e-3)
+})

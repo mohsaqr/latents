@@ -522,6 +522,18 @@
       "fit; that probability has no standard error."),
       class = "latents_boundary", call = NULL))
   }
+  unsupported <- which(.mixture_inflation_unsupported(spec, params))
+  if (length(unsupported) > 0L) {
+    warning(warningCondition(sprintf(paste(
+      "%s %s less than one positive count, so %s structural-zero probability",
+      "and count part are not separately identified (only %s probability of",
+      "a zero is). This is a boundary fit; those estimates have no standard",
+      "error."), paste0("class_", unsupported, collapse = ", "),
+      if (length(unsupported) == 1L) "holds" else "hold",
+      if (length(unsupported) == 1L) "its" else "their",
+      if (length(unsupported) == 1L) "its" else "each class's"),
+      class = "latents_boundary", call = NULL))
+  }
   if (identical(spec$family, "ordinal")) {
     # Shared thresholds have one set of gaps, the first class's column.
     shared <- .ordinal_shared(spec)

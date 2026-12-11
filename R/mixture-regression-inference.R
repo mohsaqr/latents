@@ -401,11 +401,12 @@
   meat <- crossprod(scores_for_meat)
   information <- if (identical(vcov_type, "opg")) crossprod(scores) else
     .mixture_observed_information(chart_spec, chart_params, scores)
-  # A negative-binomial dispersion at the Poisson limit, or an ordinal
-  # threshold gap at zero, is a boundary estimate: the likelihood is flat
-  # there, so it is held, its errors are NA, and the others are conditional on
-  # it. These coordinates are the same in both charts.
-  free <- !.mixture_boundary_coordinates(spec, theta)
+  # A negative-binomial dispersion at the Poisson limit, an ordinal
+  # threshold gap at zero, or the count part of a zero-inflated class with no
+  # positive count, is a boundary estimate: the likelihood is flat there, so
+  # it is held, its errors are NA, and the others are conditional on it.
+  # These coordinates are the same in both charts.
+  free <- !.mixture_boundary_coordinates(spec, theta, params)
   if (identical(vcov_type, "robust")) {
     .multilpa_require_clusters(n_units, sum(free),
                                "A robust regression covariance",
@@ -436,18 +437,29 @@
 #' (the Poisson limit), a zero-inflation logit at its lowest value (a class
 #' with no excess zeros), or an ordinal log threshold gap below
 #' `.ordinal_min_log_gap` (a category the class never uses: two thresholds
-#' coincide, review 2026-10-26, round 2, N5).
+#' coincide, review 2026-10-26, round 2, N5). With `params`, also the count
+#' part of a zero-inflated class holding less than one positive count
+#' (`.mixture_inflation_unsupported()`): its coefficients, its own
+#' dispersion and its own inflation logit, which only the class's
+#' probability of a zero identifies.
 #' @param spec The model specification.
 #' @param theta The packed estimates.
+#' @param params `NULL`, or the parameter list `theta` packs.
 #' @return A logical vector over `theta`.
 #' @noRd
-.mixture_boundary_coordinates <- function(spec, theta) {
+.mixture_boundary_coordinates <- function(spec, theta, params = NULL) {
+  unsupported <- if (is.null(params)) integer() else
+    which(.mixture_inflation_unsupported(spec, params))
+  count_part <- if (length(unsupported) == 0L) rep(FALSE, length(theta)) else
+    grepl(sprintf("^(coefficient|log_dispersion|logit_inflation)\\.class_(%s)(\\.|$)",
+                  paste(unsupported, collapse = "|")), names(theta))
   (startsWith(names(theta), "log_dispersion.") &
      theta <= log(.latents_min_dispersion) + 1e-6) |
     (grepl("^logit_inflation\\.(class_[0-9]+|all)$", names(theta)) &
        abs(theta) >= -.latents_min_inflation_logit - 1e-6) |
     (startsWith(names(theta), "log_threshold_gap.") &
-       theta < .ordinal_min_log_gap)
+       theta < .ordinal_min_log_gap) |
+    count_part
 }
 
 #' Invert an information matrix, refusing a singular one

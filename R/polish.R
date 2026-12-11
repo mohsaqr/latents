@@ -183,7 +183,7 @@ polish <- function(x, tol = 1e-12) {
   theta <- .mixture_pack(spec, template)
   separating <- isTRUE(template$separation) || isTRUE(template$membership_separation) ||
     isTRUE(template$group_separation)
-  if (separating || any(.mixture_boundary_coordinates(spec, theta))) {
+  if (separating || any(.mixture_boundary_coordinates(spec, theta, template))) {
     refuse("a fit with an estimate at its bound or a separating class, which has no interior maximum")
   }
   labels <- names(theta)
