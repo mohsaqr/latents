@@ -81,7 +81,8 @@
   blocks <- if (length(fit$measurement) == 1L) "all" else
     paste0("occasion_", seq_along(fit$measurement))
   shared <- identical(fit$variance_model, "equal")
-  categorical <- fit$categorical
+  # Perfect measurement has no measurement parameter.
+  categorical <- if (isTRUE(fit$perfect)) character() else fit$categorical
   ## One rule for every label (`.latents_term_component()`): a term naming one
   ## label -- the indicator of a mean or a log variance -- is that label's own
   ## text, and a term pairing two -- a covariance entry, from
@@ -139,7 +140,11 @@
       }))
     }))
   }
-  c(measurement, sprintf("logit.%s", classes[-1L]), initial, transition, transition2)
+  group <- if (is.null(fit$designs$group)) sprintf("logit.%s", classes[-1L]) else
+    unlist(lapply(classes[-1L], function(h) {
+      paste("group", h, classes[1L], colnames(fit$designs$group), sep = ".")
+    }))
+  c(measurement, group, initial, transition, transition2)
 }
 
 #' Pack a parameter list onto the estimation scale
@@ -186,8 +191,9 @@
                          length(second_columns)))
       }))
     }))
-  unname(c(measurement, log(weights[-1L] / weights[1L]), initial, transition,
-           transition2))
+  group <- if (!is.null(parameters$group_coefficients))
+    as.vector(parameters$group_coefficients) else log(weights[-1L] / weights[1L])
+  unname(c(measurement, group, initial, transition, transition2))
 }
 
 #' Unpack the estimation-scale vector into a parameter list
@@ -229,7 +235,7 @@
       block$means <- matrix(0, n_states, 0L)
       block$variances <- matrix(1, n_states, 0L)
     }
-    if (length(fit$n_categories) > 0L) {
+    if (length(fit$n_categories) > 0L && !isTRUE(fit$perfect)) {
       block$response_probabilities <- lapply(fit$n_categories, function(n_cat) {
         logits <- cbind(matrix(take(n_states * (n_cat - 1L)), n_states, n_cat - 1L, byrow = TRUE), 0)
         probabilities <- exp(logits - .multilpa_row_max(logits))
@@ -243,7 +249,15 @@
     }
     block
   })
-  logits <- c(0, take(n_classes - 1L))
+  group_design <- fit$designs$group
+  group_coefficients <- NULL
+  logits <- if (is.null(group_design)) c(0, take(n_classes - 1L)) else {
+    group_coefficients <- matrix(take(ncol(group_design) * (n_classes - 1L)),
+                                 ncol(group_design), n_classes - 1L)
+    log(colMeans(exp(.lta_log_prior(group_design,
+                                    list(group_coefficients = group_coefficients),
+                                    nrow(group_design)))))
+  }
   initial <- array(take(p0 * (n_states - 1L) * n_classes), c(p0, n_states - 1L, n_classes))
   stayer <- fit$stayer %||% rep(FALSE, n_classes)
   movers <- which(!stayer)
@@ -268,6 +282,7 @@
   }
   c(list(measurement = measurement, initial = initial, transition = transition),
     if (!is.null(transition2)) list(transition2 = transition2),
+    if (!is.null(group_coefficients)) list(group_coefficients = group_coefficients),
     list(group_probabilities = exp(logits - max(logits)) /
            sum(exp(logits - max(logits))), stayer = unname(stayer),
          continuous = fit$continuous, variance_model = fit$variance_model,
@@ -283,7 +298,7 @@
   x <- fit$x
   e <- .lta_expectation(x, fit$codes, fit$layout, fit$designs, parameters,
                         fit$occasion_of_row, unname(fit$sampling_weights),
-                        fit$extra_data)
+                        fit$extra_data, isTRUE(fit$perfect))
   n_states <- fit$n_profiles
   n_classes <- fit$n_group_classes
   n_units <- fit$n_groups
@@ -294,11 +309,15 @@
       which(fit$occasion_of_row == b)
     block <- parameters$measurement[[b]]
     observed <- !is.na(x[rows, , drop = FALSE])
-    response <- if (is.null(fit$codes)) NULL else {
+    response <- if (is.null(fit$codes) || isTRUE(fit$perfect)) NULL else {
+      # With direct effects on a categorical indicator each row has its own
+      # probabilities; the carrier corrects the scores for them.
       by_group <- .multilpa_response_scores(fit$codes[rows, , drop = FALSE],
                                             e$subject_posteriors[rows, , drop = FALSE],
                                             block$response_probabilities,
-                                            group_index[rows])
+                                            group_index[rows],
+                                            extra = .latents_extra_rows(fit$extra_data, rows),
+                                            effects = block$categorical_effects)
       out <- matrix(0, n_units, ncol(by_group))
       out[unique(group_index[rows]), ] <- by_group
       out
@@ -306,7 +325,10 @@
     extra <- if (is.null(fit$extra_data)) NULL else {
       by_group <- .latents_extra_scores(.latents_extra_rows(fit$extra_data, rows),
                                         e$subject_posteriors[rows, , drop = FALSE],
-                                        block, group_index[rows])
+                                        block, group_index[rows],
+                                        x = x[rows, , drop = FALSE],
+                                        codes = if (is.null(fit$codes)) NULL else
+                                          fit$codes[rows, , drop = FALSE])
       out <- matrix(0, n_units, ncol(by_group))
       out[unique(group_index[rows]), ] <- by_group
       out
@@ -318,8 +340,12 @@
                                      n_units),
                    response, extra))
     }
+    block_extra <- .latents_extra_rows(fit$extra_data, rows)
     pieces <- lapply(seq_len(n_states), function(k) {
-      residuals <- sweep(x[rows, , drop = FALSE], 2L, block$means[k, ], "-")
+      # Direct effects move each row's mean (R/direct-effects.R).
+      measured <- if (is.null(block_extra$direct)) x[rows, , drop = FALSE] else
+        .latents_direct_shift(x[rows, , drop = FALSE], block_extra, block, profile = k)
+      residuals <- sweep(measured, 2L, block$means[k, ], "-")
       # A missing indicator contributes no score (it is integrated out).
       residuals[!observed] <- 0
       weight <- e$subject_posteriors[rows, k]
@@ -337,8 +363,16 @@
   }))
   # A weighted posterior row sums to the person's weight, so the expected
   # share is that weight times the class probability; unweighted, it is one.
-  logits <- e$group_posteriors[, -1L, drop = FALSE] -
-    outer(rowSums(e$group_posteriors), parameters$group_probabilities[-1L])
+  logits <- if (is.null(fit$designs$group)) {
+    e$group_posteriors[, -1L, drop = FALSE] -
+      outer(rowSums(e$group_posteriors), parameters$group_probabilities[-1L])
+  } else {
+    prior <- exp(e$log_prior)
+    do.call(cbind, lapply(seq_len(n_classes)[-1L], function(h) {
+      (e$group_posteriors[, h] - rowSums(e$group_posteriors) * prior[, h]) *
+        fit$designs$group
+    }))
+  }
   initial <- do.call(cbind, lapply(seq_len(n_classes), function(h) {
     counts <- e$moments[[h]]$initial
     fitted <- exp(e$per_class[[h]]$log_initial) * rowSums(counts)
@@ -517,7 +551,7 @@
       .lta_general_fix_note(boundary)))
   }
   .latents_refuse_unobserved_categories(fit$extra_data)
-  if (any(vapply(fit$measurement, function(block) {
+  if (!isTRUE(fit$perfect) && any(vapply(fit$measurement, function(block) {
     any(unlist(block$response_probabilities) <= 1e-6)
   }, logical(1)))) {
     .lta_refuse_bound(c(
@@ -711,8 +745,14 @@
                 variances = if (length(fit$continuous) > 0L) unname(block$variances) else
                   matrix(1, fit$n_profiles, 0L)),
            if (!is.null(block$covariances)) list(covariances = unname(block$covariances)),
-           if (!is.null(block$response_probabilities))
+           if (!is.null(block$response_probabilities) && !isTRUE(fit$perfect))
              list(response_probabilities = lapply(block$response_probabilities, unname)),
+           if (!is.null(block$direct_effects))
+             list(direct_effects = unname(block$direct_effects)),
+           if (!is.null(block$categorical_effects))
+             list(categorical_effects = unname(block$categorical_effects)),
+           if (!is.null(block$location_effects))
+             list(location_effects = unname(block$location_effects)),
            if (!is.null(block$count_means)) list(count_means = unname(block$count_means)),
            if (!is.null(block$count_dispersion))
              list(count_dispersion = unname(block$count_dispersion)),
@@ -730,6 +770,8 @@
        transition2 = if (is.null(fit$second_order_coefficients)) NULL else
          unname(fit$second_order_coefficients),
        group_probabilities = unname(fit$group_probabilities),
+       group_coefficients = if (!is.null(fit$group_coefficients))
+         unname(fit$group_coefficients),
        stayer = unname(fit$stayer %||% rep(FALSE, length(fit$group_probabilities))),
        continuous = fit$continuous, variance_model = fit$variance_model,
        covariance_model = fit$covariance_model, covariance_structure = fit$covariance_structure)
@@ -855,7 +897,8 @@
   value <- function(v) {
     -.lta_expectation(spec$x, spec$codes, spec$layout, spec$designs,
                       .lta_unpack(chart$to_pack(v), spec), spec$occasion_of_row,
-                      spec$sampling_weights, spec$extra_data)$log_likelihood
+                      spec$sampling_weights, spec$extra_data,
+                      isTRUE(spec$perfect))$log_likelihood
   }
   gradient <- function(v) {
     chart$gradient(-colSums(.lta_group_scores(chart$to_pack(v), spec)), v)
@@ -993,5 +1036,21 @@
     c(paste("censored_mean", block, profiles, indicator, sep = "."),
       paste("log_censored_variance", block, variance, indicator, sep = "."))
   }))
-  c(ordinal, count, censored)
+  # Direct effects, in the order of .latents_extra_coordinates(): ordinal and
+  # count, categorical (one per category against the first), continuous. The
+  # outcome is the indicator (with its category), the term the covariate; a
+  # class-varying effect names its profile where a shared one says "shared".
+  owner <- function(effects) {
+    class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    ifelse(is.na(class), "shared", profiles[pmax(class, 1L)])
+  }
+  effect_names <- function(effects, outcome) {
+    if (is.null(effects)) return(character())
+    paste("direct_effect", block, owner(effects), outcome, effects$covariate, sep = ".")
+  }
+  item <- extra$item_direct$effects
+  c(ordinal, count, censored,
+    effect_names(extra$location_direct$effects, extra$location_direct$effects$indicator),
+    effect_names(item, if (!is.null(item)) paste0(item$indicator, ":", item$category)),
+    effect_names(extra$direct$effects, extra$direct$effects$indicator))
 }

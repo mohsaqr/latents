@@ -12,7 +12,10 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     if (!is.null(fit$extra_data$ordinal)) "ordinal",
     if (!is.null(fit$extra_data$count)) "count_means",
     if (!is.null(fit$extra_data$censored)) "censored",
-    "group_classes", "assignments", "posteriors", "entropy", "information_criteria",
+    if (.lta_has_direct(fit)) "direct_effects",
+    "group_classes",
+    if (!is.null(fit$designs$group)) "group_coefficients",
+    "assignments", "posteriors", "entropy", "information_criteria",
     "fit", "starts",
     if (!is.null(fit$gaussian_diagnostics) && nrow(fit$gaussian_diagnostics) > 0L)
       "gaussian_diagnostics",
@@ -410,7 +413,9 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     second_order_transitions = .lta_second_order_table(fit),
     second_order_coefficients = .lta_coefficient_table(fit, "transition2", level, vcov_type),
     initial_coefficients = .lta_coefficient_table(fit, "initial", level, vcov_type),
-    profiles = do.call(rbind, lapply(seq_along(fit$measurement), function(b) {
+    group_coefficients = .lta_group_table(fit, level, vcov_type),
+    direct_effects = .lta_direct_table(fit, level, vcov_type),
+    profiles = .lta_partial_relabel(fit, do.call(rbind, lapply(seq_along(fit$measurement), function(b) {
       block <- fit$measurement[[b]]
       cells <- expand.grid(profile = seq_len(fit$n_profiles),
                            indicator = seq_along(fit$continuous))
@@ -421,9 +426,9 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
                  mean = block$means[cbind(cells$profile, cells$indicator)],
                  variance = block$variances[cbind(cells$profile, cells$indicator)],
                  stringsAsFactors = FALSE)
-    })),
+    }))),
     covariances = .lta_covariances_table(fit),
-    responses = .lta_responses_table(fit),
+    responses = .lta_partial_relabel(fit, .lta_responses_table(fit)),
     ordinal = .lta_extra_table(fit, "ordinal"),
     count_means = .lta_extra_table(fit, "count_means"),
     censored = .lta_extra_table(fit, "censored"),
@@ -502,7 +507,14 @@ print.multilpa_lta <- function(x, ...) {
                 sprintf("transitions on %s", paste(x$transition_covariates, collapse = ", ")),
               if (length(x$initial_covariates) > 0L)
                 sprintf("initial profiles on %s", paste(x$initial_covariates, collapse = ", ")),
-              if (!identical(x$measurement_model, "invariant")) "occasion-specific measurement")
+              switch(x$measurement_model, invariant = NULL,
+                     perfect = "perfect measurement (observed states)",
+                     partial = sprintf("%s measured at each occasion",
+                                       paste(unique(x$partial_map$indicator), collapse = ", ")),
+                     "occasion-specific measurement"),
+              if (length(x$group_covariates) > 0L)
+                sprintf("group classes on %s", paste(x$group_covariates, collapse = ", ")),
+              if (.lta_has_direct(x)) "direct effects on indicators")
   if (length(pieces) == 0L) pieces <- "homogeneous transitions"
   cat(sprintf(paste0("Latent transition model: %d profiles, %d group %s (%s)\n",
                      "%d groups, %d observations, %d occasions; log-likelihood %.3f, ",
@@ -669,6 +681,13 @@ parameter_inference.multilpa_lta <-function(x, data = NULL, level = 0.95,
       to = profile)[, c("group_class", "from", "to", "term", "estimate",
                         "standard_error", "statistic", "p_value", "conf_low",
                         "conf_high", "estimated")]))
+  if (!is.null(x$designs$group)) {
+    group <- .lta_coefficient_table(x, "group", level, vcov_type, inference)
+    group$block <- "group"
+    group$from <- NA_character_
+    group$to <- group$group_class
+    table <- rbind(table, group[, names(table)])
+  }
   if ((x$order %||% 1L) >= 2L) {
     table$previous <- NA_character_
     second <- .lta_coefficient_table(x, "transition2", level, vcov_type, inference)

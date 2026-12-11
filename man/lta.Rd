@@ -27,7 +27,7 @@ lta(
   transitions = c("homogeneous", "occasion"),
   transition_covariates = character(),
   initial_covariates = character(),
-  measurement = c("invariant", "occasion"),
+  measurement = c("invariant", "occasion", "perfect"),
   order = 1L,
   model = NULL,
   mover_stayer = FALSE,
@@ -49,7 +49,9 @@ lta(
   random_intercept = FALSE,
   screen_iter = NULL,
   known_class = NULL,
-  constraints = NULL
+  constraints = NULL,
+  group_covariates = character(),
+  direct_effects = character()
 )
 }
 \arguments{
@@ -207,7 +209,11 @@ probabilities are equal at every occasion, so a profile means the
 same thing throughout and a transition is a change of profile;
 \item \code{"occasion"}: they are estimated separately at each occasion. The
 profiles may then drift, and the same label need not mean the same
-thing at two occasions.
+thing at two occasions;
+\item \code{list(occasion = c("y1", "y2"))}: partial invariance, the listed
+indicators per occasion and the others invariant;
+\item \code{"perfect"}: the one indicator is the observed state and its
+categories are the profiles (a manifest Markov chain). See \link{lta-options}.
 }}
 
 \item{order}{The order of the chain:
@@ -306,14 +312,22 @@ only (see \emph{Random intercept}).}
 \item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
 observed grouping of the units (Mplus \code{KNOWNCLASS}), the same at every
 occasion of a unit. The initial and transition probabilities are then
-free in every known class and the measurement is shared (see \emph{Known
-classes}).}
+free in every known class and the measurement is shared (see
+\link{lta-options}).}
 
 \item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
 initial and transition probabilities, one row per probability:
 \code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial
 probability), \code{to}, and \code{value} or \code{equal}. Homogeneous transitions with
 one group class. See \link{latents-constraints}.}
+
+\item{group_covariates}{Unit-level columns, constant within a unit, that
+predict its group class by a multinomial logit (group class 1 the
+reference); needs two or more group classes. See \link{lta-options}.}
+
+\item{direct_effects}{Direct effects of covariates on indicators within
+every profile, \code{"y ~ z"} terms as under \code{\link[=multilpa]{multilpa()}}, read at each row.
+See \link{lta-options}.}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).
@@ -345,8 +359,9 @@ Profiles and group classes are numbered 1, 2, and so on.
 
 \strong{\code{multilpa_lta}} is returned when any of these is used:
 \code{transitions = "occasion"}, \code{transition_covariates},
-\code{initial_covariates}, \code{measurement = "occasion"}, \code{order = 2},
-\code{mover_stayer = TRUE}, \code{weights}, \code{ordinal} or \code{count}. Its tables:
+\code{initial_covariates}, a \code{measurement} other than \code{"invariant"}, \code{order = 2},
+\code{mover_stayer = TRUE}, \code{weights}, \code{ordinal}, \code{count}, \code{group_covariates} or
+\code{direct_effects}. Its tables:
 \itemize{
 \item \code{"transitions"} (also \code{as.data.frame(fit)}): the model-implied
 transition probabilities, per occasion where they differ, with
@@ -358,7 +373,8 @@ ratios;
 \item \code{"profiles"}: the measurement parameters, per occasion under
 \code{measurement = "occasion"};
 \item \code{"group_classes"}: the proportion of each group class, the stayers
-included;
+included; \code{"group_coefficients"} and \code{"direct_effects"} (with those
+arguments) the logits and effects with Wald columns;
 \item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
 \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
 }
@@ -369,8 +385,9 @@ numbers them.
 
 For both classes \code{\link[=parameter_inference]{parameter_inference()}} gives Wald or bootstrap
 standard errors, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} compares nested fits,
-\code{\link[=plot_transitions]{plot_transitions()}} draws the transition probabilities and
-\code{\link[=plot_sequences]{plot_sequences()}} the sequences. Profile labels are arbitrary and not
+\code{\link[=plot_transitions]{plot_transitions()}} draws the transition probabilities,
+\code{\link[=plot_sequences]{plot_sequences()}} the sequences, and \code{\link[=get_viterbi]{get_viterbi()}} and
+\code{\link[=get_filtered]{get_filtered()}} decode them. Profile labels are arbitrary and not
 comparable across fits without alignment.
 
 \strong{\code{multilpa_ri_lta}} is returned under \code{random_intercept = TRUE}. Its
@@ -449,26 +466,6 @@ quadrature rule, when the estimates are not at a stationary point, and
 when the log likelihood is below that of the model without the intercept;
 \code{latents_boundary} when the observed information is not positive
 definite.
-}
-
-\section{Known classes}{
-
-With \code{known_class}, a unit of known class \code{h} has the likelihood
-\eqn{P(h) \sum_s P(s_1 \mid h) \prod_t P(s_t \mid s_{t-1}, h)
-\prod_t f(y_t \mid s_t)}, Mplus User's Guide example 8.13: the group
-classes of the basic model with observed membership. \code{P(h)} is the
-observed proportion; as in Mplus the log likelihood includes the known
-classes' term \eqn{\sum_h n_h \log(n_h / n)} and the parameters their
-\code{H - 1} logits. The fit is a \code{multilpa_known_transitions}, whose
-tables say \code{known_class} (the column's values) where a basic fit says
-\code{group_class}, with \code{"known_classes"} added. Refused
-(\code{latents_bad_argument}) with \code{n_group_classes} above 1,
-\code{random_intercept} or an option of the general engine; refused
-(\code{latents_bad_data}) when a unit's known class varies or a known class
-has no more units with an observed indicator than profiles. It is
-compared only with fits of the same known classes (\code{\link[=compare_models]{compare_models()}});
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates and refits it keeping every unit's known
-class; \code{\link[=enumerate_classes]{enumerate_classes()}} does not take \code{known_class}.
 }
 
 \section{Random intercept}{

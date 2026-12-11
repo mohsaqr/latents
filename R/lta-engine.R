@@ -143,7 +143,9 @@
     designs$transition[[index]][used$moves[, index + 1L], , drop = FALSE]
   }))
   list(initial = part(designs$initial[used$initial, , drop = FALSE], 1L),
-       transition = part(moves, .lta_n_intercepts(colnames(moves), layout$n_occasions)))
+       transition = part(moves, .lta_n_intercepts(colnames(moves), layout$n_occasions)),
+       group = if (!is.null(designs$group))
+         part(designs$group[used$initial, , drop = FALSE], 1L))
 }
 
 #' Designs in the fitting chart: covariate columns centred and scaled
@@ -159,7 +161,8 @@
     design
   }
   list(initial = standardise(designs$initial, chart$initial),
-       transition = lapply(designs$transition, standardise, part = chart$transition))
+       transition = lapply(designs$transition, standardise, part = chart$transition),
+       group = if (!is.null(designs$group)) standardise(designs$group, chart$group))
 }
 
 #' The linear map between coefficient charts of one design
@@ -217,6 +220,9 @@
   if (!is.null(parameters$transition2)) {
     parameters$transition2 <- apply_map(parameters$transition2, chart$transition)
   }
+  if (!is.null(parameters$group_coefficients) && !is.null(chart$group)) {
+    parameters$group_coefficients <- apply_map(parameters$group_coefficients, chart$group)
+  }
   parameters
 }
 
@@ -246,6 +252,8 @@
   later <- .lta_transition_columns(terms, second, 2L, n_intercepts)
   transition_map <- .lta_chart_matrix(chart$transition, direction)
   blocks <- c(
+    if (!is.null(chart$group))
+      rep(list(.lta_chart_matrix(chart$group, direction)), n_classes - 1L),
     rep(list(.lta_chart_matrix(chart$initial, direction)), n_classes * (n_profiles - 1L)),
     rep(list(transition_map[first, first, drop = FALSE]),
         n_movers * n_profiles * (n_profiles - 1L)),
@@ -492,8 +500,20 @@
 
 #' Measurement log densities, rows x K, invariant or per occasion
 #' @noRd
-.lta_log_density <- function(x, codes, parameters, occasion_of_row, extra = NULL) {
+.lta_log_density <- function(x, codes, parameters, occasion_of_row, extra = NULL,
+                             perfect = FALSE) {
   n_profiles <- nrow(parameters$measurement[[1L]]$means)
+  # Perfect measurement (`measurement = "perfect"`): the observed category is
+  # the profile, so the density is one there and zero elsewhere; a missing
+  # state is a step without an emission.
+  if (isTRUE(perfect)) {
+    states <- codes[, 1L]
+    observed <- which(!is.na(states))
+    out <- matrix(-Inf, nrow(codes), n_profiles)
+    out[is.na(states), ] <- 0
+    out[cbind(observed, states[observed])] <- 0
+    return(structure(out, moments = vector("list", length(parameters$measurement))))
+  }
   out <- matrix(0, nrow(x), n_profiles)
   moments <- vector("list", length(parameters$measurement))
   invisible(lapply(seq_along(parameters$measurement), function(t) {
@@ -590,10 +610,11 @@
 #' E-step of the general transition model
 #' @noRd
 .lta_expectation <- function(x, codes, layout, designs, parameters, occasion_of_row,
-                             sampling_weights = NULL, extra = NULL) {
+                             sampling_weights = NULL, extra = NULL, perfect = FALSE) {
   n_types <- length(parameters$group_probabilities)
   n_groups <- nrow(layout$slot)
-  log_density <- .lta_log_density(x, codes, parameters, occasion_of_row, extra)
+  log_density <- .lta_log_density(x, codes, parameters, occasion_of_row, extra,
+                                  perfect)
   gaussian_moments <- attr(log_density, "moments")
   attr(log_density, "moments") <- NULL
   emission <- .multilpa_sequence_emission(log_density, layout, validate = FALSE)
@@ -630,7 +651,9 @@
   })
   scores <- matrix(vapply(per_class, function(c) c$pass$log_scaled, numeric(n_groups)),
                    n_groups, n_types)
-  weighted <- sweep(scores, 2L, log(parameters$group_probabilities), "+")
+  # Group-class covariates give each unit its own class probabilities.
+  log_prior <- .lta_log_prior(designs$group, parameters, n_groups)
+  weighted <- scores + log_prior
   group_log_likelihood <- .multilpa_log_sum_exp(weighted) + emission$offset
   group_posteriors <- exp(weighted - .multilpa_row_max(weighted))
   group_posteriors <- group_posteriors / rowSums(group_posteriors)
@@ -656,10 +679,15 @@
   if (!is.finite(log_likelihood) || any(!is.finite(subject_posteriors))) {
     stop("Non-finite likelihood or posterior probabilities.")
   }
+  # The emissions the chain was run on (on the pair states under second
+  # order) and their offsets, for global and filtered decoding
+  # (R/lta-decoding.R).
   list(log_likelihood = log_likelihood, group_log_likelihood = group_log_likelihood,
        group_posteriors = group_posteriors, subject_posteriors = subject_posteriors,
        joint = joint, moments = moments, per_class = per_class,
-       gaussian_moments = gaussian_moments, weighted = !is.null(sampling_weights))
+       gaussian_moments = gaussian_moments, weighted = !is.null(sampling_weights),
+       emission = if (second) augmented_emission else emission$log_density,
+       emission_offset = emission$offset, log_prior = log_prior)
 }
 
 #' M-step of the general transition model
@@ -668,11 +696,13 @@
                               occasion_of_row, variance_model, min_variance,
                               n_categories, min_probability,
                               covariance_model = "diagonal", structure = NULL,
-                              extra = NULL) {
+                              extra = NULL, perfect = FALSE) {
   n_types <- length(parameters$group_probabilities)
   n_profiles <- ncol(expectation$subject_posteriors)
   # Measurement: the cross-sectional M-step, on all rows or occasion by occasion.
   measurement <- lapply(seq_along(parameters$measurement), function(t) {
+    # Perfect measurement has no measurement parameter.
+    if (isTRUE(perfect)) return(parameters$measurement[[t]])
     rows <- if (length(parameters$measurement) == 1L) seq_len(nrow(x)) else
       which(occasion_of_row == t)
     sub <- list(subject_posteriors = expectation$subject_posteriors[rows, , drop = FALSE],
@@ -699,7 +729,8 @@
     updated[intersect(c("means", "variances", "covariances", "response_probabilities",
                         "ordinal_intercepts", "ordinal_locations", "count_means",
                         "count_dispersion", "count_inflation", "censored_means",
-                        "censored_variances"),
+                        "censored_variances", "direct_effects", "categorical_effects",
+                        "location_effects"),
                       names(updated))]
   })
   initial <- array(vapply(seq_len(n_types), function(h) {
@@ -755,12 +786,24 @@
   }
   dimnames(transition) <- list(colnames(designs$transition[[1L]]), NULL, NULL, NULL)
   attr(transition, "n_occasion_intercepts") <- layout$n_occasions - 1L
+  group_coefficients <- if (is.null(designs$group)) NULL else
+    .lta_update_group(designs$group, expectation$group_posteriors,
+                      parameters$group_coefficients)
+  group_probabilities <- if (!is.null(group_coefficients)) {
+    prior <- exp(.lta_log_prior(designs$group,
+                                list(group_coefficients = group_coefficients),
+                                nrow(designs$group)))
+    unit_weights <- if (isTRUE(expectation$weighted)) rowSums(expectation$group_posteriors) else
+      rep(1, nrow(prior))
+    colSums(prior * unit_weights) / sum(unit_weights)
+  } else if (isTRUE(expectation$weighted)) {
+    colSums(expectation$group_posteriors) / sum(expectation$group_posteriors)
+  } else colMeans(expectation$group_posteriors)
   c(list(measurement = measurement, initial = initial, transition = transition),
     if (second) list(transition2 = transition2),
-    list(group_probabilities = if (isTRUE(expectation$weighted))
-      colSums(expectation$group_posteriors) / sum(expectation$group_posteriors) else
-        colMeans(expectation$group_posteriors),
-         stayer = parameters$stayer))
+    list(group_probabilities = group_probabilities),
+    if (!is.null(group_coefficients)) list(group_coefficients = group_coefficients),
+    list(stayer = parameters$stayer))
 }
 
 #' Each row's sequence weight, from the occasion layout
@@ -788,7 +831,7 @@
                     variance_model, min_variance, n_categories, min_probability,
                     max_iter, tol, covariance_model = "diagonal", structure = NULL,
                     sampling_weights = NULL, extra = NULL, pause = Inf,
-                    resume = NULL, acceleration = "squarem") {
+                    resume = NULL, acceleration = "squarem", perfect = FALSE) {
   # The inner logit Newton steps of the transition M-step leave more rounding
   # in the likelihood than a closed-form step, hence the looser guard.
   row_weights <- .lta_row_weights(layout, sampling_weights, nrow(x))
@@ -796,13 +839,13 @@
     parameters,
     evaluate = function(point) {
       .lta_expectation(x, codes, layout, designs, point, occasion_of_row,
-                       sampling_weights, extra)
+                       sampling_weights, extra, perfect)
     },
     maximize = function(point, expectation) {
       .lta_maximization(x, codes, layout, designs, expectation, point,
                         occasion_of_row, variance_model, min_variance,
                         n_categories, min_probability, covariance_model,
-                        structure, extra)
+                        structure, extra, perfect)
     },
     max_iter = max_iter, tol = tol,
     settings = .latents_em_settings(
@@ -810,7 +853,8 @@
       accelerate = .lta_accelerator(acceleration, x, parameters,
                                     general = TRUE, row_weights = row_weights,
                                     min_variance = min_variance,
-                                    min_probability = min_probability),
+                                    min_probability = min_probability,
+                                    extra = extra),
       # A unit-free stop (review 2026-10-26 round 2, K2-6): the observed values
       # of the rows whose sequence has positive weight.
       stop_scale = .latents_observed_values(
@@ -845,7 +889,8 @@
   block <- start[intersect(c("means", "variances", "covariances",
                              "response_probabilities", "ordinal_intercepts",
                              "ordinal_locations", "count_means", "count_dispersion",
-                             "count_inflation", "censored_means", "censored_variances"),
+                             "count_inflation", "censored_means", "censored_variances",
+                             "direct_effects", "categorical_effects", "location_effects"),
                            names(start))]
   p0 <- ncol(designs$initial)
   p <- ncol(designs$transition[[1L]])
@@ -904,7 +949,9 @@
                              screen_iter = NULL,
                              acceleration = "squarem", cores = 1L,
                              censored = character(), censoring = NULL,
-                             ordinal_model = "adjacent", link = "logit") {
+                             ordinal_model = "adjacent", link = "logit",
+                             group_covariates = character(),
+                             direct_effects = character(), occasion_items = NULL) {
   plan <- do.call(.lta_setup_general, as.list(environment()), quote = TRUE)
   .lta_run_plan(plan, cores)
 }
@@ -930,10 +977,69 @@
                              screen_iter = NULL,
                              acceleration = "squarem", cores = 1L,
                              censored = character(), censoring = NULL,
-                             ordinal_model = "adjacent", link = "logit") {
+                             ordinal_model = "adjacent", link = "logit",
+                             group_covariates = character(),
+                             direct_effects = character(), occasion_items = NULL) {
   n_movers <- as.integer(n_group_classes)
   # A stayer class is one more group class, whose transitions are fixed.
   n_group_classes <- n_movers + as.integer(mover_stayer)
+  .latents_require(
+    "`group_covariates` must be a character vector of column names" =
+      is.character(group_covariates) && !anyNA(group_covariates),
+    "`direct_effects` must be a character vector or a named list" =
+      is.character(direct_effects) || is.list(direct_effects))
+  if (length(group_covariates) > 0L && n_group_classes < 2L) {
+    stop(errorCondition(paste(
+      "`group_covariates` predict a unit's group class, so they need at least",
+      "two: set `n_group_classes` above 1 or `mover_stayer = TRUE`."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  # Perfect measurement: the one indicator's categories are the profiles
+  # (R/lta-measurement.R).
+  perfect <- identical(measurement_model, "perfect")
+  if (perfect) {
+    .lta_check_perfect(vars, c(ordinal, count, censored), c(
+      "`covariance_model = \"full\"` or `model`" =
+        !identical(covariance_model, "diagonal") || !is.null(structure),
+      "`direct_effects`" = length(direct_effects) > 0L))
+    categorical <- vars
+  }
+  original_vars <- vars
+  partial_map <- NULL
+  if (!is.null(occasion_items)) {
+    if (!identical(covariance_model, "diagonal") ||
+        (!is.null(structure) && !structure %in% c("EEI", "VVI"))) {
+      stop(errorCondition(paste(
+        "Partial measurement invariance is fitted under local independence:",
+        "use the default diagonal covariances (or `model = \"EEI\"` or",
+        "`\"VVI\"`)."), class = "latents_bad_argument", call = NULL))
+    }
+    if (length(direct_effects) > 0L) {
+      stop(errorCondition(
+        "`direct_effects` are not combined with partial measurement invariance.",
+        class = "latents_bad_argument", call = NULL))
+    }
+    # Under `missing = "error"` the data's own gaps are refused first; the
+    # gaps the expansion makes are structural and integrated out.
+    if (identical(missing, "error")) {
+      .multilpa_prepare_indicators(data, vars, categorical, missing, min_probability,
+                                   other = c(ordinal, count, censored), weights = weights)
+    }
+    partial_layout <- .multilpa_sequence_layout(
+      .multilpa_prepare_groups(data[[id]])$index,
+      .multilpa_time_values(data, time, id, vars),
+      .multilpa_prepare_groups(data[[id]])$n, occasions)
+    partial_occasion <- integer(nrow(data))
+    placed <- !is.na(partial_layout$slot)
+    partial_occasion[partial_layout$slot[placed]] <- col(partial_layout$slot)[placed]
+    expanded <- .lta_expand_partial(data, vars, categorical, occasion_items,
+                                    partial_occasion, c(ordinal, count, censored))
+    data <- expanded$data
+    vars <- expanded$vars
+    categorical <- expanded$categorical
+    partial_map <- expanded$map
+    missing <- "fiml"
+  }
   # The indicator checks (constancy, an observed value per indicator) judge
   # only the rows of positive sampling weight, as in multilpa() (ML-2).
   measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing,
@@ -948,11 +1054,32 @@
                              contributing = .multilpa_contributing_rows(data, weights),
                              censored = censored, censoring = censoring),
       count_model, count_dispersion), variance_model), ordinal_model, link)
+  extra <- .lta_add_direct(data, direct_effects, vars, measurement, extra, weights,
+                           n_profiles, ordinal, count,
+                           setdiff(categorical, c(ordinal, count, censored)), c(
+    "`covariance_model = \"full\"` or a `model` other than EEI or VVI" =
+      !identical(covariance_model, "diagonal") ||
+      (!is.null(structure) && !structure %in% c("EEI", "VVI"))))
+  if (perfect && !identical(as.integer(measurement$n_categories), as.integer(n_profiles))) {
+    stop(errorCondition(sprintf(paste(
+      "Under `measurement = \"perfect\"` the profiles are the categories of",
+      "`%s`, which has %d; set `n_profiles = %d`."), vars,
+      as.integer(measurement$n_categories), as.integer(measurement$n_categories)),
+      class = "latents_bad_argument", call = NULL))
+  }
   x <- measurement$x
   codes <- measurement$codes
   n_categories <- measurement$n_categories
   time_values <- .multilpa_time_values(data, time, id, vars)
   groups <- .multilpa_prepare_groups(data[[id]])
+  # Direct effects on continuous indicators are fitted on centred covariates
+  # and their means moved back at the end, as in multilpa(); the fit keeps
+  # the carrier in the covariates' own units.
+  reported_extra <- extra
+  if (!is.null(extra$direct)) {
+    extra <- .latents_center_direct(
+      extra, x, .latents_sampling_weights(data, weights, groups$index, groups$n)[groups$index])
+  }
   layout <- .multilpa_sequence_layout(groups$index, time_values, groups$n, occasions)
   if (layout$n_occasions < 2L) {
     stop(errorCondition(
@@ -1023,6 +1150,11 @@
                               .lta_covariate_matrix(data, initial_covariates), transitions,
                               order = order,
                               used = used)
+  raw_designs$group <- .lta_group_design(data, group_covariates, groups)
+  if (!is.null(raw_designs$group) && any(used$initial)) {
+    .lta_check_design_rank(raw_designs$group[used$initial, , drop = FALSE],
+                           "group-class design (`group_covariates`)", 1L)
+  }
   # EM and the quasi-Newton finish run on centred and scaled covariates, so the
   # search depends neither on a covariate's units nor on its origin (LTA-F5);
   # the coefficients are mapped back to the supplied units at the end.
@@ -1045,7 +1177,8 @@
                group_ids = groups$ids, order = as.integer(order),
                covariance_model = covariance_model, structure = structure,
                stayer = c(rep(FALSE, n_movers), rep(TRUE, as.integer(mover_stayer))),
-               sampling_weights = sampling_weights, extra_data = extra)
+               sampling_weights = sampling_weights, extra_data = extra,
+               perfect = perfect)
   # Each start runs to completion or is recorded as failed; the best is
   # chosen by the shared rule (see .latents_run_starts()).
   # Every start is prepared before any is run; EM draws no random numbers, so
@@ -1053,13 +1186,15 @@
   screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
                                    screen_iter = screen_iter)
   prepare <- function(start_index) {
-    .lta_initialize(x, groups$index, layout, designs, n_profiles,
-                    n_group_classes, variance_model, min_variance,
-                    start_index, codes, n_categories, min_probability,
-                    n_measurement, order, as.integer(mover_stayer),
-                    covariance_model, structure, extra,
-                    kind = .latents_start_kind(start_index, n_starts),
-                    row_weights = sampling_weights[groups$index])
+    start <- .lta_initialize(x, groups$index, layout, designs, n_profiles,
+                             n_group_classes, variance_model, min_variance,
+                             start_index, codes, n_categories, min_probability,
+                             n_measurement, order, as.integer(mover_stayer),
+                             covariance_model, structure, extra,
+                             kind = .latents_start_kind(start_index, n_starts),
+                             row_weights = sampling_weights[groups$index])
+    if (perfect) start$measurement <- rep(list(.lta_perfect_block(n_profiles)), n_measurement)
+    .lta_start_group(start, designs$group)
   }
   initial <- .latents_prepare_starts(
     if (is.null(screen)) n_starts else screen$n_pool, prepare)
@@ -1069,7 +1204,7 @@
              c("x", "codes", "layout", "designs", "occasion_of_row",
                "variance_model", "min_variance", "n_categories", "min_probability",
                "max_iter", "tol", "covariance_model", "structure",
-               "sampling_weights", "extra", "acceleration", "spec"),
+               "sampling_weights", "extra", "acceleration", "spec", "perfect"),
              n_observed = .latents_observed_values(
                x, codes, .latents_extra_matrix(extra),
                row_weights = .lta_row_weights(layout, sampling_weights, nrow(x))))
@@ -1090,7 +1225,7 @@
                   variance_model, min_variance, n_categories, min_probability,
                   max_iter, max(tol, 1e-6), covariance_model, structure,
                   sampling_weights, extra, pause = pause, resume = resume,
-                  acceleration = acceleration)
+                  acceleration = acceleration, perfect = perfect)
     # A screened start is ranked on its EM likelihood; the finish waits for
     # the final stage.
     if (is.finite(pause)) return(em)
@@ -1101,14 +1236,14 @@
         em <- .lta_em(x, codes, layout, designs, em$parameters, occasion_of_row,
                       variance_model, min_variance, n_categories, min_probability,
                       max_iter, tol, covariance_model, structure, sampling_weights,
-                      extra, acceleration = acceleration)
+                      extra, acceleration = acceleration, perfect = perfect)
       }
       return(em)
     }
     if (max_iter == 0L) return(em)
     finish <- .lta_quasi_newton(spec, em$parameters, min_variance, tol)
     expectation <- .lta_expectation(x, codes, layout, designs, finish$parameters,
-                                    occasion_of_row, sampling_weights, extra)
+                                    occasion_of_row, sampling_weights, extra, perfect)
     list(parameters = finish$parameters, expectation = expectation,
          converged = isTRUE(finish$converged), iterations = em$iterations,
          history = c(em$history, expectation$log_likelihood),
@@ -1139,7 +1274,8 @@
     if (any(empty_origins$first) || any(empty_origins$second)) {
       best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins)
       best$expectation <- .lta_expectation(x, codes, layout, designs, best$parameters,
-                                           occasion_of_row, sampling_weights, extra)
+                                           occasion_of_row, sampling_weights, extra,
+                                           perfect)
     }
     # The weighted posteriors are counts; each person is classified by their
     # own posterior, while the likelihood stays the weighted one.
@@ -1149,13 +1285,19 @@
     weak_origins <- .lta_weak_origins(origin_support, transitions)
     if (!is.null(sampling_weights)) {
       best$expectation <- .lta_expectation(x, codes, layout, designs, best$parameters,
-                                           occasion_of_row, extra = extra)
+                                           occasion_of_row, extra = extra,
+                                           perfect = perfect)
       best$expectation$log_likelihood <- weighted_expectation$log_likelihood
     }
     # From the fitting chart to the units the covariates arrived in: the same
     # model, so the expectation and the likelihood carry over unchanged.
     boundary_parameters <- best$parameters
     boundary_designs <- designs
+    if (!is.null(extra$direct)) {
+      best$parameters$measurement <- lapply(best$parameters$measurement,
+                                            .latents_uncenter_direct, extra = extra)
+    }
+    extra <- reported_extra
     best$parameters <- .lta_map_coefficients(best$parameters, chart, "to_raw")
     designs <- raw_designs
     result <- .lta_result(best, attempts, scores, valid, converged, best_start, centers,
@@ -1171,8 +1313,10 @@
                           origin_support = origin_support, weak_origins = weak_origins,
                           warn_unconverged = max_iter > 0L,
                           boundary_parameters = boundary_parameters,
-                          boundary_designs = boundary_designs)
+                          boundary_designs = boundary_designs, perfect = perfect)
     result$starts <- .latents_search_columns(result$starts, found, n_starts)
+    result <- .lta_record_options(result, perfect, partial_map, original_vars,
+                                  group_covariates, direct_effects, occasion_items)
     record <- .latents_search_record(search, n_starts, screen, select_start, "allow")
     result[names(record)] <- record
     result$max_iter <- as.integer(max_iter)
@@ -1211,8 +1355,11 @@
       # of weight zero still observes nothing that counts (ML-1).
       positive <- if (is.null(sampling_weights)) TRUE else
         sampling_weights[groups$index] > 0
-      result$informative <- (result$informative |
-        rowSums(!is.na(.latents_extra_matrix(extra))) > 0L) & positive
+      # A carrier of direct effects alone has no indicator of its own.
+      extra_values <- .latents_extra_matrix(extra)
+      extra_observed <- if (is.null(extra_values)) FALSE else
+        rowSums(!is.na(extra_values)) > 0L
+      result$informative <- (result$informative | extra_observed) & positive
       result$n_informative <- sum(result$informative)
       result$n_informative_groups <- length(unique(groups$index[result$informative]))
       result$bic <- -2 * result$log_likelihood +
@@ -1449,14 +1596,15 @@
 .lta_count_parameters <- function(n_profiles, n_types, d, n_categories,
                                   variance_model, n_measurement, p0, p, order = 1L,
                                   n_stayers = 0L, covariance_model = "diagonal",
-                                  structure = NULL, p_second = p) {
+                                  structure = NULL, p_second = p, p_group = 1L,
+                                  perfect = FALSE) {
   n_movers <- n_types - n_stayers
   # One measurement block as the cross-sectional counter counts it, without
   # its group-class and profile-share terms (one class: K - 1 shares).
-  per_measurement <- .multilpa_count_parameters(
+  per_measurement <- if (isTRUE(perfect)) 0L else .multilpa_count_parameters(
     n_profiles, 1L, d, n_categories, variance_model, covariance_model, structure) -
     (n_profiles - 1L)
-  as.integer(n_measurement * per_measurement + (n_types - 1L) +
+  as.integer(n_measurement * per_measurement + (n_types - 1L) * p_group +
                n_types * p0 * (n_profiles - 1L) +
                n_movers * p * (n_profiles - 1L) * n_profiles +
                if (order >= 2L) n_movers * p_second * (n_profiles - 1L) * n_profiles^2 else 0L)
@@ -1476,7 +1624,8 @@
                         sampling_weights = NULL, occupied = NULL, used = NULL,
                         empty_origins = NULL, extra = NULL, origin_support = NULL,
                         weak_origins = NULL, warn_unconverged = TRUE,
-                        boundary_parameters = NULL, boundary_designs = NULL) {
+                        boundary_parameters = NULL, boundary_designs = NULL,
+                        perfect = FALSE) {
   occupied <- occupied %||% rep(TRUE, layout$n_occasions)
   # The observed values of the EM stopping rule (`.lta_em()`).
   replication_tolerance <- .latents_replication_tolerance(.latents_observed_values(
@@ -1506,7 +1655,9 @@
                                                                occupied),
                                         ncol(designs$initial), length(free$first), order,
                                         as.integer(mover_stayer), covariance_model,
-                                        structure, length(free$second))
+                                        structure, length(free$second),
+                                        p_group = NCOL(designs$group %||% matrix(1)),
+                                        perfect = isTRUE(perfect))
   # The flat logits of an empty origin (.lta_empty_origins()) are not counted:
   # K - 1 destinations on each counted column, per empty origin and class.
   n_parameters <- as.integer(n_parameters -
@@ -1529,6 +1680,10 @@
   dimnames(subject_posteriors) <- list(NULL, profile_names)
   dimnames(group_posteriors) <- list(groups$ids, class_names)
   names(parameters$group_probabilities) <- class_names
+  if (!is.null(parameters$group_coefficients)) {
+    dimnames(parameters$group_coefficients) <- list(colnames(designs$group),
+                                                    class_names[-1L])
+  }
   dimnames(parameters$initial) <- list(colnames(designs$initial),
                                        profile_names[-n_profiles], class_names)
   # Dimension 2 indexes the destinations other than the origin, in profile
@@ -1588,6 +1743,7 @@
     stayer = stats::setNames(parameters$stayer, class_names),
     mover_stayer = isTRUE(mover_stayer),
     group_probabilities = parameters$group_probabilities,
+    group_coefficients = parameters$group_coefficients, perfect = isTRUE(perfect),
     designs = designs, layout = layout, occasion_of_row = occasion_of_row,
     centers = centers, x = x, codes = codes,
     n_categories = if (is.null(measurement$n_categories)) NULL else

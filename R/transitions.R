@@ -643,7 +643,11 @@
 #'     same thing throughout and a transition is a change of profile;
 #'   * `"occasion"`: they are estimated separately at each occasion. The
 #'     profiles may then drift, and the same label need not mean the same
-#'     thing at two occasions.
+#'     thing at two occasions;
+#'   * `list(occasion = c("y1", "y2"))`: partial invariance, the listed
+#'     indicators per occasion and the others invariant;
+#'   * `"perfect"`: the one indicator is the observed state and its
+#'     categories are the profiles (a manifest Markov chain). See [lta-options].
 #' @param order The order of the chain:
 #'   * `1` (default): the profile at an occasion depends on the profile at
 #'     the previous occasion only;
@@ -712,13 +716,19 @@
 #' @param known_class `NULL` (default), or a column of `data` holding an
 #'   observed grouping of the units (Mplus `KNOWNCLASS`), the same at every
 #'   occasion of a unit. The initial and transition probabilities are then
-#'   free in every known class and the measurement is shared (see *Known
-#'   classes*).
+#'   free in every known class and the measurement is shared (see
+#'   [lta-options]).
 #' @param constraints `NULL` (default), or a data frame of fixed and equal
 #'   initial and transition probabilities, one row per probability:
 #'   `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial
 #'   probability), `to`, and `value` or `equal`. Homogeneous transitions with
 #'   one group class. See [latents-constraints].
+#' @param group_covariates Unit-level columns, constant within a unit, that
+#'   predict its group class by a multinomial logit (group class 1 the
+#'   reference); needs two or more group classes. See [lta-options].
+#' @param direct_effects Direct effects of covariates on indicators within
+#'   every profile, `"y ~ z"` terms as under [multilpa()], read at each row.
+#'   See [lta-options].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -747,8 +757,9 @@
 #'
 #'   **`multilpa_lta`** is returned when any of these is used:
 #'   `transitions = "occasion"`, `transition_covariates`,
-#'   `initial_covariates`, `measurement = "occasion"`, `order = 2`,
-#'   `mover_stayer = TRUE`, `weights`, `ordinal` or `count`. Its tables:
+#'   `initial_covariates`, a `measurement` other than `"invariant"`, `order = 2`,
+#'   `mover_stayer = TRUE`, `weights`, `ordinal`, `count`, `group_covariates` or
+#'   `direct_effects`. Its tables:
 #'   * `"transitions"` (also `as.data.frame(fit)`): the model-implied
 #'     transition probabilities, per occasion where they differ, with
 #'     `supported` and `estimated`;
@@ -759,7 +770,8 @@
 #'   * `"profiles"`: the measurement parameters, per occasion under
 #'     `measurement = "occasion"`;
 #'   * `"group_classes"`: the proportion of each group class, the stayers
-#'     included;
+#'     included; `"group_coefficients"` and `"direct_effects"` (with those
+#'     arguments) the logits and effects with Wald columns;
 #'   * `"assignments"`, `"posteriors"`, `"entropy"`,
 #'     `"information_criteria"`, `"fit"` and `"starts"`.
 #'
@@ -769,8 +781,9 @@
 #'
 #'   For both classes [parameter_inference()] gives Wald or bootstrap
 #'   standard errors, [bootstrap_lrt()] compares nested fits,
-#'   [plot_transitions()] draws the transition probabilities and
-#'   [plot_sequences()] the sequences. Profile labels are arbitrary and not
+#'   [plot_transitions()] draws the transition probabilities,
+#'   [plot_sequences()] the sequences, and [get_viterbi()] and
+#'   [get_filtered()] decode them. Profile labels are arbitrary and not
 #'   comparable across fits without alignment.
 #'
 #'   **`multilpa_ri_lta`** is returned under `random_intercept = TRUE`. Its
@@ -829,24 +842,6 @@
 #' when the log likelihood is below that of the model without the intercept;
 #' `latents_boundary` when the observed information is not positive
 #' definite.
-#'
-#' @section Known classes:
-#' With `known_class`, a unit of known class `h` has the likelihood
-#' \eqn{P(h) \sum_s P(s_1 \mid h) \prod_t P(s_t \mid s_{t-1}, h)
-#' \prod_t f(y_t \mid s_t)}, Mplus User's Guide example 8.13: the group
-#' classes of the basic model with observed membership. `P(h)` is the
-#' observed proportion; as in Mplus the log likelihood includes the known
-#' classes' term \eqn{\sum_h n_h \log(n_h / n)} and the parameters their
-#' `H - 1` logits. The fit is a `multilpa_known_transitions`, whose
-#' tables say `known_class` (the column's values) where a basic fit says
-#' `group_class`, with `"known_classes"` added. Refused
-#' (`latents_bad_argument`) with `n_group_classes` above 1,
-#' `random_intercept` or an option of the general engine; refused
-#' (`latents_bad_data`) when a unit's known class varies or a known class
-#' has no more units with an observed indicator than profiles. It is
-#' compared only with fits of the same known classes ([compare_models()]);
-#' [bootstrap_lrt()] simulates and refits it keeping every unit's known
-#' class; [enumerate_classes()] does not take `known_class`.
 #'
 #' @section Random intercept:
 #' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
@@ -974,7 +969,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             transitions = c("homogeneous", "occasion"),
                             transition_covariates = character(),
                             initial_covariates = character(),
-                            measurement = c("invariant", "occasion"),
+                            measurement = c("invariant", "occasion", "perfect"),
                             order = 1L, model = NULL, mover_stayer = FALSE,
                             weights = NULL, ordinal = character(),
                             count = character(),
@@ -990,7 +985,9 @@ lta <- function(data, vars, id, n_profiles, time,
                             n_screen = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
                             random_intercept = FALSE, screen_iter = NULL,
-                            known_class = NULL, constraints = NULL) {
+                            known_class = NULL, constraints = NULL,
+                            group_covariates = character(),
+                            direct_effects = character()) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1024,7 +1021,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             transitions = c("homogeneous", "occasion"),
                             transition_covariates = character(),
                             initial_covariates = character(),
-                            measurement = c("invariant", "occasion"),
+                            measurement = c("invariant", "occasion", "perfect"),
                             order = 1L, model = NULL, mover_stayer = FALSE,
                             weights = NULL, ordinal = character(),
                             count = character(),
@@ -1040,7 +1037,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             n_screen = NULL, screen_iter = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
                             random_intercept = FALSE, known_class = NULL,
-                            constraints = NULL, call = NULL) {
+                            constraints = NULL, group_covariates = character(),
+                            direct_effects = character(), call = NULL) {
   cores <- .latents_check_cores(cores)
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
@@ -1054,7 +1052,11 @@ lta <- function(data, vars, id, n_profiles, time,
   select_start <- .latents_match_formal(select_start)
   search <- .latents_match_formal(search)
   transitions <- .latents_match_formal(transitions)
-  measurement_model <- .latents_match_formal(measurement)
+  # A list names the indicators measured afresh at each occasion; the others
+  # stay invariant (partial measurement invariance, R/lta-measurement.R).
+  partial <- .lta_partial_items(measurement, vars)
+  measurement_model <- if (is.null(partial)) .latents_match_formal(measurement) else
+    partial$model
   if (!is.numeric(order) || length(order) != 1L || !order %in% c(1, 2)) {
     stop(errorCondition("`order` must be 1 or 2.", class = "latents_bad_argument",
                         call = NULL))
@@ -1064,7 +1066,8 @@ lta <- function(data, vars, id, n_profiles, time,
   general <- mover_stayer || order == 2 || !identical(transitions, "homogeneous") ||
     length(transition_covariates) > 0L || length(initial_covariates) > 0L ||
     !identical(measurement_model, "invariant") || !is.null(weights) ||
-    length(ordinal) > 0L || length(count) > 0L || length(censored) > 0L
+    length(ordinal) > 0L || length(count) > 0L || length(censored) > 0L ||
+    length(group_covariates) > 0L || length(direct_effects) > 0L
   .latents_check_extra_arguments(vars, categorical, ordinal, count, censored = censored)
   .latents_check_data_frame(data)
   # Classed, as multilpa() classes the same mistakes: a bare stopifnot() raised
@@ -1122,7 +1125,7 @@ lta <- function(data, vars, id, n_profiles, time,
       "`n_group_classes` above 1" = n_group_classes > 1L,
       "`known_class`" = !is.null(known_class),
       "`random_intercept`" = isTRUE(random_intercept),
-      "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement = \"occasion\"`, `weights`, `ordinal`, `count` or `censored`" = general))
+      "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `censored`, `group_covariates` or `direct_effects`" = general))
     transition_constraints <- .lta_compile_constraints(constraints, n_profiles,
                                                        min_probability)
   }
@@ -1130,7 +1133,7 @@ lta <- function(data, vars, id, n_profiles, time,
   .lta_known_check(known_class, data, vars, id, time, c(
     "`n_group_classes` above 1" = n_group_classes > 1L,
     "`random_intercept`" = isTRUE(random_intercept),
-    "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement = \"occasion\"`, `weights`, `ordinal` or `count`" = general))
+    "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `group_covariates` or `direct_effects`" = general))
   .latents_require("`random_intercept` must be TRUE or FALSE" =
                      isTRUE(random_intercept) || isFALSE(random_intercept))
   if (random_intercept) {
@@ -1139,7 +1142,9 @@ lta <- function(data, vars, id, n_profiles, time,
       "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
       "`transition_covariates`" = length(transition_covariates) > 0L,
       "`initial_covariates`" = length(initial_covariates) > 0L,
-      "`measurement = \"occasion\"`" = !identical(measurement_model, "invariant"),
+      "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
+      "`group_covariates`" = length(group_covariates) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
       "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
       "`weights`" = !is.null(weights),
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
@@ -1180,7 +1185,10 @@ lta <- function(data, vars, id, n_profiles, time,
                             ordinal_model = ordinal_model, link = link,
                             drop_empty = drop_empty, search = search,
                             n_screen = n_screen, screen_iter = screen_iter,
-                            acceleration = acceleration, cores = cores))
+                            acceleration = acceleration, cores = cores,
+                            group_covariates = group_covariates,
+                            direct_effects = direct_effects,
+                            occasion_items = partial$items))
   }
   if (n_profiles < 2L) {
     stop(errorCondition(

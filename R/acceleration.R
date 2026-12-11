@@ -282,10 +282,13 @@
 #' @param row_weights Optional sampling weights in row order.
 #' @param min_variance,min_probability The M-step's floors, which an
 #'   extrapolated point must keep (`.multilpa_acceleration_floors()`).
+#' @param extra The extra carrier of the general engine (its direct effects
+#'   are scaled by their covariates), or `NULL`.
 #' @return NULL or the flatten, restore and valid functions for the EM kernel.
 #' @noRd
 .lta_accelerator <- function(acceleration, x, parameters, general = FALSE,
-                             row_weights = NULL, min_variance = 0, min_probability = 0) {
+                             row_weights = NULL, min_variance = 0, min_probability = 0,
+                             extra = NULL) {
   if (identical(acceleration, "none")) return(NULL)
   # The reference spread is over rows of positive weight in both branches; the
   # homogeneous branch dropped `row_weights` (audit 2026-11-01).
@@ -294,15 +297,17 @@
                                  min_probability = min_probability))
   }
   blocks <- c("measurement", "initial", "transition", "transition2",
-              "group_probabilities")
+              "group_probabilities", "group_coefficients")
   flatten <- function(point) .multilpa_flatten_parameters(point, blocks)
   scales <- .latents_reference_scales(x, row_weights,
                                       parameters$measurement[[1L]]$variances)
   chart <- .multilpa_restore_parameters(parameters, rep(1, length(flatten(parameters))),
                                         blocks)
-  chart$measurement <- lapply(chart$measurement, .latents_scale_chart, scales = scales)
+  # Direct effects are scaled by their covariates' spread (the extra carrier).
+  chart$measurement <- lapply(chart$measurement, .latents_scale_chart, scales = scales,
+                              extra = extra)
   units <- flatten(chart)
-  floors <- lapply(parameters$measurement, .multilpa_acceleration_floors, extra = NULL,
+  floors <- lapply(parameters$measurement, .multilpa_acceleration_floors, extra = extra,
                    min_variance = min_variance, min_probability = min_probability)
   list(flatten = function(point) flatten(point) / units,
        restore = function(point, values) {
