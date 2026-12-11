@@ -371,6 +371,10 @@
   if (!is.null(x$constraints)) {
     x$constraints <- .latents_permute_constraints(x$constraints, order)
   }
+  if (!is.null(x$parameter_constraints)) {
+    x$parameter_constraints <- .latents_permute_parameter_constraints(
+      x$parameter_constraints, order)
+  }
   labels <- paste0("profile_", seq_len(x$n_profiles))
   x$means <- x$means[order, , drop = FALSE]
   rownames(x$means) <- labels
@@ -598,7 +602,9 @@
   profile_order <- .multilpa_match_order(profile_signature(reference), profile_signature(fit))
   # Constraints pin the classes they name: a relabelling that would move a
   # constraint to another class is not a relabelling of the same model.
-  if (!.latents_constraints_preserved(fit$constraints, profile_order)) {
+  if (!.latents_constraints_preserved(fit$constraints, profile_order) ||
+      !.latents_parameter_constraints_preserved(fit$parameter_constraints,
+                                                profile_order)) {
     profile_order <- seq_len(fit$n_profiles)
   }
   fit <- permute(fit, profile_order)

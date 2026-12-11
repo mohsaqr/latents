@@ -1216,14 +1216,16 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   }
   free <- .multilpa_free_index(x, "unconstrained")
   free_natural <- .multilpa_free_index(x, "natural")
-  ## Fixed and equal response probabilities (R/constraints.R) are estimated in
-  ## their own chart: the free cells' probabilities replace the logits of the
-  ## constrained classes and items.
-  chart <- if (is.null(x$constraints)) NULL else
-    .latents_constraint_chart(x, if (identical(boundary, "fix"))
-      .multilpa_probability_floor(x) else NULL)
+  prepared <- .multilpa_inference_matrix(x, data)
+  ## Fixed and equal parameters (R/constraints.R, R/parameter-constraints.R)
+  ## are estimated in their own chart: the free cells' probabilities replace
+  ## the logits of the constrained classes and items, and a free group of
+  ## equal means or variances is one coordinate.
+  chart <- if (!.latents_has_constraints(x)) NULL else
+    .latents_fit_chart(x, if (identical(boundary, "fix"))
+      .multilpa_probability_floor(x) else NULL, centers = prepared$centers)
   counted_free <- length(free) +
-    if (is.null(chart)) 0L else x$constraints$n_free - length(chart$logit)
+    if (is.null(chart)) 0L else chart$n_free - length(chart$logit)
   if (counted_free == 0L) {
     stop(errorCondition(
       "This fit holds every parameter it has, so there is nothing to report a standard error for.",
@@ -1252,7 +1254,6 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   theta <- full_theta[free]
   width <- if (is.null(chart)) 0L else chart$width
   if (width > 0L) theta <- c(theta, stats::setNames(numeric(width), chart$names))
-  prepared <- .multilpa_inference_matrix(x, data)
   observed <- prepared$x
   centered_object <- x
   centered_object$means <- sweep(x$means, 2L, prepared$centers, "-")

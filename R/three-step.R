@@ -882,7 +882,7 @@ three_step <- function(x, data, outcome,
   stopifnot("`x` must be a multilpa fit" = inherits(x, "multilpa"),
             "`pieces` must describe the analysed units" = is.list(pieces))
   if (isTRUE(x$staged) || length(x$fixed %||% character()) > 0L ||
-      !is.null(x$constraints)) {
+      .latents_has_constraints(x)) {
     stop(errorCondition(paste(
       "`step_one = \"estimated\"` needs the covariance of the estimated",
       "measurement parameters; a staged fit, one holding measurement",

@@ -67,9 +67,9 @@ print.multilpa <- function(x, rows = 20L, ...) {
   if (class_model) {
     cat("Classes are labelled profile_1, profile_2, ... in every table.\n")
   }
-  if (!is.null(x$constraints)) {
-    table <- x$constraints$table
-    cat(sprintf(paste("Constrained response probabilities: %d fixed, %d held equal",
+  if (.latents_has_constraints(x)) {
+    table <- .latents_constraints_input(x)
+    cat(sprintf(paste("Constrained parameters: %d fixed, %d held equal",
                       "in %d set%s; get_results(x, \"constraints\")\n"),
                 sum(!is.na(table$value)), sum(!is.na(table$equal)),
                 length(unique(stats::na.omit(table$equal))),

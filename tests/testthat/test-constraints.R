@@ -45,10 +45,10 @@ test_that("constraints hold exactly and remove their parameters", {
   expect_identical(as.integer(fit$n_parameters), 9L)
   table <- get_results(fit, "constraints")
   expect_s3_class(table, "data.frame")
-  expect_named(table, c("profile", "indicator", "category", "constraint", "set",
-                        "value", "probability"))
+  expect_named(table, c("profile", "parameter", "indicator", "category", "constraint",
+                        "set", "value", "estimate"))
   expect_identical(table$constraint, c("fixed", "equal", "equal"))
-  expect_output(print(fit), "Constrained response probabilities: 1 fixed, 2 held equal in 1 set")
+  expect_output(print(fit), "Constrained parameters: 1 fixed, 2 held equal in 1 set")
 })
 
 test_that("the log likelihood is the constrained maximum of the model's definition", {
@@ -130,7 +130,7 @@ test_that("the constrained class keeps its number whatever the start", {
   # constraints treat alike.
   swapped <- latents:::.multilpa_permute_profiles(fits[[1L]], c(2L, 1L))
   expect_identical(swapped$constraints$table$class, 2L)
-  expect_identical(get_results(swapped, "constraints")$probability, 0.15)
+  expect_identical(get_results(swapped, "constraints")$estimate, 0.15)
   expect_false(latents:::.latents_constraints_preserved(fits[[1L]]$constraints, c(2L, 1L)))
   aligned <- align_labels(swapped, reference = fits[[1L]])
   expect_identical(aligned$response_probabilities$a["profile_2", "1"], 0.15)
@@ -193,7 +193,8 @@ test_that("predict(), refits and the bootstrap keep the constraints", {
   # Every verb that refits (bootstrap, seed sensitivity, bootstrap_lrt())
   # reads its arguments from one place, which carries the constraints.
   arguments <- latents:::.multilpa_refit_arguments(fit)
-  expect_identical(arguments$constraints, fit$constraints$table)
+  expect_identical(arguments$constraints, latents:::.latents_constraints_input(fit))
+  expect_identical(arguments$constraints$parameter, rep("probability", 3L))
   boot <- quietly(parameter_inference(fit, method = "bootstrap", iter = 3, n_starts = 1,
                                       seed = 1))
   expect_false(any(boot$outcome == "profile_2" & boot$term %in% c("a:0", "a:1")))
