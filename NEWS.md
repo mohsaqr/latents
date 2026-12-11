@@ -1,3 +1,7 @@
+# latents 1.5.17
+
+* Tests only: a numerical-gradient reference with a stable step.
+
 # latents 1.5.16
 
 * Portable code: a print label written with a `\u` escape (`R CMD check`).
