@@ -1,0 +1,373 @@
+{
+  "fit": [
+    {
+      "model": "ordprobit",
+      "log_likelihood": -785.527,
+      "log_likelihood_saved": -785.52729,
+      "n_parameters": 7,
+      "aic": 1585.055,
+      "bic": 1617.847
+    },
+    {
+      "model": "binprobit",
+      "log_likelihood": -1158.826,
+      "log_likelihood_saved": -1158.8261,
+      "n_parameters": 5,
+      "aic": 2327.652,
+      "bic": 2347.609
+    },
+    {
+      "model": "nominal",
+      "log_likelihood": -831.994,
+      "log_likelihood_saved": -831.9937,
+      "n_parameters": 11,
+      "aic": 1685.987,
+      "bic": 1737.518
+    },
+    {
+      "model": "nominaltraj",
+      "log_likelihood": -1717.627,
+      "log_likelihood_saved": -1717.6268,
+      "n_parameters": 9,
+      "aic": 3453.254,
+      "bic": 3489.177
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ordprobit",
+      "mplus_class": "1",
+      "category": "",
+      "term": "x",
+      "estimate": -1.113,
+      "se": 0.259,
+      "estimate_saved": -1.1132231,
+      "se_saved": 0.25884924
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": "1",
+      "category": "",
+      "term": "threshold:0|1",
+      "estimate": -0.595,
+      "se": 0.212,
+      "estimate_saved": -0.59480078,
+      "se_saved": 0.21191364
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": "1",
+      "category": "",
+      "term": "threshold:1|2",
+      "estimate": 0.409,
+      "se": 0.238,
+      "estimate_saved": 0.40928393,
+      "se_saved": 0.23768805
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": "2",
+      "category": "",
+      "term": "x",
+      "estimate": 2.489,
+      "se": 0.611,
+      "estimate_saved": 2.4892028,
+      "se_saved": 0.61133805
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": "2",
+      "category": "",
+      "term": "threshold:0|1",
+      "estimate": -1.391,
+      "se": 0.468,
+      "estimate_saved": -1.3909887,
+      "se_saved": 0.46769696
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": "2",
+      "category": "",
+      "term": "threshold:1|2",
+      "estimate": 1.217,
+      "se": 0.495,
+      "estimate_saved": 1.2171131,
+      "se_saved": 0.49533827
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": "1",
+      "category": "",
+      "term": "(Intercept)",
+      "estimate": -0.859,
+      "se": 0.075,
+      "estimate_saved": -0.85873782,
+      "se_saved": 0.075391602
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": "1",
+      "category": "",
+      "term": "wave",
+      "estimate": 0.122,
+      "se": 0.029,
+      "estimate_saved": 0.12191847,
+      "se_saved": 0.028668098
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": "2",
+      "category": "",
+      "term": "(Intercept)",
+      "estimate": 0.499,
+      "se": 0.099,
+      "estimate_saved": 0.49947172,
+      "se_saved": 0.099141399
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": "2",
+      "category": "",
+      "term": "wave",
+      "estimate": 0.483,
+      "se": 0.074,
+      "estimate_saved": 0.48258504,
+      "se_saved": 0.07442802
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "1",
+      "category": "b",
+      "term": "x",
+      "estimate": -2.388,
+      "se": 1.213,
+      "estimate_saved": -2.387572,
+      "se_saved": 1.2126671
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "common",
+      "category": "b",
+      "term": "z",
+      "estimate": 0.579,
+      "se": 0.266,
+      "estimate_saved": 0.57944746,
+      "se_saved": 0.26609472
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "1",
+      "category": "c",
+      "term": "x",
+      "estimate": -1.671,
+      "se": 1.314,
+      "estimate_saved": -1.6709203,
+      "se_saved": 1.3143399
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "common",
+      "category": "c",
+      "term": "z",
+      "estimate": -0.143,
+      "se": 0.172,
+      "estimate_saved": -0.1434568,
+      "se_saved": 0.1715128
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "2",
+      "category": "b",
+      "term": "x",
+      "estimate": 2.136,
+      "se": 0.789,
+      "estimate_saved": 2.1359905,
+      "se_saved": 0.78872873
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "2",
+      "category": "c",
+      "term": "x",
+      "estimate": 3.014,
+      "se": 0.983,
+      "estimate_saved": 3.0143078,
+      "se_saved": 0.98291055
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "1",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": -2.828,
+      "se": 1.617,
+      "estimate_saved": -2.8283934,
+      "se_saved": 1.6173612
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "1",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 0.233,
+      "se": 0.39,
+      "estimate_saved": 0.23300572,
+      "se_saved": 0.39027557
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "2",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": 2.934,
+      "se": 1.214,
+      "estimate_saved": 2.9344277,
+      "se_saved": 1.2141453
+    },
+    {
+      "model": "nominal",
+      "mplus_class": "2",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 1.199,
+      "se": 1.058,
+      "estimate_saved": 1.1993124,
+      "se_saved": 1.0582935
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "1",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": -2.041,
+      "se": 0.788,
+      "estimate_saved": -2.041045,
+      "se_saved": 0.78756035
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "1",
+      "category": "b",
+      "term": "wave",
+      "estimate": 1.226,
+      "se": 0.431,
+      "estimate_saved": 1.2260528,
+      "se_saved": 0.43142808
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "1",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 0.467,
+      "se": 0.24,
+      "estimate_saved": 0.46655729,
+      "se_saved": 0.24044929
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "1",
+      "category": "c",
+      "term": "wave",
+      "estimate": -0.665,
+      "se": 0.253,
+      "estimate_saved": -0.66492097,
+      "se_saved": 0.25320296
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "2",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": 0.727,
+      "se": 0.208,
+      "estimate_saved": 0.7271284,
+      "se_saved": 0.20805332
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "2",
+      "category": "b",
+      "term": "wave",
+      "estimate": -0.381,
+      "se": 0.123,
+      "estimate_saved": -0.38131978,
+      "se_saved": 0.12283989
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "2",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": -0.11,
+      "se": 0.203,
+      "estimate_saved": -0.11038907,
+      "se_saved": 0.20344012
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": "2",
+      "category": "c",
+      "term": "wave",
+      "estimate": 0.035,
+      "se": 0.105,
+      "estimate_saved": 0.035135631,
+      "se_saved": 0.10494483
+    }
+  ],
+  "proportions": [
+    {
+      "model": "ordprobit",
+      "mplus_class": 1,
+      "proportion": 0.51288
+    },
+    {
+      "model": "ordprobit",
+      "mplus_class": 2,
+      "proportion": 0.48712
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": 1,
+      "proportion": 0.60046
+    },
+    {
+      "model": "binprobit",
+      "mplus_class": 2,
+      "proportion": 0.39954
+    },
+    {
+      "model": "nominal",
+      "mplus_class": 1,
+      "proportion": 0.40059
+    },
+    {
+      "model": "nominal",
+      "mplus_class": 2,
+      "proportion": 0.59941
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": 1,
+      "proportion": 0.33033
+    },
+    {
+      "model": "nominaltraj",
+      "mplus_class": 2,
+      "proportion": 0.66967
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-probit-nominal-mplus.R",
+    "generated_at": "2026-12-11T18:07:38+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/probit-nominal.dat",
+        "sha256": "e983d0579703fe501cefbb617e58403ae541f80a5b1062c8a523512a31cca200"
+      }
+    ],
+    "source": "equivalence/mplus-fixtures case 16 (probit-nominal), Mplus 9.1.1 Demo, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 200 50, PROCESSORS = 1, LINK = PROBIT for ordprobit and binprobit: returned/probit-nominal-<model>.out and -results.dat"
+  }
+}

@@ -1,0 +1,285 @@
+{
+  "fit": [
+    {
+      "model": "ordprobit",
+      "log_likelihood": -785.5278,
+      "n_parameters": 7
+    },
+    {
+      "model": "binprobit",
+      "log_likelihood": -1158.8262,
+      "n_parameters": 5
+    },
+    {
+      "model": "nominal",
+      "log_likelihood": -831.9937,
+      "n_parameters": 11
+    },
+    {
+      "model": "nominaltraj",
+      "log_likelihood": -1717.6268,
+      "n_parameters": 9
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ordprobit",
+      "lg_class": "1",
+      "category": "",
+      "term": "threshold:0|1",
+      "estimate": -1.3916,
+      "se": 0.4676
+    },
+    {
+      "model": "ordprobit",
+      "lg_class": "1",
+      "category": "",
+      "term": "threshold:1|2",
+      "estimate": 1.2177,
+      "se": 0.4952
+    },
+    {
+      "model": "ordprobit",
+      "lg_class": "2",
+      "category": "",
+      "term": "threshold:0|1",
+      "estimate": -0.5946,
+      "se": 0.2118
+    },
+    {
+      "model": "ordprobit",
+      "lg_class": "2",
+      "category": "",
+      "term": "threshold:1|2",
+      "estimate": 0.409,
+      "se": 0.2375
+    },
+    {
+      "model": "ordprobit",
+      "lg_class": "1",
+      "category": "",
+      "term": "x",
+      "estimate": 2.4898,
+      "se": 0.6114
+    },
+    {
+      "model": "ordprobit",
+      "lg_class": "2",
+      "category": "",
+      "term": "x",
+      "estimate": -1.1129,
+      "se": 0.2587
+    },
+    {
+      "model": "binprobit",
+      "lg_class": "1",
+      "category": "",
+      "term": "(Intercept)",
+      "estimate": -0.8588,
+      "se": 0.0754
+    },
+    {
+      "model": "binprobit",
+      "lg_class": "2",
+      "category": "",
+      "term": "(Intercept)",
+      "estimate": 0.4995,
+      "se": 0.0991
+    },
+    {
+      "model": "binprobit",
+      "lg_class": "1",
+      "category": "",
+      "term": "wave",
+      "estimate": 0.1219,
+      "se": 0.0287
+    },
+    {
+      "model": "binprobit",
+      "lg_class": "2",
+      "category": "",
+      "term": "wave",
+      "estimate": 0.4826,
+      "se": 0.0744
+    },
+    {
+      "model": "nominal",
+      "lg_class": "1",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": 2.9344,
+      "se": 1.2141
+    },
+    {
+      "model": "nominal",
+      "lg_class": "1",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 1.1993,
+      "se": 1.0583
+    },
+    {
+      "model": "nominal",
+      "lg_class": "2",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": -2.8284,
+      "se": 1.6174
+    },
+    {
+      "model": "nominal",
+      "lg_class": "2",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 0.233,
+      "se": 0.3903
+    },
+    {
+      "model": "nominal",
+      "lg_class": "1",
+      "category": "b",
+      "term": "x",
+      "estimate": 2.136,
+      "se": 0.7887
+    },
+    {
+      "model": "nominal",
+      "lg_class": "1",
+      "category": "c",
+      "term": "x",
+      "estimate": 3.0143,
+      "se": 0.9829
+    },
+    {
+      "model": "nominal",
+      "lg_class": "2",
+      "category": "b",
+      "term": "x",
+      "estimate": -2.3876,
+      "se": 1.2127
+    },
+    {
+      "model": "nominal",
+      "lg_class": "2",
+      "category": "c",
+      "term": "x",
+      "estimate": -1.6709,
+      "se": 1.3143
+    },
+    {
+      "model": "nominal",
+      "lg_class": "common",
+      "category": "b",
+      "term": "z",
+      "estimate": 0.5794,
+      "se": 0.2661
+    },
+    {
+      "model": "nominal",
+      "lg_class": "common",
+      "category": "c",
+      "term": "z",
+      "estimate": -0.1435,
+      "se": 0.1715
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "1",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": -2.041,
+      "se": 0.7876
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "1",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": 0.4666,
+      "se": 0.2404
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "2",
+      "category": "b",
+      "term": "(Intercept)",
+      "estimate": 0.7271,
+      "se": 0.2081
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "2",
+      "category": "c",
+      "term": "(Intercept)",
+      "estimate": -0.1104,
+      "se": 0.2034
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "1",
+      "category": "b",
+      "term": "wave",
+      "estimate": 1.2261,
+      "se": 0.4314
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "1",
+      "category": "c",
+      "term": "wave",
+      "estimate": -0.6649,
+      "se": 0.2532
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "2",
+      "category": "b",
+      "term": "wave",
+      "estimate": -0.3813,
+      "se": 0.1228
+    },
+    {
+      "model": "nominaltraj",
+      "lg_class": "2",
+      "category": "c",
+      "term": "wave",
+      "estimate": 0.0351,
+      "se": 0.1049
+    }
+  ],
+  "logits": [
+    {
+      "model": "ordprobit",
+      "estimate": 0.0516,
+      "se": 0.1485
+    },
+    {
+      "model": "binprobit",
+      "estimate": -0.4074,
+      "se": 0.1171
+    },
+    {
+      "model": "nominal",
+      "estimate": -0.403,
+      "se": 0.4081
+    },
+    {
+      "model": "nominaltraj",
+      "estimate": 0.7067,
+      "se": 0.4256
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-probit-nominal-latentgold.R",
+    "generated_at": "2026-12-11T18:08:31+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/probit-nominal.dat",
+        "sha256": "e983d0579703fe501cefbb617e58403ae541f80a5b1062c8a523512a31cca200"
+      }
+    ],
+    "source": "equivalence/latentgold-probit-nominal q1-q4, Latent GOLD 6.1 Syntax under Wine, bayes constants 0, tolerance 1e-12, 50 start sets, maxthreads 1, parameters=first standarderrors: returned/q<k>.lst"
+  }
+}
