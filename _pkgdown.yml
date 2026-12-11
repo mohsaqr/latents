@@ -131,11 +131,13 @@ reference:
   - plot_tree
   - plot_views
 
-- title: Transition networks
-  desc: Latent transitions handed to the tna package.
+- title: Transition networks and decoding
+  desc: Latent transitions handed to the tna package, and the decoded sequences.
   contents:
   - get_tna
   - get_group_tna
+  - get_viterbi
+  - get_filtered
 
 - title: Data
   contents:
@@ -157,6 +159,7 @@ reference:
   contents:
   - latents-conditions
   - latents-constraints
+  - lta-options
 
 articles:
 - title: Vignettes

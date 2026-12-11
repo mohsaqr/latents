@@ -330,6 +330,9 @@ occasion-varying or covariate-dependent transitions, a second order,
 movers and stayers, or ordinal, count or weighted data), which has no
 single transition matrix; its transitions are given by
 \code{get_results(x, "transitions")}.}
+\item{\code{latents_unsupported_decoding}}{\code{\link[=get_viterbi]{get_viterbi()}} or \code{\link[=get_filtered]{get_filtered()}}
+was called on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}, whose
+profile probabilities depend on the integrated-out intercept.}
 \item{\code{latents_no_plot}}{\code{plot(x, what = "all")} was called on an object
 whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a

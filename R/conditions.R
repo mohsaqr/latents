@@ -315,6 +315,9 @@
 #'     movers and stayers, or ordinal, count or weighted data), which has no
 #'     single transition matrix; its transitions are given by
 #'     `get_results(x, "transitions")`.}
+#'   \item{`latents_unsupported_decoding`}{[get_viterbi()] or [get_filtered()]
+#'     was called on an [lta()] fit with `random_intercept = TRUE`, whose
+#'     profile probabilities depend on the integrated-out intercept.}
 #'   \item{`latents_no_plot`}{`plot(x, what = "all")` was called on an object
 #'     whose plot method has no views to draw.}
 #'   \item{`latents_no_time`}{A sequence table or function was requested for a
