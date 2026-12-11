@@ -25,15 +25,18 @@
 #'
 #' @param x A fitted profile or class model from [lpa()], [lca()],
 #'   [multilpa()] or [multilca()] with one set of class shares (no group
-#'   classes, membership covariates or noise component).
-#' @return A data frame of class `latents_table`, one row per indicator:
+#'   classes, membership covariates, noise component or direct effects on
+#'   a categorical, ordinal or count indicator).
+#' @return A data frame of class `latents_table`, one row per indicator
+#'   (a joined `local_dependence` pair is one indicator):
 #'   `indicator`, `n_classes`, `n_units` (units that observed it; their
 #'   summed weights for a weighted fit), `entropy_sum` and
 #'   `relative_entropy`.
 #'
 #'   Errors: `latents_unsupported_fit_statistic` for a fit with group
-#'   classes, membership covariates, a noise component, or a transition,
-#'   additive or cross-level model; `latents_not_a_fit` for an object that
+#'   classes, membership covariates, a noise component, a direct effect on a
+#'   categorical, ordinal or count indicator, or a transition, additive or
+#'   cross-level model; `latents_not_a_fit` for an object that
 #'   is not a fit.
 #' @references
 #' Asparouhov, T., & Muthén, B. (2018). *Variable-specific entropy
@@ -50,7 +53,22 @@
 #' @export
 get_indicator_entropy <- function(x) {
   .latents_require_single_prior(x, "get_indicator_entropy")
+  extra <- x$extra_data
+  if (!is.null(extra$item_direct) || !is.null(extra$location_direct)) {
+    stop(errorCondition(paste(
+      "get_indicator_entropy() is not available for this fit: a direct effect",
+      "on a categorical, ordinal or count indicator makes its class-specific",
+      "distribution each unit's own."),
+      class = "latents_unsupported_fit_statistic", call = NULL))
+  }
   data <- .multilpa_fit_data(x)
+  # A joined `local_dependence` pair is one indicator of the model; the
+  # model's own frame holds it under its joint name.
+  if (!all(x$vars %in% names(data))) {
+    frame <- .multilpa_model_frame(x)
+    joined <- setdiff(x$vars, names(data))
+    data[joined] <- frame[joined]
+  }
   local <- x
   # The prediction rows are prepared as for a fit with missing values, since
   # masking the other indicators makes every row incomplete.
@@ -64,12 +82,29 @@ get_indicator_entropy <- function(x) {
   shares <- drop(parameters$group_probabilities %*% parameters$profile_probabilities)
   parameters$profile_probabilities <- matrix(shares, nrow = 1L)
   parameters$group_probabilities <- 1
-  if (!is.null(x$id) && x$id %in% names(data) && !isTRUE(x$single_level)) {
+  # With one group class the rows are independent given the shares, so each
+  # is its own unit; a person-centred or person-scaled fit keeps its groups,
+  # which its indicators are centred within.
+  within_person <- identical(x$centering, "person") || identical(x$scaling, "person")
+  if (!is.null(x$id) && x$id %in% names(data) && !isTRUE(x$single_level) &&
+      !within_person) {
     data[[x$id]] <- seq_len(nrow(data))
   }
   kept <- .multilpa_reported_rows(x)
   weights <- if (is.null(x$sampling_weights)) rep(1, nrow(data)) else
     unname(x$sampling_weights)[x$group_index]
+  # A row of weight zero enters no entropy, and a category seen only on such
+  # rows has no fitted probability: its discrete values are not predicted.
+  excluded <- weights <= 0
+  if (any(excluded)) {
+    discrete <- intersect(c(x$categorical %||% character(), x$ordinal %||% character(),
+                            x[["count"]] %||% character(),
+                            names(x$categorical_levels %||% list())), names(data))
+    data[discrete] <- lapply(data[discrete], function(column) {
+      column[excluded] <- NA
+      column
+    })
+  }
   rows <- lapply(x$vars, function(indicator) {
     masked <- data
     others <- setdiff(x$vars, indicator)

@@ -9,17 +9,20 @@ get_indicator_entropy(x)
 \arguments{
 \item{x}{A fitted profile or class model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}},
 \code{\link[=multilpa]{multilpa()}} or \code{\link[=multilca]{multilca()}} with one set of class shares (no group
-classes, membership covariates or noise component).}
+classes, membership covariates, noise component or direct effects on
+a categorical, ordinal or count indicator).}
 }
 \value{
-A data frame of class \code{latents_table}, one row per indicator:
+A data frame of class \code{latents_table}, one row per indicator
+(a joined \code{local_dependence} pair is one indicator):
 \code{indicator}, \code{n_classes}, \code{n_units} (units that observed it; their
 summed weights for a weighted fit), \code{entropy_sum} and
 \code{relative_entropy}.
 
 Errors: \code{latents_unsupported_fit_statistic} for a fit with group
-classes, membership covariates, a noise component, or a transition,
-additive or cross-level model; \code{latents_not_a_fit} for an object that
+classes, membership covariates, a noise component, a direct effect on a
+categorical, ordinal or count indicator, or a transition, additive or
+cross-level model; \code{latents_not_a_fit} for an object that
 is not a fit.
 }
 \description{
