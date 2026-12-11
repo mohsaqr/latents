@@ -301,25 +301,20 @@ stored with a regression fit).
 A mixture regression (\code{\link[=mixture_regression]{mixture_regression()}}):
 \describe{
 \item{\code{"coefficients"}}{One row per class and term: \code{class}, \code{term},
-\code{estimate}, \code{std_error}, \code{statistic}, \code{p_value}, \code{conf_low},
-\code{conf_high}, \code{p_adjusted} (Benjamini-Hochberg over the
-non-intercepts) and, where the link makes it an odds or rate ratio,
-\code{exp_estimate} (\code{NA} for intercepts).}
-\item{\code{"classes"}}{One row per class: \code{class}, \code{share}, \code{count},
-\code{n_assigned}, \code{mean_posterior}, \code{prior}, \code{prior_std_error}, and for
-a Gaussian model the residual standard deviation \code{sigma} with
-\code{sigma_std_error}.}
+\code{estimate}, \code{std_error}, \code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high},
+\code{p_adjusted} (Benjamini-Hochberg over the non-intercepts) and, for an odds
+or rate ratio link, \code{exp_estimate} (\code{NA} for intercepts).}
+\item{\code{"classes"}}{One row per class: \code{class}, \code{share}, \code{count}, \code{n_assigned},
+\code{mean_posterior}, \code{prior}, \code{prior_std_error}, and for a Gaussian or censored-normal
+model the residual standard deviation \code{sigma} with \code{sigma_std_error}.}
 \item{\code{"membership"}}{One row per coefficient of the class
 membership model: the logit \code{estimate} against a \code{reference} class,
 with its standard error, test, interval and \code{odds_ratio}.}
-\item{\code{"group_classes"}}{Two-level fits (empty otherwise): one row
-per group class and class, with the \code{probability} of the class
-within the group class and \code{group_share}.}
-\item{\code{"inflation"}}{Zero-inflated families (empty otherwise): one row
-per coefficient of the logit of a structural zero, \code{class}
-(\code{class_k}, \code{all} for a shared intercept, \code{common} for the slopes of
-\code{inflation_covariates}) and \code{term}, with its standard error, test,
-interval and \code{odds_ratio} (\code{NA} for intercepts).}
+\item{\code{"group_classes"}}{Two-level fits (empty otherwise): one row per group class
+and class, the \code{probability} of the class within it and \code{group_share}.}
+\item{\code{"inflation"}}{Zero-inflated families (empty otherwise): one row per coefficient
+of the structural-zero logit, \code{class} (\code{class_k}, \code{all} if shared, \code{common} for
+\code{inflation_covariates} slopes), \code{term}, its test, interval and \code{odds_ratio}.}
 \item{\code{"fit"}}{One row: the family, nesting, class counts, numbers of
 observations and groups, log likelihood, number of parameters, \code{aic},
 \code{bic} (on the rows under observation nesting, on the groups under

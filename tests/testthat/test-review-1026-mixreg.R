@@ -47,10 +47,14 @@ test_that("translating a predictor by 1e7 changes only the intercepts", {
   frame <- .review_mixreg_data()
   frame$shifted <- frame$x + 1e7
   compare <- function(formula, shifted_formula, family) {
+    # Plain EM is invariant to the predictor's origin step by step; SQUAREM's
+    # step length is not (it depends on the parameters' units), so the
+    # M-step's invariance is tested on the plain path.
     near <- mixture_regression(formula, frame, 2, family = family, n_starts = 2,
-                               seed = 1, vcov_type = "none")
+                               seed = 1, vcov_type = "none", acceleration = "none")
     far <- mixture_regression(shifted_formula, frame, 2, family = family,
-                              n_starts = 2, seed = 1, vcov_type = "none")
+                              n_starts = 2, seed = 1, vcov_type = "none",
+                              acceleration = "none")
     expect_equal(far$log_likelihood, near$log_likelihood, tolerance = 1e-9)
     expect_equal(unname(far$params$beta[2L, ]), unname(near$params$beta[2L, ]),
                  tolerance = 1e-8)
@@ -67,10 +71,10 @@ test_that("rescaling a predictor rescales its slopes and nothing else", {
   compare <- function(response, family) {
     unit <- mixture_regression(stats::reformulate("x", response), frame, 2,
                                family = family, n_starts = 2, seed = 1,
-                               vcov_type = "none")
+                               vcov_type = "none", acceleration = "none")
     large <- mixture_regression(stats::reformulate("scaled", response), frame, 2,
                                 family = family, n_starts = 2, seed = 1,
-                                vcov_type = "none")
+                                vcov_type = "none", acceleration = "none")
     expect_equal(large$log_likelihood, unit$log_likelihood, tolerance = 1e-9)
     slope <- function(fit, term) unname(fit$params$beta[term, ])
     expect_equal(slope(large, "scaled") * 1e6, slope(unit, "x"), tolerance = 1e-6)

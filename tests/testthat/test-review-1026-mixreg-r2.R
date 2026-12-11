@@ -19,7 +19,9 @@ test_that("a membership covariate far from its origin reaches the same maximum (
   fit_at <- function(shift) {
     shifted <- d
     shifted$m <- shift + d$t
-    mixture_regression(y ~ x, shifted, 2, membership = "m", n_starts = 3, seed = 1)
+    # Compared at the common maximum: SQUAREM's steps depend on the units.
+    mixture_regression(y ~ x, shifted, 2, membership = "m", n_starts = 3, seed = 1,
+                       tol = 1e-12)
   }
   base <- fit_at(0)
   base_membership <- get_results(base, "membership")

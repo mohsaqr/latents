@@ -281,25 +281,20 @@
 #' A mixture regression ([mixture_regression()]):
 #' \describe{
 #'   \item{`"coefficients"`}{One row per class and term: `class`, `term`,
-#'     `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`,
-#'     `conf_high`, `p_adjusted` (Benjamini-Hochberg over the
-#'     non-intercepts) and, where the link makes it an odds or rate ratio,
-#'     `exp_estimate` (`NA` for intercepts).}
-#'   \item{`"classes"`}{One row per class: `class`, `share`, `count`,
-#'     `n_assigned`, `mean_posterior`, `prior`, `prior_std_error`, and for
-#'     a Gaussian model the residual standard deviation `sigma` with
-#'     `sigma_std_error`.}
+#'     `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`,
+#'     `p_adjusted` (Benjamini-Hochberg over the non-intercepts) and, for an odds
+#'     or rate ratio link, `exp_estimate` (`NA` for intercepts).}
+#'   \item{`"classes"`}{One row per class: `class`, `share`, `count`, `n_assigned`,
+#'     `mean_posterior`, `prior`, `prior_std_error`, and for a Gaussian or censored-normal
+#'     model the residual standard deviation `sigma` with `sigma_std_error`.}
 #'   \item{`"membership"`}{One row per coefficient of the class
 #'     membership model: the logit `estimate` against a `reference` class,
 #'     with its standard error, test, interval and `odds_ratio`.}
-#'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row
-#'     per group class and class, with the `probability` of the class
-#'     within the group class and `group_share`.}
-#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row
-#'     per coefficient of the logit of a structural zero, `class`
-#'     (`class_k`, `all` for a shared intercept, `common` for the slopes of
-#'     `inflation_covariates`) and `term`, with its standard error, test,
-#'     interval and `odds_ratio` (`NA` for intercepts).}
+#'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row per group class
+#'     and class, the `probability` of the class within it and `group_share`.}
+#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row per coefficient
+#'     of the structural-zero logit, `class` (`class_k`, `all` if shared, `common` for
+#'     `inflation_covariates` slopes), `term`, its test, interval and `odds_ratio`.}
 #'   \item{`"fit"`}{One row: the family, nesting, class counts, numbers of
 #'     observations and groups, log likelihood, number of parameters, `aic`,
 #'     `bic` (on the rows under observation nesting, on the groups under
