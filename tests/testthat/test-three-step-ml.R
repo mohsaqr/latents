@@ -181,3 +181,54 @@ test_that("public ML means and contrasts retain uncertainty at large outcome ori
     }
   }))
 })
+
+test_that("observed errors are the inverse information of the step-three likelihood", {
+  skip_if_not_installed("numDeriv")
+  data <- ml_data()
+  fit <- ml_fit(data)
+  pieces <- .multilpa_level_assignments(fit, "individuals")
+  invisible(lapply(c("varying", "equal"), \(variance) {
+    step <- .multilpa_step_ml_fit(pieces, data$distal, variance)
+    information <- -numDeriv::hessian(
+      \(point) .multilpa_step_ml_log_likelihood(step, data$distal, variance, point),
+      .multilpa_step_ml_coordinates(step, variance))
+    covariance <- solve(information)[1:2, 1:2]
+    result <- quietly(three_step(fit, data, "distal", method = "ml", variance = variance,
+                                 vcov_type = "observed"))
+    expect_equal(result$standard_error, sqrt(diag(covariance)), tolerance = 1e-5)
+    expect_identical(attr(result, "vcov_type"), "observed")
+    # The overall test is the Wald test of the mean difference under that covariance.
+    overall <- quietly(three_step(fit, data, "distal", method = "ml", variance = variance,
+                                  vcov_type = "observed", contrast = "overall"))
+    wald <- diff(result$estimate)^2 /
+      (covariance[1L, 1L] + covariance[2L, 2L] - 2 * covariance[1L, 2L])
+    expect_equal(overall$statistic, wald, tolerance = 1e-5)
+    # The estimates do not depend on the error type.
+    expect_identical(result$estimate,
+                     quietly(three_step(fit, data, "distal", method = "ml",
+                                        variance = variance))$estimate)
+  }))
+})
+
+test_that("with no classification error the observed error of a mean is sd / sqrt(n)", {
+  set.seed(4)
+  values <- c(stats::rnorm(30, 2), stats::rnorm(20, -1, 3))
+  modal <- rep(1:2, c(30, 20))
+  pieces <- list(posteriors = cbind(modal == 1, modal == 2) * 1, modal = modal,
+                 n_classes = 2L)
+  step <- .multilpa_step_ml_fit(pieces, values, "varying")
+  factor <- .multilpa_step_ml_influence(step, values, "varying", observed = TRUE)
+  expect_equal(sqrt(colSums(factor^2)), sqrt(step$variances / c(30, 20)), tolerance = 1e-6)
+  # Separate classes share no information: the means are uncorrelated.
+  expect_lt(abs(crossprod(factor)[1L, 2L]), 1e-8)
+})
+
+test_that("observed errors are refused where there is no step-three likelihood", {
+  data <- ml_data()
+  fit <- ml_fit(data)
+  expect_error(three_step(fit, data, "distal", method = "bch", vcov_type = "observed"),
+               class = "latents_bad_argument")
+  expect_error(three_step(fit, transform(data, distal = factor(distal > 1)), "distal",
+                          method = "ml", vcov_type = "observed"),
+               class = "latents_bad_argument")
+})

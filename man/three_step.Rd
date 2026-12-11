@@ -14,7 +14,7 @@ three_step(
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
-  vcov_type = c("cluster", "independent"),
+  vcov_type = c("cluster", "independent", "observed"),
   variance = c("varying", "equal"),
   step_one = c("fixed", "estimated"),
   missing = c("error", "exclude")
@@ -119,12 +119,17 @@ Used only with \code{contrast = "pairs"}. With a binary outcome, its two
 complementary category rows count as one test per class pair; with
 more categories, every reported category difference enters the family.}
 
-\item{vcov_type}{Which units the sandwich variance treats as independent:
+\item{vcov_type}{The variance of the estimates. The first two are sandwich
+variances and differ in the units they treat as independent:
 \itemize{
 \item \code{"cluster"} (default): the fit's groups (the persons of a transition
 fit or a trajectory model), as the nesting requires. For a
 single-level fit every observation is its own group;
-\item \code{"independent"}: every observation, ignoring the nesting.
+\item \code{"independent"}: every observation, ignoring the nesting;
+\item \code{"observed"}: the inverse of the observed information of the step-three
+model, which also ignores the nesting. Only for \code{method = "ml"} with a
+numeric outcome; these are the errors Mplus reports for DU3STEP and
+DE3STEP under \code{ESTIMATOR = ML}.
 }}
 
 \item{variance}{The outcome variances of the \code{"ml"} model for a numeric

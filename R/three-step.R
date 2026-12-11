@@ -375,11 +375,16 @@
 #'   Used only with `contrast = "pairs"`. With a binary outcome, its two
 #'   complementary category rows count as one test per class pair; with
 #'   more categories, every reported category difference enters the family.
-#' @param vcov_type Which units the sandwich variance treats as independent:
+#' @param vcov_type The variance of the estimates. The first two are sandwich
+#'   variances and differ in the units they treat as independent:
 #'   * `"cluster"` (default): the fit's groups (the persons of a transition
 #'     fit or a trajectory model), as the nesting requires. For a
 #'     single-level fit every observation is its own group;
-#'   * `"independent"`: every observation, ignoring the nesting.
+#'   * `"independent"`: every observation, ignoring the nesting;
+#'   * `"observed"`: the inverse of the observed information of the step-three
+#'     model, which also ignores the nesting. Only for `method = "ml"` with a
+#'     numeric outcome; these are the errors Mplus reports for DU3STEP and
+#'     DE3STEP under `ESTIMATOR = ML`.
 #' @param variance The outcome variances of the `"ml"` model for a numeric
 #'   outcome:
 #'   * `"varying"` (default): one variance in each class;
@@ -588,7 +593,7 @@ three_step <- function(x, data, outcome,
                        ci_level = 0.95, contrast = c("none", "pairs", "overall"),
                        adjust = c("BH", "holm", "hochberg", "hommel",
                                     "bonferroni", "BY", "none"),
-                       vcov_type = c("cluster", "independent"),
+                       vcov_type = c("cluster", "independent", "observed"),
                        variance = c("varying", "equal"),
                        step_one = c("fixed", "estimated"),
                        missing = c("error", "exclude")) {
@@ -631,6 +636,13 @@ three_step <- function(x, data, outcome,
   contrast <- .latents_match_formal(contrast)
   adjust <- .latents_match_formal(adjust)
   vcov_type <- .latents_match_formal(vcov_type)
+  if (identical(vcov_type, "observed") && !identical(method, "ml")) {
+    stop(errorCondition(paste(
+      "`vcov_type = \"observed\"` is the inverse information of the ML",
+      "step-three model; the other methods weight the outcome and have no",
+      "likelihood. Use `method = \"ml\"`."),
+      class = "latents_bad_argument", call = NULL))
+  }
   .multilpa_refuse_noise(x, "three_step()")
   if (.latents_is_weighted(x)) .latents_refuse_weights("`three_step()` yet")
   .latents_check_data_frame(data, substitute(data))
@@ -779,6 +791,12 @@ three_step <- function(x, data, outcome,
                                           ci_level, contrast, adjust, vcov_type,
                                           variance, correction) {
   if (!is.null(categories)) {
+    if (identical(vcov_type, "observed")) {
+      stop(errorCondition(paste(
+        "`vcov_type = \"observed\"` is available for a numeric outcome only.",
+        "Use `\"cluster\"` or `\"independent\"` for a categorical outcome."),
+        class = "latents_bad_argument", call = NULL))
+    }
     return(.multilpa_three_step_categorical(
       pieces, as.integer(values), categories, level, method, ci_level, contrast,
       adjust, vcov_type, correction))

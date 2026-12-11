@@ -420,9 +420,12 @@
 #' @param fit From `.multilpa_step_ml_fit()`.
 #' @param values The outcome.
 #' @param variance `"varying"` or `"equal"`.
-#' @return A units-by-classes matrix.
+#' @param observed `TRUE` for a factor of A^-1 over the class means instead:
+#'   its cross-product is the inverse-information covariance of the means.
+#' @return A units-by-classes matrix; with `observed`, a
+#'   parameters-by-classes factor.
 #' @noRd
-.multilpa_step_ml_influence <- function(fit, values, variance) {
+.multilpa_step_ml_influence <- function(fit, values, variance, observed = FALSE) {
   chart <- fit$outcome_coordinates
   outcome_scale <- if (is.null(chart)) 1 else chart$scale
   if (!is.null(chart)) {
@@ -450,6 +453,11 @@
       "The information of the step-three model is singular; the class means are not identified.",
       class = "latents_singular_information", call = NULL))
   })
+  if (observed) {
+    # The inverse information itself, as a factor whose cross-product over the
+    # class means is their covariance, the form the sandwich contributions have.
+    return(outcome_scale * chol(inverse)[, seq_along(fit$means), drop = FALSE])
+  }
   scores <- .multilpa_step_ml_scores(fit, values, variance)
   outcome_scale * (scores %*% inverse)[, seq_along(fit$means), drop = FALSE]
 }
@@ -478,8 +486,12 @@
       class = "latents_boundary", call = NULL))
   }
   quantile <- stats::qnorm(1 - (1 - ci_level) / 2)
-  clustered <- .multilpa_step_clusters(.multilpa_step_ml_influence(fit, values, variance),
-                                       pieces, vcov_type)
+  clustered <- if (identical(vcov_type, "observed")) {
+    .multilpa_step_ml_influence(fit, values, variance, observed = TRUE)
+  } else {
+    .multilpa_step_clusters(.multilpa_step_ml_influence(fit, values, variance),
+                            pieces, vcov_type)
+  }
   # A sandwich for a class carried by a single unit is built from that unit's
   # score, which is zero at its own mean: it would report a standard error of
   # 0 rather than none. The units carrying a class are counted by Kish's
