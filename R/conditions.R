@@ -364,6 +364,8 @@
 #'   \item{`latents_em_decrease`}{The [mixture_regression()] EM likelihood
 #'     decreased beyond rounding error. This indicates a defect and should be
 #'     reported.}
+#'   \item{`latents_not_polished`}{[polish()] found no point with a higher
+#'     log-likelihood than the fit it was given, which is returned unchanged.}
 #'   \item{`latents_unconverged`}{The selected start did not satisfy the
 #'     convergence criterion before `max_iter`, or an inference check found a
 #'     non-negligible score. The returned estimate requires further assessment.}
