@@ -232,3 +232,19 @@ test_that("a profile whose censored values all sit at a bound is a boundary fit"
   extra$censored_bounds["upper", "y"] <- 3
   expect_true(.latents_censored_unsupported(extra, cbind(c(0, 0, 0, 0.4, 0.4, 1), 1)))
 })
+
+test_that("a categorical and censored latent class model is not called unidentified", {
+  # Finding 7: the table count ignored the censored indicator and warned of
+  # -6 degrees of freedom.
+  set.seed(7)
+  n <- 400
+  profile <- rbinom(n, 1, 0.5) + 1
+  rows <- data.frame(u = factor(rbinom(n, 1, c(0.2, 0.8)[profile])),
+                     y = pmax(rnorm(n, c(0, 1.5)[profile]), 0))
+  raised <- warning_classes(lca(rows, c("u", "y"), 2, censored = "y", seed = 1,
+                                n_starts = 2))
+  expect_false("latents_unidentified" %in% raised)
+  # A table of discrete indicators alone is still judged.
+  raised <- warning_classes(lca(rows, "u", 2, seed = 1, n_starts = 2))
+  expect_true("latents_unidentified" %in% raised)
+})

@@ -1987,9 +1987,11 @@ multilpa <- function(data, vars, id, n_profiles,
 #' and response probabilities reproduce the same table. This
 #' is a counting condition, necessary but not sufficient: a model with
 #' non-negative degrees of freedom can still be locally unidentified. It is
-#' judged only where the count is exact -- no continuous, count or
+#' judged only where the count is exact -- no continuous, count, censored or
 #' direct-effect part, one group class, every row of positive weight complete
-#' -- and leaves every other model as it was.
+#' -- and leaves every other model as it was. A censored indicator is
+#' continuous between its bounds, so a table of the discrete indicators does
+#' not hold the data (review 2026-12-11).
 #'
 #' @param codes Categorical codes of the rows of positive weight, or `NULL`.
 #' @param n_categories Categories per categorical indicator, or `NULL`.
@@ -2002,8 +2004,8 @@ multilpa <- function(data, vars, id, n_profiles,
 .multilpa_warn_negative_df <- function(codes, n_categories, extra, n_parameters) {
   ordinal <- extra$ordinal
   counted <- is.null(extra) ||
-    ((ncol(extra$count) %||% 0L) == 0L && is.null(extra$direct) &&
-       is.null(extra$item_direct))
+    ((ncol(extra$count) %||% 0L) == 0L && (ncol(extra$censored) %||% 0L) == 0L &&
+       is.null(extra$direct) && is.null(extra$item_direct))
   # A half-observed pair row has an NA code, so it too makes the table
   # incomplete.
   if (!counted || (is.null(codes) && is.null(ordinal)) ||
