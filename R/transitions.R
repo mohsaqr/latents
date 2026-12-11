@@ -308,6 +308,8 @@
 #' @param codes Optional integer matrix of categorical indicator codes.
 #' @param n_categories Integer vector of category counts per categorical indicator.
 #' @param min_probability Lower bound on every fitted probability.
+#' @param constraints Fixed and equal initial and transition probabilities
+#'   (`.lta_compile_constraints()`), or `NULL`.
 #' @return Updated model parameters.
 #' @noRd
 .multilpa_transition_maximization <- function(x, expectation, variance_model,
@@ -315,7 +317,8 @@
                                               covariance_model = "diagonal",
                                               codes = NULL, n_categories = NULL,
                                               min_probability = 1e-10,
-                                              structure = NULL, previous = NULL) {
+                                              structure = NULL, previous = NULL,
+                                              constraints = NULL) {
   parameters <- .multilpa_maximization(x, expectation, variance_model,
                                        min_variance, covariance_model, codes,
                                        n_categories, min_probability,
@@ -350,6 +353,10 @@
                        transition_probabilities = transition,
                        profile_prevalence = parameters$profile_probabilities,
                        empty_transition_rows = matrix(empty, n_profiles, n_types)))
+  # The constrained simplexes take their constrained maximum of the same
+  # counts (R/transition-constraints.R).
+  parameters <- .lta_constrained_sequence(parameters, expectation$sequence[[1L]],
+                                          constraints, min_probability)
   if (any(!is.finite(unlist(parameters[c("initial_probabilities",
                                          "transition_probabilities")],
                             use.names = FALSE)))) {
@@ -372,6 +379,9 @@
 #' @param min_probability Lower bound on every fitted probability.
 #' @param acceleration SQUAREM or plain EM.
 #' @param pause,resume As for `.latents_em()`.
+#' @param constraints As for `.multilpa_transition_maximization()`. SQUAREM
+#'   extrapolates the probabilities linearly, which keeps them on the
+#'   constraints' affine set.
 #' @return Parameters, the final expectation, convergence and history; with
 #'   `pause` or `resume`, also the `checkpoint`.
 #' @noRd
@@ -380,7 +390,7 @@
                                     covariance_model = "diagonal", codes = NULL,
                                     n_categories = NULL, min_probability = 1e-10,
                                     structure = NULL, pause = Inf, resume = NULL,
-                                    acceleration = "squarem") {
+                                    acceleration = "squarem", constraints = NULL) {
   stopifnot(is.matrix(x), is.list(parameters), max_iter >= 0L, tol > 0,
             min_variance > 0, variance_model %in% c("varying", "equal"))
   .multilpa_transition_validate(x, layout, parameters)
@@ -393,7 +403,7 @@
     maximize = function(point, expectation) {
       .multilpa_transition_maximization(
         x, expectation, variance_model, min_variance, covariance_model, codes,
-        n_categories, min_probability, structure, point)
+        n_categories, min_probability, structure, point, constraints = constraints)
     },
     max_iter = max_iter, tol = tol, pause = pause, resume = resume,
     # A unit-free stop (review 2026-10-26 round 2, K2-6).
@@ -702,6 +712,11 @@
 #'   occasion of a unit. The initial and transition probabilities are then
 #'   free in every known class and the measurement is shared (see *Known
 #'   classes*).
+#' @param constraints `NULL` (default), or a data frame of fixed and equal
+#'   initial and transition probabilities, one row per probability:
+#'   `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial
+#'   probability), `to`, and `value` or `equal`. Homogeneous transitions with
+#'   one group class. See [latents-constraints].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -973,7 +988,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             n_screen = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
                             random_intercept = FALSE, screen_iter = NULL,
-                            known_class = NULL) {
+                            known_class = NULL, constraints = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1022,7 +1037,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL, screen_iter = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
-                            random_intercept = FALSE, known_class = NULL, call = NULL) {
+                            random_intercept = FALSE, known_class = NULL,
+                            constraints = NULL, call = NULL) {
   cores <- .latents_check_cores(cores)
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
@@ -1096,6 +1112,18 @@ lta <- function(data, vars, id, n_profiles, time,
   .multilpa_check_arguments(data, vars, id, n_profiles, n_group_classes,
                             n_starts, max_iter, tol, min_variance,
                             min_probability, seed, categorical)
+  # Fixed and equal initial and transition probabilities
+  # (R/transition-constraints.R): the homogeneous engine, one group class.
+  transition_constraints <- NULL
+  if (!is.null(constraints)) {
+    .lta_check_constraint_options(c(
+      "`n_group_classes` above 1" = n_group_classes > 1L,
+      "`known_class`" = !is.null(known_class),
+      "`random_intercept`" = isTRUE(random_intercept),
+      "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement = \"occasion\"`, `weights`, `ordinal`, `count` or `censored`" = general))
+    transition_constraints <- .lta_compile_constraints(constraints, n_profiles,
+                                                       min_probability)
+  }
   time_values <- .multilpa_time_values(data, time, id, vars)
   .lta_known_check(known_class, data, vars, id, time, c(
     "`n_group_classes` above 1" = n_group_classes > 1L,
@@ -1225,7 +1253,7 @@ lta <- function(data, vars, id, n_profiles, time,
     if (!is.null(structure)) {
       initial <- .multilpa_project_start(initial, structure, nrow(x), min_variance)
     }
-    initial
+    .lta_constrain_start(initial, transition_constraints, min_probability)
   }
   initial <- .latents_prepare_starts(
     if (is.null(screen)) n_starts else screen$n_pool, prepare)
@@ -1234,7 +1262,7 @@ lta <- function(data, vars, id, n_profiles, time,
   .lta_plan(context, initial, .lta_run_start, .lta_finalise,
              c("x", "layout", "variance_model", "min_variance", "max_iter", "tol",
                "covariance_model", "codes", "n_categories", "min_probability",
-               "structure", "acceleration"),
+               "structure", "acceleration", "transition_constraints"),
              n_observed = .latents_observed_values(x, codes))
 }
 
@@ -1251,7 +1279,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             min_variance, max_iter, tol, covariance_model, codes,
                             n_categories, min_probability, structure,
                             pause = pause, resume = resume,
-                            acceleration = acceleration)
+                            acceleration = acceleration,
+                            constraints = transition_constraints)
   })
 }
 
@@ -1309,7 +1338,8 @@ lta <- function(data, vars, id, n_profiles, time,
     n_parameters <- .multilpa_count_transition_parameters(
       n_profiles, n_group_classes, ncol(x), n_categories, variance_model,
       covariance_model, structure) -
-      as.integer(n_profiles - 1L) * sum(parameters$empty_transition_rows)
+      as.integer(n_profiles - 1L) * sum(parameters$empty_transition_rows) -
+      (transition_constraints$reduction %||% 0L)
     starts <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
       attempt <- attempts[[start_index]]
       data.frame(start = start_index, log_likelihood = scores[start_index],
@@ -1328,9 +1358,10 @@ lta <- function(data, vars, id, n_profiles, time,
     counted_groups <- if (isTRUE(drop_empty))
       seq_len(groups$n) %in% groups$index[observed_per_row > 0L] else rep(TRUE, groups$n)
     group_sample_size <- if (isTRUE(drop_empty)) n_informative_groups else groups$n
-    probability_boundary <- any(c(parameters$initial_probabilities,
-      parameters$transition_probabilities, parameters$group_probabilities) <=
-      max(min_probability, 1e-6))
+    # A probability the constraints fix or determine is no estimate on its bound.
+    probability_boundary <- any(c(
+      .lta_estimated_sequence(parameters, transition_constraints),
+      parameters$group_probabilities) <= max(min_probability, 1e-6))
     boundary <- probability_boundary || .multilpa_covariance_boundary(parameters, min_variance)
     empty_rows <- any(parameters$empty_transition_rows)
     small_classes <- any(colSums(subject_posteriors) < 1) ||
@@ -1388,6 +1419,8 @@ lta <- function(data, vars, id, n_profiles, time,
       replication_tolerance = replication_tolerance),
       .latents_search_record(search, n_starts, screen, select_start, "allow"),
       list(max_iter = as.integer(max_iter), tol = tol, acceleration = acceleration))
+    # Only a constrained fit carries the field, so every other fit is as it was.
+    result$transition_constraints <- transition_constraints
     class(result) <- "multilpa_transitions"
     # Every qualification a caller might branch on carries its catalogued class,
     # so a simulation loop can muffle the ones it expects and let the rest through.
@@ -1553,6 +1586,7 @@ print.multilpa_transitions <- function(x, rows = 20L, ...) {
               x$log_likelihood, x$n_parameters, x$bic_groups))
   cat(sprintf("Converged: %s after %d iterations; best of %d starts\n",
               x$converged, x$iterations, nrow(x$starts)))
+  .lta_print_constraints(x)
   .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   .multilpa_print_primary(x, rows = rows)
   invisible(x)

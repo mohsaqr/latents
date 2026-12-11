@@ -363,7 +363,9 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
   vcov_type <- .latents_match_formal(vcov_type)
   inference <- .multilpa_transition_covariance(x, data, step, vcov_type, boundary)
   estimates <- .multilpa_transition_encode(x, "natural")
-  kept <- !names(estimates) %in% inference$held$natural
+  # A probability `constraints` fixes or determines is a constant of the
+  # model: it leaves the table, named in the `fixed_by_constraints` attribute.
+  kept <- !names(estimates) %in% c(inference$held$natural, inference$fixed)
   estimates <- estimates[kept]
   covariance <- inference$covariance[kept, kept, drop = FALSE]
   standard_errors <- sqrt(pmax(diag(covariance), 0))
@@ -401,6 +403,11 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
     fixed_at_bound = if (length(inference$held$natural) == 0L) character() else
       .multilpa_parameter_names(.multilpa_transition_labels(
         inference$held$natural, inference$view))))
+  if (!is.null(x$transition_constraints)) {
+    attr(result, "fixed_by_constraints") <- if (length(inference$fixed) == 0L)
+      character() else .multilpa_parameter_names(.multilpa_transition_labels(
+        inference$fixed, inference$view))
+  }
   result
 }
 
@@ -454,6 +461,14 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
                 sprintf("transition_logit[%d,%d,%d]", type, from, kept))
     })
   }), recursive = FALSE)
+  # A simplex the constraints touch is charted by its free cells instead
+  # (`.lta_constraint_chart()`); a free cell of it on the floor is refused.
+  compiled <- x$transition_constraints
+  if (!is.null(compiled)) {
+    if (any(compiled$cells$parameter == "initial")) initial <- list()
+    touched <- unique(compiled$cells$from[compiled$cells$parameter == "transition"])
+    transition[touched] <- NULL
+  }
   rows <- c(response, initial, transition)
   list(natural = unlist(lapply(rows, `[[`, "natural")) %||% character(),
        unconstrained = unlist(lapply(rows, `[[`, "unconstrained")) %||% character())
@@ -489,8 +504,9 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
   blocks <- .multilpa_transition_shared_blocks(view, "unconstrained")
   widths <- c(measurement = length(blocks$measurement), group = length(blocks$group))
   theta <- .multilpa_transition_encode(x, "unconstrained", centers)
+  compiled <- x$transition_constraints
   stopifnot("the coordinates must match the parameters the fit counts" =
-              length(theta) == x$n_parameters)
+              length(theta) - (compiled$reduction %||% 0L) == x$n_parameters)
   negative <- function(value) {
     -.multilpa_transition_expectation(
       centred, layout,
@@ -528,20 +544,55 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
     list(natural = character(), unconstrained = character())
   stopifnot("held coordinates must be coordinates of the fit" =
               all(held$unconstrained %in% names(theta)))
-  free <- which(!names(theta) %in% held$unconstrained)
-  free_scale <- scale[free]
-  at <- function(displacement) replace(start, free, start[free] + displacement * free_scale)
+  ## Fixed and equal initial and transition probabilities: the logits of the
+  ## simplexes they touch are functions of the free cells' displacements phi
+  ## (`.lta_constraint_chart()`), which replace them as coordinates; `lift`
+  ## is the derivative of the logits in those coordinates.
+  chart <- if (!is.null(compiled)) .lta_constraint_chart(x, names(theta))
+  outside <- setdiff(seq_along(theta), chart$logit)
+  n_phi <- chart$width %||% 0L
+  phi_of <- function(coordinates) coordinates[length(outside) + seq_len(n_phi)]
+  to_theta <- if (is.null(chart)) identity else function(coordinates) {
+    value <- start
+    value[outside] <- coordinates[seq_along(outside)]
+    value[chart$logit] <- chart$logits(phi_of(coordinates))
+    value
+  }
+  lift <- function(coordinates) {
+    jacobian <- matrix(0, length(theta), length(outside) + n_phi)
+    jacobian[cbind(outside, seq_along(outside))] <- 1
+    if (n_phi > 0L) {
+      jacobian[chart$logit, length(outside) + seq_len(n_phi)] <- chart$jacobian(phi_of(coordinates))
+    }
+    jacobian
+  }
+  coordinates <- if (is.null(chart)) start else c(start[outside], numeric(n_phi))
+  coordinate_names <- if (is.null(chart)) names(theta) else names(theta)[outside]
+  coordinate_scale <- if (is.null(chart)) scale else c(scale[outside], chart$scale)
+  free <- which(!c(coordinate_names, rep("", n_phi)) %in% held$unconstrained)
+  free_scale <- coordinate_scale[free]
+  at <- function(displacement) {
+    replace(coordinates, free, coordinates[free] + displacement * free_scale)
+  }
+  pull <- if (is.null(chart)) function(point, value) value else function(point, value) {
+    as.vector(crossprod(lift(point), value))
+  }
   information <- .multilpa_observed_hessian(
-    function(displacement) negative(at(displacement)),
-    function(displacement) gradient(at(displacement))[free] * free_scale,
+    function(displacement) negative(to_theta(at(displacement))),
+    function(displacement) {
+      point <- at(displacement)
+      pull(point, gradient(to_theta(point)))[free] * free_scale
+    },
     free_scale, step,
-    cache_key = list(path = "transitions", fit = x, indicators = centred,
-                     codes = codes, start = start, free = free))
+    cache_key = c(list(path = "transitions", fit = x, indicators = centred,
+                       codes = codes, start = start, free = free),
+                  if (!is.null(chart)) list(constrained = chart$names)))
   scaled_inverse <- information$inverse
   if (vcov_type %in% c("robust", "opg")) {
-    scores <- sweep(.multilpa_transition_group_scores(start, centred, layout, view,
-                                                      widths, codes)[, free, drop = FALSE],
-                    2L, free_scale, "*")
+    group_scores <- .multilpa_transition_group_scores(start, centred, layout, view,
+                                                      widths, codes)
+    if (!is.null(chart)) group_scores <- group_scores %*% lift(coordinates)
+    scores <- sweep(group_scores[, free, drop = FALSE], 2L, free_scale, "*")
     .inference_require_rank(scores[
       .multilpa_inference_groups(x, observed_only = TRUE), , drop = FALSE],
       "The contributing group scores are rank deficient; robust or OPG inference is unavailable.")
@@ -553,13 +604,23 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
   }
   covariance_unconstrained <- matrix(0, length(theta), length(theta),
                                      dimnames = list(names(theta), names(theta)))
-  covariance_unconstrained[free, free] <- scaled_inverse * tcrossprod(free_scale)
+  if (is.null(chart)) {
+    covariance_unconstrained[free, free] <- scaled_inverse * tcrossprod(free_scale)
+    moving <- free
+  } else {
+    # The logits' covariance follows from phi's by the delta method; a logit
+    # no free cell moves (a simplex the constraints determine) has none.
+    directions <- lift(coordinates)[, free, drop = FALSE]
+    covariance_unconstrained[] <- directions %*% (scaled_inverse * tcrossprod(free_scale)) %*%
+      t(directions)
+    moving <- which(rowSums(abs(directions)) > 0)
+  }
   jacobian <- .multilpa_transition_jacobian(x, view)
   covariance <- .inference_delta_covariance(jacobian, covariance_unconstrained)
   dimnames(covariance) <- rep(list(names(.multilpa_transition_encode(x, "natural"))), 2L)
   list(covariance = covariance,
-       covariance_unconstrained = covariance_unconstrained[free, free, drop = FALSE],
-       view = view, held = held)
+       covariance_unconstrained = covariance_unconstrained[moving, moving, drop = FALSE],
+       view = view, held = held, fixed = chart$fixed %||% character())
 }
 
 #' Refuse Wald inference for a transition fit with a parameter on its bound
@@ -643,8 +704,23 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
     .lta_refuse_bound(
       "Wald inference requires every group class to have a positive share.")
   }
+  # A probability the constraints fix or determine is a constant, not an
+  # estimate on its bound; a free cell of a constrained simplex on the floor
+  # cannot be held there (its simplex is charted by its free cells).
+  compiled <- x$transition_constraints
+  if (!is.null(compiled)) {
+    cells <- compiled$cells
+    estimate <- .lta_read_cells(x$initial_probabilities[1L, ],
+                                matrix(x$transition_probabilities[, , 1L], x$n_profiles),
+                                cells)
+    if (any(!compiled$determined & estimate <= floor)) {
+      .lta_refuse_bound(paste(
+        "Wald inference is unavailable when a constrained initial or transition",
+        "probability that is estimated sits at its lower bound."))
+    }
+  }
   holdable <- c(unlist(x$response_probabilities, use.names = FALSE),
-                x$initial_probabilities, x$transition_probabilities)
+                .lta_estimated_sequence(x, compiled))
   if (!fix && (any(holdable <= floor) || isTRUE(x$probability_boundary))) {
     .lta_refuse_bound(paste(
       "Wald inference is unavailable when a probability sits at its lower",
@@ -705,7 +781,7 @@ vcov.multilpa_transitions <-function(object, data = NULL, step = 1e-4,
     names_used <- .multilpa_parameter_names(.multilpa_transition_labels(
       rownames(covariance), inference$view))
   } else {
-    kept <- !rownames(inference$covariance) %in% inference$held$natural
+    kept <- !rownames(inference$covariance) %in% c(inference$held$natural, inference$fixed)
     covariance <- inference$covariance[kept, kept, drop = FALSE]
     names_used <- .multilpa_parameter_names(.multilpa_transition_labels(
       rownames(covariance), inference$view))

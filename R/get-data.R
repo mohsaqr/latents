@@ -946,6 +946,9 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     # catalogue is what it was.
     if (.latents_has_constraints(x))
       list(constraints = .multilpa_table(.latents_constraints_frame)),
+    # A transition fit's fixed and equal initial and transition probabilities.
+    if (!is.null(x$transition_constraints))
+      list(constraints = .multilpa_table(.lta_constraints_frame)),
     if (!is.null(x$gaussian_diagnostics) && nrow(x$gaussian_diagnostics) > 0L)
       list(gaussian_diagnostics = .multilpa_table(function(x) x$gaussian_diagnostics)),
     .latents_extra_catalogue(x),

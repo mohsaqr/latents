@@ -18,7 +18,8 @@
        min_variance = fit$min_variance, min_probability = fit$min_probability,
        drop_empty = fit$drop_empty %||% TRUE,
        acceleration = fit$acceleration %||% "squarem",
-       known_class = fit$known_class$variable)
+       known_class = fit$known_class$variable,
+       constraints = fit$transition_constraints$table)
 }
 
 #' A transition fit in the general engine's parameterization
@@ -235,7 +236,8 @@
     identical(a$link %||% "logit", b$link %||% "logit") &&
     rank(a$count_dispersion %||% "varying", c("equal", "varying")) <=
       rank(b$count_dispersion %||% "varying", c("equal", "varying")) &&
-    identical(null$extra_data$ordinal_levels, alternative$extra_data$ordinal_levels)
+    identical(null$extra_data$ordinal_levels, alternative$extra_data$ordinal_levels) &&
+    .lta_constraints_nested(a$constraints, b$constraints)
 }
 
 #' Refit a transition model's specification to (simulated) data
@@ -268,7 +270,7 @@
       drop_empty = a$drop_empty %||% TRUE, search = control$search,
       n_screen = control$n_screen, screen_iter = control$screen_iter,
       select_start = control$select_start,
-      acceleration = a$acceleration %||% "squarem")
+      acceleration = a$acceleration %||% "squarem", constraints = a$constraints)
 }
 
 #' Verify original indicators, occasions and covariate designs of an LTA fit
