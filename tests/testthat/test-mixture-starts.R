@@ -27,14 +27,18 @@ starts_data <- function() {
   })
 }
 
+# Plain EM (`acceleration = "none"`), the EM of the releases these values
+# come from.
 starts_fits <- function(search) {
   data <- starts_data()
   list(
     gaussian = mixture_regression(y ~ x, data = data$gauss, n_classes = 2, membership = ~ z,
-                                  n_starts = 4, seed = 3, vcov_type = "none", search = search),
+                                  n_starts = 4, seed = 3, vcov_type = "none", search = search,
+                                  acceleration = "none"),
     ordinal = mixture_regression(u ~ time, data = data$panel, n_classes = 2, family = "ordinal",
                                  id = "id", class_level = "group", n_starts = 4, seed = 3,
-                                 vcov_type = "none", search = search),
+                                 vcov_type = "none", search = search,
+                                 acceleration = "none"),
     growth = mixture_regression(y ~ time, data = data$panel, n_classes = 2, id = "id",
                                 class_level = "group", random = ~ 1, n_starts = 3, seed = 3,
                                 vcov_type = "none", search = search))

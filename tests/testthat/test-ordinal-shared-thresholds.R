@@ -172,8 +172,10 @@ test_that("without `thresholds` the fit is the one released before the option", 
   data <- shared_persons()
   fit <- mixture_regression(y ~ wave + x, data, n_classes = 2, family = "ordinal",
                             id = "person", class_level = "group", common = ~x,
-                            n_starts = 2, seed = 1, vcov_type = "robust")
-  # Values of 1.4.15, the version before `thresholds` (macOS, R 4.5.2).
+                            n_starts = 2, seed = 1, vcov_type = "robust",
+                            acceleration = "none")
+  # Values of 1.4.15, the version before `thresholds` (macOS, R 4.5.2), with
+  # its plain EM.
   expect_null(fit$spec$thresholds)
   expect_equal(fit$log_likelihood, -1189.787968730899, tolerance = 1e-9)
   expect_equal(unname(coef(fit)),

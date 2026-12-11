@@ -47,7 +47,10 @@ test_that("standard errors match a numerical Hessian of the likelihood", {
       params <- latents:::.mixture_unpack(fit$spec, t, fit$params)
       latents:::.mixture_expectation(fit$spec, params)$log_likelihood
     }
-    h <- 1e-4
+    # The second difference's rounding error is about |log L| eps / h^2: at
+    # h = 1e-4 on a log likelihood of 3000 that is 7e-5, the size of the
+    # bound below; at 3e-4 it is a ninth of that, with truncation O(h^2).
+    h <- 3e-4
     size <- length(theta)
     unit <- diag(h, size)
     pairs <- expand.grid(i = seq_len(size), j = seq_len(size))
@@ -196,9 +199,11 @@ test_that("enumeration returns one tidy row per model and marks the BIC choice",
 
 test_that("the bootstrap test withholds a p-value when refits fail validation", {
   skip_on_cran()
+  # Plain EM: its single-start refits stop short and fail validation (six of
+  # nine here); SQUAREM's mostly do not.
   expect_warning(classes <- enumerate_regressions(score ~ hours, study_hours, n_classes = 1:2,
                                    n_starts = 1, seed = 1, bootstrap = 9,
-                                   bootstrap_starts = 1),
+                                   bootstrap_starts = 1, acceleration = "none"),
                   class = "latents_failed_replicates")
   table <- as.data.frame(classes)
   expect_true(is.na(table$blrt_p_value[1]))
