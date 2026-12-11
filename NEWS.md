@@ -1,4 +1,4 @@
-# latents 1.5.3
+# latents 1.5.4
 
 Changes since the CRAN release 1.1.9.
 
@@ -75,6 +75,11 @@ Changes since the CRAN release 1.1.9.
   last distance to its maximum by a quasi-Newton search and Newton steps on
   the scores. EM stops a little short of the maximum where profiles
   overlap; the polished fit is for comparing estimates digit by digit.
+* `mixture_regression(family = "zero_inflated_poisson")` fits mixtures of
+  zero-inflated Poisson regressions, for counts with more zeros than a
+  Poisson gives, including latent class growth models of such counts. Each
+  class has its own zero-inflation probability, or all share one with
+  `inflation = "equal"`.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it corresponds to the
   Mplus `STARTS` and `STITERATIONS` options; a screened start stops at the
