@@ -407,6 +407,35 @@
   list(means = means, variances = variances)
 }
 
+#' Is an estimated variance at its lower bound?
+#'
+#' A variance `constraints` fix is a constant of the model, not an estimate on
+#' its boundary, even when it is fixed at `min_variance`: it neither blocks
+#' inference for the free parameters nor excludes a start. The other
+#' variances are judged as `.multilpa_covariance_boundary()` judges them.
+#' Parameter constraints are taken in the diagonal models only.
+#' @param parameters A parameter list.
+#' @param min_variance The fit's lower bound on a variance.
+#' @param compiled From `.latents_compile_parameter_constraints()`, or `NULL`.
+#' @return A single logical.
+#' @noRd
+.latents_variance_boundary <- function(parameters, min_variance, compiled = NULL) {
+  part <- compiled$variances
+  if (is.null(part) || !is.null(parameters$covariances) || !any(part$groups$fixed)) {
+    return(.multilpa_covariance_boundary(parameters, min_variance))
+  }
+  variances <- parameters$variances
+  n_indicators <- ncol(variances)
+  fixed <- part$coordinate[part$groups$fixed[part$group]]
+  held <- matrix(FALSE, nrow(variances), n_indicators)
+  if (identical(compiled$variance_model, "equal")) {
+    held[, fixed] <- TRUE
+  } else {
+    held[cbind((fixed - 1L) %/% n_indicators + 1L, (fixed - 1L) %% n_indicators + 1L)] <- TRUE
+  }
+  any(variances[!held] <= min_variance * (1 + 1e-8))
+}
+
 #' The constrained class proportions
 #' @param counts The posterior class counts.
 #' @param compiled From `.latents_compile_parameter_constraints()`.

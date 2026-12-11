@@ -2161,7 +2161,8 @@ multilpa <- function(data, vars, id, n_profiles,
       row_weights = if (is.null(sampling_weights)) NULL else
         sampling_weights[group_index]))
   plan$interior <- if (exclude_boundary) .lta_bind_context(
-    .multilpa_start_interior, list(min_variance = min_variance))
+    .multilpa_start_interior, list(min_variance = min_variance,
+                                   parameter_constraints = parameter_constraints))
   plan$cores <- cores
   # The translation the starting values were drawn on, so a caller that
   # supplies its own values (R/known-class.R) can put them on the same scale;

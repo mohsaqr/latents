@@ -29,7 +29,8 @@
 #' @return TRUE when the start is interior.
 #' @noRd
 .multilpa_start_interior <- function(attempt, context) {
-  !.multilpa_covariance_boundary(attempt$parameters, context$min_variance)
+  !.latents_variance_boundary(attempt$parameters, context$min_variance,
+                              context$parameter_constraints)
 }
 
 #' Run the starts of a prepared profile fit with the shared search
@@ -166,8 +167,8 @@
                  iterations = if (valid[start_index]) attempt$iterations else NA_integer_,
                  error = if (valid[start_index]) NA_character_ else attempt$error,
                  boundary = if (valid[start_index])
-                   .multilpa_covariance_boundary(attempt$parameters %||% attempt$state,
-                                                 min_variance) else NA,
+                   .latents_variance_boundary(attempt$parameters %||% attempt$state,
+                                              min_variance, parameter_constraints) else NA,
                  log_posterior = scores[start_index])[
                    c("start", "log_likelihood", if (bayes) "log_posterior",
                      "converged", "iterations", "error", "boundary")]
@@ -199,7 +200,8 @@
       .latents_censored_unsupported(extra, weighted_expectation$subject_posteriors)
     inflation_boundary <- .latents_inflation_unsupported(
       extra, weighted_expectation$subject_posteriors)
-    boundary <- .multilpa_covariance_boundary(parameters, min_variance) || censored_boundary ||
+    boundary <- .latents_variance_boundary(parameters, min_variance, parameter_constraints) ||
+      censored_boundary ||
       inflation_boundary
     # Effective memberships are the counts the fit reports: weighted for a
     # weighted fit, so the flag, its warning and the printed counts agree.
