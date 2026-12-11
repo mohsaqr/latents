@@ -208,3 +208,50 @@ test_that("known classes are refused where they are not defined", {
                                   class_level = "group", invariance = "none"),
                class = "latents_bad_argument")
 })
+
+test_that("coef() and vcov() give the fitted model's estimates, known logits aside", {
+  data <- known_growth_data(n = 160L)
+  measurement <- known_fit(data, n_starts = 2L)
+  none <- known_fit(data, invariance = "none", n_starts = 2L)
+  n_known <- length(unique(data$g))
+  # The parameter count is the estimates plus the known classes' H - 1 logits.
+  expect_identical(length(coef(measurement)) + n_known - 1L, as.integer(measurement$n_parameters))
+  expect_identical(length(coef(none)) + n_known - 1L, as.integer(none$n_parameters))
+  expect_identical(rownames(vcov(measurement)), names(coef(measurement)))
+  prefixes <- sub("\\..*$", "", names(coef(none)))
+  expect_identical(unique(prefixes), c("known_a", "known_b"))
+  # Separate fits are independent: no covariance across known classes.
+  covariance <- vcov(none)
+  across <- outer(startsWith(rownames(covariance), "known_a."),
+                  startsWith(colnames(covariance), "known_b."))
+  expect_true(all(covariance[across > 0] == 0))
+  expect_equal(unname(diag(covariance)),
+               unname(c(diag(vcov(none$estimation[[1L]])), diag(vcov(none$estimation[[2L]])))))
+})
+
+test_that("a known-class summary is read with get_results()", {
+  fit <- known_fit(known_growth_data(n = 160L), n_starts = 2L)
+  summary_fit <- summary(fit)
+  expect_identical(get_results(summary_fit, "known_classes"),
+                   get_results(fit, "known_classes"))
+  expect_identical(as.data.frame(summary_fit), summary_fit$coefficients)
+})
+
+test_that("known-class mixtures are compared on criteria and across invariance levels", {
+  data <- known_growth_data(n = 160L)
+  full <- known_fit(data, invariance = "full", n_starts = 2L)
+  measurement <- known_fit(data, n_starts = 2L)
+  table <- compare_models(full, measurement, test = "lrt")
+  expect_s3_class(table, "latents_comparison")
+  rows <- as.data.frame(table)
+  expect_identical(rows$invariance, c("full", "measurement"))
+  expect_equal(rows$lr_statistic[2L], 2 * (measurement$log_likelihood - full$log_likelihood))
+  expect_identical(rows$lr_df[2L], as.integer(measurement$n_parameters - full$n_parameters))
+  expect_equal(sum(rows$bic_weight), 1)
+  expect_error(compare_models(measurement, full, test = "lrt"), class = "latents_bad_nesting")
+  plain <- mixture_regression(y ~ time, data, 2, id = "id", class_level = "group",
+                              n_starts = 2, seed = 1)
+  expect_error(compare_models(full, plain), class = "latents_bad_argument")
+  other <- known_fit(known_growth_data(n = 160L, seed = 5L), n_starts = 2L)
+  expect_error(compare_models(full, other), class = "latents_incomparable_models")
+})

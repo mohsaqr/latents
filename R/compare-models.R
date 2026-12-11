@@ -259,6 +259,17 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       "`n_profiles` and `n_group_classes` select candidates of an enumeration",
       "grid; pass the grid first."), class = "latents_bad_argument", call = NULL))
   }
+  # Known-class mixture regressions likewise compare only with each other.
+  known_mixture <- vapply(fits, inherits, logical(1), "latents_known_mixture")
+  if (any(known_mixture)) {
+    if (!all(known_mixture)) {
+      stop(errorCondition(paste(
+        "A fit with known classes includes the known classes' own likelihood,",
+        "so it is compared only with other fits with the same known classes."),
+        class = "latents_bad_argument", call = NULL))
+    }
+    return(.mixture_known_compare(fits, labels, test))
+  }
   # Known-class fits (lpa() or lca() with `known_class`) carry the known
   # classes' own likelihood, so they are compared with each other only.
   known <- vapply(fits, inherits, logical(1), "multilpa_known_class")

@@ -68,6 +68,14 @@
 #' and carries the joint model's standard errors. `print()`, `summary()`,
 #' `logLik()`, `nobs()` (units), `as.data.frame()` (the coefficients) and
 #' `plot()` (the trajectories, one panel per known class) complete it.
+#' `coef()` and `vcov()` (`type =`) give the fitted model's estimates: the
+#' crossed model's, or under `"none"` each known class's (`known_<level>.`
+#' names, block-diagonal covariance); the known classes' `H - 1` logits are
+#' their observed proportions. [compare_models()] compares fits with the
+#' same outcome and known classes on their information criteria, and with
+#' `test = "lrt"` each invariance level against the more restricted one
+#' listed before it (same number of classes; `latents_bad_nesting`
+#' otherwise).
 #'
 #' Refusals: `known_class` without `id` and `class_level = "group"`, with an
 #' option above, or an unknown `invariance` (`latents_bad_argument`); a
@@ -382,4 +390,175 @@ plot.latents_known_mixture <- function(x, time = NULL, level = 0.95, main = NULL
                     x$invariance, format(100 * level))) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(legend.position = "bottom")
+}
+
+#' Coefficients and covariance of a known-class mixture regression
+#'
+#' The estimates of the model that was fitted: the crossed model's packed
+#' parameters under `"full"`, `"measurement"` and `"variances"`, and each
+#' known class's own mixture under `"none"` (named `known_<level>.<name>`,
+#' with a block-diagonal covariance, the separate fits being independent).
+#' The known classes' `H - 1` logits, which the parameter count includes, are
+#' their observed proportions: `get_results(x, "known_classes")`.
+#' @param object A `latents_known_mixture` fit.
+#' @param type `NULL` (the stored covariance) or `"observed"`, `"robust"` or
+#'   `"opg"`.
+#' @param ... Not used.
+#' @return `coef()`: a named numeric vector; `vcov()`: a square matrix with
+#'   the same names.
+#' @noRd
+.mixture_known_estimates <- function(object, extract) {
+  fits <- object$estimation
+  if (length(fits) == 1L) return(list(extract(fits[[1L]])))
+  stats::setNames(lapply(fits, extract), paste0("known_", object$known_class$levels))
+}
+
+#' @noRd
+#' @export
+coef.latents_known_mixture <- function(object, ...) {
+  .multilpa_reject_extra_arguments(list(...), "coef()",
+                                   "It gives the estimates of the fit as they are.")
+  pieces <- .mixture_known_estimates(object, stats::coef)
+  if (length(pieces) == 1L) return(pieces[[1L]])
+  labels <- unlist(Map(function(values, prefix) paste(prefix, names(values), sep = "."),
+                       pieces, names(pieces)), use.names = FALSE)
+  stats::setNames(unlist(pieces, use.names = FALSE), labels)
+}
+
+#' @noRd
+#' @export
+vcov.latents_known_mixture <- function(object, type = NULL, ...) {
+  .latents_warn_unused_arguments(list(...), "vcov()",
+                                 "Choose the covariance with `type =`.")
+  pieces <- .mixture_known_estimates(object, function(fit) stats::vcov(fit, type = type))
+  if (length(pieces) == 1L) return(pieces[[1L]])
+  labels <- unlist(Map(function(block, prefix) paste(prefix, rownames(block), sep = "."),
+                       pieces, names(pieces)), use.names = FALSE)
+  sizes <- vapply(pieces, nrow, integer(1))
+  out <- matrix(0, sum(sizes), sum(sizes), dimnames = list(labels, labels))
+  ends <- cumsum(sizes)
+  starts <- ends - sizes + 1L
+  invisible(Map(function(block, from, to) {
+    out[from:to, from:to] <<- block
+  }, pieces, starts, ends))
+  out
+}
+
+#' @noRd
+#' @export
+get_results.summary_latents_known_mixture <- function(x, what = "coefficients", ...) {
+  .mixture_summary_results(x, what, list(...))
+}
+
+#' @noRd
+#' @param row.names,optional Unused; part of the generic.
+#' @export
+as.data.frame.summary_latents_known_mixture <- function(x, row.names = NULL,
+                                                        optional = FALSE, ...) {
+  .mixture_summary_results(x, "coefficients", list(...), "as.data.frame()")
+}
+
+#' Compare known-class mixture regressions
+#'
+#' Fits with the same outcome and the same known classes are compared on
+#' their information criteria; with `test = "lrt"`, each fit is tested
+#' against the one listed before it, which must be a more restricted
+#' invariance level (`"full"`, `"measurement"`, `"variances"`, `"none"`, in
+#' that order) with the same number of classes.
+#' @param fits The fits, all `latents_known_mixture`.
+#' @param labels Their names.
+#' @param test `"none"` or `"lrt"`.
+#' @return A `latents_comparison` table, one row per fit.
+#' @noRd
+.mixture_known_compare <- function(fits, labels, test) {
+  if (length(fits) < 2L) {
+    stop(errorCondition("`compare_models()` needs two or more fits.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  if (anyDuplicated(labels)) {
+    stop(errorCondition("Every model needs a distinct name.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  if (!test %in% c("none", "lrt")) {
+    stop(errorCondition(paste(
+      "Known-class mixture regressions take `test = \"none\"` or",
+      "`test = \"lrt\"` (between invariance levels)."),
+      class = "latents_unsupported_inference", call = NULL))
+  }
+  signature <- function(fit) {
+    outcome <- unlist(lapply(fit$estimation, function(part) part$spec$y), use.names = FALSE)
+    list(variable = fit$known_class$variable, counts = fit$known_class$counts,
+         n_persons = fit$n_persons, n_observations = fit$n_observations,
+         outcome = sort(outcome))
+  }
+  reference <- signature(fits[[1L]])
+  same <- vapply(fits, function(fit) {
+    isTRUE(all.equal(signature(fit), reference, tolerance = 0))
+  }, logical(1))
+  if (!all(same)) {
+    stop(errorCondition(sprintf(paste(
+      "%s %s fitted to different data or known classes from %s: models are",
+      "compared only on the same observations and the same known classes."),
+      paste(labels[!same], collapse = ", "), if (sum(!same) > 1L) "are" else "is",
+      labels[1L]), class = "latents_incomparable_models", call = NULL))
+  }
+  table <- do.call(rbind, lapply(seq_along(fits), function(i) {
+    row <- .mixture_known_fit_table(fits[[i]])
+    data.frame(model = labels[[i]], n_classes = as.integer(row$n_classes),
+               invariance = row$invariance, n_parameters = as.integer(row$n_parameters),
+               log_likelihood = row$log_likelihood, aic = row$aic, bic = row$bic,
+               sabic = row$sabic, icl = row$icl, entropy = row$entropy,
+               smallest_share = row$smallest_share, converged = isTRUE(row$converged),
+               stringsAsFactors = FALSE)
+  }))
+  table$delta_bic <- table$bic - min(table$bic)
+  relative <- exp(-table$delta_bic / 2)
+  table$bic_weight <- relative / sum(relative)
+  column <- .latents_column
+  display <- list(
+    column("Model", "model", "text"), column("Classes", "n_classes", "integer"),
+    column("Invariance", "invariance", "text"), column("k", "n_parameters", "integer"),
+    column("LogLik", "log_likelihood"), column("BIC", "bic"),
+    column(if (isTRUE(l10n_info()$`UTF-8`)) "ΔBIC" else "dBIC", "delta_bic"),
+    column("Weight", "bic_weight", "share"), column("Entropy", "entropy"))
+  if (identical(test, "lrt")) {
+    order <- c("full", "measurement", "variances", "none")
+    tests <- lapply(seq_along(fits)[-1L], function(i) {
+      null <- fits[[i - 1L]]
+      alternative <- fits[[i]]
+      refuse <- function(reason, class = "latents_bad_nesting") {
+        stop(errorCondition(sprintf(paste(
+          "%s is not nested in %s for a likelihood-ratio test: %s. List the",
+          "models from the most restricted invariance level to the freest."),
+          labels[[i - 1L]], labels[[i]], reason), class = class, call = NULL))
+      }
+      if (!identical(null$n_classes, alternative$n_classes)) {
+        refuse("their numbers of classes differ (a test across class numbers is not chi-square)")
+      }
+      if (match(null$invariance, order) >= match(alternative$invariance, order)) {
+        refuse(sprintf("invariance \"%s\" is not more restricted than \"%s\"",
+                       null$invariance, alternative$invariance))
+      }
+      if (!isTRUE(null$converged) || !isTRUE(alternative$converged)) {
+        refuse("both fits must have converged", "latents_no_converge")
+      }
+      statistic <- 2 * (alternative$log_likelihood - null$log_likelihood)
+      if (statistic < -1e-6 * (1 + abs(null$log_likelihood))) {
+        refuse("the freer model has the lower likelihood (a local maximum; refit it with more starts)",
+               "latents_reversed_likelihood")
+      }
+      list(statistic = max(statistic, 0),
+           df = as.integer(alternative$n_parameters - null$n_parameters))
+    })
+    table$lr_statistic <- c(NA_real_, vapply(tests, `[[`, numeric(1), "statistic"))
+    table$lr_df <- c(NA_integer_, vapply(tests, `[[`, integer(1), "df"))
+    table$lr_p_value <- stats::pchisq(table$lr_statistic, table$lr_df, lower.tail = FALSE)
+    display <- c(display, list(column("LR", "lr_statistic"), column("df", "lr_df", "integer"),
+                               column("p", "lr_p_value", "p")))
+  }
+  table <- .latents_table(table, title = "Model comparison, known classes",
+                          display = display)
+  attr(table, "models") <- stats::setNames(fits, labels)
+  class(table) <- c("latents_comparison", class(table))
+  table
 }

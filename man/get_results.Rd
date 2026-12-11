@@ -188,7 +188,9 @@ counts count the units of positive weight, unweighted; a unit of weight
 zero keeps its row and posteriors but enters no statistic.
 
 A fit with \code{known_class} has the profile tables, each with a \code{known_class}
-column, and \code{"known_classes"} (\code{n}, \code{proportion}); under \code{invariance = "none"} profiles are numbered separately in each known class.
+column, and \code{"known_classes"} (\code{n}, \code{proportion}); under \code{invariance = "none"} profiles are numbered separately in each known class. A mixture
+regression or growth mixture with \code{known_class} has its tables stacked the
+same way, with \code{"known_classes"}; see \link{known-classes-mixture}.
 }
 
 \section{Tables of an enumeration grid}{

@@ -179,7 +179,9 @@
 #'
 #' A fit with `known_class` has the profile tables, each with a `known_class`
 #' column, and `"known_classes"` (`n`, `proportion`); under `invariance =
-#' "none"` profiles are numbered separately in each known class.
+#' "none"` profiles are numbered separately in each known class. A mixture
+#' regression or growth mixture with `known_class` has its tables stacked the
+#' same way, with `"known_classes"`; see [known-classes-mixture].
 #'
 #' @section Tables of an enumeration grid:
 #' A profile or class grid from [enumerate_lpa()], [enumerate_lca()] or

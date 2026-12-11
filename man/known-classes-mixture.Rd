@@ -62,6 +62,14 @@ column: for a growth mixture \code{"coefficients"}, \code{"classes"}, \code{"ran
 and carries the joint model's standard errors. \code{print()}, \code{summary()},
 \code{logLik()}, \code{nobs()} (units), \code{as.data.frame()} (the coefficients) and
 \code{plot()} (the trajectories, one panel per known class) complete it.
+\code{coef()} and \code{vcov()} (\code{type =}) give the fitted model's estimates: the
+crossed model's, or under \code{"none"} each known class's (\verb{known_<level>.}
+names, block-diagonal covariance); the known classes' \code{H - 1} logits are
+their observed proportions. \code{\link[=compare_models]{compare_models()}} compares fits with the
+same outcome and known classes on their information criteria, and with
+\code{test = "lrt"} each invariance level against the more restricted one
+listed before it (same number of classes; \code{latents_bad_nesting}
+otherwise).
 
 Refusals: \code{known_class} without \code{id} and \code{class_level = "group"}, with an
 option above, or an unknown \code{invariance} (\code{latents_bad_argument}); a
