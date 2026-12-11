@@ -1,0 +1,1907 @@
+{
+  "fit": [
+    {
+      "model": "ex8.8",
+      "log_likelihood": -7051.578,
+      "n_parameters": 21,
+      "aic": 14145.157,
+      "bic": 14248.219
+    },
+    {
+      "model": "ex8.13",
+      "log_likelihood": -14596.24,
+      "n_parameters": 32,
+      "aic": 29256.479,
+      "bic": 29435.708
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "log_likelihood": -10191.434,
+      "n_parameters": 12,
+      "aic": 20406.869,
+      "bic": 20464.497
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "log_likelihood": -7803.927,
+      "n_parameters": 28,
+      "aic": 15663.855,
+      "bic": 15798.322
+    },
+    {
+      "model": "known-lta-ltabin",
+      "log_likelihood": -10102.733,
+      "n_parameters": 41,
+      "aic": 20287.467,
+      "bic": 20505.309
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "log_likelihood": -11342.054,
+      "n_parameters": 19,
+      "aic": 22722.108,
+      "bic": 22811.116
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "log_likelihood": -2608.581,
+      "n_parameters": 9,
+      "aic": 5235.162,
+      "bic": 5276.122
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "log_likelihood": -3842.583,
+      "n_parameters": 11,
+      "aic": 7707.166,
+      "bic": 7763.157
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ex8.8",
+      "latent_class": "1.1",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 1.957,
+      "se": 0.068
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "1.1",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 1.048,
+      "se": 0.037
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "1.2",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 0.111,
+      "se": 0.136
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "1.2",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": -0.117,
+      "se": 0.052
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "2.1",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 2.805,
+      "se": 0.093
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "2.1",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 1.405,
+      "se": 0.037
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "2.2",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 0.981,
+      "se": 0.085
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "2.2",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 0.523,
+      "se": 0.045
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#1",
+      "estimate": 1.075,
+      "se": 0.217
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "estimate": 1.329,
+      "se": 0.136
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.052,
+      "se": 0.063
+    },
+    {
+      "model": "ex8.8",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.06,
+      "se": 0.146
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": 1.061,
+      "se": 0.097
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": 0.959,
+      "se": 0.086
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": 0.86,
+      "se": 0.116
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": 0.829,
+      "se": 0.104
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": 0.941,
+      "se": 0.12
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": 0.96,
+      "se": 0.271
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": 0.718,
+      "se": 0.192
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": -1.078,
+      "se": 0.156
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": -0.825,
+      "se": 0.134
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": -1.286,
+      "se": 0.21
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": -1.253,
+      "se": 0.264
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": -0.895,
+      "se": 0.179
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": -0.974,
+      "se": 0.093
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": -1.039,
+      "se": 0.101
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": -0.838,
+      "se": 0.092
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": 1.061,
+      "se": 0.097
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": 0.959,
+      "se": 0.086
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": 0.86,
+      "se": 0.116
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": 0.829,
+      "se": 0.104
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": 0.941,
+      "se": 0.12
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": 0.96,
+      "se": 0.271
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": 0.718,
+      "se": 0.192
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": -1.078,
+      "se": 0.156
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": -0.825,
+      "se": 0.134
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": -1.286,
+      "se": 0.21
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": -1.253,
+      "se": 0.264
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": -0.895,
+      "se": 0.179
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": -0.974,
+      "se": 0.093
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": -1.039,
+      "se": 0.101
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": -0.838,
+      "se": 0.092
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.544,
+      "se": 0.034
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#2",
+      "estimate": 0.207,
+      "se": 0.035
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#2.ON",
+      "parameter": "CG#1",
+      "estimate": 0.191,
+      "se": 0.049
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#2.ON",
+      "parameter": "CG#2",
+      "estimate": 0.509,
+      "se": 0.08
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.503,
+      "se": 0.011
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.552,
+      "se": 0.043
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.259,
+      "se": 0.097
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#3",
+      "estimate": 0.138,
+      "se": 0.059
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#1",
+      "estimate": 0.15,
+      "se": 0.066
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#2",
+      "estimate": 0.194,
+      "se": 0.133
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#3",
+      "estimate": 0.395,
+      "se": 0.122
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.221,
+      "se": 0.079
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.281,
+      "se": 0.051
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#3",
+      "estimate": 0.269,
+      "se": 0.066
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#1",
+      "estimate": 0.53,
+      "se": 0.128
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#2",
+      "estimate": 0.244,
+      "se": 0.085
+    },
+    {
+      "model": "ex8.13",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#3",
+      "estimate": 0.029,
+      "se": 0.082
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Means",
+      "parameter": "I",
+      "estimate": 0.433,
+      "se": 0.064
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Means",
+      "parameter": "S",
+      "estimate": -0.02,
+      "se": 0.027
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "estimate": 2.793,
+      "se": 0.104
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "estimate": 2.793,
+      "se": 0.104
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "estimate": 2.793,
+      "se": 0.104
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "estimate": 2.793,
+      "se": 0.104
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y5",
+      "estimate": 2.793,
+      "se": 0.104
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Means",
+      "parameter": "I",
+      "estimate": 2.649,
+      "se": 0.062
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Means",
+      "parameter": "S",
+      "estimate": 1.209,
+      "se": 0.026
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "estimate": 2.785,
+      "se": 0.101
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "estimate": 2.785,
+      "se": 0.101
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "estimate": 2.785,
+      "se": 0.101
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "estimate": 2.785,
+      "se": 0.101
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y5",
+      "estimate": 2.785,
+      "se": 0.101
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#1",
+      "estimate": -0.826,
+      "se": 0.193
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#2",
+      "estimate": -0.428,
+      "se": 0.189
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "estimate": -0.846,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.353,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#2",
+      "estimate": 0.353,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.399,
+      "se": 0.149
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "1.1",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 0.134,
+      "se": 0.112
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "1.1",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": -0.139,
+      "se": 0.052
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "1.2",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 2.071,
+      "se": 0.074
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "1.2",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 1.052,
+      "se": 0.033
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "2.1",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 0.536,
+      "se": 0.088
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "2.1",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 0.024,
+      "se": 0.039
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "2.2",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 2.649,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "2.2",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 1.157,
+      "se": 0.039
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "3.1",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 1.005,
+      "se": 0.086
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "3.1",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 0.117,
+      "se": 0.039
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "3.2",
+      "header": "Intercepts",
+      "parameter": "I",
+      "estimate": 3.066,
+      "se": 0.127
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "3.2",
+      "header": "Intercepts",
+      "parameter": "S",
+      "estimate": 1.414,
+      "se": 0.058
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#1",
+      "estimate": -1.6,
+      "se": 0.214
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#2",
+      "estimate": -0.779,
+      "se": 0.203
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "estimate": -0.574,
+      "se": 0.086
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.353,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#2",
+      "estimate": 0.353,
+      "se": 0.085
+    },
+    {
+      "model": "known-growth-gmmvar",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.765,
+      "se": 0.158
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": 2.221,
+      "se": 0.144
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": 1.438,
+      "se": 0.129
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": 1.623,
+      "se": 0.091
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": 1.277,
+      "se": 0.104
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": 2.142,
+      "se": 0.123
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": 0.12,
+      "se": 0.114
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": -1.364,
+      "se": 0.154
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": 1.437,
+      "se": 0.148
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": -0.863,
+      "se": 0.118
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": 0.516,
+      "se": 0.12
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": -2.571,
+      "se": 0.194
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": -1.629,
+      "se": 0.103
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U13$1",
+      "estimate": -1.334,
+      "se": 0.132
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U14$1",
+      "estimate": -1.755,
+      "se": 0.11
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C1#3",
+      "header": "Thresholds",
+      "parameter": "U15$1",
+      "estimate": -2.415,
+      "se": 0.209
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": 2.221,
+      "se": 0.144
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": 1.438,
+      "se": 0.129
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": 1.623,
+      "se": 0.091
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": 1.277,
+      "se": 0.104
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": 2.142,
+      "se": 0.123
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": 0.12,
+      "se": 0.114
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": -1.364,
+      "se": 0.154
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": 1.437,
+      "se": 0.148
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": -0.863,
+      "se": 0.118
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": 0.516,
+      "se": 0.12
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": -2.571,
+      "se": 0.194
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": -1.629,
+      "se": 0.103
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U23$1",
+      "estimate": -1.334,
+      "se": 0.132
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U24$1",
+      "estimate": -1.755,
+      "se": 0.11
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "C2#3",
+      "header": "Thresholds",
+      "parameter": "U25$1",
+      "estimate": -2.415,
+      "se": 0.209
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.086,
+      "se": 0.019
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#2",
+      "estimate": 0.302,
+      "se": 0.03
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#3",
+      "estimate": 0.598,
+      "se": 0.031
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#2.ON",
+      "parameter": "CG#1",
+      "estimate": 0.313,
+      "se": 0.033
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#2.ON",
+      "parameter": "CG#2",
+      "estimate": 0.377,
+      "se": 0.038
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#2.ON",
+      "parameter": "CG#3",
+      "estimate": 0.246,
+      "se": 0.033
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.273,
+      "se": 0.012
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#2",
+      "estimate": 0.306,
+      "se": 0.012
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.664,
+      "se": 0.15
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.068,
+      "se": 0.05
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#3",
+      "estimate": 0.055,
+      "se": 0.024
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#1",
+      "estimate": 0.336,
+      "se": 0.15
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#2",
+      "estimate": 0.92,
+      "se": 0.065
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#1",
+      "header": "C2#2.ON",
+      "parameter": "C1#3",
+      "estimate": 0.161,
+      "se": 0.047
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.649,
+      "se": 0.069
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.152,
+      "se": 0.059
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#3",
+      "estimate": 0.09,
+      "se": 0.042
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#1",
+      "estimate": 0.226,
+      "se": 0.077
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#2",
+      "estimate": 0.6,
+      "se": 0.078
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#2",
+      "header": "C2#2.ON",
+      "parameter": "C1#3",
+      "estimate": 0.3,
+      "se": 0.069
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.848,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.441,
+      "se": 0.077
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#1.ON",
+      "parameter": "C1#3",
+      "estimate": 0.228,
+      "se": 0.072
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#2.ON",
+      "parameter": "C1#1",
+      "estimate": 0.124,
+      "se": 0.034
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#2.ON",
+      "parameter": "C1#2",
+      "estimate": 0.443,
+      "se": 0.082
+    },
+    {
+      "model": "known-lta-ltabin",
+      "latent_class": "CG#3",
+      "header": "C2#2.ON",
+      "parameter": "C1#3",
+      "estimate": 0.244,
+      "se": 0.094
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Means",
+      "parameter": "Y11",
+      "estimate": -0.015,
+      "se": 0.03
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Means",
+      "parameter": "Y12",
+      "estimate": 0.019,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Means",
+      "parameter": "Y13",
+      "estimate": 0.045,
+      "se": 0.033
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Variances",
+      "parameter": "Y11",
+      "estimate": 0.957,
+      "se": 0.041
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Variances",
+      "parameter": "Y12",
+      "estimate": 0.767,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#1",
+      "header": "Variances",
+      "parameter": "Y13",
+      "estimate": 1.199,
+      "se": 0.052
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Means",
+      "parameter": "Y11",
+      "estimate": 1.834,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Means",
+      "parameter": "Y12",
+      "estimate": 1.556,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Means",
+      "parameter": "Y13",
+      "estimate": 2.057,
+      "se": 0.028
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Variances",
+      "parameter": "Y11",
+      "estimate": 0.636,
+      "se": 0.029
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Variances",
+      "parameter": "Y12",
+      "estimate": 1.025,
+      "se": 0.046
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C1#2",
+      "header": "Variances",
+      "parameter": "Y13",
+      "estimate": 0.791,
+      "se": 0.037
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Means",
+      "parameter": "Y21",
+      "estimate": -0.015,
+      "se": 0.03
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Means",
+      "parameter": "Y22",
+      "estimate": 0.019,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Means",
+      "parameter": "Y23",
+      "estimate": 0.045,
+      "se": 0.033
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Variances",
+      "parameter": "Y21",
+      "estimate": 0.957,
+      "se": 0.041
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Variances",
+      "parameter": "Y22",
+      "estimate": 0.767,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#1",
+      "header": "Variances",
+      "parameter": "Y23",
+      "estimate": 1.199,
+      "se": 0.052
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Means",
+      "parameter": "Y21",
+      "estimate": 1.834,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Means",
+      "parameter": "Y22",
+      "estimate": 1.556,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Means",
+      "parameter": "Y23",
+      "estimate": 2.057,
+      "se": 0.028
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Variances",
+      "parameter": "Y21",
+      "estimate": 0.636,
+      "se": 0.029
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Variances",
+      "parameter": "Y22",
+      "estimate": 1.025,
+      "se": 0.046
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C2#2",
+      "header": "Variances",
+      "parameter": "Y23",
+      "estimate": 0.791,
+      "se": 0.037
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Means",
+      "parameter": "Y31",
+      "estimate": -0.015,
+      "se": 0.03
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Means",
+      "parameter": "Y32",
+      "estimate": 0.019,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Means",
+      "parameter": "Y33",
+      "estimate": 0.045,
+      "se": 0.033
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Variances",
+      "parameter": "Y31",
+      "estimate": 0.957,
+      "se": 0.041
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Variances",
+      "parameter": "Y32",
+      "estimate": 0.767,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#1",
+      "header": "Variances",
+      "parameter": "Y33",
+      "estimate": 1.199,
+      "se": 0.052
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Means",
+      "parameter": "Y31",
+      "estimate": 1.834,
+      "se": 0.026
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Means",
+      "parameter": "Y32",
+      "estimate": 1.556,
+      "se": 0.032
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Means",
+      "parameter": "Y33",
+      "estimate": 2.057,
+      "se": 0.028
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Variances",
+      "parameter": "Y31",
+      "estimate": 0.636,
+      "se": 0.029
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Variances",
+      "parameter": "Y32",
+      "estimate": 1.025,
+      "se": 0.046
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "C3#2",
+      "header": "Variances",
+      "parameter": "Y33",
+      "estimate": 0.791,
+      "se": 0.037
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#1",
+      "estimate": 1.396,
+      "se": 0.162
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C2#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.661,
+      "se": 0.233
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C3#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.661,
+      "se": 0.233
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.236,
+      "se": 0.071
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C1#1",
+      "estimate": -0.496,
+      "se": 0.121
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C2#1",
+      "estimate": -1.998,
+      "se": 0.162
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C3#1",
+      "estimate": -1.998,
+      "se": 0.162
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 3.035,
+      "se": 0.217
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "CG#1",
+      "header": "C3#1.ON",
+      "parameter": "C2#1",
+      "estimate": 3.035,
+      "se": 0.217
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 2.846,
+      "se": 0.233
+    },
+    {
+      "model": "known-lta-continuous-ltacont",
+      "latent_class": "CG#2",
+      "header": "C3#1.ON",
+      "parameter": "C2#1",
+      "estimate": 2.846,
+      "se": 0.233
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#1",
+      "header": "Means",
+      "parameter": "I",
+      "estimate": 2.12,
+      "se": 0.04
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#1",
+      "header": "Means",
+      "parameter": "S",
+      "estimate": 1.165,
+      "se": 0.055
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "estimate": 0.67,
+      "se": 0.034
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#1",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "estimate": 0.67,
+      "se": 0.034
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#2",
+      "header": "Means",
+      "parameter": "I",
+      "estimate": 0.228,
+      "se": 0.055
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#2",
+      "header": "Means",
+      "parameter": "S",
+      "estimate": -0.088,
+      "se": 0.076
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "estimate": 0.696,
+      "se": 0.049
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "C#2",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "estimate": 0.696,
+      "se": 0.049
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.806,
+      "se": 0.165
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.282,
+      "se": 0.076
+    },
+    {
+      "model": "known-growth-demo-lcgameas",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.16,
+      "se": 0.12
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": -1.479,
+      "se": 0.15
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C1#1",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": -1.377,
+      "se": 0.123
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U11$1",
+      "estimate": 1.574,
+      "se": 0.154
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C1#2",
+      "header": "Thresholds",
+      "parameter": "U12$1",
+      "estimate": 1.045,
+      "se": 0.108
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": -1.479,
+      "se": 0.15
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C2#1",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": -1.377,
+      "se": 0.123
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U21$1",
+      "estimate": 1.574,
+      "se": 0.154
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "C2#2",
+      "header": "Thresholds",
+      "parameter": "U22$1",
+      "estimate": 1.045,
+      "se": 0.108
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#1",
+      "estimate": 0.706,
+      "se": 0.035
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "C1#1.ON",
+      "parameter": "CG#2",
+      "estimate": 0.331,
+      "se": 0.034
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "parameter": "CG#1",
+      "estimate": 0.493,
+      "se": 0.014
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.857,
+      "se": 0.036
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "CG#1",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.263,
+      "se": 0.067
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#1",
+      "estimate": 0.706,
+      "se": 0.065
+    },
+    {
+      "model": "known-lta-demo-ltademo",
+      "latent_class": "CG#2",
+      "header": "C2#1.ON",
+      "parameter": "C1#2",
+      "estimate": 0.064,
+      "se": 0.031
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-known-class-mplus.R",
+    "generated_at": "2026-12-11T19:26:46+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/known-class-ex8.8.dat",
+        "sha256": "1fe78e6743e13e0279ad0ca713671e343bf7618e556f624e84f1046d292888a3"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-ex8.13.dat",
+        "sha256": "749b9885450abae3a8c5d778924863ae1607bd66cceccbfc94918f63aa523f63"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-growth.dat",
+        "sha256": "eb4d502b7a5eb7f855ac0e8873634a431be44a4d29b35aa2581811314f745836"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-lta.dat",
+        "sha256": "50915b738710e90afb46d36861ed374a522611f05dd4a42299e8ab70cae6d709"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-lta-continuous.dat",
+        "sha256": "0a8fd518e9ee3ed25f221b7de7042d63d268a517b1c678c699cb55f22e011b75"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-growth-demo.dat",
+        "sha256": "f4007f142133142876459a391aa34c198b0bd32275e986e42ed25d462f72fca0"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-lta-demo.dat",
+        "sha256": "f81b8cbf425f20449ad7e69df508ddda3a251032f59ebc5f118343f7819b41f0"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full): User's Guide ex8.8 and ex8.13 part 2 rerun at tight convergence (equivalence/mplus-ug/tight-known/), and case 19 of equivalence/mplus-fixtures (returned/known-*.out), ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 200 50, PROCESSORS = 1"
+  }
+}

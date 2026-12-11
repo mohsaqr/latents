@@ -1,0 +1,395 @@
+{
+  "fit": [
+    {
+      "case": "k01",
+      "log_likelihood": -9214.0471,
+      "n_parameters": 10,
+      "bic": 18496.1182
+    },
+    {
+      "case": "k02",
+      "log_likelihood": -9034.3207,
+      "n_parameters": 18,
+      "bic": 18191.0846
+    },
+    {
+      "case": "k03",
+      "log_likelihood": -13209.9943,
+      "n_parameters": 31,
+      "bic": 26655.6165
+    }
+  ],
+  "parameters": [
+    {
+      "case": "k01",
+      "term": "Class(2)<-1",
+      "estimate": -0.4272,
+      "standard_error": 0.1298
+    },
+    {
+      "case": "k01",
+      "term": "Class(2)<-g(2)",
+      "estimate": 0.3981,
+      "standard_error": 0.1737
+    },
+    {
+      "case": "k01",
+      "term": "Class(2)<-g(3)",
+      "estimate": 0.8264,
+      "standard_error": 0.1927
+    },
+    {
+      "case": "k01",
+      "term": "Class(2)<-x",
+      "estimate": -0.8461,
+      "standard_error": 0.0852
+    },
+    {
+      "case": "k01",
+      "term": "y<-1|Class(1)",
+      "estimate": 2.6493,
+      "standard_error": 0.0624
+    },
+    {
+      "case": "k01",
+      "term": "y<-1|Class(2)",
+      "estimate": 0.4326,
+      "standard_error": 0.0644
+    },
+    {
+      "case": "k01",
+      "term": "y<-time|Class(1)",
+      "estimate": 1.2094,
+      "standard_error": 0.0262
+    },
+    {
+      "case": "k01",
+      "term": "y<-time|Class(2)",
+      "estimate": -0.0197,
+      "standard_error": 0.027
+    },
+    {
+      "case": "k01",
+      "term": "y|Class(1)",
+      "estimate": 2.7849,
+      "standard_error": 0.1005
+    },
+    {
+      "case": "k01",
+      "term": "y|Class(2)",
+      "estimate": 2.7929,
+      "standard_error": 0.1039
+    },
+    {
+      "case": "k02",
+      "term": "Class(2)<-1",
+      "estimate": -0.7346,
+      "standard_error": 0.1259
+    },
+    {
+      "case": "k02",
+      "term": "Class(2)<-g(2)",
+      "estimate": 0.7291,
+      "standard_error": 0.1745
+    },
+    {
+      "case": "k02",
+      "term": "Class(2)<-g(3)",
+      "estimate": 1.3448,
+      "standard_error": 0.1941
+    },
+    {
+      "case": "k02",
+      "term": "Class(2)<-x",
+      "estimate": -0.7777,
+      "standard_error": 0.0836
+    },
+    {
+      "case": "k02",
+      "term": "y<-1|Class(1)",
+      "estimate": 2.203,
+      "standard_error": 0.0854
+    },
+    {
+      "case": "k02",
+      "term": "y<-1|Class(2)",
+      "estimate": -0.0179,
+      "standard_error": 0.1157
+    },
+    {
+      "case": "k02",
+      "term": "y<-time|Class(1)",
+      "estimate": 1.0948,
+      "standard_error": 0.0349
+    },
+    {
+      "case": "k02",
+      "term": "y<-time|Class(2)",
+      "estimate": -0.1431,
+      "standard_error": 0.0481
+    },
+    {
+      "case": "k02",
+      "term": "y<-g2|Class(1)",
+      "estimate": 0.6134,
+      "standard_error": 0.129
+    },
+    {
+      "case": "k02",
+      "term": "y<-g2|Class(2)",
+      "estimate": 0.4214,
+      "standard_error": 0.1519
+    },
+    {
+      "case": "k02",
+      "term": "y<-g3|Class(1)",
+      "estimate": 0.9505,
+      "standard_error": 0.1583
+    },
+    {
+      "case": "k02",
+      "term": "y<-g3|Class(2)",
+      "estimate": 0.8595,
+      "standard_error": 0.1548
+    },
+    {
+      "case": "k02",
+      "term": "y<-g2t|Class(1)",
+      "estimate": 0.1233,
+      "standard_error": 0.0529
+    },
+    {
+      "case": "k02",
+      "term": "y<-g2t|Class(2)",
+      "estimate": 0.1162,
+      "standard_error": 0.0628
+    },
+    {
+      "case": "k02",
+      "term": "y<-g3t|Class(1)",
+      "estimate": 0.3258,
+      "standard_error": 0.065
+    },
+    {
+      "case": "k02",
+      "term": "y<-g3t|Class(2)",
+      "estimate": 0.1808,
+      "standard_error": 0.0639
+    },
+    {
+      "case": "k02",
+      "term": "y|Class(1)",
+      "estimate": 2.5581,
+      "standard_error": 0.0829
+    },
+    {
+      "case": "k02",
+      "term": "y|Class(2)",
+      "estimate": 2.5699,
+      "standard_error": 0.0869
+    },
+    {
+      "case": "k03",
+      "term": "State[=0](2)<-1",
+      "estimate": 0.7187,
+      "standard_error": 0.1822
+    },
+    {
+      "case": "k03",
+      "term": "State[=0](3)<-1",
+      "estimate": -0.3271,
+      "standard_error": 0.3898
+    },
+    {
+      "case": "k03",
+      "term": "State[=0](2)<-g(1)",
+      "estimate": -1.039,
+      "standard_error": 0.2153
+    },
+    {
+      "case": "k03",
+      "term": "State[=0](3)<-g(1)",
+      "estimate": 0.9083,
+      "standard_error": 0.2539
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-1|State[-1](1)",
+      "estimate": -1.2169,
+      "standard_error": 0.4922
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-1|State[-1](1)",
+      "estimate": -0.167,
+      "standard_error": 0.5273
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-1|State[-1](2)",
+      "estimate": 0.6181,
+      "standard_error": 0.2297
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-1|State[-1](2)",
+      "estimate": -0.6862,
+      "standard_error": 0.6087
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-1|State[-1](3)",
+      "estimate": -0.7487,
+      "standard_error": 0.5014
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-1|State[-1](3)",
+      "estimate": -1.0348,
+      "standard_error": 0.8663
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-g(1)|State[-1](1)",
+      "estimate": 0.2587,
+      "standard_error": 0.5716
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-g(1)|State[-1](1)",
+      "estimate": -3.0336,
+      "standard_error": 2.8809
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-g(1)|State[-1](2)",
+      "estimate": -0.7397,
+      "standard_error": 0.5447
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-g(1)|State[-1](2)",
+      "estimate": 1.4422,
+      "standard_error": 0.6288
+    },
+    {
+      "case": "k03",
+      "term": "State(2)<-g(1)|State[-1](3)",
+      "estimate": 0.2214,
+      "standard_error": 0.5491
+    },
+    {
+      "case": "k03",
+      "term": "State(3)<-g(1)|State[-1](3)",
+      "estimate": 0.3673,
+      "standard_error": 0.8438
+    },
+    {
+      "case": "k03",
+      "term": "v1(1)<-1|State(1)",
+      "estimate": 1.2529,
+      "standard_error": 0.2639
+    },
+    {
+      "case": "k03",
+      "term": "v1(1)<-1|State(2)",
+      "estimate": -1.0612,
+      "standard_error": 0.0971
+    },
+    {
+      "case": "k03",
+      "term": "v1(1)<-1|State(3)",
+      "estimate": -0.9604,
+      "standard_error": 0.2712
+    },
+    {
+      "case": "k03",
+      "term": "v2(1)<-1|State(1)",
+      "estimate": 0.8946,
+      "standard_error": 0.1795
+    },
+    {
+      "case": "k03",
+      "term": "v2(1)<-1|State(2)",
+      "estimate": -0.959,
+      "standard_error": 0.0861
+    },
+    {
+      "case": "k03",
+      "term": "v2(1)<-1|State(3)",
+      "estimate": -0.7185,
+      "standard_error": 0.1922
+    },
+    {
+      "case": "k03",
+      "term": "v3(1)<-1|State(1)",
+      "estimate": 0.9735,
+      "standard_error": 0.0932
+    },
+    {
+      "case": "k03",
+      "term": "v3(1)<-1|State(2)",
+      "estimate": -0.8598,
+      "standard_error": 0.1159
+    },
+    {
+      "case": "k03",
+      "term": "v3(1)<-1|State(3)",
+      "estimate": 1.0785,
+      "standard_error": 0.1558
+    },
+    {
+      "case": "k03",
+      "term": "v4(1)<-1|State(1)",
+      "estimate": 1.0385,
+      "standard_error": 0.1014
+    },
+    {
+      "case": "k03",
+      "term": "v4(1)<-1|State(2)",
+      "estimate": -0.8291,
+      "standard_error": 0.1038
+    },
+    {
+      "case": "k03",
+      "term": "v4(1)<-1|State(3)",
+      "estimate": 0.8245,
+      "standard_error": 0.1338
+    },
+    {
+      "case": "k03",
+      "term": "v5(1)<-1|State(1)",
+      "estimate": 0.8376,
+      "standard_error": 0.0919
+    },
+    {
+      "case": "k03",
+      "term": "v5(1)<-1|State(2)",
+      "estimate": -0.9413,
+      "standard_error": 0.1203
+    },
+    {
+      "case": "k03",
+      "term": "v5(1)<-1|State(3)",
+      "estimate": 1.2864,
+      "standard_error": 0.2105
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-known-class-latentgold.R",
+    "generated_at": "2026-12-11T19:26:46+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/known-class-lg-growth.dat",
+        "sha256": "4795b17b420a17298350d654a7a73980f8d8804098c44d6d79a8a6eca1feda90"
+      },
+      {
+        "path": "tests/equivalence/data/known-class-lg-lta.dat",
+        "sha256": "02e7389d0f7887630a4c5761fbffb18c928532b4da3d8b41757de8946485d25f"
+      }
+    ],
+    "source": "equivalence/latentgold-known-class (k01-k03), Latent GOLD 6.1 under Wine, batch (lg61.exe <case>.lgs /b), ML (Bayes constants 0), tolerance 1e-12, 50 start sets"
+  }
+}
