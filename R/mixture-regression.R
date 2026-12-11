@@ -206,6 +206,14 @@
 #'   probit regression, or an ordered probit with thresholds). `"probit"` is
 #'   refused with any other family. Probit coefficients have no ratio scale,
 #'   so their coefficient table has no `exp_estimate` column.
+#' @param known_class `NULL` (default), or a column of `data` holding an
+#'   observed grouping of the units of `id` (Mplus `KNOWNCLASS`), the same at
+#'   every occasion of a unit. Needs `id` and `class_level = "group"`; the
+#'   result is a `latents_known_mixture`, described in [known-classes-mixture].
+#' @param invariance With `known_class`, what is equal across the known
+#'   classes: `"measurement"` (default; the class trajectories, class sizes
+#'   free), `"full"`, `"variances"` (trajectories free too, variances and
+#'   random-effect covariance shared) or `"none"`. See [known-classes-mixture].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -428,7 +436,8 @@
 #'
 #' @seealso [enumerate_regressions()] to compare numbers of classes;
 #'   [plot_trajectories()], [plot_coefficients()] and, for fits that classify
-#'   persons, [plot_classification()].
+#'   persons, [plot_classification()]; [known-classes-mixture] for
+#'   `known_class`.
 #' @references
 #' Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
 #'
@@ -490,8 +499,10 @@ mixture_regression <- function(formula, data, n_classes,
                    search = c("informed", "random"),
                    acceleration = c("squarem", "none"),
                    censoring = c("below", "above", "both"),
-                   link = c("logit", "probit")) {
+                   link = c("logit", "probit"), known_class = NULL,
+                   invariance = c("measurement", "full", "variances", "none")) {
   vcov_defaulted <- missing(vcov_type)
+  invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)
   # A preset fills in the arguments the caller left out, before any of them is
   # read; the fit is then the one that call with them written out would give.
@@ -560,6 +571,23 @@ mixture_regression <- function(formula, data, n_classes,
   .multilpa_check_seed(seed)
   n_classes <- as.integer(n_classes)
   n_group_classes <- as.integer(n_group_classes)
+  # Known classes (R/known-class-regression.R): "none" is a separate fit in
+  # every known class; the other levels cross the specification below.
+  known <- NULL
+  if (!is.null(known_class)) {
+    invariance <- .latents_match_arg(invariance, .mixture_known_levels(), "invariance")
+    known <- .mixture_known_check(data, known_class, invariance, list(
+      id = id, class_level = class_level, cluster = cluster,
+      n_group_classes = n_group_classes, weights = weights,
+      residual_correlation = residual_correlation, group_membership = group_membership,
+      family = family, formulas = list(formula, common, membership, random,
+                                       inflation_covariates)))
+    if (identical(invariance, "none")) {
+      return(.mixture_known_separate(match.call(), parent.frame(), data, known))
+    }
+  } else {
+    .latents_known_unused(invariance_given)
+  }
   if (!is.null(random) || !is.null(cluster)) {
     .growth_check_arguments(random, family, id, class_level, n_group_classes,
                             random_diagonal, cluster)
@@ -617,6 +645,8 @@ mixture_regression <- function(formula, data, n_classes,
     spec$random_covariance <- random_covariance
     spec$random_diagonal <- random_diagonal
     if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
+    known <- .mixture_known_attach(known, spec)
+    if (!is.null(known)) spec <- known$spec
     # Fitted on a standardized outcome and mapped back exactly, so the search
     # and its stopping rules do not depend on the outcome's units (G2).
     standard <- .growth_standardize(spec)
@@ -652,8 +682,10 @@ mixture_regression <- function(formula, data, n_classes,
     if (!identical(vcov_type, "none")) {
       fit$inference <- .growth_inference(fit, vcov_type)
     }
-    return(fit)
+    return(.mixture_known_wrap(fit, known, match.call()))
   }
+  known <- .mixture_known_attach(known, spec)
+  if (!is.null(known)) spec <- known$spec
   # A unit of weight zero is absent: every start, and the selection among
   # them, sees the units of positive weight only (as the growth mixture does).
   # Its posterior is then restored from the selected estimates.
@@ -677,7 +709,7 @@ mixture_regression <- function(formula, data, n_classes,
   if (!identical(vcov_type, "none")) {
     fit$inference <- .mixture_inference(fit, vcov_type)
   }
-  fit
+  .mixture_known_wrap(fit, known, match.call())
 }
 
 #' Read variable names as a one-sided formula

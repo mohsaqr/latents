@@ -41,7 +41,9 @@ mixture_regression(
   search = c("informed", "random"),
   acceleration = c("squarem", "none"),
   censoring = c("below", "above", "both"),
-  link = c("logit", "probit")
+  link = c("logit", "probit"),
+  known_class = NULL,
+  invariance = c("measurement", "full", "variances", "none")
 )
 }
 \arguments{
@@ -264,6 +266,16 @@ the standard normal distribution function of the linear predictor (a
 probit regression, or an ordered probit with thresholds). \code{"probit"} is
 refused with any other family. Probit coefficients have no ratio scale,
 so their coefficient table has no \code{exp_estimate} column.}
+
+\item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
+observed grouping of the units of \code{id} (Mplus \code{KNOWNCLASS}), the same at
+every occasion of a unit. Needs \code{id} and \code{class_level = "group"}; the
+result is a \code{latents_known_mixture}, described in \link{known-classes-mixture}.}
+
+\item{invariance}{With \code{known_class}, what is equal across the known
+classes: \code{"measurement"} (default; the class trajectories, class sizes
+free), \code{"full"}, \code{"variances"} (trajectories free too, variances and
+random-effect covariance shared) or \code{"none"}. See \link{known-classes-mixture}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
@@ -544,5 +556,6 @@ get_results(schools, "group_classes")
 \seealso{
 \code{\link[=enumerate_regressions]{enumerate_regressions()}} to compare numbers of classes;
 \code{\link[=plot_trajectories]{plot_trajectories()}}, \code{\link[=plot_coefficients]{plot_coefficients()}} and, for fits that classify
-persons, \code{\link[=plot_classification]{plot_classification()}}.
+persons, \code{\link[=plot_classification]{plot_classification()}}; \link{known-classes-mixture} for
+\code{known_class}.
 }

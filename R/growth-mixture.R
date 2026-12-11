@@ -215,7 +215,8 @@
   # origin at the minimum keeps the start free of the predictors' units and
   # origin (review round 2: centring at the mean lost a slope-defined class
   # split, 11 log-likelihood units below the truth-started fit).
-  design <- spec$x
+  # With known classes, on the uncrossed design (R/known-class-regression.R).
+  design <- spec$known_seed_x %||% spec$x
   if ("(Intercept)" %in% colnames(design)) {
     shifted <- colnames(design) != "(Intercept)"
     design[, shifted] <- sweep(design[, shifted, drop = FALSE], 2L,
@@ -228,7 +229,7 @@
     if (length(at) <= ncol(design)) return(pooled)
     fitted <- qr.coef(qr(design[at, , drop = FALSE]), y[at])
     ifelse(is.na(fitted), pooled, fitted)
-  }, numeric(ncol(spec$x)))) |> matrix(length(rows), ncol(spec$x))
+  }, numeric(ncol(design)))) |> matrix(length(rows), ncol(design))
   spread <- apply(coefficients, 2L, stats::sd)
   usable <- is.finite(spread) & spread > 0
   standardized <- if (any(usable)) {

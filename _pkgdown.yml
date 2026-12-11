@@ -79,6 +79,7 @@ reference:
     trajectories, with random effects within classes (growth mixture models).
   contents:
   - mixture_regression
+  - known-classes-mixture
   - enumerate_regressions
   - compare_models
   - latents-predict

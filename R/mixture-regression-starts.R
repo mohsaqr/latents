@@ -23,29 +23,7 @@
   used <- if (grouped) spec$sampling_weights > 0 else rows
   stopifnot("a weighted fit has units of positive weight" = any(used),
             "one weight per unit" = length(used) == length(spec$sampling_weights))
-  out <- spec
-  row_vectors <- c("y", "trials", "log_normalizer", "offset", "row_weights",
-                   "kept_rows", "residual_times", "occasion_index")
-  invisible(lapply(intersect(row_vectors, names(out)), function(name) {
-    out[[name]] <<- out[[name]][rows]
-  }))
-  row_matrices <- c("x", "z", "random_design", "model_data", "inflation_x")
-  invisible(lapply(intersect(row_matrices, names(out)), function(name) {
-    out[[name]] <<- out[[name]][rows, , drop = FALSE]
-  }))
-  # Membership designs are per group under `class_level = "group"`, per row
-  # otherwise; the second level's design is always per group.
-  out$w <- if (identical(spec$nesting, "group")) spec$w[used, , drop = FALSE] else
-    spec$w[rows, , drop = FALSE]
-  if (grouped) {
-    out$v <- spec$v[used, , drop = FALSE]
-    out$group_levels <- spec$group_levels[used]
-    out$group_index <- match(spec$group_index[rows], which(used))
-    out$n_groups <- sum(used)
-  }
-  out$sampling_weights <- spec$sampling_weights[used]
-  out$n <- sum(rows)
-  out
+  .mixture_unit_subset(spec, used)
 }
 
 #' Neutral parameters to seed the first M-step
@@ -216,7 +194,10 @@
            reorder = TRUE) / tabulate(spec$group_index, spec$n_groups)
   } else if (grouped) {
     working <- .mixture_working_outcome(spec)
-    slopes <- spec$x[, colnames(spec$x) != "(Intercept)", drop = FALSE]
+    # With known classes the persons' own trajectories are read on the
+    # uncrossed design (R/known-class-regression.R).
+    own <- spec$known_seed_x %||% spec$x
+    slopes <- own[, colnames(own) != "(Intercept)", drop = FALSE]
     design <- cbind(1, slopes)
     rows <- split(seq_len(spec$n), spec$group_index)
     stopifnot("every unit has rows" = length(rows) == spec$n_groups)
@@ -228,7 +209,8 @@
       ifelse(is.na(fitted), 0, fitted)
     }, numeric(ncol(design)))) |> matrix(length(rows), ncol(design))
   } else matrix(.mixture_pooled_residuals(spec), nrow = spec$n)
-  covariates <- spec$w[, colnames(spec$w) != "(Intercept)", drop = FALSE]
+  covariates <- spec$w[, !colnames(spec$w) %in% c("(Intercept)", spec$known_columns),
+                       drop = FALSE]
   features <- unname(cbind(outcome, covariates))
   stopifnot("one feature row per unit" = nrow(features) == nrow(outcome))
   spread <- apply(features, 2L, stats::sd)
