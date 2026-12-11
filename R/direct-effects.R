@@ -294,14 +294,26 @@
 }
 
 #' A fit's direct effects as a set, for comparing two fits
+#'
+#' Every carrier counts (continuous, ordinal and count, categorical), and so
+#' does whether an effect is the same in every class: `u ~ z` and
+#' `list("u ~ z" = "varying")` are different models (review M3, D5).
 #' @param fit A fitted model.
-#' @return The sorted `"indicator:covariate"` names; empty without effects.
+#' @return The sorted `"indicator:covariate:equal"` (or `":varying"`) names;
+#'   empty without effects.
 #' @noRd
 .latents_direct_key <- function(fit) {
-  effects <- rbind(fit$extra_data$direct$effects[c("indicator", "covariate")],
-                   fit$extra_data$item_direct$effects[c("indicator", "covariate")])
-  if (is.null(effects)) return(character())
-  sort(unique(paste(effects$indicator, effects$covariate, sep = ":")))
+  extra <- fit$extra_data
+  tables <- Filter(Negate(is.null), list(extra$direct$effects,
+                                         extra$location_direct$effects,
+                                         extra$item_direct$effects))
+  if (length(tables) == 0L) return(character())
+  keys <- unlist(lapply(tables, function(effects) {
+    varying <- !is.na(effects$class %||% rep(NA_integer_, nrow(effects)))
+    paste(effects$indicator, effects$covariate, ifelse(varying, "varying", "equal"),
+          sep = ":")
+  }), use.names = FALSE)
+  sort(unique(keys))
 }
 
 #' The `direct_effects` terms of a table of effects, for printing
