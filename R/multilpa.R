@@ -1510,6 +1510,8 @@ multilpa <- function(data, vars, id, n_profiles,
   # them takes over.
   split_constraints <- NULL
   if (!is.null(constraints)) {
+    # The Bayes constants' refusal carries its own class (review E10).
+    if (.latents_is_bayes(prior)) .latents_check_bayes_conflicts(c("`constraints`" = TRUE))
     split_constraints <- .latents_split_constraints(constraints)
     .latents_check_constraint_conflicts(c(
       "`local_dependence`" = length(local_dependence) > 0L,

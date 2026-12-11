@@ -197,6 +197,10 @@
                                      invariance, verb, call) {
   invariance <- .latents_match_arg(invariance, .latents_known_levels(), "invariance")
   given <- names(extra) %||% rep("", length(extra))
+  # The Bayes constants' refusal carries its own class (review E10).
+  if (.latents_is_bayes(extra[["prior"]])) {
+    .latents_check_bayes_conflicts(c("known classes" = TRUE))
+  }
   refused <- setdiff(given, .latents_known_arguments())
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(
