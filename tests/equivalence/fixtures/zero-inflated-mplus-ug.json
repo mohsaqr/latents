@@ -1,0 +1,327 @@
+{
+  "fit": [
+    {
+      "example": "ex7.2",
+      "log_likelihood": -902.299,
+      "n_parameters": 10,
+      "aic": 1824.598,
+      "bic": 1866.744
+    },
+    {
+      "example": "ex8.11",
+      "log_likelihood": -3107.216,
+      "n_parameters": 7,
+      "aic": 6228.432,
+      "bic": 6257.934
+    }
+  ],
+  "parameters": [
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "U ON",
+      "name": "X1",
+      "estimate": 0.562,
+      "se": 0.054,
+      "parameter": "coefficient.common.x1",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "U ON",
+      "name": "X2",
+      "estimate": 0.383,
+      "se": 0.067,
+      "parameter": "coefficient.class_{k}.x2",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "U#1 ON",
+      "name": "X1",
+      "estimate": 1.654,
+      "se": 0.209,
+      "parameter": "logit_inflation.common.x1",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "U#1 ON",
+      "name": "X2",
+      "estimate": 0.806,
+      "se": 0.143,
+      "parameter": "logit_inflation.common.x2",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U#1",
+      "estimate": -0.85,
+      "se": 0.165,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U",
+      "estimate": 1.027,
+      "se": 0.077,
+      "parameter": "coefficient.class_{k}.(Intercept)",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "U ON",
+      "name": "X1",
+      "estimate": 0.562,
+      "se": 0.054,
+      "parameter": "coefficient.common.x1",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "U ON",
+      "name": "X2",
+      "estimate": 0.025,
+      "se": 0.039,
+      "parameter": "coefficient.class_{k}.x2",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "U#1 ON",
+      "name": "X1",
+      "estimate": 1.654,
+      "se": 0.209,
+      "parameter": "logit_inflation.common.x1",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "U#1 ON",
+      "name": "X2",
+      "estimate": 0.806,
+      "se": 0.143,
+      "parameter": "logit_inflation.common.x2",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U#1",
+      "estimate": -0.85,
+      "se": 0.165,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U",
+      "estimate": 2.079,
+      "se": 0.054,
+      "parameter": "coefficient.class_{k}.(Intercept)",
+      "flip": false
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": null,
+      "header": "C#1 ON",
+      "name": "X1",
+      "estimate": -0.918,
+      "se": 0.276,
+      "parameter": "membership.class_2.x1",
+      "flip": true
+    },
+    {
+      "example": "ex7.2",
+      "mplus_class": null,
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.247,
+      "se": 0.212,
+      "parameter": "membership.class_2.(Intercept)",
+      "flip": true
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U1#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U2#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U3#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Intercepts",
+      "name": "U4#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "name": "I",
+      "estimate": 0.523,
+      "se": 0.094,
+      "parameter": "coefficient.class_{k}.(Intercept)",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "name": "S",
+      "estimate": -0.025,
+      "se": 0.045,
+      "parameter": "coefficient.class_{k}.time",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "name": "SI",
+      "estimate": -0.419,
+      "se": 0.053,
+      "parameter": "logit_inflation.common.time",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U1#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U2#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U3#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Intercepts",
+      "name": "U4#1",
+      "estimate": 0.428,
+      "se": 0.09,
+      "parameter": "logit_inflation.all",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "name": "I",
+      "estimate": 0.94,
+      "se": 0.063,
+      "parameter": "coefficient.class_{k}.(Intercept)",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "name": "S",
+      "estimate": 0.222,
+      "se": 0.028,
+      "parameter": "coefficient.class_{k}.time",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "name": "SI",
+      "estimate": -0.419,
+      "se": 0.053,
+      "parameter": "logit_inflation.common.time",
+      "flip": false
+    },
+    {
+      "example": "ex8.11",
+      "mplus_class": null,
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.078,
+      "se": 0.172,
+      "parameter": "membership.class_2.(Intercept)",
+      "flip": true
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-zero-inflated-mplus.R",
+    "generated_at": "2026-12-11T13:11:14+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/zero-inflated-ex7.2.dat",
+        "sha256": "e0cf4a585aeb743c576351ec491270661438d956b1f080a056a7eeef1a7905a2"
+      },
+      {
+        "path": "tests/equivalence/data/zero-inflated-ex8.11.dat",
+        "sha256": "8985a9b64372cdc82b586bc2ba8ffff8bdff5e10c7a3e99eda4a19d7db48d589"
+      }
+    ],
+    "source": "Mplus User's Guide examples 7.2 and 8.11, run with Mplus 9.1.1 (PROCESSORS = 1, STARTS = 100 25): equivalence/mplus-ug-fixtures/listings/ex7.2.out and ex8.11.out"
+  }
+}

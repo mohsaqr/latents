@@ -113,6 +113,9 @@
     },
     "OpenMx": {
       "authority": "open-source"
+    },
+    "pscl": {
+      "authority": "open-source"
     }
   },
   "related": {
