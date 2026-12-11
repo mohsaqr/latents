@@ -1,3 +1,29 @@
+# latents 1.5.8
+
+## New features
+
+* `mixture_regression(family = "censored_normal")` fits mixtures of
+  censored-normal (Tobit) regressions: a latent normal outcome observed at
+  its floor or ceiling when it lies beyond it (Tobin, 1958). `censoring =
+  "below"` (default), `"above"` or `"both"` puts the censoring points at the
+  observed minimum, maximum or both, as Mplus's `CENSORED ARE y (b)` and
+  `(a)`; the residual standard deviation is per class or shared
+  (`variance`). With a time predictor, `id` and `class_level = "group"` it is
+  PROC TRAJ's censored-normal (`CNORM`) trajectory model. One class is
+  `AER::tobit()` (likelihood, coefficients and standard errors, below,
+  above, both and weighted); a Tobit mixture regression and CNORM
+  trajectories agree with Mplus 9.1.1 in every printed estimate, standard
+  error and fit statistic (46 of 46).
+
+## Bug fixes
+
+* Trajectory plots and tables of person-level zero-inflated fits
+  (`family = "zero_inflated_poisson"` or `"zero_inflated_negative_binomial"`
+  with `class_level = "group"`) failed with "attempt to apply
+  non-function". They now draw each class's mean count, `exp(eta) * (1 -
+  inflation)`, with a delta-method band over the coefficients and the
+  inflation estimates.
+
 # latents 1.5.7
 
 Changes since the CRAN release 1.1.9.
