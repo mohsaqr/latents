@@ -37,10 +37,11 @@
 #' not invariant to a nonlinear change of scale. `p_adjusted` corrects the
 #' p-values across the tests of the call.
 #'
-#' @param x A fitted model that [parameter_inference()] accepts.
+#' @param x A fitted model that [parameter_inference()] accepts, including
+#'   a fit with membership covariates or with known classes (`known_class`).
 #' @param hypothesis A data frame, one row per parameter entering a
 #'   restriction: one or more of `level`, `outcome`, `term` and `parameter`
-#'   to name it, and optionally `weight`, `value`, `restriction` and `test`
+#'   (and `known_class` for a fit with known classes) to name it, and optionally `weight`, `value`, `restriction` and `test`
 #'   (see *Details*).
 #' @param vcov_type The covariance of the estimates, as in
 #'   [parameter_inference()]: `"observed"` (default; `"robust"` for a
@@ -59,7 +60,9 @@
 #'   values within a restriction, a parameter without a standard error);
 #'   `latents_singular_restriction` when a test's restrictions are linearly
 #'   dependent given the covariance (for example two restrictions that say
-#'   the same, or probabilities of one indicator that sum to one); and the
+#'   the same, or probabilities of one indicator that sum to one), judged on
+#'   their correlation scale so that rescaling a restriction's weights does
+#'   not change the verdict; and the
 #'   errors of [parameter_inference()].
 #' @references
 #' Wald, A. (1943). Tests of statistical hypotheses concerning several
@@ -78,7 +81,8 @@
 #' wald_test(fit, hypothesis)
 #' @export
 wald_test <- function(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "BH") {
-  .latents_require_fit(x, substitute(x))
+  known <- inherits(x, "multilpa_known_class")
+  if (!known) .latents_require_fit(x, substitute(x))
   .latents_require(
     "`hypothesis` must be a data frame with at least one row" =
       is.data.frame(hypothesis) && nrow(hypothesis) > 0L,
@@ -86,7 +90,8 @@ wald_test <- function(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "B
       is.numeric(level) && length(level) == 1L && is.finite(level) &&
       level > 0 && level < 1)
   adjust <- .latents_match_arg(adjust, .multilpa_p_adjust_methods, "adjust")
-  keys <- c("level", "outcome", "term", "parameter")
+  # A known-class fit's parameters are also named by their known class.
+  keys <- c(if (known) "known_class", "level", "outcome", "term", "parameter")
   allowed <- c(keys, "weight", "value", "restriction", "test")
   unknown <- setdiff(names(hypothesis), allowed)
   if (length(unknown) > 0L) {
@@ -104,7 +109,11 @@ wald_test <- function(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "B
       "`level`, `outcome`, `term` and `parameter` of parameter_inference(x)."),
       class = "latents_bad_argument", call = NULL))
   }
-  inference <- if (is.null(vcov_type)) parameter_inference(x) else
+  inference <- if (known) {
+    .latents_known_inference(x, vcov_type = .latents_match_arg(
+      vcov_type %||% "observed", c("observed", "robust", "opg"), "vcov_type"),
+      covariance = TRUE)
+  } else if (is.null(vcov_type)) parameter_inference(x) else
     parameter_inference(x, vcov_type = vcov_type)
   covariance <- attr(inference, "covariance")
   stopifnot("the inference table carries its covariance" =
@@ -166,10 +175,13 @@ wald_test <- function(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "B
       row
     }, numeric(nrow(inference))))
     targets <- vapply(keys_in, \(key) value[restriction_key == key][[1L]], numeric(1))
-    contrast <- drop(weights %*% inference$estimate) - targets
-    middle <- weights %*% covariance %*% t(weights)
-    decomposition <- eigen(middle, symmetric = TRUE, only.values = TRUE)$values
-    if (min(decomposition) <= sqrt(.Machine$double.eps) * max(abs(decomposition), 1)) {
+    # Only the parameters the test names enter its covariance.
+    used <- colSums(weights != 0) > 0
+    weights <- weights[, used, drop = FALSE]
+    named <- covariance[used, used, drop = FALSE]
+    contrast <- drop(weights %*% inference$estimate[used]) - targets
+    middle <- weights %*% named %*% t(weights)
+    if (!.latents_full_rank_restrictions(weights, named, middle)) {
       stop(errorCondition(sprintf(paste(
         "The restrictions of test `%s` are linearly dependent given the",
         "covariance of the estimates (or one of them has no variance), so they",
@@ -195,4 +207,30 @@ wald_test <- function(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "B
   .latents_table(table, level = level, title = sprintf(
     "Wald tests (%s covariance; p adjusted by %s)",
     attr(inference, "vcov_type") %||% "observed", adjust))
+}
+
+#' Are the restrictions of a test linearly independent given the covariance?
+#'
+#' Scale free: each restriction's variance is compared with the largest it
+#' could have, `(sum_j |c_j| se_j)^2`, so a contrast of probabilities that
+#' sum to one (whose variance cancels) is caught whatever the weights' scale;
+#' the restrictions are then checked on their correlation matrix, so
+#' multiplying a restriction by a constant changes nothing.
+#' @param weights The restrictions, one row each.
+#' @param covariance The covariance of the estimates.
+#' @param middle `weights %*% covariance %*% t(weights)`.
+#' @return A single logical.
+#' @noRd
+.latents_full_rank_restrictions <- function(weights, covariance, middle) {
+  tolerance <- sqrt(.Machine$double.eps)
+  variances <- diag(middle)
+  bound <- drop(abs(weights) %*% sqrt(pmax(diag(covariance), 0)))^2
+  if (any(!is.finite(variances)) || any(bound <= 0) ||
+      any(variances <= tolerance * bound)) {
+    return(FALSE)
+  }
+  scale <- 1 / sqrt(variances)
+  correlation <- middle * tcrossprod(scale)
+  values <- eigen(correlation, symmetric = TRUE, only.values = TRUE)$values
+  min(values) > tolerance * max(values)
 }

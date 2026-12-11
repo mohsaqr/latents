@@ -7,11 +7,12 @@
 wald_test(x, hypothesis, vcov_type = NULL, level = 0.95, adjust = "BH")
 }
 \arguments{
-\item{x}{A fitted model that \code{\link[=parameter_inference]{parameter_inference()}} accepts.}
+\item{x}{A fitted model that \code{\link[=parameter_inference]{parameter_inference()}} accepts, including
+a fit with membership covariates or with known classes (\code{known_class}).}
 
 \item{hypothesis}{A data frame, one row per parameter entering a
 restriction: one or more of \code{level}, \code{outcome}, \code{term} and \code{parameter}
-to name it, and optionally \code{weight}, \code{value}, \code{restriction} and \code{test}
+(and \code{known_class} for a fit with known classes) to name it, and optionally \code{weight}, \code{value}, \code{restriction} and \code{test}
 (see \emph{Details}).}
 
 \item{vcov_type}{The covariance of the estimates, as in
@@ -35,7 +36,9 @@ not described above, a row naming no parameter or several, unequal
 values within a restriction, a parameter without a standard error);
 \code{latents_singular_restriction} when a test's restrictions are linearly
 dependent given the covariance (for example two restrictions that say
-the same, or probabilities of one indicator that sum to one); and the
+the same, or probabilities of one indicator that sum to one), judged on
+their correlation scale so that rescaling a restriction's weights does
+not change the verdict; and the
 errors of \code{\link[=parameter_inference]{parameter_inference()}}.
 }
 \description{

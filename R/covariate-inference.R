@@ -888,6 +888,12 @@ vcov.multilpa_covariates <- function(object, data = NULL, step = 1e-4,
                    drop = FALSE]
   rownames(result) <- NULL
   result <- .multilpa_adjust_p(result, adjust)
+  # The covariance of the reported estimates, one row and column per row of
+  # the table, as the covariate-free table carries it (wald_test() reads it).
+  natural <- .inference_delta_covariance(jacobian, covariance)
+  natural_names <- .multilpa_cov_parameter_names(object)
+  dimnames(natural) <- list(natural_names, natural_names)
+  attr(result, "covariance") <- .multilpa_cov_drop_held(natural, object, labels)
   attr(result, "vcov_type") <- vcov_type
   attr(result, "level") <- level
   attr(result, "fixed_at_bound") <- held
