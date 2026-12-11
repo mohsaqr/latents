@@ -93,6 +93,7 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
       binomial = lchoose(response$trials, response$y),
       poisson = ,
       zero_inflated_poisson = ,
+      zero_inflated_negative_binomial = ,
       negative_binomial = -lgamma(response$y + 1),
       ordinal = rep(0, new$n))
   } else {
@@ -267,6 +268,9 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
     binomial = stats::rbinom(spec$n, spec$trials, stats::plogis(eta)),
     poisson = stats::rpois(spec$n, exp(eta)),
     zero_inflated_poisson = stats::rpois(spec$n, exp(eta)) *
+      stats::rbinom(spec$n, 1L, 1 - params$inflation[classes]),
+    zero_inflated_negative_binomial = stats::rnbinom(
+      spec$n, size = 1 / params$sigma2[classes], mu = exp(eta)) *
       stats::rbinom(spec$n, 1L, 1 - params$inflation[classes]),
     negative_binomial = stats::rnbinom(spec$n, size = 1 / params$sigma2[classes],
                                        mu = exp(eta)))

@@ -65,7 +65,8 @@
 #' @param ... Further arguments to [mixture_regression()], used for every
 #'   model:
 #'   * `family`: `"gaussian"` (default), `"binomial"`, `"poisson"`,
-#'     `"negative_binomial"`, `"zero_inflated_poisson"` or `"ordinal"`;
+#'     `"negative_binomial"`, `"zero_inflated_poisson"`,
+#'     `"zero_inflated_negative_binomial"` or `"ordinal"`;
 #'   * `id` and `class_level`: `"observation"` (default, a class per row) or
 #'     `"group"` (a class per unit of `id`);
 #'   * `variance`: `"varying"` (default) or `"equal"`, and for a growth

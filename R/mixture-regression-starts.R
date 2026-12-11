@@ -61,7 +61,7 @@
     common = stats::setNames(numeric(ncol(spec$z)), colnames(spec$z)),
     sigma2 = rep(if (identical(spec$family, "gaussian"))
       max(stats::var(spec$y), spec$min_variance) else 1, n_classes))
-  if (identical(spec$family, "zero_inflated_poisson")) {
+  if (.mixture_zero_inflated(spec$family)) {
     # Half the observed zeros as structural: a start inside the bounds.
     params$inflation <- stats::setNames(
       rep(min(max(mean(spec$y == 0) / 2, 0.01), 0.9), n_classes), class_names)
@@ -114,6 +114,7 @@
              drop(.mixture_linear_predictors(pooled, params))),
            poisson = ,
            zero_inflated_poisson = ,
+           zero_inflated_negative_binomial = ,
            negative_binomial = exp(
              drop(.mixture_linear_predictors(pooled, params))),
            ordinal = drop(.mixture_class_means(pooled, params)))
@@ -154,6 +155,7 @@
          binomial = log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
          poisson = ,
          zero_inflated_poisson = ,
+         zero_inflated_negative_binomial = ,
          negative_binomial = log(spec$y + 0.5) - spec$offset,
          ordinal = spec$y - spec$offset)
 }
@@ -492,7 +494,7 @@
       "of its coefficients and standard errors."),
       class = "latents_separation", call = NULL))
   }
-  if (identical(spec$family, "negative_binomial") &&
+  if (.mixture_overdispersed(spec$family) &&
       any(params$sigma2 <= .latents_min_dispersion * (1 + 1e-6))) {
     warning(warningCondition(paste(
       "A negative-binomial dispersion is estimated at zero: that class's",
@@ -501,12 +503,12 @@
       "`family = \"poisson\"` may suit those data."),
       class = "latents_boundary", call = NULL))
   }
-  if (identical(spec$family, "zero_inflated_poisson") &&
+  if (.mixture_zero_inflated(spec$family) &&
       any(abs(stats::qlogis(params$inflation)) >=
             -.latents_min_inflation_logit - 1e-6)) {
     warning(warningCondition(paste(
       "A zero-inflation probability is estimated at 0 or 1: at 0 that class",
-      "has no more zeros than its Poisson counts give. This is a boundary",
+      "has no more zeros than its counts' distribution gives. This is a boundary",
       "fit; that probability has no standard error."),
       class = "latents_boundary", call = NULL))
   }
@@ -558,13 +560,15 @@
 .mixture_count_parameters <- function(spec) {
   k <- spec$n_classes
   regression <- ncol(spec$x) * k + ncol(spec$z)
-  dispersion <- if (spec$family %in% c("gaussian", "negative_binomial")) {
+  dispersion <- if (identical(spec$family, "gaussian") ||
+                    .mixture_overdispersed(spec$family)) {
     if (identical(spec$variance, "equal")) 1L else k
   } else if (identical(spec$family, "ordinal")) {
     .ordinal_n_coordinates(spec)
-  } else if (identical(spec$family, "zero_inflated_poisson")) {
-    if (identical(spec$inflation, "equal")) 1L else k
   } else 0L
+  if (.mixture_zero_inflated(spec$family)) {
+    dispersion <- dispersion + if (identical(spec$inflation, "equal")) 1L else k
+  }
   mixing <- if (identical(spec$nesting, "two-level")) {
     ncol(spec$v) * (spec$n_group_classes - 1L) +
       (spec$n_group_classes + ncol(spec$w)) * (k - 1L)

@@ -25,7 +25,9 @@
 # 249-282. Wedel, M., & DeSarbo, W. S. (1995). A mixture likelihood approach
 # for generalized linear models. Journal of Classification, 12, 21-55.
 # Lambert, D. (1992). Zero-inflated Poisson regression, with an application
-# to defects in manufacturing. Technometrics, 34, 1-14.
+# to defects in manufacturing. Technometrics, 34, 1-14. Greene, W. H. (1994).
+# Accounting for excess zeros and sample selection in Poisson and negative
+# binomial regression models (Working Paper EC-94-10). New York University.
 # Vermunt, J. K. (2003). Multilevel latent class models. Sociological
 # Methodology, 33, 213-239.
 
@@ -88,8 +90,9 @@
     poisson = matrix(stats::dpois(y, exp(eta), log = TRUE), nrow(eta), ncol(eta)),
     negative_binomial = .mixture_negative_binomial_log_density(
       y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)),
-    zero_inflated_poisson = .mixture_zero_inflated_log_density(
-      y, exp(eta), params$inflation),
+    zero_inflated_poisson = ,
+    zero_inflated_negative_binomial = .mixture_zero_inflated_log_density(
+      y, .mixture_count_log_density(spec, params, eta), params$inflation),
     ordinal = .ordinal_log_density(spec, params, eta))
 }
 
@@ -138,34 +141,61 @@
 #' @noRd
 .latents_min_inflation_logit <- -15
 
-#' Zero-inflated Poisson log density
+#' Families with a structural-zero probability per class
+#' @noRd
+.mixture_zero_inflated <- function(family) {
+  family %in% c("zero_inflated_poisson", "zero_inflated_negative_binomial")
+}
+
+#' Families with a negative-binomial dispersion per class
+#' @noRd
+.mixture_overdispersed <- function(family) {
+  family %in% c("negative_binomial", "zero_inflated_negative_binomial")
+}
+
+#' Log density of the count part: Poisson or negative binomial
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @param eta Linear predictors, rows by classes.
+#' @return A rows-by-classes matrix.
+#' @noRd
+.mixture_count_log_density <- function(spec, params, eta) {
+  if (.mixture_overdispersed(spec$family)) {
+    return(.mixture_negative_binomial_log_density(
+      spec$y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)))
+  }
+  matrix(stats::dpois(spec$y, exp(eta), log = TRUE), nrow(eta), ncol(eta))
+}
+
+#' Zero-inflated log density from that of the count part
 #'
-#' A structural zero with probability `inflation`, otherwise a Poisson count
-#' (Lambert, 1992): log(pi + (1 - pi) exp(-mu)) at zero, log(1 - pi) plus the
-#' Poisson log density above it.
+#' A structural zero with probability `inflation`, otherwise a count from the
+#' Poisson or negative binomial part (Lambert, 1992; Greene, 1994): log(pi +
+#' (1 - pi) f(0)) at zero, log(1 - pi) + log f(y) above it.
 #'
 #' @param y Counts, one per row.
-#' @param mu Poisson means, rows by classes.
+#' @param base Log density of each row's count under the count part, rows by
+#'   classes.
 #' @param inflation Structural-zero probabilities, one per class.
 #' @return A rows-by-classes matrix of log densities.
 #' @noRd
-.mixture_zero_inflated_log_density <- function(y, mu, inflation) {
-  probability <- matrix(inflation, nrow(mu), ncol(mu), byrow = TRUE)
-  count <- matrix(y, nrow(mu), ncol(mu))
-  at_zero <- log(probability + (1 - probability) * exp(-mu))
-  above <- log1p(-probability) + stats::dpois(count, mu, log = TRUE)
-  matrix(ifelse(count == 0, at_zero, above), nrow(mu), ncol(mu))
+.mixture_zero_inflated_log_density <- function(y, base, inflation) {
+  probability <- matrix(inflation, nrow(base), ncol(base), byrow = TRUE)
+  count <- matrix(y, nrow(base), ncol(base))
+  at_zero <- log(probability + (1 - probability) * exp(base))
+  matrix(ifelse(count == 0, at_zero, log1p(-probability) + base),
+         nrow(base), ncol(base))
 }
 
 #' Probability that a count is a structural zero, given the count
 #'
-#' pi / (pi + (1 - pi) exp(-mu)) for a zero, and 0 for a positive count.
+#' pi / (pi + (1 - pi) f(0)) for a zero, and 0 for a positive count.
 #' @inheritParams .mixture_zero_inflated_log_density
 #' @return A rows-by-classes matrix.
 #' @noRd
-.mixture_structural_zero <- function(y, mu, inflation) {
-  probability <- matrix(inflation, nrow(mu), ncol(mu), byrow = TRUE)
-  (y == 0) * probability / (probability + (1 - probability) * exp(-mu))
+.mixture_structural_zero <- function(y, base, inflation) {
+  probability <- matrix(inflation, nrow(base), ncol(base), byrow = TRUE)
+  (y == 0) * probability / (probability + (1 - probability) * exp(base))
 }
 
 #' E-step: likelihood and posterior class probabilities
@@ -198,7 +228,7 @@
 #' @param eta Linear predictor matrix, `n x K`.
 #' @param sigma2 Gaussian variances, one per class.
 #' @param inflation Structural-zero probabilities, one per class
-#'   (zero-inflated Poisson only).
+#'   (zero-inflated families only).
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
 #'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
 #'   the complete-data likelihood given the structural-zero probabilities,
@@ -221,8 +251,18 @@
     },
     zero_inflated_poisson = {
       mu <- exp(eta)
-      count_state <- 1 - .mixture_structural_zero(y, mu, inflation)
+      base <- matrix(stats::dpois(y, mu, log = TRUE), nrow(eta), ncol(eta))
+      count_state <- 1 - .mixture_structural_zero(y, base, inflation)
       list(gradient = count_state * (y - mu), weight = count_state * mu)
+    },
+    zero_inflated_negative_binomial = {
+      mu <- exp(eta)
+      alpha <- matrix(sigma2, nrow(eta), ncol(eta), byrow = TRUE)
+      count_state <- 1 - .mixture_structural_zero(
+        y, .mixture_negative_binomial_log_density(y, mu, alpha), inflation)
+      size <- 1 / alpha
+      list(gradient = count_state * size * (y - mu) / (size + mu),
+           weight = count_state * size * mu * (size + y) / (size + mu)^2)
     },
     negative_binomial = {
       # The observed information, r mu (r + y) / (r + mu)^2, is positive for
@@ -435,11 +475,11 @@
 #' @return The parameter list with `sigma2` updated.
 #' @noRd
 .mixture_update_variance <- function(spec, params, tau) {
-  if (identical(spec$family, "negative_binomial")) {
-    return(.mixture_update_dispersion(spec, params, tau))
+  if (.mixture_overdispersed(spec$family)) {
+    params <- .mixture_update_dispersion(spec, params, tau)
   }
-  if (identical(spec$family, "zero_inflated_poisson")) {
-    return(.mixture_update_inflation(spec, params, tau))
+  if (.mixture_zero_inflated(spec$family)) {
+    params <- .mixture_update_inflation(spec, params, tau)
   }
   if (!identical(spec$family, "gaussian")) return(params)
   residual2 <- (spec$y - .mixture_linear_predictors(spec, params))^2
@@ -466,15 +506,16 @@
 #' @return The parameter list with `inflation` updated.
 #' @noRd
 .mixture_update_inflation <- function(spec, params, tau) {
-  mu <- exp(.mixture_linear_predictors(spec, params))
-  structural <- .mixture_structural_zero(spec$y, mu, params$inflation)
+  base <- .mixture_count_log_density(
+    spec, params, .mixture_linear_predictors(spec, params))
+  structural <- .mixture_structural_zero(spec$y, base, params$inflation)
   share <- if (identical(spec$inflation, "equal")) {
     rep(sum(tau * structural) / max(sum(tau), .Machine$double.eps), spec$n_classes)
   } else colSums(tau * structural) / pmax(colSums(tau), .Machine$double.eps)
   # The posterior-weighted log likelihood is concave in each probability, so
-  # a non-positive derivative at zero, sum tau (1[y = 0] exp(mu) - 1), puts
+  # a non-positive derivative at zero, sum tau (1[y = 0] / f(0) - 1), puts
   # its maximum there. EM itself only creeps towards that boundary.
-  at_zero <- colSums(tau * ((spec$y == 0) * exp(mu) - 1))
+  at_zero <- colSums(tau * ((spec$y == 0) * exp(-base) - 1))
   if (identical(spec$inflation, "equal")) at_zero <- rep(sum(at_zero), spec$n_classes)
   share[at_zero <= 0] <- 0
   bound <- stats::plogis(.latents_min_inflation_logit)
@@ -501,6 +542,14 @@
   mu <- exp(.mixture_linear_predictors(spec, params))
   shared <- identical(spec$variance, "equal")
   floor <- log(.latents_min_dispersion)
+  # Under zero inflation a zero counts towards the dispersion only as far as
+  # it is not structural: d log f / d alpha is that share of the count
+  # part's derivative. The share is held at the entering dispersion; every
+  # step is still accepted on the full objective.
+  count_weight <- if (.mixture_zero_inflated(spec$family)) {
+    tau * (1 - .mixture_structural_zero(
+      spec$y, .mixture_count_log_density(spec, params, log(mu)), params$inflation))
+  } else tau
   objective <- function(alpha) {
     point <- params
     point$sigma2 <- alpha
@@ -515,8 +564,8 @@
   while (iteration < max_newton) {
     derivatives <- .latents_negative_binomial_dispersion_derivatives(
       spec$y, mu, expand(log_alpha))
-    gradient <- colSums(tau * derivatives$score)
-    curvature <- colSums(tau * derivatives$curvature)
+    gradient <- colSums(count_weight * derivatives$score)
+    curvature <- colSums(count_weight * derivatives$curvature)
     if (shared) {
       gradient <- sum(gradient)
       curvature <- sum(curvature)
@@ -543,7 +592,7 @@
   # non-positive score at zero makes it a local maximum only: the profile in
   # alpha can rise again to a higher interior maximum, so a class moves to the
   # floor only when that does not lower its own objective.
-  score_at_zero <- colSums(tau * ((spec$y - mu)^2 - spec$y)) / 2
+  score_at_zero <- colSums(count_weight * ((spec$y - mu)^2 - spec$y)) / 2
   boundary <- if (shared) sum(score_at_zero) <= 0 else score_at_zero <= 0
   if (any(boundary)) {
     class_objective <- function(values) {

@@ -59,7 +59,8 @@
     binomial = spec$trials * stats::plogis(eta),
     poisson = ,
     negative_binomial = exp(eta),
-    zero_inflated_poisson = sweep(exp(eta), 2L, 1 - params$inflation, "*"),
+    zero_inflated_poisson = ,
+    zero_inflated_negative_binomial = sweep(exp(eta), 2L, 1 - params$inflation, "*"),
     ordinal = .ordinal_expected_scores(eta, params$thresholds))
 }
 
@@ -143,7 +144,7 @@
     table$sigma <- delta$estimate
     table$sigma_std_error <- delta$std_error
   }
-  if (identical(spec$family, "negative_binomial")) {
+  if (.mixture_overdispersed(spec$family)) {
     dispersion_names <- if (identical(spec$variance, "equal")) {
       rep("log_dispersion.all", spec$n_classes)
     } else paste0("log_dispersion.", class_names)
@@ -153,7 +154,7 @@
     table$dispersion <- delta$estimate
     table$dispersion_std_error <- delta$std_error
   }
-  if (identical(spec$family, "zero_inflated_poisson")) {
+  if (.mixture_zero_inflated(spec$family)) {
     inflation_names <- if (identical(spec$inflation, "equal")) {
       rep("logit_inflation.all", spec$n_classes)
     } else paste0("logit_inflation.", class_names)

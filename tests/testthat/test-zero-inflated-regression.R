@@ -136,3 +136,67 @@ test_that("zero-inflated requests the model cannot take are refused", {
                                   family = "zero_inflated_poisson"),
                class = "latents_bad_data")
 })
+
+# Zero-inflated negative binomial: the same structural zero over NB2 counts
+# (Greene, 1994).
+
+zinb_rows <- function(seed = 21, n = 2000) {
+  withr::with_seed(seed, {
+    x <- stats::rnorm(n)
+    data.frame(x = x,
+               y = stats::rnbinom(n, size = 2, mu = exp(1 + 0.4 * x)) *
+                 stats::rbinom(n, 1L, 0.7))
+  })
+}
+
+test_that("one zero-inflated NB class reproduces a likelihood maximised directly", {
+  skip_if_not_installed("numDeriv")
+  data <- zinb_rows()
+  fit <- mixture_regression(y ~ x, data, n_classes = 1,
+                            family = "zero_inflated_negative_binomial")
+  negative <- function(theta) {
+    mu <- exp(theta[1L] + theta[2L] * data$x)
+    inflation <- stats::plogis(theta[4L])
+    count <- stats::dnbinom(data$y, size = exp(-theta[3L]), mu = mu)
+    -sum(log(ifelse(data$y == 0, inflation + (1 - inflation) * count,
+                    (1 - inflation) * count)))
+  }
+  direct <- stats::optim(unname(coef(fit)), negative, method = "BFGS",
+                         hessian = TRUE, control = list(reltol = 1e-15))
+  expect_equal(names(coef(fit)),
+               c("coefficient.class_1.(Intercept)", "coefficient.class_1.x",
+                 "log_dispersion.class_1", "logit_inflation.class_1"))
+  # EM stops a little short of the maximum; polish() reaches it.
+  expect_equal(as.numeric(logLik(fit)), -direct$value, tolerance = 1e-7)
+  polished <- polish(fit)
+  expect_equal(as.numeric(logLik(polished)), -direct$value, tolerance = 1e-10)
+  expect_lt(max(abs(coef(polished) - direct$par)), 1e-5)
+  expect_equal(unname(sqrt(diag(vcov(polished, type = "observed")))),
+               sqrt(diag(solve(direct$hessian))), tolerance = 1e-3)
+  # The analytic scores are the derivatives of the log likelihood.
+  theta <- .mixture_pack(fit$spec, fit$params)
+  scores <- .mixture_unit_scores(fit$spec, fit$params, fit$expectation)
+  expect_lt(max(abs(colSums(scores) -
+                      numDeriv::grad(zip_log_likelihood(fit), theta))), 1e-4)
+})
+
+test_that("a zero-inflated NB mixture counts its parameters and keeps its invariants", {
+  data <- zinb_rows(n = 800)
+  fit <- mixture_regression(y ~ x, data, n_classes = 2,
+                            family = "zero_inflated_negative_binomial",
+                            inflation = "equal", variance = "equal",
+                            n_starts = 4)
+  # Two classes of two coefficients, one dispersion, one inflation, one logit.
+  expect_equal(fit$n_parameters, 7L)
+  expect_length(coef(fit), 7L)
+  classes <- get_results(fit, "classes")
+  expect_equal(classes$inflation[1L], classes$inflation[2L])
+  expect_equal(classes$dispersion[1L], classes$dispersion[2L])
+  expect_equal(unname(rowSums(fit$expectation$tau)), rep(1, nrow(data)),
+               tolerance = 1e-12)
+  simulated <- simulate(fit, seed = 1)
+  expect_true(all(simulated[[1L]] >= 0))
+  expect_error(mixture_regression(y ~ x, data, n_classes = 2,
+                                  family = "zero_inflated_negative_binomial"),
+               class = "latents_not_identified")
+})

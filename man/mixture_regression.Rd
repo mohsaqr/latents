@@ -10,7 +10,7 @@ mixture_regression(
   data,
   n_classes,
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
-    "zero_inflated_poisson", "ordinal"),
+    "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -57,6 +57,8 @@ logit link;
 log link;
 \item \code{"zero_inflated_poisson"}: a count outcome with more zeros than a
 Poisson gives, log link;
+\item \code{"zero_inflated_negative_binomial"}: such a count that is also more
+dispersed than a Poisson, log link;
 \item \code{"ordinal"}: an ordered categorical outcome, cumulative logit link.
 }
 
@@ -240,7 +242,7 @@ example 8.10).
 
 See \emph{Families}.}
 
-\item{inflation}{For the zero-inflated Poisson family (an error with the
+\item{inflation}{For the zero-inflated families (an error with the
 others):
 \itemize{
 \item \code{"varying"} (default): each class has its own zero-inflation
@@ -435,6 +437,8 @@ estimated at 0 is a class with no excess zeros, reported with a warning
 and no standard error. A probability per class needs several outcomes per
 class assignment (\code{id} with \code{class_level = "group"}) or a \code{membership}
 covariate; otherwise the fit is refused with \code{latents_not_identified}.
+\code{"zero_inflated_negative_binomial"}: the same structural zero over NB2
+counts (Greene, 1994), with the dispersion of \code{"negative_binomial"}.
 
 \code{"ordinal"}: a cumulative-logit (proportional-odds) regression within each
 class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}

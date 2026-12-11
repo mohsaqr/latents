@@ -32,16 +32,19 @@
     gaussian = if (identical(spec$variance, "equal")) {
       c(log_sigma.all = 0.5 * log(params$sigma2[[1L]]))
     } else stats::setNames(0.5 * log(params$sigma2), paste0("log_sigma.", class_names)),
-    negative_binomial = if (identical(spec$variance, "equal")) {
+    negative_binomial = ,
+    zero_inflated_negative_binomial = if (identical(spec$variance, "equal")) {
       c(log_dispersion.all = log(params$sigma2[[1L]]))
     } else stats::setNames(log(params$sigma2), paste0("log_dispersion.", class_names)),
-    zero_inflated_poisson = if (identical(spec$inflation, "equal")) {
-      c(logit_inflation.all = stats::qlogis(params$inflation[[1L]]))
-    } else stats::setNames(stats::qlogis(params$inflation),
-                           paste0("logit_inflation.", class_names)),
     ordinal = .ordinal_pack(spec, params),
     numeric())
-  c(regression, common, dispersion, .mixture_structure_pack(spec, params))
+  inflation <- if (!.mixture_zero_inflated(spec$family)) numeric() else if (
+    identical(spec$inflation, "equal")) {
+    c(logit_inflation.all = stats::qlogis(params$inflation[[1L]]))
+  } else stats::setNames(stats::qlogis(params$inflation),
+                         paste0("logit_inflation.", class_names))
+  c(regression, common, dispersion, inflation,
+    .mixture_structure_pack(spec, params))
 }
 
 #' Unpack a free-parameter vector into a parameter list
@@ -63,11 +66,11 @@
   params <- template
   params$beta[] <- take(p * k)
   params$common[] <- take(q)
-  if (identical(spec$family, "negative_binomial")) {
+  if (.mixture_overdispersed(spec$family)) {
     params$sigma2 <- if (identical(spec$variance, "equal")) rep(exp(take(1L)), k) else
       exp(take(k))
   }
-  if (identical(spec$family, "zero_inflated_poisson")) {
+  if (.mixture_zero_inflated(spec$family)) {
     params$inflation[] <- stats::plogis(
       take(if (identical(spec$inflation, "equal")) 1L else k))
   }
@@ -107,18 +110,24 @@
     spec$x * weighted[, k]
   }))
   common <- spec$z * rowSums(weighted)
-  dispersion <- if (identical(spec$family, "negative_binomial")) {
-    standardized <- tau * .latents_negative_binomial_dispersion_derivatives(
-      spec$y, exp(eta), params$sigma2)$score
-    if (identical(spec$variance, "equal")) {
+  # Under zero inflation the count part's derivatives carry the probability
+  # that the count is not a structural zero, and d log f / d logit(pi) is the
+  # structural-zero probability minus pi.
+  structural <- if (.mixture_zero_inflated(spec$family)) {
+    .mixture_structural_zero(spec$y, .mixture_count_log_density(spec, params, eta),
+                             params$inflation)
+  }
+  inflation <- if (is.null(structural)) matrix(0, spec$n, 0L) else {
+    standardized <- tau * sweep(structural, 2L, params$inflation, "-")
+    if (identical(spec$inflation, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized
-  } else if (identical(spec$family, "zero_inflated_poisson")) {
-    # d log f / d logit(pi) is the structural-zero probability minus pi.
-    standardized <- tau * sweep(
-      .mixture_structural_zero(spec$y, exp(eta), params$inflation),
-      2L, params$inflation, "-")
-    if (identical(spec$inflation, "equal")) {
+  }
+  dispersion <- if (.mixture_overdispersed(spec$family)) {
+    standardized <- tau * .latents_negative_binomial_dispersion_derivatives(
+      spec$y, exp(eta), params$sigma2)$score
+    if (!is.null(structural)) standardized <- standardized * (1 - structural)
+    if (identical(spec$variance, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized
   } else if (!is.null(ordinal)) {
@@ -132,7 +141,7 @@
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized
   }
-  row_scores <- cbind(regression, common, dispersion)
+  row_scores <- cbind(regression, common, dispersion, inflation)
   to_units <- function(scores) {
     if (identical(spec$nesting, "observation")) scores else
       rowsum(scores, spec$group_index, reorder = TRUE)
