@@ -217,17 +217,20 @@
 #'     `vcov(scale = "unconstrained")` for a bootstrap covariance, and by the
 #'     bootstrap, [bootstrap_lrt()] and seed sensitivity for a fit with a pair
 #'     dependent in some classes only (`local_dependence = list(...)`); and
-#'     by `compare_models(test = "vuong")` for known-class fits.}
+#'     by `compare_models(test = "vuong")` for known-class, membership-covariate
+#'     and transition fits.}
 #'   \item{`latents_unsupported_fit_statistic`}{A fit statistic was requested
 #'     for a fit it is not defined or implemented for: [goodness_of_fit()]
 #'     and [get_response_patterns()] for continuous or count indicators,
-#'     membership covariates, transitions, two-level fits, direct effects or
-#'     sampling weights; [get_indicator_entropy()] for membership
-#'     covariates, group classes or a noise component; [get_moment_residuals()]
-#'     without continuous indicators, with missing continuous values, direct
-#'     effects, centering or scaling, or a noise component; [score_tests()]
-#'     outside its single-level, diagonal (EEI, VVI) or all-categorical
-#'     scope.}
+#'     membership covariates, transitions, two-level fits, direct effects on
+#'     any indicator, sampling weights or a survey design (`strata`, `fpc`);
+#'     [get_indicator_entropy()] for membership covariates, group classes, a
+#'     noise component or a direct effect on a discrete indicator;
+#'     [get_moment_residuals()] without continuous indicators, with missing
+#'     continuous values, direct effects, centering or scaling, or a noise
+#'     component; [score_tests()] outside its single-level, diagonal (EEI,
+#'     VVI) or all-categorical scope, or for a fit with constraints, a
+#'     parameter on its bound, a survey design or a prior.}
 #'   \item{`latents_unsupported_prior`}{`multilpa(prior = )` was combined
 #'     with an option the conjugate prior is not defined for: the VEE, EVE,
 #'     VVE or EVV covariance structure (mclust defines none), categorical
