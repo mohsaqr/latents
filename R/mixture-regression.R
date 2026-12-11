@@ -106,8 +106,8 @@
 #'   names such as `"time"` (a random intercept and a random slope on time)
 #'   or `"intercept"`, or a one-sided formula such as `~ 1 + time` (`~ 0 +
 #'   time` for a slope alone). Giving `random` fits a growth mixture model;
-#'   it needs the Gaussian family, `id` and `class_level = "group"`. See
-#'   *Growth mixture models*.
+#'   it needs `id` and `class_level = "group"`. See *Growth mixture models*,
+#'   and [growth-integration] for families other than Gaussian.
 #' @param random_covariance With `random`, the covariance matrix of the
 #'   random effects: one per class (`"varying"`, default), one shared
 #'   (`"equal"`, `lcmm::hlme(nwg = FALSE)`), or a shared matrix times a
@@ -218,9 +218,14 @@
 #'   regression coefficients, one row per coefficient: `class` (`NA` for a
 #'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
 #'   `value` or `equal`. See [latents-constraints].
+#' @param integration_points With `random` and a family other than
+#'   `"gaussian"`: quadrature points per random effect, `NULL` (default) for
+#'   15, 11 or 7 with one, two or three random effects. See
+#'   [growth-integration].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
-#'   `latents_growth_mixture` when `random` is given. Printing it shows the
+#'   `latents_growth_mixture` when `random` is given (`latents_growth_integrated`
+#'   for other families, [growth-integration]). Printing it shows the
 #'   fit, the classes and the coefficients. [get_results()] returns its
 #'   tables by name. `"coefficients"` (also `as.data.frame(fit)`) has one row
 #'   per class and term (and category, for a nominal outcome) with the
@@ -287,9 +292,10 @@
 #'   e_i \sim N(0, \sigma_k^2 I),}{y_i = X_i beta_k + Z_i b_i + e_i,
 #'   b_i ~ N(0, G_k), e_i ~ N(0, sigma_k^2 I),}
 #'
-#' with `Z` the design of `random`. Random effects need the Gaussian family,
-#' `id`, `class_level = "group"` and, for a random intercept, repeated rows
-#' in at least some units. With `residual_correlation`, `e_i` also carries the
+#' with `Z` the design of `random`. Random effects need `id`,
+#' `class_level = "group"` and, for a random intercept, repeated rows in at
+#' least some units; with another family they enter its linear predictor and
+#' are integrated numerically ([growth-integration]). With `residual_correlation`, `e_i` also carries the
 #' autoregressive or Brownian process over `residual_time`.
 #'
 #' With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
@@ -513,7 +519,7 @@ mixture_regression <- function(formula, data, n_classes,
                    censoring = c("below", "above", "both"),
                    link = c("logit", "probit"), known_class = NULL,
                    invariance = c("measurement", "full", "variances", "none"),
-                   constraints = NULL) {
+                   constraints = NULL, integration_points = NULL) {
   vcov_defaulted <- missing(vcov_type)
   invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)
@@ -600,9 +606,21 @@ mixture_regression <- function(formula, data, n_classes,
   } else {
     .latents_known_unused(invariance_given)
   }
+  # Random effects of a non-Gaussian outcome are integrated numerically
+  # (R/growth-integrated.R), with what that engine covers.
+  integrated <- !is.null(random) && !identical(family, "gaussian")
+  if (integrated) {
+    .gi_check_arguments(family, random_covariance, cluster, weights, known_class,
+                        residual_correlation, constraints, integration_points)
+  } else if (!is.null(integration_points)) {
+    stop(errorCondition(paste(
+      "`integration_points` sets the quadrature of random effects of a",
+      "non-Gaussian outcome; it needs `random` and a family other than \"gaussian\"."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (!is.null(random) || !is.null(cluster)) {
-    .growth_check_arguments(random, family, id, class_level, n_group_classes,
-                            random_diagonal, cluster)
+    .growth_check_arguments(random, if (integrated) "gaussian" else family, id,
+                            class_level, n_group_classes, random_diagonal, cluster)
   }
   occasion_time <- NULL
   if (variance %in% c("occasion", "occasion_by_class")) {
@@ -663,6 +681,19 @@ mixture_regression <- function(formula, data, n_classes,
     spec$random_covariance <- random_covariance
     spec$random_diagonal <- random_diagonal
     if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
+    if (integrated) {
+      spec <- .gi_spec(spec, random_covariance, random_diagonal, integration_points)
+      fit <- .mixture_with_seed(seed, .gi_fit(
+        spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
+      fit$call <- fitting_call
+      fit$settings <- list(n_starts = as.integer(n_starts),
+                           max_iter = as.integer(max_iter), tol = tol,
+                           min_variance = min_variance, seed = seed,
+                           select_start = select_start, search = search)
+      class(fit) <- "latents_growth_integrated"
+      if (!identical(vcov_type, "none")) fit$inference <- .gi_inference(fit, vcov_type)
+      return(fit)
+    }
     known <- .mixture_known_attach(known, spec)
     if (!is.null(known)) spec <- known$spec
     # Fits one specification: the model's, or under `invariance = "none"`

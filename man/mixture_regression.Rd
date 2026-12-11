@@ -44,7 +44,8 @@ mixture_regression(
   link = c("logit", "probit"),
   known_class = NULL,
   invariance = c("measurement", "full", "variances", "none"),
-  constraints = NULL
+  constraints = NULL,
+  integration_points = NULL
 )
 }
 \arguments{
@@ -156,8 +157,8 @@ posterior. \code{NULL} (default) weights every unit equally.}
 \item{random}{\code{NULL} (default), or the random effects within classes:
 names such as \code{"time"} (a random intercept and a random slope on time)
 or \code{"intercept"}, or a one-sided formula such as \code{~ 1 + time} (\code{~ 0 + time} for a slope alone). Giving \code{random} fits a growth mixture model;
-it needs the Gaussian family, \code{id} and \code{class_level = "group"}. See
-\emph{Growth mixture models}.}
+it needs \code{id} and \code{class_level = "group"}. See \emph{Growth mixture models},
+and \link{growth-integration} for families other than Gaussian.}
 
 \item{random_covariance}{With \code{random}, the covariance matrix of the
 random effects: one per class (\code{"varying"}, default), one shared
@@ -282,10 +283,16 @@ random-effect covariance shared) or \code{"none"}. See \link{known-classes-mixtu
 regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{common} term), \code{term} (a design column, e.g. \code{"(Intercept)"}), and
 \code{value} or \code{equal}. See \link{latents-constraints}.}
+
+\item{integration_points}{With \code{random} and a family other than
+\code{"gaussian"}: quadrature points per random effect, \code{NULL} (default) for
+15, 11 or 7 with one, two or three random effects. See
+\link{growth-integration}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
-\code{latents_growth_mixture} when \code{random} is given. Printing it shows the
+\code{latents_growth_mixture} when \code{random} is given (\code{latents_growth_integrated}
+for other families, \link{growth-integration}). Printing it shows the
 fit, the classes and the coefficients. \code{\link[=get_results]{get_results()}} returns its
 tables by name. \code{"coefficients"} (also \code{as.data.frame(fit)}) has one row
 per class and term (and category, for a nominal outcome) with the
@@ -373,9 +380,10 @@ in class \code{k},
   e_i \sim N(0, \sigma_k^2 I),}{y_i = X_i beta_k + Z_i b_i + e_i,
   b_i ~ N(0, G_k), e_i ~ N(0, sigma_k^2 I),}
 
-with \code{Z} the design of \code{random}. Random effects need the Gaussian family,
-\code{id}, \code{class_level = "group"} and, for a random intercept, repeated rows
-in at least some units. With \code{residual_correlation}, \code{e_i} also carries the
+with \code{Z} the design of \code{random}. Random effects need \code{id},
+\code{class_level = "group"} and, for a random intercept, repeated rows in at
+least some units; with another family they enter its linear predictor and
+are integrated numerically (\link{growth-integration}). With \code{residual_correlation}, \code{e_i} also carries the
 autoregressive or Brownian process over \code{residual_time}.
 
 With \code{variance = "occasion"}, \verb{e_i ~ N(0, diag(sigma^2_t))}: each
