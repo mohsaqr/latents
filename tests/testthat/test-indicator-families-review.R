@@ -248,3 +248,19 @@ test_that("a categorical and censored latent class model is not called unidentif
   raised <- warning_classes(lca(rows, "u", 2, seed = 1, n_starts = 2))
   expect_true("latents_unidentified" %in% raised)
 })
+
+test_that("row alignment checks the censored indicators", {
+  # Finding 9: two rows differing only in the censored reading could be
+  # swapped and the posteriors attached to the wrong rows.
+  set.seed(9)
+  n <- 200
+  profile <- rbinom(n, 1, 0.5) + 1
+  rows <- data.frame(x = round(rnorm(n, c(0, 2)[profile]), 1),
+                     y = pmax(rnorm(n, c(0, 2)[profile]), 0))
+  rows$x[2] <- rows$x[1]
+  fit <- quietly(lpa(rows, c("x", "y"), 2, censored = "y", seed = 1, n_starts = 2))
+  swapped <- rows[c(2, 1, seq(3, n)), ]
+  expect_error(get_results(fit, "assignments", data = swapped),
+               class = "latents_bad_inference_data")
+  expect_identical(nrow(get_results(fit, "assignments", data = rows)), as.integer(n))
+})

@@ -456,7 +456,10 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
   covariates <- .latents_direct_covariate_frame(x$extra_data)
   lapply(intersect(names(covariates), names(data)), function(name)
     record(name, .multilpa_alignment_values(data[[name]], covariates[[name]])))
-  extra_names <- intersect(c(x$ordinal, x$count), names(data))
+  # Censored indicators are read from the prepared data, so every fit that
+  # carries them is checked, whatever names it records them under.
+  censored <- colnames(x$extra_data$censored)
+  extra_names <- intersect(c(x$ordinal, x$count, censored), names(data))
   if (length(extra_names) > 0L) {
     original <- .latents_draw_extra_columns(x$extra_data)
     lapply(extra_names, function(name) {
@@ -497,9 +500,9 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
                      !isTRUE(x$single_level)) x$id,
                  if (!is.null(x$time_values)) x$time,
                  colnames(x$indicator_data), colnames(x$categorical_data),
-                 x$ordinal, x$count)
+                 x$ordinal, x$count, censored)
   measurements <- c(colnames(x$indicator_data), colnames(x$categorical_data),
-                    x$ordinal, x$count)
+                    x$ordinal, x$count, censored)
   unique_rows <- length(checked) > 0L && !anyDuplicated(data[checked])
   complete_inputs <- length(measurements) > 0L &&
     all(checkable %in% checked)
