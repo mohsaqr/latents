@@ -458,7 +458,10 @@ tables say \code{known_class} (the column's values) where a basic fit says
 (\code{latents_bad_argument}) with \code{n_group_classes} above 1,
 \code{random_intercept} or an option of the general engine; refused
 (\code{latents_bad_data}) when a unit's known class varies or a known class
-has no more units than profiles.
+has no more units with an observed indicator than profiles. It is
+compared only with fits of the same known classes (\code{\link[=compare_models]{compare_models()}});
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates and refits it keeping every unit's known
+class; \code{\link[=enumerate_classes]{enumerate_classes()}} does not take \code{known_class}.
 }
 
 \section{Random intercept}{

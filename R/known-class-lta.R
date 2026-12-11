@@ -66,24 +66,30 @@
 #' @param data The caller's data.
 #' @param groups The units, as `.multilpa_prepare_groups()` returns them.
 #' @param n_profiles The number of profiles.
+#' @param informative One logical per row of `data`: whether the row has an
+#'   observed indicator.
 #' @return `NULL` without known classes; otherwise a list: `variable`,
 #'   `levels`, `index` (one known class per unit), `counts`, `proportions`.
-#'   Raises `latents_bad_data` for a known class with no more units than
-#'   profiles.
+#'   Raises `latents_bad_data` for a known class with no more units with an
+#'   observed indicator than profiles (a unit with none, kept under
+#'   `missing = "fiml"`, says nothing about its known class's probabilities).
 #' @noRd
-.lta_known_attach <- function(known_class, data, groups, n_profiles) {
+.lta_known_attach <- function(known_class, data, groups, n_profiles, informative) {
   if (is.null(known_class)) return(NULL)
   known <- .latents_known_classes(data, character(), known_class)
   index <- known$index[match(seq_len(groups$n), groups$index)]
   counts <- tabulate(index, length(known$levels))
-  short <- counts <= n_profiles
+  observed <- seq_len(groups$n) %in% groups$index[informative]
+  informed <- tabulate(index[observed], length(known$levels))
+  short <- informed <= n_profiles
   if (any(short)) {
     stop(errorCondition(sprintf(paste(
-      "Known class %s of `%s` has %s %s, too few for its own initial and transition",
-      "probabilities over %d profiles; a known class needs more units than",
-      "profiles. Merge it with another."),
+      "Known class %s of `%s` has %s %s with an observed indicator, too few for its",
+      "own initial and transition probabilities over %d profiles; a known class",
+      "needs more such units than profiles. Merge it with another."),
       paste(sprintf("`%s`", known$levels[short]), collapse = ", "), known_class,
-      paste(counts[short], collapse = ", "), if (sum(counts[short]) == 1L) "unit" else "units",
+      paste(informed[short], collapse = ", "),
+      if (sum(informed[short]) == 1L) "unit" else "units",
       n_profiles), class = "latents_bad_data", call = NULL))
   }
   list(variable = known_class, levels = known$levels, index = index,
@@ -122,7 +128,7 @@
 #' @noRd
 .lta_known_finish <- function(fit, data, known_class) {
   groups <- .multilpa_prepare_groups(data[[fit$id]])
-  known <- .lta_known_attach(known_class, data, groups, fit$n_profiles)
+  known <- .lta_known_attach(known_class, data, groups, fit$n_profiles, fit$informative)
   stopifnot("the groups are the fit's" = identical(groups$ids, fit$group_ids),
             "every unit is in its own known class" =
               identical(as.integer(fit$group_classes), as.integer(known$index)))
@@ -157,7 +163,12 @@
     number <- if (is.numeric(values)) as.integer(values) else
       match(as.character(values), c(labels, sprintf("group_class_%d", seq_along(levels))))
     number <- ((number - 1L) %% length(levels)) + 1L
-    stopifnot("every group class is a known class" = !anyNA(number))
+    stopifnot("every group class is a known class" = !anyNA(number[!is.na(values)]))
+    # A unit without an observed indicator has no reported group class, but
+    # its known class is observed: it is read from the unit.
+    unit <- if (x$id %in% names(table))
+      match(as.character(table[[x$id]]), as.character(x$group_ids)) else NULL
+    if (!is.null(unit)) number[is.na(number)] <- x$known_class$index[unit[is.na(number)]]
     table$group_class <- levels[number]
     names(table)[names(table) == "group_class"] <- "known_class"
   }
@@ -179,8 +190,12 @@
 get_results.multilpa_known_transitions <- function(x, what = NULL, ...) {
   if (identical(what, "known_classes")) return(.lta_known_classes_table(x))
   result <- NextMethod()
+  # `"data"` is the caller's data as given: a column of theirs named
+  # `group_class` (the known class itself, say) is theirs, not the fit's.
+  if (identical(what, "data")) return(result)
   if (is.data.frame(result)) return(.lta_known_table(result, x))
   tables <- lapply(result, .lta_known_table, x = x)
+  if ("data" %in% names(result)) tables["data"] <- result["data"]
   if (identical(what, "all")) tables <- c(tables, list(known_classes = .lta_known_classes_table(x)))
   tables
 }

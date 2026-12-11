@@ -826,7 +826,10 @@
 #' (`latents_bad_argument`) with `n_group_classes` above 1,
 #' `random_intercept` or an option of the general engine; refused
 #' (`latents_bad_data`) when a unit's known class varies or a known class
-#' has no more units than profiles.
+#' has no more units with an observed indicator than profiles. It is
+#' compared only with fits of the same known classes ([compare_models()]);
+#' [bootstrap_lrt()] simulates and refits it keeping every unit's known
+#' class; [enumerate_classes()] does not take `known_class`.
 #'
 #' @section Random intercept:
 #' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
@@ -1195,7 +1198,8 @@ lta <- function(data, vars, id, n_profiles, time,
         class = "latents_unidentified", call = NULL))
   }
   # Known classes are group classes of observed membership (R/known-class-lta.R).
-  known <- .lta_known_attach(known_class, data, groups, n_profiles)
+  known <- .lta_known_attach(known_class, data, groups, n_profiles,
+                             rowSums(!is.na(x)) + .multilpa_categorical_observed(codes) > 0L)
   if (!is.null(known)) n_group_classes <- length(known$levels)
   .latents_local_seed(seed)
   # Centering is a translation of the indicators, with no density Jacobian and
