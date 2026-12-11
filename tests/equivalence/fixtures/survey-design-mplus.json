@@ -1,0 +1,445 @@
+{
+  "values": [
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.055833104,
+      "standard_error": 0.17158604
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.078490222,
+      "standard_error": 0.17177605
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.2011318,
+      "standard_error": 0.18919636
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 1.3647609,
+      "standard_error": 0.1192115
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.97478718,
+      "standard_error": 0.13515978
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 2.2228219,
+      "standard_error": 0.25015917
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.9366504,
+      "standard_error": 0.21537628
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.8909575,
+      "standard_error": 0.21231552
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.76464442,
+      "standard_error": 0.18126088
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.0140886,
+      "standard_error": 0.14499752
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.297441,
+      "standard_error": 0.1451266
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.0705237,
+      "standard_error": 0.34049742
+    },
+    {
+      "case": "s01",
+      "parameter": "logit",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.50074805,
+      "standard_error": 0.24071964
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.073279753,
+      "standard_error": 0.21936249
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.057331739,
+      "standard_error": 0.22558603
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.44306036,
+      "standard_error": 0.164164
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 1.3591217,
+      "standard_error": 0.087819869
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.0158663,
+      "standard_error": 0.13691855
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 2.2838273,
+      "standard_error": 0.21087559
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.825246,
+      "standard_error": 0.24687485
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.9153066,
+      "standard_error": 0.33568683
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.90468687,
+      "standard_error": 0.17724143
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.90637294,
+      "standard_error": 0.096001235
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.2901973,
+      "standard_error": 0.1751369
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.0252443,
+      "standard_error": 0.42674339
+    },
+    {
+      "case": "s02",
+      "parameter": "logit",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.63769752,
+      "standard_error": 0.34897861
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.10931633,
+      "standard_error": 0.092352256
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.13100617,
+      "standard_error": 0.086275348
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.15155872,
+      "standard_error": 0.087644504
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.98847925,
+      "standard_error": 0.1338061
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.0862843,
+      "standard_error": 0.11237542
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 1.0271146,
+      "standard_error": 0.10807451
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.7753912,
+      "standard_error": 0.089074283
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.2944153,
+      "standard_error": 0.064574652
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.93990825,
+      "standard_error": 0.064042617
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.6846458,
+      "standard_error": 0.10594258
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.53419177,
+      "standard_error": 0.062110845
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.60001617,
+      "standard_error": 0.074160441
+    },
+    {
+      "case": "s03",
+      "parameter": "logit",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.034766262,
+      "standard_error": 0.15627931
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.58316817,
+      "standard_error": 0.12866445
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.62474191,
+      "standard_error": 0.15538023
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.60267567,
+      "standard_error": 0.15689355
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 2.0179354,
+      "standard_error": 0.10592963
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.9909812,
+      "standard_error": 0.12600302
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 1.8968562,
+      "standard_error": 0.14429752
+    }
+  ],
+  "fit": [
+    {
+      "case": "s01",
+      "log_likelihood": -2132.2015,
+      "scaling_correction": 2.1999516,
+      "_row": "s01"
+    },
+    {
+      "case": "s02",
+      "log_likelihood": -2136.5281,
+      "scaling_correction": 2.0649782,
+      "_row": "s02"
+    },
+    {
+      "case": "s03",
+      "log_likelihood": -1576.1588,
+      "scaling_correction": 0.89003272,
+      "_row": "s03"
+    },
+    {
+      "case": "s04",
+      "log_likelihood": -2214.3516,
+      "scaling_correction": 2.7706584,
+      "_row": "s04"
+    }
+  ],
+  "cases": [
+    {
+      "case": "s01",
+      "data": "strata-clustered.csv",
+      "n_profiles": 2,
+      "id": "cluster",
+      "weights": null,
+      "fpc": null,
+      "_row": "s01"
+    },
+    {
+      "case": "s02",
+      "data": "strata-clustered.csv",
+      "n_profiles": 2,
+      "id": "cluster",
+      "weights": "w",
+      "fpc": "sf",
+      "_row": "s02"
+    },
+    {
+      "case": "s03",
+      "data": "strata-rows.csv",
+      "n_profiles": 2,
+      "id": null,
+      "weights": null,
+      "fpc": "npop",
+      "_row": "s03"
+    },
+    {
+      "case": "s04",
+      "data": "strata-clustered.csv",
+      "n_profiles": 1,
+      "id": "cluster",
+      "weights": "w",
+      "fpc": "sf",
+      "_row": "s04"
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-survey-design-mplus.R",
+    "generated_at": "2026-12-11T22:21:43+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/strata-clustered.csv",
+        "sha256": "4e6d5292005945a1e2c709037725a5021ae286fa4ce58df80dce6e41fea868fc"
+      },
+      {
+        "path": "tests/equivalence/data/strata-rows.csv",
+        "sha256": "e146849c5a5a42e2c6ea6dd66afc5ad6d505f51cf93f5c830756bd85ce673413"
+      }
+    ],
+    "source": "equivalence/mplus-complex-strata (s01-s04), Mplus Demo 9.1.1, TYPE = COMPLEX MIXTURE, ESTIMATOR = MLR, STRATIFICATION with CLUSTER, WEIGHT and FINITE (SFRACTION, POPULATION); values from SAVEDATA RESULTS (8 significant digits)"
+  }
+}
