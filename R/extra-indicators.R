@@ -525,6 +525,8 @@
     ordinal_intercepts = lapply(extra$ordinal_categories, function(k) numeric(k - 1L)),
     ordinal_locations = matrix(0, n_profiles, length(extra$ordinal_categories)))
   blocks <- .latents_extra_maximize(extra, posteriors, start)
+  # A start is a start: whether its Newton solve settled is EM's question.
+  attr(blocks, "solved") <- NULL
   # Direct effects start at zero; the first M-step fits them to the start's
   # classes.
   if (!is.null(extra$direct)) blocks$direct_effects <- numeric(nrow(extra$direct$effects))

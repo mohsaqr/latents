@@ -315,13 +315,27 @@
 #' expected complete-data log likelihood never decreases and EM keeps its
 #' ascent. Coordinates in `floors` are held at or above their floor; one on
 #' its floor whose slope points below it stays there.
+#'
+#' The solve stops on the Newton decrement, `g' C^-1 g` with `C` the
+#' reflected curvature: the gain in the objective a full Newton step
+#' predicts. It is in the objective's units whatever the units of the
+#' coordinates, so a covariate measured in tiny units (a gradient of 1e-11
+#' in its slope that is still worth 5 log-likelihood units) is not stopped
+#' early, as a threshold on the gradient itself stopped it (review M3, D1).
+#' The threshold, `1e-20 (1 + total)`, is what a gradient of
+#' `1e-10 (1 + total)` against a curvature of `total` implies. The
+#' reflection's floor and the cap of five on a step are applied with every
+#' coordinate in units of its curvature per unit of weight, so they too are
+#' free of the coordinates' units.
 #' @param theta The start.
 #' @param objective,derivatives Functions of `theta`; `derivatives` returns
 #'   `gradient` and `hessian` (of the objective).
-#' @param total The total weight, for the gradient tolerance.
+#' @param total The total weight, for the decrement tolerance.
 #' @param floors `NULL`, or a named list with `at` (positions) and `value`.
 #' @param max_newton Most Newton steps.
-#' @return A list with `theta` and `converged`.
+#' @return A list with `theta` and `converged`: `FALSE` when the budget ran
+#'   out, or when no step along an ascent direction kept the objective (the
+#'   decrement still above its tolerance).
 #' @noRd
 .latents_location_ascend <- function(theta, objective, derivatives, total,
                                      floors = NULL, max_newton = 200L) {
@@ -329,23 +343,37 @@
   iteration <- 0L
   converged <- FALSE
   # Newton steps refine one estimate in sequence; nothing to vectorize.
-  while (iteration < max_newton) {
+  repeat {
     parts <- derivatives(theta)
     held <- if (is.null(floors)) integer() else {
       at_floor <- floors$at[theta[floors$at] <= floors$value + 1e-12]
       at_floor[parts$gradient[at_floor] < 0]
     }
     free <- setdiff(seq_along(theta), held)
-    if (max(abs(parts$gradient[free])) <= 1e-10 * (1 + total)) {
+    gradient <- parts$gradient[free]
+    if (length(free) == 0L || all(gradient == 0)) {
       converged <- TRUE
       break
     }
     curvature <- -parts$hessian[free, free, drop = FALSE]
-    spectrum <- eigen((curvature + t(curvature)) / 2, symmetric = TRUE)
+    # Each coordinate is measured in units of its own curvature per unit of
+    # weight, so the eigenvalue floor and the step cap below do not depend on
+    # the units of a covariate: a slope worth 1e12 per unit is reached in as
+    # few steps as one worth 1 (review M3, D1).
+    units <- sqrt(abs(diag(curvature)) / (1 + total))
+    units[!is.finite(units) | units <= 0] <- 1
+    scaled <- curvature / outer(units, units)
+    spectrum <- eigen((scaled + t(scaled)) / 2, symmetric = TRUE)
     eigenvalues <- pmax(abs(spectrum$values), 1e-10 * (1 + max(abs(spectrum$values))))
-    direction <- drop(spectrum$vectors %*%
-                        (crossprod(spectrum$vectors, parts$gradient[free]) / eigenvalues))
-    direction <- direction * min(1, 5 / max(abs(direction)))
+    projected <- crossprod(spectrum$vectors, gradient / units)
+    decrement <- sum(projected^2 / eigenvalues)
+    if (decrement <= 1e-20 * (1 + total)) {
+      converged <- TRUE
+      break
+    }
+    if (iteration >= max_newton) break
+    direction <- drop(spectrum$vectors %*% (projected / eigenvalues))
+    direction <- direction * min(1, 5 / max(abs(direction))) / units
     step <- 1
     accepted <- FALSE
     while (step > 1e-12 && !accepted) {
@@ -359,10 +387,9 @@
         candidate_value >= value - 1e-12 * (1 + abs(value))
       if (!accepted) step <- step / 2
     }
-    if (!accepted) {
-      converged <- TRUE
-      break
-    }
+    # The decrement is above its tolerance, yet no step ascends: the solve is
+    # stuck, not finished.
+    if (!accepted) break
     theta <- candidate
     value <- candidate_value
     iteration <- iteration + 1L
@@ -381,7 +408,9 @@
 #' @param previous The current point (the Newton start), or a start without
 #'   `location_effects`.
 #' @return `blocks`, with the indicators' class parameters and
-#'   `location_effects`.
+#'   `location_effects`; `attr(, "solved")` is `FALSE` when an indicator's
+#'   Newton solve did not settle, which EM reads so that the fit is not
+#'   reported as converged (`.multilpa_maximization()`).
 #' @noRd
 .latents_location_maximize <- function(extra, posteriors, blocks, previous) {
   direct <- extra$location_direct
@@ -393,6 +422,7 @@
   values <- if (started) previous$location_effects else numeric(nrow(effects))
   start <- if (started) previous else blocks
   updated <- values
+  solved_all <- TRUE
   keys <- unique(effects[c("family", "column")])
   invisible(lapply(seq_len(nrow(keys)), function(key) {
     family <- keys$family[[key]]
@@ -402,6 +432,7 @@
       .latents_location_ordinal(extra, posteriors, start, values, rows, j)
     } else .latents_location_count(extra, posteriors, start, values, rows, j)
     updated[rows] <<- solved$effects
+    solved_all <<- solved_all && isTRUE(solved$converged)
     if (identical(family, "ordinal")) {
       blocks$ordinal_intercepts[[j]] <<- solved$intercepts
       blocks$ordinal_locations[, j] <<- solved$locations
@@ -412,6 +443,7 @@
     }
   }))
   blocks$location_effects <- updated
+  if (!solved_all) attr(blocks, "solved") <- FALSE
   blocks
 }
 
@@ -498,7 +530,8 @@
   point <- unpack(solved$theta)
   list(intercepts = point$intercepts,
        locations = c(point$gamma[seq_len(n_profiles - 1L)], 0),
-       effects = point$gamma[n_profiles - 1L + seq_along(rows)])
+       effects = point$gamma[n_profiles - 1L + seq_along(rows)],
+       converged = solved$converged)
 }
 
 #' Joint M-step of one count indicator and its direct effects
@@ -612,7 +645,8 @@
   point <- unpack(solved$theta)
   list(means = exp(point$gamma[seq_len(n_profiles)]),
        effects = point$gamma[-seq_len(n_profiles)],
-       dispersion = point$dispersion, inflation = inflation)
+       dispersion = point$dispersion, inflation = inflation,
+       converged = solved$converged)
 }
 
 #' The ordinal and count direct effects as table rows

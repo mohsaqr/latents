@@ -200,6 +200,9 @@
   if (!is.null(extra)) {
     blocks <- .latents_extra_maximize(extra, expectation$subject_posteriors, previous)
     parameters[names(blocks)] <- blocks
+    # An ordinal or count indicator with direct effects reports its Newton
+    # solve (R/direct-location.R), as the logistic step does.
+    if (isFALSE(attr(blocks, "solved"))) solved <- FALSE
   }
   if (!is.null(extra$direct)) {
     parameters$direct_effects <- .latents_direct_maximize(
@@ -209,8 +212,9 @@
   if (any(!is.finite(unlist(parameters, use.names = FALSE)))) {
     stop("Non-finite parameters in the M-step; check indicator scales.")
   }
-  # Read by EM: a logistic step that did not reach its tolerance (an effect
-  # drifting to infinity) keeps the fit from being reported as converged.
+  # Read by EM: a logistic or Newton step that did not reach its tolerance (an
+  # effect drifting to infinity) keeps the fit from being reported as
+  # converged.
   if (!isTRUE(solved)) attr(parameters, "solved") <- FALSE
   # Known classes (R/known-class.R) fix each unit's group class through a
   # group-level log density of 0 or -Inf; it is data, not a parameter, so it is
