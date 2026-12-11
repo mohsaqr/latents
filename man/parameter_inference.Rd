@@ -70,8 +70,9 @@ model, not the independence of groups;
 (\code{latents_too_few_groups} otherwise). A fit with sampling weights
 defaults to \code{"robust"} and refuses the other two
 (\code{latents_unsupported_weights}), as does a fit with person centring or
-scaling (\code{latents_unsupported_inference}). See \emph{Centred and scaled
-fits}. Not used by the bootstrap.}
+scaling (\code{latents_unsupported_inference}) and a fit with \code{strata} or
+\code{fpc} (\code{\link[=multilpa]{multilpa()}}; \code{latents_bad_argument}), whose sandwich is taken
+within strata. See \emph{Centred and scaled fits}. Not used by the bootstrap.}
 
 \item{adjust}{Multiplicity correction of \code{p_value}, giving \code{p_adjusted},
 taken over the tests the table reports:

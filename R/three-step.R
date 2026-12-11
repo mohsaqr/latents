@@ -645,6 +645,7 @@ three_step <- function(x, data, outcome,
   }
   .multilpa_refuse_noise(x, "three_step()")
   if (.latents_is_weighted(x)) .latents_refuse_weights("`three_step()` yet")
+  if (.latents_has_design(x)) .latents_refuse_design("`three_step()` yet")
   .latents_check_data_frame(data, substitute(data))
   if (is.character(outcome) && length(outcome) == 1L && !outcome %in% names(data)) {
     stop(errorCondition(sprintf("`outcome` names `%s`, which `data` does not have.%s",
@@ -1368,6 +1369,7 @@ r3step <- function(x, data, covariates = character(),
   trajectory <- .trajectory_is_fit(x)
   if (!trajectory) .multilpa_refuse_noise(x, "r3step()")
   if (.latents_is_weighted(x)) .latents_refuse_weights("`r3step()` yet")
+  if (.latents_has_design(x)) .latents_refuse_design("`r3step()` yet")
   # Classed as three_step() classes the same mistakes (review 2026-10-27, INF-6).
   .latents_check_data_frame(data, substitute(data))
   .latents_require(

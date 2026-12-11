@@ -337,6 +337,18 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
       if (length(unknown_arguments) == 1L) "is" else "are", hint),
       class = "latents_bad_argument", call = NULL))
   }
+  # A sampling design changes the variance only: the candidates are fitted
+  # without it, as multilpa() fits them, and given it afterwards.
+  strata <- extra$strata
+  fpc <- extra$fpc
+  design <- !is.null(strata) || !is.null(fpc)
+  if (design) {
+    .latents_check_design_call(strata, fpc, data, c(
+      list(id = id, n_group_classes = n_group_classes),
+      extra[setdiff(.latents_design_conflict_names, c("id", "n_group_classes"))]))
+  }
+  extra$strata <- NULL
+  extra$fpc <- NULL
   # `NA` stands for "whatever the other arguments already said": no structure
   # is crossed, and each candidate is fitted as `multilpa()` would fit it.
   grid <- expand.grid(n_profiles = unique(n_profiles),
@@ -352,7 +364,9 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
          n_group_classes = grid$n_group_classes[i], seed = seed),
     requested[[i]], extra))
   calls <- lapply(indices, function(i) .latents_candidate_call(
-    "multilpa", data_expression, arguments[[i]][setdiff(names(arguments[[i]]), "data")]))
+    "multilpa", data_expression,
+    c(arguments[[i]][setdiff(names(arguments[[i]]), "data")],
+      Filter(Negate(is.null), list(strata = strata, fpc = fpc)))))
   costs <- grid$n_group_classes * grid$n_profiles *
     .multilpa_pool_width(data, vars, extra)
   fitted <- .multilpa_enumerate_fits(arguments, calls, costs, cores, verbose)
@@ -367,6 +381,9 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
                                conditions), conditionMessage, character(1))
     failed <- inherits(fitted[[i]]$value, "error")
     fit <- if (failed) NULL else fitted[[i]]$value
+    if (design && !is.null(fit)) {
+      fit$design <- .latents_survey_design(data, fit, strata, fpc)
+    }
     error_text <- if (failed) conditionMessage(fitted[[i]]$value) else NA_character_
     row <- cbind(
       data.frame(n_profiles = grid$n_profiles[i], n_group_classes = grid$n_group_classes[i],

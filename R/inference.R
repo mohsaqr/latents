@@ -880,8 +880,9 @@
 #'   (`latents_too_few_groups` otherwise). A fit with sampling weights
 #'   defaults to `"robust"` and refuses the other two
 #'   (`latents_unsupported_weights`), as does a fit with person centring or
-#'   scaling (`latents_unsupported_inference`). See *Centred and scaled
-#'   fits*. Not used by the bootstrap.
+#'   scaling (`latents_unsupported_inference`) and a fit with `strata` or
+#'   `fpc` ([multilpa()]; `latents_bad_argument`), whose sandwich is taken
+#'   within strata. See *Centred and scaled fits*. Not used by the bootstrap.
 #' @param adjust Multiplicity correction of `p_value`, giving `p_adjusted`,
 #'   taken over the tests the table reports:
 #'   * `"none"` (default): no correction (`p_adjusted` equals `p_value`);
@@ -1193,8 +1194,14 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   vcov_type <- .latents_weighted_vcov(!is.null(x$sampling_weights),
                                       .latents_match_formal(vcov_type), vcov_defaulted,
                                       bootstrap = TRUE)
+  vcov_type <- .latents_design_vcov(x, vcov_type, vcov_defaulted)
   adjust <- .latents_match_formal(adjust)
   method <- .latents_match_formal(method)
+  if (identical(method, "bootstrap") && .latents_has_design(x)) {
+    .latents_refuse_design(paste(
+      "`method = \"bootstrap\"`, which resamples the units without regard to",
+      "their strata; use the Wald sandwich"))
+  }
   # A seed set.seed() would not take is refused on either path, so the
   # argument means the same thing whichever method is asked for.
   .multilpa_check_seed(seed)
@@ -1388,20 +1395,33 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
         .multilpa_inference_groups(x, observed_only = TRUE), , drop = FALSE],
         "The contributing group scores are rank deficient; OPG inference is unavailable.")
     }
-    scaled_cross <- .multilpa_cross_product(group_scores_conditioned)
-    scaling_correction <- sum(diag(scaled_inverse %*% scaled_cross)) / length(theta)
-    # Mplus prints the correction of TYPE = COMPLEX, clustered rows without a
-    # group-level model, with the factor G / (G - 1); its single-level and
-    # TWOLEVEL corrections are printed without it (equivalence/mplus-fixtures,
-    # equivalence/mplus/robust).
-    if (.multilpa_clustered_single_level(x)) {
-      scaling_correction <- scaling_correction *
-        .inference_cluster_factor(sum(.multilpa_inference_groups(x)))
+    if (.latents_has_design(x)) {
+      # Strata and the finite population correction: the meat is the
+      # within-stratum variance of the unit scores, its small-sample factors
+      # already in it (R/survey-design.R); one stratum without a correction is
+      # the CR1 meat below.
+      counted <- .multilpa_inference_groups(x)
+      design_meat <- .latents_design_meat(
+        group_scores_conditioned[counted, , drop = FALSE],
+        list(stratum = x$design$stratum[counted], fraction = x$design$fraction))
+      scaling_correction <- sum(diag(scaled_inverse %*% design_meat)) / length(theta)
+      scaled_inverse <- scaled_inverse %*% design_meat %*% scaled_inverse
+    } else {
+      scaled_cross <- .multilpa_cross_product(group_scores_conditioned)
+      scaling_correction <- sum(diag(scaled_inverse %*% scaled_cross)) / length(theta)
+      # Mplus prints the correction of TYPE = COMPLEX, clustered rows without a
+      # group-level model, with the factor G / (G - 1); its single-level and
+      # TWOLEVEL corrections are printed without it (equivalence/mplus-fixtures,
+      # equivalence/mplus/robust).
+      if (.multilpa_clustered_single_level(x)) {
+        scaling_correction <- scaling_correction *
+          .inference_cluster_factor(sum(.multilpa_inference_groups(x)))
+      }
+      scaled_inverse <- if (identical(vcov_type, "opg")) {
+        .multilpa_opg_inverse(scaled_cross)
+      } else .inference_sandwich(scaled_inverse, scaled_cross,
+                                  sum(.multilpa_inference_groups(x)))
     }
-    scaled_inverse <- if (identical(vcov_type, "opg")) {
-      .multilpa_opg_inverse(scaled_cross)
-    } else .inference_sandwich(scaled_inverse, scaled_cross,
-                                sum(.multilpa_inference_groups(x)))
     group_scores <- group_scores %*% forward_transform
   }
   centered_covariance <- scaled_inverse * tcrossprod(parameter_scale)

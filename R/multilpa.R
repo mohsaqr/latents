@@ -1177,6 +1177,16 @@
 #'   single-level model: response probabilities (see [lca()], which
 #'   documents the argument), means, variances and class proportions (see
 #'   [lpa()]).
+#' @param strata Column of each unit's stratum (constant within an `id` group).
+#'   Estimates are unchanged; standard errors become design-based, unit scores
+#'   centred within strata (Mplus `TYPE = COMPLEX`, `STRATIFICATION`).
+#' @param fpc Column of each stratum's finite population correction, read as
+#'   `survey::svydesign()` does: sampling fractions `f` when all are at most 1,
+#'   else population sizes; each stratum's sandwich part is multiplied by `1 - f`
+#'   (Mplus `FINITE`, whose default `FPC` holds `1 - f`). With `strata` or `fpc`
+#'   the only `vcov_type` is `"robust"` and a fit has at most one group class;
+#'   covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, the
+#'   bootstrap, the VLMR test and `three_step()` are refused (`latents_bad_argument`).
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without
@@ -1342,6 +1352,9 @@
 #' and the posterior plots refuse a noise fit.
 #'
 #' @references
+#' Asparouhov, T. (2005). Sampling weights in latent variable modeling.
+#' *Structural Equation Modeling*, 12(3), 411-434.
+#'
 #' Lambert, D. (1992). Zero-inflated Poisson regression, with an application
 #' to defects in manufacturing. *Technometrics*, 34(1), 1-14.
 #'
@@ -1403,7 +1416,7 @@ multilpa <- function(data, vars, id, n_profiles,
                        direct_effects = character(),
                        search = NULL, n_screen = NULL,
                        boundary = c("allow", "exclude"), constraints = NULL,
-                       screen_iter = NULL) {
+                       screen_iter = NULL, strata = NULL, fpc = NULL) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1415,12 +1428,26 @@ multilpa <- function(data, vars, id, n_profiles,
   setup_call <- .latents_bind_values(fitting_call, setup_env, parent.frame())
   setup_call[[1L]] <- quote(.multilpa_setup)
   setup_call$.call <- substitute(quote(value), list(value = fitting_call))
+  # The sampling design changes the variance only; the fit is made without it
+  # and the design read from the same data afterwards. The fit's call keeps
+  # it, so update() refits with the same design.
+  design <- !is.null(strata) || !is.null(fpc)
+  # The value bound above: evaluating the caller's expression a second time
+  # could give other data.
+  fitted_data <- eval(setup_call$data, setup_env)
+  if (design) {
+    .latents_check_design_call(strata, fpc, fitted_data, lapply(
+      stats::setNames(nm = .latents_design_conflict_names),
+      \(name) if (is.null(setup_call[[name]])) NULL else
+        eval(setup_call[[name]], setup_env)))
+  }
+  setup_call$strata <- NULL
+  setup_call$fpc <- NULL
   plan <- eval(setup_call, setup_env)
   fit <- if (inherits(plan, "latents_multilpa_plan"))
     .multilpa_run_plan(plan, plan$cores) else plan
-  # The value bound above: evaluating the caller's expression a second time
-  # could give other data.
-  .latents_keep_data(fit, eval(setup_call$data, setup_env))
+  if (design) fit$design <- .latents_survey_design(fitted_data, fit, strata, fpc)
+  .latents_keep_data(fit, fitted_data)
 }
 
 #' Prepare a profile-model fit without running its starts

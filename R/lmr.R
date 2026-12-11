@@ -22,6 +22,9 @@
 #'   `n_parameters` and the counted independent `n_units`.
 #' @noRd
 .latents_vuong_parts <- function(fit) {
+  if (.latents_has_design(fit)) {
+    .latents_refuse_design("the Vuong-Lo-Mendell-Rubin test")
+  }
   inference <- .latents_inference(fit, vcov_type = "robust")
   scores <- attr(inference, "group_scores_conditioned") %||%
     attr(inference, "group_scores")
