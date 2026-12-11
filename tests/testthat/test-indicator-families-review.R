@@ -328,3 +328,29 @@ test_that("refits to simulated samples keep the fit's censoring points", {
   again <- quietly(.lta_refit(transition, shifted, n_starts = 1L, seed = 1L))
   expect_identical(again$extra_data$censored_bounds, transition$extra_data$censored_bounds)
 })
+
+test_that("an unused count model leaves ordinal and censored carriers fittable", {
+  # Finding 13: the warned-unused count model was still set on the prepared
+  # indicators, and every start failed in the M-step.
+  set.seed(13)
+  rows <- data.frame(y = pmax(rnorm(100), 0), x = rnorm(100),
+                     o = factor(sample(c("a", "b", "c"), 100, TRUE)))
+  fits <- list(
+    list(vars = "y", censored = "y", count_model = "zero_inflated_poisson"),
+    list(vars = c("x", "o"), ordinal = "o", count_model = "zero_inflated_poisson"),
+    list(vars = c("x", "o"), ordinal = "o", count_model = "negative_binomial"))
+  invisible(lapply(fits, function(arguments) {
+    raised <- warning_classes(fit <- do.call(lpa, c(list(data = rows, n_profiles = 1,
+                                                         seed = 1), arguments)))
+    expect_true("latents_unused_argument" %in% raised)
+    expect_s3_class(fit, "multilpa")
+    expect_null(fit$extra_data$count_model)
+  }))
+  long <- review_transitions()
+  long$o <- factor(ifelse(runif(nrow(long)) < c(0.3, 0.7)[long$profile], "b", "a"))
+  long$x <- rnorm(nrow(long), c(0, 1.5)[long$profile])
+  raised <- warning_classes(transition <- lta(long, c("x", "o"), "id", 2, "time",
+                                              ordinal = "o", n_starts = 1, seed = 1,
+                                              count_model = "zero_inflated_poisson"))
+  expect_s3_class(transition, "multilpa_lta")
+})

@@ -1367,11 +1367,16 @@
 #' @param extra Prepared indicators, or `NULL`.
 #' @param count_model One of `.latents_count_models`.
 #' @param count_dispersion `"varying"` or `"equal"`.
-#' @return `extra` with the two fields set.
+#' @return `extra` with the two fields set; unchanged when it has no count
+#'   indicators, whose count model the caller was warned is unused
+#'   (`.latents_warn_unused_count_arguments()`). Set there, it made the
+#'   M-step of an ordinal or censored carrier look for zero-inflated or
+#'   negative-binomial counts that do not exist (review 2026-12-11).
 #' @noRd
 .latents_set_count_model <- function(extra, count_model = "poisson",
                                      count_dispersion = "varying") {
   if (is.null(extra)) return(NULL)
+  if (is.null(extra$count)) return(extra)
   extra$count_model <- count_model
   extra$count_dispersion <- count_dispersion
   extra
