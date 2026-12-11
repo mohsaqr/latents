@@ -207,7 +207,8 @@
 #' (volume, shape, orientation; `I` inside `E` inside `V`); covariances of
 #' chosen pairs (a subset of the alternative's pairs, or all of them inside a
 #' full covariance that extends the same diagonal); joint pairs of discrete
-#' items; direct effects; membership covariates; profile slopes shared across
+#' items; direct effects (a shared one inside the same effect varying by
+#' class); membership covariates; profile slopes shared across
 #' group classes; and count dispersions shared across profiles. Ordinal
 #' indicators must have the same categories in the same order. A predictor
 #' both fits name must enter both with the same values: each design of the
@@ -294,9 +295,12 @@
   included <- function(field) {
     all((null[[field]] %||% character()) %in% (alternative[[field]] %||% character()))
   }
-  if (!all(names(null$direct_effects) %in% names(alternative$direct_effects)) ||
-      !all(names(null$categorical_effects) %in% names(alternative$categorical_effects)) ||
-      !all(names(null$location_effects) %in% names(alternative$location_effects))) {
+  carriers <- c("direct", "item_direct", "location_direct")
+  if (!all(vapply(carriers, function(carrier) {
+    .latents_lrt_effects_nested(null$extra_data[[carrier]]$effects,
+                                alternative$extra_data[[carrier]]$effects,
+                                alternative$n_profiles)
+  }, logical(1)))) {
     return("the first has a direct effect the second does not")
   }
   if (!included("profile_covariates") || !included("group_covariates")) {
@@ -324,6 +328,40 @@
     return("the first lets count dispersions vary by profile and the second does not")
   }
   .multilpa_lrt_predictors_nested(null, alternative)
+}
+
+#' Are one fit's direct effects among another's?
+#'
+#' An effect is an indicator (and, on a categorical indicator, a category)
+#' moved by a covariate, shared by the classes or one per class. A shared
+#' effect is the class-varying one with its per-class coefficients equal, so
+#' it is nested in the same effect shared or varying in every class; a
+#' class's own effect only in that class's.
+#' @param inner,outer The effects tables of the null and the alternative
+#'   (`NULL` for none).
+#' @param n_profiles The number of profiles.
+#' @return A single logical.
+#' @noRd
+.latents_lrt_effects_nested <- function(inner, outer, n_profiles) {
+  if (is.null(inner) || nrow(inner) == 0L) return(TRUE)
+  if (is.null(outer) || nrow(outer) == 0L) return(FALSE)
+  key <- function(effects) {
+    do.call(paste, c(unname(as.list(effects[intersect(c("indicator", "category", "covariate"),
+                                                       names(effects))])), sep = "\r"))
+  }
+  class_of <- function(effects) effects$class %||% rep(NA_integer_, nrow(effects))
+  outer_key <- key(outer)
+  outer_class <- class_of(outer)
+  inner_key <- key(inner)
+  inner_class <- class_of(inner)
+  all(vapply(seq_along(inner_key), function(i) {
+    same <- outer_key == inner_key[[i]]
+    if (is.na(inner_class[[i]])) {
+      any(same & is.na(outer_class)) || all(seq_len(n_profiles) %in% outer_class[same])
+    } else {
+      any(same & outer_class %in% inner_class[[i]])
+    }
+  }, logical(1)))
 }
 
 #' Compare one option of two fits on its ordered vocabulary

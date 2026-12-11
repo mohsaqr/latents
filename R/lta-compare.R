@@ -237,7 +237,8 @@
     rank(a$count_dispersion %||% "varying", c("equal", "varying")) <=
       rank(b$count_dispersion %||% "varying", c("equal", "varying")) &&
     identical(null$extra_data$ordinal_levels, alternative$extra_data$ordinal_levels) &&
-    .lta_constraints_nested(a$constraints, b$constraints)
+    .lta_constraints_nested(a$constraints, b$constraints,
+                            if (isTRUE(a$n_profiles == b$n_profiles)) a$n_profiles)
 }
 
 #' Refit a transition model's specification to (simulated) data

@@ -731,8 +731,12 @@
 #' Is one fit's set of parameter constraints a restriction of another's?
 #'
 #' Both fits' restrictions are written as linear systems in the same
-#' coordinates (means, log variances, proportions); the second's must follow
-#' from the first's.
+#' coordinates (means, log variances of every class, proportions); the
+#' second's must follow from the first's. Under equal variances (EEI) a
+#' variance is shared by the classes: its coordinate stands for every class's
+#' variance of that indicator, and the structure's own equalities join the
+#' system, so an EEI fit with a fixed mean is a restriction of a VVI fit
+#' with the same fixed mean.
 #' @param null,alternative Fitted models.
 #' @return `NULL` when nested, otherwise the reason as one phrase.
 #' @noRd
@@ -744,38 +748,54 @@
     return("the second constrains means, variances or proportions the first leaves free")
   }
   if (!identical(first$n_profiles, second$n_profiles) ||
-      !identical(first$continuous, second$continuous) ||
-      !identical(first$variance_model, second$variance_model)) {
+      !identical(first$continuous, second$continuous)) {
     return("the two fits constrain different models")
   }
   n_indicators <- length(first$continuous)
   n_profiles <- first$n_profiles
-  n_spread <- if (identical(first$variance_model, "equal")) n_indicators else
-    n_profiles * n_indicators
-  width <- n_profiles * n_indicators + n_spread + n_profiles
+  n_means <- n_profiles * n_indicators
+  width <- 2L * n_means + n_profiles
+  unit <- function(position) as.numeric(seq_len(width) == position)
   system <- function(compiled) {
-    rows <- list()
-    linear <- function(part, offset, transform) {
+    shared <- identical(compiled$variance_model, "equal")
+    # Each constrained coordinate as the class cells it stands for.
+    expand <- function(part, offset, spread) {
       if (is.null(part)) return(NULL)
-      fixed <- part$groups$fixed[part$group]
-      fixing <- lapply(which(fixed), function(i) {
-        c(as.numeric(seq_len(width) == offset + part$coordinate[[i]]),
-          transform(part$groups$value[part$group[[i]]]))
+      classes <- if (spread) seq_len(n_profiles) else 1L
+      cells <- if (spread) {
+        as.vector(outer((classes - 1L) * n_indicators, part$coordinate, "+"))
+      } else part$coordinate
+      group <- if (spread) rep(part$group, each = n_profiles) else part$group
+      data.frame(position = offset + cells, group = group,
+                 fixed = part$groups$fixed[group], value = part$groups$value[group])
+    }
+    linear <- function(entries, transform) {
+      if (is.null(entries)) return(NULL)
+      fixing <- lapply(which(entries$fixed), function(i) {
+        c(unit(entries$position[[i]]), transform(entries$value[[i]]))
       })
-      first_of <- match(part$group, part$group)
-      equal <- lapply(which(!fixed & seq_along(first_of) != first_of), function(i) {
-        c(as.numeric(seq_len(width) == offset + part$coordinate[[i]]) -
-            as.numeric(seq_len(width) == offset + part$coordinate[[first_of[[i]]]]), 0)
+      first_of <- match(entries$group, entries$group)
+      equal <- lapply(which(!entries$fixed & seq_along(first_of) != first_of), function(i) {
+        c(unit(entries$position[[i]]) - unit(entries$position[[first_of[[i]]]]), 0)
       })
       c(fixing, equal)
     }
-    rows <- c(linear(compiled$means, 0L, identity),
-              linear(compiled$variances, n_profiles * n_indicators, log))
+    rows <- c(linear(expand(compiled$means, 0L, FALSE), identity),
+              linear(expand(compiled$variances, n_means, shared), log))
+    # The equal-variance structure: every class's variance of an indicator
+    # is the first class's.
+    if (shared && n_profiles > 1L) {
+      rows <- c(rows, lapply(seq_len(n_indicators * (n_profiles - 1L)), function(i) {
+        indicator <- (i - 1L) %% n_indicators + 1L
+        class <- (i - 1L) %/% n_indicators + 2L
+        c(unit(n_means + (class - 1L) * n_indicators + indicator) -
+            unit(n_means + indicator), 0)
+      }))
+    }
     if (!is.null(compiled$proportions)) {
       proportion <- .latents_constraint_system(compiled$proportions$cells)
-      offset <- n_profiles * n_indicators + n_spread
       rows <- c(rows, lapply(seq_len(nrow(proportion$A)), function(i) {
-        c(numeric(offset), proportion$A[i, ], proportion$b[[i]])
+        c(numeric(2L * n_means), proportion$A[i, ], proportion$b[[i]])
       }))
     }
     if (length(rows) == 0L) matrix(0, 0L, width + 1L) else do.call(rbind, rows)

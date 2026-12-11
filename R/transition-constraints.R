@@ -169,13 +169,16 @@
 #' Every cell of the constrained initial distribution and transition rows
 #' @param table The normalized constraints.
 #' @param n_profiles Number of profiles.
+#' @param rows `NULL`, or the simplexes to lay out (a data frame of
+#'   `parameter` and `from`, which must include every one `table` touches), so
+#'   that two tables are laid out over the same cells.
 #' @return A data frame as `.latents_constraint_cells()` returns, one row per
 #'   profile of every simplex a constraint touches (the initial distribution
 #'   first, then the transition rows by origin): `simplex`, `parameter`,
 #'   `from`, `category` (the profile moved to), `last`, `role`, `value`, `set`.
 #' @noRd
-.lta_constraint_cells <- function(table, n_profiles) {
-  rows <- unique(data.frame(parameter = table$parameter, from = table$from))
+.lta_constraint_cells <- function(table, n_profiles, rows = NULL) {
+  rows <- unique(rows %||% data.frame(parameter = table$parameter, from = table$from))
   rows <- rows[order(rows$parameter != "initial", rows$from), , drop = FALSE]
   cells <- data.frame(
     simplex = rep(seq_len(nrow(rows)), each = n_profiles),
@@ -408,11 +411,31 @@
 }
 
 #' Is one transition fit's set of constraints a restriction of another's?
+#'
+#' Both tables are laid out over the same cells (every initial distribution
+#' and transition row either constrains) and written as linear systems in the
+#' probabilities, the sums of the simplexes included; the alternative's must
+#' follow from the null's. Fixing a move at the alternative's value and
+#' another besides is a restriction of it; fixing it elsewhere is not.
 #' @param null,alternative The `constraints` tables of two fits (`NULL` for
 #'   none), as `.lta_arguments()` returns them.
+#' @param n_profiles The number of profiles both fits have, or `NULL` when
+#'   they differ (only identical tables then nest).
 #' @return A single logical: every restriction of the alternative holds in the
-#'   null (the alternative has none, or both have the same).
+#'   null.
 #' @noRd
-.lta_constraints_nested <- function(null, alternative) {
-  is.null(alternative) || identical(null, alternative)
+.lta_constraints_nested <- function(null, alternative, n_profiles = NULL) {
+  if (is.null(alternative) || identical(null, alternative)) return(TRUE)
+  if (is.null(null) || is.null(n_profiles)) return(FALSE)
+  rows <- unique(rbind(data.frame(parameter = null$parameter, from = null$from),
+                       data.frame(parameter = alternative$parameter, from = alternative$from)))
+  rows <- rows[order(rows$parameter != "initial", rows$from), , drop = FALSE]
+  systems <- lapply(list(null, alternative), function(table) {
+    .latents_constraint_system(.lta_constraint_cells(table, n_profiles, rows))
+  })
+  first <- systems[[1L]]
+  second <- systems[[2L]]
+  rank <- qr(first$A)$rank
+  stacked <- rbind(cbind(first$A, first$b), cbind(second$A, second$b))
+  qr(rbind(first$A, second$A))$rank == rank && qr(stacked)$rank == rank
 }
