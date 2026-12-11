@@ -83,7 +83,11 @@
       , -ncol(expectation$subject_posteriors), drop = FALSE]
     weights <- colSums(gaussian_expectation$subject_posteriors)
   }
-  gaussian <- if (.latents_has_varying(extra$direct)) {
+  bayes <- inherits(prior, "latents_bayes_hyper")
+  gaussian <- if (bayes) {
+    # Posterior mode under Latent GOLD's Bayes constants (R/bayes-constants.R).
+    if (ncol(x) > 0L) .latents_bayes_gaussian(x, gaussian_expectation, prior, min_variance)
+  } else if (.latents_has_varying(extra$direct)) {
     # Class-varying direct effects: each class's regression on its covariates,
     # then the structure's M-step on the residuals (R/direct-effects.R).
     .latents_direct_varying_maximize(unshifted, gaussian_expectation, extra, previous,
@@ -148,7 +152,8 @@
   n_columns <- ncol(expectation$subject_posteriors)
   profile_counts <- t(matrix(vapply(expectation$joint, colSums, numeric(n_columns)),
                              nrow = n_columns, ncol = length(group_weights)))
-  profile_probabilities <- profile_counts / rowSums(profile_counts)
+  profile_probabilities <- if (bayes) .latents_bayes_proportions(profile_counts, prior) else
+    profile_counts / rowSums(profile_counts)
   if (!is.null(parameter_constraints$proportions)) {
     profile_probabilities[1L, ] <- .latents_constrained_proportions(
       profile_counts[1L, ], parameter_constraints)
@@ -167,7 +172,8 @@
   if (!is.null(codes)) {
     parameters$response_probabilities <- held$response_probabilities %||%
       .multilpa_categorical_maximize(codes, expectation$subject_posteriors,
-                                     n_categories, min_probability)
+                                     n_categories, min_probability,
+                                     pseudo = if (bayes) .latents_bayes_pseudo(prior))
     # Constrained classes and items are maximized again under their
     # constraints (R/constraints.R); every other row keeps its closed form.
     if (!is.null(constraints)) {
@@ -761,7 +767,12 @@
   # the likelihood may legitimately fall; convergence is still read off the
   # likelihood's relative change, which is mclust's rule. SQUAREM needs a
   # likelihood objective, so a prior fit takes plain steps.
-  accelerator <- if (isTRUE(accelerate_em) && is.null(prior)) {
+  # Under Latent GOLD's Bayes constants the objective the EM climbs, guards
+  # and stops on is the log posterior itself, as Latent GOLD's is: the E-step
+  # reports it as `log_likelihood` and keeps the likelihood beside it as
+  # `log_likelihood_data` (R/bayes-constants.R).
+  bayes <- inherits(prior, "latents_bayes_hyper")
+  accelerator <- if (isTRUE(accelerate_em) && (is.null(prior) || bayes)) {
     .multilpa_accelerator(x, parameters,
       row_weights = if (is.null(sampling_weights)) NULL else
         sampling_weights[group_index], extra = extra)
@@ -769,7 +780,14 @@
   fit <- .latents_em(
     parameters,
     evaluate = function(point) {
-      .multilpa_expectation(x, group_index, point, codes, sampling_weights, extra)
+      expectation <- .multilpa_expectation(x, group_index, point, codes,
+                                           sampling_weights, extra)
+      if (bayes) {
+        expectation$log_likelihood_data <- expectation$log_likelihood
+        expectation$log_prior <- .latents_bayes_log_prior(point, prior)
+        expectation$log_likelihood <- expectation$log_likelihood + expectation$log_prior
+      }
+      expectation
     },
     # `point` warm-starts the covariance structures that iterate.
     maximize = function(point, expectation) {
@@ -782,7 +800,7 @@
     },
     max_iter = max_iter, tol = tol,
     settings = .latents_em_settings(
-      guard_decrease = is.null(prior), accelerate = accelerator,
+      guard_decrease = is.null(prior) || bayes, accelerate = accelerator,
       # Sweeps waiting only on a categorical direct effect drifting to
       # infinity are bounded, as the membership logits' are.
       max_stalled = if (is.null(extra$item_direct)) Inf else 20L,
@@ -1028,7 +1046,8 @@
 #'   object for maximum a posteriori estimation of the Gaussian means and
 #'   covariances under mclust's conjugate prior, with its data-dependent
 #'   defaults. A prior is used to avoid solutions with a variance near
-#'   zero. See *Prior and noise*.
+#'   zero. See *Prior and noise*. Or a [bayes_constants()] object: Latent
+#'   GOLD's priors on the class and response probabilities and (co)variances.
 #' @param noise `FALSE` (default) fits the profiles only. `TRUE` adds a noise
 #'   component of constant density over the data's hypervolume, which absorbs
 #'   outliers and scatter no Gaussian profile explains. See *Prior and noise*.
@@ -1488,6 +1507,22 @@ multilpa <- function(data, vars, id, n_profiles,
         "class proportions")
     }
   }
+  # Latent GOLD's Bayes constants (R/bayes-constants.R) are defined here for
+  # the single-level model of continuous and categorical indicators; every
+  # option that changes that model is refused before another engine takes it.
+  if (.latents_is_bayes(prior)) {
+    .latents_check_bayes_conflicts(c(
+      "`local_dependence`" = length(local_dependence) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
+      "`profile_covariates` or `group_covariates`" =
+        length(profile_covariates) > 0L || length(group_covariates) > 0L,
+      "a `family` other than \"profiles\"" = !identical(family[[1L]], "profiles"),
+      "`fixed`" = length(fixed) > 0L, "`constraints`" = !is.null(constraints),
+      "`noise`" = isTRUE(noise), "sampling `weights`" = !is.null(weights),
+      "`ordinal`, `count` or `censored` indicators" =
+        length(c(ordinal, count, censored)) > 0L,
+      "known classes" = !is.null(.known_index)))
+  }
   # Read before any argument is reassigned: missing() is FALSE afterwards.
   covariance_model_given <- !missing(covariance_model)
   # Locally dependent categorical pairs are joined into one indicator each,
@@ -1764,8 +1799,17 @@ multilpa <- function(data, vars, id, n_profiles,
       "their maximum. Use `fixed = \"means\"`, or the unconstrained structure."),
       class = "latents_bad_argument", call = NULL))
   }
-  .multilpa_check_prior(prior, structure, categorical, fixed,
-                        length(profile_covariates) + length(group_covariates))
+  if (.latents_is_bayes(prior)) {
+    .latents_check_bayes_conflicts(c(
+      "more than one group class" = isTRUE(n_group_classes != 1L),
+      "a covariance structure other than VVI, EEI, VVV or EEE" =
+        !structure %in% c("VVI", "EEI", "VVV", "EEE"),
+      "`centering` or `scaling`" = !identical(centering, "none") ||
+        !identical(scaling, "none")))
+  } else {
+    .multilpa_check_prior(prior, structure, categorical, fixed,
+                          length(profile_covariates) + length(group_covariates))
+  }
   .multilpa_check_noise(noise, n_group_classes, categorical, fixed,
                         length(profile_covariates) + length(group_covariates))
   if (!is.null(weights)) {
@@ -1985,7 +2029,9 @@ multilpa <- function(data, vars, id, n_profiles,
   held <- .multilpa_held_parameters(start, fixed, covariance_model)
   # The prior is resolved on the indicators the EM sees, so its default mean is
   # their (centred) column means and a supplied mean moves with the centring.
-  prior_parameters <- if (is.null(prior)) NULL else {
+  prior_parameters <- if (is.null(prior)) NULL else if (.latents_is_bayes(prior)) {
+    .latents_bayes_hyper(prior, x, codes, n_categories, n_profiles, structure)
+  } else {
     if (anyNA(x)) {
       stop(errorCondition(paste(
         "`prior` is defined for complete indicators, as in mclust; these have",

@@ -244,7 +244,9 @@ scope.}
 with an option the conjugate prior is not defined for: the VEE, EVE,
 VVE or EVV covariance structure (mclust defines none), categorical
 indicators, a \code{fixed} block, membership covariates, or missing
-indicator values.}
+indicator values; or \code{prior = bayes_constants()} was combined with an
+option its priors are not defined for here (see \code{\link[=bayes_constants]{bayes_constants()}}),
+when it also inherits from \code{latents_bad_argument}.}
 \item{\code{latents_unsupported_noise}}{\code{multilpa(noise = TRUE)} was combined
 with more than one group class, categorical indicators, a \code{fixed}
 block, membership covariates or missing indicator values; or a fit with

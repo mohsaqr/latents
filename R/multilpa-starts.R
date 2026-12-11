@@ -146,16 +146,31 @@
     ## `%||%` on a `multilpa(fixed = )` fit and reported the same number twice.
     n_parameters_with_measurement <- if (length(fixed) == 0L) NULL else
       n_parameters_unconstrained
-    log_likelihood <- weighted_expectation$log_likelihood
+    # Under Latent GOLD's Bayes constants the EM climbed the log posterior,
+    # which chose the start; the likelihood is reported beside it, as Latent
+    # GOLD reports both (R/bayes-constants.R).
+    bayes <- inherits(prior_parameters, "latents_bayes_hyper")
+    log_likelihood <- weighted_expectation$log_likelihood_data %||%
+      weighted_expectation$log_likelihood
+    best_score <- weighted_expectation$log_likelihood
     starts <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
       attempt <- attempts[[start_index]]
-      data.frame(start = start_index, log_likelihood = scores[start_index],
+      prior_term <- if (bayes && valid[start_index]) {
+        (attempt$expectation %||% attempt$checkpoint$expectation)$log_prior %||%
+          .latents_bayes_log_prior(attempt$parameters %||% attempt$state,
+                                   prior_parameters)
+      } else 0
+      data.frame(start = start_index,
+                 log_likelihood = scores[start_index] - prior_term,
                  converged = if (valid[start_index]) attempt$converged else FALSE,
                  iterations = if (valid[start_index]) attempt$iterations else NA_integer_,
                  error = if (valid[start_index]) NA_character_ else attempt$error,
                  boundary = if (valid[start_index])
                    .multilpa_covariance_boundary(attempt$parameters %||% attempt$state,
-                                                 min_variance) else NA)
+                                                 min_variance) else NA,
+                 log_posterior = scores[start_index])[
+                   c("start", "log_likelihood", if (bayes) "log_posterior",
+                     "converged", "iterations", "error", "boundary")]
     }))
     starts <- .latents_search_columns(starts, found, n_starts, supplied = !is.null(start))
     # A factor mixture model's start from lpa() (R/factor-mixture.R) is named
@@ -236,7 +251,7 @@
       n_group_classes = as.integer(n_group_classes), variance_model = variance_model,
       covariance_model = covariance_model, covariance_structure = structure,
       prior = prior, acceleration = acceleration,
-      prior_parameters = if (is.null(prior_parameters)) NULL else
+      prior_parameters = if (is.null(prior_parameters) || bayes) prior_parameters else
         utils::modifyList(prior_parameters,
                           list(mean = unname(prior_parameters$mean + centers))),
       missing = missing, max_iter = max_iter, tol = tol,
@@ -265,12 +280,16 @@
       effective_profile_counts = effective_profile_counts,
       effective_group_counts = effective_group_counts,
       n_best_replicated = sum(valid & final_stage &
-                                abs(scores - log_likelihood) <=
+                                abs(scores - best_score) <=
                                replication_tolerance),
       replication_tolerance = replication_tolerance), noise_fields,
       .latents_search_record(search, n_starts, screen, select_start,
                              if (exclude_boundary) "exclude" else "allow"))
     class(result) <- "multilpa"
+    if (bayes) {
+      result$log_prior <- weighted_expectation$log_prior
+      result$log_posterior <- best_score
+    }
     # Each row's classification entropy within its group class, from which the
     # entropy ICL, AWE and CLC charge is summed (review 2026-10-26 round 2,
     # S-1). Taken from the unweighted expectation, as the posteriors are.

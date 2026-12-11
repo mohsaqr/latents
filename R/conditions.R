@@ -229,7 +229,9 @@
 #'     with an option the conjugate prior is not defined for: the VEE, EVE,
 #'     VVE or EVV covariance structure (mclust defines none), categorical
 #'     indicators, a `fixed` block, membership covariates, or missing
-#'     indicator values.}
+#'     indicator values; or `prior = bayes_constants()` was combined with an
+#'     option its priors are not defined for here (see [bayes_constants()]),
+#'     when it also inherits from `latents_bad_argument`.}
 #'   \item{`latents_unsupported_noise`}{`multilpa(noise = TRUE)` was combined
 #'     with more than one group class, categorical indicators, a `fixed`
 #'     block, membership covariates or missing indicator values; or a fit with

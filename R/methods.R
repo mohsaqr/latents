@@ -84,7 +84,13 @@ print.multilpa <- function(x, rows = 20L, ...) {
                 x$noise_probability, x$n_noise, if (x$n_noise == 1L) "" else "s",
                 x$hypervolume))
   }
-  if (!is.null(x$prior)) {
+  if (.latents_is_bayes(x$prior)) {
+    cat(sprintf(paste("Posterior mode under Latent GOLD's Bayes constants (latent %s,",
+                      "categorical %s, variances %s): log prior %.6f, log posterior",
+                      "%.6f; the log likelihood and criteria below are unpenalized\n"),
+                format(x$prior$latent), format(x$prior$categorical),
+                format(x$prior$variances), x$log_prior, x$log_posterior))
+  } else if (!is.null(x$prior)) {
     cat(paste("Posterior mode under mclust's conjugate prior; the log likelihood",
               "and criteria below are unpenalized\n"))
   }

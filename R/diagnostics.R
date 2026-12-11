@@ -195,8 +195,15 @@
       class = "latents_unknown_criterion", call = NULL))
   }
   values <- stats::setNames(indices$value, labels)
-  cbind(data.frame(log_likelihood = fit$log_likelihood,
-                   n_parameters = fit$n_parameters),
+  # A posterior-mode fit under Latent GOLD's Bayes constants also reports
+  # what it maximized, as Latent GOLD does (R/bayes-constants.R); the
+  # criteria stay those of the log likelihood.
+  likelihood <- data.frame(log_likelihood = fit$log_likelihood)
+  if (.latents_is_bayes(fit$prior)) {
+    likelihood$log_prior <- fit$log_prior
+    likelihood$log_posterior <- fit$log_posterior
+  }
+  cbind(likelihood, data.frame(n_parameters = fit$n_parameters),
         as.data.frame(as.list(values[wanted])))
 }
 

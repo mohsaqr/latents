@@ -164,8 +164,8 @@
 #'     own; growth mixtures are in [mixture_regression()].
 #'   * Latent GOLD 6.1 has no preset: its Cluster model (profile-specific
 #'     variances, local independence) is latents' own, and its Bayes
-#'     constants of 1, which make its estimates posterior modes, have no
-#'     argument here (set them to 0 in Latent GOLD to compare).
+#'     constants of 1, which make its estimates posterior modes, are
+#'     `prior = bayes_constants()` ([bayes_constants()]).
 #'   * The preset does not cover the standard errors (Mplus's MLR errors are
 #'     `vcov_type = "robust"` without the factor n/(n - 1)), the entropy
 #'     (latents' is Mplus's; Latent GOLD's entropy R-squared divides by the

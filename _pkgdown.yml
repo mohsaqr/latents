@@ -38,6 +38,7 @@ reference:
   - starting_values
   - polish
   - prior_control
+  - bayes_constants
 
 - title: Results
   desc: Every table of a fitted model, retrieved by name.

@@ -330,10 +330,13 @@
 #' @param posteriors Observations-by-profiles posterior probability matrix.
 #' @param n_categories Integer vector of category counts per indicator.
 #' @param min_probability Lower bound on every response probability.
+#' @param pseudo `NULL`, or one vector of prior pseudo-counts per indicator,
+#'   added to every profile's counts (Latent GOLD's Bayes constants,
+#'   R/bayes-constants.R); only for indicators without a restricted pair.
 #' @return A list of profiles-by-categories matrices with rows summing to one.
 #' @noRd
 .multilpa_categorical_maximize <- function(codes, posteriors, n_categories,
-                                          min_probability) {
+                                          min_probability, pseudo = NULL) {
   stopifnot("`codes` must be a matrix" = is.matrix(codes),
             "`posteriors` must have one row per observation" =
               nrow(posteriors) == nrow(codes),
@@ -345,7 +348,8 @@
   lapply(seq_len(ncol(codes)), function(indicator) {
     shares <- function(weights) {
       .multilpa_categorical_shares(codes, indicator, weights,
-                                   n_categories[[indicator]], min_probability)
+                                   n_categories[[indicator]], min_probability,
+                                   pseudo = pseudo[[indicator]])
     }
     map <- maps[[indicator]]
     if (is.null(map)) return(shares(posteriors))
@@ -369,10 +373,13 @@
 #' @param posteriors Observations-by-profiles weights.
 #' @param n_categories The column's number of categories.
 #' @param min_probability Lower bound on every response probability.
+#' @param pseudo `NULL`, or prior pseudo-counts, one per category, added to
+#'   every profile's counts.
 #' @return A profiles-by-categories probability matrix.
 #' @noRd
 .multilpa_categorical_shares <- function(codes, indicator, posteriors,
-                                         n_categories, min_probability) {
+                                         n_categories, min_probability,
+                                         pseudo = NULL) {
   code <- codes[, indicator]
   observed <- !is.na(code)
   categories <- seq_len(n_categories)
@@ -388,6 +395,7 @@
     stop(errorCondition("A profile has no observed responses for an indicator.",
                         class = "latents_empty_profile", call = NULL))
   }
+  if (!is.null(pseudo)) counts <- sweep(counts, 2L, pseudo, "+")
   # Normalizing after a simple pmax would push a bounded share back below the
   # bound, so the exact constrained solution is used instead.
   t(apply(counts, 1L, .multilpa_bound_probabilities,

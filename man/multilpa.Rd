@@ -196,7 +196,8 @@ converged starts, or among all when none converged.}
 object for maximum a posteriori estimation of the Gaussian means and
 covariances under mclust's conjugate prior, with its data-dependent
 defaults. A prior is used to avoid solutions with a variance near
-zero. See \emph{Prior and noise}.}
+zero. See \emph{Prior and noise}. Or a \code{\link[=bayes_constants]{bayes_constants()}} object: Latent
+GOLD's priors on the class and response probabilities and (co)variances.}
 
 \item{noise}{\code{FALSE} (default) fits the profiles only. \code{TRUE} adds a noise
 component of constant density over the data's hypervolume, which absorbs
