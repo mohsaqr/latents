@@ -289,7 +289,19 @@
 .latents_squarem_cycle <- function(step, state, expectation, evaluate,
                                    accelerator) {
   first <- step(state, expectation)
+  # A plain step that fails (non-finite likelihood) ends the cycle there, as
+  # it ends the plain runner: the failed E-step is never stepped from.
+  if (!is.finite(first$expectation$log_likelihood)) {
+    return(list(state = first$state, expectation = first$expectation,
+                history = first$expectation$log_likelihood, accelerated = FALSE))
+  }
   second <- step(first$state, first$expectation)
+  if (!is.finite(second$expectation$log_likelihood)) {
+    return(list(state = second$state, expectation = second$expectation,
+                history = c(first$expectation$log_likelihood,
+                            second$expectation$log_likelihood),
+                accelerated = FALSE))
+  }
   theta0 <- accelerator$flatten(state)
   r <- accelerator$flatten(first$state) - theta0
   v <- accelerator$flatten(second$state) - theta0 - 2 * r

@@ -194,6 +194,11 @@
 
 #' Solve a symmetric positive definite system, falling back to QR
 #'
+#' A system QR finds singular (an empty category or class, reached for
+#' instance by an accelerated EM step) gets the modified Newton direction:
+#' the information's eigenvalues are floored at a small positive share of
+#' the largest, so the direction is defined and still ascends (Nocedal and
+#' Wright 2006, section 3.4).
 #' @param a Numeric matrix.
 #' @param b Numeric vector.
 #' @return The solution vector.
@@ -201,7 +206,13 @@
 .mixture_solve <- function(a, b) {
   factor <- tryCatch(chol(a), error = function(e) NULL)
   if (!is.null(factor)) return(backsolve(factor, forwardsolve(t(factor), b)))
-  qr.solve(a, b, tol = 1e-12)
+  tryCatch(qr.solve(a, b, tol = 1e-12), error = function(condition) {
+    if (!all(is.finite(a))) stop(condition)
+    decomposition <- eigen((a + t(a)) / 2, symmetric = TRUE)
+    values <- pmax(decomposition$values,
+                   1e-10 * max(1, abs(decomposition$values)))
+    drop(decomposition$vectors %*% (crossprod(decomposition$vectors, b) / values))
+  })
 }
 
 #' Weighted multinomial logit on soft counts

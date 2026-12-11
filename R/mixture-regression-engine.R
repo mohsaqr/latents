@@ -146,13 +146,61 @@
     pieces$log_density[rows, ] <- stats::pnorm(a, log.p = TRUE)
     if (!derivatives) return(pieces)
     s <- sigma[rows, , drop = FALSE]
-    mills <- exp(stats::dnorm(a, log = TRUE) - stats::pnorm(a, log.p = TRUE))
+    excess <- .mixture_mills_excess(a)
+    mills <- excess - a
     pieces$gradient[rows, ] <- side$sign * mills / s
-    pieces$weight[rows, ] <- mills * (a + mills) / s^2
+    pieces$weight[rows, ] <- mills * excess / s^2
     pieces$score_log_sigma[rows, ] <- -a * mills
-    pieces$curvature_log_sigma[rows, ] <- a * mills * (1 - a * (a + mills))
+    pieces$curvature_log_sigma[rows, ] <- a * mills * (1 - a * excess)
     pieces
   }, censored, out)
+}
+
+#' Score and curvature of a (zero-inflated) NB2 log density in log alpha
+#'
+#' Under zero inflation a zero counts towards the dispersion only as far as it
+#' is not structural: with s the structural-zero probability and g, h the
+#' count part's first and second derivatives in log alpha, d log f = (1 - s) g
+#' and d2 log f = (1 - s) h + s (1 - s) g^2, since s moves with log alpha as
+#' -s (1 - s) g (review 2026-12-11: the sign of the second term was wrong).
+#' @param y Counts.
+#' @param mu Means, rows by classes.
+#' @param alpha Dispersions, one per class.
+#' @param inflation `NULL`, or structural-zero probabilities (one per class, or
+#'   rows by classes).
+#' @return A list of rows-by-classes matrices `score` and `curvature`.
+#' @noRd
+.mixture_dispersion_terms <- function(y, mu, alpha, inflation = NULL) {
+  derivatives <- .latents_negative_binomial_dispersion_derivatives(y, mu, alpha)
+  if (is.null(inflation)) return(derivatives[c("score", "curvature")])
+  share <- .mixture_structural_zero(
+    y, .mixture_negative_binomial_log_density(
+      y, mu, matrix(alpha, nrow(mu), ncol(mu), byrow = TRUE)), inflation)
+  list(score = (1 - share) * derivatives$score,
+       curvature = (1 - share) * (derivatives$curvature +
+                                    share * derivatives$score^2))
+}
+
+#' The inverse Mills ratio's excess over the standardized bound
+#'
+#' For a bound at a, the inverse Mills ratio is lambda = dnorm(a) / pnorm(a)
+#' and the Tobit information needs a + lambda, which tends to -1 / a as a
+#' goes to minus infinity. The log-density difference that gives lambda loses
+#' that residual to rounding below about a = -1e3; there the excess comes from
+#' Laplace's continued fraction for the Mills ratio, 1 / (x + 2 / (x + 3 / (x
+#' + ...))) at x = -a, exact to rounding for x > 8 with 80 terms.
+#' @param a Standardized bounds.
+#' @return a + lambda, elementwise, with the shape of `a`.
+#' @noRd
+.mixture_mills_excess <- function(a) {
+  out <- exp(stats::dnorm(a, log = TRUE) - stats::pnorm(a, log.p = TRUE)) + a
+  far <- a < -8
+  if (any(far)) {
+    x <- -a[far]
+    out[far] <- Reduce(function(tail, k) k / (x + tail), 80:2, 0) |>
+      (\(tail) 1 / (x + tail))()
+  }
+  out
 }
 
 #' Negative-binomial (NB2) log density, accurate near the Poisson limit
@@ -240,8 +288,15 @@
   if (!.mixture_inflation_regressed(spec)) {
     return(matrix(params$inflation, spec$n, spec$n_classes, byrow = TRUE))
   }
-  stats::plogis(outer(drop(spec$inflation_x %*% params$inflation_slopes),
-                      stats::qlogis(params$inflation), "+"))
+  stats::plogis(.mixture_inflation_logits(spec, params))
+}
+
+#' Zero-inflation logits of rows with covariates
+#' @return An `n x K` matrix of logits.
+#' @noRd
+.mixture_inflation_logits <- function(spec, params) {
+  outer(drop(spec$inflation_x %*% params$inflation_slopes),
+        stats::qlogis(params$inflation), "+")
 }
 
 #' Inflation probabilities as a rows-by-classes matrix
@@ -694,7 +749,7 @@
   # The posterior-weighted log likelihood is concave in each probability, so
   # a non-positive derivative at zero, sum tau (1[y = 0] / f(0) - 1), puts
   # its maximum there. EM itself only creeps towards that boundary.
-  at_zero <- colSums(tau * ((spec$y == 0) * exp(-base) - 1))
+  at_zero <- colSums(tau * (ifelse(spec$y == 0, exp(-base), 0) - 1))
   if (identical(spec$inflation, "equal")) at_zero <- rep(sum(at_zero), spec$n_classes)
   share[at_zero <= 0] <- 0
   bound <- stats::plogis(.latents_min_inflation_logit)
@@ -845,7 +900,7 @@
   # Under zero inflation a zero counts towards the dispersion only as far as
   # it is not structural: with s the structural-zero probability at the same
   # dispersion and g, h the count part's first and second derivatives in log
-  # alpha, d log f = (1 - s) g and d2 log f = (1 - s) h - s (1 - s) g^2 (s
+  # alpha, d log f = (1 - s) g and d2 log f = (1 - s) h + s (1 - s) g^2 (s
   # moves with alpha as -s (1 - s) g). Both are the objective's own, so Newton
   # converges quadratically and its steps are accepted.
   structural <- function(alpha) {
@@ -856,15 +911,33 @@
   if (shared) log_alpha <- log_alpha[1L]
   expand <- function(values) rep_len(exp(values), spec$n_classes)
   current <- objective(expand(log_alpha))
+  # At the floor the score in log alpha is alpha times the score in alpha and
+  # vanishes with it, so it cannot say whether the interior is higher. A
+  # positive score in alpha at zero can: the dispersion then leaves the floor
+  # for the best of a few interior values, if one raises the objective.
+  stuck <- log_alpha <= floor + 1e-12
+  if (any(stuck)) {
+    rising <- colSums(tau * (1 - structural(rep_len(.latents_min_dispersion,
+                                                    spec$n_classes))) *
+                        ((spec$y - mu)^2 - spec$y)) > 0
+    if (shared) rising <- sum(rising * colSums(tau)) > 0
+    trial <- vapply(log(c(1e-3, 1e-2, 1e-1, 1)), function(value) {
+      candidate <- ifelse(stuck & rising, value, log_alpha)
+      objective(expand(candidate))
+    }, numeric(1))
+    if (any(stuck & rising) && max(trial) > current) {
+      log_alpha <- ifelse(stuck & rising,
+                          log(c(1e-3, 1e-2, 1e-1, 1))[which.max(trial)], log_alpha)
+      current <- max(trial)
+    }
+  }
   iteration <- 0L
   # Newton steps refine one estimate in sequence; nothing to vectorize.
   while (iteration < max_newton) {
-    share <- structural(expand(log_alpha))
-    derivatives <- .latents_negative_binomial_dispersion_derivatives(
-      spec$y, mu, expand(log_alpha))
-    gradient <- colSums(tau * (1 - share) * derivatives$score)
-    curvature <- colSums(tau * (1 - share) *
-                           (derivatives$curvature - share * derivatives$score^2))
+    terms <- .mixture_dispersion_terms(spec$y, mu, expand(log_alpha),
+                                       if (zero_inflated) inflation)
+    gradient <- colSums(tau * terms$score)
+    curvature <- colSums(tau * terms$curvature)
     if (shared) {
       gradient <- sum(gradient)
       curvature <- sum(curvature)
