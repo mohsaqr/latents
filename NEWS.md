@@ -1,4 +1,4 @@
-# latents 1.5.1
+# latents 1.5.2
 
 Changes since the CRAN release 1.1.9.
 
@@ -134,7 +134,9 @@ Changes since the CRAN release 1.1.9.
   structure and take `start` and `fixed` (the two-step estimator).
 * `three_step()` takes a categorical outcome, an overall test
   (`contrast = "overall"`), `step_one = "estimated"` and
-  `missing = "exclude"`.
+  `missing = "exclude"`. `vcov_type = "observed"` gives the ML method's
+  errors from the observed information, as Mplus reports them for DU3STEP
+  and DE3STEP under `ESTIMATOR = ML`.
 * `parameter_inference(boundary = "fix")`, `vcov()` and `confint()` work for
   more `lta()` fits.
 * `plot()` of a bootstrap draws each estimate with its interval.
