@@ -177,17 +177,26 @@
 
 #' Maximize one zero-inflated count indicator's expected log likelihood
 #'
-#' EM over the structural zeros (Lambert, 1992): a step splits every zero
-#' into its structural and count parts (`.mixture_structural_zero()`), sets
-#' each profile's probability to the weighted share of structural zeros, and
-#' refits the count part to the rest -- the weighted mean count for a
-#' Poisson, `.latents_negative_binomial_maximize()` for a negative binomial.
-#' Each step raises the objective. By default one step is taken per call: the
-#' structural zero is then one more latent state of the fit's own EM, whose
-#' fixed point is the same maximum, and a negative-binomial fit is ten times
-#' faster than iterating the inner EM to convergence within every M-step.
-#' A probability whose derivative at zero is not positive is held at
-#' `plogis(.latents_min_inflation_logit)`, as in `.mixture_update_inflation()`.
+#' A step first sets each profile's probability to its exact maximum with
+#' the count part held, then refits the count part by EM over the structural
+#' zeros (Lambert, 1992): every zero is split into its structural and count
+#' parts (`.mixture_structural_zero()`) and the count part is refitted to the
+#' rest -- the weighted mean count for a Poisson,
+#' `.latents_negative_binomial_maximize()` for a negative binomial. With the
+#' count part held, the weighted log likelihood of a profile, Z log(pi + (1 -
+#' pi) f0) + N log(1 - pi) + const (Z and N the weights of the zero and the
+#' positive counts, f0 the count part's probability of zero), is concave in
+#' pi with its maximum at pi = 1 - N / ((Z + N)(1 - f0)), or on the boundary
+#' when that is not positive; this replaces the EM share of structural zeros,
+#' which from a small probability creeps up by a few percent a step, gaining
+#' less per step than the stopping rule's threshold while the maximum lies
+#' far away (review 2026-12-11). Each step raises the objective. By default
+#' one step is taken per call: the structural zero is then one more latent
+#' state of the fit's own EM, whose fixed point is the same maximum, and a
+#' negative-binomial fit is ten times faster than iterating the inner EM to
+#' convergence within every M-step. A probability whose maximum is on the
+#' boundary is held at `plogis(.latents_min_inflation_logit)`, as in
+#' `.mixture_update_inflation()`.
 #'
 #' @param value The indicator's counts (`NA` where unobserved).
 #' @param posteriors n x C posterior weights.
@@ -210,17 +219,21 @@
     sum(weight * .latents_count_log_density(y, extra, at$means, at$dispersion,
                                             at$inflation))
   }
+  zero_weight <- colSums(weight * (y == 0))
+  positive_weight <- colSums(weight * (y > 0))
   step <- function(at) {
+    # The count part's probability of zero, one per profile, as 1 - f0.
+    not_zero <- -expm1(.latents_count_log_density(0, extra, at$means, at$dispersion,
+                                                  at$inflation, base = TRUE)$base[1L, ])
+    total <- zero_weight + positive_weight
+    best <- 1 - positive_weight / pmax(total * not_zero, .Machine$double.xmin)
+    # A profile without weight here has nothing to estimate; it stays on the
+    # boundary, as the share of its (absent) structural zeros put it before.
+    best[total <= 0] <- 0
+    at$inflation <- pmin(pmax(best, bound), 1 - bound)
     base <- .latents_count_log_density(y, extra, at$means, at$dispersion,
                                        at$inflation, base = TRUE)$base
     structural <- .mixture_structural_zero(y, base, at$inflation)
-    share <- colSums(weight * structural) / pmax(colSums(weight), .Machine$double.xmin)
-    # The weighted log likelihood is concave in each probability, so a
-    # non-positive derivative at zero, sum w (1[y = 0] / f(0) - 1), puts the
-    # maximum on the boundary, which EM only creeps towards.
-    at_zero <- colSums(weight * ((y == 0) * exp(-base) - 1))
-    share[at_zero <= 0] <- 0
-    at$inflation <- pmin(pmax(share, bound), 1 - bound)
     count_weight <- weight * (1 - structural)
     if (negative_binomial) {
       solved <- .latents_negative_binomial_maximize(y, count_weight, at$means,

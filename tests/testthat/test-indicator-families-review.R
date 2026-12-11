@@ -82,3 +82,40 @@ test_that("the ordered-threshold chart round-trips and carries the gradient", {
   }, numeric(1))
   expect_equal(chart$gradient(packed_gradient, point), numeric_gradient, tolerance = 1e-7)
 })
+
+test_that("a zero-inflation probability at its floor leaves it in one update", {
+  # Finding 3: from the floor the EM share of structural zeros crept up by
+  # 9% a step, gaining 1.3e-8 -- below the 5e-8 stopping threshold -- while
+  # the block's maximum lay 0.095 higher.
+  y <- c(0, 0, 0, 1, 2)
+  weight <- matrix(1, 5, 1)
+  extra <- list(count_model = "zero_inflated_poisson")
+  objective <- function(at) {
+    sum(weight * .latents_count_log_density(y, extra, at$means, NULL, at$inflation))
+  }
+  start <- list(means = 0.6, inflation = plogis(.latents_min_inflation_logit))
+  one <- .latents_zero_inflated_maximize(y, weight, extra, 0.6, NULL, start$inflation)
+  expect_gt(objective(one) - objective(start), 1e-2)
+  # Iterated, the update reaches the block's maximum.
+  many <- .latents_zero_inflated_maximize(y, weight, extra, 0.6, NULL, start$inflation,
+                                          max_inner = 2000L)
+  optimum <- optim(c(0, 0), function(p) {
+    -objective(list(means = exp(p[1]), inflation = plogis(p[2])))
+  }, control = list(reltol = 1e-14))
+  expect_equal(objective(many), -optimum$value, tolerance = 1e-8)
+  expect_equal(c(many$means, many$inflation), c(exp(optimum$par[1]), plogis(optimum$par[2])),
+               tolerance = 1e-4)
+  # With the count part held, the update is the exact maximum in pi.
+  held <- function(p) objective(list(means = 0.6, inflation = p))
+  exact <- optimize(held, c(0, 1), maximum = TRUE, tol = 1e-12)$maximum
+  f0 <- dpois(0, 0.6)
+  expect_equal(1 - 2 / (5 * (1 - f0)), exact, tolerance = 1e-6)
+})
+
+test_that("a zero-inflation probability whose maximum is at zero stays on its floor", {
+  y <- c(0, 1, 2, 3, 4, 2, 1)
+  weight <- matrix(1, 7, 1)
+  one <- .latents_zero_inflated_maximize(y, weight, list(count_model = "zero_inflated_poisson"),
+                                         13 / 7, NULL, 0.2)
+  expect_equal(one$inflation, plogis(.latents_min_inflation_logit))
+})
