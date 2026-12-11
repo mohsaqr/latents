@@ -975,7 +975,9 @@ mixture_regression <- function(formula, data, n_classes,
   response <- .mixture_response(stats::model.response(frame), family)
   ordinal <- identical(family, "ordinal")
   categorical <- family %in% c("ordinal", "nominal")
-  if (identical(family, "nominal") && any(offset != 0)) {
+  # Refused on the formula, not on its values: an offset of zeros at the fit
+  # would be ignored for new data whose offset is not (review 2026-12-11).
+  if (identical(family, "nominal") && !is.null(attr(model_terms, "offset"))) {
     bad_argument(paste("A nominal outcome has one linear predictor per category",
                        "but the first, so an offset has no single place in it;",
                        "remove `offset()` from `formula`."))
