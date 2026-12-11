@@ -3,6 +3,25 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
 
 # predict(), simulate() and plot() for mixture_regression() fits.
 
+#' The zero-inflation design of new rows, in the fitted columns
+#'
+#' @param spec A fitted specification with inflation covariates.
+#' @param rows A data frame holding the inflation covariates.
+#' @return A rows-by-slopes matrix.
+#' @noRd
+.mixture_inflation_rows <- function(spec, rows) {
+  blueprint <- spec$inflation_design
+  frame <- stats::model.frame(blueprint$terms, rows, xlev = blueprint$xlevels,
+                              na.action = stats::na.fail)
+  design <- stats::model.matrix(blueprint$terms, frame,
+                                contrasts.arg = blueprint$contrasts)
+  if (any(!is.finite(design))) {
+    stop(errorCondition("The evaluated zero-inflation design must be finite.",
+                        class = "latents_bad_data", call = NULL))
+  }
+  design[, colnames(spec$inflation_x), drop = FALSE]
+}
+
 #' Rebuild a specification on new data with the fitted design
 #'
 #' Uses the fit's terms and factor levels, so a new data frame yields columns
@@ -32,8 +51,7 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
   }
   row_membership <- membership_matrix("membership")
   if (.mixture_inflation_regressed(spec)) {
-    new$inflation_x <- membership_matrix("inflation")[, colnames(spec$inflation_x),
-                                                       drop = FALSE]
+    new$inflation_x <- .mixture_inflation_rows(spec, newdata)
   }
   if (!is.null(spec$id) && (!identical(spec$nesting, "observation") ||
                             with_response || spec$id %in% names(newdata))) {
@@ -92,6 +110,14 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
                                   spec$category_levels)
     new$y <- response$y
     new$trials <- response$trials
+    if (identical(spec$family, "censored_normal") &&
+        any(new$y < spec$bounds[["lower"]] | new$y > spec$bounds[["upper"]])) {
+      stop(errorCondition(sprintf(paste(
+        "The censored outcome must lie within the fitted censoring points",
+        "[%s, %s]; a value beyond them cannot be observed under the model."),
+        format(spec$bounds[["lower"]]), format(spec$bounds[["upper"]])),
+        class = "latents_bad_data", call = NULL))
+    }
     new$log_normalizer <- switch(spec$family,
       gaussian = ,
       censored_normal = rep(0, new$n),
@@ -370,6 +396,9 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
   # Class curves need no membership groups: a grid varying a person-level
   # predictor is not one person whose membership covariate changes.
   new_spec <- .mixture_prediction_regression(spec, typical, with_response = FALSE)
+  if (.mixture_inflation_regressed(spec)) {
+    new_spec$inflation_x <- .mixture_inflation_rows(spec, typical)
+  }
   means <- .mixture_class_means(new_spec, x$params)
   if (identical(spec$family, "binomial")) means <- stats::plogis(
     .mixture_linear_predictors(new_spec, x$params))

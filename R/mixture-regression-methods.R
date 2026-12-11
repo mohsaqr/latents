@@ -79,16 +79,24 @@
 #' @noRd
 .mixture_censored_mean <- function(eta, sigma2, bounds) {
   sigma <- matrix(sqrt(sigma2), nrow(eta), ncol(eta), byrow = TRUE)
-  side <- function(bound, sign) {
-    if (!is.finite(bound)) return(list(cdf = (1 - sign) / 2, density = 0, mass = 0))
+  # Each side's mass beyond its bound, and the share above the lower bound
+  # from upper tails, so a class far below a bound keeps its small interior
+  # share instead of losing it to 1 - pnorm() rounding.
+  side <- function(bound, lower_side) {
+    if (!is.finite(bound)) return(list(beyond = 0, above = as.numeric(lower_side),
+                                       density = 0))
     point <- (bound - eta) / sigma
-    tail <- stats::pnorm(sign * point)
-    list(cdf = stats::pnorm(point), density = stats::dnorm(point), mass = bound * tail)
+    list(beyond = stats::pnorm(point, lower.tail = lower_side),
+         above = stats::pnorm(point, lower.tail = FALSE),
+         density = stats::dnorm(point))
   }
-  lower <- side(bounds[["lower"]], 1)
-  upper <- side(bounds[["upper"]], -1)
-  lower$mass + upper$mass + eta * (upper$cdf - lower$cdf) +
-    sigma * (lower$density - upper$density)
+  lower <- side(bounds[["lower"]], TRUE)
+  upper <- side(bounds[["upper"]], FALSE)
+  interior <- lower$above - upper$above
+  mean <- (if (is.finite(bounds[["lower"]])) bounds[["lower"]] * lower$beyond else 0) +
+    (if (is.finite(bounds[["upper"]])) bounds[["upper"]] * upper$beyond else 0) +
+    eta * interior + sigma * (lower$density - upper$density)
+  pmin(pmax(mean, bounds[["lower"]]), bounds[["upper"]])
 }
 
 #' Coefficient table

@@ -29,7 +29,7 @@
   invisible(lapply(intersect(row_vectors, names(out)), function(name) {
     out[[name]] <<- out[[name]][rows]
   }))
-  row_matrices <- c("x", "z", "random_design", "model_data")
+  row_matrices <- c("x", "z", "random_design", "model_data", "inflation_x")
   invisible(lapply(intersect(row_matrices, names(out)), function(name) {
     out[[name]] <<- out[[name]][rows, , drop = FALSE]
   }))
@@ -492,8 +492,12 @@
   params <- .mixture_order_classes(spec, chosen$params, chosen$expectation)
   # Reported posteriors are each unit's own; the likelihood is the weighted one.
   expectation <- .mixture_expectation(spec, params, weighted = FALSE)
+  # Inflation intercepts are held at +-15; a row's logit well beyond that
+  # hold (odds e^5 further) comes from a slope separating zeros from counts.
+  inflation_separation <- .mixture_inflation_regressed(spec) &&
+    any(abs(.mixture_inflation_logits(spec, params)) > 5 - .latents_min_inflation_logit)
   if (isTRUE(params$separation) || isTRUE(params$membership_separation) ||
-      isTRUE(params$group_separation)) {
+      isTRUE(params$group_separation) || inflation_separation) {
     warning(warningCondition(paste(
       "A fitted logit or log mean is extreme: a class may be separating",
       "on some predictor. Check its fitted probabilities and the reliability",

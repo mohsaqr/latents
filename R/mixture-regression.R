@@ -996,9 +996,13 @@ mixture_regression <- function(formula, data, n_classes,
       "`cbind(successes, failures)`."),
       class = "latents_not_identified", call = NULL))
   }
-  if (n_classes > 1L && .mixture_zero_inflated(family) &&
-      identical(nesting, "observation") && identical(inflation, "varying") &&
-      ncol(w) == 1L) {
+  # A person seen once is a row: singleton groups identify no more than rows.
+  # Inflation covariates with slopes shared by the classes identify each
+  # class's intercept through the ratios of the counts' state masses.
+  one_row_each <- identical(nesting, "observation") ||
+    (identical(nesting, "group") && all(tabulate(group_index) == 1L))
+  if (n_classes > 1L && .mixture_zero_inflated(family) && one_row_each &&
+      identical(inflation, "varying") && ncol(w) == 1L && is.null(inflation_design)) {
     # The mixture is sum_k w_k pi_k at zero plus the Poisson parts weighted
     # w_k (1 - pi_k): K free quantities for the 2K - 1 parameters w and pi.
     stop(errorCondition(paste(
@@ -1029,7 +1033,9 @@ mixture_regression <- function(formula, data, n_classes,
   }
 
   bounds <- if (identical(family, "censored_normal")) {
-    .mixture_censoring_bounds(response$y, censoring)
+    # Rows of zero weight neither set nor move a bound.
+    carried <- if (is.null(support)) rep(TRUE, n) else support[kept_rows]
+    .mixture_censoring_bounds(response$y[carried], censoring)
   }
   y_variance <- if (.mixture_normal(family))
     .mixture_gaussian_reference(response$y, offset, full_design) else 1
@@ -1336,6 +1342,13 @@ mixture_regression <- function(formula, data, n_classes,
   design$matrix <- design$matrix[, colnames(design$matrix) != "(Intercept)",
                                  drop = FALSE]
   if (ncol(design$matrix) == 0L) return(NULL)
+  rank <- qr(cbind(1, design$matrix))$rank
+  if (rank < ncol(design$matrix) + 1L) {
+    stop(errorCondition(paste(
+      "The zero-inflation covariates are linearly dependent (with each other",
+      "or the intercept), so their slopes are not identified. Drop the",
+      "redundant terms."), class = "latents_not_identified", call = NULL))
+  }
   constant <- vapply(seq_len(ncol(design$matrix)), function(j) {
     isTRUE(all.equal(min(design$matrix[, j]), max(design$matrix[, j])))
   }, logical(1))

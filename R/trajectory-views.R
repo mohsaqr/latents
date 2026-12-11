@@ -74,8 +74,10 @@
 #'
 #' The class's linear predictor is linear in its coefficients, so its
 #' standard error is exact given their covariance; the band is formed on the
-#' link scale and carried to the response scale (a censored-normal class's is
-#' the band of its latent mean, as PROC TRAJ draws it). An ordinal class's mean (the
+#' link scale and carried to the response scale. A censored-normal class's line
+#' is its expected observed outcome, comparable with the observed means drawn
+#' with it, and a zero-inflated class's its mean count with the structural
+#' zeros; both bands are the delta method's. An ordinal class's mean (the
 #' expected category score) also depends on its thresholds, so its band is
 #' the delta method's on the score scale and `std_error` is on that scale.
 #'
@@ -96,6 +98,9 @@
   }
   if (.mixture_zero_inflated(view$family)) {
     return(.zero_inflated_trajectory_band(x, design, rows, inference, z, view$classes))
+  }
+  if (identical(view$family, "censored_normal")) {
+    return(.censored_trajectory_band(x, design, inference, z, view$classes))
   }
   do.call(rbind, lapply(view$classes, function(class) {
     names <- c(sprintf("coefficient.%s.%s", class, colnames(spec$x)),
@@ -135,23 +140,48 @@
   spec <- x$spec
   points <- spec
   points$n <- nrow(rows)
-  if (.mixture_inflation_regressed(spec)) {
-    blueprint <- spec$inflation_design
-    frame <- stats::model.frame(blueprint$terms, rows, xlev = blueprint$xlevels,
-                                na.action = stats::na.fail)
-    points$inflation_x <- stats::model.matrix(blueprint$terms, frame,
-      contrasts.arg = blueprint$contrasts)[, colnames(spec$inflation_x), drop = FALSE]
-  }
+  regressed <- .mixture_inflation_regressed(spec)
+  if (regressed) points$inflation_x <- .mixture_inflation_rows(spec, rows)
   do.call(rbind, lapply(seq_along(classes), function(k) {
     delta <- .mixture_delta(inference$theta, inference$vcov, function(theta) {
       params <- .mixture_unpack(spec, theta, x$params)
       eta <- drop(design %*% c(params$beta[, k], params$common)) + attr(design, "offset")
-      eta + log1p(-.mixture_inflation_probability(points, params)[, k])
+      # log(1 - pi) from the logit, exact where pi rounds to one.
+      logit <- if (regressed) .mixture_inflation_logits(points, params)[, k] else
+        rep(stats::qlogis(params$inflation[k]), points$n)
+      eta + stats::plogis(-logit, log.p = TRUE)
     })
     data.frame(class = classes[k], estimate = exp(delta$estimate),
                std_error = exp(delta$estimate) * delta$std_error,
                conf_low = exp(delta$estimate - z * delta$std_error),
                conf_high = exp(delta$estimate + z * delta$std_error),
+               stringsAsFactors = FALSE)
+  }))
+}
+
+#' Wald bands of a censored-normal class's expected observed outcome
+#'
+#' The line is E[y] of the censored outcome, the latent mean pulled to the
+#' censoring points by the mass beyond them, on the scale of the observed
+#' means drawn with it; the band is the delta method over the coefficients
+#' and log sigma, kept within the censoring points.
+#' @inheritParams .zero_inflated_trajectory_band
+#' @return As `.trajectory_band()`.
+#' @noRd
+.censored_trajectory_band <- function(x, design, inference, z, classes) {
+  spec <- x$spec
+  do.call(rbind, lapply(seq_along(classes), function(k) {
+    delta <- .mixture_delta(inference$theta, inference$vcov, function(theta) {
+      params <- .mixture_unpack(spec, theta, x$params)
+      eta <- drop(design %*% c(params$beta[, k], params$common)) + attr(design, "offset")
+      drop(.mixture_censored_mean(matrix(eta), params$sigma2[k], spec$bounds))
+    })
+    clamp <- function(value) pmin(pmax(value, spec$bounds[["lower"]]),
+                                  spec$bounds[["upper"]])
+    data.frame(class = classes[k], estimate = delta$estimate,
+               std_error = delta$std_error,
+               conf_low = clamp(delta$estimate - z * delta$std_error),
+               conf_high = clamp(delta$estimate + z * delta$std_error),
                stringsAsFactors = FALSE)
   }))
 }
@@ -248,7 +278,8 @@
 #' @noRd
 .trajectory_uses <- function(spec, variable) {
   identical(variable, spec$response_name) ||
-    variable %in% all.vars(stats::delete.response(spec$terms))
+    variable %in% all.vars(stats::delete.response(spec$terms)) ||
+    variable %in% all.vars(spec$inflation_covariates %||% ~1)
 }
 
 #' Three-step inputs of a trajectory model: person posteriors and one
