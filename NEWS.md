@@ -1,3 +1,33 @@
+# latents 1.5.9
+
+## Bug fixes
+
+An independent review of the zero-inflated, censored-normal and SQUAREM code
+of `mixture_regression()` (1.5.4-1.5.8) found these; each has a regression test.
+
+* The zero-inflated negative-binomial dispersion step subtracted the term of
+  its curvature it should add, so Newton took longer steps than the objective's
+  own (the maximum was unchanged; it was reached more slowly). A dispersion held
+  at its floor now leaves it when a higher interior value exists.
+* Zero-weight rows with `inflation_covariates` failed ("non-conformable
+  arrays"); a zero-weight row could move a censoring bound.
+* `plot(what = "fitted")`, trajectories and predictions of fits with
+  `inflation_covariates` reused the training rows' inflation design.
+* Censored-normal trajectories now draw each class's expected observed outcome
+  (as the observed means drawn with them), not its latent mean; the censored
+  mean is computed from upper tails and stays within the censoring points;
+  the Tobit information is exact far beyond a bound (Laplace's continued
+  fraction for the Mills ratio).
+* `predict()` refuses a censored outcome outside the fitted censoring points.
+* Linearly dependent inflation covariates are refused as not identified; the
+  per-class inflation refusal now follows identification: it refuses
+  singleton `id` groups and allows inflation covariates with shared slopes.
+* A slope separating zeros from counts in the inflation model is warned about
+  (`latents_separation`).
+* SQUAREM no longer steps from a failed (non-finite) plain EM step, and a
+  singular Newton system (an empty ordinal category reached by an accelerated
+  step) takes the modified Newton direction instead of failing.
+
 # latents 1.5.8
 
 ## New features
