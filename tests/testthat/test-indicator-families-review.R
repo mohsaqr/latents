@@ -223,6 +223,13 @@ test_that("a profile whose censored values all sit at a bound is a boundary fit"
   expect_true("latents_boundary" %in% raised)
   expect_true(fit$boundary)
   expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  # A fit with profile covariates applies the same rule.
+  rows$z <- rnorm(n)
+  raised <- warning_classes(covariate <- lpa(rows, c("x", "y"), 2, censored = "y",
+                                              profile_covariates = "z", seed = 1,
+                                              n_starts = 2))
+  expect_true("latents_boundary" %in% raised)
+  expect_true(covariate$boundary)
   # The rule itself: per profile, the posterior weight inside the bounds.
   extra <- list(censored = matrix(c(0, 0, 0, 1, 2, 3), dimnames = list(NULL, "y")),
                 censored_bounds = matrix(c(0, Inf), 2, dimnames = list(c("lower", "upper"), "y")))

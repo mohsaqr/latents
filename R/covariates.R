@@ -558,8 +558,10 @@
       class = "latents_unconverged"))
   }
   if (result$boundary) {
-    warning(warningCondition("A residual variance reached min_variance.",
-                             class = "latents_boundary", call = NULL))
+    warning(warningCondition(paste(
+      "A residual variance reached min_variance, a censored variance its floor,",
+      "or a profile holds less than one censored value inside the censoring",
+      "bounds."), class = "latents_boundary", call = NULL))
   }
   # The rule of multilpa(), applied to this model's own effective counts.
   result$small_classes <- any(result$effective_profile_counts < 1) ||
@@ -1227,9 +1229,13 @@ nobs.multilpa_covariates <-function(object, ...) {
   result$log_likelihood_history <- best$history
   result$subject_profiles <- max.col(result$subject_posteriors, ties.method = "first")
   result$group_classes <- max.col(result$group_posteriors, ties.method = "first")
+  # A censored variance at its floor, or a profile with no censored value
+  # inside the bounds, is a boundary as in multilpa().
   result$boundary <- .multilpa_covariance_boundary(
     list(means = result$means, variances = result$variances,
-         covariances = result$covariances), min_variance)
+         covariances = result$covariances), min_variance) ||
+    .latents_censored_at_floor(result, designs$extra) ||
+    .latents_censored_unsupported(designs$extra, result$subject_posteriors)
   result$extreme_logits <- .multilpa_cov_extreme(best$beta, best$gamma,
     designs$profile_design, designs$w,
     profile_weights = base$sampling_weights[group_index],
