@@ -53,39 +53,23 @@ interactions and \code{offset()} are supported.}
 \item{n_classes}{Number of regression classes; a positive integer.}
 
 \item{family}{The distribution of the outcome within a class:
-\itemize{
-\item \code{"gaussian"} (default): a continuous outcome, identity link;
-\item \code{"binomial"}: a binary outcome or counts of successes and failures,
-logit or probit link (\code{link});
-\item \code{"poisson"}: a count outcome, log link;
-\item \code{"negative_binomial"}: a count outcome more dispersed than a Poisson,
-log link;
-\item \code{"zero_inflated_poisson"}: a count outcome with more zeros than a
-Poisson gives, log link;
-\item \code{"zero_inflated_negative_binomial"}: such a count that is also more
-dispersed than a Poisson, log link;
-\item \code{"ordinal"}: an ordered categorical outcome, cumulative logit or
-probit link (\code{link});
-\item \code{"censored_normal"}: a continuous outcome with a floor or ceiling
-(censored normal, or Tobit), identity link; see \code{censoring};
-\item \code{"nominal"}: an unordered categorical outcome, multinomial logit
-link with the first category as the reference.
-}
-
-See \emph{Families} for the accepted outcome codings.}
+\code{"gaussian"} (default) for a continuous outcome, \code{"binomial"} for a
+binary outcome or counts of successes and failures, \code{"poisson"} and
+\code{"negative_binomial"} for counts (the second more dispersed than a
+Poisson), \code{"zero_inflated_poisson"} and
+\code{"zero_inflated_negative_binomial"} for such counts with more zeros,
+\code{"ordinal"} for ordered categories, \code{"censored_normal"} for a continuous
+outcome with a floor or ceiling (Tobit; see \code{censoring}) and \code{"nominal"}
+for unordered categories. \emph{Families} gives each link and the accepted
+outcome codings.}
 
 \item{id}{\code{NULL} (default), or the column identifying the units (persons,
 schools) the rows belong to.}
 
-\item{class_level}{What a class is assigned to:
-\itemize{
-\item \code{"observation"} (default): each row has its own class, so two rows of
-the same unit can be in different classes;
-\item \code{"group"}: all rows of a unit share one class, so the classes are
-kinds of units. It needs \code{id}.
-}
-
-See \emph{Nesting}.}
+\item{class_level}{What a class is assigned to (see \emph{Nesting}). Under
+\code{"observation"} (default) each row has its own class, so two rows of one
+unit can differ in class; under \code{"group"} all rows of a unit share one
+class, so the classes are kinds of units. \code{"group"} needs \code{id}.}
 
 \item{n_group_classes}{Number of second-level group classes (default 1,
 none). For \code{class_level = "observation"} with \code{id}, classes of the
@@ -109,21 +93,14 @@ units that carry group classes (the \code{id} units, or the clusters under
 \code{cluster}).}
 
 \item{variance}{For the Gaussian and negative-binomial families (an error
-when given with the others), whether the classes share their residual
-variation:
-\itemize{
-\item \code{"varying"} (default): each class has its own residual standard
-deviation (or negative-binomial dispersion);
-\item \code{"equal"}: one value shared by all classes, so the classes differ
-only in their coefficients;
-\item \code{"occasion"}: with \code{random} only, one residual variance per occasion
-(a distinct value of the time column, \code{residual_time}), shared by all
-classes: Mplus's default for a growth mixture;
-\item \code{"occasion_by_class"}: with \code{random} only, one residual variance per
-occasion and class.
-}
-
-See \emph{Growth mixture models} for the occasions.}
+with the others), whether the classes share their residual variation.
+\code{"varying"} (default) gives each class its own residual standard
+deviation (or negative-binomial dispersion); \code{"equal"} shares one, so the
+classes differ only in their coefficients. With \code{random} only,
+\code{"occasion"} gives one residual variance per occasion (a distinct value
+of \code{residual_time}) shared by the classes, Mplus's default for a growth
+mixture, and \code{"occasion_by_class"} one per occasion and class (see
+\emph{Growth mixture models}).}
 
 \item{n_starts}{Number of random starts (default 10), besides one start
 built from the residuals of a pooled regression (and, with the default
@@ -146,40 +123,26 @@ about.}
 \item{seed}{Optional integer seed; when given, the caller's random-number
 state is restored on exit.}
 
-\item{missing}{What to do with rows that have a missing value in any
-variable the model uses:
-\itemize{
-\item \code{"error"} (default): stop, saying how many rows are affected;
-\item \code{"omit"}: drop those rows and fit the complete ones, with a
-\code{latents_rows_dropped} warning saying how many were dropped.
-}}
+\item{missing}{Rows with a missing value in a variable the model uses
+stop the fit under \code{"error"} (default), which counts them, and are
+dropped under \code{"omit"}, with a \code{latents_rows_dropped} warning that
+counts them.}
 
-\item{select_start}{Which start is reported:
-\itemize{
-\item \code{"likelihood"} (default): the start with the highest log likelihood,
-whether or not it converged;
-\item \code{"converged"}: the start with the highest log likelihood among those
-that converged, or among all starts when none converged.
-}
-
+\item{select_start}{Which start is reported: \code{"likelihood"} (default)
+the highest log likelihood, converged or not, and \code{"converged"} the
+highest among the converged starts, or among all when none converged.
 Starts in which a class emptied or a residual variance reached its
 floor are set aside under either rule.}
 
 \item{vcov_type}{The covariance matrix of the estimates stored with the
-fit, from which the standard errors and confidence intervals are taken:
-\itemize{
-\item \code{"observed"} (default): the inverse of the observed information;
-\item \code{"robust"}: the sandwich estimator, clustered on the independent
-units;
-\item \code{"opg"}: the outer product of the scores;
-\item \code{"none"}: no covariance matrix is stored, which saves the time of
-computing it during the fit. A table that needs standard errors
-then computes them when it is requested (from the observed
-information; the sandwich for a weighted fit).
-}
-
-A weighted fit uses \code{"robust"} by default and accepts only \code{"robust"}
-or \code{"none"}.}
+fit, the source of the standard errors and confidence intervals:
+\code{"observed"} (default, the inverse observed information), \code{"robust"}
+(the sandwich, clustered on the independent units), \code{"opg"} (the outer
+product of the scores) or \code{"none"}. Under \code{"none"} the fit skips the
+computation, and a table that needs standard errors computes them on
+request (observed information; the sandwich for a weighted fit). A
+weighted fit uses \code{"robust"} by default and accepts only \code{"robust"} or
+\code{"none"}.}
 
 \item{weights}{Name of a numeric column holding a sampling weight per
 independent unit (per row without \code{id}, per unit with it): pseudo
@@ -193,15 +156,11 @@ or \code{"intercept"}, or a one-sided formula such as \code{~ 1 + time} (\code{~
 it needs the Gaussian family, \code{id} and \code{class_level = "group"}. See
 \emph{Growth mixture models}.}
 
-\item{random_covariance}{With \code{random}, how the covariance matrix of the
-random effects differs between classes:
-\itemize{
-\item \code{"varying"} (default): one matrix per class;
-\item \code{"equal"}: one matrix shared by all classes
-(\code{lcmm::hlme(nwg = FALSE)});
-\item \code{"proportional"}: a shared matrix times a class-specific scale, the
-last class's scale being one (\code{nwg = TRUE}).
-}}
+\item{random_covariance}{With \code{random}, the covariance matrix of the
+random effects: one per class (\code{"varying"}, default), one shared
+(\code{"equal"}, \code{lcmm::hlme(nwg = FALSE)}), or a shared matrix times a
+class-specific scale, the last class's scale one (\code{"proportional"},
+\code{nwg = TRUE}).}
 
 \item{random_diagonal}{With \code{random}: \code{FALSE} (default) estimates the
 covariances between the random effects; \code{TRUE} sets them to zero, so
@@ -216,17 +175,12 @@ independent units of the likelihood, the standard errors and the BIC.
 \emph{Growth mixture models}.}
 
 \item{residual_correlation}{With \code{random}, how the residuals of one unit
-are correlated over time:
-\itemize{
-\item \code{"none"} (default): independent residuals;
-\item \code{"ar"}: a continuous-time autoregressive process is added, with
-covariance \verb{sd^2 * exp(-rate * |t - s|)} between times \code{t} and \code{s}
-(\code{lcmm::hlme(cor = AR(time))});
-\item \code{"brownian"}: Brownian motion is added, with covariance
-\code{sd^2 * min(t, s)} (\code{cor = BM(time)}).
-}
-
-The process is shared by the classes. One the data cannot separate
+are correlated over time. \code{"none"} (default) keeps them independent.
+\code{"ar"} adds a continuous-time autoregressive process with covariance
+\verb{sd^2 * exp(-rate * |t - s|)} between times \code{t} and \code{s}
+(\code{lcmm::hlme(cor = AR(time))}); \code{"brownian"} adds Brownian motion with
+covariance \code{sd^2 * min(t, s)} (\code{cor = BM(time)}). The process is shared
+by the classes. One the data cannot separate
 from the residual variance or the random effects stays on its bound,
 warns, and has no standard error. These fits refine one class placement
 from the model without the process; \code{n_best_replicated} is \code{NA}, and
@@ -240,27 +194,15 @@ in \code{random}, otherwise in the predictors. Brownian motion needs
 non-negative times. Given without \code{residual_correlation} or an occasion
 \code{variance}, it is an error.}
 
-\item{thresholds}{For the ordinal family (an error with the others),
-whether the classes share their thresholds:
-\itemize{
-\item \code{"varying"} (default): each class has its own thresholds;
-\item \code{"equal"}: one set of thresholds shared by all classes, which then
-differ in level by a class intercept (the first class's is zero):
-Mplus's latent class growth model of an ordinal outcome (User's Guide
-example 8.10).
-}
-
-See \emph{Families}.}
+\item{thresholds}{For the ordinal family (an error with the others):
+thresholds per class (\code{"varying"}, default), or one set shared by the
+classes (\code{"equal"}), which then differ in level by a class intercept,
+the first class's zero. The second is Mplus's latent class growth model
+of an ordinal outcome (User's Guide example 8.10). See \emph{Families}.}
 
 \item{inflation}{For the zero-inflated families (an error with the
-others):
-\itemize{
-\item \code{"varying"} (default): each class has its own zero-inflation
-probability;
-\item \code{"equal"}: one probability shared by all classes.
-}
-
-See \emph{Families}.}
+others): a zero-inflation probability per class (\code{"varying"}, default)
+or one shared (\code{"equal"}). See \emph{Families}.}
 
 \item{inflation_covariates}{For the zero-inflated families: \code{NULL}
 (default), or variable names or a one-sided formula (\code{~ x1 + x2}, or
@@ -281,48 +223,34 @@ Not covered: covariate effects on the growth factors, equal across the
 classes in Mplus, are stated with \code{common}, and Mplus's MLR standard
 errors are \code{vcov_type = "robust"} without the factor n/(n - 1).
 \code{"mplus"} without \code{random} has no audited default and is refused.}
-\item{search}{The set of starting partitions:
-\itemize{
-\item \code{"informed"} (default, from 1.4.20): the starts of \code{"random"}, plus
-\code{ceiling(n_starts / 2)} informed starts. Each clusters the units by
-k-means on what their own data say: a person's own level and slopes
-(least-squares coefficients of the outcome, on its link scale, on the
-class-specific predictors) under \code{class_level = "group"}, a row's
-residual from the pooled regression otherwise, and the membership
-covariates, all standardized, with normal noise (standard deviation
-0.5) added so that the informed starts differ. They are screened
-among themselves, and drawn on their own random-number stream, so the
-other starts and their results are exactly those of \code{"random"}. An
-informed start is reported only where its log likelihood is higher
-than the best of the others by more than the replication tolerance
-(1e-6 per observation, within which two starts count as one
-maximum); otherwise the fit is the one \code{"random"} reports. Random
-partitions are unrelated to the covariates and start every class on
-the same trajectory, and can all end at the same local maximum (a
-latent class growth model with a covariate on the class: 300 of 300
-random starts 2.3 log-likelihood units below the maximum Mplus and
-Latent GOLD reach).
-\item \code{"random"}: the residual start and \code{n_starts} random partitions of
-the units, the search of versions up to 1.4.19, which with
-\code{acceleration = "none"} reproduces their fits exactly.
-}
+\item{search}{The set of starting partitions. \code{"random"} is the residual
+start and \code{n_starts} random partitions of the units, the search of
+versions up to 1.4.19 (with \code{acceleration = "none"}, their fits
+exactly). \code{"informed"} (default from 1.4.20) adds \code{ceiling(n_starts / 2)} informed starts, each a k-means clustering of the units on their own
+data (under \code{class_level = "group"} a person's least-squares level and
+slopes on the class-specific predictors, on the link scale; a row's
+pooled-regression residual otherwise)
+and the membership covariates, all standardized, plus normal noise of
+standard deviation 0.5. They are screened among themselves on their own
+random-number stream, so the other starts are exactly those of
+\code{"random"}, and one is reported only where it beats the best other start
+by more than the replication tolerance (1e-6 per observation, within
+which two starts count as one maximum). Random
+partitions ignore the covariates and start every class on one
+trajectory, so they can all end at one local maximum (in a latent class
+growth model with a class covariate, 300 of 300 ended 2.3 log-likelihood
+units below the maximum Mplus and Latent GOLD reach).
+\code{get_results(fit, "starts")} gives the kind of each start.}
 
-The kind of each start is in \code{get_results(fit, "starts")}.}
-
-\item{acceleration}{How EM is run, as in \code{\link[=multilpa]{multilpa()}}:
-\itemize{
-\item \code{"squarem"} (default, from 1.5.7): EM accelerated with SQUAREM
-(Varadhan and Roland, 2008) in the unconstrained coordinates of the
-estimates, which usually needs a half to a quarter of the iterations
-and ends nearer the maximum; a cycle is kept only where it ends no
-lower than two plain EM steps;
-\item \code{"none"}: plain EM, which reproduces the fits of versions up to
-1.5.6 exactly, except zero-inflated ones (their inner steps changed
-in 1.5.7; the same maxima).
-}
-
-A growth mixture (\code{random}) has its own EM and quasi-Newton finish, and
-seeds it with plain EM whichever is given.}
+\item{acceleration}{How EM is run, as in \code{\link[=multilpa]{multilpa()}}. \code{"squarem"}
+(default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
+2008) in the unconstrained coordinates, which usually needs a half to a
+quarter of the iterations and ends nearer the maximum; a cycle is kept
+only where it ends no lower than two plain EM steps. \code{"none"} is plain
+EM, which reproduces the fits of versions up to 1.5.6 except
+zero-inflated ones (inner steps changed in 1.5.7; same maxima). A growth
+mixture (\code{random}) seeds its own EM and quasi-Newton finish with plain
+EM either way.}
 
 \item{censoring}{Where a \code{"censored_normal"} outcome is censored: at
 its observed minimum (\code{"below"}, the default: a floor), its observed
@@ -341,23 +269,15 @@ so their coefficient table has no \code{exp_estimate} column.}
 A fitted model of class \code{latents_mixture_regression}, or of class
 \code{latents_growth_mixture} when \code{random} is given. Printing it shows the
 fit, the classes and the coefficients. \code{\link[=get_results]{get_results()}} returns its
-tables by name, among them:
-\itemize{
-\item \code{"coefficients"} (also \code{as.data.frame(fit)}): one row per class and
-term (and, for a nominal outcome, category), with the estimate,
-standard error, confidence limits and p-value;
-\item \code{"classes"}: the share of each class, the number of rows assigned
-to it, its average posterior probability and its residual standard
-deviation;
-\item \code{"membership"}: the coefficients of the membership covariates;
-\item \code{"fit"}: the log likelihood, number of parameters, AIC, BIC, SABIC,
-ICL and entropy;
-\item \code{"assignments"}: each row's (or unit's) most likely class and
-posterior probabilities;
-\item \code{"starts"}: the log likelihood and convergence of every start.
-}
-
-A regression mixture also has \code{"fitted"}, \code{"classification"},
+tables by name. \code{"coefficients"} (also \code{as.data.frame(fit)}) has one row
+per class and term (and category, for a nominal outcome) with the
+estimate, standard error, confidence limits and p-value. \code{"classes"} has
+each class's share, assigned rows, average posterior probability and
+residual standard deviation; \code{"membership"} the membership coefficients;
+\code{"fit"} the log likelihood, number of parameters, AIC, BIC, SABIC, ICL
+and entropy; \code{"assignments"} each row's (or unit's) most likely class and
+posteriors; \code{"starts"} the log likelihood and convergence of every
+start. A regression mixture also has \code{"fitted"}, \code{"classification"},
 \code{"groups"} and \code{"group_classes"}; a growth mixture has \code{"random"} (the
 random-effect variances), \code{"random_effects"}, \code{"trajectories"} and
 \code{"individual"}, and with occasion-specific residual variances

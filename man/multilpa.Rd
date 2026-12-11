@@ -83,16 +83,10 @@ entering in their own units. A group covariate must be constant within
 its group. See \emph{Covariates}.}
 
 \item{variance_model}{Whether the profiles share the variances of the
-continuous indicators:
-\itemize{
-\item \code{"varying"} (default): each profile has its own variances (its own
-covariance matrix under \code{covariance_model = "full"}), so profiles can
-differ in spread as well as in level;
-\item \code{"equal"}: one set of variances (one covariance matrix) shared by all
-profiles, so profiles differ only in their means. This uses fewer
-parameters and is less prone to solutions in which one profile's
-variance collapses towards zero.
-}}
+continuous indicators. Under \code{"varying"} (default) each profile has its
+own variances (its own covariance matrix under \code{covariance_model = "full"}) and differs in spread as well as level. Under \code{"equal"} all
+profiles share one set (one matrix) and differ only in their means, with
+fewer parameters and less risk of a variance collapsing towards zero.}
 
 \item{n_starts}{Number of EM starts (default 10). The first is deterministic
 (Ward's clustering), the rest random. See \emph{Starts and convergence}.}
@@ -121,39 +115,26 @@ has them \code{covariances} and \code{response_probabilities} (one
 profiles-by-categories matrix per categorical indicator).
 \code{\link[=starting_values]{starting_values()}} produces one from a fit.}
 
-\item{missing}{What to do with missing indicator values (covariates must
-be complete either way; see \emph{Missing data}):
-\itemize{
-\item \code{"error"} (default): stop, naming the indicators that have them;
-\item \code{"fiml"}: keep every row and fit each one on the indicators it
-observes (full-information maximum likelihood). This is valid when the
-missingness depends only on observed values (missing at random).
-}}
+\item{missing}{What to do with missing indicator values; covariates must
+be complete either way (see \emph{Missing data}). \code{"error"} (default) stops,
+naming the indicators; \code{"fiml"} fits each row on the indicators it
+observes (full-information maximum likelihood), valid when the data are
+missing at random.}
 
 \item{profile_slopes}{With \code{profile_covariates} and more than one group
-class, whether the covariate slopes differ between group classes:
-\itemize{
-\item \code{"shared"} (default): one slope per profile logit, common to all
-group classes;
-\item \code{"group_class"}: separate slopes in each group class, a cross-level
-interaction with \code{n_group_classes} times as many slope parameters.
-It needs \code{profile_covariates}.
-}}
+class, whether the covariate slopes differ between group classes.
+\code{"shared"} (default) gives one slope per profile logit; \code{"group_class"}
+gives separate slopes in each group class, a cross-level interaction with
+\code{n_group_classes} times as many slopes, and needs \code{profile_covariates}.}
 
 \item{covariance_model}{Whether continuous indicators are correlated
-within a profile:
-\itemize{
-\item \code{"diagonal"} (default): no covariances, so within a profile the
-indicators are independent and all their association is explained by
-the profiles;
-\item \code{"full"}: the within-profile covariances are estimated, one matrix
-per profile under \code{variance_model = "varying"} and one shared matrix
-under \code{"equal"}.
-}
-
-With \code{variance_model} this gives four of the structures of \code{model}: VVI
-(\code{"varying"} and \code{"diagonal"}), EEI (\code{"equal"} and \code{"diagonal"}), VVV
-(\code{"varying"} and \code{"full"}) and EEE (\code{"equal"} and \code{"full"}).}
+within a profile. Under \code{"diagonal"} (default) they are independent
+within a profile and the profiles explain all their association; under
+\code{"full"} the within-profile covariances are estimated, one matrix per
+profile under \code{variance_model = "varying"} and one shared under
+\code{"equal"}. With \code{variance_model} this gives four structures of \code{model}:
+VVI (\code{"varying"}, \code{"diagonal"}), EEI (\code{"equal"}, \code{"diagonal"}), VVV
+(\code{"varying"}, \code{"full"}) and EEE (\code{"equal"}, \code{"full"}).}
 
 \item{categorical}{Indicators modelled by profile-specific response
 probabilities over their observed categories, the latent class
@@ -170,76 +151,46 @@ group and sort in their intended order (numbers numerically, factors by
 level, text alphabetically, so \code{"T2"}, \code{"T10"} is refused: use a factor or
 zero-pad).}
 
-\item{fixed}{Measurement parameters held at the values in \code{start} instead
-of estimated. A character vector of one or more of:
-\itemize{
-\item \code{"means"}: the profile means of the continuous indicators;
-\item \code{"variances"}: their variances, or covariance matrices under a full
-covariance (structures EEI, VVI, EEE and VVV only);
-\item \code{"response_probabilities"}: the response probabilities of the
-categorical indicators;
-\item \code{"measurement"}: all of the above that the model has.
-}
-
-The default, \code{character()}, holds nothing. \code{fixed} needs \code{start}; the
-profile and group-class probabilities cannot be held. A held block is
-not counted in \code{n_parameters}. \code{\link[=fit_staged]{fit_staged()}} runs the two-stage
-workflow in one call.}
+\item{fixed}{Measurement parameters held at the values in \code{start}, any of
+\code{"means"} (of the continuous indicators), \code{"variances"} (or covariance
+matrices under a full covariance; structures EEI, VVI, EEE and VVV
+only), \code{"response_probabilities"} (of the categorical indicators) and
+\code{"measurement"} (all of these that the model has). The default,
+\code{character()}, holds nothing. \code{fixed} needs \code{start}; the profile and
+group-class probabilities cannot be held. A held block is not counted in
+\code{n_parameters}. \code{\link[=fit_staged]{fit_staged()}} runs the two-stage workflow in one call.}
 
 \item{centering}{How to centre the continuous indicators before fitting
-(see \emph{Scale}):
-\itemize{
-\item \code{"none"} (default): fit them as supplied;
-\item \code{"person"}: subtract each group's own mean, so the profiles describe
-deviations from a group's usual level and the group classes are types
-of change pattern;
-\item \code{"grand"}: subtract one mean per indicator, taken over the sample.
-}}
+(see \emph{Scale}). \code{"none"} (default) fits them as supplied; \code{"person"}
+subtracts each group's own mean, so the profiles describe deviations
+from a group's usual level and the group classes are types of change
+pattern; \code{"grand"} subtracts one sample mean per indicator.}
 
 \item{volume, shape, orientation}{The covariance structure by its three
-components, each compared across profiles. \code{NULL} (default) follows
-\code{variance_model} and \code{covariance_model}.
-\itemize{
-\item \code{volume}: the overall size of a profile's spread. \code{"equal"} gives all
-profiles the same volume, \code{"varying"} gives each its own.
-\item \code{shape}: how the spread divides over the indicators. \code{"equal"} gives all
-profiles the same shape, \code{"varying"} gives each its own, and
-\code{"spherical"} gives every indicator the same variance within a profile.
-\item \code{orientation}: the within-profile covariances. \code{"axis"} has none (a
-diagonal covariance), \code{"equal"} gives all profiles the same
-orientation, and \code{"varying"} gives each its own. A spherical shape
-has no orientation, so \code{orientation} is then left out.
-}
-
-The combinations are the fourteen codes of \code{model}, whose three letters
-name the volume, the shape and the orientation.}
+components, each \code{"equal"} across profiles or \code{"varying"} between them;
+\code{NULL} (default) follows \code{variance_model} and \code{covariance_model}. The
+volume is the overall size of a profile's spread. The shape is how the
+spread divides over the indicators; \code{"spherical"} gives every indicator
+the same variance within a profile. The orientation is the
+within-profile covariances; \code{"axis"} has none (a diagonal covariance),
+and a spherical shape takes no \code{orientation}. The combinations are the
+fourteen codes of \code{model}.}
 
 \item{model}{The covariance structure as one of mclust's fourteen codes:
 \code{"EII"}, \code{"VII"}, \code{"EEI"}, \code{"VEI"}, \code{"EVI"}, \code{"VVI"}, \code{"EEE"}, \code{"VEE"},
 \code{"EVE"}, \code{"VVE"}, \code{"EEV"}, \code{"VEV"}, \code{"EVV"} or \code{"VVV"}. The three letters
 are the volume, shape and orientation: \code{E} is equal across profiles, \code{V}
 varies between profiles, and \code{I} is a spherical shape (in second place) or
-no covariances (in third place). The four in common use:
-\itemize{
-\item \code{"EEI"}: equal variances, no covariances;
-\item \code{"VVI"}: profile-specific variances, no covariances (the structure
-fitted when no structure argument is given);
-\item \code{"EEE"}: one covariance matrix shared by all profiles;
-\item \code{"VVV"}: a covariance matrix per profile.
-}
-
-\code{NULL} (default) follows the other structure arguments
+no covariances (in third place). VVI is fitted when no structure
+argument is given. \code{NULL} (default) follows the other structure arguments
 (\code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape} and
 \code{orientation}); giving \code{model} with any of them is an error.}
 
-\item{select_start}{Which start is reported (see \emph{Starts and convergence}):
-\itemize{
-\item \code{"likelihood"} (default): the start with the highest log likelihood,
-whether or not it converged. Among starts within the convergence
-tolerance of the highest, a converged one is preferred;
-\item \code{"converged"}: the start with the highest log likelihood among those
-that converged, or among all starts when none converged.
-}}
+\item{select_start}{Which start is reported (see \emph{Starts and
+convergence}). \code{"likelihood"} (default) reports the highest log
+likelihood, converged or not, preferring a converged start within the
+convergence tolerance of it; \code{"converged"} reports the highest among the
+converged starts, or among all when none converged.}
 
 \item{prior}{\code{NULL} (default) for maximum likelihood, or a \code{\link[=prior_control]{prior_control()}}
 object for maximum a posteriori estimation of the Gaussian means and
@@ -251,39 +202,25 @@ zero. See \emph{Prior and noise}.}
 component of constant density over the data's hypervolume, which absorbs
 outliers and scatter no Gaussian profile explains. See \emph{Prior and noise}.}
 
-\item{acceleration}{How EM is run:
-\itemize{
-\item \code{"squarem"} (default): EM accelerated with SQUAREM, which usually
-needs fewer iterations and never lowers the likelihood;
-\item \code{"none"}: plain EM, which fits with \code{prior} or membership covariates
-always use.
-}}
+\item{acceleration}{\code{"squarem"} (default) accelerates EM with SQUAREM,
+which usually needs fewer iterations and never lowers the likelihood;
+\code{"none"} runs plain EM, which fits with \code{prior} or membership covariates
+always use.}
 
-\item{family}{The kind of two-level model. The families other than
-\code{"profiles"} take few of the other arguments and return a different
-class (see \emph{Model families}):
-\itemize{
-\item \code{"profiles"} (default): the model described above, with profiles of
-rows and group classes that differ in their profile proportions;
-\item \code{"additive"}: group classes only, which differ in their indicator means;
-\item \code{"dispersion"}: group classes only, which differ in their
-within-group variances;
-\item \code{"additive_dispersion"}: group classes only, which differ in both;
-\item \code{"restricted_cross_level"}: profiles and group classes estimated from the
-same indicators, with the profile proportions equal across group classes;
-\item \code{"full_cross_level"}: the same, with profile proportions that differ
-between group classes.
-}}
+\item{family}{The kind of two-level model (see \emph{Model families} for the
+arguments and classes of the others). \code{"profiles"} (default) is the
+model described above. \code{"additive"}, \code{"dispersion"} and
+\code{"additive_dispersion"} have group classes only, which differ in their
+indicator means, their within-group variances, or both.
+\code{"restricted_cross_level"} estimates profiles and group classes from the
+same indicators with profile proportions equal across group classes;
+\code{"full_cross_level"} lets the proportions differ.}
 
 \item{between_variance}{For the additive, additive-dispersion and
 cross-level families only (an error with the others): whether the
-variances of the group intercepts differ between group classes.
-\itemize{
-\item \code{"varying"} (default): each group class has its own between-group
-variances;
-\item \code{"equal"}: one set shared by all group classes, the only value the
-dispersion family takes.
-}}
+variances of the group intercepts differ between group classes:
+\code{"varying"} (default) or \code{"equal"}, the only value the dispersion
+family takes.}
 
 \item{weights}{Name of a numeric column holding a sampling weight per
 independent unit: per group in a two-level fit (constant within the
@@ -313,12 +250,8 @@ Poisson or NB2 count with excess zeros, a zero with probability \code{pi}
 names are those of \code{\link[=mixture_regression]{mixture_regression()}}'s \code{family}.
 }}
 
-\item{count_dispersion}{Under a negative-binomial \code{count_model},
-whether the dispersion differs between profiles:
-\itemize{
-\item \code{"varying"} (default): one dispersion per profile;
-\item \code{"equal"}: one dispersion shared by all profiles.
-}}
+\item{count_dispersion}{Under a negative-binomial \code{count_model}, one
+dispersion per profile (\code{"varying"}, default) or one shared (\code{"equal"}).}
 
 \item{censored}{Indicators modelled as censored normal (Tobit; Tobin,
 1958): a normal variable with a mean per profile, observed only within
@@ -350,26 +283,20 @@ profile's own thresholds \code{tau_c - eta_k}.
 (default) or \code{"probit"}. The adjacent-category model is a logit model,
 so \code{link = "probit"} is refused with it.}
 
-\item{scaling}{How to scale the continuous indicators before fitting, at
-the same levels as \code{centering}; with the matching centring these are
-z-scores (see \emph{Scale}):
-\itemize{
-\item \code{"none"} (default): fit them as supplied;
-\item \code{"grand"}: divide each indicator by its standard deviation over the
-sample;
-\item \code{"person"}: divide by each group's own standard deviation.
-}}
+\item{scaling}{How to scale the continuous indicators before fitting
+(see \emph{Scale}): \code{"none"} (default), \code{"grand"} (divide by the sample
+standard deviation) or \code{"person"} (by each group's own). With the
+matching \code{centering} these are z-scores.}
 
 \item{drop_empty}{\code{TRUE} (default) leaves rows with no observed indicator,
-and groups made only of such rows, out of the sample sizes, entropies
-and classification tables, as Mplus does, keeping their rows with \code{NA}
-in the assignment tables. \code{FALSE} counts them in the entropies, the
-tables and the number of groups, so the criteria over groups and those
-using the entropy change; the number of rows in the individual-level
-criteria stays the informative rows for profile and class models. For
-transition models, \code{FALSE} also counts all positive-weight rows in the
-individual-level BIC. Estimation is the same either way;
-fits with different settings are not compared.}
+and groups made only of them, out of the sample sizes, entropies and
+classification tables, as Mplus does; their rows stay in the assignment
+tables with \code{NA}. \code{FALSE} counts them in the entropies, the tables and
+the number of groups, which changes the group-level and entropy-based
+criteria; the individual-level criteria still count informative rows,
+except in transition models, whose BIC then counts all positive-weight
+rows. Estimation is unchanged; fits with different settings are not
+compared.}
 
 \item{cores}{Number of processor cores for the starts (default 1); the
 result is identical to one core, and a covariate fit runs on one. To
@@ -393,28 +320,23 @@ the first by the same amount in every class (differential item
 functioning), and the response probabilities are then at covariate
 zero; \code{\link[=lca]{lca()}} describes it under \emph{Direct effects on categorical indicators}.}
 
-\item{search}{How the starting values are searched:
-\itemize{
-\item \code{"kmeans"}: every one of the \code{n_starts} starts is run to convergence;
-\item \code{"emEM"}: a larger pool of \code{n_screen} starts is screened with a short EM run each (\code{screen_iter} iterations, 20 by default), and only the first start and the best of the rest, \code{n_starts} in all, are run to convergence;
-\item \code{NULL} (default): \code{"emEM"} when the continuous indicators share one
-covariance matrix across profiles (EII, EEI or EEE), \code{"kmeans"}
-otherwise, including for models without continuous indicators.
-}}
+\item{search}{How the starting values are searched. \code{"kmeans"} runs all
+\code{n_starts} starts to convergence. \code{"emEM"} screens a pool of \code{n_screen}
+starts with a short EM run each (\code{screen_iter} iterations) and runs the
+first start and the best of the rest, \code{n_starts} in all, to
+convergence. \code{NULL} (default) is \code{"emEM"} when the profiles share one
+covariance matrix (EII, EEI or EEE) and \code{"kmeans"} otherwise, including
+for models without continuous indicators.}
 
 \item{n_screen}{For \code{search = "emEM"} only, the size of the screened pool
 (default five times \code{n_starts}, at least \code{n_starts}). It is refused when
 the search is \code{"kmeans"}, whether requested or resolved from the default.}
 
 \item{boundary}{Whether a start with a variance at \code{min_variance} may be
-reported:
-\itemize{
-\item \code{"allow"} (default): it may, as in Mplus, with a \code{latents_boundary}
-warning;
-\item \code{"exclude"}: the reported start is chosen among the starts with no
-variance at the bound. When every start is at the bound the best of
-them is reported, with a \code{latents_all_starts_boundary} warning.
-}}
+reported. \code{"allow"} (default) reports it, as Mplus does, with a
+\code{latents_boundary} warning. \code{"exclude"} chooses among the starts with no
+variance at the bound; when every start is at the bound the best is
+reported with a \code{latents_all_starts_boundary} warning.}
 
 \item{constraints}{\code{NULL} (default), or fixed and equal response
 probabilities; see \code{\link[=lca]{lca()}}, which documents the argument.}

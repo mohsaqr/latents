@@ -22,33 +22,21 @@
 #' @param data A data frame.
 #' @param n_classes Number of regression classes; a positive integer.
 #' @param family The distribution of the outcome within a class:
-#'   * `"gaussian"` (default): a continuous outcome, identity link;
-#'   * `"binomial"`: a binary outcome or counts of successes and failures,
-#'     logit or probit link (`link`);
-#'   * `"poisson"`: a count outcome, log link;
-#'   * `"negative_binomial"`: a count outcome more dispersed than a Poisson,
-#'     log link;
-#'   * `"zero_inflated_poisson"`: a count outcome with more zeros than a
-#'     Poisson gives, log link;
-#'   * `"zero_inflated_negative_binomial"`: such a count that is also more
-#'     dispersed than a Poisson, log link;
-#'   * `"ordinal"`: an ordered categorical outcome, cumulative logit or
-#'     probit link (`link`);
-#'   * `"censored_normal"`: a continuous outcome with a floor or ceiling
-#'     (censored normal, or Tobit), identity link; see `censoring`;
-#'   * `"nominal"`: an unordered categorical outcome, multinomial logit
-#'     link with the first category as the reference.
-#'
-#'   See *Families* for the accepted outcome codings.
+#'   `"gaussian"` (default) for a continuous outcome, `"binomial"` for a
+#'   binary outcome or counts of successes and failures, `"poisson"` and
+#'   `"negative_binomial"` for counts (the second more dispersed than a
+#'   Poisson), `"zero_inflated_poisson"` and
+#'   `"zero_inflated_negative_binomial"` for such counts with more zeros,
+#'   `"ordinal"` for ordered categories, `"censored_normal"` for a continuous
+#'   outcome with a floor or ceiling (Tobit; see `censoring`) and `"nominal"`
+#'   for unordered categories. *Families* gives each link and the accepted
+#'   outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
 #'   schools) the rows belong to.
-#' @param class_level What a class is assigned to:
-#'   * `"observation"` (default): each row has its own class, so two rows of
-#'     the same unit can be in different classes;
-#'   * `"group"`: all rows of a unit share one class, so the classes are
-#'     kinds of units. It needs `id`.
-#'
-#'   See *Nesting*.
+#' @param class_level What a class is assigned to (see *Nesting*). Under
+#'   `"observation"` (default) each row has its own class, so two rows of one
+#'   unit can differ in class; under `"group"` all rows of a unit share one
+#'   class, so the classes are kinds of units. `"group"` needs `id`.
 #' @param n_group_classes Number of second-level group classes (default 1,
 #'   none). For `class_level = "observation"` with `id`, classes of the
 #'   units: a unit's class sets the class probabilities of its rows. For a
@@ -67,19 +55,14 @@
 #'   units that carry group classes (the `id` units, or the clusters under
 #'   `cluster`).
 #' @param variance For the Gaussian and negative-binomial families (an error
-#'   when given with the others), whether the classes share their residual
-#'   variation:
-#'   * `"varying"` (default): each class has its own residual standard
-#'     deviation (or negative-binomial dispersion);
-#'   * `"equal"`: one value shared by all classes, so the classes differ
-#'     only in their coefficients;
-#'   * `"occasion"`: with `random` only, one residual variance per occasion
-#'     (a distinct value of the time column, `residual_time`), shared by all
-#'     classes: Mplus's default for a growth mixture;
-#'   * `"occasion_by_class"`: with `random` only, one residual variance per
-#'     occasion and class.
-#'
-#'   See *Growth mixture models* for the occasions.
+#'   with the others), whether the classes share their residual variation.
+#'   `"varying"` (default) gives each class its own residual standard
+#'   deviation (or negative-binomial dispersion); `"equal"` shares one, so the
+#'   classes differ only in their coefficients. With `random` only,
+#'   `"occasion"` gives one residual variance per occasion (a distinct value
+#'   of `residual_time`) shared by the classes, Mplus's default for a growth
+#'   mixture, and `"occasion_by_class"` one per occasion and class (see
+#'   *Growth mixture models*).
 #' @param n_starts Number of random starts (default 10), besides one start
 #'   built from the residuals of a pooled regression (and, with the default
 #'   `search`, half as many informed starts). Each start runs up to 50 EM
@@ -96,32 +79,24 @@
 #'   about.
 #' @param seed Optional integer seed; when given, the caller's random-number
 #'   state is restored on exit.
-#' @param missing What to do with rows that have a missing value in any
-#'   variable the model uses:
-#'   * `"error"` (default): stop, saying how many rows are affected;
-#'   * `"omit"`: drop those rows and fit the complete ones, with a
-#'     `latents_rows_dropped` warning saying how many were dropped.
-#' @param select_start Which start is reported:
-#'   * `"likelihood"` (default): the start with the highest log likelihood,
-#'     whether or not it converged;
-#'   * `"converged"`: the start with the highest log likelihood among those
-#'     that converged, or among all starts when none converged.
-#'
+#' @param missing Rows with a missing value in a variable the model uses
+#'   stop the fit under `"error"` (default), which counts them, and are
+#'   dropped under `"omit"`, with a `latents_rows_dropped` warning that
+#'   counts them.
+#' @param select_start Which start is reported: `"likelihood"` (default)
+#'   the highest log likelihood, converged or not, and `"converged"` the
+#'   highest among the converged starts, or among all when none converged.
 #'   Starts in which a class emptied or a residual variance reached its
 #'   floor are set aside under either rule.
 #' @param vcov_type The covariance matrix of the estimates stored with the
-#'   fit, from which the standard errors and confidence intervals are taken:
-#'   * `"observed"` (default): the inverse of the observed information;
-#'   * `"robust"`: the sandwich estimator, clustered on the independent
-#'     units;
-#'   * `"opg"`: the outer product of the scores;
-#'   * `"none"`: no covariance matrix is stored, which saves the time of
-#'     computing it during the fit. A table that needs standard errors
-#'     then computes them when it is requested (from the observed
-#'     information; the sandwich for a weighted fit).
-#'
-#'   A weighted fit uses `"robust"` by default and accepts only `"robust"`
-#'   or `"none"`.
+#'   fit, the source of the standard errors and confidence intervals:
+#'   `"observed"` (default, the inverse observed information), `"robust"`
+#'   (the sandwich, clustered on the independent units), `"opg"` (the outer
+#'   product of the scores) or `"none"`. Under `"none"` the fit skips the
+#'   computation, and a table that needs standard errors computes them on
+#'   request (observed information; the sandwich for a weighted fit). A
+#'   weighted fit uses `"robust"` by default and accepts only `"robust"` or
+#'   `"none"`.
 #' @param weights Name of a numeric column holding a sampling weight per
 #'   independent unit (per row without `id`, per unit with it): pseudo
 #'   maximum likelihood with robust standard errors. A unit of weight zero
@@ -133,13 +108,11 @@
 #'   time` for a slope alone). Giving `random` fits a growth mixture model;
 #'   it needs the Gaussian family, `id` and `class_level = "group"`. See
 #'   *Growth mixture models*.
-#' @param random_covariance With `random`, how the covariance matrix of the
-#'   random effects differs between classes:
-#'   * `"varying"` (default): one matrix per class;
-#'   * `"equal"`: one matrix shared by all classes
-#'     (`lcmm::hlme(nwg = FALSE)`);
-#'   * `"proportional"`: a shared matrix times a class-specific scale, the
-#'     last class's scale being one (`nwg = TRUE`).
+#' @param random_covariance With `random`, the covariance matrix of the
+#'   random effects: one per class (`"varying"`, default), one shared
+#'   (`"equal"`, `lcmm::hlme(nwg = FALSE)`), or a shared matrix times a
+#'   class-specific scale, the last class's scale one (`"proportional"`,
+#'   `nwg = TRUE`).
 #' @param random_diagonal With `random`: `FALSE` (default) estimates the
 #'   covariances between the random effects; `TRUE` sets them to zero, so
 #'   the random effects are uncorrelated (`idiag = TRUE` in lcmm).
@@ -151,15 +124,12 @@
 #'   `NULL` (default) has no cluster level. Not combined with `weights`. See
 #'   *Growth mixture models*.
 #' @param residual_correlation With `random`, how the residuals of one unit
-#'   are correlated over time:
-#'   * `"none"` (default): independent residuals;
-#'   * `"ar"`: a continuous-time autoregressive process is added, with
-#'     covariance `sd^2 * exp(-rate * |t - s|)` between times `t` and `s`
-#'     (`lcmm::hlme(cor = AR(time))`);
-#'   * `"brownian"`: Brownian motion is added, with covariance
-#'     `sd^2 * min(t, s)` (`cor = BM(time)`).
-#'
-#'   The process is shared by the classes. One the data cannot separate
+#'   are correlated over time. `"none"` (default) keeps them independent.
+#'   `"ar"` adds a continuous-time autoregressive process with covariance
+#'   `sd^2 * exp(-rate * |t - s|)` between times `t` and `s`
+#'   (`lcmm::hlme(cor = AR(time))`); `"brownian"` adds Brownian motion with
+#'   covariance `sd^2 * min(t, s)` (`cor = BM(time)`). The process is shared
+#'   by the classes. One the data cannot separate
 #'   from the residual variance or the random effects stays on its bound,
 #'   warns, and has no standard error. These fits refine one class placement
 #'   from the model without the process; `n_best_replicated` is `NA`, and
@@ -171,22 +141,14 @@
 #'   in `random`, otherwise in the predictors. Brownian motion needs
 #'   non-negative times. Given without `residual_correlation` or an occasion
 #'   `variance`, it is an error.
-#' @param thresholds For the ordinal family (an error with the others),
-#'   whether the classes share their thresholds:
-#'   * `"varying"` (default): each class has its own thresholds;
-#'   * `"equal"`: one set of thresholds shared by all classes, which then
-#'     differ in level by a class intercept (the first class's is zero):
-#'     Mplus's latent class growth model of an ordinal outcome (User's Guide
-#'     example 8.10).
-#'
-#'   See *Families*.
+#' @param thresholds For the ordinal family (an error with the others):
+#'   thresholds per class (`"varying"`, default), or one set shared by the
+#'   classes (`"equal"`), which then differ in level by a class intercept,
+#'   the first class's zero. The second is Mplus's latent class growth model
+#'   of an ordinal outcome (User's Guide example 8.10). See *Families*.
 #' @param inflation For the zero-inflated families (an error with the
-#'   others):
-#'   * `"varying"` (default): each class has its own zero-inflation
-#'     probability;
-#'   * `"equal"`: one probability shared by all classes.
-#'
-#'   See *Families*.
+#'   others): a zero-inflation probability per class (`"varying"`, default)
+#'   or one shared (`"equal"`). See *Families*.
 #' @param inflation_covariates For the zero-inflated families: `NULL`
 #'   (default), or variable names or a one-sided formula (`~ x1 + x2`, or
 #'   `~ time` for a trend over occasions) regressing the logit of the
@@ -205,43 +167,34 @@
 #'   classes in Mplus, are stated with `common`, and Mplus's MLR standard
 #'   errors are `vcov_type = "robust"` without the factor n/(n - 1).
 #'   `"mplus"` without `random` has no audited default and is refused.
-#' @param search The set of starting partitions:
-#'   * `"informed"` (default, from 1.4.20): the starts of `"random"`, plus
-#'     `ceiling(n_starts / 2)` informed starts. Each clusters the units by
-#'     k-means on what their own data say: a person's own level and slopes
-#'     (least-squares coefficients of the outcome, on its link scale, on the
-#'     class-specific predictors) under `class_level = "group"`, a row's
-#'     residual from the pooled regression otherwise, and the membership
-#'     covariates, all standardized, with normal noise (standard deviation
-#'     0.5) added so that the informed starts differ. They are screened
-#'     among themselves, and drawn on their own random-number stream, so the
-#'     other starts and their results are exactly those of `"random"`. An
-#'     informed start is reported only where its log likelihood is higher
-#'     than the best of the others by more than the replication tolerance
-#'     (1e-6 per observation, within which two starts count as one
-#'     maximum); otherwise the fit is the one `"random"` reports. Random
-#'     partitions are unrelated to the covariates and start every class on
-#'     the same trajectory, and can all end at the same local maximum (a
-#'     latent class growth model with a covariate on the class: 300 of 300
-#'     random starts 2.3 log-likelihood units below the maximum Mplus and
-#'     Latent GOLD reach).
-#'   * `"random"`: the residual start and `n_starts` random partitions of
-#'     the units, the search of versions up to 1.4.19, which with
-#'     `acceleration = "none"` reproduces their fits exactly.
-#'   The kind of each start is in `get_results(fit, "starts")`.
-#'
-#' @param acceleration How EM is run, as in [multilpa()]:
-#'   * `"squarem"` (default, from 1.5.7): EM accelerated with SQUAREM
-#'     (Varadhan and Roland, 2008) in the unconstrained coordinates of the
-#'     estimates, which usually needs a half to a quarter of the iterations
-#'     and ends nearer the maximum; a cycle is kept only where it ends no
-#'     lower than two plain EM steps;
-#'   * `"none"`: plain EM, which reproduces the fits of versions up to
-#'     1.5.6 exactly, except zero-inflated ones (their inner steps changed
-#'     in 1.5.7; the same maxima).
-#'
-#'   A growth mixture (`random`) has its own EM and quasi-Newton finish, and
-#'   seeds it with plain EM whichever is given.
+#' @param search The set of starting partitions. `"random"` is the residual
+#'   start and `n_starts` random partitions of the units, the search of
+#'   versions up to 1.4.19 (with `acceleration = "none"`, their fits
+#'   exactly). `"informed"` (default from 1.4.20) adds `ceiling(n_starts /
+#'   2)` informed starts, each a k-means clustering of the units on their own
+#'   data (under `class_level = "group"` a person's least-squares level and
+#'   slopes on the class-specific predictors, on the link scale; a row's
+#'   pooled-regression residual otherwise)
+#'   and the membership covariates, all standardized, plus normal noise of
+#'   standard deviation 0.5. They are screened among themselves on their own
+#'   random-number stream, so the other starts are exactly those of
+#'   `"random"`, and one is reported only where it beats the best other start
+#'   by more than the replication tolerance (1e-6 per observation, within
+#'   which two starts count as one maximum). Random
+#'   partitions ignore the covariates and start every class on one
+#'   trajectory, so they can all end at one local maximum (in a latent class
+#'   growth model with a class covariate, 300 of 300 ended 2.3 log-likelihood
+#'   units below the maximum Mplus and Latent GOLD reach).
+#'   `get_results(fit, "starts")` gives the kind of each start.
+#' @param acceleration How EM is run, as in [multilpa()]. `"squarem"`
+#'   (default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
+#'   2008) in the unconstrained coordinates, which usually needs a half to a
+#'   quarter of the iterations and ends nearer the maximum; a cycle is kept
+#'   only where it ends no lower than two plain EM steps. `"none"` is plain
+#'   EM, which reproduces the fits of versions up to 1.5.6 except
+#'   zero-inflated ones (inner steps changed in 1.5.7; same maxima). A growth
+#'   mixture (`random`) seeds its own EM and quasi-Newton finish with plain
+#'   EM either way.
 #' @param censoring Where a `"censored_normal"` outcome is censored: at
 #'   its observed minimum (`"below"`, the default: a floor), its observed
 #'   maximum (`"above"`: a ceiling) or both. A value at a censoring point
@@ -257,21 +210,15 @@
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
 #'   fit, the classes and the coefficients. [get_results()] returns its
-#'   tables by name, among them:
-#'   * `"coefficients"` (also `as.data.frame(fit)`): one row per class and
-#'     term (and, for a nominal outcome, category), with the estimate,
-#'     standard error, confidence limits and p-value;
-#'   * `"classes"`: the share of each class, the number of rows assigned
-#'     to it, its average posterior probability and its residual standard
-#'     deviation;
-#'   * `"membership"`: the coefficients of the membership covariates;
-#'   * `"fit"`: the log likelihood, number of parameters, AIC, BIC, SABIC,
-#'     ICL and entropy;
-#'   * `"assignments"`: each row's (or unit's) most likely class and
-#'     posterior probabilities;
-#'   * `"starts"`: the log likelihood and convergence of every start.
-#'
-#'   A regression mixture also has `"fitted"`, `"classification"`,
+#'   tables by name. `"coefficients"` (also `as.data.frame(fit)`) has one row
+#'   per class and term (and category, for a nominal outcome) with the
+#'   estimate, standard error, confidence limits and p-value. `"classes"` has
+#'   each class's share, assigned rows, average posterior probability and
+#'   residual standard deviation; `"membership"` the membership coefficients;
+#'   `"fit"` the log likelihood, number of parameters, AIC, BIC, SABIC, ICL
+#'   and entropy; `"assignments"` each row's (or unit's) most likely class and
+#'   posteriors; `"starts"` the log likelihood and convergence of every
+#'   start. A regression mixture also has `"fitted"`, `"classification"`,
 #'   `"groups"` and `"group_classes"`; a growth mixture has `"random"` (the
 #'   random-effect variances), `"random_effects"`, `"trajectories"` and
 #'   `"individual"`, and with occasion-specific residual variances

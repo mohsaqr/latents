@@ -906,14 +906,11 @@
 #'   entering in their own units. A group covariate must be constant within
 #'   its group. See *Covariates*.
 #' @param variance_model Whether the profiles share the variances of the
-#'   continuous indicators:
-#'   * `"varying"` (default): each profile has its own variances (its own
-#'     covariance matrix under `covariance_model = "full"`), so profiles can
-#'     differ in spread as well as in level;
-#'   * `"equal"`: one set of variances (one covariance matrix) shared by all
-#'     profiles, so profiles differ only in their means. This uses fewer
-#'     parameters and is less prone to solutions in which one profile's
-#'     variance collapses towards zero.
+#'   continuous indicators. Under `"varying"` (default) each profile has its
+#'   own variances (its own covariance matrix under `covariance_model =
+#'   "full"`) and differs in spread as well as level. Under `"equal"` all
+#'   profiles share one set (one matrix) and differ only in their means, with
+#'   fewer parameters and less risk of a variance collapsing towards zero.
 #' @param n_starts Number of EM starts (default 10). The first is deterministic
 #'   (Ward's clustering), the rest random. See *Starts and convergence*.
 #' @param max_iter Maximum EM updates per start (default 1000). `max_iter = 0`
@@ -935,31 +932,24 @@
 #'   has them `covariances` and `response_probabilities` (one
 #'   profiles-by-categories matrix per categorical indicator).
 #'   [starting_values()] produces one from a fit.
-#' @param missing What to do with missing indicator values (covariates must
-#'   be complete either way; see *Missing data*):
-#'   * `"error"` (default): stop, naming the indicators that have them;
-#'   * `"fiml"`: keep every row and fit each one on the indicators it
-#'     observes (full-information maximum likelihood). This is valid when the
-#'     missingness depends only on observed values (missing at random).
+#' @param missing What to do with missing indicator values; covariates must
+#'   be complete either way (see *Missing data*). `"error"` (default) stops,
+#'   naming the indicators; `"fiml"` fits each row on the indicators it
+#'   observes (full-information maximum likelihood), valid when the data are
+#'   missing at random.
 #' @param profile_slopes With `profile_covariates` and more than one group
-#'   class, whether the covariate slopes differ between group classes:
-#'   * `"shared"` (default): one slope per profile logit, common to all
-#'     group classes;
-#'   * `"group_class"`: separate slopes in each group class, a cross-level
-#'     interaction with `n_group_classes` times as many slope parameters.
-#'     It needs `profile_covariates`.
+#'   class, whether the covariate slopes differ between group classes.
+#'   `"shared"` (default) gives one slope per profile logit; `"group_class"`
+#'   gives separate slopes in each group class, a cross-level interaction with
+#'   `n_group_classes` times as many slopes, and needs `profile_covariates`.
 #' @param covariance_model Whether continuous indicators are correlated
-#'   within a profile:
-#'   * `"diagonal"` (default): no covariances, so within a profile the
-#'     indicators are independent and all their association is explained by
-#'     the profiles;
-#'   * `"full"`: the within-profile covariances are estimated, one matrix
-#'     per profile under `variance_model = "varying"` and one shared matrix
-#'     under `"equal"`.
-#'
-#'   With `variance_model` this gives four of the structures of `model`: VVI
-#'   (`"varying"` and `"diagonal"`), EEI (`"equal"` and `"diagonal"`), VVV
-#'   (`"varying"` and `"full"`) and EEE (`"equal"` and `"full"`).
+#'   within a profile. Under `"diagonal"` (default) they are independent
+#'   within a profile and the profiles explain all their association; under
+#'   `"full"` the within-profile covariances are estimated, one matrix per
+#'   profile under `variance_model = "varying"` and one shared under
+#'   `"equal"`. With `variance_model` this gives four structures of `model`:
+#'   VVI (`"varying"`, `"diagonal"`), EEI (`"equal"`, `"diagonal"`), VVV
+#'   (`"varying"`, `"full"`) and EEE (`"equal"`, `"full"`).
 #' @param categorical Indicators modelled by profile-specific response
 #'   probabilities over their observed categories, the latent class
 #'   measurement model. Binary, ordered and unordered indicators share this
@@ -972,62 +962,42 @@
 #'   group and sort in their intended order (numbers numerically, factors by
 #'   level, text alphabetically, so `"T2"`, `"T10"` is refused: use a factor or
 #'   zero-pad).
-#' @param fixed Measurement parameters held at the values in `start` instead
-#'   of estimated. A character vector of one or more of:
-#'   * `"means"`: the profile means of the continuous indicators;
-#'   * `"variances"`: their variances, or covariance matrices under a full
-#'     covariance (structures EEI, VVI, EEE and VVV only);
-#'   * `"response_probabilities"`: the response probabilities of the
-#'     categorical indicators;
-#'   * `"measurement"`: all of the above that the model has.
-#'
-#'   The default, `character()`, holds nothing. `fixed` needs `start`; the
-#'   profile and group-class probabilities cannot be held. A held block is
-#'   not counted in `n_parameters`. [fit_staged()] runs the two-stage
-#'   workflow in one call.
+#' @param fixed Measurement parameters held at the values in `start`, any of
+#'   `"means"` (of the continuous indicators), `"variances"` (or covariance
+#'   matrices under a full covariance; structures EEI, VVI, EEE and VVV
+#'   only), `"response_probabilities"` (of the categorical indicators) and
+#'   `"measurement"` (all of these that the model has). The default,
+#'   `character()`, holds nothing. `fixed` needs `start`; the profile and
+#'   group-class probabilities cannot be held. A held block is not counted in
+#'   `n_parameters`. [fit_staged()] runs the two-stage workflow in one call.
 #' @param centering How to centre the continuous indicators before fitting
-#'   (see *Scale*):
-#'   * `"none"` (default): fit them as supplied;
-#'   * `"person"`: subtract each group's own mean, so the profiles describe
-#'     deviations from a group's usual level and the group classes are types
-#'     of change pattern;
-#'   * `"grand"`: subtract one mean per indicator, taken over the sample.
+#'   (see *Scale*). `"none"` (default) fits them as supplied; `"person"`
+#'   subtracts each group's own mean, so the profiles describe deviations
+#'   from a group's usual level and the group classes are types of change
+#'   pattern; `"grand"` subtracts one sample mean per indicator.
 #' @param volume,shape,orientation The covariance structure by its three
-#'   components, each compared across profiles. `NULL` (default) follows
-#'   `variance_model` and `covariance_model`.
-#'   * `volume`: the overall size of a profile's spread. `"equal"` gives all
-#'     profiles the same volume, `"varying"` gives each its own.
-#'   * `shape`: how the spread divides over the indicators. `"equal"` gives all
-#'     profiles the same shape, `"varying"` gives each its own, and
-#'     `"spherical"` gives every indicator the same variance within a profile.
-#'   * `orientation`: the within-profile covariances. `"axis"` has none (a
-#'     diagonal covariance), `"equal"` gives all profiles the same
-#'     orientation, and `"varying"` gives each its own. A spherical shape
-#'     has no orientation, so `orientation` is then left out.
-#'
-#'   The combinations are the fourteen codes of `model`, whose three letters
-#'   name the volume, the shape and the orientation.
+#'   components, each `"equal"` across profiles or `"varying"` between them;
+#'   `NULL` (default) follows `variance_model` and `covariance_model`. The
+#'   volume is the overall size of a profile's spread. The shape is how the
+#'   spread divides over the indicators; `"spherical"` gives every indicator
+#'   the same variance within a profile. The orientation is the
+#'   within-profile covariances; `"axis"` has none (a diagonal covariance),
+#'   and a spherical shape takes no `orientation`. The combinations are the
+#'   fourteen codes of `model`.
 #' @param model The covariance structure as one of mclust's fourteen codes:
 #'   `"EII"`, `"VII"`, `"EEI"`, `"VEI"`, `"EVI"`, `"VVI"`, `"EEE"`, `"VEE"`,
 #'   `"EVE"`, `"VVE"`, `"EEV"`, `"VEV"`, `"EVV"` or `"VVV"`. The three letters
 #'   are the volume, shape and orientation: `E` is equal across profiles, `V`
 #'   varies between profiles, and `I` is a spherical shape (in second place) or
-#'   no covariances (in third place). The four in common use:
-#'   * `"EEI"`: equal variances, no covariances;
-#'   * `"VVI"`: profile-specific variances, no covariances (the structure
-#'     fitted when no structure argument is given);
-#'   * `"EEE"`: one covariance matrix shared by all profiles;
-#'   * `"VVV"`: a covariance matrix per profile.
-#'
-#'   `NULL` (default) follows the other structure arguments
+#'   no covariances (in third place). VVI is fitted when no structure
+#'   argument is given. `NULL` (default) follows the other structure arguments
 #'   (`variance_model`, `covariance_model`, `volume`, `shape` and
 #'   `orientation`); giving `model` with any of them is an error.
-#' @param select_start Which start is reported (see *Starts and convergence*):
-#'   * `"likelihood"` (default): the start with the highest log likelihood,
-#'     whether or not it converged. Among starts within the convergence
-#'     tolerance of the highest, a converged one is preferred;
-#'   * `"converged"`: the start with the highest log likelihood among those
-#'     that converged, or among all starts when none converged.
+#' @param select_start Which start is reported (see *Starts and
+#'   convergence*). `"likelihood"` (default) reports the highest log
+#'   likelihood, converged or not, preferring a converged start within the
+#'   convergence tolerance of it; `"converged"` reports the highest among the
+#'   converged starts, or among all when none converged.
 #' @param prior `NULL` (default) for maximum likelihood, or a [prior_control()]
 #'   object for maximum a posteriori estimation of the Gaussian means and
 #'   covariances under mclust's conjugate prior, with its data-dependent
@@ -1036,31 +1006,23 @@
 #' @param noise `FALSE` (default) fits the profiles only. `TRUE` adds a noise
 #'   component of constant density over the data's hypervolume, which absorbs
 #'   outliers and scatter no Gaussian profile explains. See *Prior and noise*.
-#' @param acceleration How EM is run:
-#'   * `"squarem"` (default): EM accelerated with SQUAREM, which usually
-#'     needs fewer iterations and never lowers the likelihood;
-#'   * `"none"`: plain EM, which fits with `prior` or membership covariates
-#'     always use.
-#' @param family The kind of two-level model. The families other than
-#'   `"profiles"` take few of the other arguments and return a different
-#'   class (see *Model families*):
-#'   * `"profiles"` (default): the model described above, with profiles of
-#'     rows and group classes that differ in their profile proportions;
-#'   * `"additive"`: group classes only, which differ in their indicator means;
-#'   * `"dispersion"`: group classes only, which differ in their
-#'     within-group variances;
-#'   * `"additive_dispersion"`: group classes only, which differ in both;
-#'   * `"restricted_cross_level"`: profiles and group classes estimated from the
-#'     same indicators, with the profile proportions equal across group classes;
-#'   * `"full_cross_level"`: the same, with profile proportions that differ
-#'     between group classes.
+#' @param acceleration `"squarem"` (default) accelerates EM with SQUAREM,
+#'   which usually needs fewer iterations and never lowers the likelihood;
+#'   `"none"` runs plain EM, which fits with `prior` or membership covariates
+#'   always use.
+#' @param family The kind of two-level model (see *Model families* for the
+#'   arguments and classes of the others). `"profiles"` (default) is the
+#'   model described above. `"additive"`, `"dispersion"` and
+#'   `"additive_dispersion"` have group classes only, which differ in their
+#'   indicator means, their within-group variances, or both.
+#'   `"restricted_cross_level"` estimates profiles and group classes from the
+#'   same indicators with profile proportions equal across group classes;
+#'   `"full_cross_level"` lets the proportions differ.
 #' @param between_variance For the additive, additive-dispersion and
 #'   cross-level families only (an error with the others): whether the
-#'   variances of the group intercepts differ between group classes.
-#'   * `"varying"` (default): each group class has its own between-group
-#'     variances;
-#'   * `"equal"`: one set shared by all group classes, the only value the
-#'     dispersion family takes.
+#'   variances of the group intercepts differ between group classes:
+#'   `"varying"` (default) or `"equal"`, the only value the dispersion
+#'   family takes.
 #' @param weights Name of a numeric column holding a sampling weight per
 #'   independent unit: per group in a two-level fit (constant within the
 #'   group), per row in a single-level one. `NULL` (default) weights every
@@ -1083,10 +1045,8 @@
 #'     (the inflation, one per profile and indicator) and the count otherwise
 #'     (Lambert, 1992); Mplus's `COUNT ARE u (i)` and `(nbi)`. The value
 #'     names are those of [mixture_regression()]'s `family`.
-#' @param count_dispersion Under a negative-binomial `count_model`,
-#'   whether the dispersion differs between profiles:
-#'   * `"varying"` (default): one dispersion per profile;
-#'   * `"equal"`: one dispersion shared by all profiles.
+#' @param count_dispersion Under a negative-binomial `count_model`, one
+#'   dispersion per profile (`"varying"`, default) or one shared (`"equal"`).
 #' @param censored Indicators modelled as censored normal (Tobit; Tobin,
 #'   1958): a normal variable with a mean per profile, observed only within
 #'   bounds, so that a value at a bound stands for every value beyond it.
@@ -1111,23 +1071,19 @@
 #' @param link The link `F` of the cumulative ordinal model: `"logit"`
 #'   (default) or `"probit"`. The adjacent-category model is a logit model,
 #'   so `link = "probit"` is refused with it.
-#' @param scaling How to scale the continuous indicators before fitting, at
-#'   the same levels as `centering`; with the matching centring these are
-#'   z-scores (see *Scale*):
-#'   * `"none"` (default): fit them as supplied;
-#'   * `"grand"`: divide each indicator by its standard deviation over the
-#'     sample;
-#'   * `"person"`: divide by each group's own standard deviation.
+#' @param scaling How to scale the continuous indicators before fitting
+#'   (see *Scale*): `"none"` (default), `"grand"` (divide by the sample
+#'   standard deviation) or `"person"` (by each group's own). With the
+#'   matching `centering` these are z-scores.
 #' @param drop_empty `TRUE` (default) leaves rows with no observed indicator,
-#'   and groups made only of such rows, out of the sample sizes, entropies
-#'   and classification tables, as Mplus does, keeping their rows with `NA`
-#'   in the assignment tables. `FALSE` counts them in the entropies, the
-#'   tables and the number of groups, so the criteria over groups and those
-#'   using the entropy change; the number of rows in the individual-level
-#'   criteria stays the informative rows for profile and class models. For
-#'   transition models, `FALSE` also counts all positive-weight rows in the
-#'   individual-level BIC. Estimation is the same either way;
-#'   fits with different settings are not compared.
+#'   and groups made only of them, out of the sample sizes, entropies and
+#'   classification tables, as Mplus does; their rows stay in the assignment
+#'   tables with `NA`. `FALSE` counts them in the entropies, the tables and
+#'   the number of groups, which changes the group-level and entropy-based
+#'   criteria; the individual-level criteria still count informative rows,
+#'   except in transition models, whose BIC then counts all positive-weight
+#'   rows. Estimation is unchanged; fits with different settings are not
+#'   compared.
 #' @param cores Number of processor cores for the starts (default 1); the
 #'   result is identical to one core, and a covariate fit runs on one. To
 #'   fit several models, give `cores` to [enumerate_classes()] instead.
@@ -1147,23 +1103,22 @@
 #'   the first by the same amount in every class (differential item
 #'   functioning), and the response probabilities are then at covariate
 #'   zero; [lca()] describes it under *Direct effects on categorical indicators*.
-#' @param search How the starting values are searched:
-#'   * `"kmeans"`: every one of the `n_starts` starts is run to convergence;
-#'   * `"emEM"`: a larger pool of `n_screen` starts is screened with a short EM run each (`screen_iter` iterations, 20 by default), and only the first start and the best of the rest, `n_starts` in all, are run to convergence;
-#'   * `NULL` (default): `"emEM"` when the continuous indicators share one
-#'     covariance matrix across profiles (EII, EEI or EEE), `"kmeans"`
-#'     otherwise, including for models without continuous indicators.
+#' @param search How the starting values are searched. `"kmeans"` runs all
+#'   `n_starts` starts to convergence. `"emEM"` screens a pool of `n_screen`
+#'   starts with a short EM run each (`screen_iter` iterations) and runs the
+#'   first start and the best of the rest, `n_starts` in all, to
+#'   convergence. `NULL` (default) is `"emEM"` when the profiles share one
+#'   covariance matrix (EII, EEI or EEE) and `"kmeans"` otherwise, including
+#'   for models without continuous indicators.
 #' @param n_screen For `search = "emEM"` only, the size of the screened pool
 #'   (default five times `n_starts`, at least `n_starts`). It is refused when
 #'   the search is `"kmeans"`, whether requested or resolved from the default.
 #' @param screen_iter For `search = "emEM"` only, the EM iterations each screened start runs before the best `n_starts` are kept (default 20, at most `max_iter`). With `n_screen` and `n_starts` it corresponds to Mplus `STARTS = n_screen n_starts; STITERATIONS = screen_iter`, except that a start stops at the end of the accelerated EM cycle that reaches `screen_iter`, at most two iterations later; Latent GOLD's `sets` and `iterations` are close, but add a second stage for the best tenth.
 #' @param boundary Whether a start with a variance at `min_variance` may be
-#'   reported:
-#'   * `"allow"` (default): it may, as in Mplus, with a `latents_boundary`
-#'     warning;
-#'   * `"exclude"`: the reported start is chosen among the starts with no
-#'     variance at the bound. When every start is at the bound the best of
-#'     them is reported, with a `latents_all_starts_boundary` warning.
+#'   reported. `"allow"` (default) reports it, as Mplus does, with a
+#'   `latents_boundary` warning. `"exclude"` chooses among the starts with no
+#'   variance at the bound; when every start is at the bound the best is
+#'   reported with a `latents_all_starts_boundary` warning.
 #' @param constraints `NULL` (default), or fixed and equal response
 #'   probabilities; see [lca()], which documents the argument.
 #'
