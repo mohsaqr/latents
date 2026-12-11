@@ -270,6 +270,15 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
     }
     return(.mixture_known_compare(fits, labels, test))
   }
+  # So do transition models with known classes (lta() with `known_class`);
+  # their known classes are part of the data the comparison checks.
+  known_transitions <- vapply(fits, inherits, logical(1), "multilpa_known_transitions")
+  if (any(known_transitions) && !all(known_transitions)) {
+    stop(errorCondition(paste(
+      "A fit with known classes includes the known classes' own likelihood,",
+      "so it is compared only with other fits with the same known classes."),
+      class = "latents_bad_argument", call = NULL))
+  }
   # Known-class fits (lpa() or lca() with `known_class`) carry the known
   # classes' own likelihood, so they are compared with each other only.
   known <- vapply(fits, inherits, logical(1), "multilpa_known_class")
@@ -754,7 +763,9 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
        weights = unname(fit$sampling_weights), time = fit$time_values,
        centering = fit$centering %||% "none",
        scaling = fit$scaling %||% "none",
-       drop_empty = fit$drop_empty %||% TRUE)
+       drop_empty = fit$drop_empty %||% TRUE,
+       known_class = if (inherits(fit, "multilpa_known_transitions"))
+         fit$known_class[c("levels", "index")])
 }
 
 #' The discrete and count responses of a fit, as the comparison sees them
