@@ -295,6 +295,11 @@
 #'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row
 #'     per group class and class, with the `probability` of the class
 #'     within the group class and `group_share`.}
+#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row
+#'     per coefficient of the logit of a structural zero, `class`
+#'     (`class_k`, `all` for a shared intercept, `common` for the slopes of
+#'     `inflation_covariates`) and `term`, with its standard error, test,
+#'     interval and `odds_ratio` (`NA` for intercepts).}
 #'   \item{`"fit"`}{One row: the family, nesting, class counts, numbers of
 #'     observations and groups, log likelihood, number of parameters, `aic`,
 #'     `bic` (on the rows under observation nesting, on the groups under

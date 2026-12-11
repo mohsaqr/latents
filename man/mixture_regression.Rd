@@ -35,6 +35,7 @@ mixture_regression(
   residual_time = NULL,
   thresholds = c("varying", "equal"),
   inflation = c("varying", "equal"),
+  inflation_covariates = NULL,
   defaults = c("latents", "mplus"),
   search = c("informed", "random")
 )
@@ -252,6 +253,12 @@ probability;
 
 See \emph{Families}.}
 
+\item{inflation_covariates}{For the zero-inflated families: \code{NULL}
+(default), or variable names or a one-sided formula (\code{~ x1 + x2}, or
+\code{~ time} for a trend over occasions) regressing the logit of the
+zero-inflation probability on covariates. The slopes are shared by the
+classes; the intercept follows \code{inflation}. See \emph{Families}.}
+
 \item{defaults}{Whose defaults fill in the arguments the call leaves out,
 as in \code{\link[=lpa]{lpa()}} (\emph{Program defaults}): \code{"latents"} (default) or, for a
 growth mixture (\code{random}), \code{"mplus"}, Mplus 9.1's growth mixture:
@@ -437,6 +444,12 @@ estimated at 0 is a class with no excess zeros, reported with a warning
 and no standard error. A probability per class needs several outcomes per
 class assignment (\code{id} with \code{class_level = "group"}) or a \code{membership}
 covariate; otherwise the fit is refused with \code{latents_not_identified}.
+\code{inflation_covariates} regresses the logit of the probability on
+covariates, with slopes shared by the classes: \code{logit(inflation) = a_k + w * g} for one covariate \code{w} with slope \code{g}, and \code{a_k} the class's (or the shared) intercept. This is the
+default of Mplus (\verb{u#1 ON x} in \verb{\%OVERALL\%}, the inflation intercept
+equal across classes as \code{inflation = "equal"}; User's Guide examples 7.2
+and 8.11). \code{get_results(fit, "inflation")} gives the logits; the classes
+table gives each class's probability averaged over its rows.
 \code{"zero_inflated_negative_binomial"}: the same structural zero over NB2
 counts (Greene, 1994), with the dispersion of \code{"negative_binomial"}.
 

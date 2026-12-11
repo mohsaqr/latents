@@ -181,6 +181,11 @@
 #'   * `"equal"`: one probability shared by all classes.
 #'
 #'   See *Families*.
+#' @param inflation_covariates For the zero-inflated families: `NULL`
+#'   (default), or variable names or a one-sided formula (`~ x1 + x2`, or
+#'   `~ time` for a trend over occasions) regressing the logit of the
+#'   zero-inflation probability on covariates. The slopes are shared by the
+#'   classes; the intercept follows `inflation`. See *Families*.
 #' @param defaults Whose defaults fill in the arguments the call leaves out,
 #'   as in [lpa()] (*Program defaults*): `"latents"` (default) or, for a
 #'   growth mixture (`random`), `"mplus"`, Mplus 9.1's growth mixture:
@@ -340,6 +345,14 @@
 #' and no standard error. A probability per class needs several outcomes per
 #' class assignment (`id` with `class_level = "group"`) or a `membership`
 #' covariate; otherwise the fit is refused with `latents_not_identified`.
+#' `inflation_covariates` regresses the logit of the probability on
+#' covariates, with slopes shared by the classes: `logit(inflation) = a_k +
+#' w * g` for one covariate `w` with slope `g`, and `a_k` the class's (or
+#' the shared) intercept. This is the default of Mplus (`u#1 ON x` in
+#' `\%OVERALL\%`, the inflation intercept
+#' equal across classes as `inflation = "equal"`; User's Guide examples 7.2
+#' and 8.11). `get_results(fit, "inflation")` gives the logits; the classes
+#' table gives each class's probability averaged over its rows.
 #' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
 #' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
 #'
@@ -443,6 +456,7 @@ mixture_regression <- function(formula, data, n_classes,
                    residual_correlation = c("none", "ar", "brownian"),
                    residual_time = NULL, thresholds = c("varying", "equal"),
                    inflation = c("varying", "equal"),
+                   inflation_covariates = NULL,
                    defaults = c("latents", "mplus"),
                    search = c("informed", "random")) {
   vcov_defaulted <- missing(vcov_type)
@@ -462,6 +476,8 @@ mixture_regression <- function(formula, data, n_classes,
   membership <- .mixture_as_formula(membership, "membership")
   group_membership <- .mixture_as_formula(group_membership, "group_membership")
   random <- .mixture_as_formula(random, "random")
+  inflation_covariates <- .mixture_as_formula(inflation_covariates,
+                                              "inflation_covariates")
   family <- .latents_match_formal(family)
   class_level <- .latents_match_formal(class_level)
   variance <- .latents_match_formal(variance)
@@ -488,6 +504,9 @@ mixture_regression <- function(formula, data, n_classes,
       inherits(membership, "formula") && length(membership) == 2L,
     "`group_membership` must be variable names or a one-sided formula" =
       inherits(group_membership, "formula") && length(group_membership) == 2L,
+    "`inflation_covariates` must be NULL, variable names or a one-sided formula" =
+      is.null(inflation_covariates) ||
+      (inherits(inflation_covariates, "formula") && length(inflation_covariates) == 2L),
     "`n_starts` must be a single non-negative integer" =
       is.numeric(n_starts) && length(n_starts) == 1L && is.finite(n_starts) &&
       n_starts >= 0 && n_starts == floor(n_starts) && n_starts <= .Machine$integer.max,
@@ -532,7 +551,8 @@ mixture_regression <- function(formula, data, n_classes,
                        n_group_classes, common, membership, group_membership,
                        variance, min_variance, missing, random, cluster,
                        support = .mixture_row_support(data, weights),
-                       thresholds = thresholds, inflation = inflation)
+                       thresholds = thresholds, inflation = inflation,
+                       inflation_covariates = inflation_covariates)
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -758,7 +778,8 @@ mixture_regression <- function(formula, data, n_classes,
                          n_group_classes, common, membership,
                          group_membership, variance, min_variance, missing,
                          random = NULL, cluster = NULL, support = NULL,
-                         thresholds = "varying", inflation = "varying") {
+                         thresholds = "varying", inflation = "varying",
+                         inflation_covariates = NULL) {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
@@ -766,6 +787,10 @@ mixture_regression <- function(formula, data, n_classes,
     bad_argument(paste("`inflation = \"equal\"` shares the zero-inflation",
                        "probability between the classes; it needs a",
                        "zero-inflated `family`."))
+  }
+  if (!is.null(inflation_covariates) && !.mixture_zero_inflated(family)) {
+    bad_argument(paste("`inflation_covariates` regresses the zero-inflation",
+                       "logit on covariates; it needs a zero-inflated `family`."))
   }
   if (identical(thresholds, "equal") && !identical(family, "ordinal")) {
     bad_argument(paste("`thresholds = \"equal\"` shares the thresholds of an",
@@ -809,7 +834,8 @@ mixture_regression <- function(formula, data, n_classes,
 
   used <- unique(c(all.vars(formula), all.vars(common %||% ~1),
                    all.vars(membership), all.vars(group_membership),
-                   all.vars(random %||% ~1), id, cluster))
+                   all.vars(random %||% ~1),
+                   all.vars(inflation_covariates %||% ~1), id, cluster))
   absent <- setdiff(used, names(data))
   if (length(absent) > 0L) {
     stop(errorCondition(sprintf("`data` has no column%s %s.",
@@ -832,7 +858,8 @@ mixture_regression <- function(formula, data, n_classes,
       class = "latents_rows_dropped", call = NULL))
   }
   kept_rows <- which(complete)
-  formulas <- list(formula, membership, group_membership, random)
+  formulas <- list(formula, membership, group_membership, random,
+                   inflation_covariates)
   outside <- if (is.null(support)) rep(FALSE, length(kept_rows)) else
     .mixture_outside_support(data[kept_rows, , drop = FALSE],
                              support[kept_rows], formulas,
@@ -888,6 +915,7 @@ mixture_regression <- function(formula, data, n_classes,
   membership_design <- .mixture_membership_design(membership, data)
   group_membership_design <- .mixture_membership_design(group_membership, data)
   row_membership <- membership_design$matrix
+  inflation_design <- .mixture_inflation_design(inflation_covariates, data)
   w <- row_membership
   v <- matrix(1, max(n_groups, 1L), 1L, dimnames = list(NULL, "(Intercept)"))
   if (identical(nesting, "group")) {
@@ -996,7 +1024,10 @@ mixture_regression <- function(formula, data, n_classes,
                       category_values = response$values,
                       category_kind = response$kind),
     if (identical(thresholds, "equal")) list(thresholds = "equal"),
-    if (.mixture_zero_inflated(family)) list(inflation = inflation))
+    if (.mixture_zero_inflated(family)) list(
+      inflation = inflation, inflation_covariates = inflation_covariates,
+      inflation_design = inflation_design,
+      inflation_x = inflation_design$matrix))
   if (ordinal) .ordinal_check_patterns(spec)
   spec
 }
@@ -1202,6 +1233,37 @@ mixture_regression <- function(formula, data, n_classes,
   list(matrix = design, terms = terms,
        xlevels = stats::.getXlevels(terms, frame),
        contrasts = attr(design, "contrasts"))
+}
+
+#' Design of the zero-inflation logit's covariates
+#'
+#' The covariates of `inflation_covariates`, without an intercept column: the
+#' intercept is the class's (or the shared) inflation logit itself.
+#' @param formula A one-sided formula, or `NULL`.
+#' @param data The kept rows.
+#' @return `NULL` when there is no covariate; otherwise the list of
+#'   `.mixture_membership_design()` with its `matrix` stripped of the
+#'   intercept.
+#' @noRd
+.mixture_inflation_design <- function(formula, data) {
+  if (is.null(formula)) return(NULL)
+  design <- .mixture_membership_design(formula, data)
+  design$matrix <- design$matrix[, colnames(design$matrix) != "(Intercept)",
+                                 drop = FALSE]
+  if (ncol(design$matrix) == 0L) return(NULL)
+  constant <- vapply(seq_len(ncol(design$matrix)), function(j) {
+    isTRUE(all.equal(min(design$matrix[, j]), max(design$matrix[, j])))
+  }, logical(1))
+  if (any(constant)) {
+    stop(errorCondition(sprintf(paste(
+      "The zero-inflation covariate%s %s %s constant, so %s the intercept",
+      "of the inflation logit."), if (sum(constant) > 1L) "s" else "",
+      paste(sprintf("`%s`", colnames(design$matrix)[constant]), collapse = ", "),
+      if (sum(constant) > 1L) "are" else "is",
+      if (sum(constant) > 1L) "they duplicate" else "it duplicates"),
+      class = "latents_not_identified", call = NULL))
+  }
+  design
 }
 
 #' Resolve the outcome to counts and trials

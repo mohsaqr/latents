@@ -31,6 +31,10 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
     design
   }
   row_membership <- membership_matrix("membership")
+  if (.mixture_inflation_regressed(spec)) {
+    new$inflation_x <- membership_matrix("inflation")[, colnames(spec$inflation_x),
+                                                       drop = FALSE]
+  }
   if (!is.null(spec$id) && (!identical(spec$nesting, "observation") ||
                             with_response || spec$id %in% names(newdata))) {
     if (!spec$id %in% names(newdata)) {
@@ -263,15 +267,18 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
   if (identical(spec$family, "ordinal")) return(.ordinal_draw(spec, params, classes))
   eta <- .mixture_linear_predictors(spec, params)[cbind(seq_len(spec$n),
                                                       classes)]
+  inflation <- if (.mixture_zero_inflated(spec$family)) {
+    .mixture_inflation_probability(spec, params)[cbind(seq_len(spec$n), classes)]
+  }
   switch(spec$family,
     gaussian = stats::rnorm(spec$n, eta, sqrt(params$sigma2[classes])),
     binomial = stats::rbinom(spec$n, spec$trials, stats::plogis(eta)),
     poisson = stats::rpois(spec$n, exp(eta)),
     zero_inflated_poisson = stats::rpois(spec$n, exp(eta)) *
-      stats::rbinom(spec$n, 1L, 1 - params$inflation[classes]),
+      stats::rbinom(spec$n, 1L, 1 - inflation),
     zero_inflated_negative_binomial = stats::rnbinom(
       spec$n, size = 1 / params$sigma2[classes], mu = exp(eta)) *
-      stats::rbinom(spec$n, 1L, 1 - params$inflation[classes]),
+      stats::rbinom(spec$n, 1L, 1 - inflation),
     negative_binomial = stats::rnbinom(spec$n, size = 1 / params$sigma2[classes],
                                        mu = exp(eta)))
 }

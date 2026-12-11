@@ -92,7 +92,8 @@
       y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)),
     zero_inflated_poisson = ,
     zero_inflated_negative_binomial = .mixture_zero_inflated_log_density(
-      y, .mixture_count_log_density(spec, params, eta), params$inflation),
+      y, .mixture_count_log_density(spec, params, eta),
+      .mixture_inflation_probability(spec, params)),
     ordinal = .ordinal_log_density(spec, params, eta))
 }
 
@@ -153,6 +154,41 @@
   family %in% c("negative_binomial", "zero_inflated_negative_binomial")
 }
 
+#' Whether the zero-inflation logit has covariates
+#' @param spec The model specification.
+#' @noRd
+.mixture_inflation_regressed <- function(spec) {
+  !is.null(spec$inflation_x) && ncol(spec$inflation_x) > 0L
+}
+
+#' Structural-zero probability of every row in every class
+#'
+#' `logit(pi_ik) = a_k + w_i' g`: the class's (or the shared) inflation logit
+#' `a_k`, which `params$inflation` holds as a probability, plus the
+#' covariates of `inflation_covariates` with slopes `g` shared by the classes
+#' (Mplus's `u#1 ON x` in `%OVERALL%`). Without covariates every row of a
+#' class has the class's probability.
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @return An `n x K` matrix of probabilities.
+#' @noRd
+.mixture_inflation_probability <- function(spec, params) {
+  if (!.mixture_inflation_regressed(spec)) {
+    return(matrix(params$inflation, spec$n, spec$n_classes, byrow = TRUE))
+  }
+  stats::plogis(outer(drop(spec$inflation_x %*% params$inflation_slopes),
+                      stats::qlogis(params$inflation), "+"))
+}
+
+#' Inflation probabilities as a rows-by-classes matrix
+#' @param inflation One probability per class, or already a matrix.
+#' @param base A rows-by-classes matrix giving the shape.
+#' @noRd
+.mixture_inflation_matrix <- function(inflation, base) {
+  if (is.matrix(inflation)) return(inflation)
+  matrix(inflation, nrow(base), ncol(base), byrow = TRUE)
+}
+
 #' Log density of the count part: Poisson or negative binomial
 #' @param spec The model specification.
 #' @param params The parameter list.
@@ -176,11 +212,12 @@
 #' @param y Counts, one per row.
 #' @param base Log density of each row's count under the count part, rows by
 #'   classes.
-#' @param inflation Structural-zero probabilities, one per class.
+#' @param inflation Structural-zero probabilities: one per class, or a
+#'   rows-by-classes matrix (`.mixture_inflation_probability()`).
 #' @return A rows-by-classes matrix of log densities.
 #' @noRd
 .mixture_zero_inflated_log_density <- function(y, base, inflation) {
-  probability <- matrix(inflation, nrow(base), ncol(base), byrow = TRUE)
+  probability <- .mixture_inflation_matrix(inflation, base)
   count <- matrix(y, nrow(base), ncol(base))
   at_zero <- log(probability + (1 - probability) * exp(base))
   matrix(ifelse(count == 0, at_zero, log1p(-probability) + base),
@@ -194,7 +231,7 @@
 #' @return A rows-by-classes matrix.
 #' @noRd
 .mixture_structural_zero <- function(y, base, inflation) {
-  probability <- matrix(inflation, nrow(base), ncol(base), byrow = TRUE)
+  probability <- .mixture_inflation_matrix(inflation, base)
   (y == 0) * probability / (probability + (1 - probability) * exp(base))
 }
 
@@ -227,8 +264,8 @@
 #' @param trials Binomial trials.
 #' @param eta Linear predictor matrix, `n x K`.
 #' @param sigma2 Gaussian variances, one per class.
-#' @param inflation Structural-zero probabilities, one per class
-#'   (zero-inflated families only).
+#' @param inflation Structural-zero probabilities, one per class or a
+#'   rows-by-classes matrix (zero-inflated families only).
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
 #'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
 #'   the complete-data likelihood given the structural-zero probabilities,
@@ -392,7 +429,8 @@
   newton_step <- function(pars) {
     eta <- .mixture_linear_predictors(spec, pars)
     pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
-                                         eta, pars$sigma2, pars$inflation)
+                                         eta, pars$sigma2,
+                                         .mixture_inflation_probability(spec, pars))
     score_weight <- tau * pieces$gradient
     info_weight <- tau * pieces$weight
     gradient <- c(as.vector(crossprod(spec$x, score_weight)),
@@ -506,6 +544,9 @@
 #' @return The parameter list with `inflation` updated.
 #' @noRd
 .mixture_update_inflation <- function(spec, params, tau) {
+  if (.mixture_inflation_regressed(spec)) {
+    return(.mixture_update_inflation_regression(spec, params, tau))
+  }
   base <- .mixture_count_log_density(
     spec, params, .mixture_linear_predictors(spec, params))
   structural <- .mixture_structural_zero(spec$y, base, params$inflation)
@@ -521,6 +562,95 @@
   bound <- stats::plogis(.latents_min_inflation_logit)
   params$inflation[] <- pmin(pmax(share, bound), 1 - bound)
   params
+}
+
+#' M-step for a zero-inflation logit with covariates
+#'
+#' Ascent on the posterior-weighted log likelihood `sum_ik tau_ik log f_k(y_i)`
+#' over the inflation logits (one per class, or one shared) and the slopes
+#' of the covariates, the count part held. Its gradient is exact: by
+#' Fisher's identity, `tau_ik (s_ik - pi_ik)` times the design, with `s_ik`
+#' the probability that row i's zero is structural in class k. The curvature
+#' is that of the complete-data (fractional logistic) likelihood, `tau pi (1 -
+#' pi)`, positive definite and no smaller than the observed one, so each
+#' Newton direction ascends; a step is halved until the objective does not
+#' fall. Intercept logits are held within `.latents_min_inflation_logit` and
+#' its negative, as without covariates.
+#'
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @param tau Row posteriors.
+#' @param max_newton Most Newton steps.
+#' @return The parameter list with `inflation` and `inflation_slopes`
+#'   updated.
+#' @noRd
+.mixture_update_inflation_regression <- function(spec, params, tau,
+                                                 max_newton = 50L) {
+  design <- spec$inflation_x
+  shared <- identical(spec$inflation, "equal")
+  k <- spec$n_classes
+  limit <- -.latents_min_inflation_logit
+  n_intercepts <- if (shared) 1L else k
+  intercept_index <- seq_len(n_intercepts)
+  base <- .mixture_count_log_density(
+    spec, params, .mixture_linear_predictors(spec, params))
+  at <- function(theta) {
+    point <- params
+    point$inflation[] <- stats::plogis(rep_len(theta[intercept_index], k))
+    point$inflation_slopes[] <- theta[-intercept_index]
+    point
+  }
+  objective <- function(point) .mixture_regression_objective(spec, point, tau)
+  theta <- c(stats::qlogis(params$inflation)[intercept_index],
+             params$inflation_slopes)
+  current <- objective(params)
+  scale <- 1 + sum(tau)
+  iteration <- 0L
+  # Newton steps refine one estimate in sequence; nothing to vectorize.
+  while (iteration < max_newton) {
+    probability <- .mixture_inflation_probability(spec, at(theta))
+    residual <- tau * (.mixture_structural_zero(spec$y, base, probability) -
+                         probability)
+    curvature <- tau * probability * (1 - probability)
+    intercept_gradient <- colSums(residual)
+    intercept_curvature <- colSums(curvature)
+    cross <- crossprod(design, curvature)
+    if (shared) {
+      intercept_gradient <- sum(intercept_gradient)
+      intercept_curvature <- sum(intercept_curvature)
+      cross <- matrix(rowSums(cross), ncol = 1L)
+    }
+    gradient <- c(intercept_gradient, drop(crossprod(design, rowSums(residual))))
+    # An intercept at its bound with the gradient pushing outward is held.
+    intercepts <- theta[intercept_index]
+    held <- c((intercepts <= -limit + 1e-12 & intercept_gradient < 0) |
+                (intercepts >= limit - 1e-12 & intercept_gradient > 0),
+              logical(ncol(design)))
+    if (all(held | abs(gradient) <= 1e-10 * scale)) break
+    information <- rbind(
+      cbind(diag(intercept_curvature, n_intercepts), t(cross)),
+      cbind(cross, crossprod(design, design * rowSums(curvature))))
+    free <- !held
+    direction <- numeric(length(theta))
+    direction[free] <- qr.solve(information[free, free, drop = FALSE],
+                                gradient[free])
+    direction <- direction * min(1, 5 / max(abs(direction)))
+    step <- 1
+    accepted <- FALSE
+    while (step > 1e-12 && !accepted) {
+      candidate <- theta + step * direction
+      candidate[intercept_index] <- pmin(pmax(candidate[intercept_index], -limit),
+                                         limit)
+      value <- objective(at(candidate))
+      accepted <- is.finite(value) && value >= current - 1e-12 * (1 + abs(current))
+      if (!accepted) step <- step / 2
+    }
+    if (!accepted) break
+    theta <- candidate
+    current <- value
+    iteration <- iteration + 1L
+  }
+  at(theta)
 }
 
 #' M-step for the negative-binomial dispersions
@@ -548,7 +678,8 @@
   # step is still accepted on the full objective.
   count_weight <- if (.mixture_zero_inflated(spec$family)) {
     tau * (1 - .mixture_structural_zero(
-      spec$y, .mixture_count_log_density(spec, params, log(mu)), params$inflation))
+      spec$y, .mixture_count_log_density(spec, params, log(mu)),
+      .mixture_inflation_probability(spec, params)))
   } else tau
   objective <- function(alpha) {
     point <- params

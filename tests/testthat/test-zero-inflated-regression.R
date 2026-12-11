@@ -200,3 +200,94 @@ test_that("a zero-inflated NB mixture counts its parameters and keeps its invari
                                   family = "zero_inflated_negative_binomial"),
                class = "latents_not_identified")
 })
+
+# Covariates on the inflation logit (inflation_covariates): an intercept per
+# class or one shared, and slopes shared by the classes (Mplus's u#1 ON x in
+# %OVERALL%, User's Guide examples 7.2 and 8.11).
+
+zip_covariate_panel <- function(seed = 9, n = 250, occasions = 4L, size = Inf) {
+  withr::with_seed(seed, {
+    class <- rep(1L + (stats::runif(n) < 0.45), each = occasions)
+    time <- rep(seq_len(occasions) - 1, n)
+    mu <- exp(ifelse(class == 1L, 0.4 + 0.1 * time, 1.3 + 0.2 * time))
+    structural <- stats::rbinom(n * occasions, 1L,
+                                stats::plogis(c(-0.2, -1)[class] - 0.5 * time))
+    data.frame(id = rep(seq_len(n), each = occasions), time = time,
+               y = (if (is.finite(size)) stats::rnbinom(n * occasions, size = size, mu = mu) else
+                 stats::rpois(n * occasions, mu)) * (1L - structural))
+  })
+}
+
+test_that("with inflation covariates the analytic scores are the derivatives of the log likelihood", {
+  skip_if_not_installed("numDeriv")
+  panel <- zip_covariate_panel()
+  # A probability per class (by group) and one shared (rows): both intercept
+  # layouts, with the shared slope.
+  fits <- list(
+    mixture_regression(y ~ time, panel, n_classes = 2, family = "zero_inflated_poisson",
+                       id = "id", class_level = "group", inflation_covariates = ~ time),
+    mixture_regression(y ~ time, zip_covariate_panel(size = 2), n_classes = 2,
+                       family = "zero_inflated_negative_binomial", inflation = "equal",
+                       inflation_covariates = "time"))
+  invisible(lapply(fits, function(fit) {
+    theta <- .mixture_pack(fit$spec, fit$params)
+    expect_true("logit_inflation.common.time" %in% names(theta))
+    point <- theta + 0.02
+    params <- .mixture_unpack(fit$spec, point, fit$params)
+    scores <- .mixture_unit_scores(fit$spec, params, .mixture_expectation(fit$spec, params))
+    expect_lt(max(abs(colSums(scores) -
+                        numDeriv::grad(zip_log_likelihood(fit), point))), 1e-4)
+  }))
+})
+
+test_that("inflation covariates keep the fit's invariants", {
+  panel <- zip_covariate_panel()
+  fit <- mixture_regression(y ~ time, panel, n_classes = 2, family = "zero_inflated_poisson",
+                            id = "id", class_level = "group", inflation_covariates = ~ time,
+                            n_starts = 4, seed = 2)
+  # Two classes of two coefficients, two inflation intercepts, one slope, one logit.
+  expect_equal(fit$n_parameters, 8L)
+  expect_identical(attr(logLik(fit), "df"), 8L)
+  inflation <- as.data.frame(get_results(fit, "inflation"))
+  expect_identical(inflation$class, c("class_1", "class_2", "common"))
+  expect_identical(inflation$term, c("(Intercept)", "(Intercept)", "time"))
+  expect_true(is.na(inflation$odds_ratio[1L]) &&
+                isTRUE(all.equal(inflation$odds_ratio[3L], exp(inflation$estimate[3L]))))
+  # The classes table gives each class's probability averaged over the rows.
+  expect_equal(as.data.frame(get_results(fit, "classes"))$inflation,
+               unname(colMeans(.mixture_inflation_probability(fit$spec, fit$params))),
+               tolerance = 1e-12)
+  # Predicting the fitted rows rebuilds the same inflation design.
+  expect_equal(.mixture_new_spec(fit, panel, with_response = TRUE)$inflation_x,
+               fit$spec$inflation_x, ignore_attr = TRUE)
+  expect_true(all(simulate(fit, seed = 1)[[1L]] >= 0))
+  # Every family without zero inflation has an empty inflation table.
+  poisson <- mixture_regression(y ~ time, panel, n_classes = 1, family = "poisson")
+  expect_identical(nrow(as.data.frame(get_results(poisson, "inflation"))), 0L)
+})
+
+test_that("an intercept-only inflation formula is the fit without covariates", {
+  data <- zip_rows(n = 600)
+  plain <- mixture_regression(y ~ x, data, n_classes = 1, family = "zero_inflated_poisson")
+  intercept <- mixture_regression(y ~ x, data, n_classes = 1, family = "zero_inflated_poisson",
+                                  inflation_covariates = ~ 1)
+  expect_identical(coef(intercept), coef(plain))
+  expect_identical(as.numeric(logLik(intercept)), as.numeric(logLik(plain)))
+})
+
+test_that("inflation covariates the model cannot take are refused", {
+  data <- zip_rows(n = 200)
+  data$constant <- 1
+  expect_error(mixture_regression(y ~ x, data, n_classes = 1, family = "poisson",
+                                  inflation_covariates = ~ x),
+               class = "latents_bad_argument")
+  expect_error(mixture_regression(y ~ x, data, n_classes = 1, family = "zero_inflated_poisson",
+                                  inflation_covariates = ~ constant),
+               class = "latents_not_identified")
+  expect_error(mixture_regression(y ~ x, data, n_classes = 1, family = "zero_inflated_poisson",
+                                  inflation_covariates = ~ absent),
+               class = "latents_bad_data")
+  expect_error(mixture_regression(y ~ x, data, n_classes = 1, family = "zero_inflated_poisson",
+                                  inflation_covariates = 3),
+               class = "latents_bad_argument")
+})

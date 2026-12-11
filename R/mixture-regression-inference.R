@@ -43,7 +43,10 @@
     c(logit_inflation.all = stats::qlogis(params$inflation[[1L]]))
   } else stats::setNames(stats::qlogis(params$inflation),
                          paste0("logit_inflation.", class_names))
-  c(regression, common, dispersion, inflation,
+  inflation_slopes <- if (!.mixture_inflation_regressed(spec)) numeric() else
+    stats::setNames(params$inflation_slopes,
+                    paste0("logit_inflation.common.", colnames(spec$inflation_x)))
+  c(regression, common, dispersion, inflation, inflation_slopes,
     .mixture_structure_pack(spec, params))
 }
 
@@ -73,6 +76,9 @@
   if (.mixture_zero_inflated(spec$family)) {
     params$inflation[] <- stats::plogis(
       take(if (identical(spec$inflation, "equal")) 1L else k))
+    if (.mixture_inflation_regressed(spec)) {
+      params$inflation_slopes[] <- take(ncol(spec$inflation_x))
+    }
   }
   if (identical(spec$family, "gaussian")) {
     params$sigma2 <- if (identical(spec$variance, "equal")) {
@@ -103,7 +109,8 @@
   # The ordinal derivative in eta is -(d/da + d/db) over the category bounds.
   derivative <- if (is.null(ordinal)) {
     .mixture_family_derivatives(spec$family, spec$y, spec$trials, eta,
-                                params$sigma2, params$inflation)$gradient
+                                params$sigma2,
+                                .mixture_inflation_probability(spec, params))$gradient
   } else -(ordinal$upper + ordinal$lower)
   weighted <- tau * derivative
   regression <- do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
@@ -113,15 +120,23 @@
   # Under zero inflation the count part's derivatives carry the probability
   # that the count is not a structural zero, and d log f / d logit(pi) is the
   # structural-zero probability minus pi.
-  structural <- if (.mixture_zero_inflated(spec$family)) {
+  probability <- if (.mixture_zero_inflated(spec$family)) {
+    .mixture_inflation_probability(spec, params)
+  }
+  structural <- if (!is.null(probability)) {
     .mixture_structural_zero(spec$y, .mixture_count_log_density(spec, params, eta),
-                             params$inflation)
+                             probability)
   }
   inflation <- if (is.null(structural)) matrix(0, spec$n, 0L) else {
-    standardized <- tau * sweep(structural, 2L, params$inflation, "-")
-    if (identical(spec$inflation, "equal")) {
+    standardized <- tau * (structural - probability)
+    intercepts <- if (identical(spec$inflation, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized
+    # The covariates' slopes are shared by the classes: each row's score is
+    # its covariates times its summed residual.
+    if (.mixture_inflation_regressed(spec)) {
+      cbind(intercepts, spec$inflation_x * rowSums(standardized))
+    } else intercepts
   }
   dispersion <- if (.mixture_overdispersed(spec$family)) {
     standardized <- tau * .latents_negative_binomial_dispersion_derivatives(
@@ -392,7 +407,7 @@
 .mixture_boundary_coordinates <- function(spec, theta) {
   (startsWith(names(theta), "log_dispersion.") &
      theta <= log(.latents_min_dispersion) + 1e-6) |
-    (startsWith(names(theta), "logit_inflation.") &
+    (grepl("^logit_inflation\\.(class_[0-9]+|all)$", names(theta)) &
        abs(theta) >= -.latents_min_inflation_logit - 1e-6) |
     (startsWith(names(theta), "log_threshold_gap.") &
        theta < .ordinal_min_log_gap)

@@ -3,8 +3,8 @@
 #' The table names a mixture_regression fit offers
 #' @noRd
 .mixture_tables <- function() {
-  c("coefficients", "classes", "membership", "group_classes", "fit",
-    "assignments", "groups", "fitted", "starts", "classification",
+  c("coefficients", "classes", "membership", "group_classes", "inflation",
+    "fit", "assignments", "groups", "fitted", "starts", "classification",
     "recovery")
 }
 
@@ -60,7 +60,8 @@
     poisson = ,
     negative_binomial = exp(eta),
     zero_inflated_poisson = ,
-    zero_inflated_negative_binomial = sweep(exp(eta), 2L, 1 - params$inflation, "*"),
+    zero_inflated_negative_binomial = exp(eta) *
+      (1 - .mixture_inflation_probability(spec, params)),
     ordinal = .ordinal_expected_scores(eta, params$thresholds))
 }
 
@@ -158,8 +159,11 @@
     inflation_names <- if (identical(spec$inflation, "equal")) {
       rep("logit_inflation.all", spec$n_classes)
     } else paste0("logit_inflation.", class_names)
+    # With covariates on the logit, a class's probability is the average of
+    # its rows' probabilities.
     delta <- .mixture_delta(inference$theta, inference$vcov, function(t) {
-      stats::plogis(t[inflation_names])
+      if (!.mixture_inflation_regressed(spec)) return(stats::plogis(t[inflation_names]))
+      colMeans(.mixture_inflation_probability(spec, .mixture_unpack(spec, t, x$params)))
     })
     table$inflation <- delta$estimate
     table$inflation_std_error <- delta$std_error
@@ -202,6 +206,36 @@
                  .inference_wald(theta[mixing], std_error[mixing], level))
   table$odds_ratio <- exp(table$estimate)
   table$odds_ratio[table$term == "(Intercept)"] <- NA_real_
+  table
+}
+
+#' Zero-inflation logit table
+#'
+#' The logit of the structural-zero probability: an intercept per class
+#' (`class_k`) or one shared (`all`), and the slopes of
+#' `inflation_covariates`, shared by the classes (`common`). Empty for the
+#' other families.
+#' @noRd
+.mixture_inflation_table <- function(x, level, inference) {
+  theta <- inference$theta
+  std_error <- sqrt(pmax(diag(inference$vcov), 0))
+  names(std_error) <- names(theta)
+  logits <- startsWith(names(theta), "logit_inflation.")
+  if (!any(logits)) {
+    return(data.frame(class = character(), term = character(),
+                      estimate = numeric(), std_error = numeric(),
+                      statistic = numeric(), p_value = numeric(),
+                      conf_low = numeric(), conf_high = numeric(),
+                      odds_ratio = numeric()))
+  }
+  rest <- sub("^logit_inflation\\.", "", names(theta)[logits])
+  slope <- startsWith(rest, "common.")
+  table <- cbind(
+    data.frame(class = ifelse(slope, "common", rest),
+               term = ifelse(slope, sub("^common\\.", "", rest), "(Intercept)")),
+    .inference_wald(theta[logits], std_error[logits], level))
+  table$odds_ratio <- ifelse(slope, exp(table$estimate), NA_real_)
+  rownames(table) <- NULL
   table
 }
 
@@ -481,13 +515,14 @@
 .mixture_table <- function(x, what, level = 0.95, vcov_type = NULL,
                           data = NULL, truth = NULL, by = "class") {
   needs_inference <- what %in% c("coefficients", "classes", "membership",
-                                 "group_classes")
+                                 "group_classes", "inflation")
   inference <- if (needs_inference) .mixture_resolve_inference(x, vcov_type)
   switch(what,
     coefficients = .mixture_coefficient_table(x, level, inference),
     classes = .mixture_class_table(x, level, inference),
     membership = .mixture_membership_table(x, level, inference),
     group_classes = .mixture_group_class_table(x, level, inference),
+    inflation = .mixture_inflation_table(x, level, inference),
     fit = .mixture_fit_table(x),
     assignments = .mixture_assignment_table(x),
     groups = .mixture_group_table(x),
@@ -539,6 +574,12 @@
       title = sprintf("Class membership (log odds, %s%% CI)", percent),
       display = list(column("Model", "model", "label"), column("Class", "class", "label"),
                      column("Term", "term", "label"), column("Estimate", "estimate"),
+                     interval("conf_low", "conf_high", "estimate"),
+                     column("p", "p_value", "p"), ratio("Odds ratio", "odds_ratio"))),
+    inflation = list(
+      title = sprintf("Zero inflation (log odds of a structural zero, %s%% CI)", percent),
+      display = list(column("Class", "class", "label"), column("Term", "term", "label"),
+                     column("Estimate", "estimate"),
                      interval("conf_low", "conf_high", "estimate"),
                      column("p", "p_value", "p"), ratio("Odds ratio", "odds_ratio"))),
     group_classes = list(
@@ -675,7 +716,8 @@ summary.latents_mixture_regression <- function(object, level = 0.95, vcov_type =
   .multilpa_reject_extra_arguments(list(...), "summary()",
                                    "It takes `level` and `vcov_type`.")
   .mixture_require_level(level)
-  tables <- c("fit", "coefficients", "classes", "membership", "group_classes")
+  tables <- c("fit", "coefficients", "classes", "membership", "inflation",
+              "group_classes")
   structure(.latents_relabel(stats::setNames(lapply(tables, function(name) {
     .mixture_table(object, name, level, vcov_type)
   }), tables), object), class = "summary_latents_mixture_regression")

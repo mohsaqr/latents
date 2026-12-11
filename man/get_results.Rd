@@ -315,6 +315,11 @@ with its standard error, test, interval and \code{odds_ratio}.}
 \item{\code{"group_classes"}}{Two-level fits (empty otherwise): one row
 per group class and class, with the \code{probability} of the class
 within the group class and \code{group_share}.}
+\item{\code{"inflation"}}{Zero-inflated families (empty otherwise): one row
+per coefficient of the logit of a structural zero, \code{class}
+(\code{class_k}, \code{all} for a shared intercept, \code{common} for the slopes of
+\code{inflation_covariates}) and \code{term}, with its standard error, test,
+interval and \code{odds_ratio} (\code{NA} for intercepts).}
 \item{\code{"fit"}}{One row: the family, nesting, class counts, numbers of
 observations and groups, log likelihood, number of parameters, \code{aic},
 \code{bic} (on the rows under observation nesting, on the groups under

@@ -65,6 +65,10 @@
     # Half the observed zeros as structural: a start inside the bounds.
     params$inflation <- stats::setNames(
       rep(min(max(mean(spec$y == 0) / 2, 0.01), 0.9), n_classes), class_names)
+    if (.mixture_inflation_regressed(spec)) {
+      params$inflation_slopes <- stats::setNames(numeric(ncol(spec$inflation_x)),
+                                                 colnames(spec$inflation_x))
+    }
   }
   if (identical(spec$family, "ordinal")) {
     params$thresholds <- .ordinal_start_thresholds(spec)
@@ -567,7 +571,8 @@
     .ordinal_n_coordinates(spec)
   } else 0L
   if (.mixture_zero_inflated(spec$family)) {
-    dispersion <- dispersion + if (identical(spec$inflation, "equal")) 1L else k
+    dispersion <- dispersion + (if (identical(spec$inflation, "equal")) 1L else k) +
+      if (.mixture_inflation_regressed(spec)) ncol(spec$inflation_x) else 0L
   }
   mixing <- if (identical(spec$nesting, "two-level")) {
     ncol(spec$v) * (spec$n_group_classes - 1L) +
