@@ -48,6 +48,9 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   * `"scaled_lrt"`: the same test scaled for clustered groups, sampling
 #'     weights and misspecification, as Mplus's MLR difference test, for
 #'     profile and class models without covariates. See *Scaled tests*.
+#'   * `"vuong"`: Vuong's tests of each model against the one in the row
+#'     before it, nested or not, for profile, class and transition models.
+#'     See *Vuong tests*.
 #'
 #' @return A data frame of class `latents_comparison` (also a
 #'   `latents_table`, which prints as a formatted table), one row per model,
@@ -80,7 +83,11 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   With `test = "lrt"`, also `lr_statistic`, `lr_df` and `lr_p_value`,
 #'   `NA` in the first row. With `test = "scaled_lrt"`, `lr_statistic` is
 #'   the scaled statistic, and `scaling_correction` (each model's MLR scaling
-#'   correction) and `lr_scaling` (the difference scaling) are added.
+#'   correction) and `lr_scaling` (the difference scaling) are added. With
+#'   `test = "vuong"`, also `vuong_lr` (twice the log-likelihood difference
+#'   of the model over the row before it), `vuong_lr_p`, `omega2` (the
+#'   variance of the unit log-likelihood differences), `omega2_p`, `vuong_z`
+#'   and `vuong_p`, `NA` in the first row.
 #'
 #'   Errors: `latents_bad_argument` for fewer than two models, models of
 #'   mixed or unsupported kinds, duplicated labels, a group-class family fit
@@ -91,7 +98,13 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   models that are not nested and `latents_singular_restriction` for a
 #'   singular restriction; and under `test = "scaled_lrt"` also
 #'   `latents_unsupported_inference` for a model without a scaling
-#'   correction (covariate, transition and known-class fits). [latents-conditions] describes each class. The
+#'   correction (covariate, transition and known-class fits); under
+#'   `test = "vuong"`, `latents_unsupported_inference` for known-class fits,
+#'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
+#'   noise refusal for fits Vuong's references do not cover,
+#'   `latents_no_converge` for an unconverged fit and
+#'   `latents_incomparable_models` for fits to different units.
+#'   [latents-conditions] describes each class. The
 #'   criteria compare the
 #'   models with each other; a final choice also needs the estimation to be
 #'   stable and the classes to mean something.
@@ -161,7 +174,32 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' [parameter_inference()]: converged, no parameter at a bound, and more
 #' groups than parameters.
 #'
+#' @section Vuong tests:
+#' `test = "vuong"` compares each model with the one in the row before it
+#' through the unit contributions to their log likelihoods, `d_i`, as Latent
+#' GOLD's `Vuong` output does, in three ways (Vuong, 1989). `vuong_lr`
+#' (`2 sum(d_i)`) is referred to a weighted sum of chi-squares whose weights
+#' are the eigenvalues of Vuong's `W` (the robust likelihood-ratio test, the
+#' VLMR test of Lo, Mendell and Rubin (2001) for nested class counts):
+#' `vuong_lr_p` is its upper tail. `omega2`, the variance of the `d_i`,
+#' tests whether the models can be told apart at all: `n * omega2` is
+#' referred to the weighted sum with the squared eigenvalues (`omega2_p`). For
+#' models that are distinguishable and not nested, `vuong_z = sqrt(n)
+#' mean(d_i) / sqrt(omega2)` is standard normal when both fit equally well;
+#' `vuong_p` is its upper tail, small when the model fits better than the
+#' one before it. The tests need per-unit scores and the observed
+#' information of both fits (see [parameter_inference()]); fits with
+#' sampling weights, a prior or a noise component are refused.
+#'
 #' @references
+#' Lo, Y., Mendell, N. R., & Rubin, D. B. (2001). Testing the number of
+#' components in a normal mixture. *Biometrika*, 88(3), 767-778.
+#' \doi{10.1093/biomet/88.3.767}
+#'
+#' Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
+#' non-nested hypotheses. *Econometrica*, 57(2), 307-333.
+#' \doi{10.2307/1912557}
+#'
 #' Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
 #' statistic for moment structure analysis. *Psychometrika*, 66(4), 507-514.
 #' \doi{10.1007/BF02296192}
@@ -195,9 +233,11 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' varying <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'                model = "VVI", n_starts = 2, seed = 1)
 #' compare_models(shared = shared, varying = varying, test = "lrt")
+#' # Vuong's tests of the same pair, nested or not.
+#' compare_models(shared = shared, varying = varying, test = "vuong")
 #' @export
 compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
-                           cutoff = 0.8, test = c("none", "lrt", "scaled_lrt")) {
+                           cutoff = 0.8, test = c("none", "lrt", "scaled_lrt", "vuong")) {
   fits <- list(...)
   expressions <- vapply(as.list(substitute(list(...)))[-1L], deparse1, character(1))
   labels <- names(fits) %||% rep("", length(fits))
@@ -226,13 +266,22 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
     if (model_controls[["cutoff"]]) cutoff <- 0.8
     if (model_controls[["test"]]) test <- "none"
   }
-  test <- .latents_match_arg(test, c("none", "lrt", "scaled_lrt"), "test")
+  test <- .latents_match_arg(test, c("none", "lrt", "scaled_lrt", "vuong"), "test")
   .latents_require("`cutoff` must be a single number in (0, 1]" =
                      is.numeric(cutoff) && length(cutoff) == 1L && is.finite(cutoff) &&
                      cutoff > 0 && cutoff <= 1)
   tested <- function(table) {
-    if (identical(test, "none")) table else
-      .latents_comparison_lrt(table, scaled = identical(test, "scaled_lrt"))
+    if (identical(test, "none")) return(table)
+    if (identical(test, "vuong")) return(.latents_comparison_vuong(table))
+    .latents_comparison_lrt(table, scaled = identical(test, "scaled_lrt"))
+  }
+  known_fits <- vapply(fits, inherits, logical(1),
+                       c("multilpa_known_class", "multilpa_known_transitions",
+                         "latents_known_mixture"))
+  if (identical(test, "vuong") && any(known_fits)) {
+    stop(errorCondition(paste(
+      "`test = \"vuong\"` is not available for fits with known classes;",
+      "use test = \"lrt\"."), class = "latents_unsupported_inference", call = NULL))
   }
   if (length(fits) >= 1L && inherits(fits[[1L]], c("latents_family_enumeration",
                                                     "latents_regression_enumeration"))) {

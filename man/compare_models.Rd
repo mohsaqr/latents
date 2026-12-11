@@ -10,7 +10,7 @@ compare_models(
   n_profiles = NULL,
   n_group_classes = NULL,
   cutoff = 0.8,
-  test = c("none", "lrt", "scaled_lrt")
+  test = c("none", "lrt", "scaled_lrt", "vuong")
 )
 }
 \arguments{
@@ -52,6 +52,9 @@ tests};
 \item \code{"scaled_lrt"}: the same test scaled for clustered groups, sampling
 weights and misspecification, as Mplus's MLR difference test, for
 profile and class models without covariates. See \emph{Scaled tests}.
+\item \code{"vuong"}: Vuong's tests of each model against the one in the row
+before it, nested or not, for profile, class and transition models.
+See \emph{Vuong tests}.
 }}
 }
 \value{
@@ -86,7 +89,11 @@ random-effects specification, \code{"none"} without one), \code{n_parameters},
 With \code{test = "lrt"}, also \code{lr_statistic}, \code{lr_df} and \code{lr_p_value},
 \code{NA} in the first row. With \code{test = "scaled_lrt"}, \code{lr_statistic} is
 the scaled statistic, and \code{scaling_correction} (each model's MLR scaling
-correction) and \code{lr_scaling} (the difference scaling) are added.
+correction) and \code{lr_scaling} (the difference scaling) are added. With
+\code{test = "vuong"}, also \code{vuong_lr} (twice the log-likelihood difference
+of the model over the row before it), \code{vuong_lr_p}, \code{omega2} (the
+variance of the unit log-likelihood differences), \code{omega2_p}, \code{vuong_z}
+and \code{vuong_p}, \code{NA} in the first row.
 
 Errors: \code{latents_bad_argument} for fewer than two models, models of
 mixed or unsupported kinds, duplicated labels, a group-class family fit
@@ -97,7 +104,13 @@ different data; under \code{test = "lrt"}, \code{latents_bad_nesting} for
 models that are not nested and \code{latents_singular_restriction} for a
 singular restriction; and under \code{test = "scaled_lrt"} also
 \code{latents_unsupported_inference} for a model without a scaling
-correction (covariate, transition and known-class fits). \link{latents-conditions} describes each class. The
+correction (covariate, transition and known-class fits); under
+\code{test = "vuong"}, \code{latents_unsupported_inference} for known-class fits,
+\code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
+noise refusal for fits Vuong's references do not cover,
+\code{latents_no_converge} for an unconverged fit and
+\code{latents_incomparable_models} for fits to different units.
+\link{latents-conditions} describes each class. The
 criteria compare the
 models with each other; a final choice also needs the estimation to be
 stable and the classes to mean something.
@@ -186,6 +199,24 @@ small, \code{cd} can be zero or negative; that row is then \code{NA}
 groups than parameters.
 }
 
+\section{Vuong tests}{
+
+\code{test = "vuong"} compares each model with the one in the row before it
+through the unit contributions to their log likelihoods, \code{d_i}, as Latent
+GOLD's \code{Vuong} output does, in three ways (Vuong, 1989). \code{vuong_lr}
+(\verb{2 sum(d_i)}) is referred to a weighted sum of chi-squares whose weights
+are the eigenvalues of Vuong's \code{W} (the robust likelihood-ratio test, the
+VLMR test of Lo, Mendell and Rubin (2001) for nested class counts):
+\code{vuong_lr_p} is its upper tail. \code{omega2}, the variance of the \code{d_i},
+tests whether the models can be told apart at all: \code{n * omega2} is
+referred to the weighted sum with the squared eigenvalues (\code{omega2_p}). For
+models that are distinguishable and not nested, \verb{vuong_z = sqrt(n) mean(d_i) / sqrt(omega2)} is standard normal when both fit equally well;
+\code{vuong_p} is its upper tail, small when the model fits better than the
+one before it. The tests need per-unit scores and the observed
+information of both fits (see \code{\link[=parameter_inference]{parameter_inference()}}); fits with
+sampling weights, a prior or a noise component are refused.
+}
+
 \examples{
 # Compare trajectory and random-intercept growth models for 60 students.
 few_students <- subset(growth_scores, student <= 60)
@@ -213,8 +244,18 @@ shared <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 varying <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
                model = "VVI", n_starts = 2, seed = 1)
 compare_models(shared = shared, varying = varying, test = "lrt")
+# Vuong's tests of the same pair, nested or not.
+compare_models(shared = shared, varying = varying, test = "vuong")
 }
 \references{
+Lo, Y., Mendell, N. R., & Rubin, D. B. (2001). Testing the number of
+components in a normal mixture. \emph{Biometrika}, 88(3), 767-778.
+\doi{10.1093/biomet/88.3.767}
+
+Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
+non-nested hypotheses. \emph{Econometrica}, 57(2), 307-333.
+\doi{10.2307/1912557}
+
 Satorra, A., & Bentler, P. M. (2001). A scaled difference chi-square test
 statistic for moment structure analysis. \emph{Psychometrika}, 66(4), 507-514.
 \doi{10.1007/BF02296192}
