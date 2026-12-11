@@ -1579,15 +1579,16 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' or `tol`, or transition models without `data`; `latents_bad_nesting` for
 #' profile or class models that do not differ by exactly one profile or one
 #' group class; `latents_incomparable_models` for models that differ in
-#' their observations, grouping, covariance structure, centring, scaling,
-#' missing-data handling or `drop_empty`; `latents_no_converge` for an
+#' their observations, grouping, covariance structure, direct effects,
+#' centring, scaling, missing-data handling or `drop_empty`; `latents_no_converge` for an
 #' original model that did not converge or has a variance at its bound;
 #' `latents_reversed_likelihood` when the alternative has the lower log
 #' likelihood; `latents_bad_inference_data` for `data` that are not the
 #' rows the models were fitted to; `latents_unsupported_weights`,
 #' `latents_unsupported_prior`, `latents_unsupported_noise` and
 #' `latents_unsupported_bootstrap` for fits with sampling weights, a prior,
-#' a noise component, or person centring or scaling.
+#' a noise component, or person centring or scaling; `latents_bad_argument`
+#' for fits with `strata` or `fpc`.
 #'
 #' A `latents_failed_replicates` warning says how many replicates were
 #' invalid and left out; see *Calculation*.
@@ -1616,8 +1617,8 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
 #' `fixed` (including a [fit_staged()] result) keeps the same held blocks in
 #' every replicate, so the p-value is conditional on that measurement
 #' solution; a covariate fit's held blocks are re-estimated in each
-#' replicate. Fits with a prior, sampling weights or a noise component are
-#' refused.
+#' replicate. Fits with a prior, sampling weights, `strata` or `fpc`, or a
+#' noise component are refused.
 #'
 #' @section Calculation:
 #' The p-value is `(1 + b) / (V + 1)`, with `b` the number of valid
@@ -1666,6 +1667,15 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
       "`bootstrap_lrt()`: the parametric bootstrap draws samples from the",
       "fitted model, not from the sampling design, so its reference",
       "distribution ignores the weights. Compare weighted fits on their",
+      "information criteria"))
+  }
+  # Strata and a finite population correction are the sampling design too:
+  # replicates simulated and refitted without it are not its reference
+  # distribution (review M3, E1b).
+  if (.latents_has_design(null_model) || .latents_has_design(alternative_model)) {
+    .latents_refuse_design(paste(
+      "`bootstrap_lrt()`, whose parametric bootstrap simulates from the fitted",
+      "model, not from the sampling design; compare such fits on their",
       "information criteria"))
   }
   transition_classes <- c("multilpa_transitions", "multilpa_lta")

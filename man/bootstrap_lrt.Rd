@@ -80,15 +80,16 @@ two models of different kinds, an invalid \code{iter}, \code{n_starts}, \code{ma
 or \code{tol}, or transition models without \code{data}; \code{latents_bad_nesting} for
 profile or class models that do not differ by exactly one profile or one
 group class; \code{latents_incomparable_models} for models that differ in
-their observations, grouping, covariance structure, centring, scaling,
-missing-data handling or \code{drop_empty}; \code{latents_no_converge} for an
+their observations, grouping, covariance structure, direct effects,
+centring, scaling, missing-data handling or \code{drop_empty}; \code{latents_no_converge} for an
 original model that did not converge or has a variance at its bound;
 \code{latents_reversed_likelihood} when the alternative has the lower log
 likelihood; \code{latents_bad_inference_data} for \code{data} that are not the
 rows the models were fitted to; \code{latents_unsupported_weights},
 \code{latents_unsupported_prior}, \code{latents_unsupported_noise} and
 \code{latents_unsupported_bootstrap} for fits with sampling weights, a prior,
-a noise component, or person centring or scaling.
+a noise component, or person centring or scaling; \code{latents_bad_argument}
+for fits with \code{strata} or \code{fpc}.
 
 A \code{latents_failed_replicates} warning says how many replicates were
 invalid and left out; see \emph{Calculation}.
@@ -119,8 +120,8 @@ alternative being the less restricted one. A profile or class fit with
 \code{fixed} (including a \code{\link[=fit_staged]{fit_staged()}} result) keeps the same held blocks in
 every replicate, so the p-value is conditional on that measurement
 solution; a covariate fit's held blocks are re-estimated in each
-replicate. Fits with a prior, sampling weights or a noise component are
-refused.
+replicate. Fits with a prior, sampling weights, \code{strata} or \code{fpc}, or a
+noise component are refused.
 }
 
 \section{Calculation}{
