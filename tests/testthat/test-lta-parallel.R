@@ -18,7 +18,11 @@ lta_parallel_conditions <- function(expr) {
   conditions <- character()
   value <- withCallingHandlers(expr,
     warning = function(condition) {
-      conditions <<- c(conditions, conditionMessage(condition))
+      # A cap on workers from the memory left describes the machine, not the
+      # fit; it appears only in the parallel run and only on a busy machine.
+      if (!inherits(condition, "latents_memory_limited")) {
+        conditions <<- c(conditions, conditionMessage(condition))
+      }
       invokeRestart("muffleWarning")
     },
     message = function(condition) {
