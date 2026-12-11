@@ -7,10 +7,11 @@
 goodness_of_fit(x, iter = 0L, seed = NULL, n_starts = NULL)
 }
 \arguments{
-\item{x}{A fitted single-level class model from \code{\link[=lca]{lca()}} or \code{\link[=multilca]{multilca()}}
-whose indicators are all categorical or ordinal, without covariates,
-direct effects or sampling weights. Missing indicator values are
-allowed.}
+\item{x}{A converged single-level class model from \code{\link[=lca]{lca()}} or
+\code{\link[=multilca]{multilca()}} whose indicators are all categorical or ordinal, without
+covariates, direct effects, sampling weights, a survey design (\code{strata},
+\code{fpc}) or a prior (other than \code{bayes_constants(0, 0, 0)}, which is
+maximum likelihood). Missing indicator values are allowed.}
 
 \item{iter}{Number of parametric bootstrap replicates; \code{0} (default)
 reports the asymptotic p-values only.}
@@ -29,9 +30,11 @@ replicates; the bootstrap columns are \code{NA} when \code{iter = 0}).
 
 Errors: \code{latents_unsupported_fit_statistic} for a fit with a continuous,
 count or censored indicator, covariates, direct effects, groups of
-several rows or a transition model; \code{latents_unsupported_weights} for a
-weighted fit; \code{latents_not_a_fit} for an object that is not a fit;
-\code{latents_bad_argument} for a bad \code{iter}, \code{seed} or \code{n_starts}. A
+several rows, a survey design or a transition model;
+\code{latents_unsupported_weights} for a weighted fit; \code{latents_no_converge}
+for a fit that did not converge; \code{latents_unsupported_prior} for a fit
+at a posterior mode; \code{latents_not_a_fit} for an object that is not a
+fit; \code{latents_bad_argument} for a bad \code{iter}, \code{seed} or \code{n_starts}. A
 bootstrap with invalid replicates warns (\code{latents_failed_replicates}).
 }
 \description{
@@ -56,14 +59,27 @@ have to move cells for a perfect fit. The degrees of freedom are
 and \code{q} the free parameters (Latent GOLD's definition; Mplus does not
 bound by \code{N}). \code{p_value} is the chi-square tail of \code{L2}, \code{X2} and \code{CR2};
 it is \code{NA} when the degrees of freedom are not positive, and for the
-dissimilarity index, a descriptive measure.
+dissimilarity index, a descriptive measure. A joined \code{local_dependence}
+pair counts as its two items: a case that observed one of them is in the
+multinomial of that item alone.
+
+With missing values each missing-data pattern's multinomial is compared
+with the model's marginal probabilities, which treats the set of
+indicators a case observed as fixed: the reference distributions assume
+the values are missing completely at random (MCAR). Under MAR, where
+missingness depends on the observed values, a correct model can be
+rejected; the bootstrap keeps each case's observed indicators and shares
+the assumption.
 
 In sparse tables, where \code{X2} and \code{L2} differ markedly, the chi-square
 reference does not hold. \code{iter} replicates then draw \code{N} cases from the
-fitted model (keeping each case's observed indicators), refit the model
-as it was fitted and recompute the four statistics; \code{bootstrap_p} is
+fitted model (keeping each case's observed indicators), refit the same
+model (its \code{fixed} blocks and constraints, with the fitted solution as
+the first start) and recompute the four statistics; \code{bootstrap_p} is
 \verb{(1 + #\{T* >= T\}) / (V + 1)} over the \code{V} valid replicates, as in
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}.
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}. A replicate is invalid when its refit fails or does
+not converge, or when its draw misses a category of an indicator, since
+its refit would then be a smaller model.
 }
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",

@@ -14,16 +14,135 @@
 #' which is the case's own likelihood contribution. Rows with no observed
 #' indicator enter neither.
 #'
+#' A pattern is keyed by one integer code per indicator, never by its
+#' printed labels, so categories that hold spaces or a dot cannot make two
+#' patterns one. A joined `local_dependence` item counts as its two items: a
+#' row observing one of them is in the multinomial of that item alone.
+#'
 #' @param x A fitted model of this package.
 #' @param verb The calling verb's name, for the refusals.
 #' @return A list: `patterns` (one row per observed pattern: `pattern`,
 #'   `observed_indicators`, `observed`, `expected`, `multinomial_n`), `n`
 #'   (the cases), `independent_cells` (the multinomials' cells less one each,
-#'   summed), and `n_parameters`. Raises `latents_unsupported_fit_statistic`
-#'   for a fit the statistics are not defined for and
-#'   `latents_unsupported_weights` for a weighted fit.
+#'   summed), `cells` (their cells, summed) and `n_parameters`. Raises `latents_unsupported_fit_statistic`
+#'   for a fit the statistics are not defined for, `latents_no_converge` for
+#'   an unfinished fit, `latents_unsupported_prior` for a posterior-mode fit
+#'   and `latents_unsupported_weights` for a weighted fit.
 #' @noRd
 .latents_response_patterns <- function(x, verb) {
+  .latents_require_pattern_fit(x, verb)
+  levels <- c(x$categorical_levels %||% list(), x$extra_data$ordinal_levels %||% list())
+  frame <- .multilpa_model_frame(x)
+  values <- frame[x$vars]
+  kept <- (x$informative %||% rep(TRUE, nrow(values)))
+  log_likelihood <- unname(x$group_log_likelihood)
+  stopifnot("one likelihood contribution per row" =
+              length(log_likelihood) == nrow(values),
+            "one informative flag per row" = length(kept) == nrow(values))
+  values <- values[kept, , drop = FALSE]
+  log_likelihood <- log_likelihood[kept]
+  cells <- lapply(x$vars, \(v) .latents_pattern_cells(values[[v]], levels[[v]]))
+  names(cells) <- x$vars
+  code_of <- vapply(cells, `[[`, integer(nrow(values)), "code")
+  status_of <- vapply(cells, `[[`, integer(nrow(values)), "status")
+  size_of <- vapply(cells, `[[`, numeric(nrow(values)), "size")
+  code_of <- matrix(code_of, nrow = nrow(values))
+  status_of <- matrix(status_of, nrow = nrow(values))
+  size_of <- matrix(size_of, nrow = nrow(values))
+  text <- vapply(values, function(column) {
+    ifelse(is.na(column), ".", as.character(column))
+  }, character(nrow(values)))
+  text <- matrix(text, nrow = nrow(values))
+  pattern <- apply(text, 1L, paste, collapse = " ")
+  # Integer codes joined by commas: one key per distinct response, whatever
+  # the categories' labels hold.
+  key <- apply(code_of, 1L, paste, collapse = ",")
+  multinomial <- apply(status_of, 1L, paste, collapse = ",")
+  multinomial_n <- as.vector(table(multinomial)[multinomial])
+  # Each pattern's cases share one likelihood contribution; the first stands
+  # for them all. The check guards that assumption.
+  first <- !duplicated(key)
+  spread <- tapply(log_likelihood, key, \(v) diff(range(v)))
+  stopifnot("cases of one pattern share their likelihood" = all(spread < 1e-8))
+  counts <- as.vector(table(key)[key[first]])
+  # The cells of a multinomial: the product of its observed items' categories.
+  distinct <- !duplicated(multinomial)
+  cells_per <- apply(size_of[distinct, , drop = FALSE], 1L, prod)
+  observed_indicators <- rowSums(status_of[first, , drop = FALSE] > 0L)
+  patterns <- data.frame(
+    pattern = pattern[first],
+    observed_indicators = observed_indicators,
+    observed = counts,
+    expected = multinomial_n[first] * exp(log_likelihood[first]),
+    multinomial_n = multinomial_n[first],
+    stringsAsFactors = FALSE)
+  # Deterministic order: by the indicators' category codes (missing first),
+  # then by pattern and key.
+  codes <- code_of[first, , drop = FALSE]
+  ordering <- do.call(order, c(lapply(seq_len(ncol(codes)), \(j) codes[, j]),
+                               list(patterns$pattern, key[first])))
+  patterns <- patterns[ordering, , drop = FALSE]
+  row.names(patterns) <- NULL
+  list(patterns = patterns, n = nrow(values),
+       independent_cells = sum(cells_per - 1), cells = sum(cells_per),
+       n_parameters = x$n_parameters, vars = x$vars)
+}
+
+#' The cell code, observation status and category count of one indicator
+#'
+#' An ordinary indicator has code `match(value, levels)` (0 when missing),
+#' status 1 when observed and size its number of categories (1 when
+#' missing, a factor of the cells product that changes nothing). A joined
+#' pair's half-observed rows (`"a::"`, `":::b"`) observe one item: status 2
+#' (first item) or 3 (second), size that item's categories, and a code past
+#' the joint grid that names the observed category.
+#' @param value The indicator's column of the model frame.
+#' @param levels Its fitted categories (the joint grid for a pair).
+#' @return A list of `code`, `status` (integers) and `size` (doubles), one
+#'   per row.
+#' @noRd
+.latents_pattern_cells <- function(value, levels) {
+  labels <- as.character(value)
+  missing <- is.na(labels)
+  code <- match(labels, levels)
+  partial <- !missing & is.na(code) & .latents_partial_levels(labels)
+  if (any(!missing & is.na(code) & !partial)) {
+    stop(errorCondition(
+      "A response pattern holds a category the fit has no probability for.",
+      class = "latents_unsupported_fit_statistic", call = NULL))
+  }
+  status <- ifelse(missing, 0L, 1L)
+  size <- ifelse(missing, 1, length(levels))
+  if (any(partial)) {
+    first_halves <- unique(sub(":.*$", "", levels))
+    second_halves <- unique(sub("^[^:]*:", "", levels))
+    second <- partial & startsWith(labels, ":::")
+    first <- partial & !second
+    status[first] <- 2L
+    status[second] <- 3L
+    size[first] <- length(first_halves)
+    size[second] <- length(second_halves)
+    code[first] <- length(levels) + match(sub("::$", "", labels[first]), first_halves)
+    code[second] <- length(levels) + length(first_halves) +
+      match(substring(labels[second], 4L), second_halves)
+  }
+  code[missing] <- 0L
+  stopifnot("every observed cell has a code" = !anyNA(code))
+  list(code = as.integer(code), status = as.integer(status), size = as.numeric(size))
+}
+
+#' Refuse a fit the pattern statistics are not defined for
+#'
+#' The statistics compare the cells of one multinomial table per missing-data
+#' pattern with what a converged maximum-likelihood fit implies; a fit outside
+#' that is refused rather than given a reference distribution it does not
+#' have.
+#' @param x The object.
+#' @param verb The calling verb's name, for the message.
+#' @return `NULL`, invisibly, or a classed error (see
+#'   `.latents_response_patterns()`).
+#' @noRd
+.latents_require_pattern_fit <- function(x, verb) {
   refuse <- function(reason) {
     stop(errorCondition(sprintf("%s() is not available for this fit: %s", verb, reason),
                         class = "latents_unsupported_fit_statistic", call = NULL))
@@ -45,7 +164,13 @@
     refuse("a two-level model's units are its groups, whose response patterns are not cells of one table.")
   }
   if (.latents_is_weighted(x)) .latents_refuse_weights(sprintf("%s()", verb))
-  if (!is.null(x$extra_data$direct)) {
+  if (.latents_has_design(x)) {
+    refuse(paste("`strata` and `fpc` define a design-based variance, and the multinomial",
+                 "references of these statistics are not design-based."))
+  }
+  # Direct effects on any indicator, continuous or discrete, make each
+  # case's response probabilities its own: the cells are no longer one table.
+  if (length(.latents_fit_direct_argument(x$extra_data)) > 0L) {
     refuse("a model with direct effects conditions on its covariates.")
   }
   levels <- c(x$categorical_levels %||% list(), x$extra_data$ordinal_levels %||% list())
@@ -55,52 +180,35 @@
       "the statistics compare cell counts, so every indicator must be categorical or",
       "ordinal; %s is not."), paste(sprintf("`%s`", x$vars[!discrete]), collapse = ", ")))
   }
-  frame <- .multilpa_model_frame(x)
-  values <- frame[x$vars]
-  kept <- (x$informative %||% rep(TRUE, nrow(values)))
-  log_likelihood <- unname(x$group_log_likelihood)
-  stopifnot("one likelihood contribution per row" =
-              length(log_likelihood) == nrow(values),
-            "one informative flag per row" = length(kept) == nrow(values))
-  values <- values[kept, , drop = FALSE]
-  log_likelihood <- log_likelihood[kept]
-  observed_set <- !is.na(values)
-  text <- vapply(values, function(column) {
-    ifelse(is.na(column), ".", as.character(column))
-  }, character(nrow(values)))
-  text <- matrix(text, nrow = nrow(values))
-  pattern <- apply(text, 1L, paste, collapse = " ")
-  multinomial <- apply(observed_set, 1L, \(row) paste(as.integer(row), collapse = ""))
-  multinomial_n <- as.vector(table(multinomial)[multinomial])
-  # Each pattern's cases share one likelihood contribution; the first stands
-  # for them all. The check guards that assumption.
-  first <- !duplicated(pattern)
-  spread <- tapply(log_likelihood, pattern, \(v) diff(range(v)))
-  stopifnot("cases of one pattern share their likelihood" = all(spread < 1e-8))
-  counts <- as.vector(table(pattern)[pattern[first]])
-  n_categories <- vapply(x$vars, \(v) length(levels[[v]]), integer(1))
-  sets <- unique(observed_set[!duplicated(multinomial), , drop = FALSE])
-  cells <- apply(sets, 1L, \(row) prod(n_categories[row]))
-  patterns <- data.frame(
-    pattern = pattern[first],
-    observed_indicators = rowSums(observed_set[first, , drop = FALSE]),
-    observed = counts,
-    expected = multinomial_n[first] * exp(log_likelihood[first]),
-    multinomial_n = multinomial_n[first],
-    stringsAsFactors = FALSE)
-  # Deterministic order: by the indicators' category codes, then by pattern.
-  codes <- vapply(x$vars, function(v) {
-    match(as.character(values[[v]][first]), levels[[v]])
-  }, integer(sum(first)))
-  codes <- matrix(codes, ncol = length(x$vars))
-  codes[is.na(codes)] <- 0L
-  ordering <- do.call(order, c(lapply(seq_len(ncol(codes)), \(j) codes[, j]),
-                               list(patterns$pattern)))
-  patterns <- patterns[ordering, , drop = FALSE]
-  row.names(patterns) <- NULL
-  list(patterns = patterns, n = nrow(values),
-       independent_cells = sum(cells - 1), n_parameters = x$n_parameters,
-       vars = x$vars)
+  if (.latents_posterior_mode(x)) {
+    stop(errorCondition(sprintf(paste(
+      "%s() compares cell counts with a maximum-likelihood fit; this fit is",
+      "estimated at a posterior mode (`prior`). Refit without `prior`, or with",
+      "bayes_constants(0, 0, 0)."), verb),
+      class = "latents_unsupported_prior", call = NULL))
+  }
+  if (!isTRUE(x$converged)) {
+    stop(errorCondition(sprintf(paste(
+      "%s() compares the data with a fitted model, and this fit did not",
+      "converge; refit it with a larger `max_iter`."), verb),
+      class = "latents_no_converge", call = NULL))
+  }
+  invisible(NULL)
+}
+
+#' Is a fit estimated at a posterior mode rather than a maximum of the likelihood?
+#'
+#' Latent GOLD's Bayes constants all at zero add no prior, so such a fit is a
+#' maximum-likelihood fit; any other prior is not.
+#' @param x A fit.
+#' @return A single logical.
+#' @noRd
+.latents_posterior_mode <- function(x) {
+  prior <- x$prior
+  if (is.null(prior)) return(FALSE)
+  if (!.latents_is_bayes(prior)) return(TRUE)
+  constants <- unlist(prior[c("latent", "categorical", "variances")], use.names = FALSE)
+  any(constants > 0)
 }
 
 #' The four overall statistics from observed and expected cell counts
@@ -148,19 +256,33 @@
 #' and `q` the free parameters (Latent GOLD's definition; Mplus does not
 #' bound by `N`). `p_value` is the chi-square tail of `L2`, `X2` and `CR2`;
 #' it is `NA` when the degrees of freedom are not positive, and for the
-#' dissimilarity index, a descriptive measure.
+#' dissimilarity index, a descriptive measure. A joined `local_dependence`
+#' pair counts as its two items: a case that observed one of them is in the
+#' multinomial of that item alone.
+#'
+#' With missing values each missing-data pattern's multinomial is compared
+#' with the model's marginal probabilities, which treats the set of
+#' indicators a case observed as fixed: the reference distributions assume
+#' the values are missing completely at random (MCAR). Under MAR, where
+#' missingness depends on the observed values, a correct model can be
+#' rejected; the bootstrap keeps each case's observed indicators and shares
+#' the assumption.
 #'
 #' In sparse tables, where `X2` and `L2` differ markedly, the chi-square
 #' reference does not hold. `iter` replicates then draw `N` cases from the
-#' fitted model (keeping each case's observed indicators), refit the model
-#' as it was fitted and recompute the four statistics; `bootstrap_p` is
+#' fitted model (keeping each case's observed indicators), refit the same
+#' model (its `fixed` blocks and constraints, with the fitted solution as
+#' the first start) and recompute the four statistics; `bootstrap_p` is
 #' `(1 + #{T* >= T}) / (V + 1)` over the `V` valid replicates, as in
-#' [bootstrap_lrt()].
+#' [bootstrap_lrt()]. A replicate is invalid when its refit fails or does
+#' not converge, or when its draw misses a category of an indicator, since
+#' its refit would then be a smaller model.
 #'
-#' @param x A fitted single-level class model from [lca()] or [multilca()]
-#'   whose indicators are all categorical or ordinal, without covariates,
-#'   direct effects or sampling weights. Missing indicator values are
-#'   allowed.
+#' @param x A converged single-level class model from [lca()] or
+#'   [multilca()] whose indicators are all categorical or ordinal, without
+#'   covariates, direct effects, sampling weights, a survey design (`strata`,
+#'   `fpc`) or a prior (other than `bayes_constants(0, 0, 0)`, which is
+#'   maximum likelihood). Missing indicator values are allowed.
 #' @param iter Number of parametric bootstrap replicates; `0` (default)
 #'   reports the asymptotic p-values only.
 #' @param seed `NULL`, or a whole number making the bootstrap reproducible.
@@ -174,9 +296,11 @@
 #'
 #'   Errors: `latents_unsupported_fit_statistic` for a fit with a continuous,
 #'   count or censored indicator, covariates, direct effects, groups of
-#'   several rows or a transition model; `latents_unsupported_weights` for a
-#'   weighted fit; `latents_not_a_fit` for an object that is not a fit;
-#'   `latents_bad_argument` for a bad `iter`, `seed` or `n_starts`. A
+#'   several rows, a survey design or a transition model;
+#'   `latents_unsupported_weights` for a weighted fit; `latents_no_converge`
+#'   for a fit that did not converge; `latents_unsupported_prior` for a fit
+#'   at a posterior mode; `latents_not_a_fit` for an object that is not a
+#'   fit; `latents_bad_argument` for a bad `iter`, `seed` or `n_starts`. A
 #'   bootstrap with invalid replicates warns (`latents_failed_replicates`).
 #' @references
 #' Agresti, A. (2013). *Categorical data analysis* (3rd ed.). Wiley.
@@ -222,17 +346,20 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
                       n_valid = boot$n_valid, stringsAsFactors = FALSE)
   .latents_table(table, title = sprintf(
     "Goodness of fit: %d observed of %s possible response patterns, N = %d",
-    nrow(patterns), format(parts$independent_cells + 1), parts$n))
+    nrow(patterns), format(parts$cells), parts$n))
 }
 
 #' The parametric bootstrap of the four statistics
 #'
 #' Each replicate draws the indicators from the fitted model, gives them the
-#' observed data's missing values, refits the model with its own search and
-#' stopping rule, and recomputes the statistics. A replicate whose refit fails
-#' or does not converge is invalid; its count is warned about as in
-#' [bootstrap_lrt()], and the p-values are withheld when fewer than half are
-#' valid.
+#' observed data's missing values, refits the same model (its search and
+#' stopping rule, its `fixed` blocks and constraints, with the fitted solution
+#' as the first start) and recomputes the statistics. A replicate is invalid
+#' when its refit fails or does not converge, or when it cannot fit the same
+#' model: a draw that misses a category of a nominal or ordinal indicator
+#' would fit fewer response probabilities, so it is not refitted. The invalid
+#' count is warned about as in [bootstrap_lrt()], and the p-values are
+#' withheld when fewer than half are valid.
 #'
 #' @param x The fit.
 #' @param observed The observed statistics.
@@ -244,21 +371,31 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
   .latents_refuse_restricted_refit(x, "goodness_of_fit(iter = )")
   controls <- .latents_refit_controls(x, n_starts = n_starts)
   data <- .multilpa_model_frame(x)
+  fixed <- x$fixed %||% character()
   arguments <- utils::modifyList(.multilpa_refit_arguments(x), list(
     n_starts = controls$n_starts, max_iter = controls$max_iter, tol = controls$tol,
     search = controls$search, n_screen = controls$n_screen,
     screen_iter = controls$screen_iter, acceleration = controls$acceleration,
-    select_start = controls$select_start, boundary = controls$boundary))
+    select_start = controls$select_start, boundary = controls$boundary,
+    # The fitted solution starts every refit, and it supplies the values a
+    # `fixed` block holds, so the refit is the model that was fitted.
+    start = starting_values(x)))
+  if (length(fixed) > 0L) arguments$fixed <- fixed
+  fitted_levels <- .latents_pattern_levels(x)
   .latents_local_seed(seed)
   replicates <- lapply(seq_len(iter), function(i) {
     simulated <- .multilpa_carry_missingness(.multilpa_simulate(x), data, x$vars)
+    invalid <- rep(NA_real_, length(observed))
+    if (!.latents_levels_drawn(simulated, fitted_levels)) return(invalid)
     refit <- tryCatch(do.call(multilpa, c(list(data = simulated), arguments)),
                       latents_all_starts_failed = identity,
                       latents_no_indicator_data = identity,
                       latents_bad_data = identity,
                       latents_bad_categorical = identity)
-    if (inherits(refit, "condition") || !isTRUE(refit$converged)) {
-      return(rep(NA_real_, length(observed)))
+    if (inherits(refit, "condition") || !isTRUE(refit$converged) ||
+        !identical(as.integer(refit$n_parameters), as.integer(x$n_parameters)) ||
+        !identical(.latents_pattern_levels(refit), fitted_levels)) {
+      return(invalid)
     }
     parts <- .latents_response_patterns(refit, "goodness_of_fit")
     .latents_fit_statistics(parts$patterns$observed, parts$patterns$expected, parts$n)
@@ -269,7 +406,8 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
   if (!all(valid)) {
     warning(warningCondition(sprintf(paste(
       "%d of %d bootstrap replicates were invalid (the refit failed or did not",
-      "converge)%s"), sum(!valid), iter,
+      "converge, or the draw missed a category and could not refit the same model)%s"),
+      sum(!valid), iter,
       if (enough) sprintf("; the p-values use the %d valid replicates.", sum(valid)) else
         "; fewer than half are valid, so the bootstrap p-values are NA."),
       class = "latents_failed_replicates"))
@@ -280,6 +418,35 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
   }, numeric(1))
   list(p = unname(p), se = unname(sqrt(p * (1 - p) / (sum(valid) + 1))),
        n_valid = sum(valid))
+}
+
+#' The fitted categories of a fit's discrete indicators
+#' @param x A fit.
+#' @return A named list of character vectors, in the order of the names.
+#' @noRd
+.latents_pattern_levels <- function(x) {
+  levels <- c(x$categorical_levels %||% list(), x$extra_data$ordinal_levels %||% list())
+  lapply(levels[sort(names(levels))], as.character)
+}
+
+#' Does a draw hold every fitted category of its indicators?
+#'
+#' A joined pair's grid is declared, so its unobserved combinations stay
+#' categories; every other nominal or ordinal indicator needs each fitted
+#' category drawn at least once, or its refit would estimate fewer response
+#' probabilities.
+#' @param simulated The drawn data, with the observed missing values.
+#' @param levels From `.latents_pattern_levels()`.
+#' @return A single logical.
+#' @noRd
+.latents_levels_drawn <- function(simulated, levels) {
+  checked <- intersect(names(levels), names(simulated))
+  drawn <- vapply(checked, function(name) {
+    column <- simulated[[name]]
+    if (length(attr(column, "latents_pair", exact = TRUE)) == 2L) return(TRUE)
+    all(levels[[name]] %in% as.character(column[!is.na(column)]))
+  }, logical(1))
+  all(drawn)
 }
 
 #' Get the response patterns, with their observed and model-implied counts
@@ -302,7 +469,9 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
 #' @inheritParams goodness_of_fit
 #' @return A data frame of class `latents_table`, one row per observed
 #'   pattern, ordered by the indicators' categories: `pattern` (the
-#'   categories in the order of the indicators, `.` for a missing value),
+#'   categories in the order of the indicators, separated by spaces, `.`
+#'   for a missing value; each row is one response, so two rows can print
+#'   alike when a category holds a space),
 #'   `observed_indicators`, `observed`, `expected`, `standardized_residual`,
 #'   `pearson` and `likelihood_ratio`.
 #'

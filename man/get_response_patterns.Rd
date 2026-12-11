@@ -7,15 +7,18 @@
 get_response_patterns(x)
 }
 \arguments{
-\item{x}{A fitted single-level class model from \code{\link[=lca]{lca()}} or \code{\link[=multilca]{multilca()}}
-whose indicators are all categorical or ordinal, without covariates,
-direct effects or sampling weights. Missing indicator values are
-allowed.}
+\item{x}{A converged single-level class model from \code{\link[=lca]{lca()}} or
+\code{\link[=multilca]{multilca()}} whose indicators are all categorical or ordinal, without
+covariates, direct effects, sampling weights, a survey design (\code{strata},
+\code{fpc}) or a prior (other than \code{bayes_constants(0, 0, 0)}, which is
+maximum likelihood). Missing indicator values are allowed.}
 }
 \value{
 A data frame of class \code{latents_table}, one row per observed
 pattern, ordered by the indicators' categories: \code{pattern} (the
-categories in the order of the indicators, \code{.} for a missing value),
+categories in the order of the indicators, separated by spaces, \code{.}
+for a missing value; each row is one response, so two rows can print
+alike when a category holds a space),
 \code{observed_indicators}, \code{observed}, \code{expected}, \code{standardized_residual},
 \code{pearson} and \code{likelihood_ratio}.
 
