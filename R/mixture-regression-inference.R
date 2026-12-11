@@ -452,6 +452,16 @@
 .mixture_constrained_inference <- function(spec, params, theta, chart, phi, scores,
                                            vcov_type) {
   map <- .mixture_constraint_map(spec, theta)
+  if (ncol(map$M) == 0L) {
+    # Every coefficient is fixed and nothing else is estimated (one class of
+    # a family without a scale): no coordinate has an error, and there is no
+    # information to take.
+    vcov <- matrix(0, length(theta), length(theta),
+                   dimnames = list(names(theta), names(theta)))
+    return(list(theta = theta, vcov = vcov, vcov_type = vcov_type, clustered_on = NA,
+                information = matrix(0, 0L, 0L),
+                held = stats::setNames(map$held, names(theta)), score_norm = 0))
+  }
   directions <- chart$to_chart %*% map$M
   psi <- stats::setNames(
     as.vector(crossprod(map$M, theta)) / colSums(map$M), map$names)
