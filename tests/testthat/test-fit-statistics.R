@@ -167,7 +167,10 @@ test_that("compare_models(test = \"vuong\") is antisymmetric in the order of the
   expect_equal(forward$vuong_z[[2L]], -backward$vuong_z[[2L]])
   expect_equal(forward$omega2[[2L]], backward$omega2[[2L]])
   expect_equal(forward$vuong_lr[[2L]], 2 * (fs_lpa$log_likelihood - eei$log_likelihood))
-  expect_true(forward$vuong_p[[2L]] >= 0 && forward$vuong_p[[2L]] <= 1)
+  # EEI is nested in VVI: the robust LR test applies, the z test does not.
+  expect_identical(forward$vuong_regime[[2L]], "nested")
+  expect_true(is.na(forward$vuong_p[[2L]]))
+  expect_true(forward$vuong_lr_p[[2L]] >= 0 && forward$vuong_lr_p[[2L]] <= 1)
 })
 
 test_that("compare_models(test = \"vuong\") refuses fits to different units", {

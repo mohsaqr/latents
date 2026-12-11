@@ -53,8 +53,8 @@ tests};
 weights and misspecification, as Mplus's MLR difference test, for
 profile and class models without covariates. See \emph{Scaled tests}.
 \item \code{"vuong"}: Vuong's tests of each model against the one in the row
-before it, nested or not, for profile, class and transition models.
-See \emph{Vuong tests}.
+before it, nested or not, for profile and class models without
+membership covariates. See \emph{Vuong tests}.
 }}
 }
 \value{
@@ -90,10 +90,13 @@ With \code{test = "lrt"}, also \code{lr_statistic}, \code{lr_df} and \code{lr_p_
 \code{NA} in the first row. With \code{test = "scaled_lrt"}, \code{lr_statistic} is
 the scaled statistic, and \code{scaling_correction} (each model's MLR scaling
 correction) and \code{lr_scaling} (the difference scaling) are added. With
-\code{test = "vuong"}, also \code{vuong_lr} (twice the log-likelihood difference
-of the model over the row before it), \code{vuong_lr_p}, \code{omega2} (the
-variance of the unit log-likelihood differences), \code{omega2_p}, \code{vuong_z}
-and \code{vuong_p}, \code{NA} in the first row.
+\code{test = "vuong"}, also \code{vuong_regime} (which of Vuong's references
+applies: \code{"nested"}, \code{"class_count"}, \code{"overlapping"} or
+\code{"non_nested"}; see \emph{Vuong tests}), \code{vuong_lr} (twice the
+log-likelihood difference of the model over the row before it),
+\code{vuong_lr_p}, \code{omega2} (the variance of the unit log-likelihood
+differences), \code{omega2_p}, \code{vuong_z} and \code{vuong_p}, \code{NA} in the first
+row; a p-value is \code{NA} where its reference does not apply.
 
 Errors: \code{latents_bad_argument} for fewer than two models, models of
 mixed or unsupported kinds, duplicated labels, a group-class family fit
@@ -106,10 +109,16 @@ singular restriction (also a null whose constraints make its profiles
 identical) and \code{latents_bad_argument} for a fit with \code{strata} or \code{fpc};
 and under \code{test = "scaled_lrt"} also
 \code{latents_unsupported_inference} for a model without a scaling
+<<<<<<< HEAD
 correction (covariate, transition and known-class fits) and
 \code{latents_incomparable_models} for fits with different sampling
 designs; under
 \code{test = "vuong"}, \code{latents_unsupported_inference} for known-class fits,
+=======
+correction (covariate, transition and known-class fits); under
+\code{test = "vuong"}, \code{latents_unsupported_inference} for known-class,
+membership-covariate and transition fits,
+>>>>>>> 52a2a0fc (compare_models(test = "vuong"): vuong_regime names the applicable reference and only its p-values are given; covariate and transition fits refused up front)
 \code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
 noise refusal for fits Vuong's references do not cover,
 \code{latents_no_converge} for an unconverged fit and
@@ -216,8 +225,24 @@ tests whether the models can be told apart at all: \code{n * omega2} is
 referred to the weighted sum with the squared eigenvalues (\code{omega2_p}). For
 models that are distinguishable and not nested, \verb{vuong_z = sqrt(n) mean(d_i) / sqrt(omega2)} is standard normal when both fit equally well;
 \code{vuong_p} is its upper tail, small when the model fits better than the
-one before it. The tests need per-unit scores and the observed
-information of both fits (see \code{\link[=parameter_inference]{parameter_inference()}}); fits with
+one before it.
+
+Which of these references holds depends on how the two models relate,
+named in \code{vuong_regime} (Vuong's sequential procedure), and only its
+p-values are given: \code{"nested"} (the same class counts, one model a
+restriction of the other, as for \code{test = "lrt"}): \code{vuong_lr_p} alone,
+with \code{LR} taken from the restricted model to the general one in either
+row order; \code{"class_count"} (different class counts, the smaller model's
+measurement a restriction of the larger's): \code{vuong_lr_p} alone, the VLMR
+approximation, not an exact reference, since the null lies on the
+boundary; otherwise (and always for a factor mixture model) the
+distinguishability test decides, at the 5\%
+level: \code{"overlapping"} when it does not reject (the data cannot tell the
+models apart; \code{vuong_lr_p} and \code{omega2_p}, the two tests of that
+hypothesis, and no z test), \code{"non_nested"} when it does (\code{vuong_p} as
+well). The tests need per-unit scores and the observed
+information of both fits (see \code{\link[=parameter_inference]{parameter_inference()}}), which profile and
+class models without membership covariates have; fits with
 sampling weights, a prior or a noise component are refused.
 }
 

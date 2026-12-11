@@ -49,8 +49,8 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'     weights and misspecification, as Mplus's MLR difference test, for
 #'     profile and class models without covariates. See *Scaled tests*.
 #'   * `"vuong"`: Vuong's tests of each model against the one in the row
-#'     before it, nested or not, for profile, class and transition models.
-#'     See *Vuong tests*.
+#'     before it, nested or not, for profile and class models without
+#'     membership covariates. See *Vuong tests*.
 #'
 #' @return A data frame of class `latents_comparison` (also a
 #'   `latents_table`, which prints as a formatted table), one row per model,
@@ -84,10 +84,13 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   `NA` in the first row. With `test = "scaled_lrt"`, `lr_statistic` is
 #'   the scaled statistic, and `scaling_correction` (each model's MLR scaling
 #'   correction) and `lr_scaling` (the difference scaling) are added. With
-#'   `test = "vuong"`, also `vuong_lr` (twice the log-likelihood difference
-#'   of the model over the row before it), `vuong_lr_p`, `omega2` (the
-#'   variance of the unit log-likelihood differences), `omega2_p`, `vuong_z`
-#'   and `vuong_p`, `NA` in the first row.
+#'   `test = "vuong"`, also `vuong_regime` (which of Vuong's references
+#'   applies: `"nested"`, `"class_count"`, `"overlapping"` or
+#'   `"non_nested"`; see *Vuong tests*), `vuong_lr` (twice the
+#'   log-likelihood difference of the model over the row before it),
+#'   `vuong_lr_p`, `omega2` (the variance of the unit log-likelihood
+#'   differences), `omega2_p`, `vuong_z` and `vuong_p`, `NA` in the first
+#'   row; a p-value is `NA` where its reference does not apply.
 #'
 #'   Errors: `latents_bad_argument` for fewer than two models, models of
 #'   mixed or unsupported kinds, duplicated labels, a group-class family fit
@@ -100,10 +103,16 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   identical) and `latents_bad_argument` for a fit with `strata` or `fpc`;
 #'   and under `test = "scaled_lrt"` also
 #'   `latents_unsupported_inference` for a model without a scaling
+<<<<<<< HEAD
 #'   correction (covariate, transition and known-class fits) and
 #'   `latents_incomparable_models` for fits with different sampling
 #'   designs; under
 #'   `test = "vuong"`, `latents_unsupported_inference` for known-class fits,
+=======
+#'   correction (covariate, transition and known-class fits); under
+#'   `test = "vuong"`, `latents_unsupported_inference` for known-class,
+#'   membership-covariate and transition fits,
+>>>>>>> 52a2a0fc (compare_models(test = "vuong"): vuong_regime names the applicable reference and only its p-values are given; covariate and transition fits refused up front)
 #'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
 #'   noise refusal for fits Vuong's references do not cover,
 #'   `latents_no_converge` for an unconverged fit and
@@ -191,8 +200,24 @@ utils::globalVariables(c("model", "criterion", "value"))
 #' models that are distinguishable and not nested, `vuong_z = sqrt(n)
 #' mean(d_i) / sqrt(omega2)` is standard normal when both fit equally well;
 #' `vuong_p` is its upper tail, small when the model fits better than the
-#' one before it. The tests need per-unit scores and the observed
-#' information of both fits (see [parameter_inference()]); fits with
+#' one before it.
+#'
+#' Which of these references holds depends on how the two models relate,
+#' named in `vuong_regime` (Vuong's sequential procedure), and only its
+#' p-values are given: `"nested"` (the same class counts, one model a
+#' restriction of the other, as for `test = "lrt"`): `vuong_lr_p` alone,
+#' with `LR` taken from the restricted model to the general one in either
+#' row order; `"class_count"` (different class counts, the smaller model's
+#' measurement a restriction of the larger's): `vuong_lr_p` alone, the VLMR
+#' approximation, not an exact reference, since the null lies on the
+#' boundary; otherwise (and always for a factor mixture model) the
+#' distinguishability test decides, at the 5%
+#' level: `"overlapping"` when it does not reject (the data cannot tell the
+#' models apart; `vuong_lr_p` and `omega2_p`, the two tests of that
+#' hypothesis, and no z test), `"non_nested"` when it does (`vuong_p` as
+#' well). The tests need per-unit scores and the observed
+#' information of both fits (see [parameter_inference()]), which profile and
+#' class models without membership covariates have; fits with
 #' sampling weights, a prior or a noise component are refused.
 #'
 #' @references
