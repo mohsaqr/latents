@@ -610,7 +610,7 @@ as.data.frame.summary_latents_known_mixture <- function(x, row.names = NULL,
     column("Model", "model", "text"), column("Classes", "n_classes", "integer"),
     column("Invariance", "invariance", "text"), column("k", "n_parameters", "integer"),
     column("LogLik", "log_likelihood"), column("BIC", "bic"),
-    column(if (isTRUE(l10n_info()$`UTF-8`)) "ΔBIC" else "dBIC", "delta_bic"),
+    column(if (isTRUE(l10n_info()$`UTF-8`)) "\u0394BIC" else "dBIC", "delta_bic"),
     column("Weight", "bic_weight", "share"), column("Entropy", "entropy"))
   if (identical(test, "lrt")) {
     order <- c("full", "measurement", "variances", "none")
