@@ -42,6 +42,13 @@
 # intercepts) and in the M-step, whose Newton step is taken in those
 # coordinates through the linear map of `.ordinal_restriction()`.
 #
+# With `link = "probit"`, F = pnorm: the cumulative probit (ordered probit)
+# model, P(Y <= c | x, k) = Phi(t_kc - eta_ik). Its log probability
+# log(Phi(a) - Phi(b)) is computed in the tail the category lies in
+# (`.ordinal_probit_log_probability()`), and its log likelihood is concave
+# too (Pratt 1981 covers every log-concave error density), so the same
+# Newton M-step applies with the probit derivatives.
+#
 # References: McCullagh, P. (1980). Regression models for ordinal data.
 # Journal of the Royal Statistical Society B, 42, 109-142. Pratt, J. W.
 # (1981). Concavity of the log likelihood. Journal of the American Statistical
@@ -113,37 +120,42 @@
 #' predictors; `class_level = "group"` identifies them through each group's
 #' repeated outcomes.
 #'
+#' The same holds for a nominal outcome, whose two-category model is the
+#' binary logistic one.
+#'
 #' @param n_categories Number of categories C.
 #' @param n_classes Number of classes.
 #' @param nesting The nesting.
 #' @param n_predictors Number of design columns (class-specific and shared).
+#' @param family `"ordinal"` or `"nominal"`, for the messages.
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
 .ordinal_check_identified <- function(n_categories, n_classes, nesting,
-                                      n_predictors) {
+                                      n_predictors, family = "ordinal") {
   if (n_classes < 2L || identical(nesting, "group")) return(invisible(NULL))
   if (n_categories == 2L) {
-    stop(errorCondition(paste(
-      "A two-category ordinal mixture with one outcome per class assignment",
+    stop(errorCondition(sprintf(paste(
+      "A two-category %s mixture with one outcome per class assignment",
       "is not supported. Its identification depends on the predictor design",
-      "and model constraints. With two categories the ordinal model is the",
-      "logistic mixture of `family = \"binomial\"`; give each class assignment several",
-      "outcomes with `id` and `class_level = \"group\"`."),
+      "and model constraints. With two categories the %s model is the",
+      "binary mixture of `family = \"binomial\"`; give each class assignment several",
+      "outcomes with `id` and `class_level = \"group\"`."), family, family),
       class = "latents_not_identified", call = NULL))
   }
   if (n_predictors == 0L) {
-    stop(errorCondition(paste(
-      "An ordinal mixture without predictors and with one outcome per class",
+    stop(errorCondition(sprintf(paste(
+      "%s %s mixture without predictors and with one outcome per class",
       "assignment is not identified: a mixture of categorical distributions",
       "is itself a categorical distribution. Add predictors, or give each",
       "class assignment several outcomes with `id` and",
-      "`class_level = \"group\"`."),
+      "`class_level = \"group\"`."), if (identical(family, "ordinal")) "An" else "A",
+      family),
       class = "latents_not_identified", call = NULL))
   }
   invisible(NULL)
 }
 
-#' Refuse a single-level ordinal mixture with too few covariate patterns
+#' Refuse a single-level ordinal or nominal mixture with too few covariate patterns
 #'
 #' With one outcome per row, the data determine at most C - 1 category
 #' probabilities for each distinct covariate pattern (the class-specific and
@@ -164,12 +176,12 @@
   n_parameters <- .mixture_count_parameters(spec)
   if (capacity < n_parameters) {
     stop(errorCondition(sprintf(paste(
-      "This ordinal mixture is not identified: its predictors take %d distinct",
+      "This %s mixture is not identified: its predictors take %d distinct",
       "covariate pattern%s, which with %d categories determine at most %d",
       "category probabilities, fewer than its %d free parameters. Add a",
       "continuous predictor, fit fewer classes, or give each class assignment",
       "several outcomes with `id` and `class_level = \"group\"`."),
-      patterns, if (patterns == 1L) "" else "s", spec$n_categories, capacity,
+      spec$family, patterns, if (patterns == 1L) "" else "s", spec$n_categories, capacity,
       n_parameters), class = "latents_not_identified", call = NULL))
   }
   invisible(NULL)
@@ -186,14 +198,16 @@
 
 #' Starting thresholds: the logits of the pooled cumulative proportions
 #'
-#' The proportional-odds fit without predictors, the same for every class;
+#' (Their probits under `link = "probit"`.) The fit without predictors, the
+#' same for every class;
 #' each category is observed, so every proportion is inside (0, 1).
 #' @param spec The model specification.
 #' @return A `(C - 1) x K` matrix.
 #' @noRd
 .ordinal_start_thresholds <- function(spec) {
   cumulative <- cumsum(tabulate(spec$y, spec$n_categories)) / spec$n
-  start <- stats::qlogis(cumulative[-spec$n_categories])
+  quantile <- if (.mixture_probit(spec)) stats::qnorm else stats::qlogis
+  start <- quantile(cumulative[-spec$n_categories])
   matrix(start, length(start), spec$n_classes,
          dimnames = list(.ordinal_threshold_labels(spec),
                          paste0("class_", seq_len(spec$n_classes))))
@@ -241,9 +255,55 @@
 #' @noRd
 .ordinal_log_density <- function(spec, params, eta) {
   bounds <- .ordinal_bounds(spec, params, eta)
+  if (.mixture_probit(spec)) {
+    return(.ordinal_probit_log_probability(bounds$upper, bounds$lower))
+  }
   stats::plogis(bounds$upper, log.p = TRUE) +
     stats::plogis(bounds$lower, lower.tail = FALSE, log.p = TRUE) +
     .ordinal_log1mexp(bounds$gap)
+}
+
+#' log(Phi(a) - Phi(b)) for a > b, in the tail the interval lies in
+#'
+#' Below zero (b <= 0) as log Phi(a) + log(1 - Phi(b) / Phi(a)), above it as
+#' log Phi(-b) + log(1 - Phi(-a) / Phi(-b)): each ratio is formed from log
+#' probabilities and `.ordinal_log1mexp()`, so a category far in either tail
+#' keeps its relative precision. An infinite bound gives the one-sided
+#' probability.
+#' @param a,b Upper and lower bounds, the same shape.
+#' @return The log probabilities, the shape of `a`.
+#' @noRd
+.ordinal_probit_log_probability <- function(a, b) {
+  lower_a <- stats::pnorm(a, log.p = TRUE)
+  lower_b <- stats::pnorm(b, log.p = TRUE)
+  upper_a <- stats::pnorm(a, lower.tail = FALSE, log.p = TRUE)
+  upper_b <- stats::pnorm(b, lower.tail = FALSE, log.p = TRUE)
+  out <- lower_a + .ordinal_log1mexp(lower_a - lower_b)
+  above <- b > 0
+  out[above] <- (upper_b + .ordinal_log1mexp(upper_b - upper_a))[above]
+  out
+}
+
+#' Probit derivatives of the log probability in its two bounds
+#'
+#' With P = Phi(a) - Phi(b), r_a = phi(a) / P and r_b = phi(b) / P (in
+#' logs): d/da = r_a, d/db = -r_b, d2/da2 = -a r_a - r_a^2, d2/db2 = b r_b -
+#' r_b^2, d2/da db = r_a r_b. An infinite bound has phi = 0 and contributes
+#' nothing (its a r_a term is taken as zero).
+#' @param bounds From `.ordinal_bounds()`.
+#' @return As `.ordinal_derivatives()`.
+#' @noRd
+.ordinal_probit_derivatives <- function(bounds) {
+  a <- bounds$upper
+  b <- bounds$lower
+  log_probability <- .ordinal_probit_log_probability(a, b)
+  ratio_a <- exp(stats::dnorm(a, log = TRUE) - log_probability)
+  ratio_b <- exp(stats::dnorm(b, log = TRUE) - log_probability)
+  finite_times <- function(point, ratio) ifelse(is.finite(point), point * ratio, 0)
+  list(upper = ratio_a, lower = -ratio_b,
+       upper_upper = -finite_times(a, ratio_a) - ratio_a^2,
+       lower_lower = finite_times(b, ratio_b) - ratio_b^2,
+       upper_lower = ratio_a * ratio_b)
 }
 
 #' First and second derivatives of the log probability in its two bounds
@@ -260,6 +320,7 @@
 #' @noRd
 .ordinal_derivatives <- function(spec, params, eta) {
   bounds <- .ordinal_bounds(spec, params, eta)
+  if (.mixture_probit(spec)) return(.ordinal_probit_derivatives(bounds))
   f_upper <- stats::plogis(bounds$upper)
   s_upper <- stats::plogis(bounds$upper, lower.tail = FALSE)
   f_lower <- stats::plogis(bounds$lower)
@@ -410,29 +471,10 @@
       }))
       information <- rbind(cbind(information, cross), cbind(t(cross), common_block))
     }
-    if (is.null(restriction)) return(solve_newton(information, gradient))
-    drop(restriction %*% solve_newton(crossprod(restriction, information %*% restriction),
-                                      drop(crossprod(restriction, gradient))))
-  }
-  solve_newton <- function(information, gradient) {
-    # As for the GLM families: a ridge far below the data scale keeps an
-    # empty class solvable without moving a well-determined solution. When
-    # predictor units make the diagonal span many orders of magnitude, that
-    # ridge would swamp the thresholds' curvature, so the system is solved in
-    # information-standardized coordinates instead.
-    diagonal <- diag(information)
-    ridge <- 1e-10 * (1 + max(abs(diagonal)))
-    if (any(ridge > 1e-7 * pmax(diagonal, .Machine$double.xmin))) {
-      scale <- sqrt(pmax(diagonal, .Machine$double.xmin))
-      standardized <- information / tcrossprod(scale)
-      direction <- tryCatch(.mixture_solve(standardized, gradient / scale),
-                            error = function(condition) {
-        .mixture_solve(standardized + diag(1e-10, nrow(information)),
-                       gradient / scale)
-      })
-      return(as.vector(direction / scale))
-    }
-    .mixture_solve(information + diag(ridge, nrow(information)), gradient)
+    if (is.null(restriction)) return(.mixture_newton_direction(information, gradient))
+    drop(restriction %*% .mixture_newton_direction(
+      crossprod(restriction, information %*% restriction),
+      drop(crossprod(restriction, gradient))))
   }
   current <- objective(params)
   iteration <- 0L
@@ -459,8 +501,9 @@
   # units change; raw slope magnitudes do not.
   eta <- .mixture_linear_predictors(spec, params)
   supported <- (spec$row_weights %||% rep(1, spec$n)) > 0
+  extreme <- .mixture_extreme_predictor(.mixture_link(spec))
   params$separation <- any(vapply(seq_len(spec$n_classes), function(class) {
-    any(abs(outer(params$thresholds[, class], eta[supported, class], "-")) > 30)
+    any(abs(outer(params$thresholds[, class], eta[supported, class], "-")) > extreme)
   }, logical(1)))
   params
 }
@@ -581,12 +624,19 @@
 #' Category probabilities of one class
 #' @param eta Linear predictors (a vector).
 #' @param thresholds That class's ordered thresholds.
+#' @param link `"logit"` or `"probit"`.
 #' @return A `length(eta) x C` matrix whose rows sum to one.
 #' @noRd
-.ordinal_probabilities <- function(eta, thresholds) {
+.ordinal_probabilities <- function(eta, thresholds, link = "logit") {
   extended <- c(-Inf, thresholds, Inf)
   gaps <- diff(extended)
   n_categories <- length(gaps)
+  if (identical(link, "probit")) {
+    return(matrix(vapply(seq_len(n_categories), function(category) {
+      exp(.ordinal_probit_log_probability(extended[category + 1L] - eta,
+                                          extended[category] - eta))
+    }, numeric(length(eta))), length(eta), n_categories))
+  }
   matrix(vapply(seq_len(n_categories), function(category) {
     exp(stats::plogis(extended[category + 1L] - eta, log.p = TRUE) +
           stats::plogis(extended[category] - eta, lower.tail = FALSE, log.p = TRUE) +
@@ -601,19 +651,21 @@
 #' codes.
 #' @param eta Linear predictor matrix, `n x K`.
 #' @param thresholds A `(C - 1) x K` threshold matrix.
+#' @param link `"logit"` or `"probit"`.
 #' @return An `n x K` matrix.
 #' @noRd
-.ordinal_expected_scores <- function(eta, thresholds) {
+.ordinal_expected_scores <- function(eta, thresholds, link = "logit") {
   n_categories <- nrow(thresholds) + 1L
   matrix(vapply(seq_len(ncol(thresholds)), function(k) {
-    drop(.ordinal_probabilities(eta[, k], thresholds[, k]) %*% seq_len(n_categories))
+    drop(.ordinal_probabilities(eta[, k], thresholds[, k], link) %*% seq_len(n_categories))
   }, numeric(nrow(eta))), nrow(eta), ncol(thresholds))
 }
 
 #' Category values from codes, in the type the outcome was given
 #'
 #' A factor outcome comes back as a factor with the fitted levels (ordered
-#' if it was), numbers as the fitted category values, so a simulated outcome
+#' if it was), numbers as the fitted category values and text (a nominal
+#' outcome given as characters) as text, so a simulated outcome
 #' can replace the observed column and be refitted.
 #' @param spec The model specification.
 #' @param codes Category codes.
@@ -621,6 +673,7 @@
 #' @noRd
 .ordinal_categories <- function(spec, codes) {
   if (identical(spec$category_kind, "numeric")) return(spec$category_values[codes])
+  if (identical(spec$category_kind, "character")) return(spec$category_levels[codes])
   factor(spec$category_levels[codes], levels = spec$category_levels,
          ordered = identical(spec$category_kind, "ordered"))
 }
@@ -634,7 +687,8 @@
 .ordinal_draw <- function(spec, params, classes) {
   eta <- .mixture_linear_predictors(spec, params)
   probabilities <- Reduce(`+`, lapply(seq_len(spec$n_classes), function(k) {
-    .ordinal_probabilities(eta[, k], params$thresholds[, k]) * (classes == k)
+    .ordinal_probabilities(eta[, k], params$thresholds[, k], .mixture_link(spec)) *
+      (classes == k)
   }))
   .ordinal_categories(spec, .latents_draw_rows(probabilities))
 }
@@ -650,7 +704,7 @@
   eta <- .mixture_linear_predictors(spec, params)
   n_categories <- spec$n_categories
   probabilities <- vapply(seq_len(spec$n_classes), function(k) {
-    .ordinal_probabilities(eta[, k], params$thresholds[, k])
+    .ordinal_probabilities(eta[, k], params$thresholds[, k], .mixture_link(spec))
   }, matrix(0, spec$n, n_categories))
   # probabilities is n x C x K; the table runs category fastest, then class.
   arranged <- aperm(array(probabilities, c(spec$n, n_categories, spec$n_classes)),
@@ -716,7 +770,8 @@
     delta <- .mixture_delta(inference$theta, inference$vcov, function(theta) {
       params <- .mixture_unpack(spec, theta, x$params)
       eta <- design %*% c(params$beta[, k], params$common) + attr(design, "offset")
-      drop(.ordinal_expected_scores(eta, params$thresholds[, k, drop = FALSE]))
+      drop(.ordinal_expected_scores(eta, params$thresholds[, k, drop = FALSE],
+                                    .mixture_link(spec)))
     })
     data.frame(class = classes[k], estimate = delta$estimate,
                std_error = delta$std_error,

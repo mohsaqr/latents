@@ -22,12 +22,16 @@
   class_names <- paste0("class_", seq_len(spec$n_classes))
   # An ordinal mixture may have no class-specific slope (every predictor in
   # `common`, or none): paste0() of empty vectors would return one stray name.
+  # A nominal class has a coefficient per design column and category but the
+  # first (`<category>:<term>`).
+  rows <- .mixture_coefficient_rows(spec, colnames(spec$x))
   regression <- if (ncol(spec$x) == 0L) numeric() else stats::setNames(
     as.vector(params$beta),
-    paste0("coefficient.", rep(class_names, each = ncol(spec$x)), ".",
-           rep(colnames(spec$x), spec$n_classes)))
+    paste0("coefficient.", rep(class_names, each = length(rows)), ".",
+           rep(rows, spec$n_classes)))
   common <- if (ncol(spec$z) == 0L) numeric() else stats::setNames(
-    params$common, paste0("coefficient.common.", colnames(spec$z)))
+    params$common, paste0("coefficient.common.",
+                          .mixture_coefficient_rows(spec, colnames(spec$z))))
   dispersion <- switch(spec$family,
     gaussian = ,
     censored_normal = if (identical(spec$variance, "equal")) {
@@ -68,8 +72,9 @@
     unname(values)
   }
   params <- template
-  params$beta[] <- take(p * k)
-  params$common[] <- take(q)
+  equations <- .mixture_n_equations(spec)
+  params$beta[] <- take(p * equations * k)
+  params$common[] <- take(q * equations)
   if (.mixture_overdispersed(spec$family)) {
     params$sigma2 <- if (identical(spec$variance, "equal")) rep(exp(take(1L)), k) else
       exp(take(k))
@@ -103,6 +108,18 @@
 #' @noRd
 .mixture_unit_scores <- function(spec, params, expectation) {
   tau <- expectation$tau
+  to_units <- function(scores) {
+    if (identical(spec$nesting, "observation")) scores else
+      rowsum(scores, spec$group_index, reorder = TRUE)
+  }
+  if (identical(spec$family, "nominal")) {
+    # One coefficient vector per category but the first; no dispersion.
+    nominal <- .nominal_regression_scores(spec, params, tau)
+    scores <- cbind(to_units(cbind(nominal$regression, nominal$common)),
+                    .mixture_structure_scores(spec, expectation))
+    colnames(scores) <- names(.mixture_pack(spec, params))
+    return(scores)
+  }
   eta <- .mixture_linear_predictors(spec, params)
   ordinal <- if (identical(spec$family, "ordinal")) {
     .ordinal_derivatives(spec, params, eta)
@@ -112,7 +129,7 @@
     .mixture_family_derivatives(spec$family, spec$y, spec$trials, eta,
                                 params$sigma2,
                                 .mixture_inflation_probability(spec, params),
-                                spec$bounds)$gradient
+                                spec$bounds, .mixture_link(spec))$gradient
   } else -(ordinal$upper + ordinal$lower)
   weighted <- tau * derivative
   regression <- do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
@@ -162,10 +179,6 @@
     } else standardized
   }
   row_scores <- cbind(regression, common, dispersion, inflation)
-  to_units <- function(scores) {
-    if (identical(spec$nesting, "observation")) scores else
-      rowsum(scores, spec$group_index, reorder = TRUE)
-  }
   mixing <- .mixture_structure_scores(spec, expectation)
   scores <- cbind(to_units(row_scores), mixing)
   colnames(scores) <- names(.mixture_pack(spec, params))
@@ -256,16 +269,23 @@
   if (two_level) chart_spec$v <- apply_part(spec$v, v_part)
 
   n_theta <- length(.mixture_pack(spec, .mixture_null_params(spec)))
+  # A nominal outcome has m = C - 1 coefficient vectors per class (and m
+  # copies of every shared column), each with its own intercept to absorb
+  # its centres; every other family has one.
+  m <- .mixture_n_equations(spec)
   # phi = (D + C) theta: D scales the covariate coordinates, C moves their
   # centres into the absorbing coordinate (an intercept or first threshold).
   # C's columns are covariate coordinates, whose own rows of C are empty, so
   # (D + C)^-1 = D^-1 - C D^-1 exactly.
   scale <- rep(1, n_theta)
   centre <- matrix(0, n_theta, n_theta)
-  regression <- function(class) (class - 1L) * p + seq_len(p)
-  common <- p * k + seq_len(q)
-  if (q > 0L) scale[common] <- z_part$scale
-  dispersion_start <- p * k + q
+  regression <- function(class, equation = 1L) {
+    (class - 1L) * p * m + (equation - 1L) * p + seq_len(p)
+  }
+  common_of <- function(equation) p * m * k + (equation - 1L) * q + seq_len(q)
+  common <- common_of(1L)
+  if (q > 0L) scale[p * m * k + seq_len(q * m)] <- rep(z_part$scale, m)
+  dispersion_start <- p * m * k + q * m
   shared_thresholds <- ordinal && .ordinal_shared(spec)
   invisible(lapply(seq_len(k), function(class) {
     block <- regression(class)
@@ -283,6 +303,18 @@
         centre[target, block] <<- x_part$centre
         centre[target, regression(1L)] <<- -x_part$centre
       }
+      return(invisible(NULL))
+    }
+    if (m > 1L) {
+      # Each category's coefficients, scaled and centred into its intercept.
+      invisible(lapply(seq_len(m), function(equation) {
+        own <- regression(class, equation)
+        scale[own] <<- x_part$scale
+        if (intercept > 0L) {
+          centre[own[intercept], own] <<- x_part$centre
+          if (q > 0L) centre[own[intercept], common_of(equation)] <<- z_part$centre
+        }
+      }))
       return(invisible(NULL))
     }
     target <- if (ordinal) {

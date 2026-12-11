@@ -78,6 +78,9 @@
 #' @return An `n x K` matrix of log densities.
 #' @noRd
 .mixture_log_density <- function(spec, params) {
+  # A nominal outcome has one linear predictor per category but the first in
+  # every class, so its density has its own block.
+  if (identical(spec$family, "nominal")) return(.nominal_log_density(spec, params))
   eta <- .mixture_linear_predictors(spec, params)
   y <- spec$y
   switch(spec$family,
@@ -85,8 +88,10 @@
       sigma2 <- matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)
       -0.5 * (log(2 * pi * sigma2) + (y - eta)^2 / sigma2)
     },
-    binomial = y * eta - spec$trials * .mixture_log1pexp(eta) +
-      spec$log_normalizer,
+    binomial = if (.mixture_probit(spec)) {
+      .mixture_probit_pieces(y, spec$trials, eta, derivatives = FALSE)$log_density +
+        spec$log_normalizer
+    } else y * eta - spec$trials * .mixture_log1pexp(eta) + spec$log_normalizer,
     poisson = matrix(stats::dpois(y, exp(eta), log = TRUE), nrow(eta), ncol(eta)),
     negative_binomial = .mixture_negative_binomial_log_density(
       y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)),
@@ -200,6 +205,89 @@
     out[far] <- Reduce(function(tail, k) k / (x + tail), 80:2, 0) |>
       (\(tail) 1 / (x + tail))()
   }
+  out
+}
+
+#' The link of a binomial or ordinal outcome
+#'
+#' `"probit"` when the fit asked for it; otherwise `"logit"`. A logit fit
+#' records no link, so its specification is the one it has always been.
+#' @param spec The model specification.
+#' @return `"logit"` or `"probit"`.
+#' @noRd
+.mixture_link <- function(spec) spec$link %||% "logit"
+
+#' Whether a binomial or ordinal outcome has the probit link
+#' @param spec The model specification.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.mixture_probit <- function(spec) identical(spec$link, "probit")
+
+#' The response probability of a binary outcome under its link
+#' @param eta Linear predictors.
+#' @param link `"logit"` or `"probit"`.
+#' @return Probabilities, the shape of `eta`.
+#' @noRd
+.mixture_inverse_link <- function(eta, link = "logit") {
+  if (identical(link, "probit")) stats::pnorm(eta) else stats::plogis(eta)
+}
+
+#' The size of a linear predictor beyond which a class is called separating
+#'
+#' A logit of 30, or the probit predictor of the same scale: the logistic
+#' distribution's standard deviation is pi / sqrt(3) times the normal's, so
+#' probit coefficients are that much smaller than logit ones (Amemiya,
+#' 1981), and 30 / (pi / sqrt(3)), about 16.5, is the probit's bound. (Its
+#' tail probability there is far smaller than the logit's at 30: matching
+#' probabilities instead, about 7.4, would call ordinary probit fits with a
+#' wide predictor separating.)
+#' @param link `"logit"` or `"probit"`.
+#' @return A positive number.
+#' @references Amemiya, T. (1981). Qualitative response models: A survey.
+#'   Journal of Economic Literature, 19(4), 1483-1536.
+#' @noRd
+.mixture_extreme_predictor <- function(link = "logit") {
+  if (identical(link, "probit")) 30 / (pi / sqrt(3)) else 30
+}
+
+#' Binomial probit log density and its derivatives in eta
+#'
+#' With y successes of t trials and P = Phi(eta), log f = y log Phi(eta) +
+#' (t - y) log Phi(-eta) (the binomial coefficient apart), each term in its
+#' own tail so neither loses precision. With l1 = phi / Phi(eta) and l0 = phi
+#' / Phi(-eta) (inverse Mills ratios, in logs), d log f / d eta = y l1 - (t
+#' - y) l0 and -d2 log f / d eta2 = y l1 (eta + l1) + (t - y) l0 (l0 - eta),
+#' both terms positive: log Phi is concave, so the class objective is too
+#' and Newton's direction ascends.
+#'
+#' @param y Successes, one per row.
+#' @param trials Trials, one per row.
+#' @param eta Linear predictors, rows by classes.
+#' @param derivatives Whether to compute the derivatives too.
+#' @return A list of rows-by-classes matrices: `log_density` and, with
+#'   `derivatives`, `gradient` and `weight`.
+#' @references Bliss, C. I. (1934). The method of probits. Science, 79(2037),
+#'   38-39.
+#' @noRd
+.mixture_probit_pieces <- function(y, trials, eta, derivatives = TRUE) {
+  log_success <- stats::pnorm(eta, log.p = TRUE)
+  log_failure <- stats::pnorm(eta, lower.tail = FALSE, log.p = TRUE)
+  failures <- trials - y
+  # 0 * log Phi is 0 even where log Phi is -Inf (an infinite predictor).
+  weighted <- function(count, value) {
+    count <- matrix(count, nrow(value), ncol(value))
+    out <- count * value
+    out[count == 0] <- 0
+    out
+  }
+  out <- list(log_density = weighted(y, log_success) + weighted(failures, log_failure))
+  if (!derivatives) return(out)
+  log_phi <- stats::dnorm(eta, log = TRUE)
+  success_ratio <- exp(log_phi - log_success)
+  failure_ratio <- exp(log_phi - log_failure)
+  out$gradient <- y * success_ratio - failures * failure_ratio
+  out$weight <- y * success_ratio * (eta + success_ratio) +
+    failures * failure_ratio * (failure_ratio - eta)
   out
 }
 
@@ -389,20 +477,24 @@
 #' @param inflation Structural-zero probabilities, one per class or a
 #'   rows-by-classes matrix (zero-inflated families only).
 #' @param bounds Censoring points (censored-normal family only).
+#' @param link `"logit"` or `"probit"` (binomial family only).
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
 #'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
 #'   the complete-data likelihood given the structural-zero probabilities,
 #'   which is positive where the observed information need not be.
 #' @noRd
 .mixture_family_derivatives <- function(family, y, trials, eta, sigma2,
-                                        inflation = NULL, bounds = NULL) {
+                                        inflation = NULL, bounds = NULL,
+                                        link = "logit") {
   switch(family,
     censored_normal = .mixture_censored_pieces(y, eta, sigma2, bounds)[c("gradient", "weight")],
     gaussian = {
       precision <- matrix(1 / sigma2, nrow(eta), ncol(eta), byrow = TRUE)
       list(gradient = (y - eta) * precision, weight = precision)
     },
-    binomial = {
+    binomial = if (identical(link, "probit")) {
+      .mixture_probit_pieces(y, trials, eta)[c("gradient", "weight")]
+    } else {
       p <- stats::plogis(eta)
       list(gradient = y - trials * p, weight = trials * p * (1 - p))
     },
@@ -482,6 +574,11 @@
   if (identical(spec$family, "ordinal")) {
     return(.ordinal_update(spec, params, tau, max_newton))
   }
+  # So has the nominal family, whose classes carry one coefficient vector per
+  # category but the first.
+  if (identical(spec$family, "nominal")) {
+    return(.nominal_update(spec, params, tau, max_newton))
+  }
   n_classes <- spec$n_classes
   p <- ncol(spec$x)
   q <- ncol(spec$z)
@@ -555,7 +652,7 @@
     pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
                                          eta, pars$sigma2,
                                          .mixture_inflation_probability(spec, pars),
-                                         spec$bounds)
+                                         spec$bounds, .mixture_link(spec))
     score_weight <- tau * pieces$gradient
     info_weight <- tau * pieces$weight
     gradient <- c(as.vector(crossprod(spec$x, score_weight)),
@@ -618,7 +715,8 @@
   # predictors, which are invariant to that change of coordinates.
   supported <- (spec$row_weights %||% rep(1, spec$n)) > 0
   params$separation <- !.mixture_normal(spec$family) &&
-    any(abs(.mixture_linear_predictors(spec, params)[supported, , drop = FALSE]) > 30)
+    any(abs(.mixture_linear_predictors(spec, params)[supported, , drop = FALSE]) >
+          .mixture_extreme_predictor(.mixture_link(spec)))
   if (intercept > 0L) {
     params$beta[intercept, ] <- params$beta[intercept, ] -
       as.vector(crossprod(x_center, params$beta)) - sum(z_center * params$common)
@@ -1075,7 +1173,10 @@
   # A class needs more rows than its own parameters: the slopes and an
   # intercept, or an ordinal class's C - 1 thresholds (its intercept alone
   # when the classes share their thresholds).
-  class_parameters <- ncol(spec$x) +
+  # A nominal class has a coefficient vector per category but the first.
+  class_parameters <- if (identical(spec$family, "nominal")) {
+    ncol(spec$x) * (spec$n_categories - 1L)
+  } else ncol(spec$x) +
     if (identical(spec$family, "ordinal") && !.ordinal_shared(spec)) {
       spec$n_categories - 1L
     } else 1L

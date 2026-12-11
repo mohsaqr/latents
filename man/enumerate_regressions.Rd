@@ -44,7 +44,8 @@ model:
 \itemize{
 \item \code{family}: \code{"gaussian"} (default), \code{"binomial"}, \code{"poisson"},
 \code{"negative_binomial"}, \code{"zero_inflated_poisson"},
-\code{"zero_inflated_negative_binomial"} or \code{"ordinal"};
+\code{"zero_inflated_negative_binomial"}, \code{"ordinal"}, \code{"censored_normal"}
+or \code{"nominal"}, and \code{link} for a binomial or ordinal outcome;
 \item \code{id} and \code{class_level}: \code{"observation"} (default, a class per row) or
 \code{"group"} (a class per unit of \code{id});
 \item \code{variance}: \code{"varying"} (default) or \code{"equal"}, and for a growth

@@ -25,17 +25,25 @@
   spec <- x$spec
   posterior <- if (growth) x$expectation$posterior else x$expectation$group_tau
   family <- spec$family %||% "gaussian"
-  inverse_link <- switch(family, gaussian = identity, binomial = stats::plogis,
+  link <- .mixture_link(spec)
+  # Every family is named: a missing one would give NULL without a word.
+  inverse_link <- switch(family, gaussian = identity,
+                         binomial = function(eta) .mixture_inverse_link(eta, link),
                          poisson = exp, negative_binomial = exp,
                          zero_inflated_poisson = exp,
                          zero_inflated_negative_binomial = exp,
-                         censored_normal = identity)
+                         censored_normal = identity,
+                         ordinal = NULL, nominal = NULL,
+                         stop(sprintf("no trajectory link for family `%s`", family),
+                              call. = FALSE))
   response_mean <- if (identical(family, "ordinal")) {
     function(linear, classes) {
       scores <- .ordinal_expected_scores(
-        matrix(linear, length(linear), spec$n_classes), x$params$thresholds)
+        matrix(linear, length(linear), spec$n_classes), x$params$thresholds, link)
       scores[cbind(seq_along(linear), classes)]
     }
+  } else if (identical(family, "nominal")) {
+    function(linear, classes) .trajectory_refuse_nominal()
   } else if (.mixture_zero_inflated(family)) {
     # The count mean times the probability of the count state, row by row.
     function(linear, classes) {
@@ -96,6 +104,7 @@
   if (identical(view$family, "ordinal")) {
     return(.ordinal_trajectory_band(x, design, inference, z, view$classes))
   }
+  if (identical(view$family, "nominal")) .trajectory_refuse_nominal()
   if (.mixture_zero_inflated(view$family)) {
     return(.zero_inflated_trajectory_band(x, design, rows, inference, z, view$classes))
   }
@@ -111,7 +120,9 @@
     response <- view$inverse_link(estimate)
     response_derivative <- switch(view$family, gaussian = ,
                                   censored_normal = rep(1, length(estimate)),
-                                  binomial = response * (1 - response),
+                                  binomial = if (identical(.mixture_link(spec), "probit")) {
+                                    stats::dnorm(estimate)
+                                  } else response * (1 - response),
                                   poisson = , negative_binomial = response)
     data.frame(class = class, estimate = response,
                std_error = std_error * response_derivative,
@@ -119,6 +130,21 @@
                conf_high = view$inverse_link(estimate + z * std_error),
                stringsAsFactors = FALSE)
   }))
+}
+
+#' Refuse a mean trajectory of a nominal outcome
+#'
+#' An unordered outcome has category probabilities, not a mean; its fit
+#' draws them with `plot(x, what = "fitted")` and tabulates them with
+#' `predict(x, type = "probabilities")`.
+#' @return Does not return; raises `latents_bad_argument`.
+#' @noRd
+.trajectory_refuse_nominal <- function() {
+  stop(errorCondition(paste(
+    "A nominal outcome has no mean trajectory: its classes differ in category",
+    "probabilities. Draw them with `plot(x, what = \"fitted\")`, or tabulate them",
+    "with `predict(x, type = \"probabilities\")`."),
+    class = "latents_bad_argument", call = NULL))
 }
 
 #' Each zero-inflated class's mean count along the rows, with a Wald band

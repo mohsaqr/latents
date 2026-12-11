@@ -50,20 +50,23 @@
 #' Mean response of each class on the response scale
 #'
 #' For the ordinal family, the expected category score (categories scored
-#' 1..C in order).
+#' 1..C in order). A nominal outcome has no mean: its fits use category
+#' probabilities (`.nominal_class_probabilities()`) instead.
 #' @noRd
 .mixture_class_means <- function(spec, params) {
+  stopifnot("a nominal outcome has category probabilities, not a mean" =
+              !identical(spec$family, "nominal"))
   eta <- .mixture_linear_predictors(spec, params)
   switch(spec$family,
     gaussian = eta,
     censored_normal = .mixture_censored_mean(eta, params$sigma2, spec$bounds),
-    binomial = spec$trials * stats::plogis(eta),
+    binomial = spec$trials * .mixture_inverse_link(eta, .mixture_link(spec)),
     poisson = ,
     negative_binomial = exp(eta),
     zero_inflated_poisson = ,
     zero_inflated_negative_binomial = exp(eta) *
       (1 - .mixture_inflation_probability(spec, params)),
-    ordinal = .ordinal_expected_scores(eta, params$thresholds))
+    ordinal = .ordinal_expected_scores(eta, params$thresholds, .mixture_link(spec)))
 }
 
 #' Mean of a censored-normal outcome
@@ -115,6 +118,15 @@
   table <- cbind(
     data.frame(class = class_label, term = term),
     .inference_wald(theta[regression], std_error[regression], level))
+  if (identical(spec$family, "nominal")) {
+    # `<category>:<term>` becomes a category column (the category compared
+    # with the first, the reference) and the term.
+    key <- .nominal_coefficient_key(spec)
+    at <- match(table$term, key$label)
+    stopifnot("every nominal coefficient is named by category and term" = !anyNA(at))
+    table <- cbind(table["class"], category = key$category[at], term = key$term[at],
+                   table[setdiff(names(table), c("class", "term"))])
+  }
   ordinal <- identical(spec$family, "ordinal")
   if (ordinal) {
     # Each class's thresholds lead its rows, as an intercept would; shared
@@ -132,7 +144,9 @@
   table$p_adjusted <- NA_real_
   table$p_adjusted[slopes] <- stats::p.adjust(table$p_value[slopes],
                                               method = "BH")
-  if (!.mixture_normal(spec$family)) {
+  # A probit slope is a shift in standard-normal units, which has no ratio
+  # scale: its fits have no exponentiated column.
+  if (!.mixture_normal(spec$family) && !.mixture_probit(spec)) {
     table$exp_estimate <- exp(table$estimate)
     table$exp_estimate[!slopes] <- NA_real_
   }
@@ -428,6 +442,7 @@
 #' @noRd
 .mixture_fitted_table <- function(x) {
   spec <- x$spec
+  if (identical(spec$family, "nominal")) return(.nominal_fitted_table(x))
   means <- .mixture_class_means(spec, x$params)
   tau <- x$expectation$tau
   modal <- max.col(tau, ties.method = "first")
@@ -589,11 +604,13 @@
   plan <- switch(what,
     coefficients = list(
       title = sprintf("Regression coefficients (%s%% CI)", percent),
-      display = list(column("Class", "class", "label"), column("Term", "term", "label"),
+      display = list(column("Class", "class", "label"),
+                     column("Category", "category", "label"),
+                     column("Term", "term", "label"),
                      column("Estimate", "estimate"),
                      interval("conf_low", "conf_high", "estimate"),
                      column("p", "p_value", "p"),
-                     ratio(if (x$spec$family %in% c("binomial", "ordinal")) "Odds ratio" else
+                     ratio(if (x$spec$family %in% c("binomial", "ordinal", "nominal")) "Odds ratio" else
                        "Rate ratio", "exp_estimate"))),
     classes = list(
       title = "Classes",
@@ -716,7 +733,8 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
     group = sprintf("one class per `%s`", spec$id),
     "two-level" = sprintf("two-level: %d group classes of `%s`",
                           spec$n_group_classes, spec$id))
-  cat(sprintf("Mixture of %s regressions: %d classes (%s%s)\n", spec$family,
+  cat(sprintf("Mixture of %s regressions: %d classes (%s%s)\n",
+              if (.mixture_probit(spec)) sprintf("%s (probit)", spec$family) else spec$family,
               spec$n_classes, nesting,
               if (.ordinal_shared(spec)) "; thresholds shared by the classes" else ""))
   cat(sprintf("%s ~ %s\n", spec$response_name,

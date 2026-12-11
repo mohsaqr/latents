@@ -14,7 +14,8 @@
 #' or to every row of a unit (`class_level`); with a time predictor and
 #' shared membership the classes are trajectories, and `random` adds
 #' within-class variation around them (a growth mixture model). Outcomes can
-#' be Gaussian, binomial, Poisson, negative binomial or ordinal.
+#' be Gaussian, binomial (logit or probit), Poisson, negative binomial,
+#' ordinal (logit or probit), nominal or censored normal.
 #'
 #' @param formula A model formula `outcome ~ predictors`. Factors,
 #'   interactions and `offset()` are supported.
@@ -23,7 +24,7 @@
 #' @param family The distribution of the outcome within a class:
 #'   * `"gaussian"` (default): a continuous outcome, identity link;
 #'   * `"binomial"`: a binary outcome or counts of successes and failures,
-#'     logit link;
+#'     logit or probit link (`link`);
 #'   * `"poisson"`: a count outcome, log link;
 #'   * `"negative_binomial"`: a count outcome more dispersed than a Poisson,
 #'     log link;
@@ -31,9 +32,12 @@
 #'     Poisson gives, log link;
 #'   * `"zero_inflated_negative_binomial"`: such a count that is also more
 #'     dispersed than a Poisson, log link;
-#'   * `"ordinal"`: an ordered categorical outcome, cumulative logit link;
+#'   * `"ordinal"`: an ordered categorical outcome, cumulative logit or
+#'     probit link (`link`);
 #'   * `"censored_normal"`: a continuous outcome with a floor or ceiling
-#'     (censored normal, or Tobit), identity link; see `censoring`.
+#'     (censored normal, or Tobit), identity link; see `censoring`;
+#'   * `"nominal"`: an unordered categorical outcome, multinomial logit
+#'     link with the first category as the reference.
 #'
 #'   See *Families* for the accepted outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
@@ -243,14 +247,20 @@
 #'   maximum (`"above"`: a ceiling) or both. A value at a censoring point
 #'   says only that the outcome lies at or beyond it. Refused with any other
 #'   family.
+#' @param link The link of a `"binomial"` or `"ordinal"` outcome: `"logit"`
+#'   (the default) or `"probit"`, under which the response probability is
+#'   the standard normal distribution function of the linear predictor (a
+#'   probit regression, or an ordered probit with thresholds). `"probit"` is
+#'   refused with any other family. Probit coefficients have no ratio scale,
+#'   so their coefficient table has no `exp_estimate` column.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
 #'   fit, the classes and the coefficients. [get_results()] returns its
 #'   tables by name, among them:
 #'   * `"coefficients"` (also `as.data.frame(fit)`): one row per class and
-#'     term, with the estimate, standard error, confidence limits and
-#'     p-value;
+#'     term (and, for a nominal outcome, category), with the estimate,
+#'     standard error, confidence limits and p-value;
 #'   * `"classes"`: the share of each class, the number of rows assigned
 #'     to it, its average posterior probability and its residual standard
 #'     deviation;
@@ -276,7 +286,8 @@
 #' Errors: `latents_bad_argument` for an argument value or combination that
 #' is not accepted (for example `class_level = "group"` without `id`,
 #' `variance` with a family that has none, `thresholds = "equal"` without
-#' `family = "ordinal"`, `random` without
+#' `family = "ordinal"`, `link = "probit"` with a family other than
+#' `"binomial"` or `"ordinal"`, `offset()` with `family = "nominal"`, `random` without
 #' `class_level = "group"`, an occasion `variance` without `random` or
 #' with `residual_correlation`, or a `defaults` preset without an audited
 #' default for the model); `latents_bad_data` for a variable that
@@ -350,7 +361,9 @@
 #'
 #' @section Families:
 #' `"gaussian"`: identity link, a residual standard deviation per class or
-#' one shared. `"binomial"`: logit link; the outcome is 0/1, logical, a
+#' one shared. `"binomial"`: logit link, or with `link = "probit"` the probit
+#' \eqn{P(Y = 1 \mid x, k) = \Phi(x'\beta_k)}{P(Y = 1 | x, k) = pnorm(x' beta_k)}
+#' (Bliss, 1934); the outcome is 0/1, logical, a
 #' two-level factor (second level the success) or `cbind(successes,
 #' failures)`. `"poisson"`: log link, `offset()` honoured.
 #' `"negative_binomial"`: log link, NB2 (variance `mu + alpha * mu^2`) with a
@@ -399,7 +412,30 @@
 #' slope is a cumulative odds ratio. The class mean of an ordinal outcome
 #' (fitted values, trajectories) is the expected category score with
 #' categories scored 1 to C; `predict(type = "probabilities")` gives the
-#' category probabilities.
+#' category probabilities. With `link = "probit"` it is the ordered probit,
+#' \eqn{P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)}{P(Y <= c | x, k) =
+#' pnorm(t_kc - x' beta_k)}, the parameterization of `MASS::polr(method =
+#' "probit")`, of Mplus's `LINK = PROBIT` (whose thresholds are these) and of
+#' Latent GOLD's `probit` dependent variables.
+#'
+#' `"nominal"`: a multinomial (baseline-category) logit regression within
+#' each class (McFadden, 1974), \eqn{\log P(Y = c \mid x, k) / P(Y = 1 \mid
+#' x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
+#' for every category \eqn{c}{c} but the first, which is the reference, as in
+#' `nnet::multinom()`. The outcome is a factor (levels in order), text
+#' (sorted) or whole numbers; the categories are those observed, at least
+#' two. A class has a coefficient for every term and category but the
+#' first, and a `common` term one per category, shared by the classes; the
+#' coefficient table has a `category` column naming the category each row
+#' compares with the reference, and `exp_estimate` of a slope is that odds
+#' ratio. `offset()` is refused: it would have no single linear predictor
+#' to enter. A nominal outcome has no class mean: `predict()` gives each
+#' row's category probabilities (`type = "response"`, under its class
+#' mixture; `"class_response"` and `"probabilities"`, under every class),
+#' `get_results(fit, "fitted")` the observed and most probable categories
+#' with the posterior-weighted probability of the observed one, and `plot()`
+#' the classes' category probabilities along a numeric predictor
+#' (trajectory views are refused with `latents_bad_argument`).
 #'
 #' With `thresholds = "equal"` the classes share the thresholds and differ in
 #' level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
@@ -416,16 +452,17 @@
 #' Identification. Call the thing that carries a class the unit: a row, or
 #' an `id` group under `class_level = "group"`. An ordinal mixture whose
 #' units have one outcome each and no predictors is not identified (a
-#' mixture of categorical distributions is itself one) and is refused. A
-#' binary mixture with one trial per unit, and an ordinal one with one
+#' mixture of categorical distributions is itself one) and is refused, as is
+#' such a nominal mixture. A
+#' binary mixture with one trial per unit, and an ordinal or nominal one with one
 #' outcome per unit and two categories, are refused too: whether such a
 #' model is identified depends on the covariate design, which the package
 #' does not assess. Give each unit several
 #' outcomes (`class_level = "group"`) or, for binomial, counts with more than
-#' one trial per row. A single-level ordinal mixture is also refused when it
+#' one trial per row. A single-level ordinal or nominal mixture is also refused when it
 #' has more free parameters than the distinct covariate patterns can
 #' identify.
-#' Repeated binary or ordinal outcomes without predictors must also have
+#' Repeated binary, ordinal or nominal outcomes without predictors must also have
 #' enough distinct response-count patterns to identify the class parameters.
 #' A growth model is refused when its random-effects and residual covariance
 #' components cannot be separated by the observed designs. With class-specific
@@ -446,9 +483,13 @@
 #'   [plot_trajectories()], [plot_coefficients()] and, for fits that classify
 #'   persons, [plot_classification()].
 #' @references
+#' Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+#'
 #' Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
 #'
 #' Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
+#'
+#' McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.
 #'
 #' Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
 #'
@@ -481,7 +522,7 @@ mixture_regression <- function(formula, data, n_classes,
                    family = c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson",
                               "zero_inflated_negative_binomial", "ordinal",
-                              "censored_normal"),
+                              "censored_normal", "nominal"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -501,7 +542,8 @@ mixture_regression <- function(formula, data, n_classes,
                    defaults = c("latents", "mplus"),
                    search = c("informed", "random"),
                    acceleration = c("squarem", "none"),
-                   censoring = c("below", "above", "both")) {
+                   censoring = c("below", "above", "both"),
+                   link = c("logit", "probit")) {
   vcov_defaulted <- missing(vcov_type)
   censoring_given <- !missing(censoring)
   # A preset fills in the arguments the caller left out, before any of them is
@@ -515,6 +557,7 @@ mixture_regression <- function(formula, data, n_classes,
   search <- .latents_match_formal(search)
   acceleration <- .latents_match_formal(acceleration)
   censoring <- .latents_match_formal(censoring)
+  link <- .latents_match_formal(link)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -600,7 +643,8 @@ mixture_regression <- function(formula, data, n_classes,
                        thresholds = thresholds, inflation = inflation,
                        inflation_covariates = inflation_covariates,
                        censoring = if (identical(family, "censored_normal")) censoring else
-                         if (censoring_given) "given")
+                         if (censoring_given) "given",
+                       link = link)
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -832,7 +876,8 @@ mixture_regression <- function(formula, data, n_classes,
                          group_membership, variance, min_variance, missing,
                          random = NULL, cluster = NULL, support = NULL,
                          thresholds = "varying", inflation = "varying",
-                         inflation_covariates = NULL, censoring = NULL) {
+                         inflation_covariates = NULL, censoring = NULL,
+                         link = "logit") {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
@@ -866,6 +911,10 @@ mixture_regression <- function(formula, data, n_classes,
       "Group classes shift the class shares of rows within a group; with",
       "`class_level = \"group\"` a group already has a single class. Use",
       "`class_level = \"observation\"` for the two-level model."))
+  }
+  if (identical(link, "probit") && !family %in% c("binomial", "ordinal")) {
+    bad_argument(paste("`link = \"probit\"` is the link of a binary or ordinal",
+                       "outcome; it needs `family = \"binomial\"` or `\"ordinal\"`."))
   }
   if (!is.null(censoring) && !identical(family, "censored_normal")) {
     bad_argument(paste("`censoring` names the bounds of a censored outcome; it",
@@ -920,7 +969,7 @@ mixture_regression <- function(formula, data, n_classes,
   outside <- if (is.null(support)) rep(FALSE, length(kept_rows)) else
     .mixture_outside_support(data[kept_rows, , drop = FALSE],
                              support[kept_rows], formulas,
-                             ordinal = identical(family, "ordinal"))
+                             ordinal = family %in% c("ordinal", "nominal"))
   kept_rows <- kept_rows[!outside]
   data <- data[kept_rows, , drop = FALSE]
   n <- nrow(data)
@@ -946,6 +995,12 @@ mixture_regression <- function(formula, data, n_classes,
   }
   response <- .mixture_response(stats::model.response(frame), family)
   ordinal <- identical(family, "ordinal")
+  categorical <- family %in% c("ordinal", "nominal")
+  if (identical(family, "nominal") && any(offset != 0)) {
+    bad_argument(paste("A nominal outcome has one linear predictor per category",
+                       "but the first, so an offset has no single place in it;",
+                       "remove `offset()` from `formula`."))
+  }
   if (ordinal && !isTRUE(attr(model_terms, "intercept") == 1L)) {
     bad_argument(paste("An ordinal regression's thresholds take the intercept's",
                        "place, so `formula` must keep its intercept (no `- 1`",
@@ -988,7 +1043,7 @@ mixture_regression <- function(formula, data, n_classes,
   if (n_classes > 1L && identical(family, "binomial") && all(response$trials == 1) &&
       !identical(nesting, "group")) {
     stop(errorCondition(paste(
-      "A mixture of logistic regressions with one binary outcome per class",
+      "A mixture of binary regressions with one binary outcome per class",
       "assignment is not supported. Identification depends on the covariate",
       "design and model constraints. Give each",
       "class assignment several outcomes with `id` and",
@@ -1013,9 +1068,11 @@ mixture_regression <- function(formula, data, n_classes,
       "outcomes with `id` and `class_level = \"group\"`."),
       class = "latents_not_identified", call = NULL))
   }
-  if (ordinal) {
+  if (categorical) {
+    # An intercept of a nominal outcome is a design column like any other.
     .ordinal_check_identified(length(response$levels), n_classes, nesting,
-                              length(varying_names) + length(common_names))
+                              length(setdiff(c(varying_names, common_names), "(Intercept)")),
+                              family)
   }
   # Classes sit on rows except under `class_level = "group"`; group classes
   # (two-level) sit on groups and are checked below.
@@ -1063,7 +1120,8 @@ mixture_regression <- function(formula, data, n_classes,
       zero_inflated_poisson = ,
       zero_inflated_negative_binomial = ,
       negative_binomial = -lgamma(response$y + 1),
-      ordinal = rep(0, n)),
+      ordinal = ,
+      nominal = rep(0, n)),
     x = x, z = z, offset = as.numeric(offset),
     w = w, v = v,
     intercept_only = ncol(w) == 1L && identical(colnames(w), "(Intercept)"),
@@ -1086,17 +1144,18 @@ mixture_regression <- function(formula, data, n_classes,
     random_xlevels = if (is.null(random)) NULL else
       stats::.getXlevels(stats::terms(random_frame), random_frame),
     cluster = cluster), clusters,
-    if (ordinal) list(n_categories = length(response$levels),
+    if (categorical) list(n_categories = length(response$levels),
                       category_levels = response$levels,
                       category_values = response$values,
                       category_kind = response$kind),
     if (identical(thresholds, "equal")) list(thresholds = "equal"),
+    if (identical(link, "probit")) list(link = "probit"),
     if (!is.null(bounds)) list(censoring = censoring, bounds = bounds),
     if (.mixture_zero_inflated(family)) list(
       inflation = inflation, inflation_covariates = inflation_covariates,
       inflation_design = inflation_design,
       inflation_x = inflation_design$matrix))
-  if (ordinal) .ordinal_check_patterns(spec)
+  if (categorical) .ordinal_check_patterns(spec)
   spec
 }
 
@@ -1134,7 +1193,7 @@ mixture_regression <- function(formula, data, n_classes,
 .mixture_check_group_capacity <- function(spec) {
   stopifnot(is.list(spec))
   if (!identical(spec$nesting, "group") || spec$n_classes < 2L ||
-      !spec$family %in% c("binomial", "ordinal") ||
+      !spec$family %in% c("binomial", "ordinal", "nominal") ||
       !is.null(spec$random) || !is.null(spec$cluster) ||
       !spec$intercept_only || ncol(spec$z) > 0L ||
       any(colnames(spec$x) != "(Intercept)") ||
@@ -1367,12 +1426,15 @@ mixture_regression <- function(formula, data, n_classes,
 #' Resolve the outcome to counts and trials
 #' @param response The model response (vector, factor or two-column matrix).
 #' @param family Family name.
-#' @param levels For the ordinal family on new data: the fitted categories.
-#' @return A list of numeric `y` and `trials` (and, for the ordinal family,
-#'   the categories; see `.ordinal_response()`).
+#' @param levels For the ordinal and nominal families on new data: the
+#'   fitted categories.
+#' @return A list of numeric `y` and `trials` (and, for the ordinal and
+#'   nominal families, the categories; see `.ordinal_response()` and
+#'   `.nominal_response()`).
 #' @noRd
 .mixture_response <- function(response, family, levels = NULL) {
   if (identical(family, "ordinal")) return(.ordinal_response(response, levels))
+  if (identical(family, "nominal")) return(.nominal_response(response, levels))
   bad_data <- function(message) {
     stop(errorCondition(message, class = "latents_bad_data", call = NULL))
   }

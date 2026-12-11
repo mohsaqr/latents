@@ -1,5 +1,5 @@
 utils::globalVariables(c("predictor_value", "outcome", "class_label",
-                         "position", "certainty"))
+                         "position", "certainty", "category_label"))
 
 # predict(), simulate() and plot() for mixture_regression() fits.
 
@@ -126,7 +126,8 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
       zero_inflated_poisson = ,
       zero_inflated_negative_binomial = ,
       negative_binomial = -lgamma(response$y + 1),
-      ordinal = rep(0, new$n))
+      ordinal = ,
+      nominal = rep(0, new$n))
   } else {
     new$y <- rep(0, new$n)
     new$trials <- rep(1, new$n)
@@ -159,10 +160,11 @@ predict.latents_mixture_regression <- function(object, newdata = NULL,
                                             "posterior", "probabilities"), ...,
                                    trials = NULL) {
   type <- .latents_match_formal(type)
-  if (identical(type, "probabilities") && !identical(object$spec$family, "ordinal")) {
+  categorical <- object$spec$family %in% c("ordinal", "nominal")
+  if (identical(type, "probabilities") && !categorical) {
     stop(errorCondition(paste(
       "`type = \"probabilities\"` gives category probabilities of an ordinal",
-      "outcome; use \"response\" or \"class_response\" for this family."),
+      "or nominal outcome; use \"response\" or \"class_response\" for this family."),
       class = "latents_bad_argument", call = NULL))
   }
   spec <- if (is.null(newdata)) object$spec else
@@ -184,6 +186,13 @@ predict.latents_mixture_regression <- function(object, newdata = NULL,
     return(.mixture_assignment_table(refit))
   }
   priors <- .mixture_row_priors(spec, params)
+  if (identical(spec$family, "nominal")) {
+    # An unordered outcome has no mean: "response" is each row's category
+    # probabilities under its class mixture, and "class_response" those of
+    # every class (the "probabilities" table).
+    if (identical(type, "response")) return(.nominal_response_table(spec, params, priors))
+    return(.nominal_probability_table(spec, params, priors))
+  }
   if (identical(type, "probabilities")) {
     return(.ordinal_probability_table(spec, params, priors))
   }
@@ -292,6 +301,7 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
     })
   classes <- pmin(classes, spec$n_classes)
   if (identical(spec$family, "ordinal")) return(.ordinal_draw(spec, params, classes))
+  if (identical(spec$family, "nominal")) return(.nominal_draw(spec, params, classes))
   eta <- .mixture_linear_predictors(spec, params)[cbind(seq_len(spec$n),
                                                       classes)]
   inflation <- if (.mixture_zero_inflated(spec$family)) {
@@ -301,7 +311,8 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
     gaussian = stats::rnorm(spec$n, eta, sqrt(params$sigma2[classes])),
     censored_normal = pmin(pmax(stats::rnorm(spec$n, eta, sqrt(params$sigma2[classes])),
                                 spec$bounds[["lower"]]), spec$bounds[["upper"]]),
-    binomial = stats::rbinom(spec$n, spec$trials, stats::plogis(eta)),
+    binomial = stats::rbinom(spec$n, spec$trials,
+                             .mixture_inverse_link(eta, .mixture_link(spec))),
     poisson = stats::rpois(spec$n, exp(eta)),
     zero_inflated_poisson = stats::rpois(spec$n, exp(eta)) *
       stats::rbinom(spec$n, 1L, 1 - inflation),
@@ -325,10 +336,19 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
     "Style the returned plot with ggplot2, for example `+ ggplot2::theme()`.")
   trajectory <- identical(x$spec$nesting, "group")
   trajectory_views <- .mixture_trajectory_views()
-  # Naming a `predictor` asks for the fitted-values view, as before.
+  # Naming a `predictor` asks for the fitted-values view, as before. A
+  # nominal outcome has no mean trajectory: its default is the category
+  # probabilities along a predictor.
+  nominal <- identical(x$spec$family, "nominal")
   what <- .latents_match_arg(
-    what %||% if (trajectory && is.null(predictor)) "trajectories" else "fitted",
+    what %||% if (trajectory && is.null(predictor) && !nominal) "trajectories" else "fitted",
     union(.mixture_plot_views(x), trajectory_views), "what")
+  if (nominal && what %in% c("trajectories", "individuals")) {
+    stop(errorCondition(sprintf(paste(
+      "`what = \"%s\"` draws mean trajectories, which a nominal outcome does",
+      "not have; draw its category probabilities with `what = \"fitted\"`."), what),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (what %in% trajectory_views && !trajectory) {
     stop(errorCondition(sprintf(paste(
       "`what = \"%s\"` draws trajectories of persons: fit with `id` and",
@@ -374,6 +394,9 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
 
 #' @noRd
 .mixture_plot_fitted <- function(x, predictor, main, subtitle) {
+  if (identical(x$spec$family, "nominal")) {
+    return(.nominal_plot_fitted(x, predictor, main, subtitle))
+  }
   spec <- x$spec
   frame <- .mixture_model_data(x)
   predictors <- all.vars(stats::delete.response(spec$terms))
@@ -400,8 +423,8 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
     new_spec$inflation_x <- .mixture_inflation_rows(spec, typical)
   }
   means <- .mixture_class_means(new_spec, x$params)
-  if (identical(spec$family, "binomial")) means <- stats::plogis(
-    .mixture_linear_predictors(new_spec, x$params))
+  if (identical(spec$family, "binomial")) means <- .mixture_inverse_link(
+    .mixture_linear_predictors(new_spec, x$params), .mixture_link(spec))
   points <- data.frame(predictor_value = frame[[predictor]], outcome = observed,
                        class_label = factor(classes[modal], levels = classes))
   curves <- data.frame(predictor_value = rep(grid_values, times = k),
@@ -418,6 +441,50 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
     ggplot2::labs(x = predictor, y = spec$response_name) +
     .gg_titles(main, subtitle, sprintf("%d-class mixture regression", k),
                "Rows marked by their most likely class; a line per class")
+}
+
+#' Category probabilities of a nominal fit along one numeric predictor
+#'
+#' One panel per category; in each, a line per class (its probability of the
+#' category, the other predictors at their mean or first level), told apart
+#' by colour and line type.
+#' @noRd
+.nominal_plot_fitted <- function(x, predictor, main, subtitle) {
+  spec <- x$spec
+  frame <- .mixture_model_data(x)
+  predictors <- all.vars(stats::delete.response(spec$terms))
+  numeric_columns <- predictors[vapply(frame[predictors], is.numeric, logical(1))]
+  predictor <- predictor %||% numeric_columns[1L]
+  if (is.na(predictor) || !predictor %in% numeric_columns) {
+    stop(errorCondition(paste(
+      "`what = \"fitted\"` needs a numeric predictor in the formula; name",
+      "one with `predictor`."), class = "latents_bad_argument", call = NULL))
+  }
+  k <- spec$n_classes
+  classes <- .latents_names(x, "profiles", paste("class", seq_len(k)))
+  grid_values <- seq(min(frame[[predictor]]), max(frame[[predictor]]), length.out = 100L)
+  typical <- .mixture_typical_rows(frame, predictor, grid_values)
+  new_spec <- .mixture_prediction_regression(spec, typical, with_response = FALSE)
+  table <- .nominal_probability_table(new_spec, x$params,
+                                      matrix(1 / k, new_spec$n, k))
+  curves <- data.frame(
+    predictor_value = grid_values[table$row],
+    outcome = table$probability,
+    class_label = factor(classes[match(table$class, paste0("class_", seq_len(k)))],
+                         levels = classes),
+    category_label = factor(table$category, levels = spec$category_levels))
+  ggplot2::ggplot(curves, ggplot2::aes(predictor_value, outcome, colour = class_label,
+                                       linetype = class_label)) +
+    ggplot2::geom_line(linewidth = 1) +
+    ggplot2::facet_wrap(ggplot2::vars(category_label)) +
+    # Lines only: the colour and line-type scales of the classes.
+    Filter(function(scale) any(c("colour", "linetype") %in% scale$aesthetics),
+           .mixture_class_scales(classes, x = x)) +
+    ggplot2::scale_y_continuous(limits = c(0, 1)) +
+    .gg_theme() + .gg_top_legend() +
+    ggplot2::labs(x = predictor, y = sprintf("Probability of %s", spec$response_name)) +
+    .gg_titles(main, subtitle, sprintf("%d-class nominal mixture regression", k),
+               "Each class's probability of each category; a panel per category")
 }
 
 #' The data columns the model used, in fitted row order
@@ -451,6 +518,8 @@ plot.latents_mixture_regression <-function(x, what = NULL, predictor = NULL,
 #' @noRd
 .mixture_plot_coefficients <- function(x, level, main, subtitle) {
   table <- .mixture_table(x, "coefficients", level)
+  # A nominal term is one per category but the first: label it with both.
+  if (!is.null(table$category)) table$term <- sprintf("%s [%s]", table$term, table$category)
   terms <- unique(table$term)
   classes <- unique(table$class)
   # Classes side by side within each term, the first term at the top.

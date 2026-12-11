@@ -55,10 +55,12 @@
 .mixture_null_params <- function(spec) {
   n_classes <- spec$n_classes
   class_names <- paste0("class_", seq_len(n_classes))
+  # A nominal class has a coefficient vector per category but the first.
+  rows <- .mixture_coefficient_rows(spec, colnames(spec$x))
+  common <- .mixture_coefficient_rows(spec, colnames(spec$z))
   params <- list(
-    beta = matrix(0, ncol(spec$x), n_classes,
-                  dimnames = list(colnames(spec$x), class_names)),
-    common = stats::setNames(numeric(ncol(spec$z)), colnames(spec$z)),
+    beta = matrix(0, length(rows), n_classes, dimnames = list(rows, class_names)),
+    common = stats::setNames(numeric(length(common)), common),
     sigma2 = rep(if (.mixture_normal(spec$family))
       max(stats::var(spec$y), spec$min_variance) else 1, n_classes))
   if (.mixture_zero_inflated(spec$family)) {
@@ -98,10 +100,13 @@
 #' Residuals of one pooled regression
 #'
 #' The model with a single class, fitted once; its residuals, on the scale of
-#' the outcome, are what the classes have to explain.
+#' the outcome, are what the classes have to explain. A nominal outcome has
+#' a residual per category but the first (its indicator less its fitted
+#' probability).
 #'
 #' @param spec The model specification.
-#' @return One residual per row.
+#' @return One residual per row, or for a nominal outcome an `n x (C - 1)`
+#'   matrix.
 #' @noRd
 .mixture_pooled_residuals <- function(spec) {
   pooled <- spec
@@ -111,12 +116,13 @@
   params$sigma2 <- params$sigma2[1L]
   params <- .mixture_update_regression(pooled, params,
                                       matrix(1, spec$n, 1L))
+  if (identical(spec$family, "nominal")) return(.nominal_pooled_residuals(pooled, params))
   spec$y - spec$trials *
     switch(spec$family,
            gaussian = ,
            censored_normal = drop(.mixture_linear_predictors(pooled, params)),
-           binomial = stats::plogis(
-             drop(.mixture_linear_predictors(pooled, params))),
+           binomial = .mixture_inverse_link(
+             drop(.mixture_linear_predictors(pooled, params)), .mixture_link(spec)),
            poisson = ,
            zero_inflated_poisson = ,
            zero_inflated_negative_binomial = ,
@@ -137,9 +143,13 @@
 .mixture_residual_labels <- function(spec) {
   residual <- .mixture_pooled_residuals(spec)
   if (identical(spec$nesting, "group")) {
-    residual <- drop(rowsum(residual, spec$group_index, reorder = TRUE)) /
+    residual <- rowsum(residual, spec$group_index, reorder = TRUE) /
       tabulate(spec$group_index)
   }
+  # A nominal outcome's residuals are reduced to their first principal axis.
+  residual <- if (identical(spec$family, "nominal")) {
+    .nominal_principal_residual(as.matrix(residual))
+  } else drop(residual)
   ranks <- rank(residual, ties.method = "first")
   as.integer(ceiling(ranks * spec$n_classes / length(ranks)))
 }
@@ -147,7 +157,8 @@
 #' The outcome on the scale of its linear predictor, for summaries
 #'
 #' Gaussian: the outcome less its offset; binomial: the empirical logit of
-#' the proportion, `log((y + 0.5) / (trials - y + 0.5))`; Poisson and negative
+#' the proportion, `log((y + 0.5) / (trials - y + 0.5))` (its probit,
+#' `qnorm((y + 0.5) / (trials + 1))`, under `link = "probit"`); Poisson and negative
 #' binomial: `log(y + 0.5)` less the offset; ordinal: the category's number.
 #' The halves keep zero counts and proportions of zero or one finite.
 #'
@@ -158,7 +169,9 @@
   switch(spec$family,
          gaussian = ,
          censored_normal = spec$y - spec$offset,
-         binomial = log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
+         binomial = if (.mixture_probit(spec)) {
+           stats::qnorm((spec$y + 0.5) / (spec$trials + 1)) - spec$offset
+         } else log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
          poisson = ,
          zero_inflated_poisson = ,
          zero_inflated_negative_binomial = ,
@@ -196,7 +209,12 @@
 #' @noRd
 .mixture_informed_features <- function(spec) {
   grouped <- identical(spec$nesting, "group")
-  outcome <- if (grouped) {
+  outcome <- if (grouped && identical(spec$family, "nominal")) {
+    # A person's share of each category but the first: an unordered outcome
+    # has no scale to regress on.
+    rowsum(.nominal_indicators(spec$y, spec$n_categories), spec$group_index,
+           reorder = TRUE) / tabulate(spec$group_index, spec$n_groups)
+  } else if (grouped) {
     working <- .mixture_working_outcome(spec)
     slopes <- spec$x[, colnames(spec$x) != "(Intercept)", drop = FALSE]
     design <- cbind(1, slopes)
@@ -209,7 +227,7 @@
       fitted <- qr.coef(qr(design[at, , drop = FALSE]), working[at])
       ifelse(is.na(fitted), 0, fitted)
     }, numeric(ncol(design)))) |> matrix(length(rows), ncol(design))
-  } else matrix(.mixture_pooled_residuals(spec), ncol = 1L)
+  } else matrix(.mixture_pooled_residuals(spec), nrow = spec$n)
   covariates <- spec$w[, colnames(spec$w) != "(Intercept)", drop = FALSE]
   features <- unname(cbind(outcome, covariates))
   stopifnot("one feature row per unit" = nrow(features) == nrow(outcome))
@@ -569,7 +587,7 @@
 #' @noRd
 .mixture_count_parameters <- function(spec) {
   k <- spec$n_classes
-  regression <- ncol(spec$x) * k + ncol(spec$z)
+  regression <- (ncol(spec$x) * k + ncol(spec$z)) * .mixture_n_equations(spec)
   dispersion <- if (.mixture_normal(spec$family) ||
                     .mixture_overdispersed(spec$family)) {
     if (identical(spec$variance, "equal")) 1L else k
