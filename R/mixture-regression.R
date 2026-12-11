@@ -579,8 +579,10 @@ mixture_regression <- function(formula, data, n_classes,
   .multilpa_check_seed(seed)
   n_classes <- as.integer(n_classes)
   n_group_classes <- as.integer(n_group_classes)
-  # Known classes (R/known-class-regression.R): "none" is a separate fit in
-  # every known class; the other levels cross the specification below.
+  fitting_call <- match.call()
+  # Known classes (R/known-class-regression.R): the specification is built on
+  # every known class at once; "none" then fits it on each known class's
+  # persons, the other levels cross it below.
   known <- NULL
   if (!is.null(known_class)) {
     invariance <- .latents_match_arg(invariance, .mixture_known_levels(), "invariance")
@@ -590,9 +592,6 @@ mixture_regression <- function(formula, data, n_classes,
       residual_correlation = residual_correlation, group_membership = group_membership,
       family = family, formulas = list(formula, common, membership, random,
                                        inflation_covariates)))
-    if (identical(invariance, "none")) {
-      return(.mixture_known_separate(match.call(), parent.frame(), data, known))
-    }
   } else {
     .latents_known_unused(invariance_given)
   }
@@ -655,31 +654,64 @@ mixture_regression <- function(formula, data, n_classes,
     if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
     known <- .mixture_known_attach(known, spec)
     if (!is.null(known)) spec <- known$spec
-    # Fitted on a standardized outcome and mapped back exactly, so the search
-    # and its stopping rules do not depend on the outcome's units (G2).
-    standard <- .growth_standardize(spec)
-    .growth_check_covariance_design(standard$spec)
-    fit <- .mixture_with_seed(seed, .growth_fit(
-      standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
-    if (!identical(residual_correlation, "none")) {
-      # The model without the process places the classes; the process is then
-      # estimated with everything else (growth-mixture-correlated.R).
-      times <- data[[residual_time]][spec$kept_rows]
-      if (anyNA(times) || any(!is.finite(times))) {
-        stop(errorCondition("`residual_time` must be finite on every fitted row.",
-                            class = "latents_bad_data", call = NULL))
+    # Fits one specification: the model's, or under `invariance = "none"`
+    # each known class's part of it.
+    fit_growth <- function(spec) {
+      # Fitted on a standardized outcome and mapped back exactly, so the search
+      # and its stopping rules do not depend on the outcome's units (G2).
+      standard <- .growth_standardize(spec)
+      .growth_check_covariance_design(standard$spec)
+      fit <- .mixture_with_seed(seed, .growth_fit(
+        standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
+      if (!identical(residual_correlation, "none")) {
+        # The model without the process places the classes; the process is then
+        # estimated with everything else (growth-mixture-correlated.R).
+        times <- data[[residual_time]][spec$kept_rows]
+        if (anyNA(times) || any(!is.finite(times))) {
+          stop(errorCondition("`residual_time` must be finite on every fitted row.",
+                              class = "latents_bad_data", call = NULL))
+        }
+        process <- list(residual_correlation = residual_correlation,
+                        residual_time = residual_time, residual_times = times)
+        spec[names(process)] <- process
+        spec$model_data[[residual_time]] <- times
+        standard$spec[names(process)] <- process
+        standard$spec$model_data[[residual_time]] <- times
+        fit <- .growth_correlated_refit(standard$spec, fit, as.integer(max_iter), tol)
       }
-      process <- list(residual_correlation = residual_correlation,
-                      residual_time = residual_time, residual_times = times)
-      spec[names(process)] <- process
-      spec$model_data[[residual_time]] <- times
-      standard$spec[names(process)] <- process
-      standard$spec$model_data[[residual_time]] <- times
-      fit <- .growth_correlated_refit(standard$spec, fit, as.integer(max_iter), tol)
+      fit <- .growth_unstandardize_fit(fit, spec, standard)
+      fit$call <- fitting_call
+      fit$defaults <- preset$record
+      fit$settings <- list(n_starts = as.integer(n_starts),
+                           max_iter = as.integer(max_iter), tol = tol,
+                           min_variance = min_variance, seed = seed,
+                           select_start = select_start, search = search,
+                           acceleration = acceleration)
+      fit$weights <- weights
+      fit$sampling_weights <- spec$sampling_weights
+      if (!identical(vcov_type, "none")) {
+        fit$inference <- .growth_inference(fit, vcov_type)
+      }
+      fit
     }
-    fit <- .growth_unstandardize_fit(fit, spec, standard)
-    fit$call <- match.call()
-    fit$defaults <- preset$record
+    return(.mixture_known_fit(fit_growth, spec, known, fitting_call))
+  }
+  known <- .mixture_known_attach(known, spec)
+  if (!is.null(known)) spec <- known$spec
+  fit_regression <- function(spec) {
+    # A unit of weight zero is absent: every start, and the selection among
+    # them, sees the units of positive weight only (as the growth mixture does).
+    # Its posterior is then restored from the selected estimates.
+    carrying <- .mixture_carrying_spec(spec)
+    results <- .mixture_with_seed(seed, .mixture_run_starts(
+      carrying, as.integer(n_starts), as.integer(max_iter), tol, search))
+    fit <- .mixture_select(carrying, results, select_start,
+                          tie = tol * max(1, .mixture_observed(carrying)))
+    if (carrying$n < spec$n) {
+      fit$spec <- spec
+      fit$expectation <- .mixture_expectation(spec, fit$params, weighted = FALSE)
+    }
+    fit$call <- fitting_call
     fit$settings <- list(n_starts = as.integer(n_starts),
                          max_iter = as.integer(max_iter), tol = tol,
                          min_variance = min_variance, seed = seed,
@@ -688,36 +720,11 @@ mixture_regression <- function(formula, data, n_classes,
     fit$weights <- weights
     fit$sampling_weights <- spec$sampling_weights
     if (!identical(vcov_type, "none")) {
-      fit$inference <- .growth_inference(fit, vcov_type)
+      fit$inference <- .mixture_inference(fit, vcov_type)
     }
-    return(.mixture_known_wrap(fit, known, match.call()))
+    fit
   }
-  known <- .mixture_known_attach(known, spec)
-  if (!is.null(known)) spec <- known$spec
-  # A unit of weight zero is absent: every start, and the selection among
-  # them, sees the units of positive weight only (as the growth mixture does).
-  # Its posterior is then restored from the selected estimates.
-  carrying <- .mixture_carrying_spec(spec)
-  results <- .mixture_with_seed(seed, .mixture_run_starts(
-    carrying, as.integer(n_starts), as.integer(max_iter), tol, search))
-  fit <- .mixture_select(carrying, results, select_start,
-                        tie = tol * max(1, .mixture_observed(carrying)))
-  if (carrying$n < spec$n) {
-    fit$spec <- spec
-    fit$expectation <- .mixture_expectation(spec, fit$params, weighted = FALSE)
-  }
-  fit$call <- match.call()
-  fit$settings <- list(n_starts = as.integer(n_starts),
-                       max_iter = as.integer(max_iter), tol = tol,
-                       min_variance = min_variance, seed = seed,
-                       select_start = select_start, search = search,
-                       acceleration = acceleration)
-  fit$weights <- weights
-  fit$sampling_weights <- spec$sampling_weights
-  if (!identical(vcov_type, "none")) {
-    fit$inference <- .mixture_inference(fit, vcov_type)
-  }
-  .mixture_known_wrap(fit, known, match.call())
+  .mixture_known_fit(fit_regression, spec, known, fitting_call)
 }
 
 #' Read variable names as a one-sided formula

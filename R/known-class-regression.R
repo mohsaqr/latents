@@ -20,7 +20,10 @@
 #                  coefficients of `formula` are free in every known class
 #                  (Mplus example 8.8, growth-factor means per known and
 #                  latent class);
-#   "none"         nothing: a separate mixture in every known class.
+#   "none"         nothing: a separate mixture in every known class, each
+#                  fitted to its persons' part of the one specification
+#                  built on all the data (same design, categories and
+#                  censoring bounds as the other levels).
 #
 # "measurement" and "variances" are mixtures of the existing engine with a
 # reparameterised design, not a parallel estimator. A person of known class h
@@ -49,9 +52,29 @@
 #' The class-specific design names crossed with known class `h`
 #' @param h The known class's number.
 #' @param columns The class-specific design's column names.
+#' @param prefix The known classes' column prefix, from
+#'   `.mixture_known_prefix()`.
 #' @return A character vector.
 #' @noRd
-.mixture_known_terms <- function(h, columns) sprintf(".known_%d:%s", h, columns)
+.mixture_known_terms <- function(h, columns, prefix = ".known_") {
+  sprintf("%s%d:%s", prefix, h, columns)
+}
+
+#' A prefix for the known classes' design columns that no column has
+#'
+#' The indicators are `<prefix>2, ..., <prefix>H` and the crossed columns
+#' `<prefix>h:<column>`; `.known_` takes one more leading dot than any column
+#' of the specification that already starts with dots and `known_`, so a
+#' covariate the caller named `.known_2` keeps its own coefficient.
+#' @param spec The uncrossed specification.
+#' @return A single string.
+#' @noRd
+.mixture_known_prefix <- function(spec) {
+  taken <- c(colnames(spec$w), colnames(spec$x), colnames(spec$z),
+             colnames(spec$random_design), names(spec$model_data))
+  dots <- regmatches(taken, regexpr("^\\.+(?=known_)", taken, perl = TRUE))
+  paste0(strrep(".", max(c(0L, nchar(dots))) + 1L), "known_")
+}
 
 #' Validate `known_class` for mixture_regression() and index the known classes
 #'
@@ -123,7 +146,10 @@
 #' @param spec The model specification (data units, uncrossed).
 #' @return `NULL` when `known` is, otherwise `known` with `unit_index` (one
 #'   known class per person), `row_index`, `counts`, `proportions`, the
-#'   uncrossed `base_spec` and the estimating `spec`.
+#'   uncrossed `base_spec`, the design-column `prefix` and the estimating
+#'   `spec`. Raises `latents_bad_data` for a known class with too few fitted
+#'   persons, or (`.mixture_known_coverage()`) one that cannot estimate its
+#'   own parameters.
 #' @noRd
 .mixture_known_attach <- function(known, spec) {
   if (is.null(known)) return(NULL)
@@ -147,8 +173,74 @@
   known$counts <- stats::setNames(counts, known$levels)
   known$proportions <- stats::setNames(counts / sum(counts), known$levels)
   known$base_spec <- spec
+  known$prefix <- .mixture_known_prefix(spec)
+  if (known$invariance %in% c("variances", "none")) .mixture_known_coverage(spec, known)
   known$spec <- .mixture_known_cross(spec, known)
   known
+}
+
+#' Refuse a known class that cannot estimate its own class-specific terms
+#'
+#' Under `"variances"` every known class has its own class-specific
+#' coefficients, and under `"none"` its own mixture, fitted to its part of
+#' the specification built on all the data. A design column, an outcome
+#' category or a residual-variance occasion that the whole data has but a
+#' known class never shows would leave a parameter of that known class
+#' without information.
+#' @param spec The uncrossed specification.
+#' @param known The known classes, with `row_index`.
+#' @return `NULL`, invisibly; raises `latents_bad_data`.
+#' @noRd
+.mixture_known_coverage <- function(spec, known) {
+  separate <- identical(known$invariance, "none")
+  designs <- c(list(x = spec$x), if (separate) list(z = spec$z, w = spec$w))
+  gaps <- lapply(seq_along(known$levels), function(h) {
+    rows <- known$row_index == h
+    units <- known$unit_index == h
+    columns <- unlist(lapply(names(designs), function(name) {
+      design <- designs[[name]]
+      if (is.null(design) || ncol(design) == 0L) return(character())
+      own <- if (identical(name, "w") && identical(spec$nesting, "group")) units else rows
+      part <- design[own, , drop = FALSE]
+      used <- colSums(abs(design)) > 0
+      empty <- colnames(design)[used & colSums(abs(part)) == 0]
+      # Columns the known class does observe may still be collinear there
+      # (a spline basis over fewer distinct times, say).
+      if (length(empty) == 0L && qr(part)$rank < qr(design)$rank) {
+        empty <- sprintf("the %s design's full rank", c(x = "class-specific", z = "`common`",
+                                                       w = "membership")[[name]])
+      }
+      empty
+    }))
+    categories <- if (is.null(spec$n_categories)) character() else
+      spec$category_levels[tabulate(spec$y[rows], spec$n_categories) == 0L &
+                             tabulate(spec$y, spec$n_categories) > 0L]
+    occasions <- if (!separate || is.null(spec$occasion_index)) character() else
+      format(spec$occasion_levels[tabulate(spec$occasion_index[rows],
+                                           length(spec$occasion_levels)) == 0L])
+    c(if (length(columns)) sprintf("design column%s %s", if (length(columns) > 1L) "s" else "",
+                                   paste(sprintf("`%s`", columns), collapse = ", ")),
+      if (length(categories)) sprintf("outcome categor%s %s",
+                                      if (length(categories) > 1L) "ies" else "y",
+                                      paste(sprintf("`%s`", categories), collapse = ", ")),
+      if (length(occasions)) sprintf("occasion%s %s", if (length(occasions) > 1L) "s" else "",
+                                     paste(occasions, collapse = ", ")))
+  })
+  short <- lengths(gaps) > 0L
+  if (any(short)) {
+    stop(errorCondition(sprintf(paste(
+      "Under `invariance = \"%s\"` every known class estimates its own %s, but",
+      "%s. Those parameters would have no information. Merge the categories",
+      "or known classes, drop the term, or use `invariance = \"measurement\"`."),
+      known$invariance,
+      if (separate) "mixture on the design built from all the data" else
+        "class-specific coefficients",
+      paste(sprintf("known class `%s` never observes %s", known$levels[short],
+                    vapply(gaps[short], paste, character(1), collapse = " or ")),
+            collapse = "; ")),
+      class = "latents_bad_data", call = NULL))
+  }
+  invisible(NULL)
 }
 
 #' The estimating specification: the known classes in the membership design
@@ -167,9 +259,9 @@
 #' @return The estimating specification.
 #' @noRd
 .mixture_known_cross <- function(spec, known) {
-  if (identical(known$invariance, "full")) return(spec)
+  if (known$invariance %in% c("full", "none")) return(spec)
   n_known <- length(known$levels)
-  columns <- sprintf(".known_%d", seq_len(n_known)[-1L])
+  columns <- sprintf("%s%d", known$prefix, seq_len(n_known)[-1L])
   indicators <- matrix(as.numeric(outer(known$unit_index, seq_len(n_known)[-1L], `==`)),
                        spec$n_groups, n_known - 1L, dimnames = list(NULL, columns))
   w <- spec$w
@@ -182,7 +274,7 @@
     x <- spec$x
     crossed <- lapply(seq_len(n_known), function(h) {
       block <- x * as.numeric(known$row_index == h)
-      colnames(block) <- .mixture_known_terms(h, colnames(x))
+      colnames(block) <- .mixture_known_terms(h, colnames(x), known$prefix)
       block
     })
     spec$x <- do.call(cbind, crossed)
@@ -244,7 +336,8 @@
   out <- params
   if (identical(known$invariance, "variances")) {
     columns <- colnames(base$x)
-    rows <- match(.mixture_coefficient_rows(joint, .mixture_known_terms(h, columns)),
+    rows <- match(.mixture_coefficient_rows(joint, .mixture_known_terms(h, columns,
+                                                                         known$prefix)),
                   .mixture_coefficient_rows(joint, colnames(joint$x)))
     stopifnot("every coefficient of the known class is estimated" = !anyNA(rows))
     out$beta <- params$beta[rows, , drop = FALSE]
@@ -277,7 +370,8 @@
   if (identical(known$invariance, "variances")) {
     columns <- colnames(known$base_spec$x)
     view_rows <- .mixture_coefficient_rows(known$base_spec, columns)
-    joint_rows <- .mixture_coefficient_rows(known$spec, .mixture_known_terms(h, columns))
+    joint_rows <- .mixture_coefficient_rows(known$spec,
+                                            .mixture_known_terms(h, columns, known$prefix))
     from <- paste0("coefficient.", rep(classes, each = length(view_rows)), ".",
                    rep(view_rows, length(classes)))
     to <- paste0("coefficient.", rep(classes, each = length(joint_rows)), ".",
@@ -290,7 +384,8 @@
   jacobian <- matrix(0, length(view_theta), length(joint_theta),
                      dimnames = list(names(view_theta), names(joint_theta)))
   jacobian[cbind(seq_along(target), columns)] <- 1
-  if (!identical(known$invariance, "full") && h > 1L) {
+  # With one latent class there are no membership logits to shift.
+  if (!identical(known$invariance, "full") && h > 1L && length(classes) > 1L) {
     intercepts <- match(paste0("membership.", classes[-1L], ".(Intercept)"),
                         names(view_theta))
     shifts <- match(paste0("membership.", classes[-1L], ".", known$spec$known_columns[h - 1L]),
@@ -415,34 +510,40 @@
   object
 }
 
+#' Fit a mixture regression with or without known classes
+#'
+#' @param fit_one A function of a specification returning the finished fit
+#'   (starts, selection, inference), from mixture_regression().
+#' @param spec The estimating specification.
+#' @param known The known classes from `.mixture_known_attach()`, or `NULL`.
+#' @param call The caller's call.
+#' @return The fit, or a `latents_known_mixture`.
+#' @noRd
+.mixture_known_fit <- function(fit_one, spec, known, call) {
+  if (is.null(known)) return(fit_one(spec))
+  if (identical(known$invariance, "none")) return(.mixture_known_separate(fit_one, known, call))
+  .mixture_known_wrap(fit_one(spec), known, call)
+}
+
 #' `invariance = "none"`: a separate mixture regression in every known class
 #'
-#' @param call The caller's call; it is refitted on each known class's rows
-#'   without `known_class`.
-#' @param envir The caller's frame, where the call's arguments are evaluated.
-#' @param data The caller's data.
-#' @param known The known classes from `.mixture_known_check()`.
+#' Each known class's mixture is fitted to its persons' part of the one
+#' specification built on all the data, so every known class has the same
+#' design (spline bases and other data-dependent terms included), outcome
+#' categories, censoring bounds and data rows as the other invariance
+#' levels, and the seed is the caller's, evaluated once. The classes of each
+#' known class are ordered by its own class sizes.
+#' @param fit_one As for `.mixture_known_fit()`.
+#' @param known The known classes from `.mixture_known_attach()`.
+#' @param call The caller's call.
 #' @return A `latents_known_mixture` fit.
 #' @noRd
-.mixture_known_separate <- function(call, envir, data, known) {
-  call[[1L]] <- mixture_regression
-  call[c("known_class", "invariance")] <- NULL
-  call$data <- quote(.latents_known_rows)
+.mixture_known_separate <- function(fit_one, known, call) {
   fits <- stats::setNames(lapply(seq_along(known$levels), function(h) {
-    eval(call, list(.latents_known_rows = data[known$index == h, , drop = FALSE]), envir)
+    spec <- .mixture_unit_subset(known$base_spec, known$unit_index == h)
+    .mixture_check_group_capacity(spec)
+    fit_one(spec)
   }), known$levels)
-  counts <- vapply(fits, function(fit) as.integer(fit$spec$n_groups), integer(1))
-  short <- counts <= vapply(fits, function(fit) fit$spec$n_classes, integer(1))
-  if (any(short)) {
-    stop(errorCondition(sprintf(paste(
-      "Known class %s of `%s` has too few fitted persons for its latent classes;",
-      "a known class needs more persons than classes."),
-      paste(sprintf("`%s`", known$levels[short]), collapse = ", "), known$variable),
-      class = "latents_bad_data", call = NULL))
-  }
-  known$counts <- stats::setNames(counts, known$levels)
-  known$proportions <- known$counts / sum(counts)
-  known$unit_index <- rep(seq_along(known$levels), counts)
   starts <- do.call(rbind, lapply(seq_along(fits), function(h) {
     cbind(data.frame(known_class = known$levels[[h]], stringsAsFactors = FALSE),
           fits[[h]]$starts)
@@ -452,7 +553,7 @@
     sum(vapply(fits, `[[`, numeric(1), "n_parameters")), fits, starts,
     all(vapply(fits, function(fit) isTRUE(fit$converged), logical(1))),
     sum(vapply(fits, function(fit) as.numeric(fit$iterations), numeric(1))),
-    min(vapply(fits, function(fit) as.numeric(fit$n_best_replicated), numeric(1))), call)
+    vapply(fits, function(fit) as.numeric(fit$n_best_replicated), numeric(1)), call)
 }
 
 #' The fields of every known-class mixture regression
@@ -461,7 +562,10 @@
 #' @param log_likelihood,n_parameters The model's, without the known classes'
 #'   own term and logits.
 #' @param estimation The estimating fit or fits.
-#' @param starts,converged,iterations,n_best_replicated The search record.
+#' @param starts,converged,iterations The search record.
+#' @param n_best_replicated The starts that reached the best log likelihood:
+#'   one count for a joint fit, one per known class for separate fits (kept
+#'   in `known_class`; the fit's count is then the fewest).
 #' @param call The caller's call.
 #' @return A `latents_known_mixture` object.
 #' @noRd
@@ -469,9 +573,14 @@
                                   starts, converged, iterations, n_best_replicated, call) {
   known_log_likelihood <- .latents_known_log_likelihood(known$counts)
   first <- views[[1L]]
+  known_class <- known[c("variable", "levels", "counts", "proportions", "unit_index")]
+  if (length(n_best_replicated) > 1L) {
+    known_class$n_best_replicated <- stats::setNames(as.integer(n_best_replicated),
+                                                     known$levels)
+  }
   structure(list(
     views = views, estimation = estimation,
-    known_class = known[c("variable", "levels", "counts", "proportions", "unit_index")],
+    known_class = known_class,
     invariance = known$invariance, growth = inherits(first, "latents_growth_mixture"),
     n_classes = first$spec$n_classes, id = first$spec$id, family = first$spec$family,
     log_likelihood = log_likelihood + known_log_likelihood,
@@ -480,6 +589,6 @@
     n_persons = as.integer(sum(known$counts)),
     n_observations = as.integer(sum(vapply(views, function(view) view$spec$n, numeric(1)))),
     starts = starts, converged = isTRUE(converged), iterations = iterations,
-    n_best_replicated = as.integer(n_best_replicated), call = call),
+    n_best_replicated = as.integer(min(n_best_replicated)), call = call),
     class = "latents_known_mixture")
 }
