@@ -93,6 +93,9 @@
     "seqHMM": {
       "authority": "open-source"
     },
+    "marginaleffects": {
+      "authority": "open-source"
+    },
     "Latent GOLD": {
       "authority": "commercial",
       "version": "6.1",
@@ -333,6 +336,10 @@
       "get_group_tna.multilpa()",
       "get_group_tna()",
       "get_knees()",
+      "get_marginal_effects.latents_mixture_regression()",
+      "get_marginal_effects()",
+      "get_marginal_means.latents_mixture_regression()",
+      "get_marginal_means()",
       "get_moment_residuals()",
       "get_replication()",
       "get_residuals()",
