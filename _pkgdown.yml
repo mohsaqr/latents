@@ -36,6 +36,7 @@ reference:
   - lta
   - fit_staged
   - starting_values
+  - polish
   - prior_control
 
 - title: Results

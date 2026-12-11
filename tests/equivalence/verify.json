@@ -464,6 +464,7 @@
       "vcov.multilpa_known_class()": "refuses a fit with known classes (latents_bad_argument); returns no numbers"
     },
     "not_yet": {
+      "polish()": "checked against a fit at a tight EM tolerance and by the scores at the polished estimates in tests/testthat/test-polish.R; the comparison with Mplus at full precision (the simulab fixtures) is not yet a declared comparison of this suite",
       "as.data.frame.multilpa_ri_lta()": "compared with the authors' Mplus output, Mplus Demo 9.1 and Latent GOLD 6.1 (random-intercept LTA, Muthen and Asparouhov 2022) in equivalence/test-ri-lta.R, not yet a declared comparison of this suite",
       "coef.multilpa_ri_lta()": "compared with the authors' Mplus output, Mplus Demo 9.1 and Latent GOLD 6.1 (random-intercept LTA, Muthen and Asparouhov 2022) in equivalence/test-ri-lta.R, not yet a declared comparison of this suite",
       "get_results.multilpa_ri_lta()": "compared with the authors' Mplus output, Mplus Demo 9.1 and Latent GOLD 6.1 (random-intercept LTA, Muthen and Asparouhov 2022) in equivalence/test-ri-lta.R, not yet a declared comparison of this suite",
