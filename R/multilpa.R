@@ -1342,8 +1342,14 @@ multilpa <- function(data, vars, id, n_profiles,
                        between_variance = c("varying", "equal"),
                        weights = NULL, ordinal = character(),
                        count = character(),
-                       count_model = c("poisson", "negative_binomial"),
+                       count_model = c("poisson", "negative_binomial",
+                                       "zero_inflated_poisson",
+                                       "zero_inflated_negative_binomial"),
                        count_dispersion = c("varying", "equal"),
+                       censored = character(),
+                       censoring = c("below", "above", "both"),
+                       ordinal_model = c("adjacent", "cumulative"),
+                       link = c("logit", "probit"),
                        scaling = c("none", "person", "grand"),
                        drop_empty = TRUE, cores = 1L,
                        local_dependence = character(),
@@ -1403,8 +1409,14 @@ multilpa <- function(data, vars, id, n_profiles,
                        between_variance = c("varying", "equal"),
                        weights = NULL, ordinal = character(),
                        count = character(),
-                       count_model = c("poisson", "negative_binomial"),
+                       count_model = c("poisson", "negative_binomial",
+                                       "zero_inflated_poisson",
+                                       "zero_inflated_negative_binomial"),
                        count_dispersion = c("varying", "equal"),
+                       censored = character(),
+                       censoring = c("below", "above", "both"),
+                       ordinal_model = c("adjacent", "cumulative"),
+                       link = c("logit", "probit"),
                        scaling = c("none", "person", "grand"),
                        drop_empty = TRUE, cores = 1L,
                        local_dependence = character(),
@@ -1427,7 +1439,8 @@ multilpa <- function(data, vars, id, n_profiles,
         !identical(family[[1L]], "profiles"),
       "`fixed`" = length(fixed) > 0L, "`prior`" = !is.null(prior),
       "`noise`" = isTRUE(noise),
-      "`ordinal` or `count` indicators" = length(c(ordinal, count)) > 0L,
+      "`ordinal`, `count` or `censored` indicators" =
+        length(c(ordinal, count, censored)) > 0L,
       "continuous indicators" = !all(vars %in% categorical),
       "known classes" = !is.null(.known_index)))
   }
@@ -1446,6 +1459,10 @@ multilpa <- function(data, vars, id, n_profiles,
   count_model <- .latents_match_formal(count_model)
   count_dispersion <- .latents_match_formal(count_dispersion)
   .latents_warn_unused_count_arguments(count, count_model, count_dispersion)
+  censoring <- .latents_resolve_censoring(censored, censoring)
+  ordinal_model <- .latents_match_formal(ordinal_model)
+  link <- .latents_match_formal(link)
+  .latents_check_ordinal_model(ordinal, ordinal_model, link)
   if (family %in% c("restricted_cross_level", "full_cross_level")) {
     supplied <- setdiff(names(.call)[-1L], .cross_level_arguments())
     if (length(supplied) > 0L || missing(id) || is.null(id) || missing(n_profiles)) {
@@ -1620,7 +1637,8 @@ multilpa <- function(data, vars, id, n_profiles,
   if (structure %in% c("EEI", "EEE")) variance_model <- "equal"
   if (structure %in% c("VVI", "VVV")) variance_model <- "varying"
   search <- search %||%
-    .latents_default_search(structure, setdiff(vars, c(categorical, ordinal, count)))
+    .latents_default_search(structure,
+                            setdiff(vars, c(categorical, ordinal, count, censored)))
   # Direct effects are checked here, before the covariate and transition
   # engines take over: those engines do not fit them.
   direct_terms <- NULL
@@ -1630,7 +1648,8 @@ multilpa <- function(data, vars, id, n_profiles,
     # Effects on categorical indicators move their logits and are fitted by
     # their own M-step (R/direct-categorical.R); the rest go on as effects on
     # continuous indicators, which refuse any other kind of indicator.
-    on_categorical <- direct_terms$indicator %in% setdiff(categorical, c(ordinal, count))
+    on_categorical <- direct_terms$indicator %in%
+      setdiff(categorical, c(ordinal, count, censored))
     if (any(on_categorical)) {
       categorical_terms <- direct_terms[on_categorical, , drop = FALSE]
       row.names(categorical_terms) <- NULL
@@ -1679,7 +1698,7 @@ multilpa <- function(data, vars, id, n_profiles,
   }
   .latents_check_extra_arguments(vars, categorical, ordinal, count, list(
     "`prior`" = !is.null(prior), "`noise = TRUE`" = isTRUE(noise),
-    "`fixed`" = length(fixed) > 0L, "`start`" = !is.null(start)))
+    "`fixed`" = length(fixed) > 0L, "`start`" = !is.null(start)), censored = censored)
   if (length(profile_covariates) > 0L || length(group_covariates) > 0L) {
     result <- .multilpa_covariate_model(
       data = data, vars = vars, id = id, n_profiles = n_profiles,
@@ -1695,6 +1714,8 @@ multilpa <- function(data, vars, id, n_profiles,
       call = call,
       weights = weights, ordinal = ordinal, count = count,
       count_model = count_model, count_dispersion = count_dispersion,
+      censored = censored, censoring = censoring,
+      ordinal_model = ordinal_model, link = link,
       centering = centering, scaling = scaling, drop_empty = drop_empty,
       search = search, n_screen = n_screen, screen_iter = screen_iter,
       direct_effects = if (is.null(categorical_terms)) character() else
@@ -1711,14 +1732,16 @@ multilpa <- function(data, vars, id, n_profiles,
   time_values <- .multilpa_time_values(data, time, id, vars)
   measurement <- .multilpa_prepare_indicators(data, vars, categorical,
                                             missing, min_probability,
-                                            other = c(ordinal, count),
+                                            other = c(ordinal, count, censored),
                                             weights = weights)
   # Ordinal categories and the count checks are judged on the rows of
   # positive weight, as the other indicators are (review 2026-10-27, CORE-2).
-  extra <- .latents_set_count_model(
-    .latents_prepare_extra(data, ordinal, count, missing,
-                           contributing = .multilpa_contributing_rows(data, weights)),
-    count_model, count_dispersion)
+  extra <- .latents_set_ordinal_model(.latents_set_censored_variance(
+    .latents_set_count_model(
+      .latents_prepare_extra(data, ordinal, count, missing,
+                             contributing = .multilpa_contributing_rows(data, weights),
+                             censored = censored, censoring = censoring),
+      count_model, count_dispersion), variance_model), ordinal_model, link)
   if (!is.null(direct_terms)) {
     extra <- .latents_add_direct(extra, .latents_prepare_direct(
       data, direct_terms, vars, measurement$continuous))
@@ -2411,6 +2434,8 @@ multilpa <- function(data, vars, id, n_profiles,
                                       call, weights = NULL, ordinal = character(),
                                       count = character(), count_model = "poisson",
                                       count_dispersion = "varying",
+                                      censored = character(), censoring = character(),
+                                      ordinal_model = "adjacent", link = "logit",
                                       centering = "none", scaling = "none",
                                       drop_empty = TRUE, search = "kmeans",
                                       n_screen = NULL, screen_iter = NULL,
@@ -2429,6 +2454,8 @@ multilpa <- function(data, vars, id, n_profiles,
     boundary = boundary, call = call,
     weights = weights, ordinal = ordinal, count = count,
     count_model = count_model, count_dispersion = count_dispersion,
+    censored = censored, censoring = censoring,
+    ordinal_model = ordinal_model, link = link,
     centering = centering, scaling = scaling, drop_empty = drop_empty,
     search = search, n_screen = n_screen, screen_iter = screen_iter,
     direct_effects = direct_effects)

@@ -254,6 +254,8 @@
                                   weights = NULL, ordinal = character(),
                                   count = character(), count_model = "poisson",
                                   count_dispersion = "varying",
+                                  censored = character(), censoring = character(),
+                                  ordinal_model = "adjacent", link = "logit",
                                   centering = "none", scaling = "none",
                                   drop_empty = TRUE, search = "kmeans",
                                   n_screen = NULL, screen_iter = NULL,
@@ -326,6 +328,9 @@
                      min_probability = min_probability, missing = missing,
                      weights = weights, ordinal = ordinal, count = count,
                      count_model = count_model, count_dispersion = count_dispersion,
+                     censored = censored,
+                     censoring = if (length(censored) > 0L) censoring else "below",
+                     ordinal_model = ordinal_model, link = link,
                      centering = centering, scaling = scaling,
                      # One start either way: Ward's, run to the end. The
                      # kmeans search draws no pool for it, so the covariate
@@ -364,7 +369,10 @@
                                  profile_slopes, ordinal, count, count_model,
                                  count_dispersion, centering = centering,
                                  group_index = group_index, scaling = scaling,
-                                 row_weights = sampling_weights[group_index])
+                                 row_weights = sampling_weights[group_index],
+                                 censored = censored, censoring = censoring,
+                                 variance_model = base$variance_model,
+                                 ordinal_model = ordinal_model, link = link)
   # The base fit prepared and checked the direct effects' covariates.
   if (!is.null(base$extra_data$item_direct)) {
     designs$extra <- .latents_add_categorical_direct(
@@ -882,10 +890,13 @@ nobs.multilpa_covariates <-function(object, ...) {
                                 count = character(), count_model = "poisson",
                                 count_dispersion = "varying",
                                 centering = "none", group_index = NULL,
-                                scaling = "none", row_weights = NULL) {
+                                scaling = "none", row_weights = NULL,
+                                censored = character(), censoring = NULL,
+                                variance_model = "varying", ordinal_model = "adjacent",
+                                link = "logit") {
   measurement <- .multilpa_prepare_indicators(data, vars, categorical,
                                               missing, min_probability,
-                                              other = c(ordinal, count),
+                                              other = c(ordinal, count, censored),
                                               weights = row_weights)
   x <- measurement$x
   if (!identical(centering, "none") || !identical(scaling, "none")) {
@@ -939,10 +950,12 @@ nobs.multilpa_covariates <-function(object, ...) {
        categorical_levels = measurement$encoded$levels,
        categorical_values = .multilpa_categorical_values(
          data, categorical, measurement$encoded),
-       extra = .latents_set_count_model(
-         .latents_prepare_extra(data, ordinal, count, missing,
-                                contributing = .multilpa_contributing_rows(data, row_weights)),
-         count_model, count_dispersion))
+       extra = .latents_set_ordinal_model(.latents_set_censored_variance(
+         .latents_set_count_model(
+           .latents_prepare_extra(data, ordinal, count, missing,
+                                  contributing = .multilpa_contributing_rows(data, row_weights),
+                                  censored = censored, censoring = censoring),
+           count_model, count_dispersion), variance_model), ordinal_model, link))
 }
 
 #' Run one covariate EM start to convergence
@@ -989,6 +1002,9 @@ nobs.multilpa_covariates <-function(object, ...) {
       resumed$ordinal_locations <- unname(base$ordinal_locations)
       resumed$count_means <- unname(base$count_means)
       resumed$count_dispersion <- unname(base$count_dispersion)
+      resumed$count_inflation <- unname(base$count_inflation)
+      resumed$censored_means <- unname(base$censored_means)
+      resumed$censored_variances <- unname(base$censored_variances)
       resumed$categorical_effects <- unname(base$categorical_effects)
     }
     resumed
@@ -1174,10 +1190,12 @@ nobs.multilpa_covariates <-function(object, ...) {
   result$measurement_model <- .latents_measurement_model(
     n_indicators > 0L, !is.null(designs$codes),
     colnames(designs$extra$ordinal) %||% character(),
-    colnames(designs$extra$count) %||% character())
+    colnames(designs$extra$count) %||% character(),
+    colnames(designs$extra$censored) %||% character())
   result$extra_data <- designs$extra
   result$ordinal <- colnames(designs$extra$ordinal) %||% character()
   result$count <- colnames(designs$extra$count) %||% character()
+  result$censored <- colnames(designs$extra$censored) %||% character()
   result <- .latents_label_extra(result, designs$extra,
                                  paste0("profile_", seq_len(n_profiles)))
   result$standard_deviations <- sqrt(result$variances)

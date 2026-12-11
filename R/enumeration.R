@@ -313,7 +313,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
     extra$categorical <- .latents_lca_categorical(vars, extra)
   }
   if (identical(type, "lpa")) {
-    conflicts <- c("categorical", "ordinal", "count")
+    conflicts <- c("categorical", "ordinal", "count", "censored")
     conflicts <- conflicts[vapply(extra[conflicts], length, integer(1)) > 0L]
     if (length(conflicts)) {
       stop(errorCondition(sprintf(paste(
@@ -323,7 +323,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
         class = "latents_bad_argument", call = NULL))
     }
     # Empty declarations carry no distribution under an all-continuous type.
-    extra[intersect(names(extra), c("categorical", "ordinal", "count"))] <- NULL
+    extra[intersect(names(extra), c("categorical", "ordinal", "count", "censored"))] <- NULL
   }
   # Anything `multilpa()` does not take would otherwise fail inside every
   # candidate and be recorded as a grid of failures; refuse it here instead.
@@ -1467,11 +1467,18 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
                           model$profile_slopes %||% "shared",
                           model$ordinal %||% character(), model$count %||% character(),
                           model$extra_data$count_model %||% "poisson",
-                          model$extra_data$count_dispersion %||% "varying"),
+                          model$extra_data$count_dispersion %||% "varying",
+                          censored = model$censored %||% character(),
+                          censoring = model$extra_data$censoring,
+                          variance_model = model$variance_model,
+                          ordinal_model = .latents_ordinal_model(model$extra_data),
+                          link = model$extra_data$ordinal_link %||% "logit"),
     latents_bad_data = function(condition) broken())
   parameters <- model[intersect(c("variances", "covariances", "response_probabilities",
                                   "ordinal_intercepts", "ordinal_locations",
-                                  "count_means", "count_dispersion"), names(model))]
+                                  "count_means", "count_dispersion", "count_inflation",
+                                  "censored_means", "censored_variances"),
+                                names(model))]
   parameters$means <- if (ncol(designs$x) > 0L) {
     sweep(model$means, 2L, designs$center, "-")
   } else model$means
@@ -1696,11 +1703,14 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
   fields <- c("vars", "id", "group_values", "group_index", "variance_model",
               "min_variance", "covariance_model")
   fields <- c(fields, "categorical", "categorical_levels", "min_probability",
-              "ordinal", "count")
+              "ordinal", "count", "censored")
   extra_spec <- function(model) {
     list(levels = model$extra_data$ordinal_levels,
          count_model = model$extra_data$count_model %||% "poisson",
-         count_dispersion = model$extra_data$count_dispersion %||% "varying")
+         count_dispersion = model$extra_data$count_dispersion %||% "varying",
+         censoring = model$extra_data$censoring,
+         ordinal_model = .latents_ordinal_model(model$extra_data),
+         link = model$extra_data$ordinal_link)
   }
   missing_for <- function(model) model$missing %||% "error"
   structure_for <- function(model) model$covariance_structure %||%
@@ -1876,6 +1886,10 @@ bootstrap_lrt <- function(null_model, alternative_model, data = NULL,
              count = model$count %||% character(),
              count_model = model$extra_data$count_model %||% "poisson",
              count_dispersion = model$extra_data$count_dispersion %||% "varying",
+             censored = model$censored %||% character(),
+             censoring = .latents_refit_censoring(model),
+             ordinal_model = .latents_ordinal_model(model$extra_data),
+             link = model$extra_data$ordinal_link %||% "logit",
              min_probability = model$min_probability %||% 1e-10,
              missing = missing_for(model),
              start = constraint$start, fixed = constraint$fixed),

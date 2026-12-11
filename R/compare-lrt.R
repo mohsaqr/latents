@@ -246,6 +246,10 @@
          ordinal_levels = ordinal_levels(fit),
          count = sort(fit[["count"]] %||% character()),
          count_model = fit$extra_data$count_model %||% "poisson",
+         censored = sort(fit$censored %||% character()),
+         censoring = fit$extra_data$censoring[sort(fit$censored %||% character())],
+         ordinal_model = .latents_ordinal_model(fit$extra_data),
+         link = fit$extra_data$ordinal_link,
          missing = fit$missing %||% "error", centering = fit$centering %||% "none",
          scaling = fit$scaling %||% "none", min_variance = fit$min_variance,
          min_probability = fit$min_probability, drop_empty = fit$drop_empty %||% TRUE)

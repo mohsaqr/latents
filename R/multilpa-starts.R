@@ -207,7 +207,7 @@
     result <- c(parameters, list(
       call = call, vars = vars, continuous = continuous,
       continuous_types = vapply(data[continuous], typeof, character(1)),
-      ordinal = ordinal, count = count, extra_data = extra,
+      ordinal = ordinal, count = count, censored = censored, extra_data = extra,
       categorical = categorical,
       categorical_levels = encoded$levels, min_probability = min_probability,
       categorical_values = .multilpa_categorical_values(data, categorical, encoded),
@@ -240,7 +240,7 @@
       min_variance = min_variance, standard_deviations = sqrt(parameters$variances),
       fixed = fixed,
       measurement_model = .latents_measurement_model(ncol(x) > 0L, !is.null(codes),
-                                                     ordinal, count),
+                                                     ordinal, count, censored),
       subject_posteriors = subject_posteriors, group_posteriors = group_posteriors,
       subject_profiles = subject_profiles,
       group_classes = max.col(group_posteriors, ties.method = "first"),

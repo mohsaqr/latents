@@ -42,7 +42,7 @@
 #' @return lca, lpa or mixed.
 #' @noRd
 .latents_enumeration_measurement_type <- function(vars, extra) {
-  non_gaussian <- unlist(lapply(extra[c("categorical", "ordinal", "count")],
+  non_gaussian <- unlist(lapply(extra[c("categorical", "ordinal", "count", "censored")],
     function(indicators) if (is.character(indicators)) indicators else character()), use.names = FALSE)
   if (length(vars) > 0L && all(vars %in% non_gaussian)) "lca" else
     if (any(vars %in% non_gaussian)) "mixed" else "lpa"

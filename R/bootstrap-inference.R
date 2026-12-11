@@ -52,6 +52,10 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
                  count = x$count %||% character(),
                  count_model = x$extra_data$count_model %||% "poisson",
                  count_dispersion = x$extra_data$count_dispersion %||% "varying",
+                 censored = x$censored %||% character(),
+                 censoring = .latents_refit_censoring(x),
+                 ordinal_model = .latents_ordinal_model(x$extra_data),
+                 link = x$extra_data$ordinal_link %||% "logit",
                  # The search the fit was made with; a fit from before these
                  # were recorded was made by the kmeans search and the
                  # default selection.
