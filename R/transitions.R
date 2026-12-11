@@ -394,7 +394,9 @@
   stopifnot(is.matrix(x), is.list(parameters), max_iter >= 0L, tol > 0,
             min_variance > 0, variance_model %in% c("varying", "equal"))
   .multilpa_transition_validate(x, layout, parameters)
-  accelerator <- .lta_accelerator(acceleration, x, parameters)
+  accelerator <- .lta_accelerator(acceleration, x, parameters,
+                                  min_variance = min_variance,
+                                  min_probability = min_probability)
   fit <- .latents_em(
     parameters,
     evaluate = function(point) {

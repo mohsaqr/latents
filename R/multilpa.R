@@ -779,7 +779,8 @@
   accelerator <- if (isTRUE(accelerate_em) && (is.null(prior) || bayes)) {
     .multilpa_accelerator(x, parameters,
       row_weights = if (is.null(sampling_weights)) NULL else
-        sampling_weights[group_index], extra = extra)
+        sampling_weights[group_index], extra = extra,
+      min_variance = min_variance, min_probability = min_probability)
   }
   fit <- .latents_em(
     parameters,

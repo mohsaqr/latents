@@ -808,7 +808,9 @@
     settings = .latents_em_settings(
       decrease_tolerance = 1e-8,
       accelerate = .lta_accelerator(acceleration, x, parameters,
-                                    general = TRUE, row_weights = row_weights),
+                                    general = TRUE, row_weights = row_weights,
+                                    min_variance = min_variance,
+                                    min_probability = min_probability),
       # A unit-free stop (review 2026-10-26 round 2, K2-6): the observed values
       # of the rows whose sequence has positive weight.
       stop_scale = .latents_observed_values(
