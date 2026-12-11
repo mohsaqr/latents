@@ -1,3 +1,26 @@
+# latents 1.5.10
+
+## New features
+
+* `mixture_regression(link = c("logit", "probit"))`: binary-probit and
+  ordered-probit mixtures, P = pnorm(eta) and P(Y <= c) = pnorm(t_c - eta),
+  with exact derivatives (inverse Mills ratios in logs, both tails). Refused
+  with families other than binomial and ordinal; probit coefficient tables
+  carry no `exp_estimate`.
+* `mixture_regression(family = "nominal")`: multinomial-logit mixtures with the
+  first category as reference (as `nnet::multinom()`), one coefficient per
+  category for every class and `common` term, a `category` column in the
+  coefficient table; `predict()` gives category probabilities,
+  `get_results(fit, "fitted")` the observed and most likely categories,
+  `simulate()` draws categories and `plot()` shows each class's category
+  probabilities along a predictor.
+* Verified against `glm()`, `MASS::polr()`, `nnet::multinom()`, flexmix, a
+  pnorm/exp likelihood, Mplus 9.1.1 (ordered probit, binary-probit
+  trajectories, nominal regression and nominal trajectories; 92 of 92 rows)
+  and Latent GOLD 6.1 (nominal models agree; its probit likelihood is
+  approximate, a recorded known difference: one Newton step on the exact
+  likelihood from its estimates lands on latents' and Mplus's values).
+
 # latents 1.5.9
 
 ## Bug fixes
