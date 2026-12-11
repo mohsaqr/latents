@@ -1,0 +1,669 @@
+{
+  "fit": [
+    {
+      "case": "m1",
+      "log_likelihood": -3152.031,
+      "pearson": 26.702,
+      "pearson_df": 20,
+      "likelihood_ratio": 25.681,
+      "likelihood_ratio_df": 20
+    },
+    {
+      "case": "m1m",
+      "log_likelihood": -3054.114,
+      "pearson": 22.938,
+      "pearson_df": 20,
+      "likelihood_ratio": 21.022,
+      "likelihood_ratio_df": 20
+    },
+    {
+      "case": "m2",
+      "log_likelihood": -2914.182,
+      "pearson": 25.551,
+      "pearson_df": 30,
+      "likelihood_ratio": 26.154,
+      "likelihood_ratio_df": 30
+    }
+  ],
+  "patterns": [
+    {
+      "case": "m1",
+      "pattern": "00010",
+      "observed": 24,
+      "expected": 29.22,
+      "standardized_residual": -0.98,
+      "pearson": 0.93,
+      "likelihood_ratio": -9.45
+    },
+    {
+      "case": "m1",
+      "pattern": "10011",
+      "observed": 33,
+      "expected": 32.9,
+      "standardized_residual": 0.02,
+      "pearson": 0,
+      "likelihood_ratio": 0.19
+    },
+    {
+      "case": "m1",
+      "pattern": "11010",
+      "observed": 19,
+      "expected": 20.74,
+      "standardized_residual": -0.39,
+      "pearson": 0.15,
+      "likelihood_ratio": -3.33
+    },
+    {
+      "case": "m1",
+      "pattern": "11001",
+      "observed": 21,
+      "expected": 24.64,
+      "standardized_residual": -0.74,
+      "pearson": 0.54,
+      "likelihood_ratio": -6.72
+    },
+    {
+      "case": "m1",
+      "pattern": "10111",
+      "observed": 18,
+      "expected": 17.92,
+      "standardized_residual": 0.02,
+      "pearson": 0,
+      "likelihood_ratio": 0.16
+    },
+    {
+      "case": "m1",
+      "pattern": "10010",
+      "observed": 17,
+      "expected": 13.48,
+      "standardized_residual": 0.96,
+      "pearson": 0.92,
+      "likelihood_ratio": 7.88
+    },
+    {
+      "case": "m1",
+      "pattern": "00101",
+      "observed": 16,
+      "expected": 18.16,
+      "standardized_residual": -0.51,
+      "pearson": 0.26,
+      "likelihood_ratio": -4.05
+    },
+    {
+      "case": "m1",
+      "pattern": "10100",
+      "observed": 43,
+      "expected": 38.16,
+      "standardized_residual": 0.8,
+      "pearson": 0.61,
+      "likelihood_ratio": 10.28
+    },
+    {
+      "case": "m1",
+      "pattern": "01100",
+      "observed": 19,
+      "expected": 20.13,
+      "standardized_residual": -0.25,
+      "pearson": 0.06,
+      "likelihood_ratio": -2.2
+    },
+    {
+      "case": "m1",
+      "pattern": "11100",
+      "observed": 169,
+      "expected": 170.57,
+      "standardized_residual": -0.13,
+      "pearson": 0.01,
+      "likelihood_ratio": -3.12
+    },
+    {
+      "case": "m1",
+      "pattern": "00111",
+      "observed": 46,
+      "expected": 44.24,
+      "standardized_residual": 0.27,
+      "pearson": 0.07,
+      "likelihood_ratio": 3.6
+    },
+    {
+      "case": "m1",
+      "pattern": "00011",
+      "observed": 93,
+      "expected": 91.27,
+      "standardized_residual": 0.19,
+      "pearson": 0.03,
+      "likelihood_ratio": 3.49
+    },
+    {
+      "case": "m1",
+      "pattern": "00001",
+      "observed": 37,
+      "expected": 35.84,
+      "standardized_residual": 0.2,
+      "pearson": 0.04,
+      "likelihood_ratio": 2.35
+    },
+    {
+      "case": "m1",
+      "pattern": "10000",
+      "observed": 13,
+      "expected": 17.79,
+      "standardized_residual": -1.15,
+      "pearson": 1.29,
+      "likelihood_ratio": -8.16
+    },
+    {
+      "case": "m1",
+      "pattern": "01111",
+      "observed": 25,
+      "expected": 22.94,
+      "standardized_residual": 0.44,
+      "pearson": 0.18,
+      "likelihood_ratio": 4.3
+    },
+    {
+      "case": "m1",
+      "pattern": "01001",
+      "observed": 18,
+      "expected": 19.41,
+      "standardized_residual": -0.32,
+      "pearson": 0.1,
+      "likelihood_ratio": -2.72
+    },
+    {
+      "case": "m1",
+      "pattern": "00110",
+      "observed": 11,
+      "expected": 14.83,
+      "standardized_residual": -1,
+      "pearson": 0.99,
+      "likelihood_ratio": -6.58
+    },
+    {
+      "case": "m1",
+      "pattern": "11111",
+      "observed": 32,
+      "expected": 19.37,
+      "standardized_residual": 2.9,
+      "pearson": 8.24,
+      "likelihood_ratio": 32.13
+    },
+    {
+      "case": "m1",
+      "pattern": "00100",
+      "observed": 10,
+      "expected": 9.14,
+      "standardized_residual": 0.28,
+      "pearson": 0.08,
+      "likelihood_ratio": 1.79
+    },
+    {
+      "case": "m1",
+      "pattern": "01011",
+      "observed": 45,
+      "expected": 45.51,
+      "standardized_residual": -0.08,
+      "pearson": 0.01,
+      "likelihood_ratio": -1.02
+    },
+    {
+      "case": "m1",
+      "pattern": "01101",
+      "observed": 8,
+      "expected": 13.43,
+      "standardized_residual": -1.49,
+      "pearson": 2.19,
+      "likelihood_ratio": -8.29
+    },
+    {
+      "case": "m1",
+      "pattern": "11000",
+      "observed": 73,
+      "expected": 66.78,
+      "standardized_residual": 0.79,
+      "pearson": 0.58,
+      "likelihood_ratio": 13
+    },
+    {
+      "case": "m1",
+      "pattern": "10101",
+      "observed": 19,
+      "expected": 16.34,
+      "standardized_residual": 0.66,
+      "pearson": 0.43,
+      "likelihood_ratio": 5.74
+    },
+    {
+      "case": "m1",
+      "pattern": "01010",
+      "observed": 16,
+      "expected": 15.89,
+      "standardized_residual": 0.03,
+      "pearson": 0,
+      "likelihood_ratio": 0.23
+    },
+    {
+      "case": "m1",
+      "pattern": "11101",
+      "observed": 48,
+      "expected": 51.38,
+      "standardized_residual": -0.48,
+      "pearson": 0.22,
+      "likelihood_ratio": -6.53
+    },
+    {
+      "case": "m1",
+      "pattern": "10001",
+      "observed": 14,
+      "expected": 16.37,
+      "standardized_residual": -0.59,
+      "pearson": 0.34,
+      "likelihood_ratio": -4.38
+    },
+    {
+      "case": "m1",
+      "pattern": "11011",
+      "observed": 17,
+      "expected": 20.28,
+      "standardized_residual": -0.74,
+      "pearson": 0.53,
+      "likelihood_ratio": -5.99
+    },
+    {
+      "case": "m1",
+      "pattern": "00000",
+      "observed": 20,
+      "expected": 12.65,
+      "standardized_residual": 2.08,
+      "pearson": 4.27,
+      "likelihood_ratio": 18.33
+    },
+    {
+      "case": "m1",
+      "pattern": "01110",
+      "observed": 13,
+      "expected": 11.12,
+      "standardized_residual": 0.57,
+      "pearson": 0.32,
+      "likelihood_ratio": 4.06
+    },
+    {
+      "case": "m1",
+      "pattern": "11110",
+      "observed": 40,
+      "expected": 43.6,
+      "standardized_residual": -0.56,
+      "pearson": 0.3,
+      "likelihood_ratio": -6.89
+    },
+    {
+      "case": "m1",
+      "pattern": "01000",
+      "observed": 15,
+      "expected": 12.22,
+      "standardized_residual": 0.8,
+      "pearson": 0.63,
+      "likelihood_ratio": 6.16
+    },
+    {
+      "case": "m1",
+      "pattern": "10110",
+      "observed": 8,
+      "expected": 13.68,
+      "standardized_residual": -1.55,
+      "pearson": 2.36,
+      "likelihood_ratio": -8.59
+    }
+  ],
+  "entropy": [
+    {
+      "case": "m1",
+      "indicator": "u1",
+      "entropy": 0.343
+    },
+    {
+      "case": "m1",
+      "indicator": "u2",
+      "entropy": 0.189
+    },
+    {
+      "case": "m1",
+      "indicator": "u3",
+      "entropy": 0.118
+    },
+    {
+      "case": "m1",
+      "indicator": "u4",
+      "entropy": 0.211
+    },
+    {
+      "case": "m1",
+      "indicator": "u5",
+      "entropy": 0.22
+    },
+    {
+      "case": "m3",
+      "indicator": "y1",
+      "entropy": 0.367
+    },
+    {
+      "case": "m3",
+      "indicator": "y2",
+      "entropy": 0.198
+    },
+    {
+      "case": "m3",
+      "indicator": "y3",
+      "entropy": 0.394
+    },
+    {
+      "case": "m3",
+      "indicator": "y4",
+      "entropy": 0.211
+    }
+  ],
+  "wald": [
+    {
+      "test": "joint",
+      "statistic": 335.721,
+      "df": 2
+    },
+    {
+      "test": "y1",
+      "statistic": 233.12,
+      "df": 1
+    },
+    {
+      "test": "y2",
+      "statistic": 117.47,
+      "df": 1
+    },
+    {
+      "test": "y3",
+      "statistic": 226.202,
+      "df": 1
+    },
+    {
+      "test": "y4",
+      "statistic": 108.912,
+      "df": 1
+    }
+  ],
+  "modindices": [
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "mi": 140.353,
+      "epc": 1.146
+    },
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "mi": 0.002,
+      "epc": -0.003
+    },
+    {
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "mi": 0.141,
+      "epc": -0.023
+    },
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "mi": 0.841,
+      "epc": 0.048
+    },
+    {
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "mi": 0.12,
+      "epc": -0.018
+    },
+    {
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "mi": 1.253,
+      "epc": -0.062
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "mi": 0.032,
+      "epc": 0.016
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "mi": 0.409,
+      "epc": -0.064
+    },
+    {
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "mi": 0,
+      "epc": 0.001
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "mi": 0.703,
+      "epc": 0.06
+    },
+    {
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "mi": 1.286,
+      "epc": -0.072
+    },
+    {
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "mi": 8.088,
+      "epc": 0.695
+    }
+  ],
+  "moments": [
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y1",
+      "residual": 0,
+      "estimated": 0.839,
+      "observed": 0.839
+    },
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "residual": 0.324,
+      "estimated": 0,
+      "observed": 0.324
+    },
+    {
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y2",
+      "residual": 0,
+      "estimated": 0.858,
+      "observed": 0.858
+    },
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "residual": -0.002,
+      "estimated": 0,
+      "observed": -0.002
+    },
+    {
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "residual": -0.018,
+      "estimated": 0,
+      "observed": -0.018
+    },
+    {
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y3",
+      "residual": 0,
+      "estimated": 0.923,
+      "observed": 0.923
+    },
+    {
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "residual": 0.036,
+      "estimated": 0,
+      "observed": 0.036
+    },
+    {
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "residual": -0.014,
+      "estimated": 0,
+      "observed": -0.014
+    },
+    {
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "residual": -0.046,
+      "estimated": 0,
+      "observed": -0.046
+    },
+    {
+      "class": 1,
+      "indicator_1": "y4",
+      "indicator_2": "y4",
+      "residual": 0,
+      "estimated": 0.669,
+      "observed": 0.669
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y1",
+      "residual": 0,
+      "estimated": 1.22,
+      "observed": 1.22
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "residual": 0.012,
+      "estimated": 0,
+      "observed": 0.012
+    },
+    {
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y2",
+      "residual": 0,
+      "estimated": 1.047,
+      "observed": 1.047
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "residual": -0.039,
+      "estimated": 0,
+      "observed": -0.039
+    },
+    {
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "residual": 0.001,
+      "estimated": 0,
+      "observed": 0.001
+    },
+    {
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y3",
+      "residual": 0,
+      "estimated": 1.15,
+      "observed": 1.15
+    },
+    {
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "residual": 0.046,
+      "estimated": 0,
+      "observed": 0.046
+    },
+    {
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "residual": -0.061,
+      "estimated": 0,
+      "observed": -0.061
+    },
+    {
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "residual": 0.043,
+      "estimated": 0,
+      "observed": 0.043
+    },
+    {
+      "class": 2,
+      "indicator_1": "y4",
+      "indicator_2": "y4",
+      "residual": 0,
+      "estimated": 0.737,
+      "observed": 0.737
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "Demo 9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-fit-statistics-references.R",
+    "generated_at": "2026-12-11T22:29:57+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fit-statistics/f1.csv",
+        "sha256": "4f04487353d8bf859f7e659f8d7134992d0afa2ed2f5c131f1b64cdb327898dd"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f1m.csv",
+        "sha256": "4a4701b93ef1f122e4af209c9722ec750640d7da138f80256b6c3ec699f178db"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f2.csv",
+        "sha256": "85430b65285d8f51d33cdc0d7456d0298e6de1f7849243d79cc397b10fdd6887"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f2s.csv",
+        "sha256": "4044860cf1b7cfb0d70cf5009c0b702468ca7aeb0cc84d99643bb5f3bb6604a9"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f3.csv",
+        "sha256": "3e89ac91b35c76b39499f58e4c28148413932bf0b37984bfcbf82566b206773b"
+      }
+    ],
+    "source": "equivalence/fit-statistics, Mplus Demo 9.1.1, ESTIMATOR = ML, 100 or 200 random starts; returned/m1.out (f1), m1m.out (f1m), m2.out (f2), m3.out (f3)"
+  }
+}

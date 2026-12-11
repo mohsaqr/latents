@@ -1,0 +1,373 @@
+{
+  "fit": [
+    {
+      "case": "lg01",
+      "model": "lg01",
+      "log_likelihood": -3152.0305,
+      "n_parameters": 11,
+      "df": 20,
+      "likelihood_ratio": 25.6815,
+      "likelihood_ratio_p": 0.18,
+      "bootstrap_p": 0.17,
+      "bootstrap_se": 0.0168,
+      "pearson": 26.7019,
+      "pearson_p": 0.14,
+      "cressie_read": 26.2746,
+      "cressie_read_p": 0.16,
+      "dissimilarity": 0.0497,
+      "aic3": 6337.0611,
+      "_row": "lg01"
+    },
+    {
+      "case": "lg01m",
+      "model": "f1mc2",
+      "log_likelihood": -3054.1136,
+      "n_parameters": 11,
+      "df": 57,
+      "likelihood_ratio": 53.2407,
+      "likelihood_ratio_p": 0.62,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": 54.7714,
+      "pearson_p": 0.56,
+      "cressie_read": 53.5912,
+      "cressie_read_p": 0.6,
+      "dissimilarity": 0.0721,
+      "aic3": 6141.2271,
+      "_row": "f1mc2"
+    },
+    {
+      "case": "lg02",
+      "model": "f2c3",
+      "log_likelihood": -2914.1817,
+      "n_parameters": 23,
+      "df": 30,
+      "likelihood_ratio": 26.1536,
+      "likelihood_ratio_p": 0.67,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": 25.5509,
+      "pearson_p": 0.7,
+      "cressie_read": 25.6184,
+      "cressie_read_p": 0.7,
+      "dissimilarity": 0.0605,
+      "aic3": 5897.3634,
+      "_row": "f2c3"
+    },
+    {
+      "case": "lg02s",
+      "model": "f2sc2",
+      "log_likelihood": -143.9124,
+      "n_parameters": 15,
+      "df": 25,
+      "likelihood_ratio": 33.762,
+      "likelihood_ratio_p": 0.11,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": 29.4841,
+      "pearson_p": 0.24,
+      "cressie_read": 28.9829,
+      "cressie_read_p": 0.26,
+      "dissimilarity": 0.3038,
+      "aic3": 332.8247,
+      "_row": "f2sc2"
+    },
+    {
+      "case": "lg03",
+      "model": "vvi",
+      "log_likelihood": -2985.4666,
+      "n_parameters": 17,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6021.9331,
+      "_row": "vvi"
+    },
+    {
+      "case": "lg03",
+      "model": "eee",
+      "log_likelihood": -2974.1504,
+      "n_parameters": 19,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6005.3008,
+      "_row": "eee"
+    },
+    {
+      "case": "lg03b",
+      "model": "c12",
+      "log_likelihood": -2985.4666,
+      "n_parameters": 17,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6021.9331,
+      "_row": "c12"
+    },
+    {
+      "case": "lg03b",
+      "model": "s12",
+      "log_likelihood": -2985.4666,
+      "n_parameters": 17,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6021.9331,
+      "_row": "s12"
+    },
+    {
+      "case": "lg03b",
+      "model": "c34",
+      "log_likelihood": -2985.4666,
+      "n_parameters": 17,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6021.9331,
+      "_row": "c34"
+    },
+    {
+      "case": "lg03b",
+      "model": "s34",
+      "log_likelihood": -2985.4666,
+      "n_parameters": 17,
+      "df": null,
+      "likelihood_ratio": null,
+      "likelihood_ratio_p": null,
+      "bootstrap_p": null,
+      "bootstrap_se": null,
+      "pearson": null,
+      "pearson_p": null,
+      "cressie_read": null,
+      "cressie_read_p": null,
+      "dissimilarity": null,
+      "aic3": 6021.9331,
+      "_row": "s34"
+    }
+  ],
+  "score": [
+    {
+      "case": "lg01",
+      "model": "lg01",
+      "indicator_1": "u1",
+      "indicator_2": "u2",
+      "scope": "shared",
+      "score": 0.2945,
+      "df": 1,
+      "epc": "0.1788",
+      "_row": "lg01.1"
+    },
+    {
+      "case": "lg01",
+      "model": "lg01",
+      "indicator_1": "u4",
+      "indicator_2": "u5",
+      "scope": "shared",
+      "score": 16.5875,
+      "df": 1,
+      "epc": "1.1388",
+      "_row": "lg01.2"
+    },
+    {
+      "case": "lg01",
+      "model": "lg01",
+      "indicator_1": "u4",
+      "indicator_2": "u5",
+      "scope": "varying",
+      "score": 28.402,
+      "df": 2,
+      "epc": "0.2500, 3.7527",
+      "_row": "lg01.3"
+    },
+    {
+      "case": "lg02",
+      "model": "f2c3",
+      "indicator_1": "v1",
+      "indicator_2": "v2",
+      "scope": "shared",
+      "score": 4.3943,
+      "df": 4,
+      "epc": "0.7609, 2.1438, 0.4033, 1.8923",
+      "_row": "f2c3.1"
+    },
+    {
+      "case": "lg02",
+      "model": "f2c3",
+      "indicator_1": "v1",
+      "indicator_2": "v2",
+      "scope": "varying",
+      "score": 4.678,
+      "df": 9,
+      "epc": " 0.3620,  3.4539,  0.7055,  5.3459, -1.0238,  0.9179,  4.1097,  1.1036,  4.6512",
+      "_row": "f2c3.2"
+    },
+    {
+      "case": "lg02",
+      "model": "f2c3",
+      "indicator_1": "v3",
+      "indicator_2": "v4",
+      "scope": "shared",
+      "score": 0.6797,
+      "df": 2,
+      "epc": "-0.2582,  0.0456",
+      "_row": "f2c3.3"
+    },
+    {
+      "case": "lg02",
+      "model": "f2c3",
+      "indicator_1": "v3",
+      "indicator_2": "v4",
+      "scope": "varying",
+      "score": 18.5245,
+      "df": 3,
+      "epc": "-19.8055,  -1.4908,   1.9976",
+      "_row": "f2c3.4"
+    },
+    {
+      "case": "lg03b",
+      "model": "c12",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "scope": "varying",
+      "score": 142.3071,
+      "df": 2,
+      "epc": " 1.1640, -0.1237",
+      "_row": "c12"
+    },
+    {
+      "case": "lg03b",
+      "model": "s12",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "scope": "shared",
+      "score": 57.8481,
+      "df": 1,
+      "epc": "0.4646",
+      "_row": "s12"
+    },
+    {
+      "case": "lg03b",
+      "model": "c34",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "scope": "varying",
+      "score": 8.9659,
+      "df": 2,
+      "epc": " 0.6800, -0.0516",
+      "_row": "c34"
+    },
+    {
+      "case": "lg03b",
+      "model": "s34",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "scope": "shared",
+      "score": 0.2249,
+      "df": 1,
+      "epc": "-0.0258",
+      "_row": "s34"
+    }
+  ],
+  "wald": [
+    {
+      "test": "y1",
+      "statistic": 233.1198,
+      "df": 1
+    },
+    {
+      "test": "y2",
+      "statistic": 117.4701,
+      "df": 1
+    },
+    {
+      "test": "y3",
+      "statistic": 226.202,
+      "df": 1
+    },
+    {
+      "test": "y4",
+      "statistic": 108.9121,
+      "df": 1
+    }
+  ],
+  "vuong": [
+    {
+      "model": "eee",
+      "reference": "vvi",
+      "reference_log_likelihood": -2985.4666,
+      "vlmr_mean": 1.6735,
+      "vlmr_sd": 5.1687,
+      "likelihood_ratio": 22.6323,
+      "likelihood_ratio_p": 0.0004,
+      "omega2": 0.1097,
+      "omega2_p": 0.0002,
+      "z": 1.528,
+      "z_p": 0.0633
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-fit-statistics-references.R",
+    "generated_at": "2026-12-11T22:29:57+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fit-statistics/f1.csv",
+        "sha256": "4f04487353d8bf859f7e659f8d7134992d0afa2ed2f5c131f1b64cdb327898dd"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f1m.csv",
+        "sha256": "4a4701b93ef1f122e4af209c9722ec750640d7da138f80256b6c3ec699f178db"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f2.csv",
+        "sha256": "85430b65285d8f51d33cdc0d7456d0298e6de1f7849243d79cc397b10fdd6887"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f2s.csv",
+        "sha256": "4044860cf1b7cfb0d70cf5009c0b702468ca7aeb0cc84d99643bb5f3bb6604a9"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/f3.csv",
+        "sha256": "3e89ac91b35c76b39499f58e4c28148413932bf0b37984bfcbf82566b206773b"
+      }
+    ],
+    "source": "equivalence/fit-statistics, Latent GOLD 6.1 Syntax module under Wine: pure ML (Bayes constants 0), tolerance 1e-12, 50 start sets; returned/lg01.lst (f1), lg01m.lst (f1m), lg02.lst (f2), lg02s.lst (f2s), lg03.lst and lg03b.lst (f3)"
+  }
+}
