@@ -61,6 +61,11 @@
     common = stats::setNames(numeric(ncol(spec$z)), colnames(spec$z)),
     sigma2 = rep(if (identical(spec$family, "gaussian"))
       max(stats::var(spec$y), spec$min_variance) else 1, n_classes))
+  if (identical(spec$family, "zero_inflated_poisson")) {
+    # Half the observed zeros as structural: a start inside the bounds.
+    params$inflation <- stats::setNames(
+      rep(min(max(mean(spec$y == 0) / 2, 0.01), 0.9), n_classes), class_names)
+  }
   if (identical(spec$family, "ordinal")) {
     params$thresholds <- .ordinal_start_thresholds(spec)
   }
@@ -108,6 +113,7 @@
            binomial = stats::plogis(
              drop(.mixture_linear_predictors(pooled, params))),
            poisson = ,
+           zero_inflated_poisson = ,
            negative_binomial = exp(
              drop(.mixture_linear_predictors(pooled, params))),
            ordinal = drop(.mixture_class_means(pooled, params)))
@@ -147,6 +153,7 @@
          gaussian = spec$y - spec$offset,
          binomial = log((spec$y + 0.5) / (spec$trials - spec$y + 0.5)) - spec$offset,
          poisson = ,
+         zero_inflated_poisson = ,
          negative_binomial = log(spec$y + 0.5) - spec$offset,
          ordinal = spec$y - spec$offset)
 }
@@ -494,6 +501,15 @@
       "`family = \"poisson\"` may suit those data."),
       class = "latents_boundary", call = NULL))
   }
+  if (identical(spec$family, "zero_inflated_poisson") &&
+      any(abs(stats::qlogis(params$inflation)) >=
+            -.latents_min_inflation_logit - 1e-6)) {
+    warning(warningCondition(paste(
+      "A zero-inflation probability is estimated at 0 or 1: at 0 that class",
+      "has no more zeros than its Poisson counts give. This is a boundary",
+      "fit; that probability has no standard error."),
+      class = "latents_boundary", call = NULL))
+  }
   if (identical(spec$family, "ordinal")) {
     # Shared thresholds have one set of gaps, the first class's column.
     shared <- .ordinal_shared(spec)
@@ -546,6 +562,8 @@
     if (identical(spec$variance, "equal")) 1L else k
   } else if (identical(spec$family, "ordinal")) {
     .ordinal_n_coordinates(spec)
+  } else if (identical(spec$family, "zero_inflated_poisson")) {
+    if (identical(spec$inflation, "equal")) 1L else k
   } else 0L
   mixing <- if (identical(spec$nesting, "two-level")) {
     ncol(spec$v) * (spec$n_group_classes - 1L) +
@@ -624,6 +642,10 @@
   params$sigma2 <- params$sigma2[class_order]
   # The dispersions follow their classes, and so do their names.
   if (length(params$sigma2) == spec$n_classes) names(params$sigma2) <- colnames(params$beta)
+  if (!is.null(params$inflation)) {
+    params$inflation <- stats::setNames(params$inflation[class_order],
+                                        colnames(params$beta))
+  }
   if (!is.null(params$thresholds)) {
     params$thresholds <- params$thresholds[, class_order, drop = FALSE]
     colnames(params$thresholds) <- colnames(params$beta)

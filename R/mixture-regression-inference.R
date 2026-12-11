@@ -35,6 +35,10 @@
     negative_binomial = if (identical(spec$variance, "equal")) {
       c(log_dispersion.all = log(params$sigma2[[1L]]))
     } else stats::setNames(log(params$sigma2), paste0("log_dispersion.", class_names)),
+    zero_inflated_poisson = if (identical(spec$inflation, "equal")) {
+      c(logit_inflation.all = stats::qlogis(params$inflation[[1L]]))
+    } else stats::setNames(stats::qlogis(params$inflation),
+                           paste0("logit_inflation.", class_names)),
     ordinal = .ordinal_pack(spec, params),
     numeric())
   c(regression, common, dispersion, .mixture_structure_pack(spec, params))
@@ -62,6 +66,10 @@
   if (identical(spec$family, "negative_binomial")) {
     params$sigma2 <- if (identical(spec$variance, "equal")) rep(exp(take(1L)), k) else
       exp(take(k))
+  }
+  if (identical(spec$family, "zero_inflated_poisson")) {
+    params$inflation[] <- stats::plogis(
+      take(if (identical(spec$inflation, "equal")) 1L else k))
   }
   if (identical(spec$family, "gaussian")) {
     params$sigma2 <- if (identical(spec$variance, "equal")) {
@@ -92,7 +100,7 @@
   # The ordinal derivative in eta is -(d/da + d/db) over the category bounds.
   derivative <- if (is.null(ordinal)) {
     .mixture_family_derivatives(spec$family, spec$y, spec$trials, eta,
-                                params$sigma2)$gradient
+                                params$sigma2, params$inflation)$gradient
   } else -(ordinal$upper + ordinal$lower)
   weighted <- tau * derivative
   regression <- do.call(cbind, lapply(seq_len(spec$n_classes), function(k) {
@@ -103,6 +111,14 @@
     standardized <- tau * .latents_negative_binomial_dispersion_derivatives(
       spec$y, exp(eta), params$sigma2)$score
     if (identical(spec$variance, "equal")) {
+      matrix(rowSums(standardized), ncol = 1L)
+    } else standardized
+  } else if (identical(spec$family, "zero_inflated_poisson")) {
+    # d log f / d logit(pi) is the structural-zero probability minus pi.
+    standardized <- tau * sweep(
+      .mixture_structural_zero(spec$y, exp(eta), params$inflation),
+      2L, params$inflation, "-")
+    if (identical(spec$inflation, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized
   } else if (!is.null(ordinal)) {
@@ -356,7 +372,8 @@
 #' Coordinates of a regression mixture on a boundary
 #'
 #' A negative-binomial log dispersion within 1e-6 (relative) of its floor
-#' (the Poisson limit), or an ordinal log threshold gap below
+#' (the Poisson limit), a zero-inflation logit at its lowest value (a class
+#' with no excess zeros), or an ordinal log threshold gap below
 #' `.ordinal_min_log_gap` (a category the class never uses: two thresholds
 #' coincide, review 2026-10-26, round 2, N5).
 #' @param spec The model specification.
@@ -366,6 +383,8 @@
 .mixture_boundary_coordinates <- function(spec, theta) {
   (startsWith(names(theta), "log_dispersion.") &
      theta <= log(.latents_min_dispersion) + 1e-6) |
+    (startsWith(names(theta), "logit_inflation.") &
+       abs(theta) >= -.latents_min_inflation_logit - 1e-6) |
     (startsWith(names(theta), "log_threshold_gap.") &
        theta < .ordinal_min_log_gap)
 }

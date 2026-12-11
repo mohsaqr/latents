@@ -27,6 +27,8 @@
 #'   * `"poisson"`: a count outcome, log link;
 #'   * `"negative_binomial"`: a count outcome more dispersed than a Poisson,
 #'     log link;
+#'   * `"zero_inflated_poisson"`: a count outcome with more zeros than a
+#'     Poisson gives, log link;
 #'   * `"ordinal"`: an ordered categorical outcome, cumulative logit link.
 #'
 #'   See *Families* for the accepted outcome codings.
@@ -168,6 +170,13 @@
 #'     differ in level by a class intercept (the first class's is zero):
 #'     Mplus's latent class growth model of an ordinal outcome (User's Guide
 #'     example 8.10).
+#'
+#'   See *Families*.
+#' @param inflation For the zero-inflated Poisson family (an error with the
+#'   others):
+#'   * `"varying"` (default): each class has its own zero-inflation
+#'     probability;
+#'   * `"equal"`: one probability shared by all classes.
 #'
 #'   See *Families*.
 #' @param defaults Whose defaults fill in the arguments the call leaves out,
@@ -321,6 +330,14 @@
 #' `"negative_binomial"`: log link, NB2 (variance `mu + alpha * mu^2`) with a
 #' dispersion per class or one shared; a dispersion estimated at zero is the
 #' Poisson limit, reported with a warning and no standard error.
+#' `"zero_inflated_poisson"`: in each class a count is a structural zero with
+#' probability `inflation`, and otherwise Poisson with a log link (Lambert,
+#' 1992), so the class mean is `(1 - inflation) * exp(eta)`. Each class has
+#' its own `inflation`, or all share one (`inflation = "equal"`). One
+#' estimated at 0 is a class with no excess zeros, reported with a warning
+#' and no standard error. A probability per class needs several outcomes per
+#' class assignment (`id` with `class_level = "group"`) or a `membership`
+#' covariate; otherwise the fit is refused with `latents_not_identified`.
 #'
 #' `"ordinal"`: a cumulative-logit (proportional-odds) regression within each
 #' class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
@@ -405,7 +422,7 @@
 #' @export
 mixture_regression <- function(formula, data, n_classes,
                    family = c("gaussian", "binomial", "poisson", "negative_binomial",
-                              "ordinal"),
+                              "zero_inflated_poisson", "ordinal"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -420,6 +437,7 @@ mixture_regression <- function(formula, data, n_classes,
                    random_diagonal = FALSE, cluster = NULL,
                    residual_correlation = c("none", "ar", "brownian"),
                    residual_time = NULL, thresholds = c("varying", "equal"),
+                   inflation = c("varying", "equal"),
                    defaults = c("latents", "mplus"),
                    search = c("informed", "random")) {
   vcov_defaulted <- missing(vcov_type)
@@ -430,6 +448,7 @@ mixture_regression <- function(formula, data, n_classes,
   preset <- .latents_preset_resolve(defaults, "growth", names(match.call())[-1L])
   list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
+  inflation <- .latents_match_formal(inflation)
   search <- .latents_match_formal(search)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
@@ -508,7 +527,7 @@ mixture_regression <- function(formula, data, n_classes,
                        n_group_classes, common, membership, group_membership,
                        variance, min_variance, missing, random, cluster,
                        support = .mixture_row_support(data, weights),
-                       thresholds = thresholds)
+                       thresholds = thresholds, inflation = inflation)
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -734,9 +753,15 @@ mixture_regression <- function(formula, data, n_classes,
                          n_group_classes, common, membership,
                          group_membership, variance, min_variance, missing,
                          random = NULL, cluster = NULL, support = NULL,
-                         thresholds = "varying") {
+                         thresholds = "varying", inflation = "varying") {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  if (identical(inflation, "equal") &&
+      !identical(family, "zero_inflated_poisson")) {
+    bad_argument(paste("`inflation = \"equal\"` shares the zero-inflation",
+                       "probability between the classes; it needs",
+                       "`family = \"zero_inflated_poisson\"`."))
   }
   if (identical(thresholds, "equal") && !identical(family, "ordinal")) {
     bad_argument(paste("`thresholds = \"equal\"` shares the thresholds of an",
@@ -882,6 +907,19 @@ mixture_regression <- function(formula, data, n_classes,
       "`cbind(successes, failures)`."),
       class = "latents_not_identified", call = NULL))
   }
+  if (n_classes > 1L && identical(family, "zero_inflated_poisson") &&
+      identical(nesting, "observation") && identical(inflation, "varying") &&
+      ncol(w) == 1L) {
+    # The mixture is sum_k w_k pi_k at zero plus the Poisson parts weighted
+    # w_k (1 - pi_k): K free quantities for the 2K - 1 parameters w and pi.
+    stop(errorCondition(paste(
+      "A zero-inflation probability per class is not identified when every",
+      "row has its own class and the class probabilities have no covariate:",
+      "the data cannot say which class a structural zero belongs to. Use",
+      "`inflation = \"equal\"`, or give each class assignment several",
+      "outcomes with `id` and `class_level = \"group\"`."),
+      class = "latents_not_identified", call = NULL))
+  }
   if (ordinal) {
     .ordinal_check_identified(length(response$levels), n_classes, nesting,
                               length(varying_names) + length(common_names))
@@ -923,6 +961,7 @@ mixture_regression <- function(formula, data, n_classes,
       gaussian = rep(0, n),
       binomial = lchoose(response$trials, response$y),
       poisson = ,
+      zero_inflated_poisson = ,
       negative_binomial = -lgamma(response$y + 1),
       ordinal = rep(0, n)),
     x = x, z = z, offset = as.numeric(offset),
@@ -951,7 +990,8 @@ mixture_regression <- function(formula, data, n_classes,
                       category_levels = response$levels,
                       category_values = response$values,
                       category_kind = response$kind),
-    if (identical(thresholds, "equal")) list(thresholds = "equal"))
+    if (identical(thresholds, "equal")) list(thresholds = "equal"),
+    if (identical(family, "zero_inflated_poisson")) list(inflation = inflation))
   if (ordinal) .ordinal_check_patterns(spec)
   spec
 }
@@ -1205,7 +1245,8 @@ mixture_regression <- function(formula, data, n_classes,
   }
   y <- as.numeric(response)
   if (any(!is.finite(y))) bad_data("The outcome must contain only finite values.")
-  if (family %in% c("poisson", "negative_binomial") && (any(y < 0) || !whole(y))) {
+  if (family %in% c("poisson", "negative_binomial", "zero_inflated_poisson") &&
+      (any(y < 0) || !whole(y))) {
     bad_data(sprintf("A %s outcome must be non-negative whole numbers.", family))
   }
   list(y = y, trials = rep(1, length(y)))

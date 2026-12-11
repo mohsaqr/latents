@@ -24,6 +24,8 @@
 # methodology for clusterwise linear regression. Journal of Classification, 5,
 # 249-282. Wedel, M., & DeSarbo, W. S. (1995). A mixture likelihood approach
 # for generalized linear models. Journal of Classification, 12, 21-55.
+# Lambert, D. (1992). Zero-inflated Poisson regression, with an application
+# to defects in manufacturing. Technometrics, 34, 1-14.
 # Vermunt, J. K. (2003). Multilevel latent class models. Sociological
 # Methodology, 33, 213-239.
 
@@ -86,6 +88,8 @@
     poisson = matrix(stats::dpois(y, exp(eta), log = TRUE), nrow(eta), ncol(eta)),
     negative_binomial = .mixture_negative_binomial_log_density(
       y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)),
+    zero_inflated_poisson = .mixture_zero_inflated_log_density(
+      y, exp(eta), params$inflation),
     ordinal = .ordinal_log_density(spec, params, eta))
 }
 
@@ -126,6 +130,44 @@
   out
 }
 
+#' Lowest logit of a zero-inflation probability
+#'
+#' A class with no excess zeros has its probability at 0, a logit of minus
+#' infinity. The estimate is held at this logit instead, as Mplus holds it,
+#' and reported as a boundary.
+#' @noRd
+.latents_min_inflation_logit <- -15
+
+#' Zero-inflated Poisson log density
+#'
+#' A structural zero with probability `inflation`, otherwise a Poisson count
+#' (Lambert, 1992): log(pi + (1 - pi) exp(-mu)) at zero, log(1 - pi) plus the
+#' Poisson log density above it.
+#'
+#' @param y Counts, one per row.
+#' @param mu Poisson means, rows by classes.
+#' @param inflation Structural-zero probabilities, one per class.
+#' @return A rows-by-classes matrix of log densities.
+#' @noRd
+.mixture_zero_inflated_log_density <- function(y, mu, inflation) {
+  probability <- matrix(inflation, nrow(mu), ncol(mu), byrow = TRUE)
+  count <- matrix(y, nrow(mu), ncol(mu))
+  at_zero <- log(probability + (1 - probability) * exp(-mu))
+  above <- log1p(-probability) + stats::dpois(count, mu, log = TRUE)
+  matrix(ifelse(count == 0, at_zero, above), nrow(mu), ncol(mu))
+}
+
+#' Probability that a count is a structural zero, given the count
+#'
+#' pi / (pi + (1 - pi) exp(-mu)) for a zero, and 0 for a positive count.
+#' @inheritParams .mixture_zero_inflated_log_density
+#' @return A rows-by-classes matrix.
+#' @noRd
+.mixture_structural_zero <- function(y, mu, inflation) {
+  probability <- matrix(inflation, nrow(mu), ncol(mu), byrow = TRUE)
+  (y == 0) * probability / (probability + (1 - probability) * exp(-mu))
+}
+
 #' E-step: likelihood and posterior class probabilities
 #'
 #' @param spec The model specification.
@@ -155,10 +197,15 @@
 #' @param trials Binomial trials.
 #' @param eta Linear predictor matrix, `n x K`.
 #' @param sigma2 Gaussian variances, one per class.
+#' @param inflation Structural-zero probabilities, one per class
+#'   (zero-inflated Poisson only).
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
-#'   (-d2 loglik / d eta2), both `n x K`.
+#'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
+#'   the complete-data likelihood given the structural-zero probabilities,
+#'   which is positive where the observed information need not be.
 #' @noRd
-.mixture_family_derivatives <- function(family, y, trials, eta, sigma2) {
+.mixture_family_derivatives <- function(family, y, trials, eta, sigma2,
+                                        inflation = NULL) {
   switch(family,
     gaussian = {
       precision <- matrix(1 / sigma2, nrow(eta), ncol(eta), byrow = TRUE)
@@ -171,6 +218,11 @@
     poisson = {
       mu <- exp(eta)
       list(gradient = y - mu, weight = mu)
+    },
+    zero_inflated_poisson = {
+      mu <- exp(eta)
+      count_state <- 1 - .mixture_structural_zero(y, mu, inflation)
+      list(gradient = count_state * (y - mu), weight = count_state * mu)
     },
     negative_binomial = {
       # The observed information, r mu (r + y) / (r + mu)^2, is positive for
@@ -300,7 +352,7 @@
   newton_step <- function(pars) {
     eta <- .mixture_linear_predictors(spec, pars)
     pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
-                                         eta, pars$sigma2)
+                                         eta, pars$sigma2, pars$inflation)
     score_weight <- tau * pieces$gradient
     info_weight <- tau * pieces$weight
     gradient <- c(as.vector(crossprod(spec$x, score_weight)),
@@ -386,6 +438,9 @@
   if (identical(spec$family, "negative_binomial")) {
     return(.mixture_update_dispersion(spec, params, tau))
   }
+  if (identical(spec$family, "zero_inflated_poisson")) {
+    return(.mixture_update_inflation(spec, params, tau))
+  }
   if (!identical(spec$family, "gaussian")) return(params)
   residual2 <- (spec$y - .mixture_linear_predictors(spec, params))^2
   weighted <- colSums(tau * residual2)
@@ -394,6 +449,36 @@
     rep(sum(weighted) / sum(sizes), spec$n_classes)
   } else weighted / pmax(sizes, .Machine$double.eps)
   params$sigma2 <- pmax(sigma2, spec$min_variance)
+  params
+}
+
+#' M-step for the zero-inflation probabilities
+#'
+#' The EM update given the structural-zero probabilities at the current
+#' means: each class's posterior-weighted share of structural zeros. It
+#' cannot lower the posterior-weighted log likelihood. A class with no excess
+#' zeros goes to the lower bound at once. A probability is held
+#' within the logits `.latents_min_inflation_logit` and its negative.
+#'
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @param tau Row posteriors.
+#' @return The parameter list with `inflation` updated.
+#' @noRd
+.mixture_update_inflation <- function(spec, params, tau) {
+  mu <- exp(.mixture_linear_predictors(spec, params))
+  structural <- .mixture_structural_zero(spec$y, mu, params$inflation)
+  share <- if (identical(spec$inflation, "equal")) {
+    rep(sum(tau * structural) / max(sum(tau), .Machine$double.eps), spec$n_classes)
+  } else colSums(tau * structural) / pmax(colSums(tau), .Machine$double.eps)
+  # The posterior-weighted log likelihood is concave in each probability, so
+  # a non-positive derivative at zero, sum tau (1[y = 0] exp(mu) - 1), puts
+  # its maximum there. EM itself only creeps towards that boundary.
+  at_zero <- colSums(tau * ((spec$y == 0) * exp(mu) - 1))
+  if (identical(spec$inflation, "equal")) at_zero <- rep(sum(at_zero), spec$n_classes)
+  share[at_zero <= 0] <- 0
+  bound <- stats::plogis(.latents_min_inflation_logit)
+  params$inflation[] <- pmin(pmax(share, bound), 1 - bound)
   params
 }
 

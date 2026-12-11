@@ -59,6 +59,7 @@
     binomial = spec$trials * stats::plogis(eta),
     poisson = ,
     negative_binomial = exp(eta),
+    zero_inflated_poisson = sweep(exp(eta), 2L, 1 - params$inflation, "*"),
     ordinal = .ordinal_expected_scores(eta, params$thresholds))
 }
 
@@ -151,6 +152,16 @@
     })
     table$dispersion <- delta$estimate
     table$dispersion_std_error <- delta$std_error
+  }
+  if (identical(spec$family, "zero_inflated_poisson")) {
+    inflation_names <- if (identical(spec$inflation, "equal")) {
+      rep("logit_inflation.all", spec$n_classes)
+    } else paste0("logit_inflation.", class_names)
+    delta <- .mixture_delta(inference$theta, inference$vcov, function(t) {
+      stats::plogis(t[inflation_names])
+    })
+    table$inflation <- delta$estimate
+    table$inflation_std_error <- delta$std_error
   }
   if (!identical(spec$nesting, "two-level") && spec$intercept_only) {
     delta <- .mixture_delta(inference$theta, inference$vcov, function(t) {
@@ -521,7 +532,8 @@
                      column(sprintf("%s assigned", units), "n_assigned", "integer"),
                      column("Avg. posterior", "mean_posterior", "share"),
                      column("Residual SD", "sigma"),
-                     column("Dispersion", "dispersion"))),
+                     column("Dispersion", "dispersion"),
+                     column("Zero inflation", "inflation", "share"))),
     membership = list(
       title = sprintf("Class membership (log odds, %s%% CI)", percent),
       display = list(column("Model", "model", "label"), column("Class", "class", "label"),
