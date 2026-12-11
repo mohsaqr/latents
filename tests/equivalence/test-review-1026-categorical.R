@@ -113,6 +113,11 @@ test_that("ordinal and count scores are the gradient of the observed log likelih
     top <- apply(value, 1L, max)
     sum(top + log(rowSums(exp(value - top))))
   }
+  # Richardson from a 0.02 step: numDeriv's default 1e-4 step divides the
+  # rounding of a log likelihood near -700 (about 1e-13) into errors of 1e-6
+  # in the gradient, larger than the tolerance. From 0.02 and 0.05 the
+  # gradients agree to 5e-8 (2026-12-11).
+  gradient_steps <- list(eps = 0.02, d = 0.02, zero.tol = 1e-300, r = 8, v = 2)
   checks <- lapply(list(c("poisson", "varying"), c("negative_binomial", "varying"),
                         c("negative_binomial", "equal")), function(model) {
     extra <- latents:::.latents_set_count_model(
@@ -125,7 +130,8 @@ test_that("ordinal and count scores are the gradient of the observed log likelih
                                                      latents:::.latents_extra_decode(theta, extra, 2)))
     data.frame(model = paste(model, collapse = ", "), coordinate = seq_along(theta),
                analytic = analytic,
-               numerical = numDeriv::grad(log_likelihood, theta, extra = extra))
+               numerical = numDeriv::grad(log_likelihood, theta, extra = extra,
+                                          method.args = gradient_steps))
   })
   scores <- do.call(rbind, checks)
   # Scaled: score entries can sit near zero, where numDeriv's error is
