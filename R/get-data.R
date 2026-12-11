@@ -130,7 +130,8 @@
 #'   \item{`"starts"`}{One row per start: `start`, `log_likelihood`,
 #'     `converged`, `iterations`, `error`, `boundary` where recorded, and
 #'     under `search = "emEM"` `kind`, `stage` (`"final"` or `"screened"`)
-#'     and `screened_log_likelihood`.}
+#'     and `screened_log_likelihood`; under `bayes_constants()` also
+#'     `log_posterior`, and `screened_log_posterior` in its place.}
 #'   \item{`"residuals"`}{Bivariate residuals of every indicator pair:
 #'     `profile`, `indicator_1`, `indicator_2`, `kind`, `observed`, `expected`,
 #'     `residual`, `effective_n`, `statistic`, `df`, `p_value`, `p_adjusted`.

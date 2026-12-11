@@ -234,17 +234,21 @@
 #' @param found The result of `.latents_run_starts()`.
 #' @param n_starts Starts run to the end.
 #' @param supplied Whether start 1 was supplied by the caller.
-#' @return The table, with `kind`, `stage` and `screened_log_likelihood`
-#'   under emEM.
+#' @param objective What the starts were screened on: `"log_likelihood"`, or
+#'   `"log_posterior"` under the Bayes constants (review E9).
+#' @return The table, with `kind`, `stage` and `screened_log_likelihood` (or
+#'   `screened_log_posterior`) under emEM.
 #' @noRd
-.latents_search_columns <- function(table, found, n_starts, supplied = FALSE) {
+.latents_search_columns <- function(table, found, n_starts, supplied = FALSE,
+                                    objective = c("log_likelihood", "log_posterior")) {
+  objective <- match.arg(objective)
   if (is.null(found$stage)) return(table)
   table$kind <- vapply(seq_len(nrow(table)), function(start_index) {
     if (start_index == 1L && supplied) "supplied" else
       .latents_start_kind_label(start_index, n_starts)
   }, character(1))
   table$stage <- found$stage
-  table$screened_log_likelihood <- found$screened_scores
+  table[[paste0("screened_", objective)]] <- found$screened_scores
   table
 }
 

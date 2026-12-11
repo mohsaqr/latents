@@ -99,7 +99,9 @@ print.multilpa <- function(x, rows = 20L, ...) {
               x$log_likelihood, x$aic,
               if (isTRUE(x$single_level)) "BIC" else "BIC (groups)", x$bic))
   cat(sprintf("Converged: %s | iterations: %d | %s\n", x$converged, x$iterations,
-              .multilpa_replication_phrase(x)))
+              .multilpa_replication_phrase(
+                x, subject = if (.latents_is_bayes(x$prior)) "best log posterior " else
+                  "best log likelihood ")))
   if (!is.null(x$n_informative) && x$n_informative < x$n_observations) {
     cat(sprintf("%d row(s) carry no observed indicator; the individual-level BIC uses %d.\n",
                 x$n_observations - x$n_informative, x$n_informative))

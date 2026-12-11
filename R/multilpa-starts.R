@@ -172,7 +172,8 @@
                    c("start", "log_likelihood", if (bayes) "log_posterior",
                      "converged", "iterations", "error", "boundary")]
     }))
-    starts <- .latents_search_columns(starts, found, n_starts, supplied = !is.null(start))
+    starts <- .latents_search_columns(starts, found, n_starts, supplied = !is.null(start),
+                                      objective = if (bayes) "log_posterior" else "log_likelihood")
     # A factor mixture model's start from lpa() (R/factor-mixture.R) is named
     # where the starts table names its kinds.
     if (!is.null(lpa_index) && "kind" %in% names(starts)) starts$kind[lpa_index] <- "lpa"
@@ -289,6 +290,9 @@
     if (bayes) {
       result$log_prior <- weighted_expectation$log_prior
       result$log_posterior <- best_score
+      # The EM climbed the log posterior, so its trace is that (review E9).
+      result$log_posterior_history <- result$log_likelihood_history
+      result$log_likelihood_history <- NULL
     }
     # Each row's classification entropy within its group class, from which the
     # entropy ICL, AWE and CLC charge is summed (review 2026-10-26 round 2,

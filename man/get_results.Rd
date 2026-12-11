@@ -140,7 +140,8 @@ converged and failed, and \code{n_best_replicated}, the starts within
 \item{\code{"starts"}}{One row per start: \code{start}, \code{log_likelihood},
 \code{converged}, \code{iterations}, \code{error}, \code{boundary} where recorded, and
 under \code{search = "emEM"} \code{kind}, \code{stage} (\code{"final"} or \code{"screened"})
-and \code{screened_log_likelihood}.}
+and \code{screened_log_likelihood}; under \code{bayes_constants()} also
+\code{log_posterior}, and \code{screened_log_posterior} in its place.}
 \item{\code{"residuals"}}{Bivariate residuals of every indicator pair:
 \code{profile}, \code{indicator_1}, \code{indicator_2}, \code{kind}, \code{observed}, \code{expected},
 \code{residual}, \code{effective_n}, \code{statistic}, \code{df}, \code{p_value}, \code{p_adjusted}.

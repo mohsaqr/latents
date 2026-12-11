@@ -141,8 +141,11 @@ test_that("the fit reports the log likelihood, the log prior and the log posteri
   expect_true(all(c("log_likelihood", "log_posterior") %in% names(starts)))
   expect_equal(max(starts$log_posterior), fit$log_posterior, tolerance = 1e-8)
   expect_output(print(fit), "Bayes constants .*log prior .*log posterior")
-  # The EM climbed the log posterior: its history never falls.
-  expect_true(all(diff(fit$log_likelihood_history) > -1e-8))
+  # The EM climbed the log posterior: its history never falls, and it is
+  # named for what it traces.
+  expect_null(fit$log_likelihood_history)
+  expect_equal(tail(fit$log_posterior_history, 1L), fit$log_posterior, tolerance = 1e-8)
+  expect_true(all(diff(fit$log_posterior_history) > -1e-8))
   plain <- lca(items, names(items), n_classes = 2, n_starts = 2, seed = 1)
   expect_false(any(c("log_prior", "log_posterior") %in%
                      names(get_results(plain, "information_criteria"))))
