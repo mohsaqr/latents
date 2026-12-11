@@ -269,7 +269,12 @@
 #' log Phi(-b) + log(1 - Phi(-a) / Phi(-b)): each ratio is formed from log
 #' probabilities and `.ordinal_log1mexp()`, so a category far in either tail
 #' keeps its relative precision. An infinite bound gives the one-sided
-#' probability.
+#' probability. A short interval, (a - b) (1 + max(|a|, |b|)) <= 1, has
+#' log probabilities too close to subtract (b = 0, a = 1e-16 gave -Inf; review
+#' 2026-12-11), and there the probability is the integral of the normal
+#' density over [b, a] by Gauss-Legendre quadrature, in logs: across such an
+#' interval log phi changes by about one unit at most, so ten nodes are exact
+#' to rounding.
 #' @param a,b Upper and lower bounds, the same shape.
 #' @return The log probabilities, the shape of `a`.
 #' @noRd
@@ -281,15 +286,63 @@
   out <- lower_a + .ordinal_log1mexp(lower_a - lower_b)
   above <- b > 0
   out[above] <- (upper_b + .ordinal_log1mexp(upper_b - upper_a))[above]
+  short <- is.finite(a) & is.finite(b) & a > b &
+    (a - b) * (1 + pmax(abs(a), abs(b))) <= 1
+  if (any(short)) out[short] <- .probit_log_interval(a[short], b[short])
   out
+}
+
+#' Gauss-Legendre nodes and weights on [-1, 1]
+#'
+#' Golub and Welsch (1969): the nodes are the eigenvalues of the Jacobi
+#' matrix of the Legendre polynomials and the weights twice the squared first
+#' components of its eigenvectors.
+#' @param n Number of nodes.
+#' @return A list of `nodes` and `weights`.
+#' @references Golub, G. H., & Welsch, J. H. (1969). Calculation of Gauss
+#'   quadrature rules. Mathematics of Computation, 23(106), 221-230.
+#' @noRd
+.gauss_legendre <- function(n) {
+  k <- seq_len(n - 1L)
+  jacobi <- matrix(0, n, n)
+  off <- k / sqrt(4 * k^2 - 1)
+  jacobi[cbind(k, k + 1L)] <- off
+  jacobi[cbind(k + 1L, k)] <- off
+  decomposition <- eigen(jacobi, symmetric = TRUE)
+  list(nodes = decomposition$values, weights = 2 * decomposition$vectors[1L, ]^2)
+}
+
+#' Ten-node Gauss-Legendre rule for short probit intervals
+#' @noRd
+.probit_interval_rule <- .gauss_legendre(10L)
+
+#' log of the normal probability of a short interval [b, a], by quadrature
+#' @param a,b Finite bounds, a > b, vectors of one length.
+#' @return log(Phi(a) - Phi(b)), one per interval.
+#' @noRd
+.probit_log_interval <- function(a, b) {
+  half <- (a - b) / 2
+  centre <- b + half
+  rule <- .probit_interval_rule
+  log_terms <- stats::dnorm(outer(centre, rep(1, length(rule$nodes))) +
+                              outer(half, rule$nodes), log = TRUE) +
+    matrix(log(rule$weights), length(a), length(rule$nodes), byrow = TRUE)
+  top <- log_terms[cbind(seq_along(a), max.col(log_terms, ties.method = "first"))]
+  log(half) + top + log(rowSums(exp(log_terms - top)))
 }
 
 #' Probit derivatives of the log probability in its two bounds
 #'
 #' With P = Phi(a) - Phi(b), r_a = phi(a) / P and r_b = phi(b) / P (in
-#' logs): d/da = r_a, d/db = -r_b, d2/da2 = -a r_a - r_a^2, d2/db2 = b r_b -
-#' r_b^2, d2/da db = r_a r_b. An infinite bound has phi = 0 and contributes
-#' nothing (its a r_a term is taken as zero).
+#' logs): d/da = r_a, d/db = -r_b, d2/da2 = -r_a (a + r_a), d2/db2 = -r_b
+#' (r_b - b), d2/da db = r_a r_b. An infinite bound has phi = 0 and
+#' contributes nothing. Far below zero a + r_a is the small residual of two
+#' nearly equal numbers (r_a tends to -a), so for a < 0 it is formed as
+#' (e(a) - a s) / q, with e(a) = a + phi(a) / Phi(a) from
+#' `.mixture_mills_excess()`, s = Phi(b) / Phi(a) and q = P / Phi(a): both
+#' terms are positive. Above zero r_b - b is formed the same way in the upper
+#' tails (review 2026-12-11: a one-sided category at a = -1e5 had curvature
+#' +3170, not about -1).
 #' @param bounds From `.ordinal_bounds()`.
 #' @return As `.ordinal_derivatives()`.
 #' @noRd
@@ -299,10 +352,43 @@
   log_probability <- .ordinal_probit_log_probability(a, b)
   ratio_a <- exp(stats::dnorm(a, log = TRUE) - log_probability)
   ratio_b <- exp(stats::dnorm(b, log = TRUE) - log_probability)
-  finite_times <- function(point, ratio) ifelse(is.finite(point), point * ratio, 0)
+  # q = P / Phi(a) (P / Phi(-b) above zero) is 1 - s, the complement of the
+  # share, except in a short interval, where s rounds to one and q comes
+  # from the quadrature's P.
+  short <- is.finite(a) & is.finite(b) & (a - b) * (1 + pmax(abs(a), abs(b))) <= 1
+  # a + r_a, and r_b - b; zero at an infinite bound, whose ratio is zero.
+  excess_a <- a + ratio_a
+  below <- is.finite(a) & a < 0
+  if (any(below)) {
+    point <- a[below]
+    lower_a <- stats::pnorm(point, log.p = TRUE)
+    lower_b <- stats::pnorm(b[below], log.p = TRUE)
+    share <- exp(lower_b - lower_a)
+    q <- ifelse(short[below], exp(log_probability[below] - lower_a), -expm1(lower_b - lower_a))
+    mills <- .mixture_mills_excess(point)
+    excess_a[below] <- (mills - point * share) / q
+    # Beyond 8 the ratio itself is free of the rounding of large logs.
+    far <- point < -8 & !short[below]
+    ratio_a[below][far] <- ((mills - point) / q)[far]
+  }
+  excess_b <- ratio_b - b
+  above <- is.finite(b) & b > 0
+  if (any(above)) {
+    point <- b[above]
+    upper_b <- stats::pnorm(point, lower.tail = FALSE, log.p = TRUE)
+    upper_a <- stats::pnorm(a[above], lower.tail = FALSE, log.p = TRUE)
+    share <- exp(upper_a - upper_b)
+    q <- ifelse(short[above], exp(log_probability[above] - upper_b), -expm1(upper_a - upper_b))
+    mills <- .mixture_mills_excess(-point)
+    excess_b[above] <- (mills + point * share) / q
+    far <- point > 8 & !short[above]
+    ratio_b[above][far] <- ((mills + point) / q)[far]
+  }
+  excess_a[!is.finite(a)] <- 0
+  excess_b[!is.finite(b)] <- 0
   list(upper = ratio_a, lower = -ratio_b,
-       upper_upper = -finite_times(a, ratio_a) - ratio_a^2,
-       lower_lower = finite_times(b, ratio_b) - ratio_b^2,
+       upper_upper = -ratio_a * excess_a,
+       lower_lower = -ratio_b * excess_b,
        upper_lower = ratio_a * ratio_b)
 }
 

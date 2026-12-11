@@ -258,7 +258,11 @@
 #' / Phi(-eta) (inverse Mills ratios, in logs), d log f / d eta = y l1 - (t
 #' - y) l0 and -d2 log f / d eta2 = y l1 (eta + l1) + (t - y) l0 (l0 - eta),
 #' both terms positive: log Phi is concave, so the class objective is too
-#' and Newton's direction ascends.
+#' and Newton's direction ascends. Far in the tail opposite to an outcome,
+#' eta + l1 (or l0 - eta) is the small residual of two nearly equal numbers,
+#' so it comes from `.mixture_mills_excess()` instead of that difference
+#' (review 2026-12-11: at eta = -1e5 the difference gave a weight of -3170,
+#' not 1).
 #'
 #' @param y Successes, one per row.
 #' @param trials Trials, one per row.
@@ -283,11 +287,17 @@
   out <- list(log_density = weighted(y, log_success) + weighted(failures, log_failure))
   if (!derivatives) return(out)
   log_phi <- stats::dnorm(eta, log = TRUE)
+  success_excess <- .mixture_mills_excess(eta)
+  failure_excess <- .mixture_mills_excess(-eta)
   success_ratio <- exp(log_phi - log_success)
   failure_ratio <- exp(log_phi - log_failure)
+  # Beyond 8 in the opposite tail the ratio is the excess less the bound, free
+  # of the rounding of two large log probabilities.
+  success_ratio[eta < -8] <- (success_excess - eta)[eta < -8]
+  failure_ratio[eta > 8] <- (failure_excess + eta)[eta > 8]
   out$gradient <- y * success_ratio - failures * failure_ratio
-  out$weight <- y * success_ratio * (eta + success_ratio) +
-    failures * failure_ratio * (failure_ratio - eta)
+  out$weight <- y * success_ratio * success_excess +
+    failures * failure_ratio * failure_excess
   out
 }
 
