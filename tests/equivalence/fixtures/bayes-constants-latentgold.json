@@ -1,0 +1,1984 @@
+{
+  "values": [
+    {
+      "case": "b01",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1468.47561304194
+    },
+    {
+      "case": "b01",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -6.27108750930832
+    },
+    {
+      "case": "b01",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1474.74670055125
+    },
+    {
+      "case": "b01",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.40491305696584
+    },
+    {
+      "case": "b01",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.59508694303416
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.298341795033616
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.701658204966384
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.910289285722677
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.0897107142773228
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.301629890801561
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.698370109198439
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.748407920078453
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.251592079921547
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.408440312281696
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.591559687718304
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.99921938955802
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.000780610441980211
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.0740000363376778
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.341617316019419
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.584382647642903
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.579810188873153
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.326296227737884
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.0938935833889624
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.252939376159883
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.176449677737473
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.570610946102644
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.45385391842588
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.426077211646686
+    },
+    {
+      "case": "b01",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.120068869927434
+    },
+    {
+      "case": "b02",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1349.6911241377
+    },
+    {
+      "case": "b02",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -6.26932250710383
+    },
+    {
+      "case": "b02",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1355.9604466448
+    },
+    {
+      "case": "b02",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.416428709485048
+    },
+    {
+      "case": "b02",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.583571290514951
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.294317695815512
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.705682304184488
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.919348384421048
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.0806516155789519
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.3163315700866
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.6836684299134
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.756444134283759
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.243555865716241
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.413188722161903
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.586811277838097
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.998974494961325
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.001025505038675
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.0852309112874157
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.334977443798513
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.579791644914071
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.604698291407656
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.303363309217418
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.0919383993749254
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.252461463582367
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.18370695934809
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.563831577069543
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.464384791321948
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.414103321481767
+    },
+    {
+      "case": "b02",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.121511887196285
+    },
+    {
+      "case": "b03",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1468.73759393601
+    },
+    {
+      "case": "b03",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -17.6736918211735
+    },
+    {
+      "case": "b03",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1486.41128575718
+    },
+    {
+      "case": "b03",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.59431587561219
+    },
+    {
+      "case": "b03",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.405684124387809
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.909348907209418
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.0906510927905818
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.301251713033021
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.698748286966979
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.74754333143248
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.25245666856752
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.304009666096111
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u2",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.695990333903889
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.997719659397152
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.0022803406028488
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.41212364724473
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u3",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.58787635275527
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.579229529285335
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.326229204190139
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.0945412665245264
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.0761074608576266
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.341677160656475
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.582215378485899
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.453717856265418
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.425740620446651
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.120541523287931
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.253640873850538
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.177559248474851
+    },
+    {
+      "case": "b03",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u5",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.568799877674611
+    },
+    {
+      "case": "b04",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1316.6866381639
+    },
+    {
+      "case": "b04",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -3.16378495249859
+    },
+    {
+      "case": "b04",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1319.8504231164
+    },
+    {
+      "case": "b04",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.532179534465037
+    },
+    {
+      "case": "b04",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.467820465534958
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.0706926178757604
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.6832443845381
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.132791421208521
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.44014851690774
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.117421971239959
+    },
+    {
+      "case": "b04",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": -1.05486726646649
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.932850156445185
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.464895257042256
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.535373551984729
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.833511239267992
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 1.20203415006048
+    },
+    {
+      "case": "b04",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.899112109535302
+    },
+    {
+      "case": "b05",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1328.74075303461
+    },
+    {
+      "case": "b05",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -3.02183949482038
+    },
+    {
+      "case": "b05",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1331.76259252943
+    },
+    {
+      "case": "b05",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.506666329796805
+    },
+    {
+      "case": "b05",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.493333670203199
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.62862718390901
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.153168706073002
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.37349137884543
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.18860094181463
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.985617658338402
+    },
+    {
+      "case": "b05",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.13891427383235
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.686333064116326
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.680860357854246
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 1.08628097192274
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.686333064116326
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.680860357854246
+    },
+    {
+      "case": "b05",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 1.08628097192274
+    },
+    {
+      "case": "b06",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1280.34037174153
+    },
+    {
+      "case": "b06",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -3.57977086840553
+    },
+    {
+      "case": "b06",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1283.92014260993
+    },
+    {
+      "case": "b06",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.534117243490417
+    },
+    {
+      "case": "b06",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.465882756509585
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.0340953230095418
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.57037510630167
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.0128068592662901
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.30909341320091
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.212737847922424
+    },
+    {
+      "case": "b06",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": -1.16908658297986
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 1.14974526422587
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.595135775057149
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 1.12118132657923
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.472039398011895
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.097651643312289
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.0739827566837477
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.596357594515465
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 1.1537724975079
+    },
+    {
+      "case": "b06",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.706038602584329
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.39845828417657
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y3",
+      "category": null,
+      "value": -0.108805443489112
+    },
+    {
+      "case": "b06",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y3",
+      "category": null,
+      "value": -0.0235128233660832
+    },
+    {
+      "case": "b07",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1298.55401340919
+    },
+    {
+      "case": "b07",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -3.38374457400072
+    },
+    {
+      "case": "b07",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1301.9377579832
+    },
+    {
+      "case": "b07",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.599209591161874
+    },
+    {
+      "case": "b07",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.400790408838125
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.223096011260725
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.5379620169658
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.00754781113419348
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.51680319572319
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.12619110856859
+    },
+    {
+      "case": "b07",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": -1.26487089922949
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 1.06354478842634
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.73272323598396
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.93827044119651
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.461781684234941
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y3",
+      "category": null,
+      "value": -0.0873247087234159
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.0829682798801243
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 1.06354478842634
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.73272323598396
+    },
+    {
+      "case": "b07",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.93827044119651
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.461781684234941
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y3",
+      "category": null,
+      "value": -0.0873247087234159
+    },
+    {
+      "case": "b07",
+      "quantity": "covariance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.0829682798801243
+    },
+    {
+      "case": "b08",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1265.24476965849
+    },
+    {
+      "case": "b08",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -9.01892044655621
+    },
+    {
+      "case": "b08",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1274.26369010505
+    },
+    {
+      "case": "b08",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.448982140241867
+    },
+    {
+      "case": "b08",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.551017859758137
+    },
+    {
+      "case": "b08",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.247401720946967
+    },
+    {
+      "case": "b08",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.55104107855511
+    },
+    {
+      "case": "b08",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.22517577475594
+    },
+    {
+      "case": "b08",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.27203447893157
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.613521222487
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.386478777513
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.562312568343687
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u1",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.437687431656313
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.396954914853059
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.297820885751518
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 1,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.305224199395423
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 1,
+      "value": 0.445190256646991
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 2,
+      "value": 0.303735674238592
+    },
+    {
+      "case": "b08",
+      "quantity": "probability",
+      "class": 2,
+      "indicator": "u4",
+      "indicator_2": null,
+      "category": 3,
+      "value": 0.251074069114418
+    },
+    {
+      "case": "b08",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.884922180116426
+    },
+    {
+      "case": "b08",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.555278189224335
+    },
+    {
+      "case": "b08",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.434071435015487
+    },
+    {
+      "case": "b08",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.83684197202848
+    },
+    {
+      "case": "b09",
+      "quantity": "log_likelihood",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1316.68246650537
+    },
+    {
+      "case": "b09",
+      "quantity": "log_prior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0
+    },
+    {
+      "case": "b09",
+      "quantity": "log_posterior",
+      "class": null,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": -1316.68246650537
+    },
+    {
+      "case": "b09",
+      "quantity": "class_proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.467401450710653
+    },
+    {
+      "case": "b09",
+      "quantity": "class_proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "category": null,
+      "value": 0.532598549289351
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.68429176442791
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.0705851401686092
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": 1.44091484958334
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": null,
+      "category": null,
+      "value": -0.132543244482308
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": -1.05510158801526
+    },
+    {
+      "case": "b09",
+      "quantity": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": null,
+      "category": null,
+      "value": 0.116941424310697
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.460095979158583
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "indicator_2": "y1",
+      "category": null,
+      "value": 0.930491808832927
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.83136137545885
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "indicator_2": "y2",
+      "category": null,
+      "value": 0.532984523113552
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 0.897021274673506
+    },
+    {
+      "case": "b09",
+      "quantity": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "indicator_2": "y3",
+      "category": null,
+      "value": 1.20181854646625
+    }
+  ],
+  "cases": [
+    {
+      "case": "b01",
+      "data": "bayes-lg-lca.dat",
+      "structure": "VVI",
+      "dependents": "u1 u2 u3 u4 u5",
+      "categorical": "u1 u2 u3 u4 u5",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b02",
+      "data": "bayes-lg-lca-missing.dat",
+      "structure": "VVI",
+      "dependents": "u1 u2 u3 u4 u5",
+      "categorical": "u1 u2 u3 u4 u5",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b03",
+      "data": "bayes-lg-lca.dat",
+      "structure": "VVI",
+      "dependents": "u1 u2 u3 u4 u5",
+      "categorical": "u1 u2 u3 u4 u5",
+      "latent": 2,
+      "categorical_constant": 3,
+      "variances": 1
+    },
+    {
+      "case": "b04",
+      "data": "bayes-lg-lpa.dat",
+      "structure": "VVI",
+      "dependents": "y1 y2 y3",
+      "categorical": "",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b05",
+      "data": "bayes-lg-lpa.dat",
+      "structure": "EEI",
+      "dependents": "y1 y2 y3",
+      "categorical": "",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b06",
+      "data": "bayes-lg-lpa.dat",
+      "structure": "VVV",
+      "dependents": "y1 y2 y3",
+      "categorical": "",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b07",
+      "data": "bayes-lg-lpa.dat",
+      "structure": "EEE",
+      "dependents": "y1 y2 y3",
+      "categorical": "",
+      "latent": 1,
+      "categorical_constant": 1,
+      "variances": 1
+    },
+    {
+      "case": "b08",
+      "data": "bayes-lg-mixed.dat",
+      "structure": "VVI",
+      "dependents": "y1 y2 u1 u4",
+      "categorical": "u1 u4",
+      "latent": 0.5,
+      "categorical_constant": 2,
+      "variances": 3
+    },
+    {
+      "case": "b09",
+      "data": "bayes-lg-lpa.dat",
+      "structure": "VVI",
+      "dependents": "y1 y2 y3",
+      "categorical": "",
+      "latent": 0,
+      "categorical_constant": 0,
+      "variances": 0
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-bayes-constants-latentgold.R",
+    "generated_at": "2026-12-11T22:06:28+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/bayes-lg-lca.dat",
+        "sha256": "4a5c656dce3642336fc8a9bb493457599042ab1e4e3ca9e33a7ede293addd838"
+      },
+      {
+        "path": "tests/equivalence/data/bayes-lg-lca-missing.dat",
+        "sha256": "ba399b83279666d0e2d741a463adeb4a2a2f4fbfc94049492941c809a277527a"
+      },
+      {
+        "path": "tests/equivalence/data/bayes-lg-lpa.dat",
+        "sha256": "468e323baca9eb1a3ab6d736711e28121a50e9cbb524c9d45ebc3c59ba1f7071"
+      },
+      {
+        "path": "tests/equivalence/data/bayes-lg-mixed.dat",
+        "sha256": "6cb257aada438333b6fbcfc097b4cd12780be3785feab1af4417be0ef24d6129"
+      }
+    ],
+    "source": "equivalence/latentgold-bayes-constants (b01-b09), Latent GOLD 6.1 under Wine, batch (lg61.exe <case>.lgs /b), posterior mode with the Bayes constants of each case, tolerance 1e-14, 50 start sets; values from the write= files at full precision"
+  }
+}

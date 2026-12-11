@@ -284,6 +284,7 @@
       "as.data.frame.summary_multilpa_lta()",
       "as.data.frame.summary_multilpa_transitions()",
       "as.data.frame.summary_multilpa()",
+      "bayes_constants()",
       "bootstrap_lrt()",
       "candidate_fit()",
       "coef.latents_growth_mixture()",
