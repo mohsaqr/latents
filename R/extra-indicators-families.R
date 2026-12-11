@@ -460,6 +460,37 @@
   }, numeric(1))
 }
 
+#' Is a censored variance at its floor?
+#'
+#' A profile whose interior values are one repeated value, or that holds a
+#' single one, has its censored variance held at the floor
+#' (`.latents_censored_floor()`): a boundary of the fit, as a normal variance
+#' at `min_variance` is.
+#' @param parameters Carrying `censored_variances` (C x J), or `NULL`.
+#' @param extra Prepared indicators.
+#' @return A single logical.
+#' @noRd
+.latents_censored_at_floor <- function(parameters, extra) {
+  variances <- parameters$censored_variances
+  if (is.null(extra$censored) || is.null(variances)) return(FALSE)
+  floors <- matrix(.latents_censored_floor(extra), nrow(variances), ncol(variances),
+                   byrow = TRUE)
+  any(variances <= floors * (1 + 1e-6))
+}
+
+#' Is a structural-zero probability at its cap?
+#'
+#' A profile whose counts are all zeros puts its probability at
+#' `plogis(-.latents_min_inflation_logit)`, where Wald inference does not
+#' apply, as at the floor.
+#' @param inflation Probabilities, or `NULL`.
+#' @return A single logical.
+#' @noRd
+.latents_inflation_at_cap <- function(inflation) {
+  length(inflation) > 0L &&
+    any(inflation >= 1 - stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6))
+}
+
 #' M-step of the censored indicators
 #' @param extra Prepared indicators.
 #' @param posteriors n x C posterior weights.

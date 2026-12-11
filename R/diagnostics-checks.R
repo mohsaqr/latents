@@ -45,7 +45,8 @@
     any(count_means <= 1e-8, na.rm = TRUE) ||
     any(dispersion <= .latents_min_dispersion * (1 + 1e-6), na.rm = TRUE) ||
     any(inflation <= stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6),
-        na.rm = TRUE)
+        na.rm = TRUE) ||
+    .latents_inflation_at_cap(inflation[!is.na(inflation)])
 }
 
 .latents_check_references <- c(

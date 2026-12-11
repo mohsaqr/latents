@@ -691,12 +691,14 @@
 #' @param parscale `NULL`, or `optim()`'s `parscale`: one typical magnitude per
 #'   coordinate, the reference standard deviation for a coordinate in the
 #'   units of the data.
+#' @param upper Upper bounds, `Inf` where there is none; `theta` is lowered to
+#'   them first.
 #' @return A list with `par`, `value` (the negative log likelihood there),
 #'   `converged`, `improved` (whether the finish was kept) and `start_value`.
 #' @noRd
 .latents_quasi_newton <- function(theta, lower, value, gradient, tol, control,
-                                  scale, parscale = NULL) {
-  theta <- pmax(theta, lower)
+                                  scale, parscale = NULL, upper = Inf) {
+  theta <- pmin(pmax(theta, lower), upper)
   start_value <- value(theta)
   # L-BFGS-B stops on a change relative to |f|, and a change of units moves f
   # by a constant (the density Jacobian). Minimizing the change from the start
@@ -706,7 +708,7 @@
   if (!is.null(parscale)) control$parscale <- parscale
   search <- function(from) {
     found <- stats::optim(from, shifted, gradient, method = "L-BFGS-B",
-                          lower = lower, control = control)
+                          lower = lower, upper = upper, control = control)
     # Evaluated again, not shifted back: (f - f0 + s) + f0 - s can round one
     # ulp above f0 at a point that did not move, which would read as a loss.
     found$value <- value(found$par)

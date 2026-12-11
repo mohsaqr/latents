@@ -509,7 +509,8 @@
   if (any(vapply(fit$measurement, function(block) {
     any(block$count_dispersion <= .latents_min_dispersion * (1 + 1e-6)) ||
       any(block$count_means <= 1e-8) ||
-      any(block$count_inflation <= stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6))
+      any(block$count_inflation <= stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6)) ||
+      .latents_inflation_at_cap(block$count_inflation)
   }, logical(1)))) {
     .lta_refuse_bound(c(
       "A count parameter is at its boundary; Wald inference does not apply.",
@@ -799,6 +800,31 @@
     })
 }
 
+#' Lower bounds of the censored log variances: each indicator's floor
+#' @param spec A fit or its specification.
+#' @param names_all `.lta_names(spec)`.
+#' @param lower The lower bounds so far, in `names_all` order.
+#' @return `lower`, with `log(.latents_censored_floor())` on every
+#'   `log_censored_variance` coordinate.
+#' @noRd
+.lta_censored_floor_bounds <- function(spec, names_all, lower) {
+  extra <- spec$extra_data
+  if (is.null(extra$censored)) return(lower)
+  floors <- .latents_censored_floor(extra)
+  blocks <- if (length(spec$measurement) == 1L) "all" else
+    paste0("occasion_", seq_along(spec$measurement))
+  owners <- if (identical(extra$censored_variance, "equal")) "shared" else
+    paste0("profile_", seq_len(spec$n_profiles))
+  indicators <- colnames(extra$censored)
+  invisible(lapply(seq_along(indicators), function(j) {
+    at <- match(unlist(lapply(blocks, function(block) {
+      paste("log_censored_variance", block, owners, indicators[[j]], sep = ".")
+    })), names_all)
+    lower[at[!is.na(at)]] <<- log(floors[[j]])
+  }))
+  lower
+}
+
 #' Finish EM with a bounded quasi-Newton search on the exact likelihood
 #'
 #' EM converges slowly when profiles are weakly separated. From the EM point,
@@ -819,6 +845,14 @@
   lower[startsWith(names_all, "log_count_mean.")] <- log(1e-10)
   lower[startsWith(names_all, "log_count_dispersion.")] <- log(.latents_min_dispersion)
   lower[startsWith(names_all, "logit_count_inflation.")] <- .latents_min_inflation_logit
+  # EM's other bounds hold here too: the structural-zero probability below
+  # its cap and each censored variance at or above its floor, without which
+  # a profile of zeros sends the logit off and a profile of one repeated
+  # value sends its variance, and the likelihood, to infinity (review
+  # 2026-12-11).
+  upper <- ifelse(startsWith(names_all, "logit_count_inflation."),
+                  -.latents_min_inflation_logit, Inf)
+  lower <- .lta_censored_floor_bounds(spec, names_all, lower)
   value <- function(v) {
     -.lta_expectation(spec$x, spec$codes, spec$layout, spec$designs,
                       .lta_unpack(chart$to_pack(v), spec), spec$occasion_of_row,
@@ -851,13 +885,14 @@
     scale = .latents_observed_values(spec$x, spec$codes,
                                      .latents_extra_matrix(spec$extra_data),
                                      row_weights = row_weights),
-    parscale = parscale)
+    parscale = parscale, upper = upper)
   if (!finish$improved) {
     return(list(parameters = parameters, log_likelihood = -finish$start_value,
                 gradient = max(abs(gradient(finish$par))), converged = FALSE))
   }
   final_gradient <- gradient(finish$par)
-  free <- !(finish$par <= lower + 1e-12 & final_gradient > 0)
+  free <- !(finish$par <= lower + 1e-12 & final_gradient > 0) &
+    !(finish$par >= upper - 1e-12 & final_gradient < 0)
   list(parameters = .lta_unpack(chart$to_pack(finish$par), spec),
        log_likelihood = -finish$value,
        gradient = max(abs(final_gradient[free]), 0),

@@ -12,6 +12,16 @@ review_transitions <- function(seed = 11, n = 200) {
              profile = as.vector(t(state)))
 }
 
+# The classes of the warnings an expression raises (muffled), messages muffled.
+warning_classes <- function(expr) {
+  raised <- character()
+  withCallingHandlers(expr, warning = function(w) {
+    raised <<- c(raised, class(w))
+    invokeRestart("muffleWarning")
+  }, message = function(m) invokeRestart("muffleMessage"))
+  raised
+}
+
 tobit_log_likelihood <- function(y, mean, variance, lower) {
   sum(ifelse(y <= lower, pnorm((lower - mean) / sqrt(variance), log.p = TRUE),
              dnorm(y, mean, sqrt(variance), log = TRUE)))
@@ -133,4 +143,42 @@ test_that("occasion-specific censored measurement takes an occasion with one obs
   expect_identical(nrow(get_results(fit, "censored")), 4L)
   extra <- .latents_extra_rows(fit$extra_data, which(long$time == 2))
   expect_equal(.latents_censored_floor(extra), .latents_censored_floor(fit$extra_data))
+})
+
+test_that("the transition finish keeps EM's inflation cap and censored variance floor", {
+  # Finding 4: L-BFGS-B took the inflation logit of a profile of zeros to
+  # 29.3 (cap 15), and the censored variance of a profile of one repeated
+  # value below its floor, where the density overflowed and every start
+  # failed.
+  long <- review_transitions()
+  long$x <- rnorm(nrow(long), c(0, 3)[long$profile])
+  long$k <- ifelse(long$profile == 1, 0, rpois(nrow(long), 3))
+  long$y <- ifelse(long$profile == 1, pmax(rnorm(nrow(long)), 0), 2.5)
+  inflated <- quietly(lta(long, c("x", "k"), "id", 2, "time", count = "k",
+                          count_model = "zero_inflated_poisson", n_starts = 2, seed = 1))
+  logits <- qlogis(inflated$measurement[[1L]]$count_inflation)
+  expect_true(all(logits <= -.latents_min_inflation_logit + 1e-8))
+  expect_error(parameter_inference(inflated), class = "latents_boundary_fit")
+  censored <- quietly(lta(long, c("x", "y"), "id", 2, "time", censored = "y",
+                          n_starts = 2, seed = 1),
+                      c(.multilpa_expected_warnings, "latents_boundary"))
+  floor <- .latents_censored_floor(censored$extra_data)
+  expect_true(all(censored$measurement[[1L]]$censored_variances >= floor * (1 - 1e-8)))
+  expect_true(censored$boundary)
+  expect_error(parameter_inference(censored), class = "latents_boundary_fit")
+})
+
+test_that("a profile fit flags a censored variance at its floor", {
+  set.seed(3)
+  n <- 300
+  profile <- rbinom(n, 1, 0.5) + 1
+  rows <- data.frame(x = rnorm(n, c(0, 3)[profile]),
+                     y = ifelse(profile == 1, pmax(rnorm(n), 0), 2.5))
+  raised <- warning_classes(fit <- lpa(rows, c("x", "y"), 2, censored = "y", seed = 1,
+                                        n_starts = 2))
+  expect_true("latents_boundary" %in% raised)
+  expect_true(fit$boundary)
+  expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  expect_true(.latents_inflation_at_cap(c(0.2, stats::plogis(15))))
+  expect_false(.latents_inflation_at_cap(c(0.2, 0.999)))
 })

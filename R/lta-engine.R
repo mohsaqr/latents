@@ -1545,7 +1545,8 @@
     parameters$stayer, used = used, parameters = boundary_parameters %||% parameters,
     designs = boundary_designs %||% designs)
   boundary <- probability_boundary || any(vapply(parameters$measurement, function(block) {
-    .multilpa_covariance_boundary(block, min_variance)
+    .multilpa_covariance_boundary(block, min_variance) ||
+      .latents_censored_at_floor(block, extra)
   }, logical(1)))
   result <- list(
     call = call, vars = vars, continuous = measurement$continuous,
@@ -1637,8 +1638,8 @@
       "A transition or initial probability is estimated at zero (a move or",
       "start that never occurs); this is a boundary fit and its standard",
       "errors are withheld.") else
-      paste("A variance or covariance eigenvalue reached min_variance;",
-            "this is a bound-active fit."),
+      paste("A variance or covariance eigenvalue reached min_variance, or a",
+            "censored variance its floor; this is a bound-active fit."),
       class = "latents_boundary", call = NULL))
   }
   if (any(result$empty_transition_rows) || any(result$empty_second_order_rows)) {

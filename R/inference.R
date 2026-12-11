@@ -1752,6 +1752,12 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
       "profile), where Wald inference does not apply; refit without zero",
       "inflation."), class = "latents_boundary_fit", call = NULL))
   }
+  if (.latents_inflation_at_cap(object$count_inflation)) {
+    stop(errorCondition(paste(
+      "A zero-inflation probability is at its cap (a profile whose counts are",
+      "all zeros), where Wald inference does not apply."),
+      class = "latents_boundary_fit", call = NULL))
+  }
   if (any(object$profile_probabilities <= 0) || any(object$group_probabilities <= 0)) {
     stop(errorCondition(
       "Wald inference requires strictly positive mixing probabilities.",
