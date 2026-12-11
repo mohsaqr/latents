@@ -65,7 +65,7 @@ For profile, class and transition models the columns are \code{model} (the
 label), \code{n_profiles} (classes, for a class model), \code{n_group_classes},
 \code{structure} (the covariance structure, \code{NA} without continuous
 indicators), \code{n_parameters} (see \emph{Held measurement}),
-\code{log_likelihood}; the information criteria \code{aic}, \code{kic}, and \code{bic},
+\code{log_likelihood}; the information criteria \code{aic}, \code{kic}, \code{aic3}, and \code{bic},
 \code{sabic}, \code{caic}, \code{awe}, \code{icl} and \code{clc}, each of these six in two
 columns, \verb{_groups} (the number of groups as the sample size) and
 \verb{_individual} (the number of rows); \code{profile_entropy},

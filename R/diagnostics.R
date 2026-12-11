@@ -60,6 +60,7 @@
   definitions <- c(deviance = "-2L",
                    aic = "-2L + 2q",
                    kic = "-2L + 3(q + 1) (Cavanaugh 1999, as tidyLPA computes it)",
+                   aic3 = "-2L + 3q (Bozdogan 1994; Latent GOLD's AIC3)",
                    bic = "-2L + q log(n)",
                    sabic = "-2L + q log((n + 2) / 24)",
                    caic = "-2L + q (log(n) + 1)",
@@ -138,9 +139,9 @@
     c(groups = complete, individuals = complete)
   }
   scale_free <- data.frame(
-    criterion = c("deviance", "aic", "kic"),
+    criterion = c("deviance", "aic", "kic", "aic3"),
     convention = NA_character_, n = NA_integer_,
-    penalty = c(0, 2 * q, 3 * (q + 1)))
+    penalty = c(0, 2 * q, 3 * (q + 1), 3 * q))
   scaled <- do.call(rbind, lapply(seq_len(nrow(conventions)), function(row) {
     convention <- conventions$convention[row]
     n <- conventions$n[row]

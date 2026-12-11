@@ -17,7 +17,7 @@ the kind of grid:
 \itemize{
 \item a profile or class grid: \code{candidate} (its name), \code{n_profiles},
 \code{n_group_classes}, \code{model} (the covariance structure),
-\code{log_likelihood}, \code{n_parameters}, the criteria (\code{aic}, \code{kic}, and
+\code{log_likelihood}, \code{n_parameters}, the criteria (\code{aic}, \code{kic}, \code{aic3}, and
 \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl} and \code{clc} with the suffix
 \verb{_groups} or \verb{_individual} for the sample size they use),
 \code{profile_entropy} and \code{group_entropy} (relative entropy at each

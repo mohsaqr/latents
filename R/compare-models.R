@@ -59,7 +59,7 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   label), `n_profiles` (classes, for a class model), `n_group_classes`,
 #'   `structure` (the covariance structure, `NA` without continuous
 #'   indicators), `n_parameters` (see *Held measurement*),
-#'   `log_likelihood`; the information criteria `aic`, `kic`, and `bic`,
+#'   `log_likelihood`; the information criteria `aic`, `kic`, `aic3`, and `bic`,
 #'   `sabic`, `caic`, `awe`, `icl` and `clc`, each of these six in two
 #'   columns, `_groups` (the number of groups as the sample size) and
 #'   `_individual` (the number of rows); `profile_entropy`,

@@ -26,7 +26,7 @@ plot_enumeration(
 or more views; not both in one call. The criteria come first below; of
 the views, a family grid has only the first three and \code{"tree"}:
 \itemize{
-\item criteria of a profile or class grid: \code{"aic"}, \code{"kic"}, and \code{"bic"},
+\item criteria of a profile or class grid: \code{"aic"}, \code{"kic"}, \code{"aic3"}, and \code{"bic"},
 \code{"sabic"}, \code{"caic"}, \code{"awe"}, \code{"icl"}, \code{"clc"} with the suffix
 \verb{_groups} or \verb{_individual} (sample size: the groups, or the rows).
 Default: \code{"aic"}, \code{"bic_groups"}, \code{"bic_individual"}, \code{"icl_individual"};

@@ -134,9 +134,9 @@ utils::globalVariables("statistic")
 #'   by family on a family grid (`"additive_groups2"`). Its columns:
 #'   * `n_profiles`, `n_group_classes`, `model`, `log_likelihood` and
 #'     `n_parameters`;
-#'   * the information criteria `aic`, `kic`, `bic`, `sabic`, `caic`, `awe`,
-#'     `icl` and `clc`. On a profile or class grid each except `aic` and
-#'     `kic` has two columns: `_groups` uses the number of groups as the
+#'   * the information criteria `aic`, `kic`, `aic3`, `bic`, `sabic`, `caic`,
+#'     `awe`, `icl` and `clc`. On a profile or class grid each except `aic`,
+#'     `kic` and `aic3` has two columns: `_groups` uses the number of groups as the
 #'     sample size and `_individual` the number of rows. Lower is better.
 #'     A transition or family grid has `aic`, `bic` (groups) and
 #'     `bic_individual`;
@@ -2132,7 +2132,7 @@ plot.multilpa_bootstrap_lrt <-function(x, main = NULL, subtitle = NULL,
 #' @return A character vector of grid column names, in grid order.
 #' @noRd
 .multilpa_enumeration_criteria <- function() {
-  c("aic", "kic", "bic_groups", "bic_individual", "sabic_groups",
+  c("aic", "kic", "aic3", "bic_groups", "bic_individual", "sabic_groups",
     "sabic_individual", "caic_groups", "caic_individual", "awe_groups",
     "awe_individual", "icl_groups", "icl_individual", "clc_groups",
     "clc_individual")

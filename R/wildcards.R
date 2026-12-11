@@ -2078,7 +2078,7 @@ overview <- function(x, plots = TRUE) {
 #'   the kind of grid:
 #'   * a profile or class grid: `candidate` (its name), `n_profiles`,
 #'     `n_group_classes`, `model` (the covariance structure),
-#'     `log_likelihood`, `n_parameters`, the criteria (`aic`, `kic`, and
+#'     `log_likelihood`, `n_parameters`, the criteria (`aic`, `kic`, `aic3`, and
 #'     `bic`, `sabic`, `caic`, `awe`, `icl` and `clc` with the suffix
 #'     `_groups` or `_individual` for the sample size they use),
 #'     `profile_entropy` and `group_entropy` (relative entropy at each
@@ -2138,7 +2138,7 @@ get_candidates <- function(x) {
 #'
 #'   On a profile or class grid it has one row per criterion and sample
 #'   size, with the columns:
-#'   * `criterion`: `aic`, `kic`, `bic`, `sabic`, `caic`, `awe`, `icl` or
+#'   * `criterion`: `aic`, `kic`, `aic3`, `bic`, `sabic`, `caic`, `awe`, `icl` or
 #'     `clc`;
 #'   * `convention`: `"groups"` or `"individuals"`, the sample size the
 #'     criterion uses; `NA` for AIC and KIC, which use none;

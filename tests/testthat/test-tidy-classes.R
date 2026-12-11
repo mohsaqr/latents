@@ -99,9 +99,9 @@ test_that("an enumeration summary names the minimising candidate per criterion",
   expect_identical(names(criteria), c("criterion", "convention", "candidate",
                                       "n_profiles", "n_group_classes", "model",
                                       "value"))
-  expect_identical(nrow(criteria), 14L)
+  expect_identical(nrow(criteria), 15L)
   expect_setequal(unique(criteria$criterion),
-                  c("aic", "kic", "bic", "sabic", "caic", "awe", "icl", "clc"))
+                  c("aic", "kic", "aic3", "bic", "sabic", "caic", "awe", "icl", "clc"))
   grid <- as.data.frame(candidates)
   # The reported value must be the smallest value of that column among the
   # converged candidates, and must sit on the candidate it names.

@@ -19,7 +19,7 @@ A data frame.
 On a profile or class grid it has one row per criterion and sample
 size, with the columns:
 \itemize{
-\item \code{criterion}: \code{aic}, \code{kic}, \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl} or
+\item \code{criterion}: \code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic}, \code{awe}, \code{icl} or
 \code{clc};
 \item \code{convention}: \code{"groups"} or \code{"individuals"}, the sample size the
 criterion uses; \code{NA} for AIC and KIC, which use none;

@@ -52,7 +52,7 @@ test_that("the criteria table keeps its shape as criteria are added", {
   criteria <- get_results(fit, "information_criteria", format = "long")
   expect_named(criteria, c("criterion", "convention", "n", "value"))
   expect_setequal(unique(criteria$criterion),
-                  c("deviance", "aic", "kic", "bic", "sabic", "caic",
+                  c("deviance", "aic", "kic", "aic3", "bic", "sabic", "caic",
                     "awe", "icl", "clc"))
   expect_false(anyNA(criteria$value))
   # Reporting the deviance rather than the log likelihood makes the `value`

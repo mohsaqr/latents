@@ -346,7 +346,7 @@ plot.multilpa_enumeration <-function(x, what = c("enumeration", "tree"),
 #' @param what One or more criteria (columns of `as.data.frame(x)`), or one
 #'   or more views; not both in one call. The criteria come first below; of
 #'   the views, a family grid has only the first three and `"tree"`:
-#'   * criteria of a profile or class grid: `"aic"`, `"kic"`, and `"bic"`,
+#'   * criteria of a profile or class grid: `"aic"`, `"kic"`, `"aic3"`, and `"bic"`,
 #'     `"sabic"`, `"caic"`, `"awe"`, `"icl"`, `"clc"` with the suffix
 #'     `_groups` or `_individual` (sample size: the groups, or the rows).
 #'     Default: `"aic"`, `"bic_groups"`, `"bic_individual"`, `"icl_individual"`;

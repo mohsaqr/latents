@@ -161,9 +161,9 @@ by family on a family grid (\code{"additive_groups2"}). Its columns:
 \itemize{
 \item \code{n_profiles}, \code{n_group_classes}, \code{model}, \code{log_likelihood} and
 \code{n_parameters};
-\item the information criteria \code{aic}, \code{kic}, \code{bic}, \code{sabic}, \code{caic}, \code{awe},
-\code{icl} and \code{clc}. On a profile or class grid each except \code{aic} and
-\code{kic} has two columns: \verb{_groups} uses the number of groups as the
+\item the information criteria \code{aic}, \code{kic}, \code{aic3}, \code{bic}, \code{sabic}, \code{caic},
+\code{awe}, \code{icl} and \code{clc}. On a profile or class grid each except \code{aic},
+\code{kic} and \code{aic3} has two columns: \verb{_groups} uses the number of groups as the
 sample size and \verb{_individual} the number of rows. Lower is better.
 A transition or family grid has \code{aic}, \code{bic} (groups) and
 \code{bic_individual};

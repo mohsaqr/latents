@@ -19,9 +19,9 @@ test_that("information criteria match their documented formulas", {
   indices <- get_results(fit, "information_criteria", format = "long")
   expect_s3_class(indices, "data.frame")
   expect_identical(names(indices), c("criterion", "convention", "n", "value"))
-  # 3 without a convention (deviance, aic, kic) and 6 per convention
+  # 4 without a convention (deviance, aic, kic, aic3) and 6 per convention
   # (bic, sabic, caic, awe, icl, clc) at two conventions.
-  expect_identical(nrow(indices), 15L)
+  expect_identical(nrow(indices), 16L)
   pick <- function(criterion_name, convention_name) {
     rows <- if (is.na(convention_name)) {
       subset(indices, criterion == criterion_name & is.na(convention))
@@ -45,6 +45,7 @@ test_that("information criteria match their documented formulas", {
   # of `value` points the same way; logLik() still carries L itself.
   expect_equal(pick("deviance", NA_character_), -2 * log_likelihood)
   expect_equal(pick("aic", NA_character_), fit$aic)
+  expect_equal(pick("aic3", NA_character_), -2 * log_likelihood + 3 * q)
   expect_equal(pick("bic", "groups"), fit$bic)
   expect_equal(pick("bic", "individuals"), fit$bic_individual)
   expect_equal(pick("sabic", "individuals"),

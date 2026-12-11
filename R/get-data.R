@@ -499,7 +499,8 @@
 #' classification: `deviance = -2L`, `aic = -2L + 2q`, `bic = -2L + q log(n)`,
 #' `sabic = -2L + q log((n + 2) / 24)`, `caic = -2L + q (log(n) + 1)`,
 #' `awe = -2(L - EN) + 2q (1.5 + log(n))`, `icl = -2L + q log(n) + 2 EN`,
-#' `kic = -2L + 3(q + 1)` (as tidyLPA computes it) and `clc = -2L + 2 EN` (on
+#' `kic = -2L + 3(q + 1)` (as tidyLPA computes it), `aic3 = -2L + 3q` (Latent
+#' GOLD's AIC3) and `clc = -2L + 2 EN` (on
 #' the entropy sum, so not comparable with tidyLPA's CLC on relative entropy).
 #' `EN` is the soft entropy of the complete-data classification, as in ICL, AWE
 #' and CLC; in a two-level model it is the group-class entropy plus each row's

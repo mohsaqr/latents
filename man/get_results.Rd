@@ -518,7 +518,8 @@ With \code{q} free parameters, \code{n} the sample size and \code{EN} the entrop
 classification: \code{deviance = -2L}, \verb{aic = -2L + 2q}, \verb{bic = -2L + q log(n)},
 \verb{sabic = -2L + q log((n + 2) / 24)}, \code{caic = -2L + q (log(n) + 1)},
 \verb{awe = -2(L - EN) + 2q (1.5 + log(n))}, \verb{icl = -2L + q log(n) + 2 EN},
-\code{kic = -2L + 3(q + 1)} (as tidyLPA computes it) and \verb{clc = -2L + 2 EN} (on
+\code{kic = -2L + 3(q + 1)} (as tidyLPA computes it), \code{aic3 = -2L + 3q} (Latent
+GOLD's AIC3) and \verb{clc = -2L + 2 EN} (on
 the entropy sum, so not comparable with tidyLPA's CLC on relative entropy).
 \code{EN} is the soft entropy of the complete-data classification, as in ICL, AWE
 and CLC; in a two-level model it is the group-class entropy plus each row's

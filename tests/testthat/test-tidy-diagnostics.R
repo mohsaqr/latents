@@ -21,7 +21,7 @@ skip_on_cran()
 test_that("a criterion that uses no sample size says NA, not a third level", {
   criteria <- get_results(.tidy_fit(), "information_criteria", format = "long")
   scale_free <- subset(criteria, is.na(convention))
-  expect_setequal(scale_free$criterion, c("deviance", "aic", "kic"))
+  expect_setequal(scale_free$criterion, c("deviance", "aic", "kic", "aic3"))
   expect_true(all(is.na(scale_free$n)))
   # The regression this guards: "none" made `convention` a three-level
   # variable, so selecting one convention silently dropped aic and kic.
