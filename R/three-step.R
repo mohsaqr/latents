@@ -76,14 +76,16 @@
 #' `latents_not_a_fit`.
 #'
 #' @param object The `x` passed to [three_step()] or [r3step()].
+#' @param covariates_allowed Whether a fit with membership covariates is
+#'   accepted ([r3step()] with `dif`, whose errors condition on them).
 #' @return `NULL`, invisibly, or `latents_unsupported_three_step`.
 #' @noRd
-.multilpa_check_three_step_fit <- function(object) {
+.multilpa_check_three_step_fit <- function(object, covariates_allowed = FALSE) {
   unsupported <- function(...) {
     stop(errorCondition(paste(...), class = "latents_unsupported_three_step",
                         call = NULL))
   }
-  if (inherits(object, "multilpa_covariates")) {
+  if (inherits(object, "multilpa_covariates") && !covariates_allowed) {
     unsupported(
       "Three-step correction is unavailable for a fit that already uses",
       "membership covariates: this method has no classification-error",
@@ -1166,7 +1168,7 @@ three_step <- function(x, data, outcome,
 #' effects.
 #'
 #' @param x The fitted model whose class membership is regressed. It must
-#'   have no membership covariates. Accepted:
+#'   have no membership covariates, unless they are among `dif`. Accepted:
 #'   * a profile or class fit from [lpa()], [lca()], [multilpa()] or
 #'     [multilca()] (the default `family = "profiles"`): takes `covariates`;
 #'   * an [lta()] fit with its default homogeneous first-order transitions,
@@ -1253,6 +1255,15 @@ three_step <- function(x, data, outcome,
 #'   the three-step latent Markov model (see *Transition fits*) instead of
 #'   the occasion-by-occasion profile regression; `covariates`, `level` and
 #'   `by_group_class` are refused then (`latents_bad_argument`).
+#' @param dif Covariates among `covariates` with differential item
+#'   functioning: the step-one fit has a direct effect of them on an
+#'   indicator, or has them as membership covariates. The classification
+#'   errors are then computed in each category of the `dif` covariates (at
+#'   most 10 values each), and each unit's assigned class is weighed by the
+#'   errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
+#'   `dif =`). Every step-one covariate must be in `dif`. Only for a profile
+#'   or class fit at `level = "individuals"` without `by_group_class`; other
+#'   fits raise `latents_unsupported_three_step`. Default: none.
 #'
 #' @return A `data.frame`, one row per coefficient.
 #'
@@ -1326,6 +1337,12 @@ three_step <- function(x, data, outcome,
 #' both covariance types; changing the covariance estimator does not make
 #' the boundary regular.
 #'
+#' @references
+#' Vermunt, J. K., & Magidson, J. (2021). How to perform three-step latent
+#' class analysis in the presence of measurement non-invariance or
+#' differential item functioning. *Structural Equation Modeling*, 28(3),
+#' 356-364.
+#'
 #' @seealso [three_step()] for a distal outcome;
 #'   `multilpa(profile_covariates = )` for the one-step alternative.
 #' @examples
@@ -1355,12 +1372,18 @@ r3step <- function(x, data, covariates = character(),
                    adjust = c("BH", "holm", "hochberg", "hommel",
                                 "bonferroni", "BY", "none"),
                    by_group_class = FALSE, initial_covariates = character(),
-                   transition_covariates = character()) {
+                   transition_covariates = character(), dif = character()) {
   .latents_known_unsupported(x, "r3step")
   level <- .latents_match_formal(level)
   vcov_type <- .latents_match_formal(vcov_type)
   adjust <- .latents_match_formal(adjust)
   if (length(initial_covariates) > 0L || length(transition_covariates) > 0L) {
+    if (length(dif) > 0L) {
+      stop(errorCondition(paste(
+        "`dif` adjusts the membership regression of `covariates`; it does not",
+        "apply to `initial_covariates` or `transition_covariates`."),
+        class = "latents_bad_argument", call = NULL))
+    }
     return(.latents_relabel(
       .r3step_transitions(x, data, covariates, level, ci_level, vcov_type,
                           adjust, by_group_class, initial_covariates,
@@ -1376,6 +1399,7 @@ r3step <- function(x, data, covariates = character(),
     "`covariates` must be a character vector naming at least one column of `data`" =
       is.character(covariates) && length(covariates) >= 1L && !anyNA(covariates))
   .r3step_check_columns(data, covariates, "covariates")
+  .step3_check_dif(x, data, dif, covariates, level, by_group_class)
   .latents_require(
     "`covariates` must be numeric" =
       all(vapply(data[covariates], is.numeric, logical(1))),
@@ -1411,7 +1435,7 @@ r3step <- function(x, data, covariates = character(),
     design <- .multilpa_r3step_design(x, data, covariates, level)[pieces$kept, ,
                                                                    drop = FALSE]
   } else {
-    .multilpa_check_three_step_fit(x)
+    .multilpa_check_three_step_fit(x, covariates_allowed = length(dif) > 0L)
     if (by_group_class && !identical(level, "individuals")) {
       stop(errorCondition(paste(
         "`by_group_class = TRUE` gives each group class its own profile",
@@ -1455,29 +1479,50 @@ r3step <- function(x, data, covariates = character(),
       x, design[, -1L, drop = FALSE], pieces, errors, ci_level, vcov_type,
       adjust), x))
   }
+  ## The likelihood of the assigned class, given the covariates and an error
+  ## matrix fixed at its step-one value; with `dif`, the error matrix of the
+  ## unit's category of the DIF covariates.
+  by_assigned <- if (length(dif) > 0L) {
+    .step3_dif_assigned(pieces, .step3_dif_groups(data[pieces$kept, , drop = FALSE],
+                                                  dif))$by_assigned
+  } else t(errors)[pieces$modal, , drop = FALSE]
+  ## Refuse a sandwich the groups cannot support before paying for the fit.
+  if (identical(vcov_type, "robust")) {
+    .multilpa_require_clusters(
+      length(unique(pieces$group_index)), ncol(design) * (pieces$n_classes - 1L),
+      what = "A cluster-robust covariance for the membership regression",
+      alternative = paste("`vcov_type = \"observed\"` uses the model-based",
+                          "information instead, which does not allow for the",
+                          "nesting."))
+  }
+  fitted <- .r3step_pooled(pieces, design, by_assigned, vcov_type)
+  .latents_relabel(
+    .multilpa_r3step_frame(fitted$estimates, fitted$covariance, colnames(design),
+                           pieces$n_classes - 1L, pieces$n_classes, level, ci_level,
+                           vcov_type, adjust), x)
+}
+
+#' The pooled R3STEP multinomial logit with the classification errors fixed
+#'
+#' @param pieces The analysed units.
+#' @param design The model matrix, intercept first, in the covariates' units.
+#' @param by_assigned Units by classes, `D[k, W_i]`.
+#' @param vcov_type `"robust"` (clustered on `pieces$group_index`) or
+#'   `"observed"`.
+#' @return A list: `estimates` (the logit coefficients, term within
+#'   non-reference class, against the last class), `covariance` and `prior`
+#'   (units by classes, the fitted class probabilities).
+#' @noRd
+.r3step_pooled <- function(pieces, design, by_assigned, vcov_type) {
   ## The search runs on orthonormal coordinates of the design, which move with
   ## neither the units nor the origin of a covariate; a covariate held far from
   ## zero relative to its spread is otherwise nearly collinear with the
   ## intercept, and BFGS then stops far from the maximum or not at all.
   basis <- .r3step_design_basis(design) %||%
     diag(.multilpa_design_scale(design), ncol(design))
-  terms <- colnames(design)
   design <- t(backsolve(basis, t(design), transpose = TRUE))
-  ## The likelihood of the assigned class, given the covariates and an error
-  ## matrix fixed at its step-one value.
-  by_assigned <- t(errors)[pieces$modal, , drop = FALSE]
   n_free <- pieces$n_classes - 1L
   shape <- function(theta) matrix(theta, ncol(design), n_free)
-  ## Refuse a sandwich the groups cannot support before paying for the fit.
-  if (identical(vcov_type, "robust")) {
-    .multilpa_require_clusters(
-      length(unique(pieces$group_index)), ncol(design) * n_free,
-      what = "A cluster-robust covariance for the membership regression",
-      alternative = paste("`vcov_type = \"observed\"` uses the model-based",
-                          "information instead, which does not allow for the",
-                          "nesting."))
-  }
-
   objective <- function(theta) {
     prior <- .multilpa_logit_prior(shape(theta), design)
     -sum(log(pmax(rowSums(prior * by_assigned), 1e-300)))
@@ -1536,10 +1581,9 @@ r3step <- function(x, data, covariates = character(),
   }
   ## Back to the covariates' own units and origin, one logit column at a time.
   natural <- kronecker(diag(n_free), backsolve(basis, diag(ncol(design))))
-  .latents_relabel(
-    .multilpa_r3step_frame(as.vector(natural %*% fitted$par),
-                           natural %*% covariance %*% t(natural), terms, n_free,
-                           pieces$n_classes, level, ci_level, vcov_type, adjust), x)
+  estimates <- as.vector(natural %*% fitted$par)
+  list(estimates = estimates, covariance = natural %*% covariance %*% t(natural),
+       prior = .multilpa_logit_prior(shape(fitted$par), design))
 }
 
 #' Refuse a membership regression on a single class

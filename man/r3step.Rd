@@ -15,12 +15,13 @@ r3step(
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
   by_group_class = FALSE,
   initial_covariates = character(),
-  transition_covariates = character()
+  transition_covariates = character(),
+  dif = character()
 )
 }
 \arguments{
 \item{x}{The fitted model whose class membership is regressed. It must
-have no membership covariates. Accepted:
+have no membership covariates, unless they are among \code{dif}. Accepted:
 \itemize{
 \item a profile or class fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
 \code{\link[=multilca]{multilca()}} (the default \code{family = "profiles"}): takes \code{covariates};
@@ -125,6 +126,16 @@ destination occasion, so they may vary over occasions). Either one fits
 the three-step latent Markov model (see \emph{Transition fits}) instead of
 the occasion-by-occasion profile regression; \code{covariates}, \code{level} and
 \code{by_group_class} are refused then (\code{latents_bad_argument}).}
+
+\item{dif}{Covariates among \code{covariates} with differential item
+functioning: the step-one fit has a direct effect of them on an
+indicator, or has them as membership covariates. The classification
+errors are then computed in each category of the \code{dif} covariates (at
+most 10 values each), and each unit's assigned class is weighed by the
+errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
+\verb{dif =}). Every step-one covariate must be in \code{dif}. Only for a profile
+or class fit at \code{level = "individuals"} without \code{by_group_class}; other
+fits raise \code{latents_unsupported_three_step}. Default: none.}
 }
 \value{
 A \code{data.frame}, one row per coefficient.
@@ -242,6 +253,12 @@ moves <- lta(course_engagement,
              vars = c("browse", "lectures", "forum_read", "forum_post", "attendance"),
              id = "student", n_profiles = 2, time = "sequence", n_starts = 2, seed = 1)
 r3step(moves, course_engagement, transition_covariates = "sequence")
+}
+\references{
+Vermunt, J. K., & Magidson, J. (2021). How to perform three-step latent
+class analysis in the presence of measurement non-invariance or
+differential item functioning. \emph{Structural Equation Modeling}, 28(3),
+356-364.
 }
 \seealso{
 \code{\link[=three_step]{three_step()}} for a distal outcome;
