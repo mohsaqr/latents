@@ -137,7 +137,7 @@
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 .latents_has_design <- function(fit) {
-  is.list(fit) && !is.null(fit$design)
+  is.list(fit) && !is.null(fit[["design"]])
 }
 
 #' Refuse what a stratified or finite-population design does not support
@@ -172,7 +172,7 @@
 #' @noRd
 .latents_print_design <- function(x) {
   if (!.latents_has_design(x)) return(invisible(NULL))
-  design <- x$design
+  design <- x[["design"]]
   cat(sprintf("Sampling design: %s%s; design-based (sandwich) standard errors\n",
               if (is.null(design$strata)) "one stratum" else
                 sprintf("%d strata (`%s`)", length(design$fraction), design$strata),

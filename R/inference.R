@@ -1404,7 +1404,7 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
       counted <- .latents_design_units(x)
       design_meat <- .latents_design_meat(
         group_scores_conditioned[counted, , drop = FALSE],
-        list(stratum = x$design$stratum[counted], fraction = x$design$fraction))
+        list(stratum = x[["design"]]$stratum[counted], fraction = x[["design"]]$fraction))
       scaling_correction <- sum(diag(scaled_inverse %*% design_meat)) / length(theta)
       scaled_inverse <- scaled_inverse %*% design_meat %*% scaled_inverse
     } else {

@@ -169,3 +169,10 @@ test_that("E10: known classes and constraints with the Bayes constants raise lat
                               class = "latents_unsupported_prior")
   expect_s3_class(constrained, "latents_bad_argument")
 })
+
+test_that("a fit holding `designs` (transition covariates) is not a sampling-design fit", {
+  # `fit$design` partially matches `designs`; the design lookup is exact.
+  fit <- list(designs = list(matrix(1, 2, 1)))
+  expect_false(latents:::.latents_has_design(fit))
+  expect_null(latents:::.latents_print_design(fit))
+})
