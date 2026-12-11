@@ -48,7 +48,8 @@ lta(
   cores = 1L,
   random_intercept = FALSE,
   screen_iter = NULL,
-  known_class = NULL
+  known_class = NULL,
+  constraints = NULL
 )
 }
 \arguments{
@@ -307,6 +308,12 @@ observed grouping of the units (Mplus \code{KNOWNCLASS}), the same at every
 occasion of a unit. The initial and transition probabilities are then
 free in every known class and the measurement is shared (see \emph{Known
 classes}).}
+
+\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
+initial and transition probabilities, one row per probability:
+\code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial
+probability), \code{to}, and \code{value} or \code{equal}. Homogeneous transitions with
+one group class. See \link{latents-constraints}.}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).

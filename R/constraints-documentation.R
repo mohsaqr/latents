@@ -14,10 +14,12 @@
 #' | [lpa()] | `"mean"`, `"variance"` | `class`, `indicator` | a mean or residual variance |
 #' | [lca()], [lpa()] | `"proportion"` | `class` | a class proportion |
 #' | [mixture_regression()] | `"coefficient"` (default) | `class` (`NA` for a `common` term), `term` | a regression coefficient |
+#' | [lta()] | `"initial"`, `"transition"` | `from` (`NA` for `"initial"`), `to` | an initial or transition probability |
 #'
 #' The response probabilities, means, variances and proportions are
 #' documented with [lca()] and [lpa()]. This page describes the coefficients
-#' of [mixture_regression()].
+#' of [mixture_regression()] and the initial and transition probabilities of
+#' [lta()].
 #'
 #' @section Coefficients of a mixture regression:
 #' A row names a class and a `term`, a column of the regression design as the
@@ -66,7 +68,48 @@
 #' zero class also agrees with `pscl::zeroinfl()`, and equalities with
 #' flexmix's nested coefficients.
 #'
+#' @section Initial and transition probabilities of a latent transition model:
+#' A row names a probability of the homogeneous transition model: `parameter
+#' = "initial"` and `to`, the share of the units that start in profile `to`;
+#' `parameter = "transition"`, `from` and `to`, the probability of moving
+#' from profile `from` to profile `to` between successive occasions. A move
+#' that does not happen is fixed at a small value; stability the same in every profile is an equality set over the
+#' probabilities of staying; an equality may join an initial and a
+#' transition probability. These are the restrictions Mplus writes with
+#' `PARAMETERIZATION = PROBABILITY` as `[c1#2@0.3]`, `c2#2 ON c1#1@0.05` and
+#' equality labels:
+#'
+#' ```
+#' rules <- data.frame(parameter = c("initial", "transition", "transition", "transition"),
+#'                     from = c(NA, 1, 1, 2), to = c(2, 2, 1, 2),
+#'                     value = c(0.3, 0.05, NA, NA), equal = c(NA, NA, "stay", "stay"))
+#' lta(data, c("y1", "y2"), id = "id", n_profiles = 3, time = "time",
+#'     constraints = rules)
+#' ```
+#'
+#' * Estimation: an initial distribution or a transition row a row of the
+#'   table touches is a simplex whose constrained M-step maximizes the
+#'   expected initial or move counts, as the response probabilities of
+#'   [lca()] are maximized; SQUAREM extrapolates the probabilities linearly,
+#'   which keeps them on the constraints. Every start begins on them, and
+#'   the profiles keep the numbers the rows give them. The parameter count
+#'   drops by the restrictions; Wald standard errors are taken in the free
+#'   probabilities of the constrained rows, and a probability fixed or
+#'   determined by them leaves [parameter_inference()]'s table, named in its
+#'   `fixed_by_constraints` attribute. `get_results(fit, "constraints")` lists
+#'   the constrained probabilities with their estimates.
+#' * Homogeneous transitions with one group class only: `n_group_classes`
+#'   above 1, `known_class`, `random_intercept`, occasion-specific or
+#'   covariate transitions, `order = 2`, `mover_stayer`, `measurement =
+#'   "occasion"`, `weights`, and ordinal, count or censored indicators are
+#'   refused (`latents_bad_argument`), as are the malformed tables above
+#'   (`latents_bad_constraints`).
+#'
+#' Compared in `equivalence/constraints-transitions` with the Mplus Demo
+#' 9.1.1 (`PARAMETERIZATION = PROBABILITY`, ML and MLR), Latent GOLD 6.1
+#' (restrictions on the Markov logits, two profiles) and depmixS4.
+#'
 #' @return Nothing; this page documents an argument rather than a function.
-#' @seealso [lca()], [lpa()], [mixture_regression()], [latents-conditions].
+#' @seealso [lca()], [lpa()], [mixture_regression()], [lta()], [latents-conditions].
 #' @name latents-constraints
 NULL

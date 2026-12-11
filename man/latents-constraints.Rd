@@ -22,11 +22,13 @@ restrictions. Functions of parameters (Mplus's general
    \code{\link[=lpa]{lpa()}} \tab \code{"mean"}, \code{"variance"} \tab \code{class}, \code{indicator} \tab a mean or residual variance \cr
    \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}} \tab \code{"proportion"} \tab \code{class} \tab a class proportion \cr
    \code{\link[=mixture_regression]{mixture_regression()}} \tab \code{"coefficient"} (default) \tab \code{class} (\code{NA} for a \code{common} term), \code{term} \tab a regression coefficient \cr
+   \code{\link[=lta]{lta()}} \tab \code{"initial"}, \code{"transition"} \tab \code{from} (\code{NA} for \code{"initial"}), \code{to} \tab an initial or transition probability \cr
 }
 
 The response probabilities, means, variances and proportions are
 documented with \code{\link[=lca]{lca()}} and \code{\link[=lpa]{lpa()}}. This page describes the coefficients
-of \code{\link[=mixture_regression]{mixture_regression()}}.
+of \code{\link[=mixture_regression]{mixture_regression()}} and the initial and transition probabilities of
+\code{\link[=lta]{lta()}}.
 }
 \section{Coefficients of a mixture regression}{
 
@@ -77,6 +79,47 @@ zero class also agrees with \code{pscl::zeroinfl()}, and equalities with
 flexmix's nested coefficients.
 }
 
+\section{Initial and transition probabilities of a latent transition model}{
+
+A row names a probability of the homogeneous transition model: \code{parameter = "initial"} and \code{to}, the share of the units that start in profile \code{to};
+\code{parameter = "transition"}, \code{from} and \code{to}, the probability of moving
+from profile \code{from} to profile \code{to} between successive occasions. A move
+that does not happen is fixed at a small value; stability the same in every profile is an equality set over the
+probabilities of staying; an equality may join an initial and a
+transition probability. These are the restrictions Mplus writes with
+\verb{PARAMETERIZATION = PROBABILITY} as \verb{[c1#2@0.3]}, \verb{c2#2 ON c1#1@0.05} and
+equality labels:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{rules <- data.frame(parameter = c("initial", "transition", "transition", "transition"),
+                    from = c(NA, 1, 1, 2), to = c(2, 2, 1, 2),
+                    value = c(0.3, 0.05, NA, NA), equal = c(NA, NA, "stay", "stay"))
+lta(data, c("y1", "y2"), id = "id", n_profiles = 3, time = "time",
+    constraints = rules)
+}\if{html}{\out{</div>}}
+\itemize{
+\item Estimation: an initial distribution or a transition row a row of the
+table touches is a simplex whose constrained M-step maximizes the
+expected initial or move counts, as the response probabilities of
+\code{\link[=lca]{lca()}} are maximized; SQUAREM extrapolates the probabilities linearly,
+which keeps them on the constraints. Every start begins on them, and
+the profiles keep the numbers the rows give them. The parameter count
+drops by the restrictions; Wald standard errors are taken in the free
+probabilities of the constrained rows, and a probability fixed or
+determined by them leaves \code{\link[=parameter_inference]{parameter_inference()}}'s table, named in its
+\code{fixed_by_constraints} attribute. \code{get_results(fit, "constraints")} lists
+the constrained probabilities with their estimates.
+\item Homogeneous transitions with one group class only: \code{n_group_classes}
+above 1, \code{known_class}, \code{random_intercept}, occasion-specific or
+covariate transitions, \code{order = 2}, \code{mover_stayer}, \code{measurement = "occasion"}, \code{weights}, and ordinal, count or censored indicators are
+refused (\code{latents_bad_argument}), as are the malformed tables above
+(\code{latents_bad_constraints}).
+}
+
+Compared in \code{equivalence/constraints-transitions} with the Mplus Demo
+9.1.1 (\verb{PARAMETERIZATION = PROBABILITY}, ML and MLR), Latent GOLD 6.1
+(restrictions on the Markov logits, two profiles) and depmixS4.
+}
+
 \seealso{
-\code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=mixture_regression]{mixture_regression()}}, \link{latents-conditions}.
+\code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=mixture_regression]{mixture_regression()}}, \code{\link[=lta]{lta()}}, \link{latents-conditions}.
 }
