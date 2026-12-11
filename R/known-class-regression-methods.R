@@ -116,17 +116,10 @@
 #'   models.
 #'
 #' @examples
-#' set.seed(2)
-#' persons <- 120
-#' long <- expand.grid(time = 0:3, id = seq_len(persons))
-#' school <- sample(c("north", "south"), persons, replace = TRUE)
-#' rising <- stats::runif(persons) < ifelse(school == "north", 0.7, 0.3)
-#' long$school <- school[long$id]
-#' long$score <- ifelse(rising[long$id], 1 + 0.8 * long$time, 3 - 0.3 * long$time) +
-#'   stats::rnorm(nrow(long), sd = 0.6)
-#' fit <- mixture_regression(score ~ time, long, n_classes = 2, id = "id",
-#'                           class_level = "group", known_class = "school",
-#'                           n_starts = 2, seed = 1)
+#' # Students (id) are nested in supportive or struggling schools, a known class:
+#' fit <- mixture_regression(score ~ wave, growth_schools, n_classes = 2,
+#'                           id = "student", class_level = "group",
+#'                           known_class = "school_type", n_starts = 2, seed = 1)
 #' fit
 #' get_results(fit, "classes")
 #' get_results(fit, "known_classes")
