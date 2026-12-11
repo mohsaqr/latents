@@ -1,0 +1,58 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "Latent GOLD 6.1 (Wine)",
+    "generated_by": "tests/equivalence/fixtures/make-step-three-lanza.R",
+    "generated_at": "2026-12-12T01:38:37+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/step-three-causal-dif-c1.csv",
+        "sha256": "a0f4f38150ebdc53e267a6f965975fa4e95f08cfc9371d357683e3535acbf636"
+      }
+    ],
+    "kit": "equivalence/step-three-lanza",
+    "kit_inputs": ["8d563404d325d0a4f9c9f09ef5b237da kit/lanza.dat", "f7c6556075a8af48631fa4526f1c11a9 kit/ltb_linear.lgs", "4c8a57d8f2762b653a3e799fd3d06ebc kit/ltb_quadratic.lgs"]
+  },
+  "means": [
+    {
+      "model": "ltb_linear",
+      "class": 1,
+      "estimate": -0.3257,
+      "standard_error": 0.0452,
+      "tolerance_estimate": 5.001e-05,
+      "tolerance_error": 5.001e-05,
+      "wald": 596.0698,
+      "log_likelihood": -5376.9518
+    },
+    {
+      "model": "ltb_linear",
+      "class": 2,
+      "estimate": 1.2993,
+      "standard_error": 0.0489,
+      "tolerance_estimate": 5.001e-05,
+      "tolerance_error": 5.001e-05,
+      "wald": 596.0698,
+      "log_likelihood": -5376.9518
+    },
+    {
+      "model": "ltb_quadratic",
+      "class": 1,
+      "estimate": -0.1605,
+      "standard_error": 0.0232,
+      "tolerance_estimate": 5.001e-05,
+      "tolerance_error": 5.001e-05,
+      "wald": 460.9581,
+      "log_likelihood": -5376.4097
+    },
+    {
+      "model": "ltb_quadratic",
+      "class": 2,
+      "estimate": 0.6511,
+      "standard_error": 0.0298,
+      "tolerance_estimate": 5.001e-05,
+      "tolerance_error": 5.001e-05,
+      "wald": 460.9581,
+      "log_likelihood": -5376.4097
+    }
+  ]
+}
