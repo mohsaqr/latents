@@ -1,0 +1,1441 @@
+{
+  "fit": [
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "log_likelihood": -2973.799,
+      "n_parameters": 8,
+      "aic": 5963.597,
+      "bic": 5998.773
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "log_likelihood": -4605.808,
+      "n_parameters": 11,
+      "aic": 9233.616,
+      "bic": 9286.443
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "log_likelihood": -4646.945,
+      "n_parameters": 9,
+      "aic": 9311.889,
+      "bic": 9355.111
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "log_likelihood": -2866.931,
+      "n_parameters": 9,
+      "aic": 5751.862,
+      "bic": 5792.821
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "log_likelihood": -2973.799,
+      "n_parameters": 8,
+      "aic": 5963.597,
+      "bic": 5998.773
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "log_likelihood": -4605.808,
+      "n_parameters": 11,
+      "aic": 9233.616,
+      "bic": 9286.443
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "log_likelihood": -4646.945,
+      "n_parameters": 9,
+      "aic": 9311.889,
+      "bic": 9355.111
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "log_likelihood": -2866.931,
+      "n_parameters": 9,
+      "aic": 5751.862,
+      "bic": 5792.821
+    }
+  ],
+  "parameters": [
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 0.41,
+      "se": 0.072
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.887,
+      "se": 0.048
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.158,
+      "se": 0.106
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 0.743,
+      "se": 0.08
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.063,
+      "se": 0.094
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.887,
+      "se": 0.048
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 2.934,
+      "se": 0.078
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 2.048,
+      "se": 0.196
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.549,
+      "se": 0.147
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 1.022,
+      "se": 0.067
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.022,
+      "se": 0.067
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 0.104,
+      "se": 0.144
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.096
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": -0.97,
+      "se": 0.077
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.482,
+      "se": 0.074
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 2.009,
+      "se": 0.102
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.096
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.453,
+      "se": 0.056
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.485,
+      "se": 0.06
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.099,
+      "se": 0.07
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.045
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.096
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.946,
+      "se": 0.097
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.492,
+      "se": 0.061
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": null,
+      "kind": "new",
+      "indicator": null,
+      "estimate": -0.454,
+      "se": 0.158
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.19417,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.30583,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 1.489,
+      "se": 0.055
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 0.53,
+      "se": 0.121
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 0.399,
+      "se": 0.127
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.073
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.619,
+      "se": 0.06
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.627,
+      "se": 0.073
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.073
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": -0.762,
+      "se": 0.082
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.489,
+      "se": 0.055
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.733,
+      "se": 0.093
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.073
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.916,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.511,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.3,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "MLR",
+      "class": 3,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0.534,
+      "se": 0.045
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.957,
+      "se": 0.13
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "threshold",
+      "indicator": "u",
+      "estimate": 1.386,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.803,
+      "se": 0.085
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.228,
+      "se": 0.171
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0.534,
+      "se": 0.045
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.52,
+      "se": 0.074
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "threshold",
+      "indicator": "u",
+      "estimate": -1.001,
+      "se": 0.14
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 2.091,
+      "se": 0.144
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.059,
+      "se": 0.103
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.602,
+      "se": 0.145
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.35378,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.64622,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 0.41,
+      "se": 0.071
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.887,
+      "se": 0.047
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.158,
+      "se": 0.114
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 0.743,
+      "se": 0.079
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.063,
+      "se": 0.095
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.887,
+      "se": 0.047
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 2.934,
+      "se": 0.078
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 2.048,
+      "se": 0.188
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.549,
+      "se": 0.135
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 1.022,
+      "se": 0.079
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.022,
+      "se": 0.079
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 0.104,
+      "se": 0.166
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.101
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": -0.97,
+      "se": 0.082
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.482,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 2.009,
+      "se": 0.097
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.101
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.453,
+      "se": 0.059
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.485,
+      "se": 0.058
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.099,
+      "se": 0.07
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.037,
+      "se": 0.043
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 1.7,
+      "se": 0.101
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.946,
+      "se": 0.102
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.492,
+      "se": 0.065
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": null,
+      "kind": "new",
+      "indicator": null,
+      "estimate": -0.454,
+      "se": 0.166
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.19417,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.30583,
+      "se": null
+    },
+    {
+      "case": "lpa3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 1.489,
+      "se": 0.055
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 0.53,
+      "se": 0.125
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 0.399,
+      "se": 0.136
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.068
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 2.619,
+      "se": 0.067
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.627,
+      "se": 0.074
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.068
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": -0.762,
+      "se": 0.071
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.489,
+      "se": 0.055
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "mean",
+      "indicator": "y3",
+      "estimate": 1.733,
+      "se": 0.086
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.957,
+      "se": 0.069
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.114,
+      "se": 0.068
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "variance",
+      "indicator": "y3",
+      "estimate": 2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.916,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.511,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.2,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.3,
+      "se": null
+    },
+    {
+      "case": "lpa3fix",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.5,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0.534,
+      "se": 0.045
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": -0.957,
+      "se": 0.128
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "threshold",
+      "indicator": "u",
+      "estimate": 1.386,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 0.803,
+      "se": 0.089
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.228,
+      "se": 0.18
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y1",
+      "estimate": 0.534,
+      "se": 0.045
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "indicator": "y2",
+      "estimate": 1.52,
+      "se": 0.07
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "threshold",
+      "indicator": "u",
+      "estimate": -1.001,
+      "se": 0.139
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y1",
+      "estimate": 2.091,
+      "se": 0.146
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "indicator": "y2",
+      "estimate": 1.059,
+      "se": 0.097
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "indicator": null,
+      "estimate": -0.602,
+      "se": 0.141
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.35378,
+      "se": null
+    },
+    {
+      "case": "mixed",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "indicator": null,
+      "estimate": 0.64622,
+      "se": null
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-parameters.R",
+    "generated_at": "2026-12-11T22:07:54+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-lpa2.csv",
+        "sha256": "651e2b3ca130d788ddcd4a3f549481840fe77fe27a9543199387532d4ca1bda2"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-lpa3.csv",
+        "sha256": "75b26dbb7ab6fadd6a00cfb3d1bbcba2ecacd42e875076318c39c9a12721f69e"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-mixed.csv",
+        "sha256": "406a8b70efeb1d85b3ef5c3f3c2a99988bab3316c868daea81077c84eae4dca2"
+      }
+    ],
+    "source": "equivalence/constraints-parameters/mplus-demo/*.out: Mplus 9.1.1 Demo, TYPE = MIXTURE, MLR (default) and ESTIMATOR = ML, INFORMATION = OBSERVED"
+  }
+}
