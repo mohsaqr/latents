@@ -666,7 +666,15 @@
   intercept <- match("(Intercept)", colnames(spec$x), nomatch = 0L)
   x_center <- numeric(p)
   z_center <- numeric(q)
-  if (intercept > 0L) {
+  # Fixed and equal coefficients (R/coefficient-constraints.R): Newton runs in
+  # the free coordinates psi of theta = theta0 + N psi, from the projection
+  # of the current point. Centring would move a fixed intercept with the
+  # slopes, so the constrained step is taken in the raw coordinates.
+  constrained <- spec$coefficient_constraints
+  if (!is.null(constrained)) {
+    params <- .mixture_constrain_coefficients(params, constrained)
+  }
+  if (intercept > 0L && is.null(constrained)) {
     supported <- rowSums(tau) > 0
     x_center <- .mixture_centre_columns(spec$x, supported)
     z_center <- .mixture_centre_columns(spec$z, supported)
@@ -731,7 +739,7 @@
     }
     information
   }
-  newton_step <- function(pars) {
+  free_step <- function(pars) {
     eta <- .mixture_linear_predictors(spec, pars)
     pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
                                          eta, pars$sigma2,
@@ -742,6 +750,10 @@
                   if (q > 0L) rowSums(crossprod(spec$z, score_weight)) else
                     numeric())
     information <- information_of(tau * pieces$weight)
+    if (!is.null(constrained)) {
+      gradient <- as.vector(crossprod(constrained$basis, gradient))
+      information <- crossprod(constrained$basis, information %*% constrained$basis)
+    }
     # Solve in information-standardized coordinates when predictor units
     # differ greatly. A ridge based on the largest raw diagonal can otherwise
     # overwhelm the intercept (and turn an ordinary Gaussian MLE into a ridge
@@ -760,10 +772,16 @@
     }
     .mixture_solve(information + diag(ridge, nrow(information)), gradient)
   }
+  newton_step <- function(pars) {
+    direction <- free_step(pars)
+    if (is.null(constrained)) direction else as.vector(constrained$basis %*% direction)
+  }
   current <- objective(params)
   iteration <- 0L
+  # Every coefficient fixed: nothing to move.
+  movable <- is.null(constrained) || ncol(constrained$basis) > 0L
   # Newton iterations are inherently sequential; each needs the previous point.
-  repeat {
+  while (movable) {
     iteration <- iteration + 1L
     direction <- newton_step(params)
     theta <- pack(params$beta, params$common)
@@ -787,8 +805,12 @@
   # predictors, which are invariant to that change of coordinates.
   supported <- (spec$row_weights %||% rep(1, spec$n)) > 0
   final_eta <- .mixture_linear_predictors(spec, params)
+  # A class whose coefficients the constraints fix all (a zero class, its
+  # intercept held at -15) is extreme by design, not by separation.
+  estimated <- if (is.null(constrained)) seq_len(n_classes) else
+    which(!apply(matrix(constrained$held[seq_len(p * n_classes)], p, n_classes), 2L, all))
   params$separation <- !.mixture_normal(spec$family) &&
-    any(abs(final_eta[supported, , drop = FALSE]) >
+    any(abs(final_eta[supported, estimated, drop = FALSE]) >
           .mixture_extreme_predictor(.mixture_link(spec)))
   if (identical(spec$family, "binomial") && .mixture_probit(spec) && !params$separation) {
     # The probit's tails are so thin that Newton stops, its gain below

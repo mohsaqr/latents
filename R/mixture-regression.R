@@ -214,6 +214,10 @@
 #'   classes: `"measurement"` (default; the class trajectories, class sizes
 #'   free), `"full"`, `"variances"` (trajectories free too, variances and
 #'   random-effect covariance shared) or `"none"`. See [known-classes-mixture].
+#' @param constraints `NULL` (default), or a data frame of fixed and equal
+#'   regression coefficients, one row per coefficient: `class` (`NA` for a
+#'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
+#'   `value` or `equal`. See [latents-constraints].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -508,7 +512,8 @@ mixture_regression <- function(formula, data, n_classes,
                    acceleration = c("squarem", "none"),
                    censoring = c("below", "above", "both"),
                    link = c("logit", "probit"), known_class = NULL,
-                   invariance = c("measurement", "full", "variances", "none")) {
+                   invariance = c("measurement", "full", "variances", "none"),
+                   constraints = NULL) {
   vcov_defaulted <- missing(vcov_type)
   invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)
@@ -634,6 +639,12 @@ mixture_regression <- function(formula, data, n_classes,
       vcov_type <- .latents_weighted_vcov(TRUE, vcov_type, vcov_defaulted,
                                           bootstrap = !is.null(random))
     }
+  }
+  # Fixed and equal coefficients (R/coefficient-constraints.R) are compiled
+  # against the fitted design, so a term is named as its column is.
+  if (!is.null(constraints)) {
+    .mixture_check_constraint_options(family, random, known_class)
+    spec$coefficient_constraints <- .mixture_compile_constraints(constraints, spec)
   }
   # A growth mixture's own EM ends in a quasi-Newton finish; its seeds, from
   # the model without random effects, stay plain EM to a loose tolerance.

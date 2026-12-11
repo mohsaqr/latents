@@ -2,10 +2,13 @@
 
 #' The table names a mixture_regression fit offers
 #' @noRd
-.mixture_tables <- function() {
+.mixture_tables <- function(x = NULL) {
   c("coefficients", "classes", "membership", "group_classes", "inflation",
     "fit", "assignments", "groups", "fitted", "starts", "classification",
-    "recovery")
+    "recovery",
+    # Only a fit made with `constraints` has the table, so every other fit's
+    # list is what it was.
+    if (!is.null(x$spec$coefficient_constraints)) "constraints")
 }
 
 #' Output names for identifiers that collide with fitted result columns
@@ -109,6 +112,8 @@
   theta <- inference$theta
   std_error <- sqrt(pmax(diag(inference$vcov), 0))
   names(std_error) <- names(theta)
+  # A coefficient the constraints fix is a constant of the model: no error.
+  if (!is.null(inference$held)) std_error[inference$held] <- NA_real_
   regression <- grepl("^coefficient\\.", names(theta))
   pieces <- strsplit(sub("^coefficient\\.", "", names(theta)[regression]),
                      ".", fixed = TRUE)
@@ -577,6 +582,7 @@
     groups = .mixture_group_table(x),
     fitted = .mixture_fitted_table(x),
     starts = x$starts,
+    constraints = .mixture_constraints_frame(x),
     classification = .mixture_classification_table(x),
     recovery = .mixture_recovery_table(x, data, truth, by)) |>
     .mixture_present(what, level, x)
@@ -660,6 +666,12 @@
                      column(names(table)[2L], names(table)[2L], "text"),
                      column(units, "n", "integer"),
                      column("Share of assigned", "share", "share"))),
+    constraints = list(
+      title = "Fixed and equal coefficients",
+      display = list(column("Class", "class", "label"), column("Term", "term", "label"),
+                     column("Constraint", "constraint", "text"),
+                     column("Set", "set", "text"), column("Value", "value"),
+                     column("Estimate", "estimate"))),
     list(title = switch(what, assignments = "Class assignments",
                         groups = "Groups", fitted = "Fitted values", starts = "Starts",
                         classification = "Classification (average posteriors)", NULL),
@@ -684,11 +696,11 @@ get_results.latents_mixture_regression <- function(x, what = "coefficients", lev
   .multilpa_reject_extra_arguments(list(...), "get_results()", paste(
     "A mixture regression's tables take `level` and `vcov_type`, and",
     "`what = \"recovery\"` also `data`, `truth` and `by`."))
-  what <- .multilpa_match_table(what, .mixture_tables())
+  what <- .multilpa_match_table(what, .mixture_tables(x))
   by <- .latents_match_formal(by)
   .mixture_require_level(level)
   if (identical(what, "all")) {
-    tables <- setdiff(.mixture_tables(), "recovery")
+    tables <- setdiff(.mixture_tables(x), "recovery")
     return(.latents_relabel(stats::setNames(lapply(tables, function(name) {
       .mixture_table(x, name, level, vcov_type)
     }), tables), x))
@@ -745,6 +757,7 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
                 sprintf(" in %d groups", spec$n_groups),
               fit$log_likelihood, fit$bic, fit$entropy))
   .latents_print_weights(x)
+  .mixture_print_constraints(x)
   cat(sprintf(paste("Converged: %s | iterations: %d | best likelihood reached",
                     "by %d of %d completed starts (%d run)\n\n"),
               fit$converged, fit$iterations, fit$n_best_replicated,
@@ -852,6 +865,8 @@ confint.latents_mixture_regression <- function(object, parm, level = 0.95, ...) 
   inference <- .mixture_resolve_inference(object, NULL)
   theta <- inference$theta
   std_error <- sqrt(pmax(diag(inference$vcov), 0))
+  # A coefficient the constraints fix has no interval.
+  if (!is.null(inference$held)) std_error[inference$held] <- NA_real_
   z <- .inference_critical(level, "one_minus")
   bounds <- cbind(theta - z * std_error, theta + z * std_error)
   percent <- paste(format(100 * c((1 - level) / 2, 1 - (1 - level) / 2),

@@ -90,6 +90,9 @@
   pooled <- spec
   pooled$n_classes <- 1L
   pooled$nesting <- "observation"
+  # The pooled regression of one class is a start heuristic: it is not
+  # constrained by the classes' coefficient constraints.
+  pooled$coefficient_constraints <- NULL
   params <- .mixture_null_params(pooled)
   params$sigma2 <- params$sigma2[1L]
   params <- .mixture_update_regression(pooled, params,
@@ -596,7 +599,9 @@
     ncol(spec$v) * (spec$n_group_classes - 1L) +
       (spec$n_group_classes + ncol(spec$w)) * (k - 1L)
   } else ncol(spec$w) * (k - 1L)
-  as.integer(regression + dispersion + mixing)
+  # Fixed and equal coefficients remove what they determine.
+  held <- spec$coefficient_constraints$reduction %||% 0L
+  as.integer(regression + dispersion + mixing - held)
 }
 
 #' Put classes in a deterministic order
@@ -615,6 +620,11 @@
 #' @noRd
 .mixture_order_classes <- function(spec, params, expectation) {
   orders <- .mixture_class_orders(spec, params, expectation)
+  # Constrained coefficients belong to the classes the caller numbered: the
+  # canonical order is taken only when it moves no constraint.
+  if (!.mixture_constraints_preserved(spec$coefficient_constraints, orders$class_order)) {
+    orders$class_order <- seq_len(spec$n_classes)
+  }
   .mixture_permute(spec, params, orders$class_order, orders$group_order)
 }
 

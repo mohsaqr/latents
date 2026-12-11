@@ -391,6 +391,10 @@
   chart_params <- .mixture_unpack(chart_spec, phi, params)
   scores <- .mixture_unit_scores(chart_spec, chart_params,
                                  .mixture_expectation(chart_spec, chart_params))
+  if (!is.null(spec$coefficient_constraints)) {
+    return(.mixture_constrained_inference(spec, params, theta, chart, phi, scores,
+                                          vcov_type))
+  }
   clustered_on <- if (identical(spec$nesting, "observation") &&
                       !is.null(spec$id)) spec$id else if (
     !identical(spec$nesting, "observation")) spec$id else "row"
@@ -429,6 +433,75 @@
        clustered_on = if (identical(vcov_type, "robust")) clustered_on else NA,
        information = raw_information,
        score_norm = max(abs(colSums(scores %*% chart$to_chart))))
+}
+
+#' Covariance of the packed estimates under coefficient constraints
+#'
+#' The constrained set is theta = theta0 + M psi (R/coefficient-constraints.R;
+#' M is the identity outside the regression block), so the information and the
+#' scores are taken in psi, by differencing the analytic score of the centred
+#' chart along the directions B = A M it moves phi = A theta in, and mapped
+#' back as M V M'. A fixed coefficient's variance is zero (`held`); the
+#' members of an equality set share theirs.
+#'
+#' @param spec,params,theta,chart,phi,scores As in `.mixture_inference()`.
+#' @param vcov_type `"observed"`, `"robust"` or `"opg"`.
+#' @return The list `.mixture_inference()` returns, with `held` (packed
+#'   coordinates the constraints fix) and the information in psi.
+#' @noRd
+.mixture_constrained_inference <- function(spec, params, theta, chart, phi, scores,
+                                           vcov_type) {
+  map <- .mixture_constraint_map(spec, theta)
+  directions <- chart$to_chart %*% map$M
+  psi <- stats::setNames(
+    as.vector(crossprod(map$M, theta)) / colSums(map$M), map$names)
+  psi_scores <- scores %*% directions
+  colnames(psi_scores) <- map$names
+  clustered_on <- if (identical(spec$nesting, "observation") &&
+                      !is.null(spec$id)) spec$id else if (
+    !identical(spec$nesting, "observation")) spec$id else "row"
+  scores_for_meat <- if (identical(spec$nesting, "observation") && !is.null(spec$id)) {
+    rowsum(psi_scores, spec$group_index, reorder = TRUE)
+  } else psi_scores
+  n_units <- sum((spec$sampling_weights %||% rep(1, nrow(scores_for_meat))) > 0)
+  meat <- crossprod(scores_for_meat)
+  base <- as.vector(phi - directions %*% psi)
+  information <- if (identical(vcov_type, "opg")) crossprod(psi_scores) else {
+    total <- function(point) {
+      at <- stats::setNames(base + as.vector(directions %*% point), names(theta))
+      as.vector(crossprod(directions, .mixture_total_score(chart$spec, at, params)))
+    }
+    .inference_score_information(total, psi, 1e-3, scheme = "central",
+                                 h_rule = "scaled",
+                                 scale = 1 / sqrt(colSums(psi_scores^2)))
+  }
+  dimnames(information) <- list(map$names, map$names)
+  # Boundary coordinates lie outside the regression block, where psi is theta.
+  boundary <- .mixture_boundary_coordinates(spec, theta)
+  free <- vapply(seq_len(ncol(map$M)), function(j) !any(boundary[map$M[, j] != 0]),
+                 logical(1))
+  if (identical(vcov_type, "robust")) {
+    .multilpa_require_clusters(n_units, sum(free), "A robust regression covariance",
+                               unit = "independent units")
+    .inference_require_rank(scores_for_meat[, free, drop = FALSE],
+                             "The unit scores are rank deficient; robust inference is unavailable.")
+  }
+  inverse <- .mixture_invert(information[free, free, drop = FALSE])
+  free_vcov <- if (identical(vcov_type, "robust")) {
+    .inference_sandwich(inverse, meat[free, free, drop = FALSE], n_units)
+  } else inverse
+  to_raw <- map$M[, free, drop = FALSE]
+  vcov <- to_raw %*% free_vcov %*% t(to_raw)
+  # A coordinate moved only by a boundary coordinate has no error.
+  unreached <- rowSums(abs(map$M[, !free, drop = FALSE])) > 0
+  vcov[unreached, ] <- NA_real_
+  vcov[, unreached] <- NA_real_
+  vcov <- (vcov + t(vcov)) / 2
+  dimnames(vcov) <- list(names(theta), names(theta))
+  list(theta = theta, vcov = vcov, vcov_type = vcov_type,
+       clustered_on = if (identical(vcov_type, "robust")) clustered_on else NA,
+       information = information, held = stats::setNames(map$held, names(theta)),
+       score_norm = max(abs(colSums(psi_scores))))
 }
 
 #' Coordinates of a regression mixture on a boundary
