@@ -301,10 +301,13 @@
 }
 
 #' Whether a variable is part of a trajectory model's own regression
+#'
+#' The response counts by every variable in it, not only by its whole text:
+#' `s` of `cbind(s, f) ~ t` is the trajectory outcome (review 2026-12-11).
 #' @noRd
 .trajectory_uses <- function(spec, variable) {
   identical(variable, spec$response_name) ||
-    variable %in% all.vars(stats::delete.response(spec$terms)) ||
+    variable %in% all.vars(spec$terms) ||
     variable %in% all.vars(spec$inflation_covariates %||% ~1)
 }
 
