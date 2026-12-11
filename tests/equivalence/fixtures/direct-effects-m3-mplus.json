@@ -1,0 +1,459 @@
+{
+  "fit": [
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "log_likelihood": -2065.123,
+      "n_parameters": 11
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "log_likelihood": -3313.557,
+      "n_parameters": 16
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "log_likelihood": -1986.293,
+      "n_parameters": 15
+    },
+    {
+      "case": "o1",
+      "estimator": "ML",
+      "log_likelihood": -2558.115,
+      "n_parameters": 12
+    },
+    {
+      "case": "o3",
+      "estimator": "ML",
+      "log_likelihood": -2558.663,
+      "n_parameters": 12
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "log_likelihood": -2571.446,
+      "n_parameters": 13
+    },
+    {
+      "case": "p1",
+      "estimator": "ML",
+      "log_likelihood": -3273.674,
+      "n_parameters": 10
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "log_likelihood": -3387.832,
+      "n_parameters": 11
+    },
+    {
+      "case": "n1",
+      "estimator": "ML",
+      "log_likelihood": -3544.623,
+      "n_parameters": 11
+    },
+    {
+      "case": "z1",
+      "estimator": "ML",
+      "log_likelihood": -3464.873,
+      "n_parameters": 12
+    },
+    {
+      "case": "v1",
+      "estimator": "MLR",
+      "log_likelihood": -2065.123,
+      "n_parameters": 11
+    },
+    {
+      "case": "v2",
+      "estimator": "MLR",
+      "log_likelihood": -3313.557,
+      "n_parameters": 16
+    },
+    {
+      "case": "v3",
+      "estimator": "MLR",
+      "log_likelihood": -1986.293,
+      "n_parameters": 15
+    },
+    {
+      "case": "o1",
+      "estimator": "MLR",
+      "log_likelihood": -2558.115,
+      "n_parameters": 12
+    },
+    {
+      "case": "o3",
+      "estimator": "MLR",
+      "log_likelihood": -2558.663,
+      "n_parameters": 12
+    },
+    {
+      "case": "o4",
+      "estimator": "MLR",
+      "log_likelihood": -2571.446,
+      "n_parameters": 13
+    },
+    {
+      "case": "p1",
+      "estimator": "MLR",
+      "log_likelihood": -3273.674,
+      "n_parameters": 10
+    },
+    {
+      "case": "p2",
+      "estimator": "MLR",
+      "log_likelihood": -3387.832,
+      "n_parameters": 11
+    },
+    {
+      "case": "n1",
+      "estimator": "MLR",
+      "log_likelihood": -3544.623,
+      "n_parameters": 11
+    },
+    {
+      "case": "z1",
+      "estimator": "MLR",
+      "log_likelihood": -3464.873,
+      "n_parameters": 12
+    }
+  ],
+  "effects": [
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "u",
+      "estimate": -0.723,
+      "se": 0.178
+    },
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "u",
+      "estimate": 0.843,
+      "se": 0.15
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "y1",
+      "estimate": 0.362,
+      "se": 0.036
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.729,
+      "se": 0.048
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.471,
+      "se": 0.06
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.649,
+      "se": 0.064
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.311,
+      "se": 0.067
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.617,
+      "se": 0.075
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.504,
+      "se": 0.047
+    },
+    {
+      "case": "o1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.701,
+      "se": 0.078
+    },
+    {
+      "case": "o3",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.417,
+      "se": 0.045
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "o",
+      "estimate": 0.255,
+      "se": 0.112
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "o",
+      "estimate": 0.991,
+      "se": 0.123
+    },
+    {
+      "case": "p1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.448,
+      "se": 0.024
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "k",
+      "estimate": 0.553,
+      "se": 0.042
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "k",
+      "estimate": -0.179,
+      "se": 0.03
+    },
+    {
+      "case": "n1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.451,
+      "se": 0.028
+    },
+    {
+      "case": "z1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.468,
+      "se": 0.023
+    },
+    {
+      "case": "v1",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "u",
+      "estimate": -0.723,
+      "se": 0.177
+    },
+    {
+      "case": "v1",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "u",
+      "estimate": 0.843,
+      "se": 0.15
+    },
+    {
+      "case": "v2",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "y1",
+      "estimate": 0.362,
+      "se": 0.039
+    },
+    {
+      "case": "v2",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.729,
+      "se": 0.049
+    },
+    {
+      "case": "v2",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.471,
+      "se": 0.058
+    },
+    {
+      "case": "v3",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.649,
+      "se": 0.064
+    },
+    {
+      "case": "v3",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.311,
+      "se": 0.067
+    },
+    {
+      "case": "v3",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.617,
+      "se": 0.077
+    },
+    {
+      "case": "v3",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.504,
+      "se": 0.047
+    },
+    {
+      "case": "o1",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.701,
+      "se": 0.076
+    },
+    {
+      "case": "o3",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.417,
+      "se": 0.045
+    },
+    {
+      "case": "o4",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "o",
+      "estimate": 0.255,
+      "se": 0.099
+    },
+    {
+      "case": "o4",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "o",
+      "estimate": 0.991,
+      "se": 0.125
+    },
+    {
+      "case": "p1",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.448,
+      "se": 0.023
+    },
+    {
+      "case": "p2",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "k",
+      "estimate": 0.553,
+      "se": 0.039
+    },
+    {
+      "case": "p2",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "k",
+      "estimate": -0.179,
+      "se": 0.029
+    },
+    {
+      "case": "n1",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.451,
+      "se": 0.032
+    },
+    {
+      "case": "z1",
+      "estimator": "MLR",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.468,
+      "se": 0.025
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-direct-effects-m3.R",
+    "generated_at": "2026-12-11T23:01:52+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/direct-m3-v1.csv",
+        "sha256": "a3f782bb57dd21f355ffdd2331282c535d15d17e53c441ac01278ac279eafec2"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-v2.csv",
+        "sha256": "7506af1675f7442436809d1b8b363c22e58e2a71a71e2f734f49da0364af8516"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-v3.csv",
+        "sha256": "aed669e38ae48845901d1fbae0c386f4087ae541888b47c1eeb842acd4dfa2f6"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-o.csv",
+        "sha256": "a3f1202d8c66bb20d10a1f6ae6cc3729a865444788d0847a4b7d5858d891a762"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-o4.csv",
+        "sha256": "61d97368823de9ead3ab69519212ecb0703a3f772d16418d813a15502d98e7dc"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-p1.csv",
+        "sha256": "05aa4231cc7b4bffddc076d89ce727a24c4ab93052418c8bc25062c1021425d5"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-p2.csv",
+        "sha256": "f21acc74c0c86bf92cb3ff6e8b60e006f87767dbc5249508395b895f5bbf33ec"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-n1.csv",
+        "sha256": "17adedb9eca90827b9649507c10eefff7ff927d3bd792c27da39d41327fe97e4"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-z1.csv",
+        "sha256": "ccd8fbbb3e55ed160b0d5c61265bc5d3b5b972142e071004a71df42b2b06f87c"
+      }
+    ],
+    "source": "equivalence/direct-effects-varying/mplus/*.out and equivalence/direct-effects-ordinal-count/mplus/*.out: Mplus 9.1.1 Demo, STARTS 200 50, ESTIMATOR = ML with INFORMATION = OBSERVED and MLR"
+  }
+}

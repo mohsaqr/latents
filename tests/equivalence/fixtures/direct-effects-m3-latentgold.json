@@ -1,0 +1,255 @@
+{
+  "fit": [
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "log_likelihood": -2065.1227,
+      "n_parameters": 11
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "log_likelihood": -3313.5571,
+      "n_parameters": 16
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "log_likelihood": -1986.2928,
+      "n_parameters": 15
+    },
+    {
+      "case": "o1",
+      "estimator": "ML",
+      "log_likelihood": -2558.1149,
+      "n_parameters": 12
+    },
+    {
+      "case": "o2",
+      "estimator": "ML",
+      "log_likelihood": -2559.3114,
+      "n_parameters": 12
+    },
+    {
+      "case": "o3",
+      "estimator": "ML",
+      "log_likelihood": -2558.6634,
+      "n_parameters": 12
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "log_likelihood": -2571.4464,
+      "n_parameters": 13
+    },
+    {
+      "case": "p1",
+      "estimator": "ML",
+      "log_likelihood": -3273.6738,
+      "n_parameters": 10
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "log_likelihood": -3387.8316,
+      "n_parameters": 11
+    },
+    {
+      "case": "n1",
+      "estimator": "ML",
+      "log_likelihood": -3544.6228,
+      "n_parameters": 11
+    }
+  ],
+  "effects": [
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "u",
+      "estimate": 0.8431,
+      "se": 0.1501
+    },
+    {
+      "case": "v1",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "u",
+      "estimate": -0.7228,
+      "se": 0.1779
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "y1",
+      "estimate": 0.3615,
+      "se": 0.036
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.7287,
+      "se": 0.0482
+    },
+    {
+      "case": "v2",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.4709,
+      "se": 0.0597
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.649,
+      "se": 0.0642
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.6167,
+      "se": 0.0747
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.3112,
+      "se": 0.0673
+    },
+    {
+      "case": "v3",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.5036,
+      "se": 0.0475
+    },
+    {
+      "case": "o1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.7014,
+      "se": 0.0775
+    },
+    {
+      "case": "o2",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.3546,
+      "se": 0.0417
+    },
+    {
+      "case": "o3",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "o",
+      "estimate": 0.4169,
+      "se": 0.0452
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "o",
+      "estimate": 0.9913,
+      "se": 0.1227
+    },
+    {
+      "case": "o4",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "o",
+      "estimate": 0.2553,
+      "se": 0.1121
+    },
+    {
+      "case": "p1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.4484,
+      "se": 0.0245
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "k",
+      "estimate": 0.5533,
+      "se": 0.0415
+    },
+    {
+      "case": "p2",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "k",
+      "estimate": -0.1788,
+      "se": 0.0298
+    },
+    {
+      "case": "n1",
+      "estimator": "ML",
+      "class": null,
+      "indicator": "k",
+      "estimate": 0.4514,
+      "se": 0.0285
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-direct-effects-m3.R",
+    "generated_at": "2026-12-11T23:01:52+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/direct-m3-v1.csv",
+        "sha256": "a3f782bb57dd21f355ffdd2331282c535d15d17e53c441ac01278ac279eafec2"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-v2.csv",
+        "sha256": "7506af1675f7442436809d1b8b363c22e58e2a71a71e2f734f49da0364af8516"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-v3.csv",
+        "sha256": "aed669e38ae48845901d1fbae0c386f4087ae541888b47c1eeb842acd4dfa2f6"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-o.csv",
+        "sha256": "a3f1202d8c66bb20d10a1f6ae6cc3729a865444788d0847a4b7d5858d891a762"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-o4.csv",
+        "sha256": "61d97368823de9ead3ab69519212ecb0703a3f772d16418d813a15502d98e7dc"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-p1.csv",
+        "sha256": "05aa4231cc7b4bffddc076d89ce727a24c4ab93052418c8bc25062c1021425d5"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-p2.csv",
+        "sha256": "f21acc74c0c86bf92cb3ff6e8b60e006f87767dbc5249508395b895f5bbf33ec"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-n1.csv",
+        "sha256": "17adedb9eca90827b9649507c10eefff7ff927d3bd792c27da39d41327fe97e4"
+      },
+      {
+        "path": "tests/equivalence/data/direct-m3-z1.csv",
+        "sha256": "ccd8fbbb3e55ed160b0d5c61265bc5d3b5b972142e071004a71df42b2b06f87c"
+      }
+    ],
+    "source": "equivalence/direct-effects-varying/latentgold/*.lst and equivalence/direct-effects-ordinal-count/latentgold/*.lst: Latent GOLD 6.1 syntax, 100 start sets, tolerance 1e-12, standard errors from the observed information"
+  }
+}
