@@ -8,12 +8,14 @@
 # Mplus (returned/m*.out)
 #   fit        case, log likelihood, TECH10 chi-squares (likelihood ratio,
 #              Pearson) and their df
-#   patterns   m1's TECH10 response patterns: observed, expected,
+#   patterns   TECH10 response patterns of m1 and ug7_3: observed, expected,
 #              standardized residual, Pearson and log-likelihood contributions
-#   entropy    univariate entropy of each indicator (m1, m3)
-#   wald       m3's MODEL TEST (joint) and the equality tests of each mean
-#   modindices m3's MODINDICES for WITH within each class: M.I. and E.P.C.
-#   moments    m3's RESIDUAL and TECH7 covariances by class
+#   entropy    univariate entropy of each indicator (m1, m3, ug7_3, ug7_10)
+#   wald       MODEL TEST (joint) and the equality tests of each mean (m3, ug7_10)
+#   modindices MODINDICES for WITH within each class: M.I. and E.P.C. (m3, ug7_10)
+#   moments    RESIDUAL and TECH7 covariances by class (m3, ug7_10)
+# ug7_3 and ug7_10 are User's Guide examples 7.3 and 7.10 rerun on their
+# posted data with the fit output added.
 # Latent GOLD (returned/lg*.lst)
 #   fit        case and model, log likelihood, parameters, df, L-squared,
 #              X-squared, Cressie-Read, their p-values, dissimilarity index,
@@ -110,22 +112,28 @@ mplus_triangle <- function(lines, heading, block_label) {
     }))
   }))
 }
-m3 <- mplus_lines("m3")
-residual <- mplus_triangle(m3, "Residuals for Covariances", "ESTIMATED MODEL AND RESIDUALS .* FOR CLASS")
-estimated <- mplus_triangle(m3, "Model Estimated Covariances", "ESTIMATED MODEL AND RESIDUALS .* FOR CLASS")
-tech7 <- mplus_triangle(m3, "Covariances", "SAMPLE STATISTICS WEIGHTED BY ESTIMATED CLASS PROBABILITIES FOR CLASS")
-moments <- data.frame(residual[c("class", "indicator_1", "indicator_2")],
-                      residual = residual$value, estimated = estimated$value,
-                      observed = tech7$value)
-wald_at <- grep("Wald Test of Parameter Constraints", m3, fixed = TRUE)
-means_at <- grep("EQUALITY TESTS OF MEANS ACROSS THE LATENT CLASSES", m3, fixed = TRUE)
-overall <- grep("Overall test", m3, fixed = TRUE)
-overall <- overall[overall > means_at]
-mplus_wald <- data.frame(
-  test = c("joint", tolower(trimws(m3[overall - 1L]))),
-  statistic = c(mplus_after(m3, wald_at, "Value"),
-                vapply(overall, function(at) numbers(m3[at])[[1L]], numeric(1))),
-  df = c(mplus_after(m3, wald_at, "Degrees of Freedom"), rep(1, length(overall))))
+# m3's (and ug7_10's) moments, Wald tests and modification indices.
+mplus_moments <- function(name) {
+  lines <- mplus_lines(name)
+  by_class <- "ESTIMATED MODEL AND RESIDUALS .* FOR CLASS"
+  residual <- mplus_triangle(lines, "Residuals for Covariances", by_class)
+  estimated <- mplus_triangle(lines, "Model Estimated Covariances", by_class)
+  tech7 <- mplus_triangle(lines, "Covariances",
+                          "SAMPLE STATISTICS WEIGHTED BY ESTIMATED CLASS PROBABILITIES FOR CLASS")
+  data.frame(case = name, residual[c("class", "indicator_1", "indicator_2")],
+             residual = residual$value, estimated = estimated$value, observed = tech7$value)
+}
+mplus_wald <- function(name) {
+  lines <- mplus_lines(name)
+  wald_at <- grep("Wald Test of Parameter Constraints", lines, fixed = TRUE)
+  means_at <- grep("EQUALITY TESTS OF MEANS ACROSS THE LATENT CLASSES", lines, fixed = TRUE)
+  overall <- grep("Overall test", lines, fixed = TRUE)
+  overall <- overall[overall > means_at]
+  data.frame(case = name, test = c("joint", tolower(trimws(lines[overall - 1L]))),
+             statistic = c(mplus_after(lines, wald_at, "Value"),
+                           vapply(overall, function(at) numbers(lines[at])[[1L]], numeric(1))),
+             df = c(mplus_after(lines, wald_at, "Degrees of Freedom"), rep(1, length(overall))))
+}
 
 # --- Latent GOLD ---------------------------------------------------------
 lg_lines <- function(name) {
@@ -225,21 +233,31 @@ dir.create(target_dir, showWarnings = FALSE, recursive = TRUE)
 data_names <- c("f1", "f1m", "f2", "f2s", "f3")
 stopifnot(file.copy(file.path(kit, "kit", paste0(data_names, ".csv")),
                     file.path(target_dir, paste0(data_names, ".csv")), overwrite = TRUE))
-targets <- file.path(target_dir, paste0(data_names, ".csv"))
+# The User's Guide data, as posted (whitespace-separated, no header).
+ug_names <- c("ex7.3", "ex7.10")
+stopifnot(file.copy(file.path(kit, "kit", paste0(ug_names, "-mplus.dat")),
+                    file.path(target_dir, paste0(ug_names, ".dat")), overwrite = TRUE))
+targets <- c(file.path(target_dir, paste0(data_names, ".csv")),
+             file.path(target_dir, paste0(ug_names, ".dat")))
 data_provenance <- lapply(targets, \(target) list(path = target, sha256 = unname(tools::sha256sum(target))))
 stamp <- format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z")
 generator <- "tests/equivalence/fixtures/make-fit-statistics-references.R"
 jsonlite::write_json(
-  list(fit = rbind(mplus_fit("m1"), mplus_fit("m1m"), mplus_fit("m2")),
-       patterns = mplus_patterns("m1"),
-       entropy = rbind(mplus_entropy("m1"), mplus_entropy("m3")),
-       wald = mplus_wald, modindices = mplus_modindices("m3"), moments = moments,
+  list(fit = rbind(mplus_fit("m1"), mplus_fit("m1m"), mplus_fit("m2"), mplus_fit("ug7_3")),
+       patterns = rbind(mplus_patterns("m1"), mplus_patterns("ug7_3")),
+       entropy = rbind(mplus_entropy("m1"), mplus_entropy("m3"), mplus_entropy("ug7_3"),
+                       mplus_entropy("ug7_10")),
+       wald = rbind(mplus_wald("m3"), mplus_wald("ug7_10")),
+       modindices = rbind(data.frame(case = "m3", mplus_modindices("m3")),
+                          data.frame(case = "ug7_10", mplus_modindices("ug7_10"))),
+       moments = rbind(mplus_moments("m3"), mplus_moments("ug7_10")),
        provenance = list(
          program = "Mplus", version = "Demo 9.1.1", generated_by = generator,
          generated_at = stamp, data = data_provenance,
          source = paste("equivalence/fit-statistics, Mplus Demo 9.1.1, ESTIMATOR = ML,",
                         "100 or 200 random starts; returned/m1.out (f1), m1m.out (f1m),",
-                        "m2.out (f2), m3.out (f3)"))),
+                        "m2.out (f2), m3.out (f3), and User's Guide examples 7.3 and 7.10",
+                        "on their posted data (ug7_3.out, ug7_10.out)"))),
   file.path("tests", "equivalence", "fixtures", "fit-statistics-mplus.json"),
   auto_unbox = TRUE, digits = NA, pretty = TRUE, na = "null")
 jsonlite::write_json(

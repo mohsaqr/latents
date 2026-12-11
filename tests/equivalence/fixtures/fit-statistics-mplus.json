@@ -23,6 +23,14 @@
       "pearson_df": 30,
       "likelihood_ratio": 26.154,
       "likelihood_ratio_df": 30
+    },
+    {
+      "case": "ug7_3",
+      "log_likelihood": -965.244,
+      "pearson": 6.287,
+      "pearson_df": 6,
+      "likelihood_ratio": 5.605,
+      "likelihood_ratio_df": 6
     }
   ],
   "patterns": [
@@ -313,6 +321,150 @@
       "standardized_residual": -1.55,
       "pearson": 2.36,
       "likelihood_ratio": -8.59
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1101",
+      "observed": 11,
+      "expected": 10.81,
+      "standardized_residual": 0.06,
+      "pearson": 0,
+      "likelihood_ratio": 0.38
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1000",
+      "observed": 14,
+      "expected": 15.29,
+      "standardized_residual": -0.33,
+      "pearson": 0.11,
+      "likelihood_ratio": -2.46
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0011",
+      "observed": 230,
+      "expected": 225.48,
+      "standardized_residual": 0.41,
+      "pearson": 0.09,
+      "likelihood_ratio": 9.13
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1100",
+      "observed": 85,
+      "expected": 83.24,
+      "standardized_residual": 0.21,
+      "pearson": 0.04,
+      "likelihood_ratio": 3.56
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0111",
+      "observed": 27,
+      "expected": 28.99,
+      "standardized_residual": -0.38,
+      "pearson": 0.14,
+      "likelihood_ratio": -3.84
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0010",
+      "observed": 28,
+      "expected": 32.67,
+      "standardized_residual": -0.84,
+      "pearson": 0.67,
+      "likelihood_ratio": -8.63
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0001",
+      "observed": 23,
+      "expected": 25.54,
+      "standardized_residual": -0.52,
+      "pearson": 0.25,
+      "likelihood_ratio": -4.83
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1011",
+      "observed": 28,
+      "expected": 28.04,
+      "standardized_residual": -0.01,
+      "pearson": 0,
+      "likelihood_ratio": -0.09
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1010",
+      "observed": 6,
+      "expected": 5.46,
+      "standardized_residual": 0.23,
+      "pearson": 0.05,
+      "likelihood_ratio": 1.14
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0101",
+      "observed": 5,
+      "expected": 4.56,
+      "standardized_residual": 0.21,
+      "pearson": 0.04,
+      "likelihood_ratio": 0.91
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1110",
+      "observed": 8,
+      "expected": 8.6,
+      "standardized_residual": -0.21,
+      "pearson": 0.04,
+      "likelihood_ratio": -1.15
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0100",
+      "observed": 9,
+      "expected": 11.04,
+      "standardized_residual": -0.62,
+      "pearson": 0.38,
+      "likelihood_ratio": -3.67
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0000",
+      "observed": 10,
+      "expected": 5.53,
+      "standardized_residual": 1.91,
+      "pearson": 3.61,
+      "likelihood_ratio": 11.84
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1111",
+      "observed": 5,
+      "expected": 4.58,
+      "standardized_residual": 0.2,
+      "pearson": 0.04,
+      "likelihood_ratio": 0.88
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "0110",
+      "observed": 7,
+      "expected": 5.19,
+      "standardized_residual": 0.8,
+      "pearson": 0.63,
+      "likelihood_ratio": 4.2
+    },
+    {
+      "case": "ug7_3",
+      "pattern": "1001",
+      "observed": 4,
+      "expected": 4.99,
+      "standardized_residual": -0.44,
+      "pearson": 0.19,
+      "likelihood_ratio": -1.76
     }
   ],
   "entropy": [
@@ -360,37 +512,113 @@
       "case": "m3",
       "indicator": "y4",
       "entropy": 0.211
+    },
+    {
+      "case": "ug7_3",
+      "indicator": "u1",
+      "entropy": 0.559
+    },
+    {
+      "case": "ug7_3",
+      "indicator": "u2",
+      "entropy": 0.514
+    },
+    {
+      "case": "ug7_3",
+      "indicator": "u3",
+      "entropy": 0.6
+    },
+    {
+      "case": "ug7_3",
+      "indicator": "u4",
+      "entropy": 0.539
+    },
+    {
+      "case": "ug7_10",
+      "indicator": "y1",
+      "entropy": 0.477
+    },
+    {
+      "case": "ug7_10",
+      "indicator": "y2",
+      "entropy": 0.515
+    },
+    {
+      "case": "ug7_10",
+      "indicator": "y3",
+      "entropy": 0.423
+    },
+    {
+      "case": "ug7_10",
+      "indicator": "y4",
+      "entropy": 0.501
     }
   ],
   "wald": [
     {
+      "case": "m3",
       "test": "joint",
       "statistic": 335.721,
       "df": 2
     },
     {
+      "case": "m3",
       "test": "y1",
       "statistic": 233.12,
       "df": 1
     },
     {
+      "case": "m3",
       "test": "y2",
       "statistic": 117.47,
       "df": 1
     },
     {
+      "case": "m3",
       "test": "y3",
       "statistic": 226.202,
       "df": 1
     },
     {
+      "case": "m3",
       "test": "y4",
       "statistic": 108.912,
+      "df": 1
+    },
+    {
+      "case": "ug7_10",
+      "test": "joint",
+      "statistic": 1004.523,
+      "df": 2
+    },
+    {
+      "case": "ug7_10",
+      "test": "y1",
+      "statistic": 452.345,
+      "df": 1
+    },
+    {
+      "case": "ug7_10",
+      "test": "y2",
+      "statistic": 533.467,
+      "df": 1
+    },
+    {
+      "case": "ug7_10",
+      "test": "y3",
+      "statistic": 392.47,
+      "df": 1
+    },
+    {
+      "case": "ug7_10",
+      "test": "y4",
+      "statistic": 478.864,
       "df": 1
     }
   ],
   "modindices": [
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y2",
@@ -398,6 +626,7 @@
       "epc": 1.146
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y3",
@@ -405,6 +634,7 @@
       "epc": -0.003
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y2",
       "indicator_2": "y3",
@@ -412,6 +642,7 @@
       "epc": -0.023
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y4",
@@ -419,6 +650,7 @@
       "epc": 0.048
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y2",
       "indicator_2": "y4",
@@ -426,6 +658,7 @@
       "epc": -0.018
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y3",
       "indicator_2": "y4",
@@ -433,6 +666,7 @@
       "epc": -0.062
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y2",
@@ -440,6 +674,7 @@
       "epc": 0.016
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y3",
@@ -447,6 +682,7 @@
       "epc": -0.064
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y2",
       "indicator_2": "y3",
@@ -454,6 +690,7 @@
       "epc": 0.001
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y4",
@@ -461,6 +698,7 @@
       "epc": 0.06
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y2",
       "indicator_2": "y4",
@@ -468,15 +706,113 @@
       "epc": -0.072
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y3",
       "indicator_2": "y4",
       "mi": 8.088,
       "epc": 0.695
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "mi": 0.108,
+      "epc": 0.023
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "mi": 0.304,
+      "epc": -0.037
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "mi": 0.318,
+      "epc": -0.035
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "mi": 1.021,
+      "epc": -0.078
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "mi": 0.041,
+      "epc": 0.015
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "mi": 1.45,
+      "epc": 0.082
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "mi": 0.023,
+      "epc": -0.011
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "mi": 2.465,
+      "epc": 0.126
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "mi": 0.062,
+      "epc": 0.017
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "mi": 0.249,
+      "epc": -0.033
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "mi": 1.42,
+      "epc": -0.073
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "mi": 2.785,
+      "epc": -0.108
     }
   ],
   "moments": [
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y1",
@@ -485,6 +821,7 @@
       "observed": 0.839
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y2",
@@ -493,6 +830,7 @@
       "observed": 0.324
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y2",
       "indicator_2": "y2",
@@ -501,6 +839,7 @@
       "observed": 0.858
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y3",
@@ -509,6 +848,7 @@
       "observed": -0.002
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y2",
       "indicator_2": "y3",
@@ -517,6 +857,7 @@
       "observed": -0.018
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y3",
       "indicator_2": "y3",
@@ -525,6 +866,7 @@
       "observed": 0.923
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y1",
       "indicator_2": "y4",
@@ -533,6 +875,7 @@
       "observed": 0.036
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y2",
       "indicator_2": "y4",
@@ -541,6 +884,7 @@
       "observed": -0.014
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y3",
       "indicator_2": "y4",
@@ -549,6 +893,7 @@
       "observed": -0.046
     },
     {
+      "case": "m3",
       "class": 1,
       "indicator_1": "y4",
       "indicator_2": "y4",
@@ -557,6 +902,7 @@
       "observed": 0.669
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y1",
@@ -565,6 +911,7 @@
       "observed": 1.22
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y2",
@@ -573,6 +920,7 @@
       "observed": 0.012
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y2",
       "indicator_2": "y2",
@@ -581,6 +929,7 @@
       "observed": 1.047
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y3",
@@ -589,6 +938,7 @@
       "observed": -0.039
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y2",
       "indicator_2": "y3",
@@ -597,6 +947,7 @@
       "observed": 0.001
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y3",
       "indicator_2": "y3",
@@ -605,6 +956,7 @@
       "observed": 1.15
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y1",
       "indicator_2": "y4",
@@ -613,6 +965,7 @@
       "observed": 0.046
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y2",
       "indicator_2": "y4",
@@ -621,6 +974,7 @@
       "observed": -0.061
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y3",
       "indicator_2": "y4",
@@ -629,19 +983,200 @@
       "observed": 0.043
     },
     {
+      "case": "m3",
       "class": 2,
       "indicator_1": "y4",
       "indicator_2": "y4",
       "residual": 0,
       "estimated": 0.737,
       "observed": 0.737
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y1",
+      "residual": 0,
+      "estimated": 1.11,
+      "observed": 1.11
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "residual": 0.021,
+      "estimated": 0,
+      "observed": 0.021
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y2",
+      "residual": 0,
+      "estimated": 0.965,
+      "observed": 0.965
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "residual": -0.034,
+      "estimated": 0,
+      "observed": -0.034
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "residual": -0.032,
+      "estimated": 0,
+      "observed": -0.032
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y3",
+      "residual": 0,
+      "estimated": 0.888,
+      "observed": 0.888
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "residual": -0.068,
+      "estimated": 0,
+      "observed": -0.068
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "residual": 0.012,
+      "estimated": 0,
+      "observed": 0.012
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "residual": 0.073,
+      "estimated": 0,
+      "observed": 0.073
+    },
+    {
+      "case": "ug7_10",
+      "class": 1,
+      "indicator_1": "y4",
+      "indicator_2": "y4",
+      "residual": 0,
+      "estimated": 1.124,
+      "observed": 1.124
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y1",
+      "residual": 0,
+      "estimated": 1.154,
+      "observed": 1.154
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "residual": -0.009,
+      "estimated": 0,
+      "observed": -0.009
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y2",
+      "residual": 0,
+      "estimated": 0.979,
+      "observed": 0.979
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "residual": 0.094,
+      "estimated": 0,
+      "observed": 0.094
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "residual": 0.015,
+      "estimated": 0,
+      "observed": 0.015
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y3",
+      "residual": 0,
+      "estimated": 1.085,
+      "observed": 1.085
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "residual": -0.03,
+      "estimated": 0,
+      "observed": -0.03
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "residual": -0.066,
+      "estimated": 0,
+      "observed": -0.066
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "residual": -0.098,
+      "estimated": 0,
+      "observed": -0.098
+    },
+    {
+      "case": "ug7_10",
+      "class": 2,
+      "indicator_1": "y4",
+      "indicator_2": "y4",
+      "residual": 0,
+      "estimated": 0.909,
+      "observed": 0.909
     }
   ],
   "provenance": {
     "program": "Mplus",
     "version": "Demo 9.1.1",
     "generated_by": "tests/equivalence/fixtures/make-fit-statistics-references.R",
-    "generated_at": "2026-12-11T22:29:57+0200",
+    "generated_at": "2026-12-11T22:44:25+0200",
     "data": [
       {
         "path": "tests/equivalence/data/fit-statistics/f1.csv",
@@ -662,8 +1197,16 @@
       {
         "path": "tests/equivalence/data/fit-statistics/f3.csv",
         "sha256": "3e89ac91b35c76b39499f58e4c28148413932bf0b37984bfcbf82566b206773b"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/ex7.3.dat",
+        "sha256": "058e9d5ec7f81c58576c5378dbfa49f9eaedfeb6738fe58cc98c687846a5f432"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/ex7.10.dat",
+        "sha256": "e40183505de452c648c4b14a2976b94fa51103ce9a8f7c6a7a2c71ad258a5360"
       }
     ],
-    "source": "equivalence/fit-statistics, Mplus Demo 9.1.1, ESTIMATOR = ML, 100 or 200 random starts; returned/m1.out (f1), m1m.out (f1m), m2.out (f2), m3.out (f3)"
+    "source": "equivalence/fit-statistics, Mplus Demo 9.1.1, ESTIMATOR = ML, 100 or 200 random starts; returned/m1.out (f1), m1m.out (f1m), m2.out (f2), m3.out (f3), and User's Guide examples 7.3 and 7.10 on their posted data (ug7_3.out, ug7_10.out)"
   }
 }

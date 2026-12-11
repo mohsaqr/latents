@@ -9,7 +9,10 @@ testthat::local_edition(3)
 # get_moment_residuals() (RESIDUAL, TECH7) and AIC3. References:
 #   Mplus Demo 9.1.1   fixtures/fit-statistics-mplus.json (ESTIMATOR = ML;
 #                      m1 f1 2-class LCA, m1m f1m with missing values, m2 f2
-#                      3-class LCA, m3 f3 2-profile VVI LPA)
+#                      3-class LCA, m3 f3 2-profile VVI LPA; ug7_3 and
+#                      ug7_10, User's Guide examples 7.3 and 7.10 on their
+#                      posted data with TECH10, TECH7, RESIDUAL, ENTROPY,
+#                      MODINDICES and MODEL TEST added)
 #   Latent GOLD 6.1    fixtures/fit-statistics-latentgold.json (the same data;
 #                      pure ML, tolerance 1e-12)
 #   poLCA              Gsq, Chisq and resid.df of the f1 model
@@ -39,11 +42,32 @@ lpa_vvi <- quiet(lpa(f3, vars = paste0("y", 1:4), n_profiles = 2, model = "VVI",
                      n_starts = 20, tol = 1e-12))
 lpa_eee <- quiet(lpa(f3, vars = paste0("y", 1:4), n_profiles = 2, model = "EEE", seed = 1,
                      n_starts = 20, tol = 1e-12))
+ug_data <- function(name, columns) {
+  frame <- utils::read.table(reference_data(file.path("data", "fit-statistics", paste0(name, ".dat"))))
+  stats::setNames(frame[seq_along(columns)], columns)
+}
+ex7_3 <- ug_data("ex7.3", paste0("u", 1:4))
+ex7_10 <- ug_data("ex7.10", paste0("y", 1:4))
+lca_ug7_3 <- quiet(lca(ex7_3, vars = paste0("u", 1:4), n_classes = 2, seed = 1, n_starts = 20,
+                       tol = 1e-12))
+lpa_ug7_10 <- quiet(lpa(ex7_10, vars = paste0("y", 1:4), n_profiles = 2, model = "VVI", seed = 1,
+                        n_starts = 20, tol = 1e-12))
 lg_fit <- function(case) latentgold$fit[latentgold$fit$case == case, , drop = FALSE]
 statistic_of <- function(table, name, column = "value") table[[column]][table$statistic == name]
-# Profiles of the f3 fits in Mplus's and Latent GOLD's order: profile 1 has
-# the lower y1 mean in all three programs' solutions.
-profile_order <- function(fit) order(fit$means[, "y1"])
+# Mplus's class of each latents profile of a 2-profile fit: the labelling
+# under which latents' variances are nearest Mplus's model-estimated ones.
+mplus_class_of <- function(fit, case) {
+  rows <- mplus$moments[mplus$moments$case == case &
+                          mplus$moments$indicator_1 == mplus$moments$indicator_2, ]
+  labellings <- list(c(1L, 2L), c(2L, 1L))
+  gaps <- vapply(labellings, function(profile_of_class) {
+    ours <- fit$variances[cbind(profile_of_class[rows$class],
+                                match(rows$indicator_1, colnames(fit$variances)))]
+    max(abs(ours - rows$estimated))
+  }, numeric(1))
+  match(seq_len(2L), labellings[[which.min(gaps)]])
+}
+profile_fits <- list(m3 = lpa_vvi, ug7_10 = lpa_ug7_10)
 
 test_that("goodness_of_fit() matches Latent GOLD's chi-squared statistics", {
   covers <- "goodness_of_fit()"
@@ -92,7 +116,7 @@ test_that("goodness_of_fit() matches Latent GOLD's chi-squared statistics", {
 
 test_that("goodness_of_fit() matches Mplus TECH10 and poLCA", {
   covers <- "goodness_of_fit()"
-  fits <- list(m1 = lca_f1, m2 = lca_f2)
+  fits <- list(m1 = lca_f1, m2 = lca_f2, ug7_3 = lca_ug7_3)
   for (case in names(fits)) {
     ours <- as.data.frame(goodness_of_fit(fits[[case]]))
     expected <- mplus$fit[mplus$fit$case == case, ]
@@ -155,18 +179,22 @@ test_that("goodness_of_fit(iter = ) agrees with Latent GOLD's bootstrap p of L-s
 
 test_that("get_response_patterns() matches Mplus TECH10's response patterns", {
   covers <- "get_response_patterns()"
-  ours <- as.data.frame(get_response_patterns(lca_f1))
-  ours$key <- gsub(" ", "", ours$pattern, fixed = TRUE)
-  expected <- mplus$patterns
-  expected$key <- expected$pattern
-  # TECH10 prints two decimals.
-  expect_reference(ours[c("key", "observed", "expected", "standardized_residual", "pearson",
-                          "likelihood_ratio")],
-                   expected[c("key", "observed", "expected", "standardized_residual", "pearson",
-                              "likelihood_ratio")],
-                   reference = mplus, covers = covers,
-                   quantity = "observed and expected frequencies, z, Pearson and LR contributions, f1",
-                   tolerance = 0.005, key = "key")
+  fits <- list(m1 = lca_f1, ug7_3 = lca_ug7_3)
+  for (case in names(fits)) {
+    ours <- as.data.frame(get_response_patterns(fits[[case]]))
+    ours$key <- gsub(" ", "", ours$pattern, fixed = TRUE)
+    expected <- mplus$patterns[mplus$patterns$case == case, ]
+    expected$key <- expected$pattern
+    # TECH10 prints two decimals.
+    expect_reference(ours[c("key", "observed", "expected", "standardized_residual", "pearson",
+                            "likelihood_ratio")],
+                     expected[c("key", "observed", "expected", "standardized_residual", "pearson",
+                                "likelihood_ratio")],
+                     reference = mplus, covers = covers,
+                     quantity = sprintf("observed and expected frequencies, z, Pearson and LR contributions, %s",
+                                        case),
+                     tolerance = 0.005, key = "key")
+  }
 })
 
 test_that("wald_test() matches Mplus MODEL TEST and Latent GOLD's Wald(=)", {
@@ -176,22 +204,29 @@ test_that("wald_test() matches Mplus MODEL TEST and Latent GOLD's Wald(=)", {
   hypothesis <- data.frame(outcome = rep(c("profile_1", "profile_2"), 2),
                            term = rep(c("y1", "y2"), each = 2), parameter = "mean",
                            weight = c(1, -1, 1, -1), restriction = rep(c("y1", "y2"), each = 2))
-  joint <- as.data.frame(wald_test(lpa_vvi, hypothesis))
-  expected <- mplus$wald
-  expect_reference(c(statistic = joint$statistic, df = joint$df),
-                   c(statistic = expected$statistic[expected$test == "joint"],
-                     df = expected$df[expected$test == "joint"]),
-                   reference = mplus, covers = covers,
-                   quantity = "Wald statistic of two restrictions (MODEL TEST), f3", tolerance = 0.0005)
-  singles <- do.call(rbind, lapply(paste0("y", 1:4), function(name) {
-    single <- data.frame(outcome = c("profile_1", "profile_2"), term = name,
-                         parameter = "mean", weight = c(1, -1))
-    data.frame(test = name, statistic = as.data.frame(wald_test(lpa_vvi, single))$statistic)
-  }))
-  expect_reference(singles, expected[expected$test != "joint", c("test", "statistic")],
-                   reference = mplus, covers = covers,
-                   quantity = "Wald test of each mean equal across profiles, f3",
-                   tolerance = 0.0005, key = "test")
+  singles_of <- function(fit) {
+    do.call(rbind, lapply(paste0("y", 1:4), function(name) {
+      single <- data.frame(outcome = c("profile_1", "profile_2"), term = name,
+                           parameter = "mean", weight = c(1, -1))
+      data.frame(test = name, statistic = as.data.frame(wald_test(fit, single))$statistic)
+    }))
+  }
+  for (case in names(profile_fits)) {
+    joint <- as.data.frame(wald_test(profile_fits[[case]], hypothesis))
+    expected <- mplus$wald[mplus$wald$case == case, ]
+    expect_reference(c(statistic = joint$statistic, df = joint$df),
+                     c(statistic = expected$statistic[expected$test == "joint"],
+                       df = expected$df[expected$test == "joint"]),
+                     reference = mplus, covers = covers,
+                     quantity = sprintf("Wald statistic of two restrictions (MODEL TEST), %s", case),
+                     tolerance = 0.0005)
+    expect_reference(singles_of(profile_fits[[case]]),
+                     expected[expected$test != "joint", c("test", "statistic")],
+                     reference = mplus, covers = covers,
+                     quantity = sprintf("Wald test of each mean equal across profiles, %s", case),
+                     tolerance = 0.0005, key = "test")
+  }
+  singles <- singles_of(lpa_vvi)
   expect_reference(singles, latentgold$wald[c("test", "statistic")],
                    reference = latentgold, covers = covers,
                    quantity = "Wald(=) of each mean across profiles, f3",
@@ -253,19 +288,27 @@ test_that("score_tests() matches Latent GOLD's ScoreTest for categorical items",
 
 test_that("score_tests() matches Mplus MODINDICES and Latent GOLD for continuous items", {
   covers <- "score_tests()"
-  ours <- as.data.frame(score_tests(lpa_vvi))
   reported <- function(table, keys, columns) table[table$key %in% keys, c("key", columns)]
-  relabel <- match(seq_len(2L), profile_order(lpa_vvi))
-  class_number <- suppressWarnings(as.integer(sub("profile_", "", ours$class)))
-  ours$key <- ifelse(is.na(class_number), paste(ours$indicator_1, ours$indicator_2, ours$class),
-                     paste(ours$indicator_1, ours$indicator_2, relabel[class_number]))
-  expected <- mplus$modindices
-  expected$key <- paste(expected$indicator_1, expected$indicator_2, expected$class)
-  expect_reference(reported(ours, expected$key, c("statistic", "epc")),
-                   stats::setNames(expected[c("key", "mi", "epc")], c("key", "statistic", "epc")),
-                   reference = mplus, covers = covers,
-                   quantity = "M.I. and E.P.C. of WITH within each profile, f3",
-                   tolerance = 0.0005, key = "key")
+  # Rows keyed by pair and Mplus class ("shared" and "varying" keep their scope).
+  keyed_scores <- function(fit, case) {
+    table <- as.data.frame(score_tests(fit))
+    class_of <- mplus_class_of(fit, case)
+    profile <- suppressWarnings(as.integer(sub("profile_", "", table$class)))
+    table$key <- ifelse(is.na(profile), paste(table$indicator_1, table$indicator_2, table$class),
+                        paste(table$indicator_1, table$indicator_2, class_of[profile]))
+    table
+  }
+  for (case in names(profile_fits)) {
+    ours <- keyed_scores(profile_fits[[case]], case)
+    expected <- mplus$modindices[mplus$modindices$case == case, ]
+    expected$key <- paste(expected$indicator_1, expected$indicator_2, expected$class)
+    expect_reference(reported(ours, expected$key, c("statistic", "epc")),
+                     stats::setNames(expected[c("key", "mi", "epc")], c("key", "statistic", "epc")),
+                     reference = mplus, covers = covers,
+                     quantity = sprintf("M.I. and E.P.C. of WITH within each profile, %s", case),
+                     tolerance = 0.0005, key = "key")
+  }
+  ours <- keyed_scores(lpa_vvi, "m3")
   rows <- subset(latentgold$score, case == "lg03b")
   rows$key <- paste(rows$indicator_1, rows$indicator_2, rows$scope)
   varying <- subset(rows, scope == "varying")
@@ -308,7 +351,7 @@ test_that("compare_models(test = \"vuong\") matches Latent GOLD's Vuong output",
 
 test_that("get_indicator_entropy() matches Mplus's univariate entropy", {
   covers <- "get_indicator_entropy()"
-  fits <- list(m1 = lca_f1, m3 = lpa_vvi)
+  fits <- list(m1 = lca_f1, m3 = lpa_vvi, ug7_3 = lca_ug7_3, ug7_10 = lpa_ug7_10)
   for (case in names(fits)) {
     ours <- as.data.frame(get_indicator_entropy(fits[[case]]))
     expected <- mplus$entropy[mplus$entropy$case == case, c("indicator", "entropy")]
@@ -321,19 +364,23 @@ test_that("get_indicator_entropy() matches Mplus's univariate entropy", {
 
 test_that("get_moment_residuals() matches Mplus RESIDUAL and TECH7", {
   covers <- "get_moment_residuals()"
-  ours <- as.data.frame(get_moment_residuals(lpa_vvi))
-  ours <- subset(ours, moment %in% c("variance", "covariance") & profile != "overall")
-  relabel <- match(seq_len(2L), profile_order(lpa_vvi))
-  expected <- mplus$moments
   pair_key <- function(class, a, b) paste(class, pmin(a, b), pmax(a, b))
-  ours$key <- pair_key(relabel[as.integer(sub("profile_", "", ours$profile))],
-                       ours$indicator_1, ours$indicator_2)
-  expected$key <- pair_key(expected$class, expected$indicator_1, expected$indicator_2)
-  expect_reference(ours[c("key", "observed", "estimated", "residual")],
-                   expected[c("key", "observed", "estimated", "residual")],
-                   reference = mplus, covers = covers,
-                   quantity = "within-profile covariances: TECH7, model estimated, residual, f3",
-                   tolerance = 0.0005, key = "key")
+  for (case in names(profile_fits)) {
+    fit <- profile_fits[[case]]
+    ours <- as.data.frame(get_moment_residuals(fit))
+    ours <- subset(ours, moment %in% c("variance", "covariance") & profile != "overall")
+    class_of <- mplus_class_of(fit, case)
+    ours$key <- pair_key(class_of[as.integer(sub("profile_", "", ours$profile))],
+                         ours$indicator_1, ours$indicator_2)
+    expected <- mplus$moments[mplus$moments$case == case, ]
+    expected$key <- pair_key(expected$class, expected$indicator_1, expected$indicator_2)
+    expect_reference(ours[c("key", "observed", "estimated", "residual")],
+                     expected[c("key", "observed", "estimated", "residual")],
+                     reference = mplus, covers = covers,
+                     quantity = sprintf("within-profile covariances: TECH7, model estimated, residual, %s",
+                                        case),
+                     tolerance = 0.0005, key = "key")
+  }
 })
 
 test_that("AIC3 matches Latent GOLD's AIC3 (based on LL)", {

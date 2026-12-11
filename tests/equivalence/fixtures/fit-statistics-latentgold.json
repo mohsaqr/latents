@@ -345,7 +345,7 @@
     "program": "Latent GOLD",
     "version": "6.1",
     "generated_by": "tests/equivalence/fixtures/make-fit-statistics-references.R",
-    "generated_at": "2026-12-11T22:29:57+0200",
+    "generated_at": "2026-12-11T22:44:25+0200",
     "data": [
       {
         "path": "tests/equivalence/data/fit-statistics/f1.csv",
@@ -366,6 +366,14 @@
       {
         "path": "tests/equivalence/data/fit-statistics/f3.csv",
         "sha256": "3e89ac91b35c76b39499f58e4c28148413932bf0b37984bfcbf82566b206773b"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/ex7.3.dat",
+        "sha256": "058e9d5ec7f81c58576c5378dbfa49f9eaedfeb6738fe58cc98c687846a5f432"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/ex7.10.dat",
+        "sha256": "e40183505de452c648c4b14a2976b94fa51103ce9a8f7c6a7a2c71ad258a5360"
       }
     ],
     "source": "equivalence/fit-statistics, Latent GOLD 6.1 Syntax module under Wine: pure ML (Bayes constants 0), tolerance 1e-12, 50 start sets; returned/lg01.lst (f1), lg01m.lst (f1m), lg02.lst (f2), lg02s.lst (f2s), lg03.lst and lg03b.lst (f3)"
