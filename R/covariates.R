@@ -558,7 +558,8 @@
       class = "latents_unconverged"))
   }
   if (result$boundary) {
-    warning(warningCondition(paste(
+    warning(warningCondition(if (isTRUE(result$inflation_unsupported))
+      .latents_inflation_unsupported_message else paste(
       "A residual variance reached min_variance, a censored variance its floor,",
       "or a profile holds less than one censored value inside the censoring",
       "bounds."), class = "latents_boundary", call = NULL))
@@ -1229,13 +1230,17 @@ nobs.multilpa_covariates <-function(object, ...) {
   result$log_likelihood_history <- best$history
   result$subject_profiles <- max.col(result$subject_posteriors, ties.method = "first")
   result$group_classes <- max.col(result$group_posteriors, ties.method = "first")
-  # A censored variance at its floor, or a profile with no censored value
-  # inside the bounds, is a boundary as in multilpa().
+  # A censored variance at its floor, a profile with no censored value
+  # inside the bounds, or one with no positive zero-inflated count, is a
+  # boundary as in multilpa().
+  result$inflation_unsupported <- .latents_inflation_unsupported(
+    designs$extra, result$subject_posteriors)
   result$boundary <- .multilpa_covariance_boundary(
     list(means = result$means, variances = result$variances,
          covariances = result$covariances), min_variance) ||
     .latents_censored_at_floor(result, designs$extra) ||
-    .latents_censored_unsupported(designs$extra, result$subject_posteriors)
+    .latents_censored_unsupported(designs$extra, result$subject_posteriors) ||
+    result$inflation_unsupported
   result$extreme_logits <- .multilpa_cov_extreme(best$beta, best$gamma,
     designs$profile_design, designs$w,
     profile_weights = base$sampling_weights[group_index],

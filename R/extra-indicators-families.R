@@ -525,6 +525,37 @@
   any(crossprod(posteriors, interior * 1) < 1)
 }
 
+#' Does a profile hold too few positive zero-inflated counts?
+#'
+#' A zero-inflated count's structural-zero probability and count mean are
+#' told apart by the positive counts: a profile whose posterior weight on
+#' them is below one (its members' counts all zero) has a likelihood that
+#' depends on the two only through its probability of a zero, pi + (1 - pi)
+#' f(0), so it is flat along a ridge on which EM stops anywhere (a mean of
+#' 0.005 with a probability of 0.17, or a probability at its cap with any
+#' mean), and its standard errors describe nothing (review 2026-12-11). As
+#' `.latents_censored_unsupported()`, per profile and indicator, on the
+#' posterior weights the M-step used.
+#' @param extra Prepared indicators.
+#' @param posteriors Rows x profiles M-step weights for the rows of `extra`.
+#' @return A single logical.
+#' @noRd
+.latents_inflation_unsupported <- function(extra, posteriors) {
+  if (is.null(extra$count) || is.null(posteriors) || !.latents_zero_inflated(extra)) {
+    return(FALSE)
+  }
+  positive <- !is.na(extra$count) & extra$count > 0
+  any(crossprod(posteriors, positive * 1) < 1)
+}
+
+#' The latents_boundary message of `.latents_inflation_unsupported()`
+#' @noRd
+.latents_inflation_unsupported_message <- paste(
+  "A profile holds less than one positive count of a zero-inflated count",
+  "indicator, so its structural-zero probability and count mean are not",
+  "separately identified (only its probability of a zero is); this is a",
+  "boundary fit.")
+
 #' Is a structural-zero probability at its cap?
 #'
 #' A profile whose counts are all zeros puts its probability at

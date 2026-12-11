@@ -361,3 +361,59 @@ test_that("an unused count model leaves ordinal and censored carriers fittable",
                                               count_model = "zero_inflated_poisson"))
   expect_s3_class(transition, "multilpa_lta")
 })
+
+test_that("a profile whose zero-inflated counts are all zero is a boundary fit", {
+  # Profile 2's counts are all zero, so its structural-zero probability and
+  # count mean are identified only through its probability of a zero: EM
+  # stopped on that ridge (mean 0.005, probability 0.167), the fit was not
+  # flagged, and inference returned a standard error of 10 on the
+  # probability with a latents_unconverged warning.
+  set.seed(23)
+  n <- 300
+  profile <- rep(1:2, c(150, 150))
+  rows <- data.frame(x = rnorm(n, c(0, 3)[profile]),
+                     k = ifelse(profile == 1, 0L, ifelse(runif(n) < 0.2, 0L, rpois(n, 3))))
+  invisible(lapply(c("zero_inflated_poisson", "zero_inflated_negative_binomial"), function(model) {
+    raised <- warning_classes(fit <- lpa(rows, c("x", "k"), 2, count = "k",
+                                          count_model = model, n_starts = 3, seed = 23))
+    expect_true("latents_boundary" %in% raised)
+    expect_true(fit$boundary)
+    expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  }))
+  # A fit with profile covariates applies the same rule.
+  rows$z <- rnorm(n)
+  raised <- warning_classes(covariate <- lpa(rows, c("x", "k"), 2, count = "k",
+                                              count_model = "zero_inflated_poisson",
+                                              profile_covariates = "z", n_starts = 3, seed = 23))
+  expect_true("latents_boundary" %in% raised)
+  expect_true(covariate$boundary)
+  # With positive counts in both profiles the fit is not flagged.
+  rows$k[profile == 1][1:20] <- 2L
+  raised <- warning_classes(identified <- lpa(rows, c("x", "k"), 2, count = "k",
+                                               count_model = "zero_inflated_poisson",
+                                               n_starts = 3, seed = 23))
+  expect_false(identified$boundary)
+  # A transition fit applies it per occasion block.
+  set.seed(23)
+  panel <- review_transitions(seed = 23)
+  panel$x <- rnorm(nrow(panel), c(0, 5)[panel$profile])
+  panel$k <- ifelse(panel$profile == 1, 0L,
+                    ifelse(runif(nrow(panel)) < 0.2, 0L, rpois(nrow(panel), 3)))
+  raised <- warning_classes(transitions <- lta(panel, c("x", "k"), id = "id", n_profiles = 2,
+                                                time = "time", count = "k",
+                                                count_model = "zero_inflated_poisson",
+                                                n_starts = 3, seed = 1))
+  expect_true("latents_boundary" %in% raised)
+  expect_true(transitions$boundary)
+  expect_error(parameter_inference(transitions), class = "latents_boundary_fit")
+  # The rule itself: per profile and indicator, the posterior weight on the
+  # positive counts, and only under a zero-inflated count model.
+  extra <- list(count = matrix(c(0, 0, 0, 1, 2, NA), dimnames = list(NULL, "k")),
+                count_model = "zero_inflated_poisson")
+  split <- cbind(c(1, 1, 1, 0, 0, 0), c(0, 0, 0, 1, 1, 1))
+  expect_true(.latents_inflation_unsupported(extra, split))
+  expect_false(.latents_inflation_unsupported(extra, matrix(0.5, 6, 2)))
+  expect_true(.latents_inflation_unsupported(extra, cbind(c(0, 0, 0, 0.4, 0.4, 1), 1)))
+  extra$count_model <- "poisson"
+  expect_false(.latents_inflation_unsupported(extra, split))
+})

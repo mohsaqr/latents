@@ -1545,14 +1545,20 @@
   probability_boundary <- .lta_probability_boundary(expectation, layout,
     parameters$stayer, used = used, parameters = boundary_parameters %||% parameters,
     designs = boundary_designs %||% designs)
-  censored_unsupported <- any(vapply(seq_along(parameters$measurement), function(index) {
-    if (length(parameters$measurement) > 1L && !occupied[index]) return(FALSE)
+  # Per occasion block: a profile with less than one censored value inside
+  # the bounds, or less than one positive zero-inflated count.
+  unsupported <- vapply(seq_along(parameters$measurement), function(index) {
+    if (length(parameters$measurement) > 1L && !occupied[index]) return(c(FALSE, FALSE))
     rows <- if (length(parameters$measurement) == 1L) seq_len(nrow(x)) else
       which(occasion_of_row == index)
-    .latents_censored_unsupported(.latents_extra_rows(extra, rows),
-                                  expectation$subject_posteriors[rows, , drop = FALSE])
-  }, logical(1)))
-  boundary <- probability_boundary || censored_unsupported ||
+    block_extra <- .latents_extra_rows(extra, rows)
+    block_posteriors <- expectation$subject_posteriors[rows, , drop = FALSE]
+    c(.latents_censored_unsupported(block_extra, block_posteriors),
+      .latents_inflation_unsupported(block_extra, block_posteriors))
+  }, logical(2))
+  censored_unsupported <- any(unsupported[1L, ])
+  inflation_unsupported <- any(unsupported[2L, ])
+  boundary <- probability_boundary || censored_unsupported || inflation_unsupported ||
     any(vapply(parameters$measurement, function(block) {
       .multilpa_covariance_boundary(block, min_variance) ||
         .latents_censored_at_floor(block, extra)
@@ -1647,6 +1653,7 @@
       "A transition or initial probability is estimated at zero (a move or",
       "start that never occurs); this is a boundary fit and its standard",
       "errors are withheld.") else
+      if (inflation_unsupported) .latents_inflation_unsupported_message else
       paste("A variance or covariance eigenvalue reached min_variance, a",
             "censored variance its floor, or a profile holds less than one",
             "censored value inside the censoring bounds; this is a bound-active fit."),
