@@ -14,13 +14,16 @@ testthat::local_edition(3)
 #   Latent GOLD 6.1    three of the four with its fixed and equality
 #                      restrictions (lpa3's restriction is not linear in its
 #                      logits), fixtures/constraints-parameters-latentgold.json.
-#   mclust 6           equal mixing proportions (emControl(equalPro = TRUE)),
-#                      the Mplus `[c#1@0]` of a two-class model, for EEI and
-#                      VVI; Rmixmod's `equal.proportions` the same.
-#   stats::nlminb()    the constrained likelihood written from its definition.
+#   mclust 6.1.3       equal mixing proportions (emControl(equalPro = TRUE)),
+#                      the Mplus `[c#1@0]` of a two-class model, for EEI
+#                      (its meVVI() ignores equalPro); MoEClust's equalPro
+#                      for EEI and VVI; Rmixmod's Gaussian_p_Lk_Bk (VVI).
+#   stats::nlminb()    the constrained likelihood written from its definition,
+#                      and stats::optimHess() for the standard errors.
 # Tolerances: half a unit of the reference's last printed place (Mplus three
 # decimals, its class proportions five; Latent GOLD four) plus 1e-6 of the
-# value; mclust and Rmixmod where their EM stops (1e-5). Mplus's MLR errors
+# value; mclust, MoEClust and Rmixmod where their EM stops (1e-5 on the log
+# likelihood, 1e-4 on the means). Mplus's MLR errors
 # against latents' robust errors times sqrt((n - 1) / n) (Mplus's sandwich
 # has no CR1 factor); every ML and Latent GOLD error against the observed
 # information. A parameter the reference holds fixed must have no standard
@@ -161,10 +164,11 @@ compare_case <- function(fixture, program, case, estimator, digits, proportion_d
     # One class proportion fixed with the others free is not linear in
     # Mplus's logits, so the input writes it through a NEW parameter in MODEL
     # CONSTRAINT. Mplus's errors of that model are a few percent off the
-    # inverse Hessian of the likelihood (T: 0.166 against 0.1714), which
-    # stats::optimHess() on the model's definition gives to five digits and
-    # latents reproduces (the last test of this file); the estimates and the
-    # likelihood agree. Latent GOLD has no such restriction to compare.
+    # inverse Hessian of the likelihood (ML; T 0.166 against 0.1715) and from
+    # the sandwich (MLR; T 0.158 against 0.1678), which stats::optimHess()
+    # and the scores of the model's definition give and latents reproduces
+    # (the test "with one proportion fixed" below); estimates and likelihood agree.
+    # Latent GOLD has no such restriction to compare.
     expect_known_difference(
       ours[free, c("key", "se")], data.frame(key = ours$key[free], se = rows$se[free]),
       reference = fixture, covers = covers,
@@ -172,9 +176,9 @@ compare_case <- function(fixture, program, case, estimator, digits, proportion_d
       tolerance = 0.5 * 10^-digits + 1e-6, key = "key",
       reason = paste("Mplus's errors of a model constrained through a NEW parameter in MODEL",
                      "CONSTRAINT (one class proportion fixed, the others free) differ from the",
-                     "inverse Hessian of the likelihood by up to 3%; latents' equal",
-                     "stats::optimHess() on the model's definition."),
-      agrees_with = "the inverse Hessian of the likelihood (stats::optimHess())")
+                     "inverse Hessian (ML, up to 3.3%) and the sandwich (MLR, up to 7%) of the",
+                     "model's definition; latents' equal both."),
+      agrees_with = "the inverse Hessian and sandwich of the model's definition (stats::optimHess())")
   } else {
     expect_reference(ours[free, c("key", "se")],
                      data.frame(key = ours$key[free], se = rows$se[free]),
@@ -258,7 +262,7 @@ test_that("with one proportion fixed, the errors are the inverse Hessian of the 
   # reference Mplus differs from in its errors (above).
   fit <- fits[["lpa3"]]
   data <- as.matrix(read_case("lpa3"))
-  loglik <- function(theta) {
+  loglik <- function(theta, total = TRUE) {
     means <- rbind(c(theta[[1L]], theta[[1L]], theta[[2L]]), theta[3:5], theta[6:8])
     sd <- sqrt(exp(theta[c(9L, 9L, 10L)]))
     share <- stats::plogis(theta[[11L]]) / 2
@@ -268,7 +272,8 @@ test_that("with one proportion fixed, the errors are the inverse Hessian of the 
       log_density[is.na(log_density)] <- 0
       exp(rowSums(log_density))
     }, numeric(nrow(data)))
-    sum(log(density %*% c(share, 0.5 - share, 0.5)))
+    each <- log(drop(density %*% c(share, 0.5 - share, 0.5)))
+    if (total) sum(each) else each
   }
   m <- fit$means
   at_fit <- c(m[1L, "y1"], m[1L, "y3"], m[2L, ], m[3L, ], log(fit$variances[1L, c("y1", "y3")]),
@@ -287,10 +292,34 @@ test_that("with one proportion fixed, the errors are the inverse Hessian of the 
             inference$standard_error[inference$parameter == "probability" &
                                        inference$outcome == "profile_1"])
   share <- stats::plogis(at_fit[[11L]])
-  expected <- c(sqrt(diag(covariance))[1:8], sqrt(covariance[11L, 11L]) * share * (1 - share) / 2)
-  expect_reference(unname(ours), unname(expected), reference = "stats",
+  errors_of <- function(covariance) {
+    c(sqrt(diag(covariance))[1:8], sqrt(covariance[11L, 11L]) * share * (1 - share) / 2)
+  }
+  expect_reference(unname(ours), unname(errors_of(covariance)), reference = "stats",
                    covers = "parameter_inference.multilpa()", tolerance = 1e-5,
                    quantity = "lpa3 errors of the means and of class 1's proportion, against the Hessian of its definition")
+  # The sandwich: the same bread, the scores of each observation by central
+  # differences (Mplus's MLR, without the factor n / (n - 1)).
+  scores <- vapply(seq_along(at_fit), function(j) {
+    step <- replace(numeric(length(at_fit)), j, 1e-5)
+    (loglik(at_fit + step, total = FALSE) - loglik(at_fit - step, total = FALSE)) / 2e-5
+  }, numeric(nrow(data)))
+  sandwich <- covariance %*% crossprod(scores) %*% covariance
+  robust <- parameter_inference(fit, vcov_type = "robust")
+  robust_error <- function(outcome, term) {
+    robust$standard_error[robust$parameter == "mean" & robust$outcome == outcome &
+                            robust$term == term]
+  }
+  n <- nrow(data)
+  ours_robust <- sqrt((n - 1) / n) *
+    c(robust_error("profile_1", "y1"), robust_error("profile_1", "y3"),
+      vapply(c("y1", "y2", "y3"), function(term) robust_error("profile_2", term), 1),
+      vapply(c("y1", "y2", "y3"), function(term) robust_error("profile_3", term), 1),
+      robust$standard_error[robust$parameter == "probability" &
+                              robust$outcome == "profile_1"])
+  expect_reference(unname(ours_robust), unname(errors_of(sandwich)), reference = "stats",
+                   covers = "parameter_inference.multilpa()", tolerance = 1e-5,
+                   quantity = "lpa3 robust errors, against the sandwich of its definition")
 })
 
 test_that("equal proportions are mclust's equalPro, MoEClust's and Rmixmod's", {
