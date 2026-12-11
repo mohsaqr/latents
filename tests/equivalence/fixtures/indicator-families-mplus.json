@@ -1,0 +1,1343 @@
+{
+  "fit": [
+    {
+      "model": "censvar",
+      "log_likelihood": -3553.021,
+      "n_parameters": 13,
+      "aic": 7132.042,
+      "bic": 7192.942,
+      "abic": 7151.66
+    },
+    {
+      "model": "censeq",
+      "log_likelihood": -2354.262,
+      "n_parameters": 14,
+      "aic": 4736.524,
+      "bic": 4795.529,
+      "abic": 4751.092
+    },
+    {
+      "model": "zip",
+      "log_likelihood": -3704.36,
+      "n_parameters": 9,
+      "aic": 7426.72,
+      "bic": 7470.89,
+      "abic": 7442.306
+    },
+    {
+      "model": "zip2",
+      "log_likelihood": -3013.557,
+      "n_parameters": 13,
+      "aic": 6053.115,
+      "bic": 6110.275,
+      "abic": 6069.004
+    },
+    {
+      "model": "zinb",
+      "log_likelihood": -4041.012,
+      "n_parameters": 11,
+      "aic": 8104.023,
+      "bic": 8158.009,
+      "abic": 8123.072
+    },
+    {
+      "model": "poisson",
+      "log_likelihood": -2489.25,
+      "n_parameters": 7,
+      "aic": 4992.5,
+      "bic": 5024.358,
+      "abic": 5002.131
+    },
+    {
+      "model": "nbequal",
+      "log_likelihood": -3709.922,
+      "n_parameters": 8,
+      "aic": 7435.843,
+      "bic": 7474.262,
+      "abic": 7448.856
+    },
+    {
+      "model": "cumlogit",
+      "log_likelihood": -3213.124,
+      "n_parameters": 12,
+      "aic": 6450.247,
+      "bic": 6506.463,
+      "abic": 6468.356
+    },
+    {
+      "model": "cumprobit",
+      "log_likelihood": -3114.599,
+      "n_parameters": 16,
+      "aic": 6261.199,
+      "bic": 6331.55,
+      "abic": 6280.754
+    },
+    {
+      "model": "mixed",
+      "log_likelihood": -6635.362,
+      "n_parameters": 19,
+      "aic": 13308.724,
+      "bic": 13401.971,
+      "abic": 13341.626
+    },
+    {
+      "model": "ex7.11",
+      "log_likelihood": -4348.434,
+      "n_parameters": 15,
+      "aic": 8726.869,
+      "bic": 8800.485,
+      "abic": 8752.844
+    }
+  ],
+  "parameters": [
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "A_X",
+      "estimate": -0.029,
+      "se": 0.071
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "A_LO",
+      "estimate": 0.209,
+      "se": 0.062
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "A_HI",
+      "estimate": 1.63,
+      "se": 0.046
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "A_X",
+      "estimate": 0.981,
+      "se": 0.086
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "A_LO",
+      "estimate": 0.961,
+      "se": 0.118
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "A_HI",
+      "estimate": 0.538,
+      "se": 0.067
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "A_X",
+      "estimate": 1.518,
+      "se": 0.046
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "A_LO",
+      "estimate": 1.733,
+      "se": 0.099
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "A_HI",
+      "estimate": 0.404,
+      "se": 0.074
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "A_X",
+      "estimate": 0.512,
+      "se": 0.046
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "A_LO",
+      "estimate": 2.222,
+      "se": 0.192
+    },
+    {
+      "model": "censvar",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "A_HI",
+      "estimate": 1.344,
+      "se": 0.114
+    },
+    {
+      "model": "censvar",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.022,
+      "se": 0.113
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "B_X1",
+      "estimate": -0.006,
+      "se": 0.091
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "B_X2",
+      "estimate": -0.02,
+      "se": 0.113
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "B_LO",
+      "estimate": -0.529,
+      "se": 0.138
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "B_X1",
+      "estimate": 0.986,
+      "se": 0.096
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "B_X2",
+      "estimate": 1.16,
+      "se": 0.137
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "B_LO",
+      "estimate": 1.091,
+      "se": 0.124
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "B_X1",
+      "estimate": 2.184,
+      "se": 0.181
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "B_X2",
+      "estimate": 0.544,
+      "se": 0.172
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "B_LO",
+      "estimate": 1.504,
+      "se": 0.129
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "B_X1",
+      "estimate": 0.986,
+      "se": 0.096
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "B_X2",
+      "estimate": 1.16,
+      "se": 0.137
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "B_LO",
+      "estimate": 1.091,
+      "se": 0.124
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Means",
+      "parameter": "B_X1",
+      "estimate": 1.039,
+      "se": 0.112
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Means",
+      "parameter": "B_X2",
+      "estimate": 2.109,
+      "se": 0.169
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Means",
+      "parameter": "B_LO",
+      "estimate": 0.898,
+      "se": 0.123
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Variances",
+      "parameter": "B_X1",
+      "estimate": 0.986,
+      "se": 0.096
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Variances",
+      "parameter": "B_X2",
+      "estimate": 1.16,
+      "se": 0.137
+    },
+    {
+      "model": "censeq",
+      "mplus_class": 3,
+      "header": "Variances",
+      "parameter": "B_LO",
+      "estimate": 1.091,
+      "se": 0.124
+    },
+    {
+      "model": "censeq",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.046,
+      "se": 0.199
+    },
+    {
+      "model": "censeq",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#2",
+      "estimate": -0.36,
+      "se": 0.315
+    },
+    {
+      "model": "zip",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "C_X",
+      "estimate": 0.112,
+      "se": 0.064
+    },
+    {
+      "model": "zip",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "C_K#1",
+      "estimate": -0.775,
+      "se": 0.108
+    },
+    {
+      "model": "zip",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "C_K",
+      "estimate": 1.038,
+      "se": 0.052
+    },
+    {
+      "model": "zip",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "C_X",
+      "estimate": 0.82,
+      "se": 0.069
+    },
+    {
+      "model": "zip",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "C_X",
+      "estimate": 1.663,
+      "se": 0.094
+    },
+    {
+      "model": "zip",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "C_K#1",
+      "estimate": -1.819,
+      "se": 0.257
+    },
+    {
+      "model": "zip",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "C_K",
+      "estimate": 1.811,
+      "se": 0.034
+    },
+    {
+      "model": "zip",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "C_X",
+      "estimate": 0.899,
+      "se": 0.105
+    },
+    {
+      "model": "zip",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.561,
+      "se": 0.165
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "D_X",
+      "estimate": 0.104,
+      "se": 0.087
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "D_K1#1",
+      "estimate": -1.29,
+      "se": 0.237
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "D_K1",
+      "estimate": 1.078,
+      "se": 0.052
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "D_K2#1",
+      "estimate": -1.55,
+      "se": 0.62
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "D_K2",
+      "estimate": 0.002,
+      "se": 0.159
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "D_X",
+      "estimate": 1.092,
+      "se": 0.12
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "D_X",
+      "estimate": 0.999,
+      "se": 0.096
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "D_K1#1",
+      "estimate": -0.325,
+      "se": 0.229
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "D_K1",
+      "estimate": 0.4,
+      "se": 0.119
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "D_K2#1",
+      "estimate": -1.114,
+      "se": 0.259
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "D_K2",
+      "estimate": 1.37,
+      "se": 0.052
+    },
+    {
+      "model": "zip2",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "D_X",
+      "estimate": 1.2,
+      "se": 0.142
+    },
+    {
+      "model": "zip2",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.095,
+      "se": 0.213
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "E_X",
+      "estimate": 1.647,
+      "se": 0.238
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "E_K#1",
+      "estimate": -1.972,
+      "se": 0.316
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "E_K",
+      "estimate": 1.93,
+      "se": 0.053
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "E_X",
+      "estimate": 1.138,
+      "se": 0.243
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 1,
+      "header": "Dispersion",
+      "parameter": "E_K",
+      "estimate": 0.194,
+      "se": 0.043
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "E_X",
+      "estimate": 0.255,
+      "se": 0.13
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "E_K#1",
+      "estimate": -0.479,
+      "se": 0.304
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "E_K",
+      "estimate": 1.185,
+      "se": 0.254
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "E_X",
+      "estimate": 1.067,
+      "se": 0.158
+    },
+    {
+      "model": "zinb",
+      "mplus_class": 2,
+      "header": "Dispersion",
+      "parameter": "E_K",
+      "estimate": 0.321,
+      "se": 0.239
+    },
+    {
+      "model": "zinb",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.002,
+      "se": 0.402
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "F_X",
+      "estimate": 1.282,
+      "se": 0.102
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "F_K",
+      "estimate": 1.641,
+      "se": 0.045
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "F_X",
+      "estimate": 1.081,
+      "se": 0.138
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "F_X",
+      "estimate": -0.045,
+      "se": 0.053
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "F_K",
+      "estimate": 0.44,
+      "se": 0.05
+    },
+    {
+      "model": "poisson",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "F_X",
+      "estimate": 1.007,
+      "se": 0.074
+    },
+    {
+      "model": "poisson",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.903,
+      "se": 0.136
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "G_X",
+      "estimate": 1.396,
+      "se": 0.086
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "G_K",
+      "estimate": 1.905,
+      "se": 0.072
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "G_X",
+      "estimate": 1.163,
+      "se": 0.129
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 1,
+      "header": "Dispersion",
+      "parameter": "G_K",
+      "estimate": 0.344,
+      "se": 0.069
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "G_X",
+      "estimate": 0.017,
+      "se": 0.118
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "G_K",
+      "estimate": 0.668,
+      "se": 0.084
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "G_X",
+      "estimate": 1.077,
+      "se": 0.134
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": 2,
+      "header": "Dispersion",
+      "parameter": "G_K",
+      "estimate": 0.344,
+      "se": 0.069
+    },
+    {
+      "model": "nbequal",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.082,
+      "se": 0.196
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "H_X",
+      "estimate": 0.094,
+      "se": 0.088
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "H_O1$1",
+      "estimate": -0.459,
+      "se": 0.13
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "H_O1$2",
+      "estimate": 0.81,
+      "se": 0.166
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "H_O1$3",
+      "estimate": 2.126,
+      "se": 0.227
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "H_O2$1",
+      "estimate": -1.169,
+      "se": 0.14
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "H_O2$2",
+      "estimate": 0.326,
+      "se": 0.114
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "H_X",
+      "estimate": 1.092,
+      "se": 0.1
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "H_X",
+      "estimate": 1.373,
+      "se": 0.117
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "H_O1$1",
+      "estimate": -2.508,
+      "se": 0.306
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "H_O1$2",
+      "estimate": -1.238,
+      "se": 0.27
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "H_O1$3",
+      "estimate": 0.078,
+      "se": 0.212
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "H_O2$1",
+      "estimate": 0.216,
+      "se": 0.185
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "H_O2$2",
+      "estimate": 1.711,
+      "se": 0.216
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "H_X",
+      "estimate": 0.965,
+      "se": 0.128
+    },
+    {
+      "model": "cumlogit",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": 0.506,
+      "se": 0.236
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "I_X",
+      "estimate": 0.932,
+      "se": 0.095
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O1$1",
+      "estimate": -1.239,
+      "se": 0.125
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O1$2",
+      "estimate": -0.094,
+      "se": 0.103
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O1$3",
+      "estimate": 0.644,
+      "se": 0.098
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O2$1",
+      "estimate": -0.666,
+      "se": 0.131
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O2$2",
+      "estimate": 0.146,
+      "se": 0.114
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O3$1",
+      "estimate": -0.25,
+      "se": 0.121
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O3$2",
+      "estimate": 0.701,
+      "se": 0.151
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "I_O3$3",
+      "estimate": 1.534,
+      "se": 0.178
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "I_X",
+      "estimate": 0.93,
+      "se": 0.107
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "I_X",
+      "estimate": 0.026,
+      "se": 0.092
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O1$1",
+      "estimate": -0.386,
+      "se": 0.091
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O1$2",
+      "estimate": 0.759,
+      "se": 0.109
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O1$3",
+      "estimate": 1.498,
+      "se": 0.128
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O2$1",
+      "estimate": 0.311,
+      "se": 0.098
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O2$2",
+      "estimate": 1.123,
+      "se": 0.117
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O3$1",
+      "estimate": -1.374,
+      "se": 0.148
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O3$2",
+      "estimate": -0.423,
+      "se": 0.112
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "I_O3$3",
+      "estimate": 0.41,
+      "se": 0.095
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "I_X",
+      "estimate": 0.999,
+      "se": 0.107
+    },
+    {
+      "model": "cumprobit",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.212,
+      "se": 0.246
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "J_X",
+      "estimate": 1.069,
+      "se": 0.07
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "J_K#1",
+      "estimate": -1.117,
+      "se": 0.167
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "J_K",
+      "estimate": 1.242,
+      "se": 0.038
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "J_Y",
+      "estimate": 1.469,
+      "se": 0.102
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "J_U$1",
+      "estimate": -0.984,
+      "se": 0.149
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "J_O$1",
+      "estimate": -1.63,
+      "se": 0.135
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "J_O$2",
+      "estimate": -0.262,
+      "se": 0.114
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "J_O$3",
+      "estimate": 0.901,
+      "se": 0.114
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "J_X",
+      "estimate": 1.088,
+      "se": 0.095
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "J_Y",
+      "estimate": 1.836,
+      "se": 0.171
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "J_X",
+      "estimate": -0.08,
+      "se": 0.054
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "J_K#1",
+      "estimate": -0.632,
+      "se": 0.15
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "J_K",
+      "estimate": 0.397,
+      "se": 0.071
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "J_Y",
+      "estimate": 0.132,
+      "se": 0.054
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "J_U$1",
+      "estimate": 0.708,
+      "se": 0.109
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "J_O$1",
+      "estimate": -0.322,
+      "se": 0.094
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "J_O$2",
+      "estimate": 1.046,
+      "se": 0.11
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "J_O$3",
+      "estimate": 2.209,
+      "se": 0.135
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "J_X",
+      "estimate": 0.971,
+      "se": 0.069
+    },
+    {
+      "model": "mixed",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "J_Y",
+      "estimate": 0.963,
+      "se": 0.105
+    },
+    {
+      "model": "mixed",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.408,
+      "se": 0.125
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "U3#1",
+      "estimate": 0.826,
+      "se": 0.18
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "U3",
+      "estimate": 0.897,
+      "se": 0.075
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "Y1",
+      "estimate": 0.939,
+      "se": 0.141
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "U2#1",
+      "estimate": -0.772,
+      "se": 0.241
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Means",
+      "parameter": "U2#2",
+      "estimate": 0.076,
+      "se": 0.208
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": -0.053,
+      "se": 0.18
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 1,
+      "header": "Variances",
+      "parameter": "Y1",
+      "estimate": 0.991,
+      "se": 0.213
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "U3#1",
+      "estimate": 1.505,
+      "se": 0.163
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "U3",
+      "estimate": 0.726,
+      "se": 0.103
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "Y1",
+      "estimate": 2.735,
+      "se": 0.207
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "U2#1",
+      "estimate": -0.006,
+      "se": 0.163
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Means",
+      "parameter": "U2#2",
+      "estimate": 0.96,
+      "se": 0.145
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": -0.756,
+      "se": 0.136
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": 2,
+      "header": "Variances",
+      "parameter": "Y1",
+      "estimate": 2.332,
+      "se": 0.317
+    },
+    {
+      "model": "ex7.11",
+      "mplus_class": null,
+      "header": "Means",
+      "parameter": "C#1",
+      "estimate": -0.494,
+      "se": 0.344
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-indicator-families-mplus.R",
+    "generated_at": "2026-12-11T18:18:38+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/indicator-families.dat",
+        "sha256": "24cc7c5e7f9b2a31c278c199a500d53392603188ae14a10004a42ff59fada6f1"
+      },
+      {
+        "path": "tests/equivalence/data/ex7.11.dat",
+        "sha256": "59f84306df64e9b7292d36726aeff8c4432536db9966ee35c1bc086515b4f1c3"
+      }
+    ],
+    "source": "equivalence/mplus-fixtures case 17 (indicator-families), Mplus 9.1.1 Demo, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 200 50, PROCESSORS = 1: returned/indicator-families-<model>.out; User's Guide ex7.11 rerun with Mplus 9.1.1, equivalence/mplus-ug-fixtures/listings/ex7.11.out (MLR)"
+  }
+}

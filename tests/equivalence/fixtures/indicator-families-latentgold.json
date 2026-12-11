@@ -1,0 +1,93 @@
+{
+  "fit": [
+    {
+      "case": "g01",
+      "log_likelihood": -2868.3108,
+      "n_parameters": 13,
+      "arguments": "{\"vars\":[\"y1\",\"y2\",\"x\"],\"censored\":[\"y1\",\"y2\"]}"
+    },
+    {
+      "case": "g02",
+      "log_likelihood": -2553.7914,
+      "n_parameters": 10,
+      "arguments": "{\"vars\":[\"a\",\"b\",\"x\"],\"censored\":[\"a\",\"b\"],\"censoring\":{\"a\":\"above\",\"b\":\"both\"},\"variance_model\":\"equal\"}"
+    },
+    {
+      "case": "g03",
+      "log_likelihood": -4714.196,
+      "n_parameters": 9,
+      "arguments": "{\"vars\":[\"k1\",\"k2\",\"x\"],\"count\":[\"k1\",\"k2\"]}"
+    },
+    {
+      "case": "g04",
+      "log_likelihood": -3938.4276,
+      "n_parameters": 9,
+      "arguments": "{\"vars\":[\"k\",\"x\"],\"count\":\"k\",\"count_model\":\"negative_binomial\"}"
+    },
+    {
+      "case": "g05",
+      "log_likelihood": -3794.975,
+      "n_parameters": 9,
+      "arguments": "{\"vars\":[\"k\",\"x\"],\"count\":\"k\",\"count_model\":\"zero_inflated_poisson\"}"
+    },
+    {
+      "case": "g06b",
+      "log_likelihood": -4117.4726,
+      "n_parameters": 10,
+      "arguments": "{\"vars\":[\"k\",\"x\"],\"count\":\"k\",\"count_model\":\"zero_inflated_negative_binomial\",\"count_dispersion\":\"equal\"}"
+    },
+    {
+      "case": "g07",
+      "log_likelihood": -3216.0005,
+      "n_parameters": 12,
+      "arguments": "{\"vars\":[\"o1\",\"o2\",\"x\"],\"ordinal\":[\"o1\",\"o2\"],\"ordinal_model\":\"cumulative\"}"
+    },
+    {
+      "case": "g08",
+      "log_likelihood": -2346.0429,
+      "n_parameters": 12,
+      "arguments": "{\"vars\":[\"o1\",\"o2\",\"x\"],\"ordinal\":[\"o1\",\"o2\"],\"ordinal_model\":\"cumulative\",\"link\":\"probit\"}"
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-indicator-families-latentgold.R",
+    "generated_at": "2026-12-11T18:32:00+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g01.dat",
+        "sha256": "8f98147c090ff63b39bc01b6e241f94d13b31b57b2d48de4e8e3c6372c92c984"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g02.dat",
+        "sha256": "b3861b31f044896a51f905c4a205641ef10d1216ba560f9a86f3eca75943c704"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g03.dat",
+        "sha256": "14a95f04d68190a7ff2567239f9817426e72fc75acb3ed9a7ea81894b72ccae9"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g04.dat",
+        "sha256": "a358ddc7f3493afa3cb5bd9f52ce996087857aaf573930ee46e37f6c403e4239"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g05.dat",
+        "sha256": "217274ce61db0ee75d50197877ab116b61ef03c6860713dc0660ab7f161e8077"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g06b.dat",
+        "sha256": "e71ae6c0158f50994a70815d8e6aa8ab306d56280a922e50ea75e83deb45641b"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g07.dat",
+        "sha256": "91d165ce5a95c83734fc1d7e16d3083af337f3f69527a89265a9985960341b14"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-indicator-families/g08.dat",
+        "sha256": "3e38da724c7c7887faaa1e9a9d335caae2ba7d67be5efb451c530baa23b3b581"
+      }
+    ],
+    "source": "equivalence/latentgold-indicator-families, Latent GOLD 6.1 Syntax module under Wine: pure ML (Bayes constants 0), tolerance 1e-12, 50 start sets; returned/<case>.lst"
+  }
+}
