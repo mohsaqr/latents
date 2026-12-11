@@ -1137,6 +1137,7 @@ mixture_regression <- function(formula, data, n_classes,
                       category_kind = response$kind),
     if (identical(thresholds, "equal")) list(thresholds = "equal"),
     if (identical(link, "probit")) list(link = "probit"),
+    if (!is.null(response$binary_levels)) list(binary_levels = response$binary_levels),
     if (!is.null(bounds)) list(censoring = censoring, bounds = bounds),
     if (.mixture_zero_inflated(family)) list(
       inflation = inflation, inflation_covariates = inflation_covariates,
@@ -1437,10 +1438,11 @@ mixture_regression <- function(formula, data, n_classes,
 #' @param response The model response (vector, factor or two-column matrix).
 #' @param family Family name.
 #' @param levels For the ordinal and nominal families on new data: the
-#'   fitted categories.
+#'   fitted categories; for a binomial factor outcome on new data, its two
+#'   fitted levels (failure, success).
 #' @return A list of numeric `y` and `trials` (and, for the ordinal and
 #'   nominal families, the categories; see `.ordinal_response()` and
-#'   `.nominal_response()`).
+#'   `.nominal_response()`; for a binomial factor, `binary_levels`).
 #' @noRd
 .mixture_response <- function(response, family, levels = NULL) {
   if (identical(family, "ordinal")) return(.ordinal_response(response, levels))
@@ -1450,6 +1452,19 @@ mixture_regression <- function(formula, data, n_classes,
   }
   whole <- function(v) all(abs(v - round(v)) < sqrt(.Machine$double.eps))
   if (identical(family, "binomial")) {
+    if (!is.null(levels) && (is.factor(response) || is.character(response))) {
+      # New data of a factor fit: success is the fitted second level, by
+      # label, whatever the new factor's own levels (review 2026-12-11).
+      values <- as.character(response)
+      unknown <- setdiff(unique(values), levels)
+      if (length(unknown) > 0L) {
+        bad_data(sprintf(
+          "The outcome has categories the model was not fitted with: %s.",
+          paste(sprintf("`%s`", unknown), collapse = ", ")))
+      }
+      return(list(y = as.numeric(values == levels[2L]),
+                  trials = rep(1, length(values))))
+    }
     if (!is.numeric(response) && !is.logical(response) && !is.factor(response)) {
       bad_data("A binomial outcome must be numeric, logical or a two-level factor.")
     }
@@ -1475,7 +1490,8 @@ mixture_regression <- function(formula, data, n_classes,
                      "factor, or whole-number counts with successes not",
                      "exceeding trials."))
     }
-    return(list(y = y, trials = trials))
+    return(c(list(y = y, trials = trials),
+             if (is.factor(response)) list(binary_levels = levels(response))))
   }
   if (is.matrix(response) || is.factor(response) || !is.numeric(response)) {
     bad_data(sprintf("The %s family needs a numeric outcome.", family))

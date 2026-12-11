@@ -107,7 +107,7 @@ utils::globalVariables(c("predictor_value", "outcome", "class_label",
   new$kept_rows <- seq_len(new$n)
   if (with_response) {
     response <- .mixture_response(stats::model.response(frame), spec$family,
-                                  spec$category_levels)
+                                  spec$category_levels %||% spec$binary_levels)
     new$y <- response$y
     new$trials <- response$trials
     if (identical(spec$family, "censored_normal") &&
