@@ -32,9 +32,8 @@ The posterior probabilities of \code{get_results(fit, "posteriors")} condition
 on the whole sequence, later occasions included (smoothing). The filtered
 probabilities are what could be known at the time: the normalised forward
 probabilities of the hidden Markov chain (Zucchini, MacDonald and Langrock
-2016, section 5.3). At a unit's last occasion the two agree. Latent GOLD's
-Classification-Forward is the one-step prediction instead, from the
-occasions before t only. With group classes the probabilities are summed
+2016, section 5.3), depmixS4's \code{forwardbackward()$alpha} and Latent GOLD's
+\code{classification=forward} output. At a unit's last occasion the two agree. With group classes the probabilities are summed
 over the classes, each weighted by its probability given the same data.
 }
 \examples{

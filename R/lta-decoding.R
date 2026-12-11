@@ -13,10 +13,8 @@
 #   whose joint probability with the data is highest;
 # * filtering: the probability of each profile at occasion t given the data
 #   up to and including t only, the forward probabilities normalised, as a
-#   classification made in real time would use. (Latent GOLD's
-#   "Classification-Forward" conditions on the occasions before t only, the
-#   one-step prediction: the filtered probabilities at t - 1 times the
-#   transition matrix.)
+#   classification made in real time would use (Latent GOLD's
+#   "classification=forward" output).
 #
 # Both are computed from the fitted parameters on the fit's own layout, so a
 # skipped position under `occasions = "grid"` is a step of the chain without
@@ -366,9 +364,8 @@ get_viterbi <- function(x) {
 #' on the whole sequence, later occasions included (smoothing). The filtered
 #' probabilities are what could be known at the time: the normalised forward
 #' probabilities of the hidden Markov chain (Zucchini, MacDonald and Langrock
-#' 2016, section 5.3). At a unit's last occasion the two agree. Latent GOLD's
-#' Classification-Forward is the one-step prediction instead, from the
-#' occasions before t only. With group classes the probabilities are summed
+#' 2016, section 5.3), depmixS4's `forwardbackward()$alpha` and Latent GOLD's
+#' `classification=forward` output. At a unit's last occasion the two agree. With group classes the probabilities are summed
 #' over the classes, each weighted by its probability given the same data.
 #'
 #' @param x A latent transition fit from [lta()], without a random intercept.
