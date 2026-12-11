@@ -446,10 +446,15 @@
 #' A profile that holds a single interior value would otherwise drive its
 #' variance to zero and the likelihood to infinity, as `min_variance` stops
 #' for the continuous indicators; the floor is 1e-8 of the indicator's
-#' sample variance, far below any variance a fit reports.
+#' sample variance, far below any variance a fit reports. The variance is
+#' that of every row the indicators were prepared on: a subset of rows (an
+#' occasion's block, `.latents_extra_rows()`) carries the floor of the whole
+#' data in `censored_floor`, since an occasion can observe one value or none,
+#' where its own sample variance is `NA` (review 2026-12-11).
 #' @noRd
 .latents_censored_floor <- function(extra) {
   if (is.null(extra$censored)) return(numeric())
+  if (!is.null(extra$censored_floor)) return(extra$censored_floor)
   vapply(seq_len(ncol(extra$censored)), function(j) {
     1e-8 * stats::var(extra$censored[, j], na.rm = TRUE)
   }, numeric(1))

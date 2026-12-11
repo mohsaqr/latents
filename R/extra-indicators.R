@@ -1236,7 +1236,10 @@
   if (is.null(extra)) return(NULL)
   if (!is.null(extra$ordinal)) extra$ordinal <- extra$ordinal[rows, , drop = FALSE]
   if (!is.null(extra$count)) extra$count <- extra$count[rows, , drop = FALSE]
-  if (!is.null(extra$censored)) extra$censored <- extra$censored[rows, , drop = FALSE]
+  if (!is.null(extra$censored)) {
+    extra$censored_floor <- .latents_censored_floor(extra)
+    extra$censored <- extra$censored[rows, , drop = FALSE]
+  }
   if (!is.null(extra$direct)) {
     extra$direct$covariates <- extra$direct$covariates[rows, , drop = FALSE]
   }

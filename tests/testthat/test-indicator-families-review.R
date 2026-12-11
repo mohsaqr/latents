@@ -119,3 +119,18 @@ test_that("a zero-inflation probability whose maximum is at zero stays on its fl
                                          13 / 7, NULL, 0.2)
   expect_equal(one$inflation, plogis(.latents_min_inflation_logit))
 })
+
+test_that("occasion-specific censored measurement takes an occasion with one observed value", {
+  # Finding 8: the occasion's M-step recomputed the variance floor from its
+  # own rows, var() of one value is NA, and every start failed.
+  long <- review_transitions()
+  long$x <- rnorm(nrow(long), c(0, 1.5)[long$profile])
+  long$y <- pmax(rnorm(nrow(long), c(0, 1.5)[long$profile]), 0)
+  long$y[long$time == 2][-1] <- NA
+  fit <- quietly(lta(long, c("x", "y"), "id", 2, "time", censored = "y",
+                     measurement = "occasion", missing = "fiml", n_starts = 2, seed = 1))
+  expect_s3_class(fit, "multilpa_lta")
+  expect_identical(nrow(get_results(fit, "censored")), 4L)
+  extra <- .latents_extra_rows(fit$extra_data, which(long$time == 2))
+  expect_equal(.latents_censored_floor(extra), .latents_censored_floor(fit$extra_data))
+})
