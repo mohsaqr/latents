@@ -182,3 +182,30 @@ test_that("a profile fit flags a censored variance at its floor", {
   expect_true(.latents_inflation_at_cap(c(0.2, stats::plogis(15))))
   expect_false(.latents_inflation_at_cap(c(0.2, 0.999)))
 })
+
+test_that("an unobserved ordinal category refuses Wald inference under either model", {
+  # Finding 5: the cumulative transition model with an empty middle level
+  # gave finite standard errors although preparation warned they would be
+  # refused; profile fits failed on a singular information instead of the
+  # boundary refusal.
+  long <- review_transitions()
+  long$x <- rnorm(nrow(long), c(0, 1.5)[long$profile])
+  long$o <- factor(ifelse(runif(nrow(long)) < c(0.3, 0.7)[long$profile], "high", "low"),
+                   levels = c("low", "middle", "high"))
+  expected <- c(.multilpa_expected_warnings, "latents_unused_category")
+  transition <- quietly(lta(long, c("x", "o"), "id", 2, "time", ordinal = "o",
+                            ordinal_model = "cumulative", n_starts = 2, seed = 1),
+                        expected)
+  expect_identical(transition$extra_data$ordinal_unobserved, "o")
+  expect_error(parameter_inference(transition), class = "latents_boundary_fit")
+  rows <- subset(long, time == 1)
+  invisible(lapply(c("adjacent", "cumulative"), function(model) {
+    fit <- quietly(lpa(rows, c("x", "o"), 2, ordinal = "o", ordinal_model = model,
+                       n_starts = 2, seed = 1), expected)
+    expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  }))
+  # Observed categories leave the field unset.
+  kept <- quietly(lpa(transform(rows, o = droplevels(o)), c("x", "o"), 2, ordinal = "o",
+                      ordinal_model = "cumulative", n_starts = 2, seed = 1))
+  expect_null(kept$extra_data$ordinal_unobserved)
+})

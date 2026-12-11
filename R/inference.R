@@ -1752,6 +1752,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
       "profile), where Wald inference does not apply; refit without zero",
       "inflation."), class = "latents_boundary_fit", call = NULL))
   }
+  .latents_refuse_unobserved_categories(object$extra_data)
   if (.latents_inflation_at_cap(object$count_inflation)) {
     stop(errorCondition(paste(
       "A zero-inflation probability is at its cap (a profile whose counts are",

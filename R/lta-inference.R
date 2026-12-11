@@ -516,6 +516,7 @@
       "A count parameter is at its boundary; Wald inference does not apply.",
       .lta_general_fix_note(boundary)))
   }
+  .latents_refuse_unobserved_categories(fit$extra_data)
   if (any(vapply(fit$measurement, function(block) {
     any(unlist(block$response_probabilities) <= 1e-6)
   }, logical(1)))) {

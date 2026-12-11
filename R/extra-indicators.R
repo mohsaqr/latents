@@ -170,6 +170,9 @@
   result <- c(list(ordinal = ordinal_codes, ordinal_levels = ordinal_levels,
                    ordinal_categories = as.integer(categories), count = counts),
               censored_block)
+  # The indicators the warning above names; inference refuses them
+  # (`.latents_refuse_unobserved_categories()`), whatever the ordinal model.
+  if (length(unused) > 0L) result$ordinal_unobserved <- unused
   # Only ambiguous numeric displays need an additional native-value map.
   # Ordinary category labels and ordinary fitted-object shapes stay unchanged.
   native <- stats::setNames(lapply(ordinal, function(name) {
@@ -1225,6 +1228,29 @@
   }
   do.call(rbind, c(list(empty), ordinal, count, censored, list(categorical_direct),
                    list(direct)))
+}
+
+#' Refuse Wald inference when an ordinal indicator has an unobserved category
+#'
+#' A declared category nobody chose sends its intercept (adjacent-category
+#' model) or the gap between two thresholds (cumulative model) to the
+#' boundary of the parameter space, where the Wald approximation does not
+#' hold. The adjacent model's information was singular there; the cumulative
+#' model's could be inverted and gave finite standard errors (review
+#' 2026-12-11). Both are refused alike.
+#' @param extra Prepared indicators, or `NULL`.
+#' @return `NULL`, invisibly; `latents_boundary_fit` when a category is
+#'   unobserved.
+#' @noRd
+.latents_refuse_unobserved_categories <- function(extra) {
+  unobserved <- extra$ordinal_unobserved
+  if (length(unobserved) == 0L) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "Wald inference is unavailable: ordinal indicator %s declares categories",
+    "that are never observed, whose parameters sit on the boundary. Drop them",
+    "first, for example with droplevels(), and refit."),
+    paste(sprintf("`%s`", unobserved), collapse = ", ")),
+    class = "latents_boundary_fit", call = NULL))
 }
 
 #' The rows of prepared ordinal and count indicators
