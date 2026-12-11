@@ -7,18 +7,26 @@
 polish(x, tol = 1e-12)
 }
 \arguments{
-\item{x}{A fit from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}} or \code{\link[=multilpa]{multilpa()}} with profiles
+\item{x}{A fitted model:
+\itemize{
+\item from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}} or \code{\link[=multilpa]{multilpa()}} with profiles
 (\code{family = "profiles"}) and continuous, binary or nominal indicators,
 without covariates, a prior or a noise component, and with no variance
 or probability at its bound. Factor mixtures and fits with ordinal or
-count indicators are not taken yet.}
+count indicators are not taken yet;
+\item from \code{\link[=mixture_regression]{mixture_regression()}}, with no estimate at a bound and no
+separating class. Growth mixtures are finished by a quasi-Newton
+search when they are fitted and are not taken.
+}}
 
-\item{tol}{The convergence tolerance of the refit from the polished
-estimates.}
+\item{tol}{The convergence tolerance: of the refit from the polished
+estimates, and of the quasi-Newton search.}
 }
 \value{
 The fitted model, of the same class as \code{x}, at the polished
-estimates. \code{get_results(fit, "fit")} describes it as it does any fit.
+estimates. \code{get_results(fit, "fit")} describes it as it does any fit. A
+mixture regression keeps its record of starts, and its standard errors
+are recomputed at the polished estimates.
 A fit that cannot be polished is refused with a \code{latents_bad_argument}
 error; a search that does not raise the log likelihood returns \code{x}
 with a \code{latents_not_polished} warning.
