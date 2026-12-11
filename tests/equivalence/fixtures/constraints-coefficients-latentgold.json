@@ -1,0 +1,432 @@
+{
+  "fit": [
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "log_likelihood": -724.6634,
+      "n_parameters": 6
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "log_likelihood": -1367.0043,
+      "n_parameters": 12
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "log_likelihood": -1555.0502,
+      "n_parameters": 6
+    }
+  ],
+  "parameters": [
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 1.2379,
+      "se": 0.2113
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "x1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "x1",
+      "estimate": -2.1892,
+      "se": 0.2788
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "x3",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "x3",
+      "estimate": -0.9605,
+      "se": 0.1684
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -15,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.042,
+      "se": 0.0384
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.6338,
+      "se": 0.048
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x3",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x3",
+      "estimate": 0.2867,
+      "se": 0.0387
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.3472,
+      "se": 0.0185
+    },
+    {
+      "case": "ex725",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.6528,
+      "se": 0.0185
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.1047,
+      "se": 0.1656
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.0233,
+      "se": 0.2043
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.1625,
+      "se": 0.1053
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 2.9489,
+      "se": 0.1147
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -2.8071,
+      "se": 0.1774
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.82,
+      "se": 0.0927
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": -1.0473,
+      "se": 0.1331
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 1.133,
+      "se": 0.0792
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 1.133,
+      "se": 0.0792
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.3499,
+      "se": 0.1157
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.7133,
+      "se": 0.1614
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 1.3009,
+      "se": 0.1837
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 1.8188,
+      "se": 0.3062
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.3239,
+      "se": 0.0373
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.3596,
+      "se": 0.0267
+    },
+    {
+      "case": "gauss3",
+      "estimator": "ML",
+      "class": 3,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.3165,
+      "se": 0.0333
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.3759,
+      "se": 0.128
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "x1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "x1",
+      "estimate": 0.6173,
+      "se": 0.1634
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.4874,
+      "se": 0.0622
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.8,
+      "se": null
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": -0.0031,
+      "se": 0.0641
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": -0.2613,
+      "se": 0.0348
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": null,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.4098,
+      "se": 0.0234
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.5852,
+      "se": 0.0303
+    },
+    {
+      "case": "pois2",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "proportion",
+      "term": null,
+      "estimate": 0.4148,
+      "se": 0.0303
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-coefficients.R",
+    "generated_at": "2026-12-11T22:51:33+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-ex725.csv",
+        "sha256": "18616aa93a5ceb5ee38d07e9326ca67031d1ad50055ef82ebaef67fd9088a39f"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-gauss3.csv",
+        "sha256": "c1356e56921d43a7fd439c4e4cb98ed1e9a8843ba63a5074ec5e6ccab813de46"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-pois2.csv",
+        "sha256": "539899652adb60a94e8c25b29337e78bf76cfc1630612ceedd24a99c50a6e799"
+      }
+    ],
+    "source": "equivalence/constraints-coefficients/latentgold/*.lst: Latent GOLD 6.1 syntax, 100 start sets, tolerance 1e-12, standard errors from the observed information"
+  }
+}
