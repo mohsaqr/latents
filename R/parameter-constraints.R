@@ -566,6 +566,21 @@
   if (is.null(chart)) integer() else as.integer(chart$natural[!chart$estimated])
 }
 
+#' Print a fit's count of fixed and equal parameters
+#' @param x A fitted model.
+#' @return `x`, invisibly; prints one line when `x` has constraints.
+#' @noRd
+.latents_print_constraints <- function(x) {
+  if (!.latents_has_constraints(x)) return(invisible(x))
+  table <- .latents_constraints_input(x)
+  n_sets <- length(unique(stats::na.omit(table$equal)))
+  cat(sprintf(paste("Constrained parameters: %d fixed, %d held equal",
+                    "in %d set%s; get_results(x, \"constraints\")\n"),
+              sum(!is.na(table$value)), sum(!is.na(table$equal)), n_sets,
+              if (n_sets == 1L) "" else "s"))
+  invisible(x)
+}
+
 #' Is a fit constrained by `constraints` of any kind?
 #' @param x A fitted model.
 #' @return A single logical.
@@ -613,12 +628,14 @@
   }
   parameters <- if (!is.null(x$parameter_constraints)) {
     table <- x$parameter_constraints$table
-    estimate <- mapply(function(kind, class, indicator) {
+    # By position: a covariate fit's blocks carry no dimnames.
+    column <- match(table$indicator, x$parameter_constraints$continuous)
+    estimate <- mapply(function(kind, class, column) {
       switch(kind,
-             mean = x$means[class, indicator],
-             variance = x$variances[class, indicator],
+             mean = x$means[class, column],
+             variance = x$variances[class, column],
              proportion = x$profile_probabilities[1L, class])
-    }, table$parameter, table$class, table$indicator)
+    }, table$parameter, table$class, column)
     data.frame(profile = table$class, parameter = table$parameter,
                indicator = table$indicator, category = NA_character_,
                constraint = ifelse(is.na(table$value), "equal", "fixed"),

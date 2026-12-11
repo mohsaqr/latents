@@ -493,6 +493,14 @@
   x <- .multilpa_permute_extra(x, profile_order)
   x <- .latents_permute_labelling(x, "profiles", profile_order)
   x <- .latents_permute_labelling(x, "groups", group_order)
+  # Constraints name classes by number, as in .multilpa_permute_profiles().
+  if (!is.null(x$constraints)) {
+    x$constraints <- .latents_permute_constraints(x$constraints, profile_order)
+  }
+  if (!is.null(x$parameter_constraints)) {
+    x$parameter_constraints <- .latents_permute_parameter_constraints(
+      x$parameter_constraints, profile_order)
+  }
   n_profiles <- x$n_profiles
   n_groups <- x$n_group_classes
   profiles <- paste0("profile_", seq_len(n_profiles))

@@ -369,7 +369,51 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
   held <- if (identical(boundary, "fix")) .multilpa_response_bound(x)$natural else
     character()
   .multilpa_cov_inference_frame(x, .multilpa_cov_encode(x), covariance,
-                                level, vcov_type, adjust, held)
+                                level, vcov_type, adjust, held,
+                                constrained = .multilpa_cov_constrained_names(x, boundary))
+}
+
+#' A covariate fit's measurement block, viewed as a covariate-free fit
+#'
+#' The charts of fixed and equal parameters (R/constraints.R,
+#' R/parameter-constraints.R) are written for a `multilpa` fit; a covariate
+#' fit's means, variances and response probabilities are laid out as that
+#' fit's, so the charts read them from this view. Its class proportions are
+#' the average posteriors, which no chart of a covariate fit reads
+#' (proportions are not constrained with covariates).
+#' @param object A fitted `multilpa_covariates` model.
+#' @return The object with class `multilpa` and mixing proportions.
+#' @noRd
+.multilpa_cov_measurement_view <- function(object) {
+  view <- object
+  class(view) <- "multilpa"
+  view$profile_probabilities <- matrix(colMeans(object$subject_posteriors), 1L)
+  view$group_probabilities <- 1
+  view
+}
+
+#' The chart of a covariate fit's fixed and equal parameters
+#' @param object A fitted `multilpa_covariates` model.
+#' @param boundary `"error"` or `"fix"`, as for [parameter_inference()].
+#' @return A chart as `.latents_fit_chart()`, or `NULL` without constraints.
+#' @noRd
+.multilpa_cov_chart <- function(object, boundary = "error") {
+  if (!.latents_has_constraints(object)) return(NULL)
+  view <- .multilpa_cov_measurement_view(object)
+  .latents_fit_chart(view, if (identical(boundary, "fix"))
+    .multilpa_probability_floor(view) else NULL, centers = object$center)
+}
+
+#' Natural names of the parameters a covariate fit's constraints fix
+#' @param object A fitted `multilpa_covariates` model.
+#' @param boundary As for `.multilpa_cov_chart()`.
+#' @return A character vector (empty without constraints).
+#' @noRd
+.multilpa_cov_constrained_names <- function(object, boundary = "error") {
+  chart <- .multilpa_cov_chart(object, boundary)
+  if (is.null(chart)) return(character())
+  names(.multilpa_coefficients(.multilpa_cov_measurement_view(object),
+                               "natural"))[chart$natural[!chart$estimated]]
 }
 
 #' Covariance of a covariate fit's free parameters
@@ -583,17 +627,43 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
   # are conditional on that measurement model, as for a staged multilpa() fit.
   held <- held | .multilpa_cov_estimation_labels(object)$parameter %in%
     .multilpa_cov_held_parameters(object$fixed)
+  ## Fixed and equal measurement parameters (R/constraints.R,
+  ## R/parameter-constraints.R) are differenced in their chart, as in the
+  ## covariate-free fit: its coordinates replace the means, log variances and
+  ## response logits they restrict, which are otherwise held.
+  chart <- .multilpa_cov_chart(object, boundary)
+  if (!is.null(chart)) held[chart$logit] <- TRUE
   free <- which(!held)
-  moves <- transform[, free, drop = FALSE]
+  free_moves <- transform[, free, drop = FALSE]
+  width <- chart$width %||% 0L
+  in_chart <- length(free) + seq_len(width)
+  locate <- function(displacement) {
+    located <- theta + as.vector(free_moves %*% displacement[seq_along(free)])
+    if (width > 0L) located[chart$logit] <- chart$logits(displacement[in_chart] * chart$scale)
+    located
+  }
+  carry <- function(full_gradient, displacement) {
+    c(as.vector(crossprod(free_moves, full_gradient)),
+      if (width > 0L) chart$scale * as.vector(crossprod(
+        chart$jacobian(displacement[in_chart] * chart$scale), full_gradient[chart$logit])))
+  }
+  ## The parameters' derivative in the displacement at the estimate: the
+  ## linear map every covariance below is carried through.
+  moves <- free_moves
+  if (width > 0L) {
+    chart_moves <- matrix(0, length(theta), width)
+    chart_moves[chart$logit, ] <- sweep(chart$jacobian(numeric(width)), 2L, chart$scale, "*")
+    moves <- cbind(moves, chart_moves)
+  }
+  at_estimate <- numeric(ncol(moves))
   information <- .multilpa_observed_hessian(
-    function(displacement) objective(theta + as.vector(moves %*% displacement)),
-    function(displacement) {
-      as.vector(crossprod(moves, gradient(theta + as.vector(moves %*% displacement))))
-    }, diag(transform)[free], step,
+    function(displacement) objective(locate(displacement)),
+    function(displacement) carry(gradient(locate(displacement)), displacement),
+    c(diag(transform)[free], chart$scale), step,
     cache_key = list(path = "covariates", fit = object, indicators = x,
                      designs = designs, codes = codes, moves = moves))
   free_covariance <- information$inverse
-  score_displacement <- max(abs(as.vector(crossprod(moves, gradient(theta)))) *
+  score_displacement <- max(abs(carry(gradient(theta), at_estimate)) *
                               sqrt(pmax(diag(free_covariance), 0)))
   if (is.finite(score_displacement) && score_displacement > 0.01) {
     warning(warningCondition(sprintf(paste(
@@ -753,7 +823,8 @@ vcov.multilpa_covariates <- function(object, data = NULL, step = 1e-4,
 #' @noRd
 .multilpa_cov_inference_frame <- function(object, theta, covariance, level,
                                           vcov_type, adjust,
-                                          held = character()) {
+                                          held = character(),
+                                          constrained = character()) {
   labels <- .multilpa_cov_labels(object)
 
   ## Variances and covariances are estimated as logs and log-Cholesky
@@ -795,8 +866,10 @@ vcov.multilpa_covariates <- function(object, data = NULL, step = 1e-4,
   result$p_value[is_variance | on_diagonal | is_response] <- NA_real_
   ## A probability held at its bound was not estimated in this inference, so
   ## it has no standard error to report rather than a spurious zero.
-  at_bound <- .multilpa_cov_parameter_names(object) %in% held
-  result[at_bound, c("standard_error", "conf_low", "conf_high")] <- NA_real_
+  ## So has a parameter `constraints` fixes or determines.
+  at_bound <- .multilpa_cov_parameter_names(object) %in% c(held, constrained)
+  result[at_bound, c("standard_error", "conf_low", "conf_high", "statistic", "p_value")] <-
+    NA_real_
   # A block held by `fixed` was not estimated, so it has no row, as in a
   # staged multilpa() fit.
   result <- result[!result$parameter %in% .multilpa_cov_held_parameters(object$fixed), ,
@@ -806,6 +879,7 @@ vcov.multilpa_covariates <- function(object, data = NULL, step = 1e-4,
   attr(result, "vcov_type") <- vcov_type
   attr(result, "level") <- level
   attr(result, "fixed_at_bound") <- held
+  attr(result, "fixed_by_constraints") <- constrained
   result
 }
 

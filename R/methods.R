@@ -67,14 +67,7 @@ print.multilpa <- function(x, rows = 20L, ...) {
   if (class_model) {
     cat("Classes are labelled profile_1, profile_2, ... in every table.\n")
   }
-  if (.latents_has_constraints(x)) {
-    table <- .latents_constraints_input(x)
-    cat(sprintf(paste("Constrained parameters: %d fixed, %d held equal",
-                      "in %d set%s; get_results(x, \"constraints\")\n"),
-                sum(!is.na(table$value)), sum(!is.na(table$equal)),
-                length(unique(stats::na.omit(table$equal))),
-                if (length(unique(stats::na.omit(table$equal))) == 1L) "" else "s"))
-  }
+  .latents_print_constraints(x)
   if (identical(x$centering %||% "none", "person")) {
     cat("Indicators person-centred, so the profiles are profiles of change\n")
   } else if (identical(x$centering %||% "none", "grand")) {

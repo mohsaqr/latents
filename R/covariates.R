@@ -259,7 +259,7 @@
                                   centering = "none", scaling = "none",
                                   drop_empty = TRUE, search = "kmeans",
                                   n_screen = NULL, screen_iter = NULL,
-                                  direct_effects = character()) {
+                                  direct_effects = character(), constraints = NULL) {
   stopifnot(
     "`data` must be a data frame" = is.data.frame(data),
     "`vars` must be a character vector" = is.character(vars),
@@ -339,7 +339,10 @@
                      drop_empty = drop_empty, search = "kmeans",
                      # Direct effects on categorical indicators are part of
                      # the measurement model, fitted in both stages.
-                     direct_effects = direct_effects),
+                     direct_effects = direct_effects,
+                     # So are fixed and equal parameters (R/constraints.R,
+                     # R/parameter-constraints.R): the base fit compiles them.
+                     constraints = constraints),
     warning = function(condition) {
       if (inherits(condition, base_estimation)) invokeRestart("muffleWarning")
     })
@@ -404,7 +407,11 @@
                   n_profile_covariates = ncol(designs$stacked_design) -
                     n_group_classes,
                   n_group_covariates = length(group_covariates),
-                  sampling_weights = sampling_weights)
+                  sampling_weights = sampling_weights,
+                  constraints = base$constraints,
+                  parameter_constraints = if (!is.null(base$parameter_constraints)) {
+                    utils::modifyList(base$parameter_constraints, list(centers = center))
+                  })
   # The emEM search screens a pool through the shared runner; the kmeans
   # search runs its starts in turn, as it always has.
   screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
@@ -603,6 +610,7 @@ print.multilpa_covariates <- function(x, rows = 20L, ...) {
   .latents_print_extra(x)
   .latents_print_weights(x)
   .latents_print_defaults(x)
+  .latents_print_constraints(x)
   cat(sprintf("Log likelihood %.6f; AIC %.3f; BIC (groups) %.3f; converged %s\n",
               x$log_likelihood, x$aic, x$bic, x$converged))
   .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
@@ -1022,8 +1030,12 @@ nobs.multilpa_covariates <-function(object, ...) {
                        hierarchical = FALSE, extra = designs$extra, kind = kind,
                        row_weights = control$sampling_weights[group_index])
   }
-  # Every start begins from the held blocks, as in multilpa().
+  # Every start begins from the held blocks and on the constraints, as in
+  # multilpa().
   parameters <- .multilpa_apply_held(parameters, control$held)
+  parameters <- .latents_constrain_start(parameters, control$constraints,
+                                         control$min_probability)
+  parameters <- .latents_constrain_parameter_start(parameters, control$parameter_constraints)
   beta <- rbind(
     log(parameters$profile_probabilities[, seq_len(n_profiles - 1L), drop = FALSE] /
           parameters$profile_probabilities[, n_profiles]),
@@ -1059,7 +1071,9 @@ nobs.multilpa_covariates <-function(object, ...) {
                                          held = control$held,
                                          structure = control$structure,
                                          previous = state$parameters,
-                                         extra = designs$extra)
+                                         extra = designs$extra,
+                                         constraints = control$constraints,
+                                         parameter_constraints = control$parameter_constraints)
     profile_update <- .multilpa_weighted_logits(designs$stacked_design,
                                                 do.call(rbind, expectation$joint),
                                                 state$beta)
@@ -1147,9 +1161,14 @@ nobs.multilpa_covariates <-function(object, ...) {
   held_parameters <- .multilpa_fixed_parameters(fixed, n_profiles, n_indicators,
                                                 designs$n_categories, variance_model,
                                                 covariance_model)
+  # Fixed and equal measurement parameters are counted out as in multilpa().
+  constrained_parameters <- (base$constraints$reduction %||% 0L) +
+    (base$parameter_constraints$reduction %||% 0L)
   result$n_parameters <- length(best$beta) + length(best$gamma) +
     measurement_parameters + .latents_extra_n_parameters(designs$extra, n_profiles) -
-    held_parameters
+    held_parameters - constrained_parameters
+  result$constraints <- base$constraints
+  result$parameter_constraints <- base$parameter_constraints
   result$fixed <- fixed
   if (length(fixed) > 0L) {
     result$n_parameters_with_measurement <- result$n_parameters + held_parameters

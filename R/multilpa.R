@@ -1445,8 +1445,7 @@ multilpa <- function(data, vars, id, n_profiles,
     .latents_check_constraint_conflicts(c(
       "`local_dependence`" = length(local_dependence) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
-      "`profile_covariates` or `group_covariates`" =
-        length(profile_covariates) > 0L || length(group_covariates) > 0L,
+      "`group_covariates`" = length(group_covariates) > 0L,
       "a `family` other than \"profiles\"" =
         !identical(family[[1L]], "profiles"),
       "`fixed`" = length(fixed) > 0L, "`prior`" = !is.null(prior),
@@ -1460,6 +1459,14 @@ multilpa <- function(data, vars, id, n_profiles,
         "`centering` or `scaling`" =
           !identical(centering[[1L]], "none") || !identical(scaling[[1L]], "none")),
         "means and variances")
+    }
+    # Membership covariates make the class proportions functions of the
+    # covariates, so there is no single proportion to fix or equate.
+    if (!is.null(split_constraints$parameters) &&
+        any(split_constraints$parameters$parameter == "proportion")) {
+      .latents_check_constraint_conflicts(c(
+        "`profile_covariates`" = length(profile_covariates) > 0L),
+        "class proportions")
     }
   }
   # Read before any argument is reassigned: missing() is FALSE afterwards.
@@ -1737,7 +1744,8 @@ multilpa <- function(data, vars, id, n_profiles,
       centering = centering, scaling = scaling, drop_empty = drop_empty,
       search = search, n_screen = n_screen, screen_iter = screen_iter,
       direct_effects = if (is.null(categorical_terms)) character() else
-        .latents_direct_terms(categorical_terms))
+        .latents_direct_terms(categorical_terms),
+      constraints = constraints)
     result$single_level <- single_level
     return(result)
   }
@@ -2481,7 +2489,8 @@ multilpa <- function(data, vars, id, n_profiles,
                                       centering = "none", scaling = "none",
                                       drop_empty = TRUE, search = "kmeans",
                                       n_screen = NULL, screen_iter = NULL,
-                                      direct_effects = character()) {
+                                      direct_effects = character(),
+                                      constraints = NULL) {
   .multilpa_fit_covariates(
     data = data, vars = vars, id = id, n_profiles = n_profiles,
     n_group_classes = n_group_classes,
@@ -2500,7 +2509,7 @@ multilpa <- function(data, vars, id, n_profiles,
     ordinal_model = ordinal_model, link = link,
     centering = centering, scaling = scaling, drop_empty = drop_empty,
     search = search, n_screen = n_screen, screen_iter = screen_iter,
-    direct_effects = direct_effects)
+    direct_effects = direct_effects, constraints = constraints)
 }
 
 #' One k-means run for a random start
