@@ -80,6 +80,9 @@
                     effects$covariate[constant]), collapse = ", ")),
       class = "latents_bad_data", call = NULL))
   }
+  .latents_check_direct_rank(values, effects, function(indicator) {
+    observed[, match(indicator, effects$indicator)]
+  })
   # One coefficient per term and non-reference category.
   categories <- lapply(effects$indicator, function(indicator) levels[[indicator]][-1L])
   repeats <- lengths(categories)

@@ -391,7 +391,8 @@ outcome and one trial per class assignment, where a mixture of
 Bernoulli regressions is not identified; a repeated categorical mixture
 exceeding the distinguishable response-pattern capacity; or a growth
 specification whose random/residual covariance decomposition is rank
-deficient on the observed occasions.}
+deficient on the observed occasions; or \code{direct_effects} whose covariates
+are collinear with each other and a constant on an indicator's rows.}
 \item{\code{latents_missing_data}}{\code{\link[=mixture_regression]{mixture_regression()}} with
 \code{missing = "error"} met a missing value in a variable the model uses.}
 \item{\code{latents_rows_dropped}}{\code{\link[=mixture_regression]{mixture_regression()}} with

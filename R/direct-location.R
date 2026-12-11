@@ -78,6 +78,9 @@
                     effects$covariate[constant]), collapse = ", ")),
       class = "latents_bad_data", call = NULL))
   }
+  .latents_check_direct_rank(values, effects, function(indicator) {
+    observed_of(match(indicator, effects$indicator))
+  })
   prepared <- data.frame(indicator = effects$indicator, covariate = effects$covariate,
                          family = family, column = as.integer(column),
                          covariate_column = match(effects$covariate, covariates),

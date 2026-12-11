@@ -257,6 +257,10 @@
                     effects$covariate[constant]), collapse = ", ")),
       class = "latents_bad_data", call = NULL))
   }
+  # Several covariates of one indicator must not be collinear on those rows.
+  .latents_check_direct_rank(extra$direct$covariates, effects, function(indicator) {
+    observed[, match(indicator, effects$indicator)]
+  })
   centers <- vapply(seq_len(ncol(values)), function(column) {
     rows <- observed[, column]
     stats::weighted.mean(values[rows, column], weights[rows])
@@ -417,6 +421,46 @@
   effects$covariate_column <- match(effects$covariate, covariates)
   if (is.null(effects$varying)) effects$varying <- FALSE
   list(covariates = values, effects = .latents_expand_varying(effects, n_profiles))
+}
+
+#' Refuse direct effects whose covariates are collinear
+#'
+#' An indicator's effects are identified apart from its class parameters only
+#' when its covariates and a constant are linearly independent on the rows
+#' that observe it (with a positive weight): with `z2 = 1 + z`, `u ~ z + z2`
+#' has a line of effects and class parameters with one likelihood, which
+#' inflated the parameter count and left the information singular, or broke
+#' the continuous M-step (review M3, D4). Each covariate is standardized
+#' before the rank is read, so its units do not decide it.
+#' @param values Rows-by-covariates matrix holding the effects' covariates.
+#' @param effects A table with `indicator` and `covariate`, one row per effect
+#'   (class-varying rows may repeat).
+#' @param observed_of A function of an indicator name returning the logical
+#'   rows that observe it.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.latents_check_direct_rank <- function(values, effects, observed_of) {
+  indicators <- unique(effects$indicator)
+  collinear <- vapply(indicators, function(indicator) {
+    covariates <- unique(effects$covariate[effects$indicator == indicator])
+    if (length(covariates) < 2L) return(FALSE)
+    rows <- observed_of(indicator)
+    block <- values[rows, covariates, drop = FALSE]
+    spread <- apply(block, 2L, stats::sd)
+    # A covariate constant on these rows is refused by name elsewhere.
+    if (any(!is.finite(spread) | spread <= 0)) return(FALSE)
+    design <- cbind(1, sweep(sweep(block, 2L, colMeans(block), "-"), 2L, spread, "/"))
+    qr(design)$rank < ncol(design)
+  }, logical(1))
+  if (any(collinear)) {
+    stop(errorCondition(sprintf(paste(
+      "The direct effects on %s are not identified: their covariates and a",
+      "constant are linearly dependent in the rows that observe the indicator",
+      "(with a positive weight). Drop a covariate that the others determine."),
+      paste(sprintf("`%s`", indicators[collinear]), collapse = ", ")),
+      class = "latents_not_identified", call = NULL))
+  }
+  invisible(NULL)
 }
 
 #' The covariate columns of a direct effect, checked
