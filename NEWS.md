@@ -72,8 +72,8 @@ Changes since the CRAN release 1.1.9.
   recovered (Hennig, 2007).
 * `polish(fit)` takes a fitted `lpa()`, `lca()` or `multilpa()` model the
   last distance to its maximum by a quasi-Newton search and Newton steps on
-  the scores. EM stops about 1e-4 short in an estimate where profiles
-  overlap; the polished fit agrees with other programs digit by digit.
+  the scores. EM stops a little short of the maximum where profiles
+  overlap; the polished fit is for comparing estimates digit by digit.
 * `screen_iter` sets the EM iterations of each screened start of the emEM
   search (20 by default). With `n_screen` and `n_starts` it corresponds to the
   Mplus `STARTS` and `STITERATIONS` options; a screened start stops at the
