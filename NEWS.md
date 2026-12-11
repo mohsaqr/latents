@@ -1,3 +1,7 @@
+# latents 1.5.16
+
+* Portable code: a print label written with a `\u` escape (`R CMD check`).
+
 # latents 1.5.15
 
 ## Bug fixes
