@@ -131,6 +131,16 @@ test_that("SQUAREM keeps the constraints and reaches plain EM's maximum", {
   expect_equal(plain$transition_probabilities[2, 1, 1], 0.1, tolerance = 1e-14)
 })
 
+test_that("initial probabilities alone may be constrained, `from` all missing", {
+  fit <- fit_two(constraints = data.frame(parameter = "initial", from = NA, to = 2,
+                                          value = 0.25))
+  expect_equal(fit$initial_probabilities[1, 2], 0.25, tolerance = 1e-14)
+  expect_identical(fit$n_parameters, 10L)
+  without_from <- fit_two(constraints = data.frame(parameter = "initial", to = 2,
+                                                   value = 0.25))
+  expect_equal(without_from$log_likelihood, fit$log_likelihood, tolerance = 1e-10)
+})
+
 test_that("a constrained fit refits with its constraints", {
   fit <- fit_two()
   arguments <- .lta_arguments(fit)

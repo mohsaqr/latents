@@ -106,9 +106,10 @@
       "`constraints$parameter` must be \"initial\" or \"transition\" in a",
       "transition model."))
   }
+  # A column of missing values only (`from = NA` of initial rows) is logical.
   profile_number <- function(value) {
-    is.numeric(value) && all(is.na(value) | (value == floor(value) & value >= 1 &
-                                                value <= n_profiles))
+    all(is.na(value)) || is.numeric(value) &&
+      all(is.na(value) | (value == floor(value) & value >= 1 & value <= n_profiles))
   }
   to <- constraints$to
   from <- if ("from" %in% columns) constraints$from else rep(NA_integer_, length(to))
