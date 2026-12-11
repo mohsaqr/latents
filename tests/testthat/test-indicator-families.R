@@ -261,3 +261,14 @@ test_that("lta() takes censored and zero-inflated indicators", {
   expect_true(all(c("mean", "variance") %in% names(censored)))
   expect_true("inflation" %in% names(get_results(fit, "count_means")))
 })
+
+test_that("a one-profile censored table reports its variance's standard error", {
+  rows <- withr::with_seed(123, data.frame(y1 = pmax(stats::rnorm(300, 0.4, 1), 0),
+                                           x = stats::rnorm(300), x2 = stats::rnorm(300)))
+  fit <- lpa(rows, vars = c("x", "x2", "y1"), n_profiles = 1, censored = "y1", seed = 1)
+  table <- get_results(fit, "censored")
+  inference <- as.data.frame(parameter_inference(fit))
+  expected <- subset(inference, parameter == "censored_variance")$standard_error
+  expect_false(anyNA(table$variance_standard_error))
+  expect_equal(table$variance_standard_error, expected)
+})

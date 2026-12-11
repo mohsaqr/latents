@@ -517,10 +517,15 @@
   shared <- identical(extra$censored_variance, "equal")
   frame$standard_error <- if (is.null(errors)) NA_real_ else
     .multilpa_match_error(errors, "censored_mean", frame$profile, frame$indicator)
-  frame$variance_standard_error <- if (is.null(errors)) NA_real_ else
-    .multilpa_match_error(errors, "censored_variance",
-                          if (shared) rep("shared", nrow(frame)) else frame$profile,
-                          frame$indicator)
+  # As for the normal variances: a variance one profile shares with no
+  # other (a one-profile fit) is labelled `shared` by the inference tables.
+  owned_by <- function(owner) {
+    .multilpa_match_error(errors, "censored_variance", owner, frame$indicator)
+  }
+  frame$variance_standard_error <- if (is.null(errors)) NA_real_ else {
+    specific <- if (shared) rep(NA_real_, nrow(frame)) else owned_by(frame$profile)
+    ifelse(is.na(specific), owned_by(rep("shared", nrow(frame))), specific)
+  }
   frame
 }
 
