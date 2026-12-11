@@ -409,3 +409,19 @@ test_that("Bayes constants of zero are maximum likelihood for vcov, polish and t
   expect_error(compare_models(equal = equal, positive = positive, test = "lrt"),
                class = "latents_unsupported_prior")
 })
+
+test_that("the LRT refuses factor mixture pairs by class instead of failing", {
+  set.seed(1)
+  d <- data.frame(a = c(rnorm(150), rnorm(150, 2)), b = c(rnorm(150), rnorm(150, 2)),
+                  c = c(rnorm(150), rnorm(150, 2)))
+  f1 <- fmm(d, c("a", "b", "c"), n_profiles = 2, n_starts = 4)
+  f2 <- fmm(d, c("a", "b", "c"), n_profiles = 2, loadings = "varying", n_starts = 4)
+  expect_error(compare_models(f1, f2, test = "lrt"), class = "latents_bad_nesting")
+  l <- lpa(d, c("a", "b", "c"), n_profiles = 2, n_starts = 4)
+  expect_error(compare_models(l, f1, test = "lrt"), class = "latents_bad_nesting")
+})
+
+test_that("a transition fit's covariate `design` is not a sampling design", {
+  fit <- list(design = list(matrix(1, 2, 1)))
+  expect_false(latents:::.latents_has_design(fit))
+})
