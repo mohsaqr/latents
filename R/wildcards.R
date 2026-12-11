@@ -1894,7 +1894,9 @@ get_residuals <- function(x) {
 #'     The tables of the fitted candidates are stacked, with a first column
 #'     `candidate` that names the candidate of each row. A candidate whose
 #'     estimation failed has no rows;
-#'   * the result of [diagnostics()]. The table is the one the result holds.
+#'   * the result of [diagnostics()]. The table is the one the result holds;
+#'   * a Monte Carlo study from [monte_carlo()]: the estimates of every
+#'     replication.
 #' @return A data frame with one row per fit (one row per candidate for a
 #'   grid) and the columns:
 #'   * `n_starts`: the number of starts that were run to the end;
@@ -1913,6 +1915,11 @@ get_residuals <- function(x) {
 #'
 #'   A count the fit does not record is `NA`.
 #'
+#'   On a Monte Carlo study it has one row per replication, analysis model
+#'   and parameter: `replication`, `model`, the parameter's label columns,
+#'   `estimate`, `standard_error`, `p_value`, `conf_low`, `conf_high` and
+#'   `aligned` (whether the classes were matched to the population's).
+#'
 #'   Errors: `latents_not_a_fit` when `x` is none of these, for example a
 #'   comparison, pooled imputations or a data frame.
 #' @seealso [plot_trust()] draws the replication of every candidate of a
@@ -1929,6 +1936,7 @@ get_residuals <- function(x) {
 #' get_replication(grid)
 #' @export
 get_replication <- function(x) {
+  if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "estimates"))
   .latents_wild_table(x, "replication", "get_replication", substitute(x))
 }
 
@@ -2073,9 +2081,15 @@ overview <- function(x, plots = TRUE) {
 #' a warning or failed.
 #'
 #' @param x An enumeration grid of any kind, from [enumerate_lpa()],
-#'   [enumerate_lca()], [enumerate_classes()] or [enumerate_regressions()].
+#'   [enumerate_lca()], [enumerate_classes()] or [enumerate_regressions()];
+#'   or a Monte Carlo study from [monte_carlo()].
 #' @return A data frame with one row per candidate. The columns depend on
 #'   the kind of grid:
+#'   * a Monte Carlo study: one row per replication and analysis model,
+#'     with `replication`, `model`, `n_classes`, `log_likelihood`,
+#'     `n_parameters`, `aic`, `bic`, `sabic`, `converged`, `valid`,
+#'     `permutation`, `error`, `warnings`, `lrt_statistic`, `lrt_df` and
+#'     `lrt_p_value` (see [monte_carlo()]);
 #'   * a profile or class grid: `candidate` (its name), `n_profiles`,
 #'     `n_group_classes`, `model` (the covariance structure),
 #'     `log_likelihood`, `n_parameters`, the criteria (`aic`, `kic`, `aic3`, and
@@ -2114,6 +2128,7 @@ overview <- function(x, plots = TRUE) {
 #' get_candidates(grid)
 #' @export
 get_candidates <- function(x) {
+  if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "candidates"))
   table <- .latents_wild_grid_table(x, "candidates", "get_candidates", substitute(x))
   # A column empty in every row says nothing about these candidates: the
   # covariance structure and Gaussian checks of a class grid, the error of a
@@ -2133,7 +2148,8 @@ get_candidates <- function(x) {
 #' @param x An enumeration grid from [enumerate_lpa()], [enumerate_lca()]
 #'   or [enumerate_classes()]. A regression grid from
 #'   [enumerate_regressions()] has no such table and is refused; its
-#'   [get_candidates()] table marks the lowest BIC in `best_bic`.
+#'   [get_candidates()] table marks the lowest BIC in `best_bic`. Or a
+#'   Monte Carlo study from [monte_carlo()].
 #' @return A data frame.
 #'
 #'   On a profile or class grid it has one row per criterion and sample
@@ -2151,6 +2167,13 @@ get_candidates <- function(x) {
 #'   On a transition grid or a grid of group-class families it is one row:
 #'   the row of `get_results(x, "candidates")` with the lowest BIC.
 #'
+#'   On a Monte Carlo study it has one row per criterion and analysis model:
+#'   `criterion` (`aic`, `bic`, `sabic`, and `lrt` with an `lrt` pair),
+#'   `model`, `n_classes`, `chosen` (the number of replications in which
+#'   the criterion chose the model), `proportion` (of the `n_valid`
+#'   replications in which every model compared was fitted). The
+#'   unrestricted model's `lrt` proportion is the power of the test.
+#'
 #'   Errors: `latents_bad_argument` for a regression grid, naming the
 #'   tables it has; `latents_not_a_fit` when `x` is not an enumeration
 #'   grid.
@@ -2163,6 +2186,7 @@ get_candidates <- function(x) {
 #' get_best(grid)
 #' @export
 get_best <- function(x) {
+  if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "selection"))
   .latents_wild_grid_table(x, "best", "get_best", substitute(x))
 }
 

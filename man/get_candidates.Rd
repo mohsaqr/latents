@@ -9,12 +9,18 @@ get_candidates(x)
 }
 \arguments{
 \item{x}{An enumeration grid of any kind, from \code{\link[=enumerate_lpa]{enumerate_lpa()}},
-\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}}.}
+\code{\link[=enumerate_lca]{enumerate_lca()}}, \code{\link[=enumerate_classes]{enumerate_classes()}} or \code{\link[=enumerate_regressions]{enumerate_regressions()}};
+or a Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}.}
 }
 \value{
 A data frame with one row per candidate. The columns depend on
 the kind of grid:
 \itemize{
+\item a Monte Carlo study: one row per replication and analysis model,
+with \code{replication}, \code{model}, \code{n_classes}, \code{log_likelihood},
+\code{n_parameters}, \code{aic}, \code{bic}, \code{sabic}, \code{converged}, \code{valid},
+\code{permutation}, \code{error}, \code{warnings}, \code{lrt_statistic}, \code{lrt_df} and
+\code{lrt_p_value} (see \code{\link[=monte_carlo]{monte_carlo()}});
 \item a profile or class grid: \code{candidate} (its name), \code{n_profiles},
 \code{n_group_classes}, \code{model} (the covariance structure),
 \code{log_likelihood}, \code{n_parameters}, the criteria (\code{aic}, \code{kic}, \code{aic3}, and

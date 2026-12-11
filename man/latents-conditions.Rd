@@ -155,7 +155,8 @@ group-level plot of a fit with fewer than two group classes.}
 \item{\code{latents_bad_nesting}}{Two models are not nested as the comparison
 requires, including a \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} pair whose held measurement
 blocks differ, are held at different values, or are held in only one of
-the two models.}
+the two models; or a \code{\link[=monte_carlo]{monte_carlo()}} \code{lrt} pair whose first model is
+not smaller than its second with the same number of classes.}
 \item{\code{latents_singular_restriction}}{Two models are nested, but the
 restriction is singular at the null, so the likelihood-ratio statistic
 has no chi-square reference: in \code{compare_models(test = "lrt")}, a
@@ -224,7 +225,10 @@ analysis.
 \describe{
 \item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
 fit (a cross-level family, whose working likelihood is not the
-distribution of any data, or a fit with a noise component).}
+distribution of any data, or a fit with a noise component), or
+\code{\link[=monte_carlo]{monte_carlo()}} cannot refit an analysis model of its family (a model
+with known classes, a random-intercept transition model, an additive
+or cross-level family).}
 \item{\code{latents_unsupported_inference}}{Standard errors are not available
 for this fit. Raised by \code{\link[=parameter_inference]{parameter_inference()}} for a fit made with
 \code{prior} (Wald method), for the cross-level families, for a covariate fit
@@ -482,7 +486,12 @@ information given the free parameters is not positive definite), so
 its statistic is \code{NA}.}
 \item{\code{latents_failed_replicates}}{Some bootstrap replicates failed
 validation, so the bootstrap p-value is \code{NA}. Also raised by
-\code{goodness_of_fit(iter = )} when replicates fail to refit.}
+\code{goodness_of_fit(iter = )} when replicates fail to refit, and by
+\code{\link[=monte_carlo]{monte_carlo()}} when replications fail or do not converge (they are
+listed with their reasons by \code{\link[=get_candidates]{get_candidates()}}).}
+\item{\code{latents_no_population_values}}{\code{\link[=monte_carlo]{monte_carlo()}} could not compute
+the population model's own parameter table, so the population values,
+bias, mean squared error and coverage are \code{NA}.}
 \item{\code{latents_single_level}}{A message, not a warning: \code{id = NULL} was
 passed, so the fit has one observation per unit and no second level.
 Raised by \code{\link[=multilpa]{multilpa()}} on every such fit and once by an

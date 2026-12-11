@@ -93,5 +93,6 @@ simulated <- simulate(fit, nsim = 2, seed = 1)
 head(simulated)
 }
 \seealso{
-\code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, which simulates from a fitted null model.
+\code{\link[=monte_carlo]{monte_carlo()}} simulates and refits many data sets;
+\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates from a fitted null model.
 }

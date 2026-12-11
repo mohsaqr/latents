@@ -311,7 +311,8 @@
 #'   `latents_unsupported_simulation` for a cross-level family and a fit with
 #'   a noise component; `latents_incomplete_fit` for a fit that stores no
 #'   data.
-#' @seealso [bootstrap_lrt()], which simulates from a fitted null model.
+#' @seealso [monte_carlo()] simulates and refits many data sets;
+#'   [bootstrap_lrt()] simulates from a fitted null model.
 #' @examples
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)

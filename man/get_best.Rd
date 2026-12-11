@@ -11,7 +11,8 @@ get_best(x)
 \item{x}{An enumeration grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}}, \code{\link[=enumerate_lca]{enumerate_lca()}}
 or \code{\link[=enumerate_classes]{enumerate_classes()}}. A regression grid from
 \code{\link[=enumerate_regressions]{enumerate_regressions()}} has no such table and is refused; its
-\code{\link[=get_candidates]{get_candidates()}} table marks the lowest BIC in \code{best_bic}.}
+\code{\link[=get_candidates]{get_candidates()}} table marks the lowest BIC in \code{best_bic}. Or a
+Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}.}
 }
 \value{
 A data frame.
@@ -32,6 +33,13 @@ of classes and covariance structure;
 
 On a transition grid or a grid of group-class families it is one row:
 the row of \code{get_results(x, "candidates")} with the lowest BIC.
+
+On a Monte Carlo study it has one row per criterion and analysis model:
+\code{criterion} (\code{aic}, \code{bic}, \code{sabic}, and \code{lrt} with an \code{lrt} pair),
+\code{model}, \code{n_classes}, \code{chosen} (the number of replications in which
+the criterion chose the model), \code{proportion} (of the \code{n_valid}
+replications in which every model compared was fitted). The
+unrestricted model's \code{lrt} proportion is the power of the test.
 
 Errors: \code{latents_bad_argument} for a regression grid, naming the
 tables it has; \code{latents_not_a_fit} when \code{x} is not an enumeration

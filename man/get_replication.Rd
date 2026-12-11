@@ -18,7 +18,9 @@ get_replication(x)
 The tables of the fitted candidates are stacked, with a first column
 \code{candidate} that names the candidate of each row. A candidate whose
 estimation failed has no rows;
-\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
+\item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds;
+\item a Monte Carlo study from \code{\link[=monte_carlo]{monte_carlo()}}: the estimates of every
+replication.
 }}
 }
 \value{
@@ -41,6 +43,11 @@ count as the same solution;
 }
 
 A count the fit does not record is \code{NA}.
+
+On a Monte Carlo study it has one row per replication, analysis model
+and parameter: \code{replication}, \code{model}, the parameter's label columns,
+\code{estimate}, \code{standard_error}, \code{p_value}, \code{conf_low}, \code{conf_high} and
+\code{aligned} (whether the classes were matched to the population's).
 
 Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
 comparison, pooled imputations or a data frame.

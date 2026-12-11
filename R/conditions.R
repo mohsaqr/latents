@@ -142,7 +142,8 @@
 #'   \item{`latents_bad_nesting`}{Two models are not nested as the comparison
 #'     requires, including a [bootstrap_lrt()] pair whose held measurement
 #'     blocks differ, are held at different values, or are held in only one of
-#'     the two models.}
+#'     the two models; or a [monte_carlo()] `lrt` pair whose first model is
+#'     not smaller than its second with the same number of classes.}
 #'   \item{`latents_singular_restriction`}{Two models are nested, but the
 #'     restriction is singular at the null, so the likelihood-ratio statistic
 #'     has no chi-square reference: in `compare_models(test = "lrt")`, a
@@ -209,7 +210,10 @@
 #' \describe{
 #'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
 #'     fit (a cross-level family, whose working likelihood is not the
-#'     distribution of any data, or a fit with a noise component).}
+#'     distribution of any data, or a fit with a noise component), or
+#'     [monte_carlo()] cannot refit an analysis model of its family (a model
+#'     with known classes, a random-intercept transition model, an additive
+#'     or cross-level family).}
 #'   \item{`latents_unsupported_inference`}{Standard errors are not available
 #'     for this fit. Raised by [parameter_inference()] for a fit made with
 #'     `prior` (Wald method), for the cross-level families, for a covariate fit
@@ -464,7 +468,12 @@
 #'     its statistic is `NA`.}
 #'   \item{`latents_failed_replicates`}{Some bootstrap replicates failed
 #'     validation, so the bootstrap p-value is `NA`. Also raised by
-#'     `goodness_of_fit(iter = )` when replicates fail to refit.}
+#'     `goodness_of_fit(iter = )` when replicates fail to refit, and by
+#'     [monte_carlo()] when replications fail or do not converge (they are
+#'     listed with their reasons by [get_candidates()]).}
+#'   \item{`latents_no_population_values`}{[monte_carlo()] could not compute
+#'     the population model's own parameter table, so the population values,
+#'     bias, mean squared error and coverage are `NA`.}
 #'   \item{`latents_single_level`}{A message, not a warning: `id = NULL` was
 #'     passed, so the fit has one observation per unit and no second level.
 #'     Raised by [multilpa()] on every such fit and once by an
