@@ -562,6 +562,33 @@
   sum(tau * .mixture_log_density(spec, params))
 }
 
+#' Whether an information matrix has lost its curvature in some direction
+#'
+#' The smallest generalized eigenvalue of the information against a
+#' reference of the same rows at unit curvature, over the directions the
+#' reference spans: invariant to the predictors' units and coding, and near
+#' zero only when the likelihood has gone flat along a direction, as it does
+#' when the estimate runs off to infinity under (quasi-)complete separation.
+#' A fit with any overlap keeps curvature of the order of the share of rows
+#' near the boundary; 1e-8 is far below that.
+#' @param information The information (minus the Hessian).
+#' @param reference The same rows' information at unit curvature.
+#' @param tolerance Generalized eigenvalue below which a direction is flat.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.mixture_flat_curvature <- function(information, reference, tolerance = 1e-8) {
+  if (any(!is.finite(information)) || any(!is.finite(reference))) return(FALSE)
+  decomposition <- eigen(reference, symmetric = TRUE)
+  values <- decomposition$values
+  if (length(values) == 0L || !(max(values) > 0)) return(FALSE)
+  kept <- values > 1e-10 * max(values)
+  basis <- decomposition$vectors[, kept, drop = FALSE] %*%
+    diag(1 / sqrt(values[kept]), sum(kept))
+  relative <- eigen(crossprod(basis, information %*% basis), symmetric = TRUE,
+                    only.values = TRUE)$values
+  min(relative) < tolerance
+}
+
 #' Centres of the design columns that sit far from their origin
 #'
 #' The column mean where it exceeds 1e4 times the column's spread about it,
@@ -667,17 +694,9 @@
     pars
   }
   objective <- function(pars) .mixture_regression_objective(spec, pars, tau)
-  newton_step <- function(pars) {
-    eta <- .mixture_linear_predictors(spec, pars)
-    pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
-                                         eta, pars$sigma2,
-                                         .mixture_inflation_probability(spec, pars),
-                                         spec$bounds, .mixture_link(spec))
-    score_weight <- tau * pieces$gradient
-    info_weight <- tau * pieces$weight
-    gradient <- c(as.vector(crossprod(spec$x, score_weight)),
-                  if (q > 0L) rowSums(crossprod(spec$z, score_weight)) else
-                    numeric())
+  # The joint information of the class and shared coefficients from the rows'
+  # curvature weights (rows by classes).
+  information_of <- function(info_weight) {
     class_blocks <- lapply(seq_len(n_classes), function(k) {
       crossprod(spec$x, spec$x * info_weight[, k])
     })
@@ -690,6 +709,19 @@
       information <- rbind(cbind(information, cross),
                            cbind(t(cross), common_block))
     }
+    information
+  }
+  newton_step <- function(pars) {
+    eta <- .mixture_linear_predictors(spec, pars)
+    pieces <- .mixture_family_derivatives(spec$family, spec$y, spec$trials,
+                                         eta, pars$sigma2,
+                                         .mixture_inflation_probability(spec, pars),
+                                         spec$bounds, .mixture_link(spec))
+    score_weight <- tau * pieces$gradient
+    gradient <- c(as.vector(crossprod(spec$x, score_weight)),
+                  if (q > 0L) rowSums(crossprod(spec$z, score_weight)) else
+                    numeric())
+    information <- information_of(tau * pieces$weight)
     # Solve in information-standardized coordinates when predictor units
     # differ greatly. A ridge based on the largest raw diagonal can otherwise
     # overwhelm the intercept (and turn an ordinary Gaussian MLE into a ridge
@@ -734,9 +766,20 @@
   # A raw slope changes with predictor units. Detect extreme fitted linear
   # predictors, which are invariant to that change of coordinates.
   supported <- (spec$row_weights %||% rep(1, spec$n)) > 0
+  final_eta <- .mixture_linear_predictors(spec, params)
   params$separation <- !.mixture_normal(spec$family) &&
-    any(abs(.mixture_linear_predictors(spec, params)[supported, , drop = FALSE]) >
+    any(abs(final_eta[supported, , drop = FALSE]) >
           .mixture_extreme_predictor(.mixture_link(spec)))
+  if (identical(spec$family, "binomial") && .mixture_probit(spec) && !params$separation) {
+    # The probit's tails are so thin that Newton stops, its gain below
+    # rounding, long before a separating predictor reaches the bound (20
+    # rows at x = -1 and 20 at 1, y = x == 1: a slope of 15.6 with errors of
+    # 1e25; review 2026-12-11). The curvature has then vanished along the
+    # diverging direction, measured against one unit per trial.
+    params$separation <- .mixture_flat_curvature(
+      information_of(tau * .mixture_probit_pieces(spec$y, spec$trials, final_eta)$weight),
+      information_of(tau * spec$trials))
+  }
   if (intercept > 0L) {
     params$beta[intercept, ] <- params$beta[intercept, ] -
       as.vector(crossprod(x_center, params$beta)) - sum(z_center * params$common)

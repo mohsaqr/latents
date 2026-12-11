@@ -182,16 +182,25 @@
 #' shared design rows, the offset and the membership covariates), so P
 #' patterns identify at most P (C - 1) parameters. A mixture with more free
 #' parameters -- every predictor discrete, say one binary factor -- is not
-#' identified: its information matrix is singular at every estimate.
+#' identified: its information matrix is singular at every estimate. Only
+#' rows of positive weight count: a row of weight zero is not in the sample.
+#' Groups of one row each are rows.
 #'
 #' @param spec The ordinal specification.
+#' @param carried One logical per row, `FALSE` for a row of weight zero.
+#' @param one_row_each Whether every class assignment has one row (rows, or
+#'   groups of one row).
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
-.ordinal_check_patterns <- function(spec) {
-  if (spec$n_classes < 2L || !identical(spec$nesting, "observation")) {
+.ordinal_check_patterns <- function(spec, carried = rep(TRUE, spec$n),
+                                    one_row_each = identical(spec$nesting, "observation")) {
+  if (spec$n_classes < 2L || !isTRUE(one_row_each)) {
     return(invisible(NULL))
   }
-  patterns <- nrow(unique(cbind(spec$x, spec$z, spec$offset, spec$w)))
+  # Group membership covariates sit on groups; a singleton group is its row.
+  w <- if (identical(spec$nesting, "group")) spec$w[spec$group_index, , drop = FALSE] else
+    spec$w
+  patterns <- nrow(unique(cbind(spec$x, spec$z, spec$offset, w)[carried, , drop = FALSE]))
   capacity <- patterns * (spec$n_categories - 1L)
   n_parameters <- .mixture_count_parameters(spec)
   if (capacity < n_parameters) {
@@ -551,9 +560,10 @@
   }
   objective <- function(pars) .mixture_regression_objective(spec, pars, tau)
   restriction <- if (.ordinal_shared(spec)) .ordinal_restriction(n_classes, m, p, q)
-  newton_step <- function(pars) {
-    eta <- .mixture_linear_predictors(spec, pars)
-    d <- .ordinal_derivatives(spec, pars, eta)
+  # The gradient and information of every class and the shared slopes, in
+  # the coordinates the Newton step is taken in, from the derivatives `d` of
+  # the rows' log probabilities in their two bounds.
+  joint <- function(d) {
     blocks <- lapply(seq_len(n_classes), function(k) {
       w <- tau[, k]
       cross <- crossprod(upper_design, lower_design * (w * d$upper_lower[, k]))
@@ -615,6 +625,18 @@
   params$separation <- any(vapply(seq_len(spec$n_classes), function(class) {
     any(abs(outer(params$thresholds[, class], eta[supported, class], "-")) > extreme)
   }, logical(1)))
+  if (.mixture_probit(spec) && !params$separation) {
+    # The probit's tails are so thin that Newton stops, its gain below
+    # rounding, long before a separating predictor reaches the bound; the
+    # curvature has then vanished along the diverging direction. It is
+    # measured against unit curvature on the same rows (review 2026-12-11).
+    unit <- matrix(-1, spec$n, n_classes)
+    zero <- matrix(0, spec$n, n_classes)
+    params$separation <- .mixture_flat_curvature(
+      joint(.ordinal_derivatives(spec, params, eta))$information,
+      joint(list(upper = zero, lower = zero, upper_upper = unit, lower_lower = unit,
+                 upper_lower = zero))$information)
+  }
   params
 }
 

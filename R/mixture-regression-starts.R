@@ -499,8 +499,8 @@
   if (isTRUE(params$separation) || isTRUE(params$membership_separation) ||
       isTRUE(params$group_separation) || inflation_separation) {
     warning(warningCondition(paste(
-      "A fitted logit or log mean is extreme: a class may be separating",
-      "on some predictor. Check its fitted probabilities and the reliability",
+      "A fitted logit, probit or log mean is extreme, or its likelihood has",
+      "gone flat: a class may be separating on some predictor. Check its fitted probabilities and the reliability",
       "of its coefficients and standard errors."),
       class = "latents_separation", call = NULL))
   }
