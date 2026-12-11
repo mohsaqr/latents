@@ -140,3 +140,27 @@ test_that("r3step(dif =) uses an error matrix for each category", {
   expect_error(r3step(dif_fit, dif_data, c("z", "g"), dif = "g", level = "groups"),
                class = "latents_bad_argument")
 })
+
+test_that("method = \"lanza\" gives the posterior-weighted means of a step-one covariate", {
+  lanza_fit <- quietly(lpa(step_data, c("a", "b"), n_profiles = 2, model = "VVI", n_starts = 3,
+                           seed = 1, profile_covariates = "y"))
+  table <- as.data.frame(three_step(lanza_fit, step_data, "y", method = "lanza"))
+  posteriors <- lanza_fit$subject_posteriors
+  expect_equal(table$estimate, unname(colSums(posteriors * step_data$y) / colSums(posteriors)),
+               tolerance = 1e-10)
+  expect_identical(unique(table$method), "lanza")
+  expect_error(three_step(step_fit, step_data, "y", method = "lanza"),
+               class = "latents_bad_argument")
+  expect_error(three_step(lanza_fit, step_data, "y", method = "lanza", covariates = "x"),
+               class = "latents_bad_argument")
+  expect_error(three_step(lanza_fit, step_data, "x", method = "bch"),
+               class = "latents_unsupported_three_step")
+  # A fit with membership covariates enters r3step() through `dif`.
+  # y takes hundreds of values, too many for a DIF category.
+  expect_error(r3step(lanza_fit, step_data, c("x", "y"), dif = "y"),
+               class = "latents_bad_covariate")
+  group_fit <- quietly(lpa(step_data, c("a", "b"), n_profiles = 2, model = "VVI", n_starts = 3,
+                           seed = 1, profile_covariates = "g"))
+  expect_s3_class(r3step(group_fit, step_data, c("x", "g"), dif = "g"), "data.frame")
+  expect_error(r3step(group_fit, step_data, c("x", "g")), class = "latents_unsupported_three_step")
+})

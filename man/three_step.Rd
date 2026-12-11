@@ -10,7 +10,7 @@ three_step(
   data,
   outcome,
   level = c("individuals", "groups"),
-  method = c("bch", "proportional", "modal", "ml"),
+  method = c("bch", "proportional", "modal", "ml", "lanza"),
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
@@ -87,11 +87,21 @@ probabilities, and the outcome has a normal (numeric) or multinomial
 \item \code{"proportional"}: each unit is weighted by its posterior class
 probabilities, without correction for classification error;
 \item \code{"modal"}: each unit counts fully in its most probable class,
-without correction.
+without correction;
+\item \code{"lanza"}: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
+Mplus's former DCON). \code{x} must have the outcome among its
+\code{profile_covariates}, so the classes were estimated with it, and the
+class means are its posterior-weighted means in that fit (Latent
+GOLD's \code{profile = LTB}). Adding the outcome's square as a second
+covariate relaxes the equal-variance assumption (Bakk, Oberski and
+Vermunt 2016). Numeric outcomes at \code{level = "individuals"}, without
+\code{covariates}, \code{confounders} or \code{family}; the standard errors are the
+sandwich of the weighted means and ignore that the step-one weights
+are estimated.
 }
 
-The last two are the uncorrected comparisons the correction is judged
-against. See \emph{Methods}.}
+\code{"proportional"} and \code{"modal"} are the uncorrected comparisons the
+correction is judged against. See \emph{Methods}.}
 
 \item{ci_level}{Confidence level of the intervals (default 0.95).}
 
@@ -437,6 +447,15 @@ and an arbitrary secondary model. \emph{Mplus Web Notes}, 21.
 Bakk, Z., & Vermunt, J. K. (2016). Robustness of stepwise latent class
 modeling with continuous distal outcomes. \emph{Structural Equation Modeling},
 23(1), 20-31.
+
+Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2016). Relating latent class
+membership to continuous distal outcomes: Improving the LTB approach and a
+modified three-step implementation. \emph{Structural Equation Modeling}, 23(2),
+278-289.
+
+Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
+outcome in mixture models: A new approach. \emph{Structural Equation
+Modeling}, 20(1), 1-26.
 
 Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
 propensity score weighting with a latent class exposure: Estimating the

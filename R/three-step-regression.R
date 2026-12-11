@@ -819,3 +819,37 @@
   single <- 1 / rowSums(pieces$posteriors * propensity)
   matrix(single, length(single), pieces$n_classes)
 }
+
+#' Check a Lanza-Tran-Bray step three
+#'
+#' The fit must hold the outcome as a covariate of class membership, a
+#' numeric one, at the individual level; the method takes no step-three
+#' covariates, confounders or family.
+#' @param x The fit.
+#' @param outcome The outcome's name.
+#' @param categorical Whether the outcome is categorical.
+#' @param level,step_one,covariates,confounders,family As given to
+#'   [three_step()].
+#' @return `NULL`, invisibly; `latents_bad_argument` otherwise.
+#' @noRd
+.step3_check_lanza <- function(x, outcome, categorical, level, step_one, covariates,
+                               confounders, family) {
+  bad <- function(...) {
+    stop(errorCondition(paste(...), class = "latents_bad_argument", call = NULL))
+  }
+  if (!inherits(x, "multilpa_covariates") || !outcome %in% x$profile_covariates) {
+    bad(sprintf(paste(
+      "`method = \"lanza\"` reads the outcome's class means from a step-one fit",
+      "that has it as a covariate of class membership; refit with",
+      "`profile_covariates = \"%s\"` (Lanza, Tran and Bray 2013)."), outcome))
+  }
+  if (categorical) {
+    bad("`method = \"lanza\"` is available for a numeric outcome.")
+  }
+  if (!identical(level, "individuals") || !identical(step_one, "fixed") ||
+      length(covariates) > 0L || length(confounders) > 0L || !is.null(family)) {
+    bad("`method = \"lanza\"` takes `level = \"individuals\"`, `step_one =",
+        "\"fixed\"` and no `covariates`, `confounders` or `family`.")
+  }
+  invisible(NULL)
+}

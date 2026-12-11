@@ -133,7 +133,8 @@
       "classes, and this mixture regression classifies observations. Fit it",
       "with `id` and `class_level = \"group\"` for a three-step analysis.")
   }
-  .latents_require_fit(object, accepted = c("multilpa", "multilpa_transitions"),
+  .latents_require_fit(object, accepted = c("multilpa", "multilpa_transitions",
+                                            if (covariates_allowed) "multilpa_covariates"),
                        expected = paste("a covariate-free fit from multilpa() or",
                                         "lta(), or a trajectory model from",
                                         "mixture_regression()"))
@@ -350,10 +351,20 @@
 #'   * `"proportional"`: each unit is weighted by its posterior class
 #'     probabilities, without correction for classification error;
 #'   * `"modal"`: each unit counts fully in its most probable class,
-#'     without correction.
+#'     without correction;
+#'   * `"lanza"`: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
+#'     Mplus's former DCON). `x` must have the outcome among its
+#'     `profile_covariates`, so the classes were estimated with it, and the
+#'     class means are its posterior-weighted means in that fit (Latent
+#'     GOLD's `profile = LTB`). Adding the outcome's square as a second
+#'     covariate relaxes the equal-variance assumption (Bakk, Oberski and
+#'     Vermunt 2016). Numeric outcomes at `level = "individuals"`, without
+#'     `covariates`, `confounders` or `family`; the standard errors are the
+#'     sandwich of the weighted means and ignore that the step-one weights
+#'     are estimated.
 #'
-#'   The last two are the uncorrected comparisons the correction is judged
-#'   against. See *Methods*.
+#'   `"proportional"` and `"modal"` are the uncorrected comparisons the
+#'   correction is judged against. See *Methods*.
 #' @param ci_level Confidence level of the intervals (default 0.95).
 #' @param contrast What is reported:
 #'   * `"none"` (default): the outcome mean of each class (for a
@@ -609,6 +620,15 @@
 #' modeling with continuous distal outcomes. *Structural Equation Modeling*,
 #' 23(1), 20-31.
 #'
+#' Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2016). Relating latent class
+#' membership to continuous distal outcomes: Improving the LTB approach and a
+#' modified three-step implementation. *Structural Equation Modeling*, 23(2),
+#' 278-289.
+#'
+#' Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
+#' outcome in mixture models: A new approach. *Structural Equation
+#' Modeling*, 20(1), 1-26.
+#'
 #' Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
 #' propensity score weighting with a latent class exposure: Estimating the
 #' causal effect of reported reasons for alcohol use on problem alcohol use
@@ -658,7 +678,7 @@
 #' @export
 three_step <- function(x, data, outcome,
                        level = c("individuals", "groups"),
-                       method = c("bch", "proportional", "modal", "ml"),
+                       method = c("bch", "proportional", "modal", "ml", "lanza"),
                        ci_level = 0.95, contrast = c("none", "pairs", "overall"),
                        adjust = c("BH", "holm", "hochberg", "hommel",
                                     "bonferroni", "BY", "none"),
@@ -676,7 +696,9 @@ three_step <- function(x, data, outcome,
   step_one <- .latents_match_formal(step_one)
   missing <- .latents_match_formal(missing)
   labelled_fit <- x
+  lanza <- FALSE
   finish <- function(result) {
+    if (lanza && "method" %in% names(result)) result$method <- "lanza"
     attr(result, "step_one") <- step_one
     .latents_relabel(result, labelled_fit)
   }
@@ -737,6 +759,14 @@ three_step <- function(x, data, outcome,
       is.numeric(ci_level) && length(ci_level) == 1L && ci_level > 0 && ci_level < 1
   )
   categorical <- !is.numeric(data[[outcome]])
+  # Lanza, Tran and Bray (2013): the outcome was a membership covariate of
+  # step one, and its class means are its posterior-weighted means there.
+  if (identical(method, "lanza")) {
+    .step3_check_lanza(x, outcome, categorical, level, step_one, covariates, confounders,
+                       family)
+    lanza <- TRUE
+    method <- "proportional"
+  }
   ipw <- .latents_match_formal(ipw)
   regression <- .step3_check_regression(data, outcome, covariates, family, method,
                                         categorical, known, step_one, variance_given,
@@ -788,7 +818,7 @@ three_step <- function(x, data, outcome,
     .latents_known_check_data(x, data)
     values <- data[[outcome]][pieces$kept]
   } else {
-    .multilpa_check_three_step_fit(x)
+    .multilpa_check_three_step_fit(x, covariates_allowed = lanza)
     if (outcome %in% .multilpa_measured_items(x)) {
       stop(errorCondition(sprintf(
         "`%s` helped define the fitted classes, so it is not a distal outcome.",
