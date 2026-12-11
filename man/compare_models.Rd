@@ -101,10 +101,14 @@ or grid, a mixture-regression grid, or \code{test = "lrt"} on mixture
 regressions (the family and regression grids have their own tables,
 \code{as.data.frame(grid)}); \code{latents_incomparable_models} for fits to
 different data; under \code{test = "lrt"}, \code{latents_bad_nesting} for
-models that are not nested and \code{latents_singular_restriction} for a
-singular restriction; and under \code{test = "scaled_lrt"} also
+models that are not nested, \code{latents_singular_restriction} for a
+singular restriction (also a null whose constraints make its profiles
+identical) and \code{latents_bad_argument} for a fit with \code{strata} or \code{fpc};
+and under \code{test = "scaled_lrt"} also
 \code{latents_unsupported_inference} for a model without a scaling
-correction (covariate, transition and known-class fits); under
+correction (covariate, transition and known-class fits) and
+\code{latents_incomparable_models} for fits with different sampling
+designs; under
 \code{test = "vuong"}, \code{latents_unsupported_inference} for known-class fits,
 \code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
 noise refusal for fits Vuong's references do not cover,

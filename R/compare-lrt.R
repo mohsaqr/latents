@@ -69,6 +69,44 @@
   table
 }
 
+#' Check the sampling designs of a likelihood-ratio comparison
+#'
+#' A design (`strata`, `fpc`) changes the variance of the scores, never the
+#' likelihood, so the unscaled statistic is the same with or without one and
+#' its chi-square reference ignores it: it is refused, and the scaled test
+#' asked for. The scaled test reads every model's scaling correction under
+#' its own design, so the models must share one.
+#' @param models,labels The comparison's fits and their labels.
+#' @param scaled Whether the test is `"scaled_lrt"`.
+#' @return `NULL`, invisibly; raises `latents_bad_argument` (an unscaled test
+#'   of a design fit) or `latents_incomparable_models` (different designs).
+#' @noRd
+.latents_lrt_check_designs <- function(models, labels, scaled) {
+  # Exact names: `$design` would match a transition fit's `designs`.
+  design_of <- function(fit) {
+    design <- fit[["design"]]
+    if (is.null(design)) NULL else design[c("stratum", "fraction")]
+  }
+  designed <- vapply(models, function(fit) !is.null(design_of(fit)), logical(1))
+  if (!any(designed)) return(invisible(NULL))
+  if (!scaled) {
+    .latents_refuse_design(paste(
+      "`compare_models(test = \"lrt\")`, whose chi-square reference ignores",
+      "the design; use test = \"scaled_lrt\""))
+  }
+  reference <- design_of(models[[1L]])
+  same <- vapply(models, function(fit) identical(design_of(fit), reference), logical(1))
+  if (!all(same)) {
+    stop(errorCondition(sprintf(paste(
+      "%s %s a different sampling design (strata or finite population",
+      "correction) from %s; the scaled likelihood-ratio test compares models",
+      "under one design. Refit them with the same `strata` and `fpc`."),
+      paste(labels[!same], collapse = ", "), if (sum(!same) > 1L) "have" else "has",
+      labels[[1L]]), class = "latents_incomparable_models", call = NULL))
+  }
+  invisible(NULL)
+}
+
 #' Scale the likelihood-ratio statistics of a comparison
 #'
 #' Satorra and Bentler (2001): with `c0`, `c1` the MLR scaling corrections
@@ -181,6 +219,15 @@
       .latents_lrt_structure(alternative), alternative_label),
       class = c("latents_singular_restriction", "latents_bad_nesting"), call = NULL))
   }
+  if (.latents_constrained_identical_profiles(null)) {
+    stop(errorCondition(sprintf(paste(
+      "%s is nested in %s, but its constraints make every profile the same:",
+      "its class proportions are then not identified and the restriction is",
+      "singular, so twice the log-likelihood difference has no chi-square",
+      "reference. Compare these models with bootstrap_lrt() or on their",
+      "information criteria."), null_label, alternative_label),
+      class = c("latents_singular_restriction", "latents_bad_nesting"), call = NULL))
+  }
   df <- as.integer(alternative$n_parameters - null$n_parameters)
   if (df <= 0L) {
     refuse(sprintf("the second estimates %d free parameters against %d",
@@ -198,6 +245,41 @@
       class = "latents_reversed_likelihood", call = NULL))
   }
   list(statistic = max(0, statistic), df = df)
+}
+
+#' Do a fit's constraints make all its profiles the same?
+#'
+#' When fixed and equal means, variances and response probabilities leave
+#' every profile with the same measurement model, the mixture is one
+#' distribution whatever its class proportions: they are not identified, and
+#' a likelihood-ratio test with this fit as its null is singular there, as a
+#' test of K against fewer classes is. Read off the estimates, which the
+#' constrained M-step makes equal exactly; only a constrained profile or
+#' class fit without other measurement blocks is judged.
+#' @param fit A fitted model.
+#' @return A single logical.
+#' @noRd
+.latents_constrained_identical_profiles <- function(fit) {
+  if (inherits(fit, c("multilpa_transitions", "multilpa_lta")) ||
+      !.latents_has_constraints(fit) || (fit$n_profiles %||% 1L) < 2L ||
+      length(c(fit$ordinal, fit[["count"]], fit$censored)) > 0L ||
+      !is.null(fit$extra_data$direct)) {
+    return(FALSE)
+  }
+  same_rows <- function(block) {
+    if (is.null(block) || length(block) == 0L) return(TRUE)
+    block <- unname(as.matrix(block))
+    isTRUE(all.equal(block, matrix(block[1L, ], nrow(block), ncol(block), byrow = TRUE),
+                     tolerance = sqrt(.Machine$double.eps)))
+  }
+  covariances <- fit$covariances
+  same_covariances <- is.null(covariances) || all(vapply(
+    seq_len(dim(covariances)[3L]), function(profile) {
+      isTRUE(all.equal(unname(covariances[, , profile]), unname(covariances[, , 1L]),
+                       tolerance = sqrt(.Machine$double.eps)))
+    }, logical(1)))
+  same_rows(fit$means) && same_rows(fit$variances) && same_covariances &&
+    all(vapply(fit$response_probabilities %||% list(), same_rows, logical(1)))
 }
 
 #' Why one profile or class model is not a restriction of another

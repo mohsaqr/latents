@@ -144,13 +144,15 @@
 #'   \item{`latents_singular_restriction`}{Two models are nested, but the
 #'     restriction is singular at the null, so the likelihood-ratio statistic
 #'     has no chi-square reference: in `compare_models(test = "lrt")`, a
-#'     spherical covariance structure (EII, VII) within EVE, VVE, EEV or VEV.
+#'     spherical covariance structure (EII, VII) within EVE, VVE, EEV or VEV,
+#'     or a null whose constraints make every profile the same.
 #'     Also inherits from `latents_bad_nesting`. Raised alone by
 #'     [wald_test()] when a test's restrictions are linearly dependent, so
 #'     their covariance cannot be inverted.}
 #'   \item{`latents_incomparable_models`}{Two models were fitted to different
-#'     data, or differ in covariance structure, centering, scaling mode or
-#'     `drop_empty` where the comparison requires them to match.}
+#'     data, or differ in covariance structure, centering, scaling mode,
+#'     `drop_empty` or, in a scaled likelihood-ratio test, sampling design where
+#'     the comparison requires them to match.}
 #'   \item{`latents_parallel_failure`}{The worker cluster could not be started,
 #'     or a broken cluster's surviving processes could not be stopped safely.
 #'     A process lost during fitting is otherwise retried and reported with

@@ -95,10 +95,14 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   regressions (the family and regression grids have their own tables,
 #'   `as.data.frame(grid)`); `latents_incomparable_models` for fits to
 #'   different data; under `test = "lrt"`, `latents_bad_nesting` for
-#'   models that are not nested and `latents_singular_restriction` for a
-#'   singular restriction; and under `test = "scaled_lrt"` also
+#'   models that are not nested, `latents_singular_restriction` for a
+#'   singular restriction (also a null whose constraints make its profiles
+#'   identical) and `latents_bad_argument` for a fit with `strata` or `fpc`;
+#'   and under `test = "scaled_lrt"` also
 #'   `latents_unsupported_inference` for a model without a scaling
-#'   correction (covariate, transition and known-class fits); under
+#'   correction (covariate, transition and known-class fits) and
+#'   `latents_incomparable_models` for fits with different sampling
+#'   designs; under
 #'   `test = "vuong"`, `latents_unsupported_inference` for known-class fits,
 #'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
 #'   noise refusal for fits Vuong's references do not cover,
