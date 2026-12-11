@@ -563,7 +563,8 @@ and \code{observed} and \code{expected} are the tables' Cramer's V; the referenc
 ignores that the model's table is estimated from the same data and can be
 conservative. For a mixed pair or one with a count (\code{"mixed"}, \code{"count"})
 \code{observed} is the posterior-weighted correlation of the values (category
-numbers for a categorical indicator), \code{expected} zero, with no test.
+numbers for a categorical indicator; an indicator with direct effects as
+departures from its row's class expectation), \code{expected} zero, no test.
 \code{p_adjusted} applies \code{adjust} across the tested pairs. A weighted fit
 reports the descriptive columns only.
 }

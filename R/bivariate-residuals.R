@@ -344,13 +344,25 @@
   names(kind) <- c(continuous, names(discrete), count_names, censored_names)
   # The fit's own indicator order, so a pair reads the way the model names it.
   order_of <- order(match(names(kind), x$vars))
+  # A count or discrete indicator with direct effects has each row's own
+  # expectation in each class; the covariates move both indicators of a pair
+  # with them, so their values are compared as departures from it, as a
+  # Gaussian indicator's are once its effects are removed (review M3, D9).
+  expected <- .multilpa_pair_expectations(x, discrete, prepared, count_names,
+                                          length(continuous))
   # Gaussian effects that vary by class are removed class by class: one
   # matrix of values per profile.
-  by_profile <- if (length(continuous) > 0L && .latents_has_varying(x$extra_data$direct)) {
+  varying <- length(continuous) > 0L && .latents_has_varying(x$extra_data$direct)
+  by_profile <- if (varying || length(expected) > 0L) {
     lapply(seq_len(x$n_profiles), function(profile) {
       own <- values
-      own[, seq_along(continuous)] <- .latents_direct_shift(
-        .multilpa_center_like(x, as.matrix(data[continuous])), x$extra_data, x, profile)
+      if (varying) {
+        own[, seq_along(continuous)] <- .latents_direct_shift(
+          .multilpa_center_like(x, as.matrix(data[continuous])), x$extra_data, x, profile)
+      }
+      invisible(lapply(expected, function(item) {
+        own[, item$column] <<- values[, item$column] - item$expected[, profile]
+      }))
       own[, order_of, drop = FALSE]
     })
   }
@@ -358,12 +370,52 @@
        by_profile = by_profile)
 }
 
+#' Each row's expected value of the indicators whose distribution depends on
+#' covariates, by class
+#'
+#' A discrete indicator with direct effects expects `sum_c c p_ic(k)` of its
+#' codes (1 to K); a count with direct effects its row mean
+#' `mu_k exp(b' z_i)`, times `1 - pi_k` when zero-inflated.
+#' @param x A fitted model.
+#' @param discrete From `.multilpa_discrete_items()`.
+#' @param prepared The fit's ordinal and count indicators read from the data
+#'   (`.latents_prepare_extra_like()`), or `NULL`.
+#' @param count_names The count indicators.
+#' @param n_continuous The number of Gaussian columns before the discrete ones.
+#' @return A list, one entry per such indicator: `column` (its column of the
+#'   unordered value matrix) and `expected` (rows by classes).
+#' @noRd
+.multilpa_pair_expectations <- function(x, discrete, prepared, count_names, n_continuous) {
+  discrete_items <- lapply(seq_along(discrete), function(index) {
+    rows <- discrete[[index]]$row_probabilities
+    if (is.null(rows)) return(NULL)
+    list(column = n_continuous + index,
+         expected = vapply(rows, function(probabilities) {
+           drop(probabilities %*% seq_len(ncol(probabilities)))
+         }, numeric(nrow(rows[[1L]]))))
+  })
+  direct <- prepared$location_direct
+  counts <- lapply(seq_along(count_names), function(j) {
+    rows <- if (is.null(direct)) integer() else .latents_location_rows(prepared, "count", j)
+    if (length(rows) == 0L) return(NULL)
+    shift <- .latents_location_shift(direct, x$location_effects, rows, x$n_profiles)
+    means <- exp(sweep(shift, 2L, log(x$count_means[, j]), "+"))
+    if (.latents_zero_inflated(x$extra_data)) {
+      means <- sweep(means, 2L, 1 - x$count_inflation[, j], "*")
+    }
+    list(column = n_continuous + length(discrete) + j, expected = means)
+  })
+  Filter(Negate(is.null), c(discrete_items, counts))
+}
+
 #' Residual correlation for each pair that has neither a table nor a normal model
 #'
 #' A pair with a count indicator, or of a Gaussian and a discrete indicator,
 #' is assessed by the posterior-weighted correlation of the two indicators'
 #' values within the profile (pooled over the profiles under `"overall"`),
-#' centred on each profile's weighted means. The model makes the indicators
+#' centred on each profile's weighted means. An indicator with direct
+#' effects enters as its departure from each row's class expectation
+#' (`.multilpa_pair_expectations()`). The model makes the indicators
 #' independent within a profile, so the model-implied correlation is zero.
 #' No reference distribution is attached: `statistic`, `df` and `p_value`
 #' are `NA`.

@@ -540,7 +540,8 @@
 #' ignores that the model's table is estimated from the same data and can be
 #' conservative. For a mixed pair or one with a count (`"mixed"`, `"count"`)
 #' `observed` is the posterior-weighted correlation of the values (category
-#' numbers for a categorical indicator), `expected` zero, with no test.
+#' numbers for a categorical indicator; an indicator with direct effects as
+#' departures from its row's class expectation), `expected` zero, no test.
 #' `p_adjusted` applies `adjust` across the tested pairs. A weighted fit
 #' reports the descriptive columns only.
 #'
