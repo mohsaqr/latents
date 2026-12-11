@@ -247,9 +247,10 @@ constraints. Class numbers are kept as described in \code{\link[=lca]{lca()}}.
 \item Means and variances are constrained under a diagonal structure,
 \code{"VVI"} or \code{"EEI"} (\code{variance_model} and \code{covariance_model} at their
 defaults, or \code{"equal"}), and not with centring or scaling, known
-classes, covariates, \code{prior}, \code{noise}, \code{fixed} or \code{direct_effects}
-(\code{latents_bad_argument}). Proportions are not constrained with
-membership covariates, which make them functions of the covariates.
+classes, \code{prior}, \code{noise}, \code{fixed} or \code{direct_effects}
+(\code{latents_bad_argument}). They take \code{profile_covariates}; the
+proportions do not, as membership covariates make them functions of
+the covariates.
 A row that names an unknown class or indicator, fixes a variance
 below \code{min_variance} or a proportion outside (0, 1), sets
 proportions that cannot sum to one, names a parameter twice or puts
@@ -263,7 +264,8 @@ estimates and standard errors agree. Mplus's errors of a fixed class
 proportion with the others free, which it can write only through
 \verb{MODEL CONSTRAINT}, are up to 3\% from the inverse Hessian, which
 latents gives. Equal proportions also agree with mclust's \code{equalPro},
-MoEClust and Rmixmod.
+MoEClust and Rmixmod. With a membership covariate, compared in
+\code{equivalence/constraints-covariates} with both programs.
 }
 
 \references{

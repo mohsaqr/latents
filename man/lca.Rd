@@ -180,9 +180,11 @@ determined probability has none (\code{NA} in \code{"responses"}, named in the
 probabilities share one.
 \item \code{compare_models(constrained, free, test = "lrt")} tests the
 constraints; the second fit's constraints must hold in the first.
-\item Constraints take \code{missing}, weights, the start controls and
-continuous indicators beside the categorical ones; not
-\code{known_class}, covariates, \code{direct_effects}, \code{local_dependence},
+\item Constraints take \code{missing}, weights, the start controls, continuous
+indicators beside the categorical ones and \code{profile_covariates}
+(the membership model is fitted with the constrained measurement;
+Mplus's \verb{c ON x} with \code{@} and labels); not \code{known_class},
+\code{group_covariates}, \code{direct_effects}, \code{local_dependence},
 \code{fixed}, \code{prior}, \code{noise}, ordinal or count indicators
 (\code{latents_bad_argument}). A table that is malformed, names an unknown
 class, indicator or category, fixes a value out of range, names a
