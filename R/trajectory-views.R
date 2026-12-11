@@ -26,12 +26,28 @@
   posterior <- if (growth) x$expectation$posterior else x$expectation$group_tau
   family <- spec$family %||% "gaussian"
   inverse_link <- switch(family, gaussian = identity, binomial = stats::plogis,
-                         poisson = exp, negative_binomial = exp)
+                         poisson = exp, negative_binomial = exp,
+                         zero_inflated_poisson = exp,
+                         zero_inflated_negative_binomial = exp,
+                         censored_normal = identity)
   response_mean <- if (identical(family, "ordinal")) {
     function(linear, classes) {
       scores <- .ordinal_expected_scores(
         matrix(linear, length(linear), spec$n_classes), x$params$thresholds)
       scores[cbind(seq_along(linear), classes)]
+    }
+  } else if (.mixture_zero_inflated(family)) {
+    # The count mean times the probability of the count state, row by row.
+    function(linear, classes) {
+      inflation <- .mixture_inflation_probability(spec, x$params)
+      exp(linear) * (1 - inflation[cbind(seq_along(linear), classes)])
+    }
+  } else if (identical(family, "censored_normal")) {
+    # The latent mean clamped to the censoring points, in expectation.
+    function(linear, classes) {
+      means <- .mixture_censored_mean(matrix(linear, length(linear), spec$n_classes),
+                                      x$params$sigma2, spec$bounds)
+      means[cbind(seq_along(linear), classes)]
     }
   } else function(linear, classes) inverse_link(linear)
   list(growth = growth, spec = spec, posterior = posterior,
@@ -58,7 +74,8 @@
 #'
 #' The class's linear predictor is linear in its coefficients, so its
 #' standard error is exact given their covariance; the band is formed on the
-#' link scale and carried to the response scale. An ordinal class's mean (the
+#' link scale and carried to the response scale (a censored-normal class's is
+#' the band of its latent mean, as PROC TRAJ draws it). An ordinal class's mean (the
 #' expected category score) also depends on its thresholds, so its band is
 #' the delta method's on the score scale and `std_error` is on that scale.
 #'
@@ -77,6 +94,9 @@
   if (identical(view$family, "ordinal")) {
     return(.ordinal_trajectory_band(x, design, inference, z, view$classes))
   }
+  if (.mixture_zero_inflated(view$family)) {
+    return(.zero_inflated_trajectory_band(x, design, rows, inference, z, view$classes))
+  }
   do.call(rbind, lapply(view$classes, function(class) {
     names <- c(sprintf("coefficient.%s.%s", class, colnames(spec$x)),
                if (ncol(spec$z) > 0L) sprintf("coefficient.common.%s", colnames(spec$z)))
@@ -84,13 +104,54 @@
     covariance <- inference$vcov[names, names, drop = FALSE]
     std_error <- .inference_delta_se(design, covariance, "rowsums")
     response <- view$inverse_link(estimate)
-    response_derivative <- switch(view$family, gaussian = rep(1, length(estimate)),
+    response_derivative <- switch(view$family, gaussian = ,
+                                  censored_normal = rep(1, length(estimate)),
                                   binomial = response * (1 - response),
                                   poisson = , negative_binomial = response)
     data.frame(class = class, estimate = response,
                std_error = std_error * response_derivative,
                conf_low = view$inverse_link(estimate - z * std_error),
                conf_high = view$inverse_link(estimate + z * std_error),
+               stringsAsFactors = FALSE)
+  }))
+}
+
+#' Each zero-inflated class's mean count along the rows, with a Wald band
+#'
+#' The mean, exp(eta) (1 - pi), depends on the inflation logit (and its
+#' covariates' slopes) as well as the coefficients, so its standard error is
+#' the delta method's over every packed estimate, on the log scale, where the
+#' band is formed and carried back. The inflation covariates are read from
+#' `rows`.
+#' @param x A trajectory fit with a zero-inflated family.
+#' @param design The regression design of the rows.
+#' @param rows The rows, with the inflation covariates.
+#' @param inference The inference list.
+#' @param z The critical value.
+#' @param classes The class names.
+#' @return As `.trajectory_band()`.
+#' @noRd
+.zero_inflated_trajectory_band <- function(x, design, rows, inference, z, classes) {
+  spec <- x$spec
+  points <- spec
+  points$n <- nrow(rows)
+  if (.mixture_inflation_regressed(spec)) {
+    blueprint <- spec$inflation_design
+    frame <- stats::model.frame(blueprint$terms, rows, xlev = blueprint$xlevels,
+                                na.action = stats::na.fail)
+    points$inflation_x <- stats::model.matrix(blueprint$terms, frame,
+      contrasts.arg = blueprint$contrasts)[, colnames(spec$inflation_x), drop = FALSE]
+  }
+  do.call(rbind, lapply(seq_along(classes), function(k) {
+    delta <- .mixture_delta(inference$theta, inference$vcov, function(theta) {
+      params <- .mixture_unpack(spec, theta, x$params)
+      eta <- drop(design %*% c(params$beta[, k], params$common)) + attr(design, "offset")
+      eta + log1p(-.mixture_inflation_probability(points, params)[, k])
+    })
+    data.frame(class = classes[k], estimate = exp(delta$estimate),
+               std_error = exp(delta$estimate) * delta$std_error,
+               conf_low = exp(delta$estimate - z * delta$std_error),
+               conf_high = exp(delta$estimate + z * delta$std_error),
                stringsAsFactors = FALSE)
   }))
 }

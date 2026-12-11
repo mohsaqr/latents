@@ -673,7 +673,9 @@
   time <- .growth_time_variable(x, time)
   data <- x$spec$model_data
   grid <- seq(min(data[[time]]), max(data[[time]]), length.out = n_points)
-  predictors <- setdiff(all.vars(stats::delete.response(x$spec$terms)), x$spec$id)
+  # The inflation covariates too: a zero-inflated class's mean depends on them.
+  predictors <- setdiff(c(all.vars(stats::delete.response(x$spec$terms)),
+                          all.vars(x$spec$inflation_covariates %||% ~1)), x$spec$id)
   rows <- .mixture_typical_rows(data[predictors], time, grid)
   band <- .trajectory_band(x, rows, inference, level)
   out <- data.frame(class = band$class, time = rep(grid, x$spec$n_classes),
