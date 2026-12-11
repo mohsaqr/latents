@@ -38,7 +38,9 @@
     n_groups = x$n_groups, group_index = x$group_index, group_ids = x$group_ids,
     vars = x$vars, continuous = x$continuous, categorical = x$categorical,
     variance_model = x$variance_model, covariance_model = x$covariance_model,
-    min_probability = x$min_probability), class = "multilpa")
+    min_probability = x$min_probability,
+    # Known classes (R/known-class-lta.R): the mask fixing each unit's class.
+    group_log_density = x$group_log_density), class = "multilpa")
 }
 
 #' Which cross-sectional coordinates the transition model shares
@@ -118,6 +120,7 @@
   parameters <- .multilpa_decode(c(measurement, numeric(n_types * n_free), group),
                                  view)
   parameters$profile_probabilities <- NULL
+  parameters$group_log_density <- view$group_log_density
   softmax <- function(logits) {
     full <- c(logits, 0)
     exp(full - .multilpa_log_sum_exp(matrix(full, 1L)))

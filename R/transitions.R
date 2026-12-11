@@ -262,6 +262,8 @@
   group_scores <- matrix(vapply(passes, `[[`, numeric(n_groups), "log_scaled"),
                          n_groups, n_types)
   weighted <- sweep(group_scores, 2L, log(parameters$group_probabilities), "+")
+  # Known classes (R/known-class-lta.R) fix each unit's group class.
+  if (!is.null(parameters$group_log_density)) weighted <- weighted + parameters$group_log_density
   group_log_likelihood <- .multilpa_log_sum_exp(weighted) + emission$offset
   group_posteriors <- exp(sweep(weighted, 1L, .multilpa_row_max(weighted), "-"))
   group_posteriors <- group_posteriors / rowSums(group_posteriors)
@@ -695,8 +697,13 @@
 #'   are carried by the intercept and not by staying in a profile. It takes
 #'   binary, ordinal, count and continuous indicators and fits the basic model
 #'   only (see *Random intercept*).
+#' @param known_class `NULL` (default), or a column of `data` holding an
+#'   observed grouping of the units (Mplus `KNOWNCLASS`), the same at every
+#'   occasion of a unit. The initial and transition probabilities are then
+#'   free in every known class and the measurement is shared (see *Known
+#'   classes*).
 #'
-#' @return A fitted model of one of three classes.
+#' @return A fitted model of one of three classes (four with `known_class`).
 #'
 #'   **`multilpa_transitions`** is returned for the basic model: continuous
 #'   or categorical indicators, homogeneous first-order transitions,
@@ -805,6 +812,21 @@
 #' when the log likelihood is below that of the model without the intercept;
 #' `latents_boundary` when the observed information is not positive
 #' definite.
+#'
+#' @section Known classes:
+#' With `known_class`, a unit of known class `h` has the likelihood
+#' \eqn{P(h) \sum_s P(s_1 \mid h) \prod_t P(s_t \mid s_{t-1}, h)
+#' \prod_t f(y_t \mid s_t)}, Mplus User's Guide example 8.13: the group
+#' classes of the basic model with observed membership. `P(h)` is the
+#' observed proportion; as in Mplus the log likelihood includes the known
+#' classes' term \eqn{\sum_h n_h \log(n_h / n)} and the parameters their
+#' `H - 1` logits. The fit is a `multilpa_known_transitions`, whose
+#' tables say `known_class` (the column's values) where a basic fit says
+#' `group_class`, with `"known_classes"` added. Refused
+#' (`latents_bad_argument`) with `n_group_classes` above 1,
+#' `random_intercept` or an option of the general engine; refused
+#' (`latents_bad_data`) when a unit's known class varies or a known class
+#' has no more units than profiles.
 #'
 #' @section Random intercept:
 #' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
@@ -947,7 +969,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
-                            random_intercept = FALSE, screen_iter = NULL) {
+                            random_intercept = FALSE, screen_iter = NULL,
+                            known_class = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -958,7 +981,9 @@ lta <- function(data, vars, id, n_profiles, time,
   setup_call <- as.call(c(list(quote(.lta_setup)), formals_as_symbols,
                           list(call = quote(fitting_call))))
   plan <- eval(setup_call, environment())
-  .latents_keep_data(.lta_run_plan(plan, cores), data)
+  fit <- .lta_run_plan(plan, cores)
+  if (!is.null(known_class)) fit <- .lta_known_finish(fit, data, known_class)
+  .latents_keep_data(fit, data)
 }
 
 #' Prepare a latent transition fit without running its starts
@@ -994,7 +1019,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL, screen_iter = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
-                            random_intercept = FALSE, call = NULL) {
+                            random_intercept = FALSE, known_class = NULL, call = NULL) {
   cores <- .latents_check_cores(cores)
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
@@ -1069,6 +1094,10 @@ lta <- function(data, vars, id, n_profiles, time,
                             n_starts, max_iter, tol, min_variance,
                             min_probability, seed, categorical)
   time_values <- .multilpa_time_values(data, time, id, vars)
+  .lta_known_check(known_class, data, vars, id, time, c(
+    "`n_group_classes` above 1" = n_group_classes > 1L,
+    "`random_intercept`" = isTRUE(random_intercept),
+    "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement = \"occasion\"`, `weights`, `ordinal` or `count`" = general))
   .latents_require("`random_intercept` must be TRUE or FALSE" =
                      isTRUE(random_intercept) || isFALSE(random_intercept))
   if (random_intercept) {
@@ -1165,6 +1194,9 @@ lta <- function(data, vars, id, n_profiles, time,
     stop(errorCondition("Multiple group classes are not identifiable with only singleton groups.",
         class = "latents_unidentified", call = NULL))
   }
+  # Known classes are group classes of observed membership (R/known-class-lta.R).
+  known <- .lta_known_attach(known_class, data, groups, n_profiles)
+  if (!is.null(known)) n_group_classes <- length(known$levels)
   .latents_local_seed(seed)
   # Centering is a translation of the indicators, with no density Jacobian and
   # no change of scale; the fitted means are shifted back before they are read.
@@ -1182,9 +1214,10 @@ lta <- function(data, vars, id, n_profiles, time,
                                    screen_iter = screen_iter)
   prepare <- function(start_index) {
     initial <- .multilpa_transition_initialize(
-      x, groups$index, n_profiles, n_group_classes, variance_model,
-      min_variance, start_index, covariance_model, codes, n_categories,
+      x, groups$index, n_profiles, if (is.null(known)) n_group_classes else 1L,
+      variance_model, min_variance, start_index, covariance_model, codes, n_categories,
       min_probability, kind = .latents_start_kind(start_index, n_starts))
+    if (!is.null(known)) initial <- .lta_known_start(initial, known)
     if (!is.null(structure)) {
       initial <- .multilpa_project_start(initial, structure, nrow(x), min_variance)
     }

@@ -141,6 +141,11 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
     "`x` must be a fitted model of this package" =
       inherits(x, c(.latents_model_classes, "multilpa_known_class")))
   if (inherits(x, "multilpa_known_class")) .latents_known_labelling(x, level)
+  if (inherits(x, "multilpa_known_transitions") && identical(level, "groups")) {
+    stop(errorCondition(paste(
+      "`label_groups()` does not name known classes: they keep the values of",
+      "their column."), class = "latents_bad_argument", call = NULL))
+  }
   n <- .latents_label_counts(x)[[level]]
   if (identical(level, "profiles") && n < 1L) {
     stop(errorCondition(paste0(

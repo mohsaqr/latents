@@ -47,7 +47,8 @@ lta(
   acceleration = c("squarem", "none"),
   cores = 1L,
   random_intercept = FALSE,
-  screen_iter = NULL
+  screen_iter = NULL,
+  known_class = NULL
 )
 }
 \arguments{
@@ -300,9 +301,15 @@ binary, ordinal, count and continuous indicators and fits the basic model
 only (see \emph{Random intercept}).}
 
 \item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
+
+\item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
+observed grouping of the units (Mplus \code{KNOWNCLASS}), the same at every
+occasion of a unit. The initial and transition probabilities are then
+free in every known class and the measurement is shared (see \emph{Known
+classes}).}
 }
 \value{
-A fitted model of one of three classes.
+A fitted model of one of three classes (four with \code{known_class}).
 
 \strong{\code{multilpa_transitions}} is returned for the basic model: continuous
 or categorical indicators, homogeneous first-order transitions,
@@ -435,6 +442,23 @@ quadrature rule, when the estimates are not at a stationary point, and
 when the log likelihood is below that of the model without the intercept;
 \code{latents_boundary} when the observed information is not positive
 definite.
+}
+
+\section{Known classes}{
+
+With \code{known_class}, a unit of known class \code{h} has the likelihood
+\eqn{P(h) \sum_s P(s_1 \mid h) \prod_t P(s_t \mid s_{t-1}, h)
+\prod_t f(y_t \mid s_t)}, Mplus User's Guide example 8.13: the group
+classes of the basic model with observed membership. \code{P(h)} is the
+observed proportion; as in Mplus the log likelihood includes the known
+classes' term \eqn{\sum_h n_h \log(n_h / n)} and the parameters their
+\code{H - 1} logits. The fit is a \code{multilpa_known_transitions}, whose
+tables say \code{known_class} (the column's values) where a basic fit says
+\code{group_class}, with \code{"known_classes"} added. Refused
+(\code{latents_bad_argument}) with \code{n_group_classes} above 1,
+\code{random_intercept} or an option of the general engine; refused
+(\code{latents_bad_data}) when a unit's known class varies or a known class
+has no more units than profiles.
 }
 
 \section{Random intercept}{
