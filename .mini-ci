@@ -40,7 +40,7 @@ job equivalence-c  R CMD INSTALL . && Rscript equivalence/run.R '^([m-r]|s[^i]|[
 job equivalence-v  R CMD INSTALL . && Rscript equivalence/run.R '^verification-'
 # Recovery of known parameters from simulab data (simulab-recovery/): about an
 # hour of Monte Carlo, so it runs on its own rather than in shard C.
-job equivalence-r  R CMD INSTALL . && Rscript equivalence/run.R '^simulab-recovery$'
+job equivalence-r  R CMD INSTALL . && Rscript equivalence/run.R '^simulab-recovery(-m2)?$'
 # The numerical references of the package's own models (tests/equivalence/).
 job equivalence-t  R CMD INSTALL . && Rscript equivalence/run.R --dir=tests/equivalence
 # Prova Verify: the same files as declared comparisons (../equivalence/STANDARD.md), recorded in
