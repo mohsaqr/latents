@@ -53,11 +53,11 @@
     response <- round(as.vector(response))
   }
   if (!is.null(levels)) {
-    codes <- match(as.character(response), levels)
+    codes <- match(.category_text(response), levels)
     if (anyNA(codes)) {
       bad_data(sprintf(
         "The outcome has categories the model was not fitted with: %s.",
-        paste(sprintf("`%s`", unique(as.character(response)[is.na(codes)])),
+        paste(sprintf("`%s`", unique(.category_text(response)[is.na(codes)])),
               collapse = ", ")))
     }
     return(list(y = as.numeric(codes), trials = rep(1, length(codes))))
@@ -71,11 +71,21 @@
   kind <- if (is.ordered(response)) "ordered" else if (is.factor(response))
     "factor" else if (is.character(response)) "character" else "numeric"
   values <- if (is.factor(response)) levels(response) else sort(unique(response))
-  labels <- as.character(values)
+  labels <- .category_text(values)
   if (length(values) < 2L) {
     bad_data("A nominal outcome needs at least two observed categories.")
   }
-  list(y = as.numeric(match(as.character(response), labels)),
+  # A coefficient is named `<category>:<term>`, and terms hold `:` (x:z), so
+  # a category with a `:` would make names ambiguous: "A:x:z" is category A's
+  # x:z or category A:x's z (review 2026-12-11).
+  if (any(grepl(":", labels, fixed = TRUE))) {
+    bad_data(sprintf(paste(
+      "A nominal outcome's categories name its coefficients as",
+      "`<category>:<term>`, so they cannot contain `:`; rename %s."),
+      paste(sprintf("`%s`", labels[grepl(":", labels, fixed = TRUE)]),
+            collapse = ", ")))
+  }
+  list(y = as.numeric(match(.category_text(response), labels)),
        trials = rep(1, length(response)), levels = labels, values = values,
        kind = kind)
 }

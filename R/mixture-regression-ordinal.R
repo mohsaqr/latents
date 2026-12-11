@@ -80,11 +80,11 @@
   }
   if (!is.null(levels)) {
     # New data: any type whose values name the fitted categories.
-    codes <- match(as.character(response), levels)
+    codes <- match(.category_text(response), levels)
     if (anyNA(codes)) {
       bad_data(sprintf(
         "The outcome has categories the model was not fitted with: %s.",
-        paste(sprintf("`%s`", unique(as.character(response)[is.na(codes)])),
+        paste(sprintf("`%s`", unique(.category_text(response)[is.na(codes)])),
               collapse = ", ")))
     }
     return(list(y = as.numeric(codes), trials = rep(1, length(codes))))
@@ -98,13 +98,33 @@
   kind <- if (is.ordered(response)) "ordered" else if (is.factor(response))
     "factor" else "numeric"
   values <- if (is.factor(response)) levels(response) else sort(unique(response))
-  labels <- as.character(values)
+  labels <- .category_text(values)
   if (length(values) < 2L) {
     bad_data("An ordinal outcome needs at least two observed categories.")
   }
-  list(y = as.numeric(match(as.character(response), labels)),
+  list(y = as.numeric(match(.category_text(response), labels)),
        trials = rep(1, length(response)), levels = labels, values = values,
        kind = kind)
+}
+
+#' Category labels of an outcome's values, exact for whole numbers
+#'
+#' A whole number is written out in full (`sprintf("%.0f")`), not in the
+#' shortest form `as.character()` gives, which rounds to 15 significant
+#' digits: 1e15 + 0, 2 and 4 all became `"1e+15"` (review 2026-12-11).
+#' Other values (factor levels, text, a non-whole number in new data) are
+#' taken as text.
+#' @param values A vector or factor.
+#' @return A character vector, one label per value.
+#' @noRd
+.category_text <- function(values) {
+  if (!is.numeric(values)) return(as.character(values))
+  values <- as.vector(values)
+  whole <- is.finite(values) & abs(values - round(values)) < sqrt(.Machine$double.eps)
+  out <- as.character(values)
+  # Adding zero turns a negative zero into zero, which "%.0f" would print "-0".
+  out[whole] <- sprintf("%.0f", round(values[whole]) + 0)
+  out
 }
 
 #' Refuse an ordinal mixture that its data cannot identify
