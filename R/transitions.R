@@ -1339,7 +1339,8 @@ lta <- function(data, vars, id, n_profiles, time,
       n_profiles, n_group_classes, ncol(x), n_categories, variance_model,
       covariance_model, structure) -
       as.integer(n_profiles - 1L) * sum(parameters$empty_transition_rows) -
-      (transition_constraints$reduction %||% 0L)
+      .lta_constraint_reduction(transition_constraints,
+                                parameters$empty_transition_rows[, 1L])
     starts <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
       attempt <- attempts[[start_index]]
       data.frame(start = start_index, log_likelihood = scores[start_index],

@@ -196,6 +196,31 @@
   cells
 }
 
+#' The parameters the constraints remove, beside those of empty rows
+#'
+#' An empty transition row (no one in its profile before the last occasion)
+#' is already uncounted, all `K - 1` of its probabilities; a constraint on it
+#' removes nothing more. The constraints remove the rest: of the constrained
+#' simplexes that are not empty, the `K - 1` each would have, less the
+#' dimension of the constrained set on their cells.
+#' @param compiled From `.lta_compile_constraints()`, or `NULL`.
+#' @param empty One logical per origin profile: whether its row is empty.
+#' @return A non-negative integer.
+#' @noRd
+.lta_constraint_reduction <- function(compiled, empty) {
+  if (is.null(compiled)) return(0L)
+  cells <- compiled$cells
+  vacant <- cells$parameter == "transition" & empty[ifelse(is.na(cells$from), 1L, cells$from)]
+  if (!any(vacant)) return(compiled$reduction)
+  basis <- .latents_constraint_basis(cells, .latents_constraint_system(cells)$A)$N
+  kept <- !vacant
+  n_kept <- length(unique(cells$simplex[kept]))
+  dimension <- if (any(kept) && ncol(basis) > 0L) {
+    qr(basis[kept, , drop = FALSE])$rank
+  } else 0L
+  as.integer(n_kept * (compiled$n_profiles - 1L) - dimension)
+}
+
 #' Read the constrained cells out of an initial distribution and a transition
 #' matrix
 #' @param initial A vector over profiles (probabilities or counts).
