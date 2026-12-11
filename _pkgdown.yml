@@ -84,6 +84,8 @@ reference:
   - enumerate_regressions
   - compare_models
   - latents-predict
+  - get_marginal_effects
+  - get_marginal_means
 
 - title: External variables
   desc: Three-step analysis with a correction for classification error.
