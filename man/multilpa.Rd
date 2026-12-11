@@ -318,7 +318,16 @@ every profile, so what it explains is not read as a profile difference;
 or nominal) the covariate moves the log odds of each category against
 the first by the same amount in every class (differential item
 functioning), and the response probabilities are then at covariate
-zero; \code{\link[=lca]{lca()}} describes it under \emph{Direct effects on categorical indicators}.}
+zero; \code{\link[=lca]{lca()}} describes it under \emph{Direct effects on categorical indicators}.
+On an ordinal indicator the covariate moves the class location (the
+adjacent-category or cumulative predictor, whose thresholds stay shared),
+and on a count indicator its log mean; a zero-inflated count takes the
+effect on its count part only, its structural-zero probability staying
+one per class. A named list, \code{list("y ~ z" = "varying")}, gives each
+effect \code{"equal"} (the same in every class, the character form) or
+\code{"varying"} (one effect per class: Mplus \verb{\%c#k\% y ON z}, Latent GOLD
+\verb{y <- z | Cluster}). \code{\link[=lpa]{lpa()}} describes both under \emph{Direct effects by
+class and on ordinal and count indicators}.}
 
 \item{search}{How the starting values are searched. \code{"kmeans"} runs all
 \code{n_starts} starts to convergence. \code{"emEM"} screens a pool of \code{n_screen}

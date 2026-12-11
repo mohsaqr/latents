@@ -52,9 +52,11 @@ parameters, a noise component for outliers, and covariates that
 predict profile membership.
 \item \code{direct_effects}: covariates that act on an indicator within the
 profiles, written \code{"indicator ~ covariate"}, shifting a continuous
-indicator's mean (or a categorical indicator's log odds) by the same
-amount in every profile. \code{\link[=multilpa]{multilpa()}} documents the argument and
-\code{\link[=lca]{lca()}} the model on categorical indicators.
+indicator's mean (or a categorical indicator's log odds, an ordinal
+one's location, a count's log mean) by the same amount in every
+profile, or by one amount per profile with
+\code{list("indicator ~ covariate" = "varying")}. \code{\link[=multilpa]{multilpa()}} documents
+the argument and \code{\link[=lca]{lca()}} the model on categorical indicators.
 }
 
 \code{id} and \code{n_group_classes} are not accepted: they belong to the
@@ -268,10 +270,49 @@ MoEClust and Rmixmod. With a membership covariate, compared in
 \code{equivalence/constraints-covariates} with both programs.
 }
 
+\section{Direct effects by class and on ordinal and count indicators}{
+
+An effect on an ordinal indicator adds \verb{b' z} to its class location: in
+the adjacent-category model \verb{log P(c + 1) / P(c) = a_c + eta_k + b' z}, in
+the cumulative one \verb{P(u <= c) = F(tau_c - eta_k - b' z)} (Mplus \verb{u ON z}
+for a \code{CATEGORICAL} item, with the class thresholds held parallel;
+\code{MASS::polr()} with one class). An effect on a count indicator multiplies
+its class mean by \verb{exp(b' z)} (Mplus \code{COUNT} \verb{u ON z}; \code{glm()},
+\code{MASS::glm.nb()} and \code{pscl::zeroinfl(u ~ z | 1)} with one class). The
+class locations and means are reported at covariate zero.
+
+\code{list("u ~ z" = "varying")} estimates one effect per class (Mplus
+\verb{\%c#k\% u ON z}, Latent GOLD \verb{u <- 1 + Cluster + z | Cluster}), on any
+kind of indicator; \code{"direct_effects"} then has a first column \code{profile},
+\code{NA} for an effect the classes share. With every continuous indicator
+given the same class-varying covariates the model is the expert network
+of a Gaussian mixture of experts (\code{MoEClust::MoE_clust(expert = ~ z)};
+Murphy and Murphy 2020), fitted under any of the 14 covariance structures
+by a weighted least squares per class (Zellner 1962). Otherwise effects on
+continuous indicators need a diagonal structure (EEI or VVI).
+Class-varying effects on continuous indicators are not combined with
+factor structures; effects on ordinal and count indicators, like those on
+categorical ones, combine with membership covariates and not with \code{time},
+\code{prior}, \code{noise}, \code{fixed} or \code{start}; censored indicators take none.
+\code{equivalence/direct-effects-varying} and
+\code{equivalence/direct-effects-ordinal-count} compare the models with Mplus
+9.1.1 (ML and MLR), Latent GOLD 6.1 and MoEClust.
+}
+
 \references{
 Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via
 the ECM algorithm: A general framework. \emph{Biometrika}, 80(2), 267-278.
 \doi{10.1093/biomet/80.2.267}
+
+Murphy, K., & Murphy, T. B. (2020). Gaussian parsimonious clustering
+models with covariates and a noise component. \emph{Advances in Data
+Analysis and Classification}, 14(2), 293-325.
+\doi{10.1007/s11634-019-00373-8}
+
+Zellner, A. (1962). An efficient method of estimating seemingly
+unrelated regressions and tests for aggregation bias. \emph{Journal of the
+American Statistical Association}, 57(298), 348-368.
+\doi{10.1080/01621459.1962.10480664}
 }
 \examples{
 fit <- lpa(srl, c("cognitive_strategies", "intrinsic_value",

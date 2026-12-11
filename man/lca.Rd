@@ -49,7 +49,11 @@ classes, written \code{"indicator ~ covariate"}: the covariate moves the
 log odds of each category against the first by the same amount in
 every class (item bias), and \code{"responses"} reports the probabilities
 at covariate zero; \code{get_results(fit, "direct_effects")} has the
-effects. See \emph{Direct effects on categorical indicators}.
+effects. See \emph{Direct effects on categorical indicators}. On an
+\code{ordinal} or \code{count} indicator the covariate moves its location or
+log mean, and \code{list("u ~ z" = "varying")} gives one effect per class;
+\code{\link[=lpa]{lpa()}} describes both under \emph{Direct effects by class and on
+ordinal and count indicators}.
 }
 
 \code{id} and \code{n_group_classes} are not accepted (they belong to the
