@@ -17,7 +17,11 @@ three_step(
   vcov_type = c("cluster", "independent", "observed"),
   variance = c("varying", "equal"),
   step_one = c("fixed", "estimated"),
-  missing = c("error", "exclude")
+  missing = c("error", "exclude"),
+  covariates = character(),
+  family = NULL,
+  confounders = character(),
+  ipw = c("class", "bray")
 )
 }
 \arguments{
@@ -173,6 +177,50 @@ or on none.
 }
 
 An outcome missing for every unit is refused under either value.}
+
+\item{covariates}{Numeric, complete columns of \code{data} that predict a
+numeric outcome within each class: step three is then a regression in
+every class (intercept and slopes class-specific) under the chosen
+correction, the distal-outcome model of Bakk and Vermunt (2016) and
+Mplus's manual BCH and ML three-step regressions. Under \code{"ml"} the
+covariates also predict class membership (a multinomial logit estimated
+jointly), as in Latent GOLD's \code{Cluster <- 1 + x}. Not for a
+categorical outcome or a fit with known classes (refused). Default:
+none.}
+
+\item{family}{The distribution of a numeric outcome within a class:
+\itemize{
+\item \code{NULL} (default): \code{"gaussian"};
+\item \code{"gaussian"}: normal, identity link;
+\item \code{"poisson"}: Poisson counts, log link;
+\item \code{"negative_binomial"}: negative binomial counts (NB2: variance
+\verb{mu + alpha mu^2}), log link, with a dispersion \code{alpha} in each class.
+}
+
+A count family needs non-negative whole numbers (\code{latents_bad_outcome}
+otherwise). Without covariates, \code{"bch"}, \code{"proportional"} and
+\code{"modal"} give the same class means under every family; \code{"ml"} uses the
+family's likelihood. \code{variance} does not apply to \code{"poisson"}.}
+
+\item{confounders}{Numeric, complete columns of \code{data} that confound the
+effect of class membership, taken as the exposure, on the outcome.
+The propensity of each class is its probability given the
+confounders in \code{\link[=r3step]{r3step()}}'s bias-adjusted model, and the BCH class
+means are weighted by the inverse propensities, which estimates the
+mean outcome had every unit been in each class (Le, Clouth and Vermunt
+2025). The propensities are held fixed in the standard errors, as in
+Latent GOLD. Only with \code{method = "bch"} and a numeric outcome. Default:
+none.}
+
+\item{ipw}{The inverse propensity weights, with \code{confounders}:
+\itemize{
+\item \code{"class"} (default): a unit's weight for class \code{k} is
+\code{1 / e_k(z)}, the inverse of its propensity for that class (Le,
+Clouth and Vermunt 2025; Latent GOLD's default);
+\item \code{"bray"}: one weight for every class, the inverse of the unit's
+propensity averaged over its posterior class probabilities (Bray et
+al. 2019; Latent GOLD's \verb{step3 bray}).
+}}
 }
 \value{
 A data frame of class \code{latents_table} (a \code{data.frame} that
@@ -202,6 +250,17 @@ classes, \code{(K - 1)(C - 1)} for \code{C} categories) and \code{p_value}.
 The attributes \code{vcov_type} and \code{step_one} record those choices;
 \code{adjust} is recorded on a pairs result and \code{variance} on a numeric ML
 result with \code{contrast = "none"}.
+
+With \code{covariates}, \code{contrast = "none"} gives one row per class and
+term (\code{term}: \code{(Intercept)} and each covariate, on the scale of the
+link), with \code{statistic}, \code{p_value} and \code{p_adjusted} (the slopes only),
+then a \code{residual_variance} (gaussian) or \code{dispersion} (negative
+binomial) row per class; \code{"pairs"} gives the class differences of each
+term; \code{"overall"} one Wald test per term that it is equal across
+classes, as Latent GOLD's \verb{Wald(=)}. A count outcome without covariates
+under \code{"ml"} gives the class means (\code{exp} of the log mean, with a delta
+method error) and a \code{dispersion} column for the negative binomial. The
+attribute \code{family} records the family.
 
 For a fit with known classes the table starts with a \code{known_class}
 column: \code{NA} on the rows over every unit, then the same rows for each
@@ -316,7 +375,7 @@ the known classes: one error matrix from every classified unit of every
 known class, each unit's posteriors those under its own known class, and
 for ML one set of class sizes, the average posteriors over every unit.
 These are the errors whose inverse Mplus's BCH weights use under
-\code{KNOWNCLASS} (\verb{SAVEDATA: SAVE = BCHWEIGHTS}) and whose logits its manual
+\code{KNOWNCLASS} (\code{SAVEDATA: SAVE = BCHWEIGHTS}) and whose logits its manual
 three-step model fixes (Asparouhov and Muthen 2014). When the known
 classes are classified with different accuracy, weights conditioned on the
 known class would differ from these; they are not offered.
@@ -357,6 +416,13 @@ three_step(fit, example_data, "passed", contrast = "overall")
 # An outcome missing for some units: they are left out of step three.
 example_data <- transform(example_data, y_seen = replace(y, seq_len(25), NA))
 three_step(fit, example_data, "y_seen", missing = "exclude")
+# A regression of `y` on `x` within each class, and a count outcome.
+example_data <- transform(example_data, x = rnorm(400),
+                          visits = rpois(400, exp(0.5 + 0.8 * (truth == 2L))))
+three_step(fit, example_data, "y", covariates = "x")
+three_step(fit, example_data, "visits", family = "poisson", method = "ml")
+# Class membership as an exposure confounded by `x`.
+three_step(fit, example_data, "y", confounders = "x")
 # Known classes: over every unit, then in each half, errors pooled.
 example_data <- transform(example_data, half = rep(c("first", "second"), each = 200))
 known <- lpa(example_data, c("a", "b"), n_profiles = 2, known_class = "half",
@@ -367,6 +433,19 @@ three_step(known, example_data, "y")
 Asparouhov, T., & Muthen, B. (2014). Auxiliary variables in mixture
 modeling: Using the BCH method in Mplus to estimate a distal outcome model
 and an arbitrary secondary model. \emph{Mplus Web Notes}, 21.
+
+Bakk, Z., & Vermunt, J. K. (2016). Robustness of stepwise latent class
+modeling with continuous distal outcomes. \emph{Structural Equation Modeling},
+23(1), 20-31.
+
+Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
+propensity score weighting with a latent class exposure: Estimating the
+causal effect of reported reasons for alcohol use on problem alcohol use
+16 years later. \emph{Prevention Science}, 20, 394-406.
+
+Le, T. T., Clouth, F. J., & Vermunt, J. K. (2025). Causal latent class
+analysis with distal outcomes: A modified three-step method using inverse
+propensity weighting. \emph{Multivariate Behavioral Research}.
 }
 \seealso{
 \code{\link[=r3step]{r3step()}} for covariates of class membership; \code{\link[=fit_staged]{fit_staged()}};

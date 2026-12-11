@@ -420,6 +420,42 @@
 #'     or on none.
 #'
 #'   An outcome missing for every unit is refused under either value.
+#' @param covariates Numeric, complete columns of `data` that predict a
+#'   numeric outcome within each class: step three is then a regression in
+#'   every class (intercept and slopes class-specific) under the chosen
+#'   correction, the distal-outcome model of Bakk and Vermunt (2016) and
+#'   Mplus's manual BCH and ML three-step regressions. Under `"ml"` the
+#'   covariates also predict class membership (a multinomial logit estimated
+#'   jointly), as in Latent GOLD's `Cluster <- 1 + x`. Not for a
+#'   categorical outcome or a fit with known classes (refused). Default:
+#'   none.
+#' @param family The distribution of a numeric outcome within a class:
+#'   * `NULL` (default): `"gaussian"`;
+#'   * `"gaussian"`: normal, identity link;
+#'   * `"poisson"`: Poisson counts, log link;
+#'   * `"negative_binomial"`: negative binomial counts (NB2: variance
+#'     `mu + alpha mu^2`), log link, with a dispersion `alpha` in each class.
+#'
+#'   A count family needs non-negative whole numbers (`latents_bad_outcome`
+#'   otherwise). Without covariates, `"bch"`, `"proportional"` and
+#'   `"modal"` give the same class means under every family; `"ml"` uses the
+#'   family's likelihood. `variance` does not apply to `"poisson"`.
+#' @param confounders Numeric, complete columns of `data` that confound the
+#'   effect of class membership, taken as the exposure, on the outcome.
+#'   The propensity of each class is its probability given the
+#'   confounders in [r3step()]'s bias-adjusted model, and the BCH class
+#'   means are weighted by the inverse propensities, which estimates the
+#'   mean outcome had every unit been in each class (Le, Clouth and Vermunt
+#'   2025). The propensities are held fixed in the standard errors, as in
+#'   Latent GOLD. Only with `method = "bch"` and a numeric outcome. Default:
+#'   none.
+#' @param ipw The inverse propensity weights, with `confounders`:
+#'   * `"class"` (default): a unit's weight for class `k` is
+#'     `1 / e_k(z)`, the inverse of its propensity for that class (Le,
+#'     Clouth and Vermunt 2025; Latent GOLD's default);
+#'   * `"bray"`: one weight for every class, the inverse of the unit's
+#'     propensity averaged over its posterior class probabilities (Bray et
+#'     al. 2019; Latent GOLD's `step3 bray`).
 #'
 #' @return A data frame of class `latents_table` (a `data.frame` that
 #'   prints as a formatted table). Its rows depend on `contrast`:
@@ -446,6 +482,17 @@
 #'   The attributes `vcov_type` and `step_one` record those choices;
 #'   `adjust` is recorded on a pairs result and `variance` on a numeric ML
 #'   result with `contrast = "none"`.
+#'
+#'   With `covariates`, `contrast = "none"` gives one row per class and
+#'   term (`term`: `(Intercept)` and each covariate, on the scale of the
+#'   link), with `statistic`, `p_value` and `p_adjusted` (the slopes only),
+#'   then a `residual_variance` (gaussian) or `dispersion` (negative
+#'   binomial) row per class; `"pairs"` gives the class differences of each
+#'   term; `"overall"` one Wald test per term that it is equal across
+#'   classes, as Latent GOLD's `Wald(=)`. A count outcome without covariates
+#'   under `"ml"` gives the class means (`exp` of the log mean, with a delta
+#'   method error) and a `dispersion` column for the negative binomial. The
+#'   attribute `family` records the family.
 #'
 #'   For a fit with known classes the table starts with a `known_class`
 #'   column: `NA` on the rows over every unit, then the same rows for each
@@ -558,6 +605,19 @@
 #' modeling: Using the BCH method in Mplus to estimate a distal outcome model
 #' and an arbitrary secondary model. *Mplus Web Notes*, 21.
 #'
+#' Bakk, Z., & Vermunt, J. K. (2016). Robustness of stepwise latent class
+#' modeling with continuous distal outcomes. *Structural Equation Modeling*,
+#' 23(1), 20-31.
+#'
+#' Bray, B. C., Dziak, J. J., Patrick, M. E., & Lanza, S. T. (2019). Inverse
+#' propensity score weighting with a latent class exposure: Estimating the
+#' causal effect of reported reasons for alcohol use on problem alcohol use
+#' 16 years later. *Prevention Science*, 20, 394-406.
+#'
+#' Le, T. T., Clouth, F. J., & Vermunt, J. K. (2025). Causal latent class
+#' analysis with distal outcomes: A modified three-step method using inverse
+#' propensity weighting. *Multivariate Behavioral Research*.
+#'
 #' @seealso [r3step()] for covariates of class membership; [fit_staged()];
 #'   `get_results(x, "classification_errors")` for the error matrix the
 #'   correction uses.
@@ -583,6 +643,13 @@
 #' # An outcome missing for some units: they are left out of step three.
 #' example_data <- transform(example_data, y_seen = replace(y, seq_len(25), NA))
 #' three_step(fit, example_data, "y_seen", missing = "exclude")
+#' # A regression of `y` on `x` within each class, and a count outcome.
+#' example_data <- transform(example_data, x = rnorm(400),
+#'                           visits = rpois(400, exp(0.5 + 0.8 * (truth == 2L))))
+#' three_step(fit, example_data, "y", covariates = "x")
+#' three_step(fit, example_data, "visits", family = "poisson", method = "ml")
+#' # Class membership as an exposure confounded by `x`.
+#' three_step(fit, example_data, "y", confounders = "x")
 #' # Known classes: over every unit, then in each half, errors pooled.
 #' example_data <- transform(example_data, half = rep(c("first", "second"), each = 200))
 #' known <- lpa(example_data, c("a", "b"), n_profiles = 2, known_class = "half",
@@ -598,7 +665,9 @@ three_step <- function(x, data, outcome,
                        vcov_type = c("cluster", "independent", "observed"),
                        variance = c("varying", "equal"),
                        step_one = c("fixed", "estimated"),
-                       missing = c("error", "exclude")) {
+                       missing = c("error", "exclude"), covariates = character(),
+                       family = NULL, confounders = character(),
+                       ipw = c("class", "bray")) {
   .latents_known_unsupported(x, "three_step")
   known <- inherits(x, "multilpa_known_class")
   # Whether `variance` was given is read before it is matched: missing() is
@@ -668,6 +737,11 @@ three_step <- function(x, data, outcome,
       is.numeric(ci_level) && length(ci_level) == 1L && ci_level > 0 && ci_level < 1
   )
   categorical <- !is.numeric(data[[outcome]])
+  ipw <- .latents_match_formal(ipw)
+  regression <- .step3_check_regression(data, outcome, covariates, family, method,
+                                        categorical, known, step_one, variance_given,
+                                        variance, confounders)
+  family <- regression$family
   if (categorical) {
     if (variance_given) {
       stop(errorCondition(paste(
@@ -687,6 +761,8 @@ three_step <- function(x, data, outcome,
     .latents_require("`outcome` must be finite" =
                        all(is.finite(data[[outcome]]) | is.na(data[[outcome]])))
   }
+  design <- NULL
+  confounding <- NULL
   if (.trajectory_is_fit(x)) {
     # Trajectory models classify persons: one outcome value per person.
     if (identical(level, "groups")) {
@@ -698,6 +774,12 @@ three_step <- function(x, data, outcome,
     prepared <- .trajectory_three_step_inputs(x, data, outcome)
     pieces <- prepared$pieces
     values <- prepared$values
+    design <- if (regression$used) {
+      .trajectory_r3step_inputs(x, data, covariates)$design
+    }
+    confounding <- if (length(confounders) > 0L) {
+      .trajectory_r3step_inputs(x, data, confounders)$design
+    }
     level <- "persons"
   } else if (known) {
     .latents_known_check_outcome(x, outcome)
@@ -718,6 +800,18 @@ three_step <- function(x, data, outcome,
     .multilpa_check_alignment(x, data)
     # Only the classified units enter step three, as they do the error matrix.
     values <- .multilpa_outcome_values(x, data, outcome, level)[pieces$kept]
+    design <- if (regression$used) {
+      .step3_check_covariates(x, c(covariates, confounders))
+      .multilpa_r3step_design(x, data, covariates, level)[pieces$kept, , drop = FALSE]
+    }
+    confounding <- if (length(confounders) > 0L) {
+      .multilpa_r3step_design(x, data, confounders, level)[pieces$kept, , drop = FALSE]
+    }
+  }
+  # Inverse propensity weights of class membership as the exposure, from
+  # every classified unit, before units without the outcome leave.
+  unit_weights <- if (length(confounders) > 0L) {
+    .step3_ipw_weights(pieces, confounding, ipw)
   }
   if (identical(missing, "exclude")) {
     # Units without the outcome leave the class estimates of step three; the
@@ -731,11 +825,20 @@ three_step <- function(x, data, outcome,
     }
     pieces <- .multilpa_subset_pieces(pieces, observed)
     values <- values[observed]
+    if (!is.null(design)) design <- design[observed, , drop = FALSE]
+    if (!is.null(unit_weights)) unit_weights <- unit_weights[observed, , drop = FALSE]
   }
   if (categorical) {
     analysed <- .multilpa_step_categories(values, categories, outcome)
     values <- analysed$values
     categories <- analysed$categories
+  }
+  if (regression$used) {
+    fitted <- .step3_regression_fit(pieces, values, design, family, method, variance,
+                                    vcov_type, unit_weights = unit_weights)
+    return(finish(.step3_regression_table(fitted, family, method, level, pieces$n_classes,
+                                          ci_level, contrast, adjust, vcov_type,
+                                          variance)))
   }
   correction <- if (identical(step_one, "estimated")) {
     .multilpa_step_one_correction(x, pieces, level, method)
