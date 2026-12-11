@@ -1,0 +1,157 @@
+{
+  "fit": [
+    {
+      "case": "partial",
+      "log_likelihood": -3744.342,
+      "n_parameters": 11
+    },
+    {
+      "case": "direct",
+      "log_likelihood": -3603.44,
+      "n_parameters": 10
+    },
+    {
+      "case": "mixture",
+      "log_likelihood": -2199.358,
+      "n_parameters": 18
+    }
+  ],
+  "thresholds": [
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 1,
+      "item": "u1",
+      "estimate": -1.389,
+      "se": 0.175
+    },
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 1,
+      "item": "u2",
+      "estimate": -1.92,
+      "se": 0.171
+    },
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 1,
+      "item": "u3",
+      "estimate": -1.217,
+      "se": 0.11
+    },
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 2,
+      "item": "u1",
+      "estimate": 1.464,
+      "se": 0.145
+    },
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 2,
+      "item": "u2",
+      "estimate": 1.279,
+      "se": 0.112
+    },
+    {
+      "case": "partial",
+      "occasion": 1,
+      "class": 2,
+      "item": "u3",
+      "estimate": 0.894,
+      "se": 0.084
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 1,
+      "item": "u1",
+      "estimate": -2.689,
+      "se": 0.313
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 1,
+      "item": "u2",
+      "estimate": -1.92,
+      "se": 0.171
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 1,
+      "item": "u3",
+      "estimate": -1.217,
+      "se": 0.11
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 2,
+      "item": "u1",
+      "estimate": 0.363,
+      "se": 0.107
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 2,
+      "item": "u2",
+      "estimate": 1.279,
+      "se": 0.112
+    },
+    {
+      "case": "partial",
+      "occasion": 2,
+      "class": 2,
+      "item": "u3",
+      "estimate": 0.894,
+      "se": 0.084
+    }
+  ],
+  "direct": [
+    {
+      "case": "direct",
+      "estimate": 0.924,
+      "se": 0.064
+    }
+  ],
+  "cluster": [
+    {
+      "term": "(Intercept)",
+      "estimate": 0.288,
+      "se": 0.264
+    },
+    {
+      "term": "x",
+      "estimate": -1.923,
+      "se": 0.369
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-lta-completion.R",
+    "generated_at": "2026-12-12T01:38:34+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-completion-partial.csv",
+        "sha256": "998c5a3fad0b5e2f853d29611e0f287db089bb73c1585b81e6ab6b8ebbb6b135"
+      },
+      {
+        "path": "tests/equivalence/data/lta-completion-direct.csv",
+        "sha256": "26eef1feb2eefbce121b55ab1150d870821cdda3324cfea727638308143049e3"
+      },
+      {
+        "path": "tests/equivalence/data/lta-completion-mixture.csv",
+        "sha256": "f5167a07a96f6ba58ea318075639496e3d4839c8512ff049a31ad31ef238f9ed"
+      }
+    ],
+    "source": "equivalence/lta-completion/mplus/{partial,direct,mixture}.out: TYPE = MIXTURE, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS 200 50, LOGCRITERION 1e-10"
+  }
+}

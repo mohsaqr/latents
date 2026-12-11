@@ -1,0 +1,11 @@
+{
+  "program": "Latent GOLD",
+  "version": "6.1",
+  "generated_by": "tests/equivalence/fixtures/make-lta-completion.R",
+  "generated_at": "2026-12-12T01:38:34+0200",
+  "data": {
+    "path": "tests/equivalence/data/lta-completion-decode.csv",
+    "sha256": "a8194e23b3ee24086c887a6d8151ec42055046490cb654df463cd2e797068156"
+  },
+  "source": "equivalence/lta-completion/latentgold/decode-forward.txt: outfile classification=forward of decode.lgs, the probability of each State given the observations up to and including the row's occasion"
+}

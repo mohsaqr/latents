@@ -1,0 +1,81 @@
+{
+  "fit": [
+    {
+      "case": "markov",
+      "log_likelihood": -2290.6402,
+      "n_parameters": 8
+    },
+    {
+      "case": "mixture",
+      "log_likelihood": -2199.3583,
+      "n_parameters": 18
+    },
+    {
+      "case": "decode",
+      "log_likelihood": -3167.282,
+      "n_parameters": 11
+    },
+    {
+      "case": "gaussian",
+      "log_likelihood": -2390.2946,
+      "n_parameters": 11
+    }
+  ],
+  "cluster": [
+    {
+      "term": "(Intercept)",
+      "estimate": -0.2881,
+      "se": 0.2635
+    },
+    {
+      "term": "x",
+      "estimate": 1.9233,
+      "se": 0.3693
+    }
+  ],
+  "gaussian": [
+    {
+      "state": 1,
+      "intercept": 0.0052,
+      "estimate": 0.4407,
+      "se": 0.0314
+    },
+    {
+      "state": 2,
+      "intercept": 2.0351,
+      "estimate": -0.3963,
+      "se": 0.0316
+    }
+  ],
+  "decode_means": [
+    {
+      "state": 1,
+      "y1": 1.0283
+    },
+    {
+      "state": 2,
+      "y1": -0.9824
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-completion.R",
+    "generated_at": "2026-12-12T01:38:34+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-completion-mixture.csv",
+        "sha256": "f5167a07a96f6ba58ea318075639496e3d4839c8512ff049a31ad31ef238f9ed"
+      },
+      {
+        "path": "tests/equivalence/data/lta-completion-decode.csv",
+        "sha256": "a8194e23b3ee24086c887a6d8151ec42055046490cb654df463cd2e797068156"
+      },
+      {
+        "path": "tests/equivalence/data/lta-completion-gaussian.csv",
+        "sha256": "b139590a7596783e0bff12cee7ca88f6eafbf69b1b3932d70018c6e0f6100283"
+      }
+    ],
+    "source": "equivalence/lta-completion/latentgold/*.lst: Latent GOLD 6.1 syntax, dynamic nominal latent variables, 100 start sets, tolerance 1e-12; perfect measurement as `state <- (b~err) 1 | Chain; b = -100`"
+  }
+}
