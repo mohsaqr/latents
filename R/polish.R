@@ -15,20 +15,24 @@
 #'   * from [lpa()], [lca()] or [multilpa()] with profiles
 #'     (`family = "profiles"`) and continuous, binary or nominal indicators,
 #'     without covariates, a prior or a noise component, and with no variance
-#'     or probability at its bound. Factor mixtures and fits with ordinal or
-#'     count indicators are not taken yet;
+#'     or probability at its bound. Fixed and equal means and variances
+#'     (`constraints`) are kept: the search moves their free coordinates
+#'     only. Constrained response probabilities or class proportions, factor
+#'     mixtures and fits with ordinal or count indicators are not taken yet;
 #'   * from [mixture_regression()], with no estimate at a bound and no
-#'     separating class. Growth mixtures are finished by a quasi-Newton
-#'     search when they are fitted and are not taken.
+#'     separating class; fixed and equal coefficients are kept. Growth
+#'     mixtures are finished by a quasi-Newton search when they are fitted
+#'     and are not taken.
 #' @param tol The convergence tolerance: of the refit from the polished
 #'   estimates, and of the quasi-Newton search.
 #' @return The fitted model, of the same class as `x`, at the polished
 #'   estimates. `get_results(fit, "fit")` describes it as it does any fit. A
 #'   mixture regression keeps its record of starts, and its standard errors
-#'   are recomputed at the polished estimates.
+#'   are recomputed at the polished estimates. A profile fit keeps its
+#'   sampling design (`strata`, `fpc`).
 #'   A fit that cannot be polished is refused with a `latents_bad_argument`
-#'   error; a search that does not raise the log likelihood returns `x`
-#'   with a `latents_not_polished` warning.
+#'   error; a search, or a refit, that does not raise the log likelihood
+#'   returns `x` with a `latents_not_polished` warning.
 #' @references
 #' Byrd, R. H., Lu, P., Nocedal, J., & Zhu, C. (1995). A limited memory
 #' algorithm for bound constrained optimization. *SIAM Journal on Scientific
@@ -51,27 +55,36 @@ polish <- function(x, tol = 1e-12) {
   centered$means <- sweep(x$means, 2L, prepared$centers, "-")
   full <- .multilpa_coefficients(centered, "unconstrained")
   free <- .multilpa_free_index(x, "unconstrained")
-  restore <- .multilpa_restore_held(full, free)
+  # Fixed and equal means and variances are searched in their own chart
+  # (`.latents_parameter_chart()`): a free equality group is one coordinate
+  # and a fixed one none, so every point of the search is on the constraints.
+  chart <- .latents_parameter_chart(x, prepared$centers)
+  width <- if (is.null(chart)) 0L else chart$width
+  if (!is.null(chart)) free <- setdiff(free, chart$logit)
+  restore_held <- .multilpa_restore_held(full, free)
+  in_chart <- length(free) + seq_len(width)
+  restore <- if (is.null(chart)) restore_held else function(point) {
+    values <- restore_held(point[seq_along(free)])
+    values[chart$logit] <- chart$logits(point[in_chart])
+    values
+  }
   weights <- unname(x$sampling_weights)
   value <- function(point) {
     -.multilpa_expectation(prepared$x, x$group_index, .multilpa_decode(restore(point), x),
                            prepared$codes, weights, x$extra_data)$log_likelihood
   }
   gradient <- function(point) {
-    .multilpa_score(restore(point), prepared$x, x, prepared$codes)[free]
+    score <- .multilpa_score(restore(point), prepared$x, x, prepared$codes)
+    if (is.null(chart)) return(score[free])
+    c(score[free], as.vector(crossprod(chart$jacobian(point[in_chart]), score[chart$logit])))
   }
-  theta <- unname(full[free])
+  theta <- c(unname(full[free]), numeric(width))
   observed <- sum(!is.na(prepared$x)) + sum(!is.na(prepared$codes %||% NA))
   finish <- .latents_quasi_newton(
     theta, rep(-Inf, length(theta)), value, gradient, tol,
     control = list(maxit = 1000L, factr = 10, pgtol = 0), scale = observed)
-  if (!finish$improved) {
-    warning(warningCondition(paste(
-      "The quasi-Newton search did not raise the log likelihood, so the fit is",
-      "returned as it was."), class = "latents_not_polished", call = NULL))
-    return(x)
-  }
-  steps <- 1e-5 * .multilpa_coordinate_scale(x)[free]
+  if (!finish$improved) return(.polish_unchanged(x))
+  steps <- 1e-5 * c(.multilpa_coordinate_scale(x)[free], chart$scale)
   point <- .polish_newton(finish$par, gradient, steps)
   parameters <- .multilpa_decode(restore(point), x)
   parameters$means <- sweep(parameters$means, 2L, prepared$centers, "+")
@@ -82,8 +95,28 @@ polish <- function(x, tol = 1e-12) {
     list(start = parameters[intersect(names(parameters), .polish_start_fields)],
          n_starts = 1L, seed = x$seed %||% 1L, tol = tol,
          max_iter = x$max_iter %||% 1000L)))
+  # The refit climbs from the polished point; were it to end lower than the
+  # fit given (another stationary point), the fit given is the better one.
+  # At a maximum the two agree to the rounding of the log likelihood's sum.
+  rounding <- 1e-12 * (1 + abs(x$log_likelihood))
+  if (polished$log_likelihood < x$log_likelihood - rounding) return(.polish_unchanged(x))
   polished$call <- x$call
+  # A sampling design changes the variance only: multilpa() fits without it
+  # and reads it from the data afterwards, so the refit of the same units
+  # takes the fit's own.
+  polished[["design"]] <- x[["design"]]
   polished
+}
+
+#' Return a fit polish() could not raise, with its warning
+#' @param x The fit given to [polish()].
+#' @return `x`, unchanged; warns `latents_not_polished`.
+#' @noRd
+.polish_unchanged <- function(x) {
+  warning(warningCondition(paste(
+    "The quasi-Newton search did not raise the log likelihood, so the fit is",
+    "returned as it was."), class = "latents_not_polished", call = NULL))
+  x
 }
 
 # The fields of a decoded parameter list that `multilpa(start = )` reads.
@@ -110,7 +143,14 @@ polish <- function(x, tol = 1e-12) {
     refuse("a fit with ordinal or count indicators, which cannot yet be restarted from given estimates")
   }
   if (isTRUE(x$noise)) refuse("a fit with a noise component")
-  if (!is.null(x$prior)) refuse("a fit with a prior, which is not a maximum of the likelihood")
+  if (.latents_posterior_mode(x$prior)) {
+    refuse("a fit with a prior, which is not a maximum of the likelihood")
+  }
+  # Fixed and equal probabilities live on a simplex, which the quasi-Newton
+  # search's unbounded coordinates cannot keep it on.
+  if (!is.null(x$constraints) || !is.null(x$parameter_constraints$proportions)) {
+    refuse("a fit with constrained response probabilities or class proportions")
+  }
   if (isTRUE(x$staged) || length(x$fixed %||% character()) > 0L) refuse("a staged fit")
   if (!isTRUE(x$converged)) refuse("a fit that did not converge")
   if (isTRUE(x$boundary)) {
@@ -187,29 +227,40 @@ polish <- function(x, tol = 1e-12) {
     refuse("a fit with an estimate at its bound or a separating class, which has no interior maximum")
   }
   labels <- names(theta)
-  at <- function(point) .mixture_unpack(spec, stats::setNames(point, labels), template)
+  # Fixed and equal coefficients: the search moves the free coordinates psi
+  # of the constrained set theta = base + M psi (`.mixture_constraint_map()`),
+  # so every point it visits keeps the constraints.
+  map <- if (is.null(spec$coefficient_constraints)) {
+    list(M = diag(length(theta)))
+  } else .mixture_constraint_map(spec, theta)
+  if (ncol(map$M) == 0L) return(.polish_unchanged(x))
+  psi <- as.vector(crossprod(map$M, theta)) / colSums(map$M)
+  base <- unname(theta) - as.vector(map$M %*% psi)
+  coordinates <- function(point) base + as.vector(map$M %*% point)
+  at <- function(point) {
+    .mixture_unpack(spec, stats::setNames(coordinates(point), labels), template)
+  }
   value <- function(point) -.mixture_expectation(spec, at(point))$log_likelihood
   gradient <- function(point) {
-    -unname(.mixture_total_score(spec, stats::setNames(point, labels), template))
+    -as.vector(crossprod(map$M, unname(.mixture_total_score(
+      spec, stats::setNames(coordinates(point), labels), template))))
   }
   finish <- .latents_quasi_newton(
-    unname(theta), rep(-Inf, length(theta)), value, gradient, tol,
+    psi, rep(-Inf, length(psi)), value, gradient, tol,
     control = list(maxit = 1000L, factr = 10, pgtol = 0), scale = .mixture_observed(spec))
-  if (!finish$improved) {
-    warning(warningCondition(paste(
-      "The quasi-Newton search did not raise the log likelihood, so the fit is",
-      "returned as it was."), class = "latents_not_polished", call = NULL))
-    return(x)
-  }
+  if (!finish$improved) return(.polish_unchanged(x))
   # Each coordinate is stepped on its own standard-error scale, as the
   # observed information of this model is (`.mixture_observed_information()`).
   unit_scores <- .mixture_unit_scores(spec, at(finish$par),
-                                      .mixture_expectation(spec, at(finish$par)))
+                                      .mixture_expectation(spec, at(finish$par))) %*% map$M
   steps <- 1e-3 / sqrt(pmax(colSums(unit_scores^2), .Machine$double.eps))
   polished <- x
   polished$params <- at(.polish_newton(finish$par, gradient, steps))
   polished$expectation <- .mixture_expectation(x$spec, polished$params, weighted = FALSE)
   polished$log_likelihood <- .mixture_expectation(spec, polished$params)$log_likelihood
+  if (polished$log_likelihood < x$log_likelihood - 1e-12 * (1 + abs(x$log_likelihood))) {
+    return(.polish_unchanged(x))
+  }
   if (!is.null(x$inference)) {
     polished$inference <- .mixture_inference(polished, x$inference$vcov_type)
   }
