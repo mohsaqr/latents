@@ -1,0 +1,1068 @@
+{
+  "cases": [
+    {
+      "case": "c01",
+      "family": "censored_normal",
+      "classes": 2,
+      "formula": "y ~ x + z",
+      "censoring": "below",
+      "variance": "varying",
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "native-censored"
+    },
+    {
+      "case": "c02",
+      "family": "censored_normal",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": "above",
+      "variance": "equal",
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "interval"
+    },
+    {
+      "case": "c03",
+      "family": "censored_normal",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": "both",
+      "variance": "varying",
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "interval"
+    },
+    {
+      "case": "c04",
+      "family": "censored_normal",
+      "classes": 2,
+      "formula": "y ~ wave",
+      "censoring": "below",
+      "variance": "equal",
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": true,
+      "lg": "native-censored"
+    },
+    {
+      "case": "p01",
+      "family": "poisson",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": null,
+      "variance": null,
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "count"
+    },
+    {
+      "case": "p02",
+      "family": "negative_binomial",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": null,
+      "variance": "varying",
+      "inflation": null,
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "count"
+    },
+    {
+      "case": "z01",
+      "family": "zero_inflated_poisson",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": null,
+      "variance": null,
+      "inflation": "equal",
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "native-zero"
+    },
+    {
+      "case": "z02",
+      "family": "zero_inflated_negative_binomial",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": null,
+      "variance": "varying",
+      "inflation": "equal",
+      "inflation_covariates": null,
+      "trajectory": false,
+      "lg": "native-zero"
+    },
+    {
+      "case": "z03",
+      "family": "zero_inflated_poisson",
+      "classes": 2,
+      "formula": "y ~ x",
+      "censoring": null,
+      "variance": null,
+      "inflation": "equal",
+      "inflation_covariates": "z",
+      "trajectory": false,
+      "lg": "group-zero"
+    },
+    {
+      "case": "z04",
+      "family": "zero_inflated_poisson",
+      "classes": 2,
+      "formula": "y ~ wave",
+      "censoring": null,
+      "variance": null,
+      "inflation": "varying",
+      "inflation_covariates": null,
+      "trajectory": true,
+      "lg": "group-zero"
+    },
+    {
+      "case": "z05",
+      "family": "zero_inflated_negative_binomial",
+      "classes": 2,
+      "formula": "y ~ wave",
+      "censoring": null,
+      "variance": "equal",
+      "inflation": "equal",
+      "inflation_covariates": "wave",
+      "trajectory": true,
+      "lg": "group-zero"
+    }
+  ],
+  "fit": [
+    {
+      "case": "c01",
+      "log_likelihood": -1136.6929,
+      "n_parameters": 9
+    },
+    {
+      "case": "c02",
+      "log_likelihood": -817.305,
+      "n_parameters": 6
+    },
+    {
+      "case": "c03",
+      "log_likelihood": -912.1553,
+      "n_parameters": 7
+    },
+    {
+      "case": "c04",
+      "log_likelihood": -2072.125,
+      "n_parameters": 6
+    },
+    {
+      "case": "p01",
+      "log_likelihood": -1634.2571,
+      "n_parameters": 5
+    },
+    {
+      "case": "p02",
+      "log_likelihood": -2310.6328,
+      "n_parameters": 7
+    },
+    {
+      "case": "z01",
+      "log_likelihood": -1914.9805,
+      "n_parameters": 6
+    },
+    {
+      "case": "z02",
+      "log_likelihood": -2279.4623,
+      "n_parameters": 8
+    },
+    {
+      "case": "z03",
+      "log_likelihood": -1759.2031,
+      "n_parameters": 7
+    },
+    {
+      "case": "z04",
+      "log_likelihood": -3313.7519,
+      "n_parameters": 7
+    },
+    {
+      "case": "z05",
+      "log_likelihood": -3475.639,
+      "n_parameters": 8
+    }
+  ],
+  "parameters": [
+    {
+      "case": "c01",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -0.3408,
+      "se": 0.1186
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 0.0185,
+      "se": 0.0832
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 2.0218,
+      "se": 0.067
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 0.99,
+      "se": 0.0939
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": -0.519,
+      "se": 0.054
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "z",
+      "by": "Cluster(1)",
+      "coef": 0.3812,
+      "se": 0.0781
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "z",
+      "by": "Cluster(2)",
+      "coef": 0.3707,
+      "se": 0.0498
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(1)",
+      "coef": 1.111,
+      "se": 0.1649
+    },
+    {
+      "case": "c01",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(2)",
+      "coef": 0.5943,
+      "se": 0.0732
+    },
+    {
+      "case": "c02",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -0.1446,
+      "se": 0.146
+    },
+    {
+      "case": "c02",
+      "lhs": "ylow",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 0.5642,
+      "se": 0.0649
+    },
+    {
+      "case": "c02",
+      "lhs": "ylow",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 2.1202,
+      "se": 0.0801
+    },
+    {
+      "case": "c02",
+      "lhs": "ylow",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 0.7686,
+      "se": 0.0554
+    },
+    {
+      "case": "c02",
+      "lhs": "ylow",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": 0.159,
+      "se": 0.0678
+    },
+    {
+      "case": "c02",
+      "lhs": "ylow",
+      "term": "variance",
+      "by": null,
+      "coef": 0.503,
+      "se": 0.0584
+    },
+    {
+      "case": "c03",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": 0.2157,
+      "se": 0.1129
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": -0.5041,
+      "se": 0.1168
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 1.8122,
+      "se": 0.0545
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 1.0855,
+      "se": 0.1166
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": -0.6262,
+      "se": 0.0606
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "variance",
+      "by": "Cluster(1)",
+      "coef": 0.6352,
+      "se": 0.1468
+    },
+    {
+      "case": "c03",
+      "lhs": "ylow",
+      "term": "variance",
+      "by": "Cluster(2)",
+      "coef": 0.6101,
+      "se": 0.0778
+    },
+    {
+      "case": "c04",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": 0.0525,
+      "se": 0.1332
+    },
+    {
+      "case": "c04",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 1.0621,
+      "se": 0.0701
+    },
+    {
+      "case": "c04",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": -0.1585,
+      "se": 0.0781
+    },
+    {
+      "case": "c04",
+      "lhs": "y",
+      "term": "wave",
+      "by": "Cluster(1)",
+      "coef": 0.2832,
+      "se": 0.0276
+    },
+    {
+      "case": "c04",
+      "lhs": "y",
+      "term": "wave",
+      "by": "Cluster(2)",
+      "coef": 0.1794,
+      "se": 0.0294
+    },
+    {
+      "case": "c04",
+      "lhs": "y",
+      "term": "variance",
+      "by": null,
+      "coef": 1.0044,
+      "se": 0.0459
+    },
+    {
+      "case": "p01",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -0.4401,
+      "se": 0.1316
+    },
+    {
+      "case": "p01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 0.2637,
+      "se": 0.0622
+    },
+    {
+      "case": "p01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 1.5249,
+      "se": 0.0408
+    },
+    {
+      "case": "p01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 0.5344,
+      "se": 0.0532
+    },
+    {
+      "case": "p01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": -0.1922,
+      "se": 0.0343
+    },
+    {
+      "case": "p02",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -0.577,
+      "se": 0.3641
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 0.5259,
+      "se": 0.2141
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 1.7875,
+      "se": 0.0937
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 0.5316,
+      "se": 0.0994
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": 0.0285,
+      "se": 0.0813
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(1)",
+      "coef": 0.7366,
+      "se": 0.158
+    },
+    {
+      "case": "p02",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(2)",
+      "coef": 0.1262,
+      "se": 0.0665
+    },
+    {
+      "case": "z01",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -0.5011,
+      "se": 0.1347
+    },
+    {
+      "case": "z01",
+      "lhs": "Cluster(3)",
+      "term": "1",
+      "by": null,
+      "coef": -0.5105,
+      "se": 0.1196
+    },
+    {
+      "case": "z01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 0.4747,
+      "se": 0.0745
+    },
+    {
+      "case": "z01",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 1.5645,
+      "se": 0.0472
+    },
+    {
+      "case": "z01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": 0.4357,
+      "se": 0.0528
+    },
+    {
+      "case": "z01",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": -0.3397,
+      "se": 0.0442
+    },
+    {
+      "case": "z02",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": 0.3679,
+      "se": 0.2206
+    },
+    {
+      "case": "z02",
+      "lhs": "Cluster(3)",
+      "term": "1",
+      "by": null,
+      "coef": 0.115,
+      "se": 0.1751
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(1)",
+      "coef": 1.6798,
+      "se": 0.0585
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "1",
+      "by": "Cluster(2)",
+      "coef": 0.4403,
+      "se": 0.1409
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(1)",
+      "coef": -0.2745,
+      "se": 0.0437
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "x",
+      "by": "Cluster(2)",
+      "coef": 0.3937,
+      "se": 0.0824
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(1)",
+      "coef": 0.1101,
+      "se": 0.0393
+    },
+    {
+      "case": "z02",
+      "lhs": "y",
+      "term": "variance",
+      "by": "Cluster(2)",
+      "coef": 0.5928,
+      "se": 0.2933
+    },
+    {
+      "case": "z03",
+      "lhs": "GClass(2)",
+      "term": "1",
+      "by": null,
+      "coef": 0.6995,
+      "se": 0.1351
+    },
+    {
+      "case": "z03",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -1.0329,
+      "se": 0.1267
+    },
+    {
+      "case": "z03",
+      "lhs": "Cluster(2)",
+      "term": "z",
+      "by": null,
+      "coef": 0.7574,
+      "se": 0.1132
+    },
+    {
+      "case": "z03",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(1)",
+      "coef": 1.5774,
+      "se": 0.044
+    },
+    {
+      "case": "z03",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(2)",
+      "coef": 0.2714,
+      "se": 0.0725
+    },
+    {
+      "case": "z03",
+      "lhs": "y",
+      "term": "x",
+      "by": "GClass(1)",
+      "coef": -0.2831,
+      "se": 0.0355
+    },
+    {
+      "case": "z03",
+      "lhs": "y",
+      "term": "x",
+      "by": "GClass(2)",
+      "coef": 0.5059,
+      "se": 0.0512
+    },
+    {
+      "case": "z04",
+      "lhs": "GClass(2)",
+      "term": "1",
+      "by": null,
+      "coef": 0.0908,
+      "se": 0.3923
+    },
+    {
+      "case": "z04",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": "GClass(1)",
+      "coef": -0.5258,
+      "se": 0.1218
+    },
+    {
+      "case": "z04",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": "GClass(2)",
+      "coef": -1.836,
+      "se": 0.363
+    },
+    {
+      "case": "z04",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(1)",
+      "coef": 1.1227,
+      "se": 0.0912
+    },
+    {
+      "case": "z04",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(2)",
+      "coef": 0.1557,
+      "se": 0.1392
+    },
+    {
+      "case": "z04",
+      "lhs": "y",
+      "term": "wave",
+      "by": "GClass(1)",
+      "coef": -0.0681,
+      "se": 0.0312
+    },
+    {
+      "case": "z04",
+      "lhs": "y",
+      "term": "wave",
+      "by": "GClass(2)",
+      "coef": 0.1495,
+      "se": 0.0389
+    },
+    {
+      "case": "z05",
+      "lhs": "GClass(2)",
+      "term": "1",
+      "by": null,
+      "coef": -1.0088,
+      "se": 0.9905
+    },
+    {
+      "case": "z05",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "by": null,
+      "coef": -1.0677,
+      "se": 0.1414
+    },
+    {
+      "case": "z05",
+      "lhs": "Cluster(2)",
+      "term": "wave",
+      "by": null,
+      "coef": 0.2601,
+      "se": 0.0477
+    },
+    {
+      "case": "z05",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(1)",
+      "coef": 1.2398,
+      "se": 0.133
+    },
+    {
+      "case": "z05",
+      "lhs": "y",
+      "term": "1",
+      "by": "GClass(2)",
+      "coef": 0.1255,
+      "se": 0.5653
+    },
+    {
+      "case": "z05",
+      "lhs": "y",
+      "term": "wave",
+      "by": "GClass(1)",
+      "coef": -0.0929,
+      "se": 0.0533
+    },
+    {
+      "case": "z05",
+      "lhs": "y",
+      "term": "wave",
+      "by": "GClass(2)",
+      "coef": 0.3153,
+      "se": 0.1855
+    },
+    {
+      "case": "z05",
+      "lhs": "y",
+      "term": "variance",
+      "by": null,
+      "coef": 0.2997,
+      "se": 0.0481
+    }
+  ],
+  "sizes": [
+    {
+      "case": "c01",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.5844,
+      "se": 0.0288
+    },
+    {
+      "case": "c01",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.4156,
+      "se": 0.0288
+    },
+    {
+      "case": "c02",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.5361,
+      "se": 0.0363
+    },
+    {
+      "case": "c02",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.4639,
+      "se": 0.0363
+    },
+    {
+      "case": "c03",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.4463,
+      "se": 0.0279
+    },
+    {
+      "case": "c03",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.5537,
+      "se": 0.0279
+    },
+    {
+      "case": "c04",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.4869,
+      "se": 0.0333
+    },
+    {
+      "case": "c04",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.5131,
+      "se": 0.0333
+    },
+    {
+      "case": "p01",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.6083,
+      "se": 0.0313
+    },
+    {
+      "case": "p01",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.3917,
+      "se": 0.0313
+    },
+    {
+      "case": "p02",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.6404,
+      "se": 0.0839
+    },
+    {
+      "case": "p02",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.3596,
+      "se": 0.0839
+    },
+    {
+      "case": "z01",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.4533,
+      "se": 0.0274
+    },
+    {
+      "case": "z01",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.2746,
+      "se": 0.0236
+    },
+    {
+      "case": "z01",
+      "latent": "Cluster",
+      "class": 3,
+      "size": 0.2721,
+      "se": 0.0205
+    },
+    {
+      "case": "z02",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.2804,
+      "se": 0.0307
+    },
+    {
+      "case": "z02",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.4051,
+      "se": 0.0557
+    },
+    {
+      "case": "z02",
+      "latent": "Cluster",
+      "class": 3,
+      "size": 0.3146,
+      "se": 0.0449
+    },
+    {
+      "case": "z03",
+      "latent": "GClass",
+      "class": 1,
+      "size": 0.3319,
+      "se": 0.03
+    },
+    {
+      "case": "z03",
+      "latent": "GClass",
+      "class": 2,
+      "size": 0.6681,
+      "se": 0.03
+    },
+    {
+      "case": "z03",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.717,
+      "se": 0.0215
+    },
+    {
+      "case": "z03",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.283,
+      "se": 0.0215
+    },
+    {
+      "case": "z04",
+      "latent": "GClass",
+      "class": 1,
+      "size": 0.4773,
+      "se": 0.0979
+    },
+    {
+      "case": "z04",
+      "latent": "GClass",
+      "class": 2,
+      "size": 0.5227,
+      "se": 0.0979
+    },
+    {
+      "case": "z04",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.7508,
+      "se": 0.016
+    },
+    {
+      "case": "z04",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.2492,
+      "se": 0.016
+    },
+    {
+      "case": "z05",
+      "latent": "GClass",
+      "class": 1,
+      "size": 0.7328,
+      "se": 0.194
+    },
+    {
+      "case": "z05",
+      "latent": "GClass",
+      "class": 2,
+      "size": 0.2672,
+      "se": 0.194
+    },
+    {
+      "case": "z05",
+      "latent": "Cluster",
+      "class": 1,
+      "size": 0.6295,
+      "se": 0.0174
+    },
+    {
+      "case": "z05",
+      "latent": "Cluster",
+      "class": 2,
+      "size": 0.3705,
+      "se": 0.0174
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-regression-families-latentgold.R",
+    "generated_at": "2026-12-11T19:02:38+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/latentgold-regression-c01.dat",
+        "sha256": "c4c71cd3823b1c2d21a1331bd98701216a2abb28168bb4824bb3bc341f04dcf7"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-c02.dat",
+        "sha256": "f467d1a898f59cabee98b08166c877eac6b1468402d482b5f937f837bd7d5347"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-c03.dat",
+        "sha256": "830a73f0ef2d8cd6ef58a1e8521ed5044c5208a335e165d1e30ce686c4e228ee"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-c04.dat",
+        "sha256": "26d8d830a3e73940b609d013dbcd7eac811fbede68e6b67d79019b5c09eead74"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-p01.dat",
+        "sha256": "5f15f825f3d5f626686f9d86d872c2542d2d8303d9c7919a315f786c42fb5624"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-p02.dat",
+        "sha256": "b44418c19a04b1657bb20f893c352e7ec99dc5c6819bdf3e235b8950b1e8d65e"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-z01.dat",
+        "sha256": "f4b36dd5ccee7078986d23e69b32a6613084208036405c97df057bd375801991"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-z02.dat",
+        "sha256": "3013cad02e54e8ba067cea11e3b89001bd99e9d3afe29c7119616f946b75dde9"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-z03.dat",
+        "sha256": "bea2e216637069c0c41cfe04a35d4d81ae8f3ad1b12abb02cdbe378e635d693f"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-z04.dat",
+        "sha256": "67366c72f32c2c4931acf55ec7de0cb6766a807e0d5f4852c3852ae775869a2f"
+      },
+      {
+        "path": "tests/equivalence/data/latentgold-regression-z05.dat",
+        "sha256": "9945f8f69241c79efdc54b2844f9ead70d788d3bd813556da7d8d5cad62f8d73"
+      }
+    ],
+    "source": "equivalence/latentgold-regression-families: Latent GOLD 6.1 Syntax under Wine, ML (Bayes constants 0), tolerance 1e-12, 50 start sets, dummy-first coding: returned/<case>.lst"
+  }
+}
