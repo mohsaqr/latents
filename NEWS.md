@@ -1,3 +1,26 @@
+# latents 1.5.14
+
+## Bug fixes
+
+* Known classes, `invariance = "none"`: each known class is now fitted on its
+  part of one specification built on all the data, so every known class shares
+  the design (spline knots included), the outcome categories, the censoring
+  bounds, the row numbers and the evaluated seed. A known class missing a
+  category, an occasion, a design column or every outcome is refused
+  (`latents_bad_data`).
+* `compare_models()` on known-class fits: the LRT accepts only pairs that
+  differ in `invariance` alone (`latents_bad_nesting` names what differs); the
+  fitted samples are compared unit by unit, known class included; plain and
+  known-class `lta()` fits are not compared with each other.
+* Known classes in `lta()`: parametric simulation keeps each unit's known
+  class, bootstrap refits keep `known_class`, a known class without observed
+  indicators is refused, and tables accept a data column named `group_class`.
+* One latent class with two known classes now fits; a membership covariate
+  named like a generated column no longer collides; `smallest_share` and the
+  start counts are reported per known class.
+* `enumerate_regressions()` and `enumerate_classes()` refuse `known_class`
+  (`latents_bad_argument`): fit each candidate and use `compare_models()`.
+
 # latents 1.5.13
 
 ## Bug fixes
