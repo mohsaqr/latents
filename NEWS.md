@@ -1,3 +1,18 @@
+# latents 1.5.18
+
+## Bug fixes
+
+* Zero-inflated `mixture_regression()`: the inflation update read class 1's
+  probability of a zero for every class, so a fit with a class of small
+  counts could stop with an internal likelihood-decrease error. Each class now
+  uses its own. A class with less than one positive count is a boundary: it is
+  warned (`latents_boundary`), its count part is held with no standard
+  errors, and `polish()` refuses the fit.
+* Zero-inflated count indicators in `lpa()`, `lca()` and `lta()`: a profile
+  with less than one positive count (where the inflation and the count mean
+  are not separately identified) is a boundary fit, and Wald inference is
+  refused (`latents_boundary_fit`).
+
 # latents 1.5.17
 
 * Tests only: a numerical-gradient reference with a stable step.
