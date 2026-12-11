@@ -37,7 +37,8 @@ mixture_regression(
   inflation = c("varying", "equal"),
   inflation_covariates = NULL,
   defaults = c("latents", "mplus"),
-  search = c("informed", "random")
+  search = c("informed", "random"),
+  acceleration = c("squarem", "none")
 )
 }
 \arguments{
@@ -294,11 +295,26 @@ latent class growth model with a covariate on the class: 300 of 300
 random starts 2.3 log-likelihood units below the maximum Mplus and
 Latent GOLD reach).
 \item \code{"random"}: the residual start and \code{n_starts} random partitions of
-the units, the search of versions up to 1.4.19, which reproduces
-their fits exactly.
+the units, the search of versions up to 1.4.19, which with
+\code{acceleration = "none"} reproduces their fits exactly.
 }
 
 The kind of each start is in \code{get_results(fit, "starts")}.}
+
+\item{acceleration}{How EM is run, as in \code{\link[=multilpa]{multilpa()}}:
+\itemize{
+\item \code{"squarem"} (default, from 1.5.7): EM accelerated with SQUAREM
+(Varadhan and Roland, 2008) in the unconstrained coordinates of the
+estimates, which usually needs a half to a quarter of the iterations
+and ends nearer the maximum; a cycle is kept only where it ends no
+lower than two plain EM steps;
+\item \code{"none"}: plain EM, which reproduces the fits of versions up to
+1.5.6 exactly, except zero-inflated ones (their inner steps changed
+in 1.5.7; the same maxima).
+}
+
+A growth mixture (\code{random}) has its own EM and quasi-Newton finish, and
+seeds it with plain EM whichever is given.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class

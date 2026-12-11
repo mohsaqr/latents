@@ -220,10 +220,22 @@
 #'     random starts 2.3 log-likelihood units below the maximum Mplus and
 #'     Latent GOLD reach).
 #'   * `"random"`: the residual start and `n_starts` random partitions of
-#'     the units, the search of versions up to 1.4.19, which reproduces
-#'     their fits exactly.
-#'
+#'     the units, the search of versions up to 1.4.19, which with
+#'     `acceleration = "none"` reproduces their fits exactly.
 #'   The kind of each start is in `get_results(fit, "starts")`.
+#'
+#' @param acceleration How EM is run, as in [multilpa()]:
+#'   * `"squarem"` (default, from 1.5.7): EM accelerated with SQUAREM
+#'     (Varadhan and Roland, 2008) in the unconstrained coordinates of the
+#'     estimates, which usually needs a half to a quarter of the iterations
+#'     and ends nearer the maximum; a cycle is kept only where it ends no
+#'     lower than two plain EM steps;
+#'   * `"none"`: plain EM, which reproduces the fits of versions up to
+#'     1.5.6 exactly, except zero-inflated ones (their inner steps changed
+#'     in 1.5.7; the same maxima).
+#'
+#'   A growth mixture (`random`) has its own EM and quasi-Newton finish, and
+#'   seeds it with plain EM whichever is given.
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given. Printing it shows the
@@ -458,7 +470,8 @@ mixture_regression <- function(formula, data, n_classes,
                    inflation = c("varying", "equal"),
                    inflation_covariates = NULL,
                    defaults = c("latents", "mplus"),
-                   search = c("informed", "random")) {
+                   search = c("informed", "random"),
+                   acceleration = c("squarem", "none")) {
   vcov_defaulted <- missing(vcov_type)
   # A preset fills in the arguments the caller left out, before any of them is
   # read; the fit is then the one that call with them written out would give.
@@ -469,6 +482,7 @@ mixture_regression <- function(formula, data, n_classes,
   thresholds <- .latents_match_formal(thresholds)
   inflation <- .latents_match_formal(inflation)
   search <- .latents_match_formal(search)
+  acceleration <- .latents_match_formal(acceleration)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -561,6 +575,9 @@ mixture_regression <- function(formula, data, n_classes,
                                           bootstrap = !is.null(random))
     }
   }
+  # A growth mixture's own EM ends in a quasi-Newton finish; its seeds, from
+  # the model without random effects, stay plain EM to a loose tolerance.
+  spec$acceleration <- if (is.null(random)) acceleration else "none"
   .mixture_check_group_capacity(spec)
   if (!is.null(random)) {
     carrying <- (spec$row_weights %||% rep(1, spec$n)) > 0
@@ -603,7 +620,8 @@ mixture_regression <- function(formula, data, n_classes,
     fit$settings <- list(n_starts = as.integer(n_starts),
                          max_iter = as.integer(max_iter), tol = tol,
                          min_variance = min_variance, seed = seed,
-                         select_start = select_start, search = search)
+                         select_start = select_start, search = search,
+                         acceleration = acceleration)
     fit$weights <- weights
     fit$sampling_weights <- spec$sampling_weights
     if (!identical(vcov_type, "none")) {
@@ -627,7 +645,8 @@ mixture_regression <- function(formula, data, n_classes,
   fit$settings <- list(n_starts = as.integer(n_starts),
                        max_iter = as.integer(max_iter), tol = tol,
                        min_variance = min_variance, seed = seed,
-                       select_start = select_start, search = search)
+                       select_start = select_start, search = search,
+                       acceleration = acceleration)
   fit$weights <- weights
   fit$sampling_weights <- spec$sampling_weights
   if (!identical(vcov_type, "none")) {
