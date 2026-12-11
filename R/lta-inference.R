@@ -508,7 +508,8 @@
   }
   if (any(vapply(fit$measurement, function(block) {
     any(block$count_dispersion <= .latents_min_dispersion * (1 + 1e-6)) ||
-      any(block$count_means <= 1e-8)
+      any(block$count_means <= 1e-8) ||
+      any(block$count_inflation <= stats::plogis(.latents_min_inflation_logit) * (1 + 1e-6))
   }, logical(1)))) {
     .lta_refuse_bound(c(
       "A count parameter is at its boundary; Wald inference does not apply.",
@@ -713,6 +714,11 @@
            if (!is.null(block$count_means)) list(count_means = unname(block$count_means)),
            if (!is.null(block$count_dispersion))
              list(count_dispersion = unname(block$count_dispersion)),
+           if (!is.null(block$count_inflation))
+             list(count_inflation = unname(block$count_inflation)),
+           if (!is.null(block$censored_means))
+             list(censored_means = unname(block$censored_means),
+                  censored_variances = unname(block$censored_variances)),
            if (!is.null(block$ordinal_intercepts))
              list(ordinal_intercepts = lapply(block$ordinal_intercepts, unname),
                   ordinal_locations = unname(block$ordinal_locations)))
@@ -744,6 +750,7 @@
   lower <- ifelse(startsWith(names_all, "log_variance."), log(min_variance), -Inf)
   lower[startsWith(names_all, "log_count_mean.")] <- log(1e-10)
   lower[startsWith(names_all, "log_count_dispersion.")] <- log(.latents_min_dispersion)
+  lower[startsWith(names_all, "logit_count_inflation.")] <- .latents_min_inflation_logit
   value <- function(v) {
     -.lta_expectation(spec$x, spec$codes, spec$layout, spec$designs,
                       .lta_unpack(v, spec), spec$occasion_of_row,
@@ -863,8 +870,8 @@
   if (is.null(extra)) return(character())
   ordinal <- unlist(lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
     indicator <- colnames(extra$ordinal)[[j]]
-    c(paste("ordinal_intercept", block, indicator, extra$ordinal_levels[[j]][-1L],
-            sep = "."),
+    c(paste(if (.latents_cumulative(extra)) "ordinal_threshold" else "ordinal_intercept",
+            block, indicator, extra$ordinal_levels[[j]][-1L], sep = "."),
       paste("ordinal_location", block, profiles[-length(profiles)], indicator,
             sep = "."))
   }))
@@ -872,7 +879,14 @@
   count <- unlist(lapply(colnames(extra$count) %||% character(), function(indicator) {
     c(paste("log_count_mean", block, profiles, indicator, sep = "."),
       if (.latents_negative_binomial(extra))
-        paste("log_count_dispersion", block, dispersion, indicator, sep = "."))
+        paste("log_count_dispersion", block, dispersion, indicator, sep = "."),
+      if (.latents_zero_inflated(extra))
+        paste("logit_count_inflation", block, profiles, indicator, sep = "."))
   }))
-  c(ordinal, count)
+  variance <- if (identical(extra$censored_variance, "equal")) "shared" else profiles
+  censored <- unlist(lapply(colnames(extra$censored) %||% character(), function(indicator) {
+    c(paste("censored_mean", block, profiles, indicator, sep = "."),
+      paste("log_censored_variance", block, variance, indicator, sep = "."))
+  }))
+  c(ordinal, count, censored)
 }

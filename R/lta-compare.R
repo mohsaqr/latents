@@ -225,6 +225,10 @@
     identical(a$ordinal %||% character(), b$ordinal %||% character()) &&
     identical(a[["count"]] %||% character(), b[["count"]] %||% character()) &&
     identical(a$count_model %||% "poisson", b$count_model %||% "poisson") &&
+    identical(a$censored %||% character(), b$censored %||% character()) &&
+    identical(a$censoring, b$censoring) &&
+    identical(a$ordinal_model %||% "adjacent", b$ordinal_model %||% "adjacent") &&
+    identical(a$link %||% "logit", b$link %||% "logit") &&
     rank(a$count_dispersion %||% "varying", c("equal", "varying")) <=
       rank(b$count_dispersion %||% "varying", c("equal", "varying")) &&
     identical(null$extra_data$ordinal_levels, alternative$extra_data$ordinal_levels)
@@ -249,6 +253,9 @@
       ordinal = a$ordinal %||% character(), count = a$count %||% character(),
       count_model = a$count_model %||% "poisson",
       count_dispersion = a$count_dispersion %||% "varying", weights = fit$weights,
+      censored = a$censored %||% character(),
+      censoring = if (length(a$censored) > 0L) a$censoring else "below",
+      ordinal_model = a$ordinal_model %||% "adjacent", link = a$link %||% "logit",
       n_starts = control$n_starts, max_iter = control$max_iter,
       tol = control$tol, min_variance = a$min_variance,
       min_probability = a$min_probability, seed = seed,
@@ -299,7 +306,9 @@
     .multilpa_encode_categorical(data[fit$categorical], contributing)
   codes <- encoded$codes
   extra <- .latents_prepare_extra(data, fit$ordinal, fit$count, a$missing,
-                                  contributing = contributing)
+                                  contributing = contributing,
+                                  censored = fit$censored %||% character(),
+                                  censoring = fit$extra_data$censoring)
   same <- function(left, right) isTRUE(all.equal(left, right, check.attributes = FALSE,
                                                 tolerance = 0))
   if (!identical(groups$ids, fit$group_ids) || !identical(groups$index, fit$group_index) ||
@@ -308,7 +317,8 @@
       !same(x, fit$x) || !same(codes, fit$codes) ||
       !identical(extra$ordinal_levels, fit$extra_data$ordinal_levels) ||
       !same(extra$ordinal, fit$extra_data$ordinal) ||
-      !same(extra$count, fit$extra_data$count)) refuse()
+      !same(extra$count, fit$extra_data$count) ||
+      !same(extra$censored, fit$extra_data$censored)) refuse()
   invisible(NULL)
 }
 

@@ -698,7 +698,8 @@
                                       extra = .latents_extra_rows(extra, rows))
     updated[intersect(c("means", "variances", "covariances", "response_probabilities",
                         "ordinal_intercepts", "ordinal_locations", "count_means",
-                        "count_dispersion"),
+                        "count_dispersion", "count_inflation", "censored_means",
+                        "censored_variances"),
                       names(updated))]
   })
   initial <- array(vapply(seq_len(n_types), function(h) {
@@ -841,7 +842,8 @@
   }
   block <- start[intersect(c("means", "variances", "covariances",
                              "response_probabilities", "ordinal_intercepts",
-                             "ordinal_locations", "count_means", "count_dispersion"),
+                             "ordinal_locations", "count_means", "count_dispersion",
+                             "count_inflation", "censored_means", "censored_variances"),
                            names(start))]
   p0 <- ncol(designs$initial)
   p <- ncol(designs$transition[[1L]])
@@ -898,7 +900,9 @@
                              count_dispersion = "varying", drop_empty = TRUE,
                              search = "kmeans", n_screen = NULL,
                              screen_iter = NULL,
-                             acceleration = "squarem", cores = 1L) {
+                             acceleration = "squarem", cores = 1L,
+                             censored = character(), censoring = NULL,
+                             ordinal_model = "adjacent", link = "logit") {
   plan <- do.call(.lta_setup_general, as.list(environment()), quote = TRUE)
   .lta_run_plan(plan, cores)
 }
@@ -922,7 +926,9 @@
                              count_dispersion = "varying", drop_empty = TRUE,
                              search = "kmeans", n_screen = NULL,
                              screen_iter = NULL,
-                             acceleration = "squarem", cores = 1L) {
+                             acceleration = "squarem", cores = 1L,
+                             censored = character(), censoring = NULL,
+                             ordinal_model = "adjacent", link = "logit") {
   n_movers <- as.integer(n_group_classes)
   # A stayer class is one more group class, whose transitions are fixed.
   n_group_classes <- n_movers + as.integer(mover_stayer)
@@ -930,14 +936,16 @@
   # only the rows of positive sampling weight, as in multilpa() (ML-2).
   measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing,
                                               min_probability,
-                                              other = c(ordinal, count),
+                                              other = c(ordinal, count, censored),
                                               weights = weights)
   # Ordinal categories and the count checks are judged on the rows of
   # positive weight, as in multilpa() (review 2026-10-27, CORE-2).
-  extra <- .latents_set_count_model(
-    .latents_prepare_extra(data, ordinal, count, missing,
-                           contributing = .multilpa_contributing_rows(data, weights)),
-    count_model, count_dispersion)
+  extra <- .latents_set_ordinal_model(.latents_set_censored_variance(
+    .latents_set_count_model(
+      .latents_prepare_extra(data, ordinal, count, missing,
+                             contributing = .multilpa_contributing_rows(data, weights),
+                             censored = censored, censoring = censoring),
+      count_model, count_dispersion), variance_model), ordinal_model, link)
   x <- measurement$x
   codes <- measurement$codes
   n_categories <- measurement$n_categories
@@ -1178,8 +1186,13 @@
     }
     result$ordinal <- ordinal
     result$count <- count
+    result$censored <- censored
     result$arguments$ordinal <- ordinal
     result$arguments$count <- count
+    result$arguments$censored <- censored
+    result$arguments$censoring <- if (length(censored) > 0L) censoring
+    result$arguments$ordinal_model <- ordinal_model
+    result$arguments$link <- link
     result$arguments$count_model <- count_model
     result$arguments$count_dispersion <- count_dispersion
     if (!is.null(extra)) {

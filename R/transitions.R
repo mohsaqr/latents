@@ -929,8 +929,14 @@ lta <- function(data, vars, id, n_profiles, time,
                             order = 1L, model = NULL, mover_stayer = FALSE,
                             weights = NULL, ordinal = character(),
                             count = character(),
-                            count_model = c("poisson", "negative_binomial"),
+                            count_model = c("poisson", "negative_binomial",
+                                            "zero_inflated_poisson",
+                                            "zero_inflated_negative_binomial"),
                             count_dispersion = c("varying", "equal"),
+                            censored = character(),
+                            censoring = c("below", "above", "both"),
+                            ordinal_model = c("adjacent", "cumulative"),
+                            link = c("logit", "probit"),
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
@@ -970,8 +976,14 @@ lta <- function(data, vars, id, n_profiles, time,
                             order = 1L, model = NULL, mover_stayer = FALSE,
                             weights = NULL, ordinal = character(),
                             count = character(),
-                            count_model = c("poisson", "negative_binomial"),
+                            count_model = c("poisson", "negative_binomial",
+                                            "zero_inflated_poisson",
+                                            "zero_inflated_negative_binomial"),
                             count_dispersion = c("varying", "equal"),
+                            censored = character(),
+                            censoring = c("below", "above", "both"),
+                            ordinal_model = c("adjacent", "cumulative"),
+                            link = c("logit", "probit"),
                             drop_empty = TRUE, search = c("kmeans", "emEM"),
                             n_screen = NULL, screen_iter = NULL,
                             acceleration = c("squarem", "none"), cores = 1L,
@@ -981,6 +993,10 @@ lta <- function(data, vars, id, n_profiles, time,
   count_model <- .latents_match_formal(count_model)
   count_dispersion <- .latents_match_formal(count_dispersion)
   .latents_warn_unused_count_arguments(count, count_model, count_dispersion)
+  censoring <- .latents_resolve_censoring(censored, censoring)
+  ordinal_model <- .latents_match_formal(ordinal_model)
+  link <- .latents_match_formal(link)
+  .latents_check_ordinal_model(ordinal, ordinal_model, link)
   .multilpa_check_drop_empty(drop_empty)
   select_start <- .latents_match_formal(select_start)
   search <- .latents_match_formal(search)
@@ -995,8 +1011,8 @@ lta <- function(data, vars, id, n_profiles, time,
   general <- mover_stayer || order == 2 || !identical(transitions, "homogeneous") ||
     length(transition_covariates) > 0L || length(initial_covariates) > 0L ||
     !identical(measurement_model, "invariant") || !is.null(weights) ||
-    length(ordinal) > 0L || length(count) > 0L
-  .latents_check_extra_arguments(vars, categorical, ordinal, count)
+    length(ordinal) > 0L || length(count) > 0L || length(censored) > 0L
+  .latents_check_extra_arguments(vars, categorical, ordinal, count, censored = censored)
   .latents_check_data_frame(data)
   # Classed, as multilpa() classes the same mistakes: a bare stopifnot() raised
   # an unclassed "is.character(id) is not TRUE" for `id = NULL`, and a missing
@@ -1059,7 +1075,9 @@ lta <- function(data, vars, id, n_profiles, time,
       "`weights`" = !is.null(weights),
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
-      "`count_model = \"negative_binomial\"`" = !identical(count_model, "poisson"),
+      "a `count_model` other than \"poisson\"" = !identical(count_model, "poisson"),
+      "`censored`" = length(censored) > 0L,
+      "`ordinal_model = \"cumulative\"`" = identical(ordinal_model, "cumulative"),
       "`search = \"emEM\"`, `n_screen` or `screen_iter`" =
         !identical(search, "kmeans") || !is.null(n_screen) ||
         !is.null(screen_iter),
@@ -1089,6 +1107,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             measurement_model, select_start, call, as.integer(order),
                             mover_stayer, missing, covariance_model, structure,
                             weights, ordinal, count, count_model, count_dispersion,
+                            censored = censored, censoring = censoring,
+                            ordinal_model = ordinal_model, link = link,
                             drop_empty = drop_empty, search = search,
                             n_screen = n_screen, screen_iter = screen_iter,
                             acceleration = acceleration, cores = cores))

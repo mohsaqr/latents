@@ -11,6 +11,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     if (length(fit$categorical) > 0L) "responses",
     if (!is.null(fit$extra_data$ordinal)) "ordinal",
     if (!is.null(fit$extra_data$count)) "count_means",
+    if (!is.null(fit$extra_data$censored)) "censored",
     "group_classes", "assignments", "posteriors", "entropy", "information_criteria",
     "fit", "starts",
     if (!is.null(fit$gaussian_diagnostics) && nrow(fit$gaussian_diagnostics) > 0L)
@@ -425,6 +426,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     responses = .lta_responses_table(fit),
     ordinal = .lta_extra_table(fit, "ordinal"),
     count_means = .lta_extra_table(fit, "count_means"),
+    censored = .lta_extra_table(fit, "censored"),
     group_classes = data.frame(group_class = classes,
                                weight = unname(fit$group_probabilities),
                                 count = unname(colSums(
