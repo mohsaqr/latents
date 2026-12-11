@@ -232,7 +232,113 @@ test_that("constraints on means and variances are refused where they do not appl
   refused(model = "VEI")
   refused(centering = "grand")
   refused(known_class = "g")
-  refused(profile_covariates = "x")
+  # Membership covariates make the proportions functions of the covariates.
+  equal_sizes <- data.frame(class = 1:2, parameter = "proportion", equal = "p")
+  expect_error(lpa(data, c("a", "b", "c"), 2L, constraints = equal_sizes,
+                   profile_covariates = "x", n_starts = 1L, seed = 1L),
+               class = "latents_bad_argument")
+})
+
+covariate_data <- function(n = 600L, seed = 7L) {
+  set.seed(seed)
+  x <- stats::rnorm(n)
+  class <- 1L + (stats::runif(n) < stats::plogis(-0.3 + 1.2 * x))
+  data.frame(x = x,
+             a = stats::rnorm(n, c(0, 2)[class]), b = stats::rnorm(n, c(0.5, 2.5)[class]),
+             c = stats::rnorm(n, 1, c(1, 1.4)[class]),
+             u1 = as.integer(stats::runif(n) < c(0.2, 0.7)[class]),
+             u2 = as.integer(stats::runif(n) < c(0.3, 0.8)[class]),
+             u3 = as.integer(stats::runif(n) < 0.5))
+}
+
+test_that("constraints combine with membership covariates (LCA-11)", {
+  data <- covariate_data()
+  rules <- data.frame(class = c(1, 2, 1), parameter = c("mean", "mean", "variance"),
+                      indicator = c("c", "c", "a"), value = c(NA, NA, 1),
+                      equal = c("m", "m", NA))
+  fit <- quietly(lpa(data, c("a", "b", "c"), 2L, profile_covariates = "x",
+                     constraints = rules, n_starts = 4L, seed = 1L, tol = 1e-12))
+  expect_s3_class(fit, "multilpa_covariates")
+  expect_identical(fit$means[1L, 3L], fit$means[2L, 3L])
+  expect_identical(fit$variances[1L, 1L], 1)
+  # 6 means + 6 variances + 2 coefficients, less an equality and a fixed variance.
+  expect_identical(as.integer(fit$n_parameters), 12L)
+  expect_output(print(fit), "Constrained parameters: 1 fixed, 2 held equal in 1 set")
+  expect_identical(get_results(fit, "constraints")$parameter, rules$parameter)
+  # The likelihood written from its definition: maximised where latents is,
+  # and its Hessian gives latents' errors.
+  y <- as.matrix(data[c("a", "b", "c")])
+  loglik <- function(theta) {
+    means <- rbind(c(theta[[1L]], theta[[2L]], theta[[5L]]), c(theta[[3L]], theta[[4L]], theta[[5L]]))
+    variances <- rbind(c(1, exp(theta[6:7])), exp(theta[8:10]))
+    first <- stats::plogis(theta[[11L]] + theta[[12L]] * data$x)
+    density <- vapply(1:2, function(k) {
+      exp(rowSums(stats::dnorm(y, rep(means[k, ], each = nrow(y)),
+                               rep(sqrt(variances[k, ]), each = nrow(y)), log = TRUE)))
+    }, numeric(nrow(y)))
+    sum(log(first * density[, 1L] + (1 - first) * density[, 2L]))
+  }
+  at_fit <- c(fit$means[1L, 1:2], fit$means[2L, 1:2], fit$means[1L, 3L],
+              log(fit$variances[1L, 2:3]), log(fit$variances[2L, ]),
+              fit$profile_coefficients[, 1L])
+  expect_equal(loglik(at_fit), fit$log_likelihood, tolerance = 1e-10)
+  optimum <- stats::nlminb(at_fit, function(theta) -loglik(theta),
+                           control = list(rel.tol = 1e-14, eval.max = 5000, iter.max = 5000))
+  expect_lt(-optimum$objective - fit$log_likelihood, 1e-6)
+  errors <- sqrt(diag(solve(stats::optimHess(at_fit, function(theta) -loglik(theta)))))
+  inference <- parameter_inference(fit)
+  error_of <- function(parameter, outcome, term) {
+    inference$standard_error[inference$parameter == parameter & inference$outcome == outcome &
+                               inference$term == term]
+  }
+  expect_equal(c(error_of("mean", "profile_1", "a"), error_of("mean", "profile_2", "c"),
+                 error_of("coefficient", "profile_1", "x")),
+               unname(errors[c(1L, 5L, 12L)]), tolerance = 1e-4)
+  expect_equal(error_of("mean", "profile_1", "c"), error_of("mean", "profile_2", "c"))
+  expect_equal(error_of("variance", "profile_1", "b"),
+               fit$variances[1L, 2L] * unname(errors[[6L]]), tolerance = 1e-4)
+  expect_true(is.na(error_of("variance", "profile_1", "a")))
+  expect_identical(attr(inference, "fixed_by_constraints"), "measurement.variance.profile_1.a")
+  # The constraints are tested against the free covariate model.
+  free <- quietly(lpa(data, c("a", "b", "c"), 2L, profile_covariates = "x",
+                      n_starts = 4L, seed = 1L, tol = 1e-12))
+  expect_identical(compare_models(fit, free, test = "lrt")$lr_df[[2L]], 2L)
+})
+
+test_that("response probabilities are constrained with membership covariates", {
+  data <- covariate_data()
+  rules <- data.frame(class = c(1, 2, 1), indicator = c("u3", "u3", "u1"), category = "1",
+                      value = c(NA, NA, 0.2), equal = c("e", "e", NA))
+  fit <- quietly(lca(data, c("u1", "u2", "u3"), 2L, profile_covariates = "x",
+                     constraints = rules, n_starts = 4L, seed = 1L, tol = 1e-12))
+  probabilities <- fit$response_probabilities
+  expect_identical(unname(probabilities$u1[1L, "1"]), 0.2)
+  expect_identical(probabilities$u3[1L, "1"], probabilities$u3[2L, "1"])
+  expect_identical(as.integer(fit$n_parameters), 6L)
+  u <- as.matrix(data[c("u1", "u2", "u3")])
+  loglik <- function(theta) {
+    p <- rbind(c(0.2, stats::plogis(theta[[2L]]), stats::plogis(theta[[4L]])),
+               c(stats::plogis(theta[[1L]]), stats::plogis(theta[[3L]]), stats::plogis(theta[[4L]])))
+    first <- stats::plogis(theta[[5L]] + theta[[6L]] * data$x)
+    density <- vapply(1:2, function(k) {
+      exp(rowSums(stats::dbinom(u, 1L, rep(p[k, ], each = nrow(u)), log = TRUE)))
+    }, numeric(nrow(u)))
+    sum(log(first * density[, 1L] + (1 - first) * density[, 2L]))
+  }
+  shown <- c(probabilities$u1[2L, "1"], probabilities$u2[1L, "1"],
+             probabilities$u2[2L, "1"], probabilities$u3[1L, "1"])
+  at_fit <- c(stats::qlogis(shown), fit$profile_coefficients[, 1L])
+  expect_equal(loglik(at_fit), fit$log_likelihood, tolerance = 1e-10)
+  errors <- sqrt(diag(solve(stats::optimHess(at_fit, function(theta) -loglik(theta)))))
+  inference <- parameter_inference(fit)
+  response <- inference$standard_error[inference$parameter == "response" &
+                                         grepl(":1$", inference$term)]
+  expect_equal(response, unname(c(NA, errors[[1L]] * shown[[1L]] * (1 - shown[[1L]]),
+                                  errors[2:3] * shown[2:3] * (1 - shown[2:3]),
+                                  rep(errors[[4L]] * shown[[4L]] * (1 - shown[[4L]]), 2L))),
+               tolerance = 1e-4)
+  expect_equal(inference$standard_error[inference$parameter == "coefficient"],
+               unname(errors[5:6]), tolerance = 1e-4)
 })
 
 test_that("a fit without constraints carries no constraint fields", {

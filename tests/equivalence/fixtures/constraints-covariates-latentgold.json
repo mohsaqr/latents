@@ -1,0 +1,251 @@
+{
+  "fit": [
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "log_likelihood": -3809.0955,
+      "n_parameters": 11
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "log_likelihood": -2103.9597,
+      "n_parameters": 7
+    }
+  ],
+  "parameters": [
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": -0.0393,
+      "se": 0.1016
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": 1.1844,
+      "se": 0.1187
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": -0.0278,
+      "se": 0.0543
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": 1.8754,
+      "se": 0.0637
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 0.4045,
+      "se": 0.0554
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 2.5,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.0376,
+      "se": 0.0412
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.0376,
+      "se": 0.0412
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1.1247,
+      "se": 0.0921
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.7908,
+      "se": 0.0713
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.7667,
+      "se": 0.0623
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.0629,
+      "se": 0.0787
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.8547,
+      "se": 0.1374
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": 0.2157,
+      "se": 0.2845
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": -1.2567,
+      "se": 0.2609
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "logit",
+      "name": "u1",
+      "estimate": -1.3863,
+      "se": null
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "logit",
+      "name": "u1",
+      "estimate": 1.2432,
+      "se": 0.316
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "logit",
+      "name": "u2",
+      "estimate": -0.0949,
+      "se": 0.0868
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "logit",
+      "name": "u2",
+      "estimate": 1.0495,
+      "se": 0.2033
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "logit",
+      "name": "u3",
+      "estimate": -0.1805,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "logit",
+      "name": "u3",
+      "estimate": -0.1805,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "logit",
+      "name": "u4",
+      "estimate": -1.4612,
+      "se": 0.2917
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "logit",
+      "name": "u4",
+      "estimate": -0.0949,
+      "se": 0.0868
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-covariates.R",
+    "generated_at": "2026-12-11T22:30:33+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-covlpa.csv",
+        "sha256": "721e1710502176193c71035572d4b6410e644d36976ee63f26852bbd5b6dc4d1"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-covlca.csv",
+        "sha256": "a8fb345f26af0ca32e9ca4e848d4e606b02f9187926e1f454e2cb7b565b75e65"
+      }
+    ],
+    "source": "equivalence/constraints-covariates/latentgold/*.lst: Latent GOLD 6.1 syntax, Cluster <- 1 + x, parameters=first, Bayes constants 0"
+  }
+}

@@ -1,0 +1,479 @@
+{
+  "fit": [
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "log_likelihood": -3809.095,
+      "n_parameters": 11
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "log_likelihood": -2103.96,
+      "n_parameters": 7
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "log_likelihood": -3809.095,
+      "n_parameters": 11
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "log_likelihood": -2103.96,
+      "n_parameters": 7
+    }
+  ],
+  "parameters": [
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": -0.028,
+      "se": 0.055
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 0.404,
+      "se": 0.057
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.038,
+      "se": 0.041
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.791,
+      "se": 0.071
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.063,
+      "se": 0.074
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": 1.875,
+      "se": 0.064
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 2.5,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.038,
+      "se": 0.041
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1.125,
+      "se": 0.087
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.767,
+      "se": 0.071
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.855,
+      "se": 0.15
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": -1.184,
+      "se": 0.113
+    },
+    {
+      "case": "covlpa",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": 0.039,
+      "se": 0.102
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u1",
+      "estimate": 1.386,
+      "se": null
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u2",
+      "estimate": 0.095,
+      "se": 0.1
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u3",
+      "estimate": 0.18,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u4",
+      "estimate": 1.461,
+      "se": 0.486
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u1",
+      "estimate": -1.243,
+      "se": 0.547
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u2",
+      "estimate": -1.05,
+      "se": 0.342
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u3",
+      "estimate": 0.18,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u4",
+      "estimate": 0.095,
+      "se": 0.1
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": 1.257,
+      "se": 0.422
+    },
+    {
+      "case": "covlca",
+      "estimator": "MLR",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": -0.216,
+      "se": 0.495
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": -0.028,
+      "se": 0.054
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 0.404,
+      "se": 0.055
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.038,
+      "se": 0.041
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.791,
+      "se": 0.071
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.063,
+      "se": 0.079
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y1",
+      "estimate": 1.875,
+      "se": 0.064
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y2",
+      "estimate": 2.5,
+      "se": null
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "mean",
+      "name": "y3",
+      "estimate": 1.038,
+      "se": 0.041
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y1",
+      "estimate": 1.125,
+      "se": 0.092
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y2",
+      "estimate": 0.767,
+      "se": 0.062
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "variance",
+      "name": "y3",
+      "estimate": 1.855,
+      "se": 0.137
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": -1.184,
+      "se": 0.119
+    },
+    {
+      "case": "covlpa",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": 0.039,
+      "se": 0.102
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u1",
+      "estimate": 1.386,
+      "se": null
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u2",
+      "estimate": 0.095,
+      "se": 0.087
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u3",
+      "estimate": 0.18,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "threshold",
+      "name": "u4",
+      "estimate": 1.461,
+      "se": 0.292
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u1",
+      "estimate": -1.243,
+      "se": 0.316
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u2",
+      "estimate": -1.05,
+      "se": 0.203
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u3",
+      "estimate": 0.18,
+      "se": 0.071
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 2,
+      "kind": "threshold",
+      "name": "u4",
+      "estimate": 0.095,
+      "se": 0.087
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "x",
+      "estimate": 1.257,
+      "se": 0.261
+    },
+    {
+      "case": "covlca",
+      "estimator": "ML",
+      "class": 1,
+      "kind": "coefficient",
+      "name": "(Intercept)",
+      "estimate": -0.216,
+      "se": 0.285
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-covariates.R",
+    "generated_at": "2026-12-11T22:30:33+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-covlpa.csv",
+        "sha256": "721e1710502176193c71035572d4b6410e644d36976ee63f26852bbd5b6dc4d1"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-covlca.csv",
+        "sha256": "a8fb345f26af0ca32e9ca4e848d4e606b02f9187926e1f454e2cb7b565b75e65"
+      }
+    ],
+    "source": "equivalence/constraints-covariates/mplus-demo/*.out: Mplus 9.1.1 Demo, TYPE = MIXTURE, c ON x, MLR (default) and ESTIMATOR = ML, INFORMATION = OBSERVED"
+  }
+}

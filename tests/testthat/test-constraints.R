@@ -242,7 +242,8 @@ test_that("constraints are refused with options they do not combine with", {
                  class = "latents_bad_argument")
   }
   refused(known_class = "g")
-  refused(profile_covariates = "x")
+  # Membership covariates are accepted since LCA-11
+  # (test-parameter-constraints.R, equivalence/test-constraints-covariates.R).
   refused(direct_effects = "b ~ x")
   refused(local_dependence = "b:c")
   expect_error(three_step(fit_constrained(data), data, outcome = "x",
