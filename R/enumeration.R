@@ -1494,10 +1494,22 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
                           ordinal_model = .latents_ordinal_model(model$extra_data),
                           link = model$extra_data$ordinal_link %||% "logit"),
     latents_bad_data = function(condition) broken())
+  # The direct effects on categorical, ordinal and count indicators ride in
+  # the carrier, read from these data as the fit read its own; without them
+  # the likelihood is another model's (review M3, D6).
+  carriers <- tryCatch(.latents_prepare_extra_like(model, data),
+                       latents_bad_data = function(condition) broken())
+  if (!is.null(carriers$item_direct)) {
+    designs$extra <- .latents_add_categorical_direct(designs$extra, carriers$item_direct)
+  }
+  if (!is.null(carriers$location_direct)) {
+    designs$extra <- .latents_add_location_direct(designs$extra, carriers$location_direct)
+  }
   parameters <- model[intersect(c("variances", "covariances", "response_probabilities",
                                   "ordinal_intercepts", "ordinal_locations",
                                   "count_means", "count_dispersion", "count_inflation",
-                                  "censored_means", "censored_variances"),
+                                  "censored_means", "censored_variances",
+                                  "categorical_effects", "location_effects"),
                                 names(model))]
   parameters$means <- if (ncol(designs$x) > 0L) {
     sweep(model$means, 2L, designs$center, "-")
