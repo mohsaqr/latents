@@ -95,6 +95,13 @@
 .lta_bootstrap_frame <- function(x) {
   estimates <- .lta_bootstrap_estimates(x)
   if (inherits(x, "multilpa_transitions")) {
+    # A probability the constraints fix or determine is the same in every
+    # replicate; it has no row, as in the Wald table (review M3, C3).
+    compiled <- x$transition_constraints
+    if (!is.null(compiled)) {
+      held <- .lta_constraint_names(compiled, "natural")[compiled$determined]
+      estimates <- estimates[!names(estimates) %in% held]
+    }
     labels <- .multilpa_transition_labels(names(estimates), .multilpa_transition_view(x))
     return(data.frame(labels, estimate = unname(estimates), standard_error = NA_real_,
                       statistic = NA_real_, p_value = NA_real_, p_adjusted = NA_real_,
@@ -164,11 +171,13 @@
         message = function(m) invokeRestart("muffleMessage"))
     },
     extract = function(fit) {
-      if (!setequal(names(.lta_bootstrap_estimates(fit)), reference_names)) {
+      # The reported rows can leave out the probabilities constraints hold.
+      reported <- .lta_bootstrap_frame(fit)$name
+      if (!setequal(reported, reference_names)) {
         return("the replicate's coefficients could not be matched: an occasion or design term is absent")
       }
       aligned <- .lta_align_estimates(fit, x)
-      if (!setequal(names(aligned), reference_names)) {
+      if (!all(reference_names %in% names(aligned))) {
         return("the replicate's coefficients could not be matched")
       }
       unname(aligned[reference_names])
@@ -186,8 +195,15 @@
 #' @return The replicate's estimates, named as the original's.
 #' @noRd
 .lta_align_estimates <- function(replicate, reference) {
+  # Fixed and equal transition probabilities pin the profiles they name: a
+  # refit's free profile is not put under a fixed one's label (review M3, C3).
+  compiled <- replicate$transition_constraints
+  allowed <- if (!is.null(compiled)) {
+    function(order) .latents_restrictions_preserved_transitions(compiled, order)
+  }
   profile_order <- .multilpa_match_order(.lta_profile_signature(reference, reference),
-                                         .lta_profile_signature(replicate, reference))
+                                         .lta_profile_signature(replicate, reference),
+                                         allowed = allowed)
   if (inherits(reference, "multilpa_transitions")) {
     permuted <- .lta_permute_transitions(replicate, profile_order,
                                          seq_len(replicate$n_group_classes))

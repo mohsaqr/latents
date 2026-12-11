@@ -50,13 +50,19 @@
 #' here; see `.latents_measurement_signature()` for why that scaling is its job.
 #'
 #' @param reference,candidate Profiles-by-features matrices with the same shape.
+#' @param allowed `NULL`, or a function of an order returning whether that
+#'   relabelling describes the same model (constraints that pin classes); the
+#'   best allowed order is chosen, and the identity, always allowed, when the
+#'   greedy match above seven classes is not.
 #' @return An integer vector `order` with `candidate[order, ]` matched to
 #'   `reference`.
 #' @noRd
-.multilpa_match_order <- function(reference, candidate) {
+.multilpa_match_order <- function(reference, candidate, allowed = NULL) {
   stopifnot("the two signatures must have the same shape" =
               is.matrix(reference) && is.matrix(candidate) &&
-              identical(dim(reference), dim(candidate)))
+              identical(dim(reference), dim(candidate)),
+            "`allowed` must be NULL or a function" =
+              is.null(allowed) || is.function(allowed))
   k <- nrow(reference)
   if (k == 1L) return(1L)
   cost <- vapply(seq_len(k), function(j) {
@@ -64,6 +70,11 @@
   }, numeric(k))
   if (k <= 7L) {
     orders <- .multilpa_permutations(k)
+    if (!is.null(allowed)) {
+      kept <- vapply(seq_len(nrow(orders)), function(i) isTRUE(allowed(orders[i, ])),
+                     logical(1))
+      orders <- orders[kept | apply(orders, 1L, identical, seq_len(k)), , drop = FALSE]
+    }
     total <- vapply(seq_len(nrow(orders)), function(i) {
       sum(cost[cbind(seq_len(k), orders[i, ])])
     }, numeric(1))
@@ -71,13 +82,101 @@
   }
   # Greedy: give each reference profile its closest unclaimed candidate, taking
   # the most decisive pairing first so an obvious match is not spent elsewhere.
-  Reduce(function(state, i) {
+  greedy <- Reduce(function(state, i) {
     choice <- which(state$available)[which.min(cost[i, state$available])]
     state$order[i] <- choice
     state$available[choice] <- FALSE
     state
   }, order(apply(cost, 1L, min)),
   init = list(order = integer(k), available = rep(TRUE, k)))$order
+  if (is.null(allowed) || isTRUE(allowed(greedy))) greedy else seq_len(k)
+}
+
+#' Restrictions in a form that does not depend on the names of their sets
+#'
+#' A table of restrictions fixes some parameters and ties others in named
+#' sets. Two tables are the same model when they fix the same parameters to
+#' the same values and tie the same groups of parameters, whatever the sets
+#' are called: set "a" tying two means of class 1 and set "b" tying them in
+#' class 2 is, after the classes are swapped, set "b" in class 1 and set "a"
+#' in class 2, the same model (review M3, C7).
+#' @param key One string per row naming the parameter it restricts.
+#' @param value The fixed value, `NA` when the row is not fixed.
+#' @param equal The set name, `NA` when the row is in no set.
+#' @return A list with the sorted fixed `parameter value` strings and the
+#'   sorted member lists of the sets.
+#' @noRd
+.latents_restriction_canonical <- function(key, value, equal) {
+  fixed <- !is.na(value)
+  tied <- !is.na(equal)
+  sets <- vapply(split(key[tied], equal[tied]), function(members) {
+    paste(sort(members), collapse = "\n")
+  }, character(1))
+  list(fixed = sort(paste(key[fixed], value[fixed], sep = "\r")),
+       sets = sort(unname(sets)))
+}
+
+#' Does a relabelling of the classes keep a table of restrictions?
+#' @param table The restrictions, with `value` and `equal`.
+#' @param key_of A function of an order (new class `j` is old class
+#'   `order[j]`) returning each row's parameter key under that relabelling.
+#' @param order The relabelling.
+#' @return A single logical.
+#' @noRd
+.latents_restrictions_kept <- function(table, key_of, order) {
+  identity <- seq_along(order)
+  identical(.latents_restriction_canonical(key_of(identity), table$value, table$equal),
+            .latents_restriction_canonical(key_of(order), table$value, table$equal))
+}
+
+#' Does a relabelling keep a fit's response-probability constraints?
+#'
+#' As `.latents_constraints_preserved()` (R/constraints.R), with equality
+#' sets compared up to their names.
+#' @param compiled A fit's `constraints`, or `NULL`.
+#' @param order New class `j` is old class `order[j]`.
+#' @return A single logical; `TRUE` without constraints.
+#' @noRd
+.latents_restrictions_preserved_probabilities <- function(compiled, order) {
+  if (is.null(compiled)) return(TRUE)
+  table <- compiled$table
+  .latents_restrictions_kept(table, function(order) {
+    paste(match(table$class, order), table$indicator, table$category, sep = "\r")
+  }, order)
+}
+
+#' Does a relabelling keep a fit's mean, variance and proportion constraints?
+#'
+#' As `.latents_parameter_constraints_preserved()`
+#' (R/parameter-constraints.R), with equality sets compared up to their names.
+#' @param compiled A fit's `parameter_constraints`, or `NULL`.
+#' @param order New class `j` is old class `order[j]`.
+#' @return A single logical; `TRUE` without constraints.
+#' @noRd
+.latents_restrictions_preserved_parameters <- function(compiled, order) {
+  if (is.null(compiled)) return(TRUE)
+  table <- compiled$table
+  # Under equal variances a variance row names its indicator, not its class.
+  shared <- identical(compiled$variance_model, "equal") & table$parameter == "variance"
+  .latents_restrictions_kept(table, function(order) {
+    paste(table$parameter, ifelse(shared, 0L, match(table$class, order)), table$indicator,
+          sep = "\r")
+  }, order)
+}
+
+#' Does a relabelling keep a transition fit's initial and transition constraints?
+#'
+#' Both the profile moved from and the one moved to are relabelled.
+#' @param compiled A fit's `transition_constraints`, or `NULL`.
+#' @param order New profile `j` is old profile `order[j]`.
+#' @return A single logical; `TRUE` without constraints.
+#' @noRd
+.latents_restrictions_preserved_transitions <- function(compiled, order) {
+  if (is.null(compiled)) return(TRUE)
+  table <- compiled$table
+  .latents_restrictions_kept(table, function(order) {
+    paste(table$parameter, match(table$from, order), match(table$to, order), sep = "\r")
+  }, order)
 }
 
 #' What a class looks like, for matching one fit's classes to another's
@@ -696,14 +795,18 @@
     # only rewrite its names.
     if (x$n_group_classes == 1L) x else .multilpa_permute_group_classes(x, group_order)
   }
-  profile_order <- .multilpa_match_order(profile_signature(reference), profile_signature(fit))
   # Constraints pin the classes they name: a relabelling that would move a
-  # constraint to another class is not a relabelling of the same model.
-  if (!.latents_constraints_preserved(fit$constraints, profile_order) ||
-      !.latents_parameter_constraints_preserved(fit$parameter_constraints,
-                                                profile_order)) {
-    profile_order <- seq_len(fit$n_profiles)
+  # constraint to another class is not a relabelling of the same model, so
+  # the best match among those that keep them is taken. Equality sets are
+  # compared up to their names (review M3, C7).
+  allowed <- if (!is.null(fit$constraints) || !is.null(fit$parameter_constraints)) {
+    function(order) {
+      .latents_restrictions_preserved_probabilities(fit$constraints, order) &&
+        .latents_restrictions_preserved_parameters(fit$parameter_constraints, order)
+    }
   }
+  profile_order <- .multilpa_match_order(profile_signature(reference), profile_signature(fit),
+                                         allowed = allowed)
   fit <- permute(fit, profile_order)
   if (reference$n_group_classes == 1L) {
     return(list(fit = fit, profile_order = profile_order, group_order = 1L))
