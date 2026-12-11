@@ -27,6 +27,12 @@
 # intercepts and slopes are solved together, so EM does not crawl along their
 # correlation, and no centring of the covariates is needed for fitting.
 #
+# A class-varying effect (`direct_effects = list("u ~ z" = "varying")`) takes
+# its own value in each class, b_kc: the logits are a_kc + b_kc' z, Mplus's
+# `u ON z` inside `%c#k%`. Its rows in the carrier's effects table carry the
+# class (`class`, `NA` for an effect shared by the classes), and the M-step's
+# design gives each class its own copy of the covariate.
+#
 # Bandeen-Roche, K., Miglioretti, D. L., Zeger, S. L., & Rathouz, P. J. (1997).
 # Latent variable regression for multiple discrete outcomes. Journal of the
 # American Statistical Association, 92, 1375-1386.
@@ -42,14 +48,16 @@
 #' @param levels The categories of each categorical indicator, named.
 #' @param contributing Logical per row: `FALSE` for a row of sampling weight
 #'   zero.
+#' @param n_profiles Number of classes, for the class-varying effects.
 #' @return A list with `covariates` (rows by covariates), `effects` (one row
-#'   per effect and non-reference category: `indicator`, `covariate`,
-#'   `category`, `code_column`, `category_index`, `covariate_column`) and
-#'   `scales` (the standard deviation of each effect's covariate on the rows
-#'   that observe its indicator).
+#'   per effect, non-reference category and, for a class-varying effect,
+#'   class: `indicator`, `covariate`, `category`, `code_column`,
+#'   `category_index`, `covariate_column`, `class`) and `scales` (the
+#'   standard deviation of each effect's covariate on the rows that observe
+#'   its indicator).
 #' @noRd
 .latents_prepare_categorical_direct <- function(data, effects, vars, codes, levels,
-                                               contributing = NULL) {
+                                               contributing = NULL, n_profiles = 1L) {
   stopifnot("`codes` must be a named matrix" = is.matrix(codes) && !is.null(colnames(codes)),
             "`levels` must be a named list" = is.list(levels))
   covariates <- unique(effects$covariate)
@@ -83,7 +91,9 @@
     category_index = unlist(lapply(repeats, function(n) seq_len(n) + 1L),
                             use.names = FALSE),
     covariate_column = rep(match(effects$covariate, covariates), repeats),
+    varying = rep(effects$varying %||% rep(FALSE, nrow(effects)), repeats),
     stringsAsFactors = FALSE)
+  expanded <- .latents_expand_varying(expanded, n_profiles)
   scales <- vapply(seq_len(nrow(expanded)), function(row) {
     rows <- !is.na(codes[, expanded$code_column[[row]]]) & contributing
     stats::sd(values[rows, expanded$covariate_column[[row]]])
@@ -149,11 +159,15 @@
 #' @param values The effects, one per row of `direct$effects`.
 #' @param column The indicator's column of the code matrix.
 #' @param n_categories Its number of categories.
-#' @return A rows-by-categories matrix: row i, category c holds `b_c' z_i`,
+#' @param profile The class whose logits are shifted: its class-varying
+#'   effects join the shared ones.
+#' @return A rows-by-categories matrix: row i, category c holds `b_kc' z_i`,
 #'   zero in the first (reference) category.
 #' @noRd
-.latents_categorical_direct_shift <- function(direct, values, column, n_categories) {
-  rows <- which(direct$effects$code_column == column)
+.latents_categorical_direct_shift <- function(direct, values, column, n_categories,
+                                              profile) {
+  rows <- which(direct$effects$code_column == column &
+                  .latents_effects_in_class(direct$effects, profile))
   slopes <- direct$covariates[, direct$effects$covariate_column[rows], drop = FALSE]
   contributions <- sweep(slopes, 2L, values[rows], "*")
   membership <- outer(direct$effects$category_index[rows], seq_len(n_categories), "==") * 1
@@ -203,10 +217,10 @@
     probabilities <- parameters$response_probabilities[[column]]
     code <- codes[, column]
     observed <- which(!is.na(code))
-    shift <- .latents_categorical_direct_shift(direct, parameters$categorical_effects,
-                                               column, ncol(probabilities))
     correction <- matrix(0, nrow(codes), n_profiles)
     correction[observed, ] <- vapply(seq_len(n_profiles), function(profile) {
+      shift <- .latents_categorical_direct_shift(direct, parameters$categorical_effects,
+                                                 column, ncol(probabilities), profile)
       own <- .latents_categorical_direct_log_probabilities(
         probabilities[profile, ], shift[observed, , drop = FALSE])
       own[cbind(seq_along(observed), code[observed])] -
@@ -229,8 +243,9 @@
 #' @noRd
 .latents_categorical_direct_row_probabilities <- function(direct, probabilities, values,
                                                           column) {
-  shift <- .latents_categorical_direct_shift(direct, values, column, ncol(probabilities))
   lapply(seq_len(nrow(probabilities)), function(profile) {
+    shift <- .latents_categorical_direct_shift(direct, values, column, ncol(probabilities),
+                                               profile)
     exp(.latents_categorical_direct_log_probabilities(probabilities[profile, ], shift))
   })
 }
@@ -264,24 +279,39 @@
     rows <- which(effects$code_column == column)
     start <- previous$response_probabilities[[column]]
     n_categories <- ncol(start)
-    used <- unique(effects$covariate_column[rows])
+    # The covariates of the shared effects enter every class's rows; those of
+    # the class-varying effects one copy per class, nonzero in its own rows.
+    varying <- !is.na(effects$class[rows])
+    shared_used <- unique(effects$covariate_column[rows][!varying])
+    varying_used <- unique(effects$covariate_column[rows][varying])
     code <- codes[, column]
     observed <- which(!is.na(code))
     membership <- outer(code[observed], seq_len(n_categories), "==") * 1
     # The reference (first) category goes last, where the solver keeps it.
     reordered <- c(seq_len(n_categories)[-1L], 1L)
     design <- do.call(rbind, lapply(seq_len(n_profiles), function(profile) {
+      own <- direct$covariates[observed, varying_used, drop = FALSE]
       cbind(matrix(as.numeric(seq_len(n_profiles) == profile), length(observed),
                    n_profiles, byrow = TRUE),
-            direct$covariates[observed, used, drop = FALSE])
+            direct$covariates[observed, shared_used, drop = FALSE],
+            do.call(cbind, lapply(seq_len(n_profiles), function(other) {
+              own * as.numeric(other == profile)
+            })))
     }))
     counts <- do.call(rbind, lapply(seq_len(n_profiles), function(profile) {
       membership[, reordered, drop = FALSE] * posteriors[observed, profile]
     }))
     intercepts <- log(start[, -1L, drop = FALSE]) - log(start[, 1L])
-    slopes <- matrix(0, length(used), n_categories - 1L)
-    slopes[cbind(match(effects$covariate_column[rows], used),
-                 effects$category_index[rows] - 1L)] <- values[rows]
+    # The design row of each effect: shared slopes after the class
+    # intercepts, then the varying ones class by class.
+    position <- ifelse(varying,
+                       n_profiles + length(shared_used) +
+                         (effects$class[rows] - 1L) * length(varying_used) +
+                         match(effects$covariate_column[rows], varying_used),
+                       n_profiles + match(effects$covariate_column[rows], shared_used))
+    slopes <- matrix(0, length(shared_used) + n_profiles * length(varying_used),
+                     n_categories - 1L)
+    slopes[cbind(position - n_profiles, effects$category_index[rows] - 1L)] <- values[rows]
     fit <- .multilpa_weighted_logits(design, counts, rbind(intercepts, slopes))
     coefficients <- fit$coefficients
     logits <- cbind(0, coefficients[seq_len(n_profiles), , drop = FALSE])
@@ -296,8 +326,7 @@
     }
     probabilities <- exp(sweep(logits, 1L, .multilpa_log_sum_exp(logits), "-"))
     list(probabilities = probabilities,
-         effects = coefficients[cbind(n_profiles + match(effects$covariate_column[rows], used),
-                                      effects$category_index[rows] - 1L)],
+         effects = coefficients[cbind(position, effects$category_index[rows] - 1L)],
          rows = rows, converged = fit$converged)
   })
   updated <- values
@@ -337,6 +366,8 @@
   direct <- extra$item_direct
   effects <- direct$effects
   n_rows <- nrow(posteriors)
+  # Per indicator and class, rows by categories:
+  # r_ik (1[u_i = c] - P(c | k, z_i)).
   residuals <- lapply(.latents_categorical_direct_columns(extra), function(column) {
     row_probabilities <- .latents_categorical_direct_row_probabilities(
       direct, parameters$response_probabilities[[column]],
@@ -344,15 +375,18 @@
     code <- codes[, column]
     observed <- !is.na(code)
     n_categories <- ncol(parameters$response_probabilities[[column]])
-    # Rows by categories: sum_k r_ik (1[u_i = c] - P(c | k, z_i)).
     indicator <- outer(ifelse(observed, code, 0L), seq_len(n_categories), "==") * 1
-    Reduce(`+`, lapply(seq_along(row_probabilities), function(profile) {
+    lapply(seq_along(row_probabilities), function(profile) {
       (indicator - row_probabilities[[profile]]) * posteriors[, profile] * observed
-    }))
+    })
   })
   columns <- .latents_categorical_direct_columns(extra)
+  # A shared effect's score sums the classes; a class-varying one is its
+  # class's own.
   contribution <- vapply(seq_len(nrow(effects)), function(row) {
-    residual <- residuals[[match(effects$code_column[[row]], columns)]]
+    by_class <- residuals[[match(effects$code_column[[row]], columns)]]
+    class <- effects$class[[row]]
+    residual <- if (is.na(class)) Reduce(`+`, by_class) else by_class[[class]]
     residual[, effects$category_index[[row]]] *
       direct$covariates[, effects$covariate_column[[row]]]
   }, numeric(n_rows))
@@ -390,9 +424,12 @@
   centred <- list(covariates = matrix(centres, 1L), effects = direct$effects)
   any(vapply(.latents_categorical_direct_columns(extra), function(column) {
     probabilities <- unname(as.matrix(parameters$response_probabilities[[column]]))
-    shift <- .latents_categorical_direct_shift(centred, values, column, ncol(probabilities))
-    logits <- sweep(log(probabilities), 2L, as.vector(shift), "+")
-    any(abs(logits[, -1L, drop = FALSE] - logits[, 1L]) > class_limit)
+    any(vapply(seq_len(nrow(probabilities)), function(profile) {
+      shift <- .latents_categorical_direct_shift(centred, values, column,
+                                                 ncol(probabilities), profile)
+      logits <- log(probabilities[profile, ]) + as.vector(shift)
+      any(abs(logits[-1L] - logits[[1L]]) > class_limit)
+    }, logical(1)))
   }, logical(1)))
 }
 
@@ -490,37 +527,53 @@
   effects <- x$extra_data$item_direct$effects
   wanted <- if (is.null(errors)) NULL else
     errors[errors$parameter == "direct_effect", , drop = FALSE]
-  key <- paste(effects$category, .latents_term(effects$indicator, effects$covariate),
-               sep = "\r")
+  key <- paste(.latents_categorical_direct_outcome(effects),
+               .latents_term(effects$indicator, effects$covariate), sep = "\r")
   matched <- if (is.null(wanted)) rep(NA_integer_, length(key)) else
     match(key, paste(wanted$outcome, wanted$term, sep = "\r"))
   column <- function(name) {
     if (is.null(wanted)) rep(NA_real_, length(key)) else wanted[[name]][matched]
   }
-  data.frame(indicator = effects$indicator, covariate = effects$covariate,
-             category = effects$category,
-             estimate = unname(x$categorical_effects),
-             standard_error = column("standard_error"), statistic = column("statistic"),
-             p_value = column("p_value"), conf_low = column("conf_low"),
-             conf_high = column("conf_high"), stringsAsFactors = FALSE)
+  frame <- data.frame(indicator = effects$indicator, covariate = effects$covariate,
+                      category = effects$category,
+                      estimate = unname(x$categorical_effects),
+                      standard_error = column("standard_error"),
+                      statistic = column("statistic"),
+                      p_value = column("p_value"), conf_low = column("conf_low"),
+                      conf_high = column("conf_high"), stringsAsFactors = FALSE)
+  .latents_direct_profile_column(frame, effects$class)
+}
+
+#' The inference outcome of each categorical direct effect
+#'
+#' A shared effect's outcome is the category whose logit it moves; a
+#' class-varying one's is `"profile_k:category"`.
+#' @param effects The carrier's effects table.
+#' @return One outcome per row.
+#' @noRd
+.latents_categorical_direct_outcome <- function(effects) {
+  class <- effects$class %||% rep(NA_integer_, nrow(effects))
+  ifelse(is.na(class), effects$category,
+         sprintf("profile_%s:%s", class, effects$category))
 }
 
 #' The covariates of a fit's direct effects as data columns
 #'
 #' The covariates of the effects on continuous indicators, then those only
-#' the effects on categorical indicators use.
+#' the effects on ordinal and count indicators use, then those only the
+#' effects on categorical indicators use.
 #' @param extra The carrier, or `NULL`.
 #' @return A data frame with one column per covariate, or `NULL` without
 #'   direct effects.
 #' @noRd
 .latents_direct_covariate_frame <- function(extra) {
   continuous <- extra$direct$covariates
-  categorical <- extra$item_direct$covariates
   frame <- if (is.null(continuous)) NULL else as.data.frame(continuous)
-  if (is.null(categorical)) return(frame)
-  added <- as.data.frame(categorical[, setdiff(colnames(categorical), names(frame)),
-                                     drop = FALSE])
-  if (is.null(frame)) added else cbind(frame, added)
+  Reduce(function(frame, others) {
+    if (is.null(others)) return(frame)
+    added <- as.data.frame(others[, setdiff(colnames(others), names(frame)), drop = FALSE])
+    if (is.null(frame)) added else cbind(frame, added)
+  }, list(extra$location_direct$covariates, extra$item_direct$covariates), frame)
 }
 
 #' Refuse the settings categorical direct effects are not fitted with
@@ -530,7 +583,7 @@
 .latents_check_categorical_direct_conflicts <- function(conflicts) {
   if (any(conflicts)) {
     stop(errorCondition(sprintf(
-      "Direct effects on categorical indicators are not combined with %s.",
+      "Direct effects on categorical, ordinal and count indicators are not combined with %s.",
       paste(names(conflicts)[conflicts], collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
   }
@@ -542,6 +595,5 @@
 #' @return One `"indicator ~ covariate + ..."` term per indicator.
 #' @noRd
 .latents_categorical_direct_terms <- function(effects) {
-  terms <- unique(effects[c("indicator", "covariate")])
-  .latents_direct_terms(terms)
+  .latents_direct_terms(effects)
 }

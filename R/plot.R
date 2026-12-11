@@ -207,7 +207,16 @@ plot.multilpa <-function(x, what = c("profiles", "bars", "heatmap", "raincloud",
   # The profile means of a fit with direct effects are its means at a
   # covariate value of zero, so the cases are drawn there too: each indicator
   # with its effects removed, as the model measures it.
-  values <- .latents_direct_shift(values, x$extra_data, x)
+  # A case is drawn with its own profile's effects removed when they vary by
+  # class.
+  values <- if (!.latents_has_varying(x$extra_data$direct)) {
+    .latents_direct_shift(values, x$extra_data, x)
+  } else {
+    Reduce(`+`, lapply(seq_len(x$n_profiles), function(profile) {
+      .latents_direct_shift(values, x$extra_data, x, profile) *
+        (x$subject_profiles == profile)
+    }))
+  }
   # A noise component's cases belong to no profile, so they are not drawn.
   kept <- x$subject_profiles >= 1L & x$subject_profiles <= x$n_profiles
   list(values = values[kept, vars, drop = FALSE],

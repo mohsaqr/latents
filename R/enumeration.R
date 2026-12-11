@@ -1248,8 +1248,11 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
     # A direct effect moves each row's mean by its covariates.
     direct <- object$extra_data$direct
     if (!is.null(direct)) {
-      values <- values + tcrossprod(direct$covariates, .latents_direct_matrix(
-        direct, object$direct_effects, dimension))
+      # Each row takes its own class's effects when some vary by class.
+      values <- values + Reduce(`+`, lapply(seq_len(object$n_profiles), function(class) {
+        tcrossprod(direct$covariates, .latents_direct_matrix(
+          direct, object$direct_effects, dimension, profile = class)) * (profile == class)
+      }))
     }
     values <- as.data.frame(values)
     names(values) <- continuous

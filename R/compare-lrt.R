@@ -294,7 +294,8 @@
     all((null[[field]] %||% character()) %in% (alternative[[field]] %||% character()))
   }
   if (!all(names(null$direct_effects) %in% names(alternative$direct_effects)) ||
-      !all(names(null$categorical_effects) %in% names(alternative$categorical_effects))) {
+      !all(names(null$categorical_effects) %in% names(alternative$categorical_effects)) ||
+      !all(names(null$location_effects) %in% names(alternative$location_effects))) {
     return("the first has a direct effect the second does not")
   }
   if (!included("profile_covariates") || !included("group_covariates")) {

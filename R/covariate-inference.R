@@ -529,15 +529,18 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
   }
   # The covariates of direct effects on categorical indicators, which the fit
   # carries, must be the ones in `data`.
-  item_covariates <- object$extra_data$item_direct$covariates
-  if (!is.null(item_covariates) &&
-      !(all(colnames(item_covariates) %in% names(data)) &&
-          all(vapply(colnames(item_covariates), function(name) {
-            .multilpa_alignment_values(data[[name]], item_covariates[, name])
-          }, logical(1))))) {
-    stop(errorCondition("`data` must reproduce the original indicators and covariates.",
-                        class = "latents_bad_inference_data", call = NULL))
-  }
+  # So must those of the effects on ordinal and count indicators.
+  invisible(lapply(list(object$extra_data$item_direct$covariates,
+                        object$extra_data$location_direct$covariates), function(item_covariates) {
+    if (!is.null(item_covariates) &&
+        !(all(colnames(item_covariates) %in% names(data)) &&
+            all(vapply(colnames(item_covariates), function(name) {
+              .multilpa_alignment_values(data[[name]], item_covariates[, name])
+            }, logical(1))))) {
+      stop(errorCondition("`data` must reproduce the original indicators and covariates.",
+                          class = "latents_bad_inference_data", call = NULL))
+    }
+  }))
   x <- model_indicators
   if (ncol(x) > 0L) x <- sweep(x, 2L, object$center, "-")
   theta <- .multilpa_cov_encode(object)
@@ -593,6 +596,15 @@ parameter_inference.multilpa_covariates <-function(x, data = NULL, level = 0.95,
     last <- membership - NROW(object$extra_data$direct$effects)
     scale[last - nrow(item_direct$effects) + seq_len(nrow(item_direct$effects))] <-
       1 / item_direct$scales
+  }
+  ## One on an ordinal or count indicator sits before those, in logits or log
+  ## means per covariate unit.
+  location_direct <- object$extra_data$location_direct
+  if (!is.null(location_direct)) {
+    last <- membership - NROW(object$extra_data$direct$effects) -
+      NROW(item_direct$effects)
+    scale[last - nrow(location_direct$effects) +
+            seq_len(nrow(location_direct$effects))] <- 1 / location_direct$scales
   }
   transform <- diag(scale, length(theta))
   coefficient_block <- function(design, n_columns) {

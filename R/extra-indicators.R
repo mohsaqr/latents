@@ -248,7 +248,13 @@
   if (is.null(extra)) {
     return(if (offset) list(log_density = total, offset = rep(0, n_rows)) else total)
   }
+  # An indicator with direct effects has each row's own probabilities or
+  # mean (R/direct-location.R).
+  located <- function(family, j) length(.latents_location_rows(extra, family, j)) > 0L
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
+    if (located("ordinal", j)) {
+      return(.latents_location_pieces(extra, parameters, "ordinal", j)$log_density)
+    }
     log_probability <- .latents_ordinal_log_probabilities(
       parameters$ordinal_intercepts[[j]], parameters$ordinal_locations[, j], extra)
     code <- extra$ordinal[, j]
@@ -258,6 +264,11 @@
     contribution
   })
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
+    if (located("count", j)) {
+      contribution <- .latents_location_pieces(extra, parameters, "count", j)$log_density
+      return(if (offset) list(log_density = contribution, offset = rep(0, n_rows)) else
+        contribution)
+    }
     value <- extra$count[, j]
     observed <- !is.na(value)
     contribution <- matrix(0, n_rows, n_profiles)
@@ -485,7 +496,7 @@
     count_dispersion <- matrix(vapply(solved, `[[`, numeric(n_profiles), "dispersion"),
                                n_profiles, dimnames = list(NULL, colnames(extra$count)))
   }
-  c(list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
+  blocks <- c(list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
          stats::setNames(lapply(ordinal, `[[`, "intercepts"), colnames(extra$ordinal)),
        ordinal_locations = if (length(ordinal) == 0L) NULL else
          matrix(vapply(ordinal, `[[`, numeric(n_profiles), "locations"),
@@ -494,6 +505,10 @@
        count_means = count_means, count_dispersion = count_dispersion,
        count_inflation = count_inflation),
     .latents_censored_maximize_all(extra, posteriors, previous))
+  # The indicators with direct effects are solved with them
+  # (R/direct-location.R), from the closed form above at a start.
+  if (is.null(extra$location_direct)) return(blocks)
+  .latents_location_maximize(extra, posteriors, blocks, previous)
 }
 
 #' Starting values from a hard assignment of the rows
@@ -546,7 +561,8 @@
                (ncol(extra$count) %||% 0L) * .latents_zero_inflated(extra) * n_profiles +
                (ncol(extra$censored) %||% 0L) *
                  (n_profiles + .latents_censored_variance_rows(extra, n_profiles)) +
-               NROW(extra$direct$effects) + NROW(extra$item_direct$effects))
+               NROW(extra$direct$effects) + NROW(extra$item_direct$effects) +
+               NROW(extra$location_direct$effects))
 }
 
 #' Distinct observed rows of the ordinal and count indicators, for the
@@ -623,14 +639,26 @@
     dimnames(parameters$censored_variances) <- list(profile_names,
                                                     colnames(extra$censored))
   }
+  # A class-varying effect's name starts with its class.
+  class_prefix <- function(effects) {
+    class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    ifelse(is.na(class), "", paste0(profile_names[pmax(class, 1L)], ":"))
+  }
   if (!is.null(parameters$direct_effects)) {
     effects <- extra$direct$effects
-    names(parameters$direct_effects) <- paste(effects$indicator, effects$covariate, sep = ":")
+    names(parameters$direct_effects) <- paste0(
+      class_prefix(effects), paste(effects$indicator, effects$covariate, sep = ":"))
+  }
+  if (!is.null(parameters$location_effects)) {
+    effects <- extra$location_direct$effects
+    names(parameters$location_effects) <- paste0(
+      class_prefix(effects), paste(effects$indicator, effects$covariate, sep = ":"))
   }
   if (!is.null(parameters$categorical_effects)) {
     effects <- extra$item_direct$effects
-    names(parameters$categorical_effects) <- paste(effects$indicator, effects$category,
-                                                   effects$covariate, sep = ":")
+    names(parameters$categorical_effects) <- paste0(
+      class_prefix(effects), paste(effects$indicator, effects$category,
+                                   effects$covariate, sep = ":"))
   }
   parameters
 }
@@ -720,21 +748,37 @@
         sprintf(if (natural) "censored_variance[%s,%s]" else
           "log_censored_variance[%s,%s]", outcome, indicator)))
   })
-  # Direct effects are regression coefficients, the same on both scales.
+  # Direct effects are regression coefficients, the same on both scales; a
+  # class-varying one names its class where a shared one says "shared".
+  effect_outcome <- function(effects) {
+    class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    ifelse(is.na(class), "shared", as.character(class))
+  }
   effects <- extra$direct$effects
   direct <- if (is.null(effects)) NULL else
     stats::setNames(unname(parameters$direct_effects),
-                    sprintf("direct_effect[shared,%s,%s]", escape(effects$indicator),
-                            escape(effects$covariate)))
+                    sprintf("direct_effect[%s,%s,%s]", effect_outcome(effects),
+                            escape(effects$indicator), escape(effects$covariate)))
+  location_effects <- extra$location_direct$effects
+  location_direct <- if (is.null(location_effects)) NULL else
+    stats::setNames(unname(parameters$location_effects),
+                    sprintf("direct_effect[%s,%s,%s]", effect_outcome(location_effects),
+                            escape(location_effects$indicator),
+                            escape(location_effects$covariate)))
   # Categorical direct effects come before the continuous ones, which stay
   # the block's last coordinates; their outcome is the category whose logit
   # (against the first category) they move.
+  # A class-varying effect names its class in a fourth component.
   item_effects <- extra$item_direct$effects
-  categorical_direct <- if (is.null(item_effects)) NULL else
+  categorical_direct <- if (is.null(item_effects)) NULL else {
+    item_class <- item_effects$class %||% rep(NA_integer_, nrow(item_effects))
     stats::setNames(unname(parameters$categorical_effects),
-                    sprintf("category_effect[%s,%s,%s]", escape(item_effects$category),
-                            escape(item_effects$indicator), escape(item_effects$covariate)))
-  unlist(c(ordinal, count, censored, list(categorical_direct), list(direct)))
+                    sprintf("category_effect[%s,%s,%s%s]", escape(item_effects$category),
+                            escape(item_effects$indicator), escape(item_effects$covariate),
+                            ifelse(is.na(item_class), "", paste0(",", item_class))))
+  }
+  unlist(c(ordinal, count, censored, list(location_direct), list(categorical_direct),
+           list(direct)))
 }
 
 #' Number of ordinal and count coordinates (the same on both scales)
@@ -770,6 +814,7 @@
     list(means = take(n_profiles),
          variances = rep_len(exp(take(variance_rows)), n_profiles))
   })
+  location_direct <- take(NROW(extra$location_direct$effects))
   categorical_direct <- take(NROW(extra$item_direct$effects))
   direct <- take(NROW(extra$direct$effects))
   stopifnot("the extra coordinates must be used exactly" = at == length(theta))
@@ -788,6 +833,7 @@
        censored_variances = if (length(censored) == 0L) NULL else
          matrix(vapply(censored, `[[`, numeric(n_profiles), "variances"), n_profiles),
        direct_effects = if (length(direct) == 0L) NULL else direct,
+       location_effects = if (length(location_direct) == 0L) NULL else location_direct,
        categorical_effects = if (length(categorical_direct) == 0L) NULL else
          categorical_direct)
 }
@@ -818,7 +864,11 @@
   if (is.null(extra)) {
     return(matrix(numeric(0), if (is.null(group_index)) 1L else max(group_index), 0L))
   }
+  located <- function(family, j) length(.latents_location_rows(extra, family, j)) > 0L
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
+    if (located("ordinal", j)) {
+      return(.latents_location_pieces(extra, parameters, "ordinal", j, posteriors)$scores)
+    }
     code <- extra$ordinal[, j]
     observed <- !is.na(code)
     n_categories <- extra$ordinal_categories[[j]]
@@ -844,6 +894,9 @@
     cbind(matrix(intercepts, n_rows), matrix(locations, n_rows))
   })
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
+    if (located("count", j)) {
+      return(.latents_location_pieces(extra, parameters, "count", j, posteriors)$scores)
+    }
     value <- extra$count[, j]
     observed <- !is.na(value)
     means <- parameters$count_means[, j]
@@ -866,7 +919,11 @@
   })
   censored <- if (is.null(extra$censored)) NULL else
     list(.latents_censored_scores(extra, posteriors, parameters))
-  rows <- do.call(cbind, c(ordinal, count, censored))
+  # The direct effects on ordinal and count indicators follow the censored
+  # block (R/direct-location.R).
+  location <- if (is.null(extra$location_direct)) NULL else
+    list(.latents_location_effect_scores(extra, posteriors, parameters))
+  rows <- do.call(cbind, c(ordinal, count, censored, location))
   n_out <- if (is.null(group_index)) 1L else max(group_index)
   indicator_scores <- if (is.null(rows)) matrix(numeric(0), n_out, 0L) else
     if (is.null(group_index)) matrix(colSums(rows), 1L) else
@@ -1017,16 +1074,26 @@
 .latents_draw_extra <- function(object, profile) {
   extra <- object$extra_data
   if (is.null(extra)) return(list())
+  # A direct effect moves each row's class predictor by its covariates
+  # (R/direct-location.R); zero without one.
+  shift_of <- function(family, j) {
+    rows <- if (is.null(extra$location_direct)) integer() else
+      .latents_location_rows(extra, family, j)
+    if (length(rows) == 0L) return(0)
+    shift <- .latents_location_shift(extra$location_direct, object$location_effects, rows,
+                                     object$n_profiles)
+    shift[cbind(seq_along(profile), profile)]
+  }
   ordinal <- lapply(seq_len(ncol(extra$ordinal) %||% 0L), function(j) {
     levels_for <- extra$ordinal_levels[[j]]
     probability <- exp(.latents_ordinal_log_probabilities(
-      object$ordinal_intercepts[[j]], object$ordinal_locations[, j], extra))
-    factor(levels_for[.latents_draw_rows(probability[profile, , drop = FALSE])],
-           levels = levels_for, ordered = TRUE)
+      object$ordinal_intercepts[[j]],
+      object$ordinal_locations[profile, j] + shift_of("ordinal", j), extra))
+    factor(levels_for[.latents_draw_rows(probability)], levels = levels_for, ordered = TRUE)
   })
   names(ordinal) <- colnames(extra$ordinal)
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
-    means <- object$count_means[profile, j]
+    means <- object$count_means[profile, j] * exp(shift_of("count", j))
     drawn <- as.numeric(if (.latents_negative_binomial(extra)) {
       stats::rnbinom(length(profile), size = 1 / object$count_dispersion[profile, j],
                      mu = means)
@@ -1108,6 +1175,10 @@
     result$item_direct <- .latents_categorical_direct_like(extra$item_direct,
                                                                   newdata)
   }
+  if (!is.null(extra$location_direct)) {
+    result$location_direct <- .latents_location_direct_like(extra$location_direct,
+                                                            newdata)
+  }
   if (!is.null(extra$ordinal_values)) result$ordinal_values <- extra$ordinal_values
   if (.latents_cumulative(extra)) {
     result[c("ordinal_model", "ordinal_link")] <- extra[c("ordinal_model", "ordinal_link")]
@@ -1140,6 +1211,9 @@
     if (!is.null(x$extra_data$direct)) sprintf(
       "direct effects %s (get_results(x, \"direct_effects\"))",
       paste(.latents_direct_terms(x$extra_data$direct$effects), collapse = ", ")),
+    if (!is.null(x$extra_data$location_direct)) sprintf(
+      "direct effects on ordinal and count indicators %s (get_results(x, \"direct_effects\"))",
+      paste(.latents_direct_terms(x$extra_data$location_direct$effects), collapse = ", ")),
     if (!is.null(x$extra_data$item_direct)) sprintf(
       "direct effects on categorical indicators %s (get_results(x, \"direct_effects\"))",
       paste(.latents_categorical_direct_terms(x$extra_data$item_direct$effects),
@@ -1216,18 +1290,30 @@
           row(variance_outcomes, rep(indicator, length(variance_outcomes)),
               if (free) "log_censored_variance" else "censored_variance"))
   })
+  effect_outcome <- function(effects) {
+    class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    ifelse(is.na(class), "shared", profiles[pmax(class, 1L)])
+  }
   effects <- extra$direct$effects
   direct <- if (!is.null(effects)) {
-    row(rep("shared", nrow(effects)), .latents_term(effects$indicator, effects$covariate),
+    row(effect_outcome(effects), .latents_term(effects$indicator, effects$covariate),
+        "direct_effect")
+  }
+  location_effects <- extra$location_direct$effects
+  location_direct <- if (!is.null(location_effects)) {
+    row(effect_outcome(location_effects),
+        .latents_term(location_effects$indicator, location_effects$covariate),
         "direct_effect")
   }
   item_effects <- extra$item_direct$effects
   categorical_direct <- if (!is.null(item_effects)) {
-    row(item_effects$category, .latents_term(item_effects$indicator, item_effects$covariate),
-        "direct_effect")
+    item_class <- item_effects$class %||% rep(NA_integer_, nrow(item_effects))
+    row(ifelse(is.na(item_class), item_effects$category,
+               paste0(profiles[pmax(item_class, 1L)], ":", item_effects$category)),
+        .latents_term(item_effects$indicator, item_effects$covariate), "direct_effect")
   }
-  do.call(rbind, c(list(empty), ordinal, count, censored, list(categorical_direct),
-                   list(direct)))
+  do.call(rbind, c(list(empty), ordinal, count, censored, list(location_direct),
+                   list(categorical_direct), list(direct)))
 }
 
 #' Refuse Wald inference when an ordinal indicator has an unobserved category
@@ -1272,6 +1358,10 @@
   if (!is.null(extra$item_direct)) {
     extra$item_direct$covariates <-
       extra$item_direct$covariates[rows, , drop = FALSE]
+  }
+  if (!is.null(extra$location_direct)) {
+    extra$location_direct$covariates <-
+      extra$location_direct$covariates[rows, , drop = FALSE]
   }
   extra
 }

@@ -349,7 +349,8 @@ fit_staged <- function(data, vars, id, n_profiles,
       "ordinal or count indicators" =
         length(c(measurement$ordinal, measurement$count)) > 0L,
       "direct effects" = !is.null(measurement$extra_data$direct) ||
-        !is.null(measurement$extra_data$item_direct),
+        !is.null(measurement$extra_data$item_direct) ||
+        !is.null(measurement$extra_data$location_direct),
       "covariances for chosen pairs" = !is.null(measurement$covariance_pattern))
     if (any(options_used)) {
       stop(errorCondition(sprintf(paste(

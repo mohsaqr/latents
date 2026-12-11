@@ -83,7 +83,16 @@
       , -ncol(expectation$subject_posteriors), drop = FALSE]
     weights <- colSums(gaussian_expectation$subject_posteriors)
   }
-  gaussian <- if (!is.null(prior)) {
+  gaussian <- if (.latents_has_varying(extra$direct)) {
+    # Class-varying direct effects: each class's regression on its covariates,
+    # then the structure's M-step on the residuals (R/direct-effects.R).
+    .latents_direct_varying_maximize(unshifted, gaussian_expectation, extra, previous,
+                                     variance_model = variance_model,
+                                     min_variance = min_variance,
+                                     covariance_model = covariance_model, held = held,
+                                     structure = structure, previous = previous,
+                                     covariance_pattern = covariance_pattern)
+  } else if (!is.null(prior)) {
     # Maximum a posteriori under mclust's conjugate prior; complete data only.
     .multilpa_prior_maximize(x, gaussian_expectation$subject_posteriors, structure,
                              prior, min_variance)
@@ -184,7 +193,8 @@
   }
   if (!is.null(extra$direct)) {
     parameters$direct_effects <- .latents_direct_maximize(
-      unshifted, extra, expectation$subject_posteriors, means, variances)
+      unshifted, extra, expectation$subject_posteriors, means, variances,
+      gaussian$direct_effects)
   }
   if (any(!is.finite(unlist(parameters, use.names = FALSE)))) {
     stop("Non-finite parameters in the M-step; check indicator scales.")
@@ -1119,6 +1129,15 @@
 #'   the first by the same amount in every class (differential item
 #'   functioning), and the response probabilities are then at covariate
 #'   zero; [lca()] describes it under *Direct effects on categorical indicators*.
+#'   On an ordinal indicator the covariate moves the class location (the
+#'   adjacent-category or cumulative predictor, whose thresholds stay shared),
+#'   and on a count indicator its log mean; a zero-inflated count takes the
+#'   effect on its count part only, its structural-zero probability staying
+#'   one per class. A named list, `list("y ~ z" = "varying")`, gives each
+#'   effect `"equal"` (the same in every class, the character form) or
+#'   `"varying"` (one effect per class: Mplus `%c#k% y ON z`, Latent GOLD
+#'   `y <- z | Cluster`). [lpa()] describes both under *Direct effects by
+#'   class and on ordinal and count indicators*.
 #' @param search How the starting values are searched. `"kmeans"` runs all
 #'   `n_starts` starts to convergence. `"emEM"` screens a pool of `n_screen`
 #'   starts with a short EM run each (`screen_iter` iterations) and runs the
@@ -1668,8 +1687,27 @@ multilpa <- function(data, vars, id, n_profiles,
   # engines take over: those engines do not fit them.
   direct_terms <- NULL
   categorical_terms <- NULL
+  location_terms <- NULL
   if (length(direct_effects) > 0L) {
     direct_terms <- .latents_parse_direct_effects(direct_effects)
+    # Effects on ordinal and count indicators move their class predictor and
+    # are fitted with it (R/direct-location.R).
+    on_location <- direct_terms$indicator %in% c(ordinal, count)
+    if (any(on_location)) {
+      location_terms <- direct_terms[on_location, , drop = FALSE]
+      row.names(location_terms) <- NULL
+      .latents_check_categorical_direct_conflicts(c(
+        "`time`" = !is.null(time), "`prior`" = !is.null(prior),
+        "`noise`" = isTRUE(noise),
+        "`fixed` or `start`" = length(fixed) > 0L || !is.null(start)))
+      direct_terms <- if (all(on_location)) NULL else {
+        remaining <- direct_terms[!on_location, , drop = FALSE]
+        row.names(remaining) <- NULL
+        remaining
+      }
+    }
+  }
+  if (!is.null(direct_terms)) {
     # Effects on categorical indicators move their logits and are fitted by
     # their own M-step (R/direct-categorical.R); the rest go on as effects on
     # continuous indicators, which refuse any other kind of indicator.
@@ -1690,8 +1728,15 @@ multilpa <- function(data, vars, id, n_profiles,
     }
   }
   if (!is.null(direct_terms)) {
+    # Class-varying effects alone are fitted under every Gaussian structure
+    # (R/direct-effects.R); shared ones, and the two together, under EEI and
+    # VVI only.
+    varying_only <- all(direct_terms$varying)
     .latents_check_direct_conflicts(c(
-      "a covariance structure other than EEI or VVI" = !structure %in% c("EEI", "VVI"),
+      "a covariance structure other than EEI or VVI" =
+        !varying_only && !structure %in% c("EEI", "VVI"),
+      "a factor-analytic covariance structure" =
+        varying_only && .latents_is_factor_structure(structure),
       "`local_dependence` between continuous indicators" = length(local_dependence) > 0L,
       "`profile_covariates` or `group_covariates`" =
         length(profile_covariates) > 0L || length(group_covariates) > 0L,
@@ -1700,6 +1745,12 @@ multilpa <- function(data, vars, id, n_profiles,
       "`fixed` or `start`" = length(fixed) > 0L || !is.null(start),
       "`centering` or `scaling`" = !identical(centering[[1L]], "none") ||
         !identical(scaling[[1L]], "none")))
+    if (varying_only && .multilpa_is_ellipsoidal(structure) &&
+        !.latents_is_factor_structure(structure)) {
+      .latents_check_expert_effects(direct_terms,
+                                    setdiff(vars, c(categorical, ordinal, count, censored)),
+                                    structure)
+    }
   }
   # Counted across every M-step of every start, and reported once at the end.
   .multilpa_reset_structure_log()
@@ -1743,8 +1794,11 @@ multilpa <- function(data, vars, id, n_profiles,
       ordinal_model = ordinal_model, link = link,
       centering = centering, scaling = scaling, drop_empty = drop_empty,
       search = search, n_screen = n_screen, screen_iter = screen_iter,
-      direct_effects = if (is.null(categorical_terms)) character() else
-        .latents_direct_terms(categorical_terms),
+      direct_effects = .latents_join_direct_arguments(
+        if (is.null(categorical_terms)) character() else
+          .latents_direct_argument(categorical_terms),
+        if (is.null(location_terms)) character() else
+          .latents_direct_argument(location_terms)),
       constraints = constraints)
     result$single_level <- single_level
     return(result)
@@ -1770,12 +1824,17 @@ multilpa <- function(data, vars, id, n_profiles,
       count_model, count_dispersion), variance_model), ordinal_model, link)
   if (!is.null(direct_terms)) {
     extra <- .latents_add_direct(extra, .latents_prepare_direct(
-      data, direct_terms, vars, measurement$continuous))
+      data, direct_terms, vars, measurement$continuous, n_profiles))
+  }
+  if (!is.null(location_terms)) {
+    extra <- .latents_add_location_direct(extra, .latents_prepare_location_direct(
+      data, location_terms, vars, extra,
+      contributing = .multilpa_contributing_rows(data, weights), n_profiles = n_profiles))
   }
   if (!is.null(categorical_terms)) {
     extra <- .latents_add_categorical_direct(extra, .latents_prepare_categorical_direct(
       data, categorical_terms, vars, measurement$codes, measurement$encoded$levels,
-      contributing = .multilpa_contributing_rows(data, weights)))
+      contributing = .multilpa_contributing_rows(data, weights), n_profiles = n_profiles))
   }
   continuous <- measurement$continuous
   indicator_frame <- measurement$frame
@@ -2062,7 +2121,8 @@ multilpa <- function(data, vars, id, n_profiles,
   ordinal <- extra$ordinal
   counted <- is.null(extra) ||
     ((ncol(extra$count) %||% 0L) == 0L && (ncol(extra$censored) %||% 0L) == 0L &&
-       is.null(extra$direct) && is.null(extra$item_direct))
+       is.null(extra$direct) && is.null(extra$item_direct) &&
+       is.null(extra$location_direct))
   # A half-observed pair row has an NA code, so it too makes the table
   # incomplete.
   if (!counted || (is.null(codes) && is.null(ordinal)) ||

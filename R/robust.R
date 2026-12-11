@@ -30,10 +30,14 @@
   } else if (identical(object$covariance_model, "full")) {
     .multilpa_full_measurement_group_score(parameters, expectation, object)
   } else {
+    varying <- .latents_has_varying(object$extra_data$direct)
     shifted <- .latents_direct_shift(x, object$extra_data, parameters)
     observed <- !is.na(x)
     blocks <- lapply(seq_len(n_profiles), function(profile) {
-      residuals <- sweep(shifted, 2L, parameters$means[profile, ], "-")
+      # Class-varying effects leave each class its own residuals.
+      own <- if (varying) .latents_direct_shift(x, object$extra_data, parameters, profile) else
+        shifted
+      residuals <- sweep(own, 2L, parameters$means[profile, ], "-")
       residuals[!observed] <- 0
       weights <- expectation$subject_posteriors[, profile]
       list(

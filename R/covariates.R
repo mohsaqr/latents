@@ -381,6 +381,10 @@
     designs$extra <- .latents_add_categorical_direct(
       designs$extra, base$extra_data$item_direct)
   }
+  if (!is.null(base$extra_data$location_direct)) {
+    designs$extra <- .latents_add_location_direct(
+      designs$extra, base$extra_data$location_direct)
+  }
   x <- designs$x
   center <- designs$center
   # The held blocks, in the centred coordinates the covariate EM works in.
@@ -1017,6 +1021,7 @@ nobs.multilpa_covariates <-function(object, ...) {
       resumed$censored_means <- unname(base$censored_means)
       resumed$censored_variances <- unname(base$censored_variances)
       resumed$categorical_effects <- unname(base$categorical_effects)
+      resumed$location_effects <- unname(base$location_effects)
     }
     resumed
   } else {

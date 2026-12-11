@@ -112,8 +112,14 @@
   # when the fit centred its indicators.
   # Residual association given the class and, with direct effects, given the
   # covariates: the effects are removed before the pairs are compared.
-  x <- .latents_direct_shift(.multilpa_center_like(object, as.matrix(data[continuous])),
-                             object$extra_data, object)
+  # Effects that vary by class are removed class by class.
+  unshifted <- .multilpa_center_like(object, as.matrix(data[continuous]))
+  x <- .latents_direct_shift(unshifted, object$extra_data, object)
+  in_profile <- if (!.latents_has_varying(object$extra_data$direct)) {
+    function(profile) x
+  } else function(profile) {
+    .latents_direct_shift(unshifted, object$extra_data, object, profile)
+  }
   sampling <- .multilpa_level_weights(object, "individuals", object$n_observations)
   pairs <- utils::combn(seq_along(continuous), 2L)
   profiles <- if (identical(by, "profile"))
@@ -125,7 +131,7 @@
     moments <- lapply(profiles, function(profile) {
       profile_weight <- object$subject_posteriors[observed_rows, profile]
       if (!is.null(sampling)) profile_weight <- profile_weight * sampling[observed_rows]
-      residual <- sweep(x[observed_rows, pair, drop = FALSE], 2L,
+      residual <- sweep(in_profile(profile)[observed_rows, pair, drop = FALSE], 2L,
                         object$means[profile, pair], "-")
       covariance <- if (identical(object$covariance_model, "full"))
         matrix(object$covariances[pair, pair, profile], 2L) else
@@ -206,9 +212,23 @@
   ordinal <- if (length(ordinal_names) == 0L) list() else {
     prepared <- .latents_prepare_extra_like(x, data, contributing = contributing)
     stats::setNames(lapply(seq_along(ordinal_names), function(j) {
-      list(codes = prepared$ordinal[, j],
-           probabilities = exp(.latents_ordinal_log_probabilities(
-             x$ordinal_intercepts[[j]], x$ordinal_locations[, j], extra)))
+      item <- list(codes = prepared$ordinal[, j],
+                   probabilities = exp(.latents_ordinal_log_probabilities(
+                     x$ordinal_intercepts[[j]], x$ordinal_locations[, j], extra)))
+      # With direct effects each row has its own probabilities, one matrix
+      # per profile (R/direct-location.R).
+      rows <- if (is.null(extra$location_direct)) integer() else
+        .latents_location_rows(extra, "ordinal", j)
+      if (length(rows) > 0L) {
+        shift <- .latents_location_shift(extra$location_direct, x$location_effects, rows,
+                                         x$n_profiles)
+        item$row_probabilities <- lapply(seq_len(x$n_profiles), function(profile) {
+          exp(.latents_ordinal_log_probabilities(
+            x$ordinal_intercepts[[j]], x$ordinal_locations[profile, j] + shift[, profile],
+            extra))
+        })
+      }
+      item
     }), ordinal_names)
   }
   c(nominal, ordinal)
@@ -298,8 +318,10 @@
 #' @param continuous The Gaussian indicators.
 #' @param discrete From `.multilpa_discrete_items()`.
 #' @return A list with `values` (a rows-by-indicators numeric matrix, `NA`
-#'   where unobserved) and `kind` (`"gaussian"`, `"discrete"`, `"count"` or
-#'   `"censored"` per column).
+#'   where unobserved), `kind` (`"gaussian"`, `"discrete"`, `"count"` or
+#'   `"censored"` per column) and `by_profile` (`NULL`, or with Gaussian
+#'   effects that vary by class one such matrix per profile, each with its
+#'   class's effects removed).
 #' @noRd
 .multilpa_pair_values <- function(x, data, continuous, discrete) {
   gaussian <- if (length(continuous) == 0L) NULL else
@@ -322,7 +344,18 @@
   names(kind) <- c(continuous, names(discrete), count_names, censored_names)
   # The fit's own indicator order, so a pair reads the way the model names it.
   order_of <- order(match(names(kind), x$vars))
-  list(values = values[, order_of, drop = FALSE], kind = kind[order_of])
+  # Gaussian effects that vary by class are removed class by class: one
+  # matrix of values per profile.
+  by_profile <- if (length(continuous) > 0L && .latents_has_varying(x$extra_data$direct)) {
+    lapply(seq_len(x$n_profiles), function(profile) {
+      own <- values
+      own[, seq_along(continuous)] <- .latents_direct_shift(
+        .multilpa_center_like(x, as.matrix(data[continuous])), x$extra_data, x, profile)
+      own[, order_of, drop = FALSE]
+    })
+  }
+  list(values = values[, order_of, drop = FALSE], kind = kind[order_of],
+       by_profile = by_profile)
 }
 
 #' Residual correlation for each pair that has neither a table nor a normal model
@@ -354,6 +387,9 @@
     complete <- stats::complete.cases(v)
     v <- v[complete, , drop = FALSE]
     scatter <- Reduce(`+`, lapply(profiles, function(profile) {
+      if (!is.null(values$by_profile)) {
+        v <- values$by_profile[[profile]][complete, pair, drop = FALSE]
+      }
       w <- object$subject_posteriors[complete, profile]
       if (!is.null(sampling)) w <- w * sampling[complete]
       if (sum(w) <= 0) return(matrix(0, 2L, 2L))

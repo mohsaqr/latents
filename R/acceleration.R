@@ -16,7 +16,7 @@
     "response_probabilities", "ordinal_intercepts",
     "ordinal_locations", "count_means", "count_dispersion", "count_inflation",
     "censored_means", "censored_variances", "direct_effects",
-    "categorical_effects", "loadings", "factor_covariances")
+    "categorical_effects", "location_effects", "loadings", "factor_covariances")
 }
 
 #' Flatten the updatable blocks of a parameter list
@@ -114,6 +114,10 @@
   # Logits per covariate unit.
   if (!is.null(chart$categorical_effects)) {
     chart$categorical_effects[] <- 1 / extra$item_direct$scales
+  }
+  # Logits or log means per covariate unit.
+  if (!is.null(chart$location_effects)) {
+    chart$location_effects[] <- 1 / extra$location_direct$scales
   }
   chart
 }

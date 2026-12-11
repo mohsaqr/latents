@@ -84,11 +84,7 @@ utils::globalVariables(c("estimate", "panel", "at", "series", "conf_low", "conf_
   # is refitted by fmm() from `.latents_fmm_refit_arguments()`.
   stopifnot("a factor mixture model is refitted by fmm()" =
               !.latents_is_factor_structure(x$covariance_structure))
-  extensions <- list(direct_effects = c(
-    if (is.null(x$extra_data$direct)) character() else
-      .latents_direct_terms(x$extra_data$direct$effects),
-    if (!is.null(x$extra_data$item_direct))
-      .latents_categorical_direct_terms(x$extra_data$item_direct$effects)))
+  extensions <- list(direct_effects = .latents_fit_direct_argument(x$extra_data))
   # Fixed and equal response probabilities are part of the model a refit fits.
   if (.latents_has_constraints(x)) extensions$constraints <- .latents_constraints_input(x)
   if (!is.null(x$covariance_pattern)) {

@@ -70,11 +70,15 @@
                                              n_profiles = nrow(parameters$means),
                                              constant = "separate") {
   # Direct effects move the indicators' means with covariates; the Gaussian
-  # block measures what is left (R/direct-effects.R).
-  x <- .latents_direct_shift(x, extra, parameters)
-  gaussian <- if (ncol(x) > 0L && (anyNA(x) || !is.null(parameters$covariances))) {
-    .multilpa_gaussian_moments(x, parameters)
-  } else NULL
+  # block measures what is left (R/direct-effects.R). Class-varying effects
+  # leave something different in each class, measured class by class.
+  varying <- .latents_has_varying(extra$direct) && !is.null(parameters$direct_effects)
+  gaussian <- if (varying) .latents_direct_class_moments(x, extra, parameters) else {
+    x <- .latents_direct_shift(x, extra, parameters)
+    if (ncol(x) > 0L && (anyNA(x) || !is.null(parameters$covariances))) {
+      .multilpa_gaussian_moments(x, parameters)
+    } else NULL
+  }
   log_density <- if (!is.null(gaussian)) gaussian$log_density else
     .latents_gaussian_log_density(x, parameters$means, parameters$variances, constant)
   if (!is.null(noise_log_density)) log_density <- cbind(log_density, noise_log_density)

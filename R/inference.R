@@ -456,6 +456,16 @@
     positions <- last - nrow(item_direct$effects) + seq_len(nrow(item_direct$effects))
     scale[positions] <- 1 / item_direct$scales
   }
+  # A direct effect on an ordinal or count indicator, in logits or log means
+  # per covariate unit, sits before the categorical ones.
+  location_direct <- x$extra_data$location_direct
+  if (!is.null(location_direct)) {
+    last <- sum(widths[c("means", "variances", "response_probabilities", "extra")]) -
+      NROW(x$extra_data$direct$effects) - NROW(item_direct$effects)
+    positions <- last - nrow(location_direct$effects) +
+      seq_len(nrow(location_direct$effects))
+    scale[positions] <- 1 / location_direct$scales
+  }
   scale
 }
 
@@ -637,11 +647,15 @@
   } else {
   # The expectation removes the direct effects itself; the residuals here
   # must be of the indicators with them removed too.
+  # Class-varying effects leave each class its own residuals.
+  varying <- .latents_has_varying(object$extra_data$direct)
   shifted <- .latents_direct_shift(x, object$extra_data, parameters)
   observed <- !is.na(x)
   measurement_scores <- lapply(seq_len(object$n_profiles), function(profile) {
     stopifnot(is.numeric(profile), length(profile) == 1L)
-    residuals <- sweep(shifted, 2L, parameters$means[profile, ], "-")
+    own <- if (varying) .latents_direct_shift(x, object$extra_data, parameters, profile) else
+      shifted
+    residuals <- sweep(own, 2L, parameters$means[profile, ], "-")
     residuals[!observed] <- 0
     weights <- expectation$subject_posteriors[, profile]
     list(means = colSums(sweep(residuals, 2L, parameters$variances[profile, ], "/") * weights),
@@ -1269,17 +1283,25 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
     centers <- centered_object$extra_data$direct$centers
     centered_direct <- centered_object$extra_data$direct
     effects <- centered_direct$effects
-    shift <- as.vector(.latents_direct_matrix(centered_direct, x$direct_effects,
-                                               ncol(x$means)) %*% centers)
-    centered_object$means <- sweep(centered_object$means, 2L, shift, "+")
+    # Each class's means move by its own effects: the shared ones and, with
+    # class-varying effects, its own.
+    dimension <- ncol(x$means)
+    shifts <- matrix(vapply(seq_len(x$n_profiles), function(profile) {
+      as.vector(.latents_direct_matrix(centered_direct, x$direct_effects, dimension,
+                                       profile) %*% centers)
+    }, numeric(dimension)), dimension, x$n_profiles)
+    centered_object$means <- centered_object$means + t(shifts)
     widths <- .multilpa_coordinate_widths(x, "unconstrained")
     last <- sum(widths[c("means", "variances", "response_probabilities", "extra")])
     positions <- last - nrow(effects) + seq_len(nrow(effects))
-    mean_positions <- outer((seq_len(x$n_profiles) - 1L) * ncol(x$means),
-                             effects$column, "+")
-    back_transform[cbind(as.vector(mean_positions),
-                           rep(positions, each = x$n_profiles))] <-
-      -rep(centers[effects$covariate_column], each = x$n_profiles)
+    effect_class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    cells <- do.call(rbind, lapply(seq_len(nrow(effects)), function(row) {
+      profiles <- if (is.na(effect_class[[row]])) seq_len(x$n_profiles) else
+        effect_class[[row]]
+      cbind((profiles - 1L) * dimension + effects$column[[row]], positions[[row]],
+            -centers[effects$covariate_column[[row]]])
+    }))
+    back_transform[cells[, 1:2, drop = FALSE]] <- cells[, 3L]
   }
   back_transform <- back_transform[free, free, drop = FALSE]
   if (width > 0L) {
@@ -1903,8 +1925,11 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
         "data must reproduce the original direct-effect covariates and row order.",
         class = "latents_bad_inference_data", call = NULL))
     }
-    item_direct <- object$extra_data$item_direct
-    if (!is.null(item_direct)) {
+    # The covariates of the effects on categorical, ordinal and count
+    # indicators, which the fit carries, must be the ones in `data`.
+    for_items <- Filter(Negate(is.null), list(object$extra_data$item_direct,
+                                              object$extra_data$location_direct))
+    invisible(lapply(for_items, function(item_direct) {
       stored <- item_direct$covariates
       reproduced <- all(colnames(stored) %in% names(data)) &&
         all(vapply(colnames(stored), function(name) {
@@ -1915,7 +1940,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
           "data must reproduce the original direct-effect covariates and row order.",
           class = "latents_bad_inference_data", call = NULL))
       }
-    }
+    }))
   }
   centers <- if (ncol(x) > 0L) colMeans(x, na.rm = TRUE) else numeric(0)
   list(x = if (ncol(x) > 0L) sweep(x, 2L, centers, "-") else x,
@@ -2005,6 +2030,10 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                    character(1))
   third <- vapply(parts, function(p) if (length(p) >= 3L) p[[3L]] else NA_character_,
                   character(1))
+  # A class-varying direct effect on a categorical indicator names its class
+  # fourth; its outcome is "profile_k:category".
+  fourth <- vapply(parts, function(p) if (length(p) >= 4L) p[[4L]] else NA_character_,
+                   character(1))
   profile_label <- function(value) ifelse(value == "shared", "shared",
                                           paste0("profile_", value))
   class_label <- function(value) paste0("group_class_", value)
@@ -2017,7 +2046,9 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                    ifelse(within_profile, "profile", "group")),
     # A direct effect on a categorical indicator is shared by the profiles;
     # its outcome is the category whose logit it moves.
-    outcome = ifelse(prefix == "category_effect", .latents_parameter_decode(first),
+    outcome = ifelse(prefix == "category_effect",
+                     ifelse(is.na(fourth), .latents_parameter_decode(first),
+                            paste0("profile_", fourth, ":", .latents_parameter_decode(first))),
                      ifelse(measurement, profile_label(first),
                             ifelse(within_profile,
                                    profile_label(second), class_label(first)))),
