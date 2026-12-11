@@ -82,12 +82,13 @@
 #'   of a design fit) or `latents_incomparable_models` (different designs).
 #' @noRd
 .latents_lrt_check_designs <- function(models, labels, scaled) {
-  # Exact names: `$design` would match a transition fit's `designs`.
+  # Only a sampling design counts (a transition fit's `design` is its
+  # covariate design matrices; R/survey-design.R).
   design_of <- function(fit) {
-    design <- fit[["design"]]
-    if (is.null(design)) NULL else design[c("stratum", "fraction")]
+    if (!.latents_has_design(fit)) return(NULL)
+    unclass(fit[["design"]])[c("stratum", "fraction")]
   }
-  designed <- vapply(models, function(fit) !is.null(design_of(fit)), logical(1))
+  designed <- vapply(models, \(fit) .latents_has_design(fit), logical(1))
   if (!any(designed)) return(invisible(NULL))
   if (!scaled) {
     .latents_refuse_design(paste(
@@ -351,6 +352,13 @@
   constrained <- .latents_constraints_nested(null, alternative) %||%
     .latents_parameter_constraints_nested(null, alternative)
   if (!is.null(constrained)) return(constrained)
+  # A factor-analytic covariance (fmm()) is not one of the coded structures
+  # the check below orders; its nesting (loadings, factor variances, rotation)
+  # is not checked, so the pair is refused rather than guessed.
+  if (.latents_is_factor_structure(null$covariance_structure) ||
+      .latents_is_factor_structure(alternative$covariance_structure)) {
+    return("nesting of factor mixture (fmm()) covariance structures is not checked")
+  }
   if (!.multilpa_lrt_covariance_nested(null, alternative)) {
     return("the covariance structure of the first is not a restriction of the second's")
   }

@@ -91,7 +91,8 @@
       "with a neighbouring stratum."),
       paste(sprintf("`%s`", names(sizes)[lonely]), collapse = ", ")))
   }
-  list(strata = strata, fpc = fpc, stratum = stratum, fraction = fraction)
+  structure(list(strata = strata, fpc = fpc, stratum = stratum, fraction = fraction),
+            class = "latents_survey_design")
 }
 
 #' The meat of the design-based sandwich
@@ -137,7 +138,9 @@
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 .latents_has_design <- function(fit) {
-  is.list(fit) && !is.null(fit[["design"]])
+  # Classed: a transition fit with occasion-specific transitions carries an
+  # unrelated `design` (its covariate design matrices).
+  is.list(fit) && inherits(fit[["design"]], "latents_survey_design")
 }
 
 #' Refuse what a stratified or finite-population design does not support
