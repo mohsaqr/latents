@@ -43,7 +43,8 @@ mixture_regression(
   censoring = c("below", "above", "both"),
   link = c("logit", "probit"),
   known_class = NULL,
-  invariance = c("measurement", "full", "variances", "none")
+  invariance = c("measurement", "full", "variances", "none"),
+  constraints = NULL
 )
 }
 \arguments{
@@ -276,6 +277,11 @@ result is a \code{latents_known_mixture}, described in \link{known-classes-mixtu
 classes: \code{"measurement"} (default; the class trajectories, class sizes
 free), \code{"full"}, \code{"variances"} (trajectories free too, variances and
 random-effect covariance shared) or \code{"none"}. See \link{known-classes-mixture}.}
+
+\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
+regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
+\code{common} term), \code{term} (a design column, e.g. \code{"(Intercept)"}), and
+\code{value} or \code{equal}. See \link{latents-constraints}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class

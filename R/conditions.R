@@ -53,9 +53,10 @@
 #'     or category the fit does not have.}
 #'   \item{`latents_bad_fixed`}{A `fixed` request names a block the model does
 #'     not have or that `start` does not supply, or `start` is absent.}
-#'   \item{`latents_bad_constraints`}{The `constraints` of [lca()] or
-#'     [lpa()] are not a table of fixed and equal parameters it can meet: an
-#'     unknown parameter, class, indicator or category, a value out of range,
+#'   \item{`latents_bad_constraints`}{The `constraints` of [lca()], [lpa()]
+#'     or [mixture_regression()] ([latents-constraints]) are not a table of
+#'     fixed and equal parameters it can meet: an unknown parameter, class,
+#'     indicator, category or term, a value out of range,
 #'     a parameter named twice, a set of one or of two kinds, or constraints
 #'     no parameters satisfy.}
 #'   \item{`latents_bad_stage`}{A `measurement` fit given to [fit_staged()]

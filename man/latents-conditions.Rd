@@ -62,9 +62,10 @@ model needs, have the wrong shape, or carry labels naming an indicator
 or category the fit does not have.}
 \item{\code{latents_bad_fixed}}{A \code{fixed} request names a block the model does
 not have or that \code{start} does not supply, or \code{start} is absent.}
-\item{\code{latents_bad_constraints}}{The \code{constraints} of \code{\link[=lca]{lca()}} or
-\code{\link[=lpa]{lpa()}} are not a table of fixed and equal parameters it can meet: an
-unknown parameter, class, indicator or category, a value out of range,
+\item{\code{latents_bad_constraints}}{The \code{constraints} of \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}
+or \code{\link[=mixture_regression]{mixture_regression()}} (\link{latents-constraints}) are not a table of
+fixed and equal parameters it can meet: an unknown parameter, class,
+indicator, category or term, a value out of range,
 a parameter named twice, a set of one or of two kinds, or constraints
 no parameters satisfy.}
 \item{\code{latents_bad_stage}}{A \code{measurement} fit given to \code{\link[=fit_staged]{fit_staged()}}

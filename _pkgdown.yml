@@ -153,6 +153,7 @@ reference:
 - title: Conditions
   contents:
   - latents-conditions
+  - latents-constraints
 
 articles:
 - title: Vignettes
