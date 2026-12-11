@@ -1,3 +1,32 @@
+# latents 1.5.11
+
+## New features
+
+* `lpa()`, `lca()`, `multilpa()`, `multilca()` and `lta()` take censored-normal
+  (Tobit) indicators: `censored =` names them, censored at the observed
+  minimum, maximum or both (`censoring = c("below", "above", "both")`, one side
+  for all or a vector named by indicator), variances by `variance_model`;
+  `get_results(fit, "censored")` (Mplus `CENSORED ARE (b)` / `(a)`).
+* `count_model` takes `"zero_inflated_poisson"` and
+  `"zero_inflated_negative_binomial"`: one structural-zero probability per
+  profile and count indicator, with its standard error in
+  `get_results(fit, "count_means")` (Mplus `COUNT ARE u (i)` / `(nbi)`).
+* `ordinal_model = "cumulative"` with `link = c("logit", "probit")`:
+  cumulative-link (proportional-odds) ordinal indicators with shared
+  thresholds and a location per profile (Latent GOLD `cumlogit` / `probit`);
+  the adjacent-category model stays the default.
+* Verified against `AER::tobit()`, `pscl::zeroinfl()`, `MASS::glm.nb()`,
+  `MASS::polr()`, flexmix, Mplus 9.1.1 (ten models, 328 of 328 rows, and
+  User's Guide example 7.11) and Latent GOLD 6.1 (seven cases in every row;
+  its cumulative probit a recorded known difference, its approximate normal
+  CDF).
+
+## Documentation
+
+* The help pages of `get_results()`, `mixture_regression()` and `multilpa()`
+  are tightened to stay within 600 lines; no argument, value, column or
+  condition was dropped.
+
 # latents 1.5.10
 
 ## New features
