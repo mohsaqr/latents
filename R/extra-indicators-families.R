@@ -848,7 +848,10 @@
 #'
 #' P(k | c) = F(tau_k - eta_c) - F(tau_(k-1) - eta_c), formed from the lower
 #' tail where both bounds are below zero and from the upper tail where both
-#' are above, so neither tail loses its digits to cancellation.
+#' are above, so neither tail loses its digits to cancellation, and in log
+#' space, `log F(a) + log(1 - F(b) / F(a))`, so a category far in a tail
+#' keeps its finite log probability where the probability itself underflows
+#' (a probit bound of -100: -5005.5, review M3, D8).
 #' @param thresholds The K - 1 thresholds, increasing.
 #' @param locations The C profile locations.
 #' @param link `"logit"` or `"probit"`.
@@ -863,10 +866,16 @@
   upper <- outer(-locations, extended[-1L], "+")
   lower <- outer(-locations, extended[-length(extended)], "+")
   from_upper_tail <- lower > 0
-  probability <- ifelse(from_upper_tail,
-                        cdf(lower, lower.tail = FALSE) - cdf(upper, lower.tail = FALSE),
-                        cdf(upper) - cdf(lower))
-  out <- log(pmax(probability, 0))
+  # The larger and the smaller tail mass of the two bounds, as logs.
+  larger <- ifelse(from_upper_tail, cdf(lower, lower.tail = FALSE, log.p = TRUE),
+                   cdf(upper, log.p = TRUE))
+  smaller <- ifelse(from_upper_tail, cdf(upper, lower.tail = FALSE, log.p = TRUE),
+                    cdf(lower, log.p = TRUE))
+  # `.ordinal_log1mexp()` (R/mixture-regression-ordinal.R) is log(1 - exp(-gap)).
+  ordered <- upper > lower & larger > -Inf
+  out <- rep(-Inf, length(upper))
+  out[ordered] <- larger[ordered] +
+    .ordinal_log1mexp(pmax(larger[ordered] - smaller[ordered], 0))
   dim(out) <- c(length(locations), length(extended) - 1L)
   out
 }
@@ -875,26 +884,49 @@
 #'
 #' For P(k | c) = F(a) - F(b), a = tau_k - eta_c, b = tau_(k-1) - eta_c:
 #' dP / d tau_k = f(a), dP / d tau_(k-1) = -f(b), dP / d eta_c = f(b) - f(a),
-#' an infinite bound contributing nothing.
-#' @return A list: `probability` (C x K), `thresholds` (C x K x (K - 1))
-#'   and `locations` (C x K), the derivatives of each probability.
+#' an infinite bound contributing nothing. The same derivatives divided by
+#' P are formed in log space, `exp(log f - log P)`, so they stay finite where
+#' P and f both underflow.
+#' @return A list: `probability` (C x K), `log_probability` (C x K),
+#'   `thresholds` (C x K x (K - 1)) and `locations` (C x K), the derivatives
+#'   of each probability, and `scaled_thresholds` and `scaled_locations`, the
+#'   same divided by the probability (zero for a category of probability
+#'   zero).
 #' @noRd
 .latents_cumulative_derivatives <- function(thresholds, locations, link = "logit") {
   density <- .latents_link_functions(link)$density
   n_profiles <- length(locations)
   n_thresholds <- length(thresholds)
   n_categories <- n_thresholds + 1L
-  probability <- exp(.latents_cumulative_log_probabilities(thresholds, locations, link))
-  at <- density(outer(-locations, thresholds, "+"))
+  log_probability <- .latents_cumulative_log_probabilities(thresholds, locations, link)
+  probability <- exp(log_probability)
+  bounds <- outer(-locations, thresholds, "+")
+  at <- density(bounds)
   dim(at) <- c(n_profiles, n_thresholds)
+  log_at <- density(bounds, log = TRUE)
+  dim(log_at) <- c(n_profiles, n_thresholds)
   upper <- cbind(at, 0)
   lower <- cbind(0, at)
+  positive <- is.finite(log_probability)
+  scaled <- function(log_value) {
+    out <- matrix(0, n_profiles, n_categories)
+    out[positive] <- exp(log_value[positive] - log_probability[positive])
+    out
+  }
+  scaled_upper <- scaled(cbind(log_at, -Inf))
+  scaled_lower <- scaled(cbind(-Inf, log_at))
   by_threshold <- array(0, c(n_profiles, n_categories, n_thresholds))
+  scaled_threshold <- array(0, c(n_profiles, n_categories, n_thresholds))
   invisible(lapply(seq_len(n_thresholds), function(k) {
     by_threshold[, k, k] <<- at[, k]
     by_threshold[, k + 1L, k] <<- -at[, k]
+    scaled_threshold[, k, k] <<- scaled_upper[, k]
+    scaled_threshold[, k + 1L, k] <<- -scaled_lower[, k + 1L]
   }))
-  list(probability = probability, thresholds = by_threshold, locations = lower - upper)
+  list(probability = probability, log_probability = log_probability,
+       thresholds = by_threshold, locations = lower - upper,
+       scaled_thresholds = scaled_threshold,
+       scaled_locations = scaled_lower - scaled_upper)
 }
 
 #' Maximize one cumulative ordinal indicator's expected log likelihood

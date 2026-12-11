@@ -1364,6 +1364,9 @@
   if (!is.null(extra$location_direct)) {
     extra$location_direct$covariates <-
       extra$location_direct$covariates[rows, , drop = FALSE]
+    if (!is.null(extra$location_direct$contributing)) {
+      extra$location_direct$contributing <- extra$location_direct$contributing[rows]
+    }
   }
   extra
 }

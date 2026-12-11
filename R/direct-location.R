@@ -46,9 +46,11 @@
 #' @return A list with `covariates` (rows by covariates), `effects` (one row
 #'   per effect and, for a class-varying one, class: `indicator`,
 #'   `covariate`, `family` (`"ordinal"` or `"count"`), `column` (its column of
-#'   the ordinal or count matrix), `covariate_column` and `class`) and
+#'   the ordinal or count matrix), `covariate_column` and `class`),
 #'   `scales` (each effect's covariate standard deviation on the rows that
-#'   observe its indicator).
+#'   observe its indicator) and `contributing` (`NULL`, or with rows of
+#'   weight zero the logical rows of positive weight; see
+#'   `.latents_location_pieces()`).
 #' @noRd
 .latents_prepare_location_direct <- function(data, effects, vars, extra,
                                              contributing = NULL, n_profiles = 1L) {
@@ -87,7 +89,8 @@
   expanded <- .latents_expand_varying(prepared, n_profiles)
   list(covariates = values, effects = expanded,
        scales = scales[match(paste(expanded$indicator, expanded$covariate),
-                             paste(prepared$indicator, prepared$covariate))])
+                             paste(prepared$indicator, prepared$covariate))],
+       contributing = if (all(contributing)) NULL else contributing)
 }
 
 #' Put prepared ordinal and count direct effects into the extra carrier
@@ -179,6 +182,8 @@
   if (identical(family, "ordinal")) {
     code <- extra$ordinal[, j]
     observed <- which(!is.na(code))
+    observed <- observed[.latents_location_kept(direct, observed,
+                                                shift[observed, , drop = FALSE])]
     y <- code[observed]
     intercepts <- parameters$ordinal_intercepts[[j]]
     locations <- parameters$ordinal_locations[, j]
@@ -188,14 +193,15 @@
     per_class <- lapply(seq_len(n_profiles), function(profile) {
       predictor <- locations[[profile]] + shift[observed, profile]
       if (cumulative) {
+        # In log space: a row far in a tail keeps its finite log density
+        # and its scores (review M3, D8).
         parts <- .latents_cumulative_derivatives(intercepts, predictor, link)
         chosen <- cbind(seq_along(observed), y)
-        probability <- pmax(parts$probability[chosen], .Machine$double.xmin)
-        list(log_density = log(parts$probability[chosen]),
+        list(log_density = parts$log_probability[chosen],
              intercepts = matrix(vapply(seq_along(intercepts), function(t) {
-               parts$thresholds[cbind(seq_along(observed), y, t)] / probability
+               parts$scaled_thresholds[cbind(seq_along(observed), y, t)]
              }, numeric(length(observed))), length(observed)),
-             location = parts$locations[chosen] / probability)
+             location = parts$scaled_locations[chosen])
       } else {
         log_probability <- .latents_ordinal_log_probabilities(intercepts, predictor)
         probability <- exp(log_probability)
@@ -223,14 +229,19 @@
   }
   value <- extra$count[, j]
   observed <- which(!is.na(value))
-  y <- value[observed]
-  means <- exp(sweep(shift[observed, , drop = FALSE], 2L,
-                     log(parameters$count_means[, j]), "+"))
   dispersion <- parameters$count_dispersion[, j]
   inflation <- parameters$count_inflation[, j]
   negative_binomial <- .latents_negative_binomial(extra)
   zero_inflated <- .latents_zero_inflated(extra)
-  base <- .latents_count_row_log_density(y, means, if (negative_binomial) dispersion)
+  means <- exp(sweep(shift[observed, , drop = FALSE], 2L,
+                     log(parameters$count_means[, j]), "+"))
+  base <- .latents_count_row_log_density(value[observed], means,
+                                         if (negative_binomial) dispersion)
+  kept <- .latents_location_kept(direct, observed, base)
+  observed <- observed[kept]
+  means <- means[kept, , drop = FALSE]
+  base <- base[kept, , drop = FALSE]
+  y <- value[observed]
   log_density[observed, ] <- if (zero_inflated) {
     .mixture_zero_inflated_log_density(y, base, inflation)
   } else base
@@ -262,6 +273,27 @@
   list(log_density = log_density,
        scores = cbind(fill(mean_scores), fill(dispersion_scores), fill(inflation_scores)),
        location = location)
+}
+
+#' The observing rows an indicator with direct effects is evaluated on
+#'
+#' A row of sampling weight zero enters no likelihood, score or M-step, but
+#' it keeps a posterior. When its covariates carry its predictor beyond what
+#' a double holds (a count mean of `exp(3000)`), its density in this
+#' indicator cannot be formed; it is then read as not observing the
+#' indicator, and its posterior rests on the others (review M3, D7). A row
+#' of positive weight is always kept, so a density that cannot be formed
+#' there still stops the fit.
+#' @param direct The carrier's `location_direct` entry.
+#' @param observed Row numbers observing the indicator.
+#' @param values Rows-by-classes values on those rows (predictor shifts or
+#'   log densities) that must be finite.
+#' @return Logical, one per `observed` row: whether it is evaluated.
+#' @noRd
+.latents_location_kept <- function(direct, observed, values) {
+  contributing <- direct$contributing
+  if (is.null(contributing)) return(rep(TRUE, length(observed)))
+  contributing[observed] | rowSums(!is.finite(values)) == 0L
 }
 
 #' Count-part log densities with a mean per row and class
@@ -454,13 +486,15 @@
 #' a multinomial logit, concave, with the exact Hessian; the cumulative one is
 #' climbed by Fisher scoring (the expected information), concave too (Pratt,
 #' 1981), its thresholds kept in order.
-#' @return A list with `intercepts`, `locations` and `effects`.
+#' @return A list with `intercepts`, `locations`, `effects` and `converged`
+#'   (whether the Newton solve settled).
 #' @noRd
 .latents_location_ordinal <- function(extra, posteriors, start, values, rows, j) {
   direct <- extra$location_direct
   n_profiles <- ncol(posteriors)
   code <- extra$ordinal[, j]
-  observed <- which(!is.na(code))
+  # A row of weight zero adds nothing to the M-step (review M3, D7).
+  observed <- which(!is.na(code) & rowSums(posteriors) > 0)
   y <- code[observed]
   weight <- posteriors[observed, , drop = FALSE]
   intercepts <- start$ordinal_intercepts[[j]]
@@ -491,20 +525,22 @@
       w <- weight[, profile]
       predictor <- drop(design %*% point$gamma)
       if (cumulative) {
+        # The derivatives divided by the probabilities come from log space,
+        # so a row far in a tail keeps them (review M3, D8).
         parts <- .latents_cumulative_derivatives(point$intercepts, predictor, link)
-        probability <- pmax(parts$probability, .Machine$double.xmin)
         chosen <- cbind(seq_along(y), y)
         by_threshold <- matrix(vapply(seq_len(n_thresholds), function(t) {
-          parts$thresholds[cbind(seq_along(y), y, t)]
+          parts$scaled_thresholds[cbind(seq_along(y), y, t)]
         }, numeric(length(y))), length(y))
-        gradient <- c(colSums(w * by_threshold / probability[chosen]),
-                      drop(crossprod(design, w * parts$locations[chosen] /
-                                       probability[chosen])))
-        # Expected information: sum over categories of dP dP' / P.
+        gradient <- c(colSums(w * by_threshold),
+                      drop(crossprod(design, w * parts$scaled_locations[chosen])))
+        # Expected information: sum over categories of dP dP' / P, that is
+        # (dP / P)(dP / P)' P.
         information <- Reduce(`+`, lapply(seq_len(n_categories), function(category) {
-          cell <- cbind(matrix(parts$thresholds[, category, ], length(y), n_thresholds),
-                        parts$locations[, category] * design)
-          crossprod(cell * sqrt(w / probability[, category]))
+          cell <- cbind(matrix(parts$scaled_thresholds[, category, ], length(y),
+                               n_thresholds),
+                        parts$scaled_locations[, category] * design)
+          crossprod(cell * sqrt(w * parts$probability[, category]))
         }))
         list(gradient = gradient, hessian = -information)
       } else {
@@ -544,14 +580,16 @@
 #' probability, solved by `stats::uniroot()` on its derivative), then refits
 #' the count part to the counts weighted by their probability of coming from
 #' it, one EM step over the structural zeros (Lambert, 1992).
-#' @return A list with `means`, `effects`, and `dispersion` and `inflation`
-#'   where the count model has them.
+#' @return A list with `means`, `effects`, `converged` (whether the Newton
+#'   solve settled), and `dispersion` and `inflation` where the count model
+#'   has them.
 #' @noRd
 .latents_location_count <- function(extra, posteriors, start, values, rows, j) {
   direct <- extra$location_direct
   n_profiles <- ncol(posteriors)
   value <- extra$count[, j]
-  observed <- which(!is.na(value))
+  # A row of weight zero adds nothing to the M-step (review M3, D7).
+  observed <- which(!is.na(value) & rowSums(posteriors) > 0)
   y <- value[observed]
   weight <- posteriors[observed, , drop = FALSE]
   negative_binomial <- .latents_negative_binomial(extra)
@@ -665,5 +703,7 @@
 #' @noRd
 .latents_location_direct_like <- function(direct, data) {
   direct$covariates <- .latents_direct_covariates(data, colnames(direct$covariates))
+  # Every row of other data is evaluated; the fit's zero-weight rows are its own.
+  direct$contributing <- NULL
   direct
 }
