@@ -336,25 +336,85 @@
 
 #' Solve one component with the probabilities held at or above the bound
 #'
-#' A free cell below the bound is held at it, a set below it is held there
-#' with every member, and the rest is solved again; the active set only grows,
-#' so this ends within one pass per cell.
+#' An active-set method for the concave maximum of `sum n log p` on the
+#' constrained set with every probability at least `min_probability`. The
+#' unit (a free cell, or an equality set with all its members) furthest below
+#' the bound is held at it, and the rest is solved again. When nothing is below
+#' it, the Karush-Kuhn-Tucker multiplier of every held unit is read off the
+#' stationarity condition: the gradient `n / p`, projected on the directions
+#' the constraints leave free (`.latents_constraint_basis()`), is balanced by
+#' the held units' bound gradients. A negative multiplier means the objective
+#' rises as that unit leaves its bound, so the most negative is released and
+#' the component solved again; a solution with every multiplier non-negative
+#' is the maximum. Holding a unit is not final, so a cell held early (when
+#' others were still below the bound) cannot keep a feasible M-step from its
+#' maximum.
 #' @param counts,cells One component's counts and cells.
 #' @param min_probability Lower bound on every probability.
-#' @return The component's probabilities.
+#' @return The component's probabilities; `latents_bad_constraints` when the
+#'   active set does not settle.
 #' @noRd
 .latents_solve_component <- function(counts, cells, min_probability) {
-  role <- cells$role
-  value <- cells$value
-  repeat {
+  variable <- cells$role != "fixed"
+  unit <- ifelse(cells$role == "equal", paste0("set", cells$set), paste0("cell", seq_len(nrow(cells))))
+  units <- unique(unit[variable])
+  representative <- match(units, unit)
+  held <- logical(length(units))
+  basis <- NULL
+  max_passes <- 4L * (length(units) + 1L)
+  # Each pass changes the active set the next one solves with.
+  for (pass in seq_len(max_passes)) {
+    role <- cells$role
+    value <- cells$value
+    pinned <- variable & unit %in% units[held]
+    role[pinned] <- "fixed"
+    value[pinned] <- min_probability
     shares <- .latents_component_shares(counts, cells$simplex, role, value, cells$set)
-    low <- role != "fixed" & shares < min_probability
-    if (!any(low)) return(shares)
-    held_sets <- unique(cells$set[low & role == "equal"])
-    hold <- low | (role == "equal" & cells$set %in% held_sets)
-    role[hold] <- "fixed"
-    value[hold] <- min_probability
+    shortfall <- vapply(units, function(name) {
+      min_probability - min(shares[unit == name])
+    }, numeric(1))
+    below <- !held & shortfall > 0
+    if (any(below)) {
+      # One unit at a time, the furthest below: holding every one below at
+      # once can ask for more mass than the simplexes have.
+      held[which(below)[which.max(shortfall[below])]] <- TRUE
+      next
+    }
+    if (!any(held)) return(shares)
+    basis <- basis %||% .latents_constraint_basis(cells, .latents_constraint_system(cells)$A)$N
+    multiplier <- .latents_bound_multipliers(counts, shares, basis, representative[held])
+    scale <- 1 + max(abs(counts / shares))
+    if (all(multiplier >= -1e-9 * scale)) return(shares)
+    held[which(held)[which.min(multiplier)]] <- FALSE
   }
+  .latents_constraint_error(paste(
+    "The constrained probabilities could not be solved for: the bounds at",
+    "`min_probability` did not settle."))
+}
+
+#' The Karush-Kuhn-Tucker multipliers of the probabilities held at the bound
+#'
+#' At the maximum of `f(p) = sum n log p` on `{p = p0 + N z}` with the held
+#' cells `r` at their bound, `N' grad f + N' E mu = 0`, `E` the columns of
+#' the identity at `r`; `mu >= 0` at the maximum. Solved by least squares, the
+#' minimum-norm solution where held units are dependent (a whole simplex at
+#' its bound), whose multipliers are then not unique.
+#' @param counts,shares The component's counts and its solution.
+#' @param basis The constraint basis `N` (cells by free directions).
+#' @param representative One cell of each held unit.
+#' @return One multiplier per held unit.
+#' @noRd
+.latents_bound_multipliers <- function(counts, shares, basis, representative) {
+  gradient <- ifelse(counts > 0, counts / shares, 0)
+  if (ncol(basis) == 0L) return(rep(0, length(representative)))
+  projected <- as.vector(crossprod(basis, gradient))
+  bounds <- basis[representative, , drop = FALSE]
+  decomposition <- svd(t(bounds))
+  kept <- decomposition$d > max(decomposition$d, 0) * 1e-10
+  if (!any(kept)) return(rep(0, length(representative)))
+  -as.vector(decomposition$v[, kept, drop = FALSE] %*%
+               (crossprod(decomposition$u[, kept, drop = FALSE], projected) /
+                  decomposition$d[kept]))
 }
 
 #' The constrained shares of one component, without the bound
@@ -377,8 +437,12 @@
   sets <- unique(set[grouped])
   if (length(sets) == 0L) {
     # Closed form: the free cells share what the fixed ones leave.
+    # A simplex whose free cells have no counts is flat in them; they share
+    # what is left evenly, as an empty transition row is uniform.
+    n_free <- tabulate(at[free], length(simplexes))
     shares[free] <- (1 - fixed_mass[at[free]]) *
-      ifelse(free_counts[at[free]] > 0, counts[free] / free_counts[at[free]], 0)
+      ifelse(free_counts[at[free]] > 0, counts[free] / free_counts[at[free]],
+             1 / n_free[at[free]])
     return(shares)
   }
   in_set <- match(set, sets)
@@ -406,6 +470,10 @@
   have_free <- free_counts > 0
   scale <- ifelse(have_free, rest / ifelse(have_free, free_counts / dual$lambda, 1), 1)
   shares[free] <- shares[free] * scale[at[free]]
+  # Free cells without counts share what their simplex leaves evenly.
+  n_free <- tabulate(at[free], length(simplexes))
+  flat <- free & !have_free[at]
+  shares[flat] <- rest[at[flat]] / n_free[at[flat]]
   stopifnot("the constrained shares are finite" = all(is.finite(shares)),
             "each class's probabilities sum to one" =
               all(abs(as.vector(rowsum(shares, at, reorder = TRUE)) - 1) < 1e-8))
