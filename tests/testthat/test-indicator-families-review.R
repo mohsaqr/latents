@@ -209,3 +209,26 @@ test_that("an unobserved ordinal category refuses Wald inference under either mo
                       ordinal_model = "cumulative", n_starts = 2, seed = 1))
   expect_null(kept$extra_data$ordinal_unobserved)
 })
+
+test_that("a profile whose censored values all sit at a bound is a boundary fit", {
+  # Finding 6: the profile's mean ran off to -125 and the fit was not
+  # flagged; inference failed on a singular information.
+  set.seed(6)
+  n <- 300
+  profile <- rbinom(n, 1, 0.5) + 1
+  rows <- data.frame(x = rnorm(n, c(0, 4)[profile]),
+                     y = ifelse(profile == 1, pmax(rnorm(n, 1), 0), 0))
+  raised <- warning_classes(fit <- lpa(rows, c("x", "y"), 2, censored = "y", seed = 1,
+                                        n_starts = 2))
+  expect_true("latents_boundary" %in% raised)
+  expect_true(fit$boundary)
+  expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  # The rule itself: per profile, the posterior weight inside the bounds.
+  extra <- list(censored = matrix(c(0, 0, 0, 1, 2, 3), dimnames = list(NULL, "y")),
+                censored_bounds = matrix(c(0, Inf), 2, dimnames = list(c("lower", "upper"), "y")))
+  split <- cbind(c(1, 1, 1, 0, 0, 0), c(0, 0, 0, 1, 1, 1))
+  expect_true(.latents_censored_unsupported(extra, split))
+  expect_false(.latents_censored_unsupported(extra, matrix(0.5, 6, 2)))
+  extra$censored_bounds["upper", "y"] <- 3
+  expect_true(.latents_censored_unsupported(extra, cbind(c(0, 0, 0, 0.4, 0.4, 1), 1)))
+})

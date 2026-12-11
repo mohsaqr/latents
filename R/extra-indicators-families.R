@@ -478,6 +478,29 @@
   any(variances <= floors * (1 + 1e-6))
 }
 
+#' Does a profile hold too few censored values inside the bounds?
+#'
+#' A Tobit mean and variance are identified by the values between the
+#' censoring points; a profile whose posterior weight there is below one
+#' (its members all at a bound) has its likelihood rising as its mean runs
+#' off to minus or plus infinity, which EM follows to an arbitrary point
+#' (review 2026-12-11). The preparation's check of two interior values is
+#' pooled over profiles; this one is per profile and indicator, on the
+#' posterior weights the M-step used.
+#' @param extra Prepared indicators.
+#' @param posteriors Rows x profiles M-step weights for the rows of `extra`.
+#' @return A single logical.
+#' @noRd
+.latents_censored_unsupported <- function(extra, posteriors) {
+  if (is.null(extra$censored) || is.null(posteriors)) return(FALSE)
+  values <- extra$censored
+  bounds <- extra$censored_bounds
+  interior <- !is.na(values) &
+    sweep(values, 2L, bounds["lower", ], ">") & sweep(values, 2L, bounds["upper", ], "<")
+  interior[is.na(interior)] <- FALSE
+  any(crossprod(posteriors, interior * 1) < 1)
+}
+
 #' Is a structural-zero probability at its cap?
 #'
 #' A profile whose counts are all zeros puts its probability at

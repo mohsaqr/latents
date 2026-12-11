@@ -1544,10 +1544,18 @@
   probability_boundary <- .lta_probability_boundary(expectation, layout,
     parameters$stayer, used = used, parameters = boundary_parameters %||% parameters,
     designs = boundary_designs %||% designs)
-  boundary <- probability_boundary || any(vapply(parameters$measurement, function(block) {
-    .multilpa_covariance_boundary(block, min_variance) ||
-      .latents_censored_at_floor(block, extra)
+  censored_unsupported <- any(vapply(seq_along(parameters$measurement), function(index) {
+    if (length(parameters$measurement) > 1L && !occupied[index]) return(FALSE)
+    rows <- if (length(parameters$measurement) == 1L) seq_len(nrow(x)) else
+      which(occasion_of_row == index)
+    .latents_censored_unsupported(.latents_extra_rows(extra, rows),
+                                  expectation$subject_posteriors[rows, , drop = FALSE])
   }, logical(1)))
+  boundary <- probability_boundary || censored_unsupported ||
+    any(vapply(parameters$measurement, function(block) {
+      .multilpa_covariance_boundary(block, min_variance) ||
+        .latents_censored_at_floor(block, extra)
+    }, logical(1)))
   result <- list(
     call = call, vars = vars, continuous = measurement$continuous,
     categorical = setdiff(vars, c(measurement$continuous, measurement$other)),
@@ -1638,8 +1646,9 @@
       "A transition or initial probability is estimated at zero (a move or",
       "start that never occurs); this is a boundary fit and its standard",
       "errors are withheld.") else
-      paste("A variance or covariance eigenvalue reached min_variance, or a",
-            "censored variance its floor; this is a bound-active fit."),
+      paste("A variance or covariance eigenvalue reached min_variance, a",
+            "censored variance its floor, or a profile holds less than one",
+            "censored value inside the censoring bounds; this is a bound-active fit."),
       class = "latents_boundary", call = NULL))
   }
   if (any(result$empty_transition_rows) || any(result$empty_second_order_rows)) {

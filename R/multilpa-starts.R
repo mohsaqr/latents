@@ -177,8 +177,9 @@
     # A group whose every row observes nothing is left out of the group sample
     # size the same way, as Mplus leaves it out of its clusters.
     n_informative_groups <- length(unique(group_index[observed_per_row > 0L]))
-    boundary <- .multilpa_covariance_boundary(parameters, min_variance) ||
-      .latents_censored_at_floor(parameters, extra)
+    censored_boundary <- .latents_censored_at_floor(parameters, extra) ||
+      .latents_censored_unsupported(extra, weighted_expectation$subject_posteriors)
+    boundary <- .multilpa_covariance_boundary(parameters, min_variance) || censored_boundary
     # Effective memberships are the counts the fit reports: weighted for a
     # weighted fit, so the flag, its warning and the printed counts agree.
     # Under `drop_empty`, the counts are of the rows and groups that were
@@ -294,8 +295,10 @@
         class = "latents_unconverged", call = NULL))
     }
     if (boundary) {
-      warning(warningCondition(if (.latents_censored_at_floor(parameters, extra))
-        "A censored variance reached its floor; this is a bound-active constrained fit." else
+      warning(warningCondition(if (censored_boundary) paste(
+        "A profile's censored variance reached its floor, or it holds less than",
+        "one censored value inside the censoring bounds, so its censored mean",
+        "runs off; this is a bound-active fit.") else
         if (covariance_model == "full")
         "A covariance eigenvalue reached min_variance; this is a bound-active constrained fit." else
         "A variance reached min_variance; this is a bound-active constrained fit.",
