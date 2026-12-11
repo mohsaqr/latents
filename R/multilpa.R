@@ -149,7 +149,7 @@
   if (!is.null(parameter_constraints$means) || !is.null(parameter_constraints$variances)) {
     constrained_gaussian <- .latents_constrained_gaussian(
       x, gaussian_expectation$subject_posteriors, previous$variances,
-      parameter_constraints, min_variance)
+      parameter_constraints, min_variance, previous_means = previous$means)
     means <- constrained_gaussian$means
     variances <- constrained_gaussian$variances
   }

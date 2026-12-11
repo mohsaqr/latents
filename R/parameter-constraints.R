@@ -339,11 +339,16 @@
 #' @param previous_variances The current variances (classes by indicators).
 #' @param compiled From `.latents_compile_parameter_constraints()`.
 #' @param min_variance Lower bound on every free variance.
+#' @param previous_means The current means (classes by indicators, centred),
+#'   kept where no posterior weight reaches a cell; `NULL` for none.
 #' @return A list of `means` and `variances`, classes by indicators, in the
-#'   centred units of `x`.
+#'   centred units of `x`. A mean, a variance or an equality group no
+#'   posterior weight reaches (under FIML, a class that observes none of an
+#'   indicator's values) keeps its current value rather than becoming 0/0.
 #' @noRd
 .latents_constrained_gaussian <- function(x, posteriors, previous_variances,
-                                          compiled, min_variance) {
+                                          compiled, min_variance,
+                                          previous_means = NULL) {
   observed <- !is.na(x)
   filled <- x
   filled[!observed] <- 0
@@ -351,7 +356,9 @@
   n_indicators <- ncol(x)
   counts <- crossprod(posteriors, observed * 1)
   sums <- crossprod(posteriors, filled)
-  means <- sums / counts
+  reached <- counts > 0
+  previous_means <- previous_means %||% matrix(0, n_classes, n_indicators)
+  means <- ifelse(reached, sums / ifelse(reached, counts, 1), previous_means)
   centers <- compiled$centers
   cell <- function(coordinate) {
     cbind((coordinate - 1L) %/% n_indicators + 1L, (coordinate - 1L) %% n_indicators + 1L)
@@ -361,9 +368,14 @@
     at <- cell(part$coordinate)
     offset <- centers[at[, 2L]]
     precision <- counts[at] / previous_variances[at]
+    group_precision <- as.vector(rowsum(precision, part$group, reorder = TRUE))
     pooled <- as.vector(rowsum((sums[at] + offset * counts[at]) / previous_variances[at],
                                part$group, reorder = TRUE)) /
-      as.vector(rowsum(precision, part$group, reorder = TRUE))
+      ifelse(group_precision > 0, group_precision, 1)
+    # A free group no weight reaches keeps its current level (its members
+    # are equal, so the first one's).
+    current <- (previous_means[at] + offset)[match(seq_len(nrow(part$groups)), part$group)]
+    pooled <- ifelse(group_precision > 0, pooled, current)
     level <- ifelse(part$groups$fixed, part$groups$value, pooled)
     means[at] <- level[part$group] - offset
   }
@@ -373,13 +385,20 @@
   shared <- identical(compiled$variance_model, "equal")
   coordinate_squares <- if (shared) colSums(squares) else as.vector(t(squares))
   coordinate_counts <- if (shared) colSums(counts) else as.vector(t(counts))
-  spread <- pmax(coordinate_squares / coordinate_counts, min_variance)
+  current_spread <- if (shared) previous_variances[1L, ] else as.vector(t(previous_variances))
+  spread <- ifelse(coordinate_counts > 0,
+                   pmax(coordinate_squares / ifelse(coordinate_counts > 0, coordinate_counts, 1),
+                        min_variance),
+                   current_spread)
   if (!is.null(compiled$variances)) {
     part <- compiled$variances
+    group_counts <- as.vector(rowsum(coordinate_counts[part$coordinate], part$group,
+                                     reorder = TRUE))
     pooled <- pmax(as.vector(rowsum(coordinate_squares[part$coordinate], part$group,
                                     reorder = TRUE)) /
-                     as.vector(rowsum(coordinate_counts[part$coordinate], part$group,
-                                      reorder = TRUE)), min_variance)
+                     ifelse(group_counts > 0, group_counts, 1), min_variance)
+    current <- current_spread[part$coordinate][match(seq_len(nrow(part$groups)), part$group)]
+    pooled <- ifelse(group_counts > 0, pooled, current)
     spread[part$coordinate] <- ifelse(part$groups$fixed, part$groups$value,
                                       pooled)[part$group]
   }
