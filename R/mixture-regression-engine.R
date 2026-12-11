@@ -562,6 +562,30 @@
   sum(tau * .mixture_log_density(spec, params))
 }
 
+#' Centres of the design columns that sit far from their origin
+#'
+#' The column mean where it exceeds 1e4 times the column's spread about it,
+#' zero elsewhere: such a column's cross-products lose the small variance
+#' around its large origin, and an intercept absorbs the shift exactly.
+#' @param design A design matrix.
+#' @param supported Which rows count (positive posterior weight).
+#' @return One centre per column (zero for a column left as it is).
+#' @noRd
+.mixture_centre_columns <- function(design, supported) {
+  if (ncol(design) == 0L) return(numeric())
+  rows <- design[supported, , drop = FALSE]
+  means <- colMeans(rows)
+  spread <- apply(abs(sweep(rows, 2L, means, "-")), 2L, max)
+  # Constancy is read on the raw values: the rounded mean of an exactly
+  # constant column (three 0.1s) leaves a spread of one ulp, and centring
+  # would turn an aliased constant into a column of rounding noise.
+  constant <- apply(rows, 2L, function(column) {
+    length(column) == 0L || max(column) == min(column)
+  })
+  means[constant | abs(means) <= 1e4 * spread] <- 0
+  means
+}
+
 #' M-step for the regression coefficients
 #'
 #' Newton-Raphson on the posterior-weighted complete-data log likelihood,
@@ -597,22 +621,8 @@
   z_center <- numeric(q)
   if (intercept > 0L) {
     supported <- rowSums(tau) > 0
-    center <- function(design) {
-      if (ncol(design) == 0L) return(numeric())
-      rows <- design[supported, , drop = FALSE]
-      means <- colMeans(rows)
-      spread <- apply(abs(sweep(rows, 2L, means, "-")), 2L, max)
-      # Constancy is read on the raw values: the rounded mean of an exactly
-      # constant column (three 0.1s) leaves a spread of one ulp, and centring
-      # would turn an aliased constant into a column of rounding noise.
-      constant <- apply(rows, 2L, function(column) {
-        length(column) == 0L || max(column) == min(column)
-      })
-      means[constant | abs(means) <= 1e4 * spread] <- 0
-      means
-    }
-    x_center <- center(spec$x)
-    z_center <- center(spec$z)
+    x_center <- .mixture_centre_columns(spec$x, supported)
+    z_center <- .mixture_centre_columns(spec$z, supported)
     # An intercept absorbs these shifts exactly. Construct cross-products in
     # this chart before they can lose the small variance around a large origin.
     params$beta[intercept, ] <- params$beta[intercept, ] +

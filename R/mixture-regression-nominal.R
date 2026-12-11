@@ -116,13 +116,58 @@
              term = rep(columns, m), stringsAsFactors = FALSE)
 }
 
+#' Move a centring of the design into every category's intercept
+#'
+#' Centring column j at c_j changes each category's intercept by c' beta
+#' (class columns) plus c' gamma (shared columns), the fit being unchanged.
+#' @param spec The model specification (before centring).
+#' @param params The parameter list.
+#' @param x_center,z_center Centres of the class-specific and shared columns.
+#' @param sign `1` into the centred coordinates, `-1` back out of them.
+#' @return The parameter list with the intercepts moved.
+#' @noRd
+.nominal_shift_intercepts <- function(spec, params, x_center, z_center, sign) {
+  m <- spec$n_categories - 1L
+  p <- ncol(spec$x)
+  q <- ncol(spec$z)
+  intercept <- match("(Intercept)", colnames(spec$x))
+  shared <- if (q > 0L) drop(crossprod(z_center, matrix(params$common, q, m))) else
+    numeric(m)
+  moved <- vapply(seq_len(spec$n_classes), function(k) {
+    drop(crossprod(x_center, matrix(params$beta[, k], p, m))) + shared
+  }, numeric(m))
+  rows <- intercept + (seq_len(m) - 1L) * p
+  params$beta[rows, ] <- params$beta[rows, ] + sign * moved
+  params
+}
+
 #' Every class's linear predictors of the categories but the first
+#'
+#' As `.mixture_linear_predictors()`, a predictor far from its origin (beyond
+#' 1e6) is centred into the intercepts first, so the rows do not each lose
+#' the cancellation of a large intercept against a large slope term.
 #' @param spec The model specification.
 #' @param params The parameter list.
 #' @return A list of `K` matrices, each `n x (C - 1)`.
 #' @noRd
 .nominal_linear_predictors <- function(spec, params) {
   m <- spec$n_categories - 1L
+  intercept <- match("(Intercept)", colnames(spec$x), nomatch = 0L)
+  if (intercept > 0L && nrow(spec$x) > 0L &&
+      (any(abs(spec$x) > 1e6) || any(abs(spec$z) > 1e6))) {
+    far <- function(design) {
+      centres <- .mixture_centre_columns(design, rep(TRUE, nrow(design)))
+      centres[abs(centres) <= 1e6] <- 0
+      centres
+    }
+    x_center <- far(spec$x)
+    z_center <- far(spec$z)
+    if (any(c(x_center, z_center) != 0)) {
+      params <- .nominal_shift_intercepts(spec, params, x_center, z_center, 1)
+      spec$x <- sweep(spec$x, 2L, x_center, "-")
+      if (ncol(spec$z) > 0L) spec$z <- sweep(spec$z, 2L, z_center, "-")
+    }
+  }
   shared <- if (ncol(spec$z) > 0L) {
     spec$z %*% matrix(params$common, ncol(spec$z), m)
   } else matrix(0, nrow(spec$x), m)
@@ -134,14 +179,18 @@
 #' Log category probabilities from the non-reference linear predictors
 #'
 #' The reference category's predictor is zero; the log normalizer is taken
-#' about each row's largest predictor, so no exponential overflows.
+#' about each row's largest predictor, so no exponential overflows, and is
+#' subtracted from the predictors after that maximum, so it is not rounded
+#' away against a large maximum (review 2026-12-11: predictors c(1e16, 1e16)
+#' gave probabilities c(0, 1, 1)).
 #' @param eta An `n x (C - 1)` matrix.
 #' @return An `n x C` matrix of log probabilities.
 #' @noRd
 .nominal_log_probabilities <- function(eta) {
   full <- cbind(0, eta)
   top <- full[cbind(seq_len(nrow(full)), max.col(full, ties.method = "first"))]
-  full - (top + log(rowSums(exp(full - top))))
+  shifted <- full - top
+  shifted - log(rowSums(exp(shifted)))
 }
 
 #' Every class's category probabilities, one matrix per class
@@ -245,6 +294,25 @@
   p <- ncol(spec$x)
   q <- ncol(spec$z)
   r <- p + q
+  # As the binomial and Poisson M-step: a predictor far from its origin is
+  # centred into the intercepts, whose shift is undone at the end, so the
+  # cross-products keep its spread (review 2026-12-11: x + 1e10 in place of a
+  # 0/1 x lost 17 log-likelihood units).
+  intercept <- match("(Intercept)", colnames(spec$x), nomatch = 0L)
+  original <- spec
+  x_center <- numeric(p)
+  z_center <- numeric(q)
+  if (intercept > 0L) {
+    supported_rows <- rowSums(tau) > 0
+    x_center <- .mixture_centre_columns(spec$x, supported_rows)
+    z_center <- .mixture_centre_columns(spec$z, supported_rows)
+  }
+  centred <- any(c(x_center, z_center) != 0)
+  if (centred) {
+    params <- .nominal_shift_intercepts(spec, params, x_center, z_center, 1)
+    spec$x <- sweep(spec$x, 2L, x_center, "-")
+    if (q > 0L) spec$z <- sweep(spec$z, 2L, z_center, "-")
+  }
   design <- cbind(spec$x, spec$z)
   indicators <- .nominal_indicators(spec$y, spec$n_categories)
   # Within a class's (r (C - 1)) coordinates, category-major: its own p
@@ -308,6 +376,7 @@
   params$separation <- any(vapply(.nominal_linear_predictors(spec, params), function(eta) {
     any(abs(eta[supported, , drop = FALSE]) > .mixture_extreme_predictor())
   }, logical(1)))
+  if (centred) params <- .nominal_shift_intercepts(original, params, x_center, z_center, -1)
   params
 }
 
