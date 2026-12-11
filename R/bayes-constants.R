@@ -246,22 +246,45 @@ print.latents_bayes_constants <- function(x, ...) {
   })
 }
 
+#' Whether the Bayes constants define the M-step of an empty profile
+#'
+#' A profile whose posterior weight underflows to zero has no data, but its
+#' update is still defined by the priors' pseudo-counts: the proportion from
+#' `latent`, the response probabilities from `categorical`, the covariance
+#' from `variances` (or from the other classes when it is shared); its mean,
+#' which has no prior, keeps its previous value.
+#' @param prior `NULL`, or the hyperparameters of `.latents_bayes_hyper()`.
+#' @param gaussian,categorical Whether the model has continuous and
+#'   categorical indicators.
+#' @return A single logical; `FALSE` without Bayes constants.
+#' @noRd
+.latents_bayes_fills_empty <- function(prior, gaussian, categorical) {
+  inherits(prior, "latents_bayes_hyper") && prior$latent > 0 &&
+    (!gaussian || prior$variances > 0 || isTRUE(prior$shared)) &&
+    (!categorical || prior$categorical > 0)
+}
+
 #' The posterior-mode Gaussian M-step
 #'
 #' The means are the posterior-weighted means; the covariances add the
 #' prior's pseudo-cases to the expected scatter. With missing values the
 #' scatter is the expected complete-data scatter of the conditional moments,
-#' so the EM fixed point is the posterior mode of the observed data.
+#' so the EM fixed point is the posterior mode of the observed data. A
+#' profile of zero weight keeps its previous means and takes the prior's
+#' covariance (see `.latents_bayes_fills_empty()`).
 #'
 #' @param x The continuous indicators, possibly with missing values.
 #' @param expectation The E-step, with `gaussian_moments` when indicators are
 #'   missing or covariances are full.
 #' @param hyper From `.latents_bayes_hyper()`.
 #' @param min_variance The variance (eigenvalue) lower bound.
+#' @param previous_means `NULL`, or the profiles-by-indicators means of the
+#'   previous point, kept by a profile of zero weight.
 #' @return A list with `means`, `variances` and, with covariances,
 #'   `covariances`.
 #' @noRd
-.latents_bayes_gaussian <- function(x, expectation, hyper, min_variance) {
+.latents_bayes_gaussian <- function(x, expectation, hyper, min_variance,
+                                    previous_means = NULL) {
   posteriors <- expectation$subject_posteriors
   weights <- colSums(posteriors)
   d <- ncol(x)
@@ -269,6 +292,14 @@ print.latents_bayes_constants <- function(x, ...) {
   pieces <- lapply(seq_along(weights), function(profile) {
     responsibility <- posteriors[, profile]
     expected <- if (is.null(moments)) x else moments[[profile]]$expected
+    if (weights[profile] <= 0) {
+      if (is.null(previous_means)) {
+        stop(errorCondition(paste(
+          "A profile has zero effective membership and no previous means to",
+          "keep."), class = "latents_empty_profile", call = NULL))
+      }
+      return(list(means = previous_means[profile, ], scatter = matrix(0, d, d)))
+    }
     means <- colSums(expected * responsibility) / weights[profile]
     residuals <- sweep(expected, 2L, means, "-")
     scatter <- crossprod(residuals, residuals * responsibility)

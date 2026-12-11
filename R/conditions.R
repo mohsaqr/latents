@@ -92,7 +92,8 @@
 #'   \item{`latents_empty_profile`}{A profile has no observed responses for an
 #'     indicator, so its response probabilities are not identified; or a group
 #'     class has no effective membership, so its profile prevalences are not
-#'     defined.}
+#'     defined; or, under `bayes_constants()`, an empty profile has no
+#'     previous means to keep.}
 #'   \item{`latents_too_few_groups`}{There are too few independent groups to
 #'     form the covariance of the reported quantities. Raised by robust and
 #'     OPG [parameter_inference()], and by [three_step()] and [r3step()], whose

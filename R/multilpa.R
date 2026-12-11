@@ -70,7 +70,10 @@
   x <- .latents_direct_shift(x, extra, previous)
   weights <- colSums(expectation$subject_posteriors)
   group_weights <- colSums(expectation$group_posteriors)
-  if (any(weights <= 0) || any(group_weights <= 0)) {
+  # Under the Bayes constants an empty profile is defined by the priors'
+  # pseudo-counts (R/bayes-constants.R, review E5).
+  empty_filled <- .latents_bayes_fills_empty(prior, ncol(x) > 0L, !is.null(codes))
+  if ((any(weights <= 0) && !empty_filled) || any(group_weights <= 0)) {
     stop("A profile or group class has zero effective membership.")
   }
   # A noise component (the last posterior column) has a mixing proportion but
@@ -86,7 +89,8 @@
   bayes <- inherits(prior, "latents_bayes_hyper")
   gaussian <- if (bayes) {
     # Posterior mode under Latent GOLD's Bayes constants (R/bayes-constants.R).
-    if (ncol(x) > 0L) .latents_bayes_gaussian(x, gaussian_expectation, prior, min_variance)
+    if (ncol(x) > 0L) .latents_bayes_gaussian(x, gaussian_expectation, prior, min_variance,
+                                              previous$means)
   } else if (.latents_has_varying(extra$direct)) {
     # Class-varying direct effects: each class's regression on its covariates,
     # then the structure's M-step on the residuals (R/direct-effects.R).

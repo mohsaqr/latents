@@ -103,7 +103,8 @@ produced. The message gives the distinct start errors.}
 \item{\code{latents_empty_profile}}{A profile has no observed responses for an
 indicator, so its response probabilities are not identified; or a group
 class has no effective membership, so its profile prevalences are not
-defined.}
+defined; or, under \code{bayes_constants()}, an empty profile has no
+previous means to keep.}
 \item{\code{latents_too_few_groups}}{There are too few independent groups to
 form the covariance of the reported quantities. Raised by robust and
 OPG \code{\link[=parameter_inference]{parameter_inference()}}, and by \code{\link[=three_step]{three_step()}} and \code{\link[=r3step]{r3step()}}, whose

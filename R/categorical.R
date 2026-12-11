@@ -390,12 +390,14 @@
     return(.multilpa_partial_maximize(counts, partial, posteriors,
                                       length(categories), min_probability))
   }
-  totals <- rowSums(counts)
-  if (any(totals <= 0)) {
+  # The prior's pseudo-counts come first: they define the shares of a
+  # profile with no observed response, which are then the prior's own
+  # (review E5).
+  if (!is.null(pseudo)) counts <- sweep(counts, 2L, pseudo, "+")
+  if (any(rowSums(counts) <= 0)) {
     stop(errorCondition("A profile has no observed responses for an indicator.",
                         class = "latents_empty_profile", call = NULL))
   }
-  if (!is.null(pseudo)) counts <- sweep(counts, 2L, pseudo, "+")
   # Normalizing after a simple pmax would push a bounded share back below the
   # bound, so the exact constrained solution is used instead.
   t(apply(counts, 1L, .multilpa_bound_probabilities,
