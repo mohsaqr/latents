@@ -323,7 +323,9 @@ fixed, and for a fit with known classes by \code{invariance = "none"} or
 \item{\code{latents_unsupported_bootstrap}}{\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} was called on a
 person-centred fit, for which raw data cannot be simulated under the
 null model because the group baselines were removed before
-estimation.}
+estimation; or on an \code{\link[=lta]{lta()}} fit with \code{group_covariates},
+\code{direct_effects} or partially invariant measurement, which it cannot
+yet simulate from.}
 \item{\code{latents_unsupported_tna}}{\code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} was
 called on a general transition fit (an \code{\link[=lta]{lta()}} fit with
 occasion-varying or covariate-dependent transitions, a second order,

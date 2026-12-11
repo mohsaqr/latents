@@ -22,6 +22,30 @@
        constraints = fit$transition_constraints$table)
 }
 
+#' Refuse a transition fit the bootstrap cannot simulate from and refit
+#'
+#' The simulator draws group classes from their marginal probabilities and
+#' indicators from the data's own columns without direct effects, and the
+#' refit does not carry these options, so a fit with group covariates, direct
+#' effects or partial invariance is refused.
+#' @param fit A transition fit.
+#' @return `NULL`, invisibly; raises `latents_unsupported_bootstrap`.
+#' @noRd
+.lta_check_simulable <- function(fit) {
+  if (!inherits(fit, "multilpa_lta")) return(invisible(NULL))
+  options <- c(group_covariates = !is.null(fit$group_coefficients),
+               direct_effects = .lta_has_direct(fit),
+               partial_invariance = identical(fit$measurement_model, "partial"))
+  if (any(options)) {
+    stop(errorCondition(sprintf(paste(
+      "bootstrap_lrt() cannot yet simulate from and refit a transition fit with",
+      "%s; compare the fits with compare_models() instead."),
+      gsub("_", " ", paste(names(options)[options], collapse = " and "))),
+      class = c("latents_unsupported_bootstrap", "latents_bad_argument"), call = NULL))
+  }
+  invisible(NULL)
+}
+
 #' A transition fit in the general engine's parameterization
 #'
 #' Homogeneous fits carry probabilities; they are turned into the same
@@ -32,6 +56,7 @@
 #' @noRd
 .lta_general_view <- function(fit, data) {
   if (inherits(fit, "multilpa_lta")) {
+    .lta_check_simulable(fit)
     return(list(parameters = list(measurement = fit$measurement,
                                   initial = fit$initial_coefficients,
                                   transition = fit$transition_coefficients,
@@ -204,6 +229,27 @@
             dimnames = list(NULL, continuous))
 }
 
+#' Is one measurement model nested in another?
+#'
+#' Invariant measurement is nested in every other but perfect, and every
+#' other in occasion-specific measurement; partial invariance is nested in
+#' partial invariance freeing at least its indicators. Perfect measurement
+#' (no measurement parameters) is nested only in itself.
+#' @param a,b The `measurement` arguments of the two fits: `"invariant"`,
+#'   `"occasion"`, `"perfect"` or `list(occasion = items)`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.lta_measurement_nested <- function(a, b) {
+  a <- a %||% "invariant"
+  b <- b %||% "invariant"
+  if (identical(a, "perfect") || identical(b, "perfect")) {
+    return(identical(a, "perfect") && identical(b, "perfect"))
+  }
+  if (identical(a, "invariant") || identical(b, "occasion")) return(TRUE)
+  if (identical(a, "occasion") || identical(b, "invariant")) return(FALSE)
+  all(unlist(a) %in% unlist(b))
+}
+
 #' Is one transition model nested in another?
 #'
 #' Every option may only be relaxed from the null to the alternative: at most
@@ -236,8 +282,9 @@
     a$n_profiles <= b$n_profiles && a$n_group_classes <= b$n_group_classes &&
     rank(a$transitions, c("homogeneous", "occasion")) <=
       rank(b$transitions, c("homogeneous", "occasion")) &&
-    rank(a$measurement, c("invariant", "occasion")) <=
-      rank(b$measurement, c("invariant", "occasion")) &&
+    .lta_measurement_nested(a$measurement, b$measurement) &&
+    all(a$group_covariates %in% b$group_covariates) &&
+    (length(a$direct_effects) == 0L || identical(a$direct_effects, b$direct_effects)) &&
     a$order <= b$order &&
     isTRUE(a$mover_stayer) <= isTRUE(b$mover_stayer) &&
     all(a$transition_covariates %in% b$transition_covariates) &&
@@ -361,6 +408,8 @@
               is.null(max_iter) || positive_integer(max_iter + 1),
             "`tol` must be a positive finite number" = is.null(tol) ||
               (is.numeric(tol) && length(tol) == 1L && is.finite(tol) && tol > 0))
+  .lta_check_simulable(null_model)
+  .lta_check_simulable(alternative_model)
   if (is.null(data)) {
     stop(errorCondition(paste(
       "bootstrap_lrt() for transition models needs `data`: the simulation keeps",
@@ -426,7 +475,9 @@
                                                         paste(a$transition_covariates, collapse = "+")),
             if (length(a$initial_covariates)) paste("initial on",
                                                      paste(a$initial_covariates, collapse = "+")),
-            if (!identical(a$measurement, "invariant")) "occasion measurement"),
+            if (identical(a$measurement, "perfect")) "perfect measurement" else
+              if (is.list(a$measurement)) "partially invariant measurement" else
+                if (!identical(a$measurement, "invariant")) "occasion measurement"),
           collapse = ", ")
   }
   result <- list(statistic = observed, p_value = tally$p_value,

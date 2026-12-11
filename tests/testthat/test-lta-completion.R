@@ -283,3 +283,28 @@ test_that("the new options refuse what they cannot fit, by class", {
   expect_error(get_viterbi(lm(y1 ~ y2, gaussian_panel)), class = "latents_not_a_fit")
   expect_error(get_filtered(data.frame()), class = "latents_bad_argument")
 })
+
+test_that("measurement options nest as their parameters do", {
+  expect_true(.lta_measurement_nested("invariant", list(occasion = "y1")))
+  expect_true(.lta_measurement_nested(list(occasion = "y1"), list(occasion = c("y1", "y2"))))
+  expect_true(.lta_measurement_nested(list(occasion = "y1"), "occasion"))
+  expect_false(.lta_measurement_nested(list(occasion = c("y1", "y2")), list(occasion = "y1")))
+  expect_false(.lta_measurement_nested("occasion", list(occasion = "y1")))
+  expect_true(.lta_measurement_nested("perfect", "perfect"))
+  expect_false(.lta_measurement_nested("invariant", "perfect"))
+})
+
+test_that("bootstrap_lrt() takes perfect measurement and refuses what it cannot simulate", {
+  one <- lta(state_panel, "state", "id", n_profiles = 3, time = "time",
+             measurement = "perfect", n_starts = 1, seed = 1)
+  two <- quietly(lta(state_panel, "state", "id", n_profiles = 3, time = "time",
+                     measurement = "perfect", n_group_classes = 2, n_starts = 3, seed = 1))
+  test <- quietly(bootstrap_lrt(one, two, state_panel, iter = 2, seed = 1))
+  expect_identical(test$n_valid + test$n_invalid, 2L)
+  covariates <- quietly(lta(state_panel, "state", "id", n_profiles = 3, time = "time",
+                            measurement = "perfect", n_group_classes = 2,
+                            group_covariates = "w", n_starts = 3, seed = 1))
+  expect_error(bootstrap_lrt(two, covariates, state_panel, iter = 2, seed = 1),
+               class = "latents_unsupported_bootstrap")
+  expect_s3_class(compare_models(two, covariates), "data.frame")
+})
