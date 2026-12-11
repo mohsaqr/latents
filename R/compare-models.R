@@ -103,16 +103,11 @@ utils::globalVariables(c("model", "criterion", "value"))
 #'   identical) and `latents_bad_argument` for a fit with `strata` or `fpc`;
 #'   and under `test = "scaled_lrt"` also
 #'   `latents_unsupported_inference` for a model without a scaling
-<<<<<<< HEAD
 #'   correction (covariate, transition and known-class fits) and
 #'   `latents_incomparable_models` for fits with different sampling
 #'   designs; under
-#'   `test = "vuong"`, `latents_unsupported_inference` for known-class fits,
-=======
-#'   correction (covariate, transition and known-class fits); under
 #'   `test = "vuong"`, `latents_unsupported_inference` for known-class,
 #'   membership-covariate and transition fits,
->>>>>>> 52a2a0fc (compare_models(test = "vuong"): vuong_regime names the applicable reference and only its p-values are given; covariate and transition fits refused up front)
 #'   `latents_unsupported_weights`, `latents_unsupported_prior` and the
 #'   noise refusal for fits Vuong's references do not cover,
 #'   `latents_no_converge` for an unconverged fit and

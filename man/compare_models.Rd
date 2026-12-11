@@ -109,16 +109,11 @@ singular restriction (also a null whose constraints make its profiles
 identical) and \code{latents_bad_argument} for a fit with \code{strata} or \code{fpc};
 and under \code{test = "scaled_lrt"} also
 \code{latents_unsupported_inference} for a model without a scaling
-<<<<<<< HEAD
 correction (covariate, transition and known-class fits) and
 \code{latents_incomparable_models} for fits with different sampling
 designs; under
-\code{test = "vuong"}, \code{latents_unsupported_inference} for known-class fits,
-=======
-correction (covariate, transition and known-class fits); under
 \code{test = "vuong"}, \code{latents_unsupported_inference} for known-class,
 membership-covariate and transition fits,
->>>>>>> 52a2a0fc (compare_models(test = "vuong"): vuong_regime names the applicable reference and only its p-values are given; covariate and transition fits refused up front)
 \code{latents_unsupported_weights}, \code{latents_unsupported_prior} and the
 noise refusal for fits Vuong's references do not cover,
 \code{latents_no_converge} for an unconverged fit and
