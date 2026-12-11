@@ -42,8 +42,13 @@ multilpa(
   weights = NULL,
   ordinal = character(),
   count = character(),
-  count_model = c("poisson", "negative_binomial"),
+  count_model = c("poisson", "negative_binomial", "zero_inflated_poisson",
+    "zero_inflated_negative_binomial"),
   count_dispersion = c("varying", "equal"),
+  censored = character(),
+  censoring = c("below", "above", "both"),
+  ordinal_model = c("adjacent", "cumulative"),
+  link = c("logit", "probit"),
   scaling = c("none", "person", "grand"),
   drop_empty = TRUE,
   cores = 1L,
@@ -60,7 +65,7 @@ multilpa(
 \item{data}{A data frame with the indicators and the group identifier.}
 
 \item{vars}{Names of the indicator columns. Those not named in
-\code{categorical}, \code{ordinal} or \code{count} are continuous.}
+\code{categorical}, \code{ordinal}, \code{count} or \code{censored} are continuous.}
 
 \item{id}{Name of the group identifier column (character, factor or
 numeric, without missing values). \code{id = NULL} fits a single-level model
@@ -286,15 +291,13 @@ group), per row in a single-level one. \code{NULL} (default) weights every
 unit equally. See \emph{Weights}.}
 
 \item{ordinal}{Indicators modelled as ordinal (an ordered factor or
-integers): an adjacent-category logit with category intercepts shared
-by all profiles and one location per profile, Latent GOLD's default
-ordinal model, with \code{(K - 1) + (C - 1)} parameters per indicator against
-\code{K * (C - 1)} for \code{categorical} (\code{K} profiles, \code{C} categories). An
-unused factor level warns; drop it with \code{droplevels()}.}
+integers), under \code{ordinal_model}, with category parameters shared by all
+profiles and one location per profile: \code{(C - 1) + (K - 1)} parameters
+per indicator against \code{K * (C - 1)} for \code{categorical} (\code{K} profiles, \code{C}
+categories). An unused factor level warns; drop it with \code{droplevels()}.}
 
 \item{count}{Indicators holding non-negative whole numbers, modelled as
-Poisson with one mean per profile, or negative binomial under
-\code{count_model}.}
+Poisson with one mean per profile, or as set by \code{count_model}.}
 
 \item{count_model}{The distribution of the \code{count} indicators within a
 profile; without such indicators it is ignored, with a warning:
@@ -303,14 +306,49 @@ profile; without such indicators it is ignored, with a warning:
 \item \code{"negative_binomial"}: the variance is \code{mu + alpha * mu^2} (NB2), for
 counts more dispersed than a Poisson within a profile. A dispersion
 \code{alpha} estimated at zero is a boundary solution.
+\item \code{"zero_inflated_poisson"}, \code{"zero_inflated_negative_binomial"}: the
+Poisson or NB2 count with excess zeros, a zero with probability \code{pi}
+(the inflation, one per profile and indicator) and the count otherwise
+(Lambert, 1992); Mplus's \verb{COUNT ARE u (i)} and \code{(nbi)}. The value
+names are those of \code{\link[=mixture_regression]{mixture_regression()}}'s \code{family}.
 }}
 
-\item{count_dispersion}{Under \code{count_model = "negative_binomial"},
+\item{count_dispersion}{Under a negative-binomial \code{count_model},
 whether the dispersion differs between profiles:
 \itemize{
 \item \code{"varying"} (default): one dispersion per profile;
 \item \code{"equal"}: one dispersion shared by all profiles.
 }}
+
+\item{censored}{Indicators modelled as censored normal (Tobit; Tobin,
+1958): a normal variable with a mean per profile, observed only within
+bounds, so that a value at a bound stands for every value beyond it.
+The bounds are the indicator's observed minimum and maximum, as in Mplus
+(\verb{CENSORED ARE y (b)} / \code{(a)}) and in \code{\link[=mixture_regression]{mixture_regression()}}. The
+variances follow \code{variance_model}: one per profile under \code{"varying"},
+one shared under \code{"equal"}. Read with \code{get_results(fit, "censored")}.}
+
+\item{censoring}{Where the \code{censored} indicators are censored, with the
+values of \code{\link[=mixture_regression]{mixture_regression()}}'s argument of the same name:
+\code{"below"} (default) at the minimum, \code{"above"} at the maximum, \code{"both"}
+at both. One value applies to every censored indicator; a vector named
+by the censored indicators gives each its own.}
+
+\item{ordinal_model}{The model of the \code{ordinal} indicators:
+\itemize{
+\item \code{"adjacent"} (default): the adjacent-category logit, Latent GOLD's
+default ordinal model, with category intercepts;
+\item \code{"cumulative"}: the cumulative-link (proportional-odds) model of
+McCullagh (1980), \code{P(Y <= c | k) = F(tau_c - eta_k)}, with thresholds
+\code{tau} shared by all profiles and the last profile's location \code{eta}
+zero; Mplus's class thresholds held parallel across classes, Latent
+GOLD's \code{cumlogit} and \code{probit} scale types. The ordinal table adds each
+profile's own thresholds \code{tau_c - eta_k}.
+}}
+
+\item{link}{The link \code{F} of the cumulative ordinal model: \code{"logit"}
+(default) or \code{"probit"}. The adjacent-category model is a logit model,
+so \code{link = "probit"} is refused with it.}
 
 \item{scaling}{How to scale the continuous indicators before fitting, at
 the same levels as \code{centering}; with the matching centring these are
@@ -582,6 +620,16 @@ describe the Gaussian profiles only. Inference, the three-step functions,
 and the posterior plots refuse a noise fit.
 }
 
+\references{
+Lambert, D. (1992). Zero-inflated Poisson regression, with an application
+to defects in manufacturing. \emph{Technometrics}, 34(1), 1-14.
+
+McCullagh, P. (1980). Regression models for ordinal data. \emph{Journal of the
+Royal Statistical Society: Series B}, 42(2), 109-142.
+
+Tobin, J. (1958). Estimation of relationships for limited dependent
+variables. \emph{Econometrica}, 26(1), 24-36.
+}
 \examples{
 # Course sessions nested in students: engagement profiles of sessions, and
 # classes of students that differ in how often they are engaged.

@@ -18,7 +18,8 @@ class grid or of a bootstrap test, which holds the same tables.}
 \item \code{NULL} (default): the object's primary table, the same table as
 \code{as.data.frame(x)} and the first one listed for the object below. A
 profile or class fit without continuous indicators returns the first
-of \code{"responses"}, \code{"ordinal"} and \code{"count_means"} that it has; a
+of \code{"responses"}, \code{"ordinal"}, \code{"count_means"} and \code{"censored"} that
+it has; a
 general transition fit (class \code{multilpa_lta}) returns \code{"transitions"};
 \item one table name, matched in full and not by its first letters;
 \item \code{"all"}: every table the object builds by default, as a named list.
@@ -81,10 +82,19 @@ zeros off the diagonal under a diagonal structure).}
 \item{\code{"ordinal"}, \code{"count_means"}}{Only for fits with ordinal or
 count indicators. \code{"ordinal"} has one row per profile, indicator and
 category: \code{profile}, \code{indicator}, \code{category}, \code{probability},
-\code{location} (the profile's location on the indicator's latent scale)
-and \code{location_standard_error}. \code{"count_means"} has one row per
+\code{location} (the profile's location on the indicator's latent scale),
+under \code{ordinal_model = "cumulative"} the profile's own \code{threshold}
+(shared threshold minus location, \code{NA} for the last category), and
+\code{location_standard_error}. \code{"count_means"} has one row per
 profile and indicator: \code{profile}, \code{indicator}, \code{mean},
-\code{standard_error}. Take \code{data}.}
+\code{standard_error}, and under a negative-binomial or zero-inflated
+\code{count_model} also \code{dispersion}, \code{inflation} (the probability of a
+structural zero) and their standard errors. Take \code{data}.}
+\item{\code{"censored"}}{Only for fits with \code{censored} indicators. One row
+per profile and indicator: \code{profile}, \code{indicator}, \code{censoring},
+\code{lower} and \code{upper} (the censoring points, infinite on an uncensored
+side), and the \code{mean} and \code{variance} of the latent normal variable with
+\code{standard_error} and \code{variance_standard_error}. Takes \code{data}.}
 \item{\code{"local_dependence"}, \code{"direct_effects"}}{For fits with those
 arguments. Local dependence has \code{pair}, \code{kind}, \code{profile}, \code{item_1},
 \code{category_1}, \code{item_2}, \code{category_2}, \code{probability}, \code{independent},
@@ -444,10 +454,11 @@ ordered pair of profiles: \code{group_class}, \code{occasion}, \code{from}, \cod
 parameters as log odds, one row per coefficient, with standard error,
 test, interval and \code{odds_ratio}.} \item{\code{"second_order_transitions"},
 \code{"second_order_coefficients"}}{Only for \code{order = 2}.} \item{\code{"profiles"},
-\code{"covariances"}, \code{"responses"}, \code{"ordinal"}, \code{"count_means"}}{The
-measurement model, each with an \code{occasion} column: profile means and
-variances, covariances (under \code{covariance_model = "full"}), and the
-categorical, ordinal and count models of fits with such indicators.}
+\code{"covariances"}, \code{"responses"}, \code{"ordinal"}, \code{"count_means"},
+\code{"censored"}}{The measurement model, each with an \code{occasion} column:
+profile means and variances, covariances (under \code{covariance_model =
+"full"}), and the categorical, ordinal, count and censored models of
+fits with such indicators.}
 \item{\code{"group_classes"}}{One row per group class: \code{group_class}, \code{weight},
 \code{count}.} \item{\code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
 \code{"information_criteria"}}{As for the other transition fits, with the same

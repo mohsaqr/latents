@@ -656,13 +656,20 @@
 #'   standard errors, as under [multilpa()]. The model-implied
 #'   `"transitions"` and `"initial"` tables then average the units with their
 #'   weights. `NULL` (default) weights every unit equally.
-#' @param ordinal,count,count_model,count_dispersion Ordinal and count
-#'   indicators, as under [multilpa()]: `count_model` is `"poisson"`
-#'   (default) or `"negative_binomial"`, and `count_dispersion` is
-#'   `"varying"` (default, one dispersion per profile) or `"equal"`. With
-#'   `measurement = "occasion"` their parameters are estimated per occasion.
-#'   Read with `get_results(fit, "ordinal")` and
-#'   `get_results(fit, "count_means")`.
+#' @param ordinal,count,count_model,count_dispersion,censored,censoring,ordinal_model,link
+#'   Ordinal, count and censored-normal indicators, as under [multilpa()]:
+#'   `count_model` is `"poisson"` (default), `"negative_binomial"`,
+#'   `"zero_inflated_poisson"` or `"zero_inflated_negative_binomial"`;
+#'   `count_dispersion` is `"varying"` (default, one dispersion per profile)
+#'   or `"equal"`; `censoring` is `"below"` (default), `"above"` or `"both"`
+#'   (at the observed bounds), or a vector named by the `censored`
+#'   indicators; `ordinal_model` is `"adjacent"` (default) or
+#'   `"cumulative"`, the latter with `link = "logit"` (default) or
+#'   `"probit"`. With `measurement = "occasion"` their parameters are
+#'   estimated per occasion. A random-intercept model takes the
+#'   adjacent-category ordinal and Poisson counts only. Read with
+#'   `get_results(fit, "ordinal")`, `get_results(fit, "count_means")` and
+#'   `get_results(fit, "censored")`.
 #' @param search How the starting values are searched:
 #'   * `"kmeans"` (default): every one of the `n_starts` starts is run to
 #'     convergence;

@@ -34,8 +34,13 @@ lta(
   weights = NULL,
   ordinal = character(),
   count = character(),
-  count_model = c("poisson", "negative_binomial"),
+  count_model = c("poisson", "negative_binomial", "zero_inflated_poisson",
+    "zero_inflated_negative_binomial"),
   count_dispersion = c("varying", "equal"),
+  censored = character(),
+  censoring = c("below", "above", "both"),
+  ordinal_model = c("adjacent", "cumulative"),
+  link = c("logit", "probit"),
   drop_empty = TRUE,
   search = c("kmeans", "emEM"),
   n_screen = NULL,
@@ -235,13 +240,19 @@ standard errors, as under \code{\link[=multilpa]{multilpa()}}. The model-implied
 \code{"transitions"} and \code{"initial"} tables then average the units with their
 weights. \code{NULL} (default) weights every unit equally.}
 
-\item{ordinal, count, count_model, count_dispersion}{Ordinal and count
-indicators, as under \code{\link[=multilpa]{multilpa()}}: \code{count_model} is \code{"poisson"}
-(default) or \code{"negative_binomial"}, and \code{count_dispersion} is
-\code{"varying"} (default, one dispersion per profile) or \code{"equal"}. With
-\code{measurement = "occasion"} their parameters are estimated per occasion.
-Read with \code{get_results(fit, "ordinal")} and
-\code{get_results(fit, "count_means")}.}
+\item{ordinal, count, count_model, count_dispersion, censored, censoring, ordinal_model, link}{Ordinal, count and censored-normal indicators, as under \code{\link[=multilpa]{multilpa()}}:
+\code{count_model} is \code{"poisson"} (default), \code{"negative_binomial"},
+\code{"zero_inflated_poisson"} or \code{"zero_inflated_negative_binomial"};
+\code{count_dispersion} is \code{"varying"} (default, one dispersion per profile)
+or \code{"equal"}; \code{censoring} is \code{"below"} (default), \code{"above"} or \code{"both"}
+(at the observed bounds), or a vector named by the \code{censored}
+indicators; \code{ordinal_model} is \code{"adjacent"} (default) or
+\code{"cumulative"}, the latter with \code{link = "logit"} (default) or
+\code{"probit"}. With \code{measurement = "occasion"} their parameters are
+estimated per occasion. A random-intercept model takes the
+adjacent-category ordinal and Poisson counts only. Read with
+\code{get_results(fit, "ordinal")}, \code{get_results(fit, "count_means")} and
+\code{get_results(fit, "censored")}.}
 
 \item{drop_empty}{\code{TRUE} (default) leaves rows with no observed indicator,
 and groups made only of such rows, out of the sample sizes, entropies

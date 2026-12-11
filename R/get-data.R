@@ -67,8 +67,10 @@
 #'   \item{`"ordinal"`, `"count_means"`}{Only for fits with ordinal or
 #'     count indicators. `"ordinal"` has one row per profile, indicator and
 #'     category: `profile`, `indicator`, `category`, `probability`,
-#'     `location` (the profile's location on the indicator's latent scale)
-#'     and `location_standard_error`. `"count_means"` has one row per
+#'     `location` (the profile's location on the indicator's latent scale),
+#'     under `ordinal_model = "cumulative"` the profile's own `threshold`
+#'     (shared threshold minus location, `NA` for the last category), and
+#'     `location_standard_error`. `"count_means"` has one row per
 #'     profile and indicator: `profile`, `indicator`, `mean`,
 #'     `standard_error`, and under a negative-binomial or zero-inflated
 #'     `count_model` also `dispersion`, `inflation` (the probability of a

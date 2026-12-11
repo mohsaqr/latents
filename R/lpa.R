@@ -43,8 +43,11 @@
 #'     structure is `"VVI"`.
 #'   * `missing`: `"error"` (default) stops when an indicator has a missing
 #'     value; `"fiml"` keeps every row and uses the values it has.
-#'   * `categorical`, `ordinal`, `count`: indicators in `vars` that are not
-#'     continuous.
+#'   * `categorical`, `ordinal`, `count`, `censored`: indicators in `vars`
+#'     that are not continuous; `count_model` (Poisson, negative binomial,
+#'     zero-inflated), `censoring` (`"below"`, `"above"`, `"both"`) and
+#'     `ordinal_model` / `link` (adjacent-category, or cumulative logit or
+#'     probit) choose their models.
 #'   * `n_starts` (default 10) and `seed`: the number of starts and the seed
 #'     that makes them reproducible.
 #'   * `boundary`: `"allow"` (default) or `"exclude"`, whether a solution
@@ -264,8 +267,10 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   which documents all of them. The ones used most often:
 #'   * `missing`: `"error"` (default) stops when an indicator has a missing
 #'     value; `"fiml"` keeps every row and uses the responses it has.
-#'   * `ordinal`, `count`: indicators in `vars` modelled as ordered categories
-#'     or as counts instead of as unordered categories.
+#'   * `ordinal`, `count`, `censored`: indicators in `vars` modelled as
+#'     ordered categories, as counts or as censored-normal values instead of
+#'     as unordered categories, with `ordinal_model`, `link`, `count_model`
+#'     and `censoring` as under [multilpa()].
 #'   * `local_dependence`: pairs of indicators, written `"item1:item2"`,
 #'     that stay associated within a class; a named list,
 #'     `list("item1:item2" = 1)`, keeps a pair associated in the classes it

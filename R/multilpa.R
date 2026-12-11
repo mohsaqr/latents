@@ -893,7 +893,7 @@
 #'
 #' @param data A data frame with the indicators and the group identifier.
 #' @param vars Names of the indicator columns. Those not named in
-#'   `categorical`, `ordinal` or `count` are continuous.
+#'   `categorical`, `ordinal`, `count` or `censored` are continuous.
 #' @param id Name of the group identifier column (character, factor or
 #'   numeric, without missing values). `id = NULL` fits a single-level model
 #'   in which each row is its own unit; `n_group_classes` must then be one.
@@ -1066,24 +1066,51 @@
 #'   group), per row in a single-level one. `NULL` (default) weights every
 #'   unit equally. See *Weights*.
 #' @param ordinal Indicators modelled as ordinal (an ordered factor or
-#'   integers): an adjacent-category logit with category intercepts shared
-#'   by all profiles and one location per profile, Latent GOLD's default
-#'   ordinal model, with `(K - 1) + (C - 1)` parameters per indicator against
-#'   `K * (C - 1)` for `categorical` (`K` profiles, `C` categories). An
-#'   unused factor level warns; drop it with `droplevels()`.
+#'   integers), under `ordinal_model`, with category parameters shared by all
+#'   profiles and one location per profile: `(C - 1) + (K - 1)` parameters
+#'   per indicator against `K * (C - 1)` for `categorical` (`K` profiles, `C`
+#'   categories). An unused factor level warns; drop it with `droplevels()`.
 #' @param count Indicators holding non-negative whole numbers, modelled as
-#'   Poisson with one mean per profile, or negative binomial under
-#'   `count_model`.
+#'   Poisson with one mean per profile, or as set by `count_model`.
 #' @param count_model The distribution of the `count` indicators within a
 #'   profile; without such indicators it is ignored, with a warning:
 #'   * `"poisson"` (default): the variance equals the mean;
 #'   * `"negative_binomial"`: the variance is `mu + alpha * mu^2` (NB2), for
 #'     counts more dispersed than a Poisson within a profile. A dispersion
 #'     `alpha` estimated at zero is a boundary solution.
-#' @param count_dispersion Under `count_model = "negative_binomial"`,
+#'   * `"zero_inflated_poisson"`, `"zero_inflated_negative_binomial"`: the
+#'     Poisson or NB2 count with excess zeros, a zero with probability `pi`
+#'     (the inflation, one per profile and indicator) and the count otherwise
+#'     (Lambert, 1992); Mplus's `COUNT ARE u (i)` and `(nbi)`. The value
+#'     names are those of [mixture_regression()]'s `family`.
+#' @param count_dispersion Under a negative-binomial `count_model`,
 #'   whether the dispersion differs between profiles:
 #'   * `"varying"` (default): one dispersion per profile;
 #'   * `"equal"`: one dispersion shared by all profiles.
+#' @param censored Indicators modelled as censored normal (Tobit; Tobin,
+#'   1958): a normal variable with a mean per profile, observed only within
+#'   bounds, so that a value at a bound stands for every value beyond it.
+#'   The bounds are the indicator's observed minimum and maximum, as in Mplus
+#'   (`CENSORED ARE y (b)` / `(a)`) and in [mixture_regression()]. The
+#'   variances follow `variance_model`: one per profile under `"varying"`,
+#'   one shared under `"equal"`. Read with `get_results(fit, "censored")`.
+#' @param censoring Where the `censored` indicators are censored, with the
+#'   values of [mixture_regression()]'s argument of the same name:
+#'   `"below"` (default) at the minimum, `"above"` at the maximum, `"both"`
+#'   at both. One value applies to every censored indicator; a vector named
+#'   by the censored indicators gives each its own.
+#' @param ordinal_model The model of the `ordinal` indicators:
+#'   * `"adjacent"` (default): the adjacent-category logit, Latent GOLD's
+#'     default ordinal model, with category intercepts;
+#'   * `"cumulative"`: the cumulative-link (proportional-odds) model of
+#'     McCullagh (1980), `P(Y <= c | k) = F(tau_c - eta_k)`, with thresholds
+#'     `tau` shared by all profiles and the last profile's location `eta`
+#'     zero; Mplus's class thresholds held parallel across classes, Latent
+#'     GOLD's `cumlogit` and `probit` scale types. The ordinal table adds each
+#'     profile's own thresholds `tau_c - eta_k`.
+#' @param link The link `F` of the cumulative ordinal model: `"logit"`
+#'   (default) or `"probit"`. The adjacent-category model is a logit model,
+#'   so `link = "probit"` is refused with it.
 #' @param scaling How to scale the continuous indicators before fitting, at
 #'   the same levels as `centering`; with the matching centring these are
 #'   z-scores (see *Scale*):
@@ -1303,6 +1330,15 @@
 #' [bootstrap_lrt()], [starting_values()], [fit_staged()], bivariate residuals
 #' and the posterior plots refuse a noise fit.
 #'
+#' @references
+#' Lambert, D. (1992). Zero-inflated Poisson regression, with an application
+#' to defects in manufacturing. *Technometrics*, 34(1), 1-14.
+#'
+#' McCullagh, P. (1980). Regression models for ordinal data. *Journal of the
+#' Royal Statistical Society: Series B*, 42(2), 109-142.
+#'
+#' Tobin, J. (1958). Estimation of relationships for limited dependent
+#' variables. *Econometrica*, 26(1), 24-36.
 #' @examples
 #' # Course sessions nested in students: engagement profiles of sessions, and
 #' # classes of students that differ in how often they are engaged.

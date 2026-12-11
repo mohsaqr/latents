@@ -31,8 +31,10 @@ which documents all of them. The ones used most often:
 \itemize{
 \item \code{missing}: \code{"error"} (default) stops when an indicator has a missing
 value; \code{"fiml"} keeps every row and uses the responses it has.
-\item \code{ordinal}, \code{count}: indicators in \code{vars} modelled as ordered categories
-or as counts instead of as unordered categories.
+\item \code{ordinal}, \code{count}, \code{censored}: indicators in \code{vars} modelled as
+ordered categories, as counts or as censored-normal values instead of
+as unordered categories, with \code{ordinal_model}, \code{link}, \code{count_model}
+and \code{censoring} as under \code{\link[=multilpa]{multilpa()}}.
 \item \code{local_dependence}: pairs of indicators, written \code{"item1:item2"},
 that stay associated within a class; a named list,
 \code{list("item1:item2" = 1)}, keeps a pair associated in the classes it

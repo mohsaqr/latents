@@ -38,8 +38,11 @@ instead of \code{variance_model} and \code{covariance_model}. The default
 structure is \code{"VVI"}.
 \item \code{missing}: \code{"error"} (default) stops when an indicator has a missing
 value; \code{"fiml"} keeps every row and uses the values it has.
-\item \code{categorical}, \code{ordinal}, \code{count}: indicators in \code{vars} that are not
-continuous.
+\item \code{categorical}, \code{ordinal}, \code{count}, \code{censored}: indicators in \code{vars}
+that are not continuous; \code{count_model} (Poisson, negative binomial,
+zero-inflated), \code{censoring} (\code{"below"}, \code{"above"}, \code{"both"}) and
+\code{ordinal_model} / \code{link} (adjacent-category, or cumulative logit or
+probit) choose their models.
 \item \code{n_starts} (default 10) and \code{seed}: the number of starts and the seed
 that makes them reproducible.
 \item \code{boundary}: \code{"allow"} (default) or \code{"exclude"}, whether a solution

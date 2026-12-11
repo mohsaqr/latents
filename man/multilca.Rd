@@ -29,8 +29,10 @@ of them. The ones used most often:
 \itemize{
 \item \code{missing}: \code{"error"} (default) stops when an indicator has a missing
 value; \code{"fiml"} keeps every row and uses the responses it has.
-\item \code{ordinal}, \code{count}: indicators in \code{vars} modelled as ordered
-categories or as counts; the remaining indicators are categorical.
+\item \code{ordinal}, \code{count}, \code{censored}: indicators in \code{vars} modelled as
+ordered categories, as counts or as censored-normal values (with
+\code{ordinal_model}, \code{link}, \code{count_model} and \code{censoring}); the remaining
+indicators are categorical.
 \item \code{n_starts} (default 10), \code{seed}, \code{max_iter} and \code{tol}: the number of
 starts, the seed that makes them reproducible, and the limits of each
 start.
