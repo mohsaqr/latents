@@ -1,0 +1,142 @@
+{
+  "fit": [
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "log_likelihood": -4674.8239,
+      "n_parameters": 9
+    }
+  ],
+  "parameters": [
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "initial_logit",
+      "from": null,
+      "to": "2",
+      "estimate": -0.8274,
+      "se": 0.0749
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.0933,
+      "se": 0.0378
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.9408,
+      "se": 0.0391
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -1.0039,
+      "se": 0.0361
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.9568,
+      "se": 0.0437
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.8488,
+      "se": 0.0496
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.7772,
+      "se": 0.0488
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.8436,
+      "se": 0.0468
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.9426,
+      "se": 0.0586
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.6958,
+      "se": 0.0158
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.1,
+      "se": null
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.3042,
+      "se": 0.0158
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.9,
+      "se": null
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-transitions.R",
+    "generated_at": "2026-12-11T23:19:54+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-lta2.csv",
+        "sha256": "9ef497a8a67f449ea899956daea2962b7c56e86772e2a3b18a8b68192b786558"
+      }
+    ],
+    "source": "equivalence/constraints-transitions/latentgold/lta2.lst: Latent GOLD 6.1 syntax, a dynamic nominal latent variable with restrictions on its Markov logits, 100 start sets, tolerance 1e-12"
+  }
+}

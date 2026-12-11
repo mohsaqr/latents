@@ -1,0 +1,605 @@
+{
+  "fit": [
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "log_likelihood": -4674.824,
+      "n_parameters": 9
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "log_likelihood": -4674.824,
+      "n_parameters": 9
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "log_likelihood": -5580.582,
+      "n_parameters": 16
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "log_likelihood": -5580.582,
+      "n_parameters": 16
+    }
+  ],
+  "parameters": [
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.093,
+      "se": 0.039
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -1.004,
+      "se": 0.034
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.849,
+      "se": 0.053
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.844,
+      "se": 0.047
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.941,
+      "se": 0.038
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.957,
+      "se": 0.047
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.777,
+      "se": 0.048
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.943,
+      "se": 0.058
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.696,
+      "se": 0.016
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.1,
+      "se": null
+    },
+    {
+      "case": "lta2",
+      "estimator": "MLR",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.696,
+      "se": 0.016
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.093,
+      "se": 0.038
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -1.004,
+      "se": 0.036
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.849,
+      "se": 0.05
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.844,
+      "se": 0.047
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.941,
+      "se": 0.039
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.957,
+      "se": 0.044
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.777,
+      "se": 0.049
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.943,
+      "se": 0.059
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.696,
+      "se": 0.016
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.1,
+      "se": null
+    },
+    {
+      "case": "lta2",
+      "estimator": "ML",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.696,
+      "se": 0.016
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.467,
+      "se": 0.038
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -0.074,
+      "se": 0.04
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.728,
+      "se": 0.045
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.716,
+      "se": 0.048
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.534,
+      "se": 0.037
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.468,
+      "se": 0.04
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.632,
+      "se": 0.043
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.736,
+      "se": 0.048
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.041,
+      "se": 0.043
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -1.592,
+      "se": 0.042
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.639,
+      "se": 0.043
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.604,
+      "se": 0.044
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.807,
+      "se": 0.015
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.073,
+      "se": 0.012
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.073,
+      "se": 0.012
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.05,
+      "se": null
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.807,
+      "se": 0.015
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.122,
+      "se": 0.019
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.42,
+      "se": 0.02
+    },
+    {
+      "case": "lta3",
+      "estimator": "MLR",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.3,
+      "se": null
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.467,
+      "se": 0.039
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -0.074,
+      "se": 0.039
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.728,
+      "se": 0.047
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.716,
+      "se": 0.046
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.534,
+      "se": 0.036
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.468,
+      "se": 0.039
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.632,
+      "se": 0.043
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.736,
+      "se": 0.049
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.041,
+      "se": 0.041
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -1.592,
+      "se": 0.04
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.639,
+      "se": 0.045
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.604,
+      "se": 0.045
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.807,
+      "se": 0.015
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.073,
+      "se": 0.012
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.073,
+      "se": 0.012
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.05,
+      "se": null
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.807,
+      "se": 0.015
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.122,
+      "se": 0.019
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.42,
+      "se": 0.02
+    },
+    {
+      "case": "lta3",
+      "estimator": "ML",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.3,
+      "se": null
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-constraints-transitions.R",
+    "generated_at": "2026-12-11T23:19:54+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/constraints-lta2.csv",
+        "sha256": "9ef497a8a67f449ea899956daea2962b7c56e86772e2a3b18a8b68192b786558"
+      },
+      {
+        "path": "tests/equivalence/data/constraints-lta3.csv",
+        "sha256": "f9e002d525beb89e63de988c2ff2f1dfdbbb2d934d85a6136931363353648bf4"
+      }
+    ],
+    "source": "equivalence/constraints-transitions/mplus-demo/*.out: Mplus 9.1.1 Demo, PARAMETERIZATION = PROBABILITY, STARTS 400 100, MLR and ML with the observed information"
+  }
+}
