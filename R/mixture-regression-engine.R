@@ -218,10 +218,13 @@
 #' @noRd
 .mixture_zero_inflated_log_density <- function(y, base, inflation) {
   probability <- .mixture_inflation_matrix(inflation, base)
-  count <- matrix(y, nrow(base), ncol(base))
-  at_zero <- log(probability + (1 - probability) * exp(base))
-  matrix(ifelse(count == 0, at_zero, log1p(-probability) + base),
-         nrow(base), ncol(base))
+  out <- log1p(-probability) + base
+  zero <- y == 0
+  if (any(zero)) {
+    at <- probability[zero, , drop = FALSE]
+    out[zero, ] <- log(at + (1 - at) * exp(base[zero, , drop = FALSE]))
+  }
+  out
 }
 
 #' Probability that a count is a structural zero, given the count
@@ -600,7 +603,13 @@
     point$inflation_slopes[] <- theta[-intercept_index]
     point
   }
-  objective <- function(point) .mixture_regression_objective(spec, point, tau)
+  # The count part is held, so its log density is computed once: the
+  # objective is the posterior-weighted zero-inflated density over it, which
+  # is the full objective's inflation-dependent part.
+  objective <- function(point) {
+    sum(tau * .mixture_zero_inflated_log_density(
+      spec$y, base, .mixture_inflation_probability(spec, point)))
+  }
   theta <- c(stats::qlogis(params$inflation)[intercept_index],
              params$inflation_slopes)
   current <- objective(params)
