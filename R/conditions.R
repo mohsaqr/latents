@@ -207,6 +207,9 @@
 #' These are raised when the package does not implement the requested
 #' analysis.
 #' \describe{
+#'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
+#'     fit (a cross-level family, whose working likelihood is not the
+#'     distribution of any data, or a fit with a noise component).}
 #'   \item{`latents_unsupported_inference`}{Standard errors are not available
 #'     for this fit. Raised by [parameter_inference()] for a fit made with
 #'     `prior` (Wald method), for the cross-level families, for a covariate fit
