@@ -44,18 +44,33 @@
 #'   `common`, the residual variances and the random-effect covariance stay
 #'   shared. With `random_covariance = "equal"` and `variance = "occasion"`
 #'   this is Mplus example 8.8.
-#' * `"none"`: a separate mixture in every known class (fitted one known
-#'   class at a time); its classes are numbered in each known class on their
-#'   own.
+#' * `"none"`: a separate mixture in every known class, fitted one known
+#'   class at a time to that class's part of the model built on all the
+#'   data (the same design, spline knots included, outcome categories,
+#'   censoring bounds and seed as every other level).
 #'
 #' The levels are nested in this order, from `"full"` to `"none"`.
+#'
+#' Classes are ordered by size: under `"none"` within each known class, so
+#' class 1 of one known class is not class 1 of another (the plot says so);
+#' otherwise over all units, and class `k` of every known class is one class
+#' only through what the known classes share. Under `"variances"` with no
+#' class-specific shared parameter (residual variances, random-effect
+#' covariance and membership effects all equal across classes) the classes
+#' of each known class can be permuted without changing the likelihood, so
+#' read their numbers within a known class. `smallest_share` in `"fit"` is
+#' the smallest class of any known class.
 #'
 #' Every unit's known class must be the same at all its rows, and every
 #' known class needs more units than latent classes. `known_class` needs `id`
 #' with `class_level = "group"`, and is not combined with `cluster`,
 #' `n_group_classes` above 1, `weights`, `residual_correlation` or
 #' `group_membership`; `"variances"` is not available for the ordinal
-#' family. The known-class column may not appear in the model's formulas.
+#' family. Under `"variances"` and `"none"` every known class must observe
+#' every column of the class-specific design (and, under `"none"`, of
+#' `common` and `membership`), every outcome category and every occasion of
+#' occasion-specific variances. The known-class column may not appear in
+#' the model's formulas.
 #'
 #' The result, a `latents_known_mixture`, is read with [get_results()]:
 #' `"fit"` (log likelihood with the known classes' term, parameters, AIC,
@@ -64,23 +79,30 @@
 #' classes, stacked over the known classes with a leading `known_class`
 #' column: for a growth mixture `"coefficients"`, `"classes"`, `"random"`,
 #' `"membership"`, `"trajectories"`, `"random_effects"`, `"individual"` and
-#' `"assignments"`. Each known class's table is read at the joint estimates
-#' and carries the joint model's standard errors. `print()`, `summary()`,
+#' `"assignments"`, whose `row` is the row of `data`. Each known class's
+#' table is read at the joint estimates and carries the joint model's
+#' standard errors. Under `"none"`, `"known_classes"` also has each known
+#' class's `n_best_replicated`, the starts of its own search that reached
+#' its best log likelihood (`"fit"` has the fewest). `print()`, `summary()`,
 #' `logLik()`, `nobs()` (units), `as.data.frame()` (the coefficients) and
 #' `plot()` (the trajectories, one panel per known class) complete it.
 #' `coef()` and `vcov()` (`type =`) give the fitted model's estimates: the
 #' crossed model's, or under `"none"` each known class's (`known_<level>.`
 #' names, block-diagonal covariance); the known classes' `H - 1` logits are
-#' their observed proportions. [compare_models()] compares fits with the
-#' same outcome and known classes on their information criteria, and with
-#' `test = "lrt"` each invariance level against the more restricted one
-#' listed before it (same number of classes; `latents_bad_nesting`
-#' otherwise).
+#' their observed proportions. [compare_models()] compares fits of the same
+#' persons, in the same known classes, with the same outcomes
+#' (`latents_incomparable_models` otherwise) on their information criteria,
+#' and with `test = "lrt"` each invariance level against the more restricted
+#' one listed before it, when the two differ only in `invariance`: the same
+#' number of classes, settings and designs in every known class
+#' (`latents_bad_nesting` otherwise). [enumerate_regressions()] does not
+#' take `known_class`; fit each number of classes and compare them.
 #'
 #' Refusals: `known_class` without `id` and `class_level = "group"`, with an
 #' option above, or an unknown `invariance` (`latents_bad_argument`); a
-#' known class that varies within a unit, has too few units, or a column
-#' used in the formulas (`latents_bad_data`).
+#' known class that varies within a unit, has too few fitted units, misses
+#' a design column, category or occasion as above, or a column used in the
+#' formulas (`latents_bad_data`).
 #'
 #' @references
 #' Clogg, C. C., & Goodman, L. A. (1985). Simultaneous latent structure
@@ -169,12 +191,15 @@ NULL
 #' @return A result table.
 #' @noRd
 .mixture_known_fit_table <- function(x) {
-  posterior <- do.call(rbind, lapply(x$views, function(view) .trajectory_view(view)$posterior))
+  posteriors <- lapply(x$views, function(view) .trajectory_view(view)$posterior)
+  posterior <- do.call(rbind, posteriors)
   entropy_sum <- -sum(posterior * log(pmax(posterior, .Machine$double.xmin)))
   n <- x$n_persons
   q <- x$n_parameters
   log_likelihood <- x$log_likelihood
-  shares <- colSums(posterior) / nrow(posterior)
+  # The smallest latent class of any known class: pooled shares would hide a
+  # class that is small in one known class only.
+  shares <- unlist(lapply(posteriors, function(part) colSums(part) / nrow(part)))
   table <- data.frame(
     n_classes = x$n_classes, known_class = x$known_class$variable,
     n_known_classes = length(x$known_class$levels), invariance = x$invariance,
@@ -211,14 +236,21 @@ NULL
 #' @noRd
 .mixture_known_class_table <- function(x) {
   column <- .latents_column
-  .latents_table(data.frame(known_class = x$known_class$levels,
-                            n_persons = unname(x$known_class$counts),
-                            proportion = unname(x$known_class$proportions),
-                            stringsAsFactors = FALSE),
-                 title = sprintf("Known classes of `%s`", x$known_class$variable),
-                 display = list(column("Known class", "known_class", "label"),
-                                column("Persons", "n_persons", "integer"),
-                                column("Proportion", "proportion", "share")))
+  table <- data.frame(known_class = x$known_class$levels,
+                      n_persons = unname(x$known_class$counts),
+                      proportion = unname(x$known_class$proportions),
+                      stringsAsFactors = FALSE)
+  display <- list(column("Known class", "known_class", "label"),
+                  column("Persons", "n_persons", "integer"),
+                  column("Proportion", "proportion", "share"))
+  # Separate fits (invariance "none") each have their own search.
+  replicated <- x$known_class$n_best_replicated
+  if (!is.null(replicated)) {
+    table$n_best_replicated <- unname(replicated)
+    display <- c(display, list(column("Best LL starts", "n_best_replicated", "integer")))
+  }
+  .latents_table(table, title = sprintf("Known classes of `%s`", x$known_class$variable),
+                 display = display)
 }
 
 #' Build one table of a known-class fit by name
@@ -313,9 +345,16 @@ print.latents_known_mixture <- function(x, digits = 4L, ...) {
   cat(sprintf(paste("Log likelihood: %.3f (known classes' own term %.3f included) |",
                     "parameters: %d\n"), fit$log_likelihood, fit$known_log_likelihood,
               fit$n_parameters))
-  cat(sprintf("AIC: %.3f | BIC: %.3f | entropy %.3f | %s | best log likelihood reached by %d start(s)\n",
+  replicated <- x$known_class$n_best_replicated
+  starts <- if (is.null(replicated)) sprintf("%d start(s)", fit$n_best_replicated) else
+    sprintf("%s start(s) in each known class (%s)", paste(replicated, collapse = ", "),
+            paste(names(replicated), collapse = ", "))
+  cat(sprintf("AIC: %.3f | BIC: %.3f | entropy %.3f | %s | best log likelihood reached by %s\n",
               fit$aic, fit$bic, fit$entropy,
-              if (fit$converged) "converged" else "NOT converged", fit$n_best_replicated))
+              if (fit$converged) "converged" else "NOT converged", starts))
+  if (identical(x$invariance, "none")) {
+    cat("Classes are numbered by size within each known class; class k of one known class is not class k of another.\n")
+  }
   cat("\n")
   print(get_results(x, "classes"))
   cat("\n")
@@ -386,8 +425,10 @@ plot.latents_known_mixture <- function(x, time = NULL, level = 0.95, main = NULL
     ggplot2::labs(x = time, y = x$views[[1L]]$spec$response_name,
                   title = main %||% "Class trajectories in each known class",
                   subtitle = subtitle %||% sprintf(
-                    "Invariance \"%s\"; bands are %s%% confidence intervals",
-                    x$invariance, format(100 * level))) +
+                    "Invariance \"%s\"; bands are %s%% confidence intervals%s",
+                    x$invariance, format(100 * level),
+                    if (identical(x$invariance, "none"))
+                      "; classes numbered within each known class" else "")) +
     ggplot2::theme_minimal(base_size = 12) +
     ggplot2::theme(legend.position = "bottom")
 }
@@ -458,13 +499,75 @@ as.data.frame.summary_latents_known_mixture <- function(x, row.names = NULL,
   .mixture_summary_results(x, "coefficients", list(...), "as.data.frame()")
 }
 
+#' The data a known-class mixture was fitted to, as compare_models() checks it
+#'
+#' Every fitted observation with its unit, the unit's known class and its
+#' outcome, units in order of their identifiers and each unit's rows in
+#' fitted order: two fits are on the same data when the same persons, in the
+#' same known classes, have the same outcomes.
+#' @param fit A `latents_known_mixture` fit.
+#' @return A list.
+#' @noRd
+.mixture_known_signature <- function(fit) {
+  rows <- do.call(rbind, lapply(seq_along(fit$views), function(h) {
+    spec <- fit$views[[h]]$spec
+    data.frame(id = spec$group_levels[spec$group_index],
+               known_class = fit$known_class$levels[[h]], y = spec$y,
+               trials = spec$trials %||% rep(1, spec$n), row = spec$kept_rows,
+               stringsAsFactors = FALSE)
+  }))
+  ordered <- order(match(rows$id, sort(unique(rows$id))), rows$row)
+  rows <- rows[ordered, c("id", "known_class", "y", "trials"), drop = FALSE]
+  row.names(rows) <- NULL
+  list(variable = fit$known_class$variable, levels = fit$known_class$levels,
+       categories = fit$views[[1L]]$spec$category_levels, rows = rows)
+}
+
+#' What, besides `invariance`, differs between two known-class mixtures
+#'
+#' Compared in every known class: the model's settings (family, link,
+#' variance structure, random-effect covariance, thresholds, inflation,
+#' censoring bounds, outcome categories, occasions, classes) and its designs
+#' (class-specific, `common`, membership, random effects, inflation,
+#' offset, trials). Every invariance level, `"none"` included, builds them
+#' from all the data, so two fits that differ only in `invariance` have the
+#' same ones.
+#' @param a,b `latents_known_mixture` fits on the same data.
+#' @return The names of the settings and designs that differ.
+#' @noRd
+.mixture_known_model_differences <- function(a, b) {
+  settings <- c("family", "nesting", "variance", "link", "thresholds", "random_covariance",
+                "random_diagonal", "inflation", "censoring", "bounds", "category_levels",
+                "n_classes", "response_name", "occasion_time", "occasion_levels")
+  designs <- c("x", "z", "w", "random_design", "inflation_x", "offset", "trials")
+  record <- function(fit) {
+    lapply(fit$views, function(view) {
+      spec <- view$spec
+      lapply(stats::setNames(nm = c(settings, designs)), function(name) {
+        value <- spec[[name]]
+        if (is.matrix(value)) rownames(value) <- NULL
+        value
+      })
+    })
+  }
+  first <- record(a)
+  second <- record(b)
+  differ <- vapply(c(settings, designs), function(name) {
+    !all(vapply(seq_along(first), function(h) {
+      isTRUE(all.equal(first[[h]][[name]], second[[h]][[name]], tolerance = 0))
+    }, logical(1)))
+  }, logical(1))
+  names(differ)[differ]
+}
+
 #' Compare known-class mixture regressions
 #'
 #' Fits with the same outcome and the same known classes are compared on
 #' their information criteria; with `test = "lrt"`, each fit is tested
 #' against the one listed before it, which must be a more restricted
 #' invariance level (`"full"`, `"measurement"`, `"variances"`, `"none"`, in
-#' that order) with the same number of classes.
+#' that order) with the same number of classes and otherwise the same model
+#' (`.mixture_known_model_differences()`).
 #' @param fits The fits, all `latents_known_mixture`.
 #' @param labels Their names.
 #' @param test `"none"` or `"lrt"`.
@@ -485,12 +588,7 @@ as.data.frame.summary_latents_known_mixture <- function(x, row.names = NULL,
       "`test = \"lrt\"` (between invariance levels)."),
       class = "latents_unsupported_inference", call = NULL))
   }
-  signature <- function(fit) {
-    outcome <- unlist(lapply(fit$estimation, function(part) part$spec$y), use.names = FALSE)
-    list(variable = fit$known_class$variable, counts = fit$known_class$counts,
-         n_persons = fit$n_persons, n_observations = fit$n_observations,
-         outcome = sort(outcome))
-  }
+  signature <- .mixture_known_signature
   reference <- signature(fits[[1L]])
   same <- vapply(fits, function(fit) {
     isTRUE(all.equal(signature(fit), reference, tolerance = 0))
@@ -538,6 +636,13 @@ as.data.frame.summary_latents_known_mixture <- function(x, row.names = NULL,
       if (match(null$invariance, order) >= match(alternative$invariance, order)) {
         refuse(sprintf("invariance \"%s\" is not more restricted than \"%s\"",
                        null$invariance, alternative$invariance))
+      }
+      differing <- .mixture_known_model_differences(null, alternative)
+      if (length(differing) > 0L) {
+        refuse(sprintf(paste(
+          "they differ in more than `invariance` (%s); a likelihood-ratio test",
+          "between invariance levels needs the same model otherwise"),
+          paste(differing, collapse = ", ")))
       }
       if (!isTRUE(null$converged) || !isTRUE(alternative$converged)) {
         refuse("both fits must have converged", "latents_no_converge")

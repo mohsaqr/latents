@@ -37,19 +37,34 @@ in every known-by-latent class pattern; the coefficients named in
 \code{common}, the residual variances and the random-effect covariance stay
 shared. With \code{random_covariance = "equal"} and \code{variance = "occasion"}
 this is Mplus example 8.8.
-\item \code{"none"}: a separate mixture in every known class (fitted one known
-class at a time); its classes are numbered in each known class on their
-own.
+\item \code{"none"}: a separate mixture in every known class, fitted one known
+class at a time to that class's part of the model built on all the
+data (the same design, spline knots included, outcome categories,
+censoring bounds and seed as every other level).
 }
 
 The levels are nested in this order, from \code{"full"} to \code{"none"}.
+
+Classes are ordered by size: under \code{"none"} within each known class, so
+class 1 of one known class is not class 1 of another (the plot says so);
+otherwise over all units, and class \code{k} of every known class is one class
+only through what the known classes share. Under \code{"variances"} with no
+class-specific shared parameter (residual variances, random-effect
+covariance and membership effects all equal across classes) the classes
+of each known class can be permuted without changing the likelihood, so
+read their numbers within a known class. \code{smallest_share} in \code{"fit"} is
+the smallest class of any known class.
 
 Every unit's known class must be the same at all its rows, and every
 known class needs more units than latent classes. \code{known_class} needs \code{id}
 with \code{class_level = "group"}, and is not combined with \code{cluster},
 \code{n_group_classes} above 1, \code{weights}, \code{residual_correlation} or
 \code{group_membership}; \code{"variances"} is not available for the ordinal
-family. The known-class column may not appear in the model's formulas.
+family. Under \code{"variances"} and \code{"none"} every known class must observe
+every column of the class-specific design (and, under \code{"none"}, of
+\code{common} and \code{membership}), every outcome category and every occasion of
+occasion-specific variances. The known-class column may not appear in
+the model's formulas.
 
 The result, a \code{latents_known_mixture}, is read with \code{\link[=get_results]{get_results()}}:
 \code{"fit"} (log likelihood with the known classes' term, parameters, AIC,
@@ -58,23 +73,30 @@ proportion of each known class) and every table of the fit without known
 classes, stacked over the known classes with a leading \code{known_class}
 column: for a growth mixture \code{"coefficients"}, \code{"classes"}, \code{"random"},
 \code{"membership"}, \code{"trajectories"}, \code{"random_effects"}, \code{"individual"} and
-\code{"assignments"}. Each known class's table is read at the joint estimates
-and carries the joint model's standard errors. \code{print()}, \code{summary()},
+\code{"assignments"}, whose \code{row} is the row of \code{data}. Each known class's
+table is read at the joint estimates and carries the joint model's
+standard errors. Under \code{"none"}, \code{"known_classes"} also has each known
+class's \code{n_best_replicated}, the starts of its own search that reached
+its best log likelihood (\code{"fit"} has the fewest). \code{print()}, \code{summary()},
 \code{logLik()}, \code{nobs()} (units), \code{as.data.frame()} (the coefficients) and
 \code{plot()} (the trajectories, one panel per known class) complete it.
 \code{coef()} and \code{vcov()} (\code{type =}) give the fitted model's estimates: the
 crossed model's, or under \code{"none"} each known class's (\verb{known_<level>.}
 names, block-diagonal covariance); the known classes' \code{H - 1} logits are
-their observed proportions. \code{\link[=compare_models]{compare_models()}} compares fits with the
-same outcome and known classes on their information criteria, and with
-\code{test = "lrt"} each invariance level against the more restricted one
-listed before it (same number of classes; \code{latents_bad_nesting}
-otherwise).
+their observed proportions. \code{\link[=compare_models]{compare_models()}} compares fits of the same
+persons, in the same known classes, with the same outcomes
+(\code{latents_incomparable_models} otherwise) on their information criteria,
+and with \code{test = "lrt"} each invariance level against the more restricted
+one listed before it, when the two differ only in \code{invariance}: the same
+number of classes, settings and designs in every known class
+(\code{latents_bad_nesting} otherwise). \code{\link[=enumerate_regressions]{enumerate_regressions()}} does not
+take \code{known_class}; fit each number of classes and compare them.
 
 Refusals: \code{known_class} without \code{id} and \code{class_level = "group"}, with an
 option above, or an unknown \code{invariance} (\code{latents_bad_argument}); a
-known class that varies within a unit, has too few units, or a column
-used in the formulas (\code{latents_bad_data}).
+known class that varies within a unit, has too few fitted units, misses
+a design column, category or occasion as above, or a column used in the
+formulas (\code{latents_bad_data}).
 }
 \examples{
 set.seed(2)
