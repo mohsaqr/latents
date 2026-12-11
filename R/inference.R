@@ -1398,9 +1398,10 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
     if (.latents_has_design(x)) {
       # Strata and the finite population correction: the meat is the
       # within-stratum variance of the unit scores, its small-sample factors
-      # already in it (R/survey-design.R); one stratum without a correction is
-      # the CR1 meat below.
-      counted <- .multilpa_inference_groups(x)
+      # already in it (R/survey-design.R). Its units are every sampled unit
+      # of positive weight, one without an observed indicator included (zero
+      # score), as survey::svydesign() counts them (review E2).
+      counted <- .latents_design_units(x)
       design_meat <- .latents_design_meat(
         group_scores_conditioned[counted, , drop = FALSE],
         list(stratum = x$design$stratum[counted], fraction = x$design$fraction))

@@ -46,16 +46,18 @@
   }
   stratum <- if (is.null(strata)) rep("1", fit$n_groups) else
     as.character(per_unit(strata, "strata"))
-  # Only the units the likelihood counts (with information and a positive
-  # weight) are the sample whose variance the meat estimates.
-  counted <- .multilpa_inference_groups(fit)
-  sizes <- table(factor(stratum[counted], levels = unique(stratum)))
-  if (any(sizes < 2L)) {
-    bad(sprintf(paste(
-      "Stratum %s has fewer than two units with data, so its between-unit",
-      "variance is not estimable; merge it with a neighbouring stratum."),
-      paste(sprintf("`%s`", names(sizes)[sizes < 2L]), collapse = ", ")))
+  # A blank label names no stratum the meat could find (review E11).
+  if (!all(nzchar(trimws(stratum)))) {
+    bad(sprintf("`strata` (`%s`) has an empty label; give every stratum a name.",
+                strata))
   }
+  # Every sampled unit of positive weight is in the sample whose variance the
+  # meat estimates, whether or not it observed an indicator: a unit without
+  # data has a zero score, but it counts in n_h and in its stratum's sampling
+  # fraction, as in survey::svydesign()'s domain estimation (review E2). A
+  # unit of zero weight is outside the sample under every convention (ZW-5).
+  counted <- .latents_design_units(fit)
+  sizes <- table(factor(stratum[counted], levels = unique(stratum)))
   fraction <- stats::setNames(rep(0, length(sizes)), names(sizes))
   if (!is.null(fpc)) {
     values <- per_unit(fpc, "fpc")
@@ -78,6 +80,17 @@
       as.vector(sizes) / given
     }
   }
+  # A stratum sampled completely (fraction one) has no sampling variance,
+  # whatever its number of units, so a single unit there is a certainty unit
+  # rather than a lonely one (review E6).
+  lonely <- sizes < 2L & fraction < 1
+  if (any(lonely)) {
+    bad(sprintf(paste(
+      "Stratum %s has fewer than two sampled units and is not sampled",
+      "completely, so its between-unit variance is not estimable; merge it",
+      "with a neighbouring stratum."),
+      paste(sprintf("`%s`", names(sizes)[lonely]), collapse = ", ")))
+  }
   list(strata = strata, fpc = fpc, stratum = stratum, fraction = fraction)
 }
 
@@ -91,15 +104,32 @@
 #' @noRd
 .latents_design_meat <- function(scores, design) {
   stopifnot("one stratum per scored unit" = length(design$stratum) == nrow(scores))
-  rows <- split(seq_len(nrow(scores)), factor(design$stratum,
-                                              levels = names(design$fraction)))
-  Reduce(`+`, lapply(names(rows), \(stratum) {
+  # Strata by position, so any label (one that is not a valid name included)
+  # finds its fraction.
+  code <- match(design$stratum, names(design$fraction))
+  stopifnot("every unit's stratum has a fraction" = !anyNA(code))
+  rows <- split(seq_len(nrow(scores)), factor(code, levels = seq_along(design$fraction)))
+  Reduce(`+`, lapply(seq_along(rows), \(stratum) {
+    fraction <- design$fraction[[stratum]]
+    # A stratum sampled completely contributes no variance (survey's
+    # certainty units); its n_h / (n_h - 1) may not exist (n_h = 1).
+    if (fraction >= 1) return(matrix(0, ncol(scores), ncol(scores)))
     block <- scores[rows[[stratum]], , drop = FALSE]
-    n_units <- nrow(block)
     centred <- sweep(block, 2L, colMeans(block), "-")
-    (1 - design$fraction[[stratum]]) * .inference_cluster_factor(n_units) *
+    (1 - fraction) * .inference_cluster_factor(nrow(block)) *
       .multilpa_cross_product(centred)
   }))
+}
+
+#' The units of a fit's sampling design
+#'
+#' Every unit of positive sampling weight, with or without an observed
+#' indicator; a unit without one has a zero score.
+#' @param fit A fit with `n_groups` and optional `sampling_weights`.
+#' @return A logical vector in the fit's unit order.
+#' @noRd
+.latents_design_units <- function(fit) {
+  (fit$sampling_weights %||% rep(1, fit$n_groups)) > 0
 }
 
 #' Whether a fit carries a sampling design (`strata` or `fpc`)
