@@ -461,7 +461,8 @@ x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
 for every category \eqn{c}{c} but the first, which is the reference, as in
 \code{nnet::multinom()}. The outcome is a factor (levels in order), text
 (sorted) or whole numbers; the categories are those observed, at least
-two. A class has a coefficient for every term and category but the
+two, and none may contain \code{:}, which separates category and term in a
+coefficient's name. A class has a coefficient for every term and category but the
 first, and a \code{common} term one per category, shared by the classes; the
 coefficient table has a \code{category} column naming the category each row
 compares with the reference, and \code{exp_estimate} of a slope is that odds
@@ -491,16 +492,19 @@ an \code{id} group under \code{class_level = "group"}. An ordinal mixture whose
 units have one outcome each and no predictors is not identified (a
 mixture of categorical distributions is itself one) and is refused, as is
 such a nominal mixture. A
-binary mixture with one trial per unit, and an ordinal or nominal one with one
+binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
 outcome per unit and two categories, are refused too: whether such a
 model is identified depends on the covariate design, which the package
 does not assess. Give each unit several
 outcomes (\code{class_level = "group"}) or, for binomial, counts with more than
 one trial per row. A single-level ordinal or nominal mixture is also refused when it
-has more free parameters than the distinct covariate patterns can
-identify.
+has more free parameters than the distinct covariate patterns of its rows
+of positive weight can identify. Groups of one row each count as rows.
 Repeated binary, ordinal or nominal outcomes without predictors must also have
-enough distinct response-count patterns to identify the class parameters.
+enough distinct response-count patterns to identify the class parameters,
+and repeated ordinal or nominal ones at least three outcomes from some
+unit: with two, the class probabilities are not identified (Kruskal,
+1977; Allman, Matias and Rhodes, 2009).
 A growth model is refused when its random-effects and residual covariance
 components cannot be separated by the observed designs. With class-specific
 residual variances, two common waves do not identify an unrestricted random
@@ -518,9 +522,13 @@ lists them.
 }
 
 \references{
+Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of parameters in latent structure models with many observed variables. The Annals of Statistics, 37(6A), 3099-3132.
+
 Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
 
 Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
+
+Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear Algebra and its Applications, 18(2), 95-138.
 
 Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
 
