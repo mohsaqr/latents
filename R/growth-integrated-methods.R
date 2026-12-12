@@ -48,15 +48,19 @@
 #' maxima of the latent class growth model of the same family (the fit without
 #' `random`) over `n_starts` random and informed partitions, each given a
 #' small random-effect covariance. `ceiling(n_starts / 4)` starts are refined
-#' (`ceiling(n_starts / 2)` for a binary outcome, whose likelihood has more
-#' local maxima):
+#' (`ceiling(n_starts / 2)` for a binary, censored or two-part outcome, whose
+#' likelihood has more local maxima):
 #' the best distinct maxima and, when there are fewer of them, random
 #' perturbations of them (class coefficients, class intercepts of the
 #' membership model and the random-effect scale), as Mplus perturbs its
 #' starting values; the highest log likelihood is reported
 #' (`get_results(fit, "starts")`, one row per start; `perturbed_from` names
 #' the start a perturbed one came from; `rounds` is 2 where the search was
-#' continued). A refined start in which a class emptied or a residual
+#' continued). For a censored outcome the maxima without random effects
+#' usually coincide, so its refined starts are the best of them, the end
+#' points of the Gaussian growth mixture of the same data (censoring ignored;
+#' `kind` is `"gaussian"`) and perturbations of the best refinement so far.
+#' A refined start in which a class emptied or a residual
 #' variance reached its floor is set aside (`degenerate`). Standard errors
 #' come from the observed information (numerical derivatives of the score,
 #' the nodes re-placed at every point) or, with `vcov_type = "robust"`, the
@@ -199,8 +203,8 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     !grepl("occasion_", names_theta, fixed = TRUE)
   if (any(dispersion)) {
     add("coefficients", ifelse(owner_of[dispersion] == "all", "common", owner_of[dispersion]),
-        if (.mixture_normal(spec$family)) "residual_sd" else "dispersion",
-        if (.mixture_normal(spec$family)) "residual_sd" else "dispersion")
+        if (.gi_normal(spec$family)) "residual_sd" else "dispersion",
+        if (.gi_normal(spec$family)) "residual_sd" else "dispersion")
   }
   inflation <- head_of == "logit_inflation"
   if (any(inflation)) {
@@ -213,7 +217,7 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     occasion_classes <- if (identical(spec$variance, "occasion")) "common" else classes
     add("residual_variances", rep(occasion_classes, each = length(spec$occasion_levels)),
         rep(as.character(seq_along(spec$occasion_levels)), length(occasion_classes)),
-        if (.mixture_normal(spec$family)) "variance" else "dispersion")
+        if (.gi_normal(spec$family)) "variance" else "dispersion")
   }
   terms <- colnames(spec$random_design)
   owners <- if (identical(spec$random_covariance, "equal")) "common" else classes
@@ -289,8 +293,10 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 #' @noRd
 .gi_coefficient_table <- function(x, level, inference) {
   out <- .gi_wald_block(x, "coefficients", level, inference)
-  out[c("class", "term", "parameter", "estimate", "std_error", "statistic", "p_value",
-        "conf_low", "conf_high")]
+  out <- out[c("class", "term", "parameter", "estimate", "std_error", "statistic", "p_value",
+               "conf_low", "conf_high")]
+  # A two-part outcome's terms are of its binary or its continuous part.
+  if (.tp_is(x$spec)) .tp_part_column(out) else out
 }
 
 #' @noRd
@@ -310,8 +316,9 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   half <- z * out$std_error[correlation] / (1 - out$estimate[correlation]^2)
   out$conf_low[correlation] <- tanh(centre - half)
   out$conf_high[correlation] <- tanh(centre + half)
-  out[c("class", "parameter", "term", "estimate", "std_error", "conf_low", "conf_high",
-        "boundary")]
+  out <- out[c("class", "parameter", "term", "estimate", "std_error", "conf_low",
+               "conf_high", "boundary")]
+  if (.tp_is(x$spec)) .tp_part_column(out) else out
 }
 
 #' @noRd
@@ -326,7 +333,9 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   out <- .gi_wald_block(x, "residual_variances", level, inference)
   time <- x$spec$occasion_time
   occasion <- as.integer(out$term)
-  observations <- tabulate(x$spec$occasion_index, length(x$spec$occasion_levels))
+  # A two-part outcome's variances are of its positive amounts.
+  counted <- if (.tp_is(x$spec)) !x$spec$part_binary else rep(TRUE, x$spec$n)
+  observations <- tabulate(x$spec$occasion_index[counted], length(x$spec$occasion_levels))
   table <- data.frame(class = out$class, time = x$spec$occasion_levels[occasion],
                       n_observations = observations[occasion],
                       parameter = out$parameter, estimate = out$estimate,
@@ -360,9 +369,11 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   n_parameters <- x$n_parameters
   entropy_sum <- -sum(posterior * log(pmax(posterior, .Machine$double.xmin)))
   bic <- -2 * log_likelihood + n_parameters * log(n_persons)
-  data.frame(
+  two_part <- .tp_is(x$spec)
+  out <- data.frame(
     n_classes = x$spec$n_classes, n_persons = n_persons,
-    n_observations = x$spec$n, family = x$spec$family,
+    n_observations = if (two_part) sum(x$spec$part_binary) else x$spec$n,
+    family = x$spec$family,
     random = .growth_random_description(x$spec),
     random_covariance = x$spec$random_covariance,
     integration_points = x$spec$integration_points,
@@ -377,6 +388,12 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     converged = x$converged,
     random_boundary = length(x$boundary) + length(x$singular_covariance) > 0L,
     stringsAsFactors = FALSE)
+  if (!two_part) return(out)
+  # The distribution of the positive part and the number of positive amounts.
+  at <- match("family", names(out))
+  cbind(out[seq_len(at)], positive = x$spec$positive,
+        n_positive = sum(!x$spec$part_binary), out[-seq_len(at)],
+        stringsAsFactors = FALSE)
 }
 
 #' Each person's most likely class and its posterior
@@ -592,7 +609,8 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     fit = .gi_fit_table(x),
     assignments = .gi_assignment_table(x),
     random_effects = .gi_random_effects_table(x),
-    trajectories = .gi_trajectory_table(x, level, inference, time),
+    trajectories = if (.tp_is(x$spec)) .tp_trajectory_table(x, level, inference, time) else
+      .gi_trajectory_table(x, level, inference, time),
     starts = x$starts,
     residual_variances = .gi_occasion_table(x, level, inference))
   .gi_present(table, what, level, x)
@@ -607,12 +625,15 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     column(sprintf("%s%% CI", percent), c("conf_low", "conf_high"), "ci", from)
   }
   id <- .mixture_output_identifiers(x$spec)$id
+  # A two-part fit's tables name the part of every row.
+  part <- if ("part" %in% names(table)) list(column("Part", "part", "label"))
   plan <- switch(what,
     coefficients = list(
       title = sprintf("Trajectory coefficients (%s%% CI)", percent),
-      display = list(column("Class", "class", "label"), column("Term", "term", "label"),
-                     column("Estimate", "estimate"), interval("estimate"),
-                     column("p", "p_value", "p"))),
+      display = c(list(column("Class", "class", "label")), part,
+                  list(column("Term", "term", "label"),
+                       column("Estimate", "estimate"), interval("estimate"),
+                       column("p", "p_value", "p")))),
     classes = list(
       title = "Classes",
       display = list(column("Class", "class", "label"), column("Share", "share"),
@@ -620,10 +641,10 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
                      column("Avg. posterior", "average_posterior"))),
     random = list(
       title = sprintf("Random effects (%s%% CI)", percent),
-      display = list(column("Class", "class", "label"),
-                     column("Parameter", "parameter", "label"),
-                     column("Term", "term", "label"), column("Estimate", "estimate"),
-                     interval("estimate"))),
+      display = c(list(column("Class", "class", "label")), part,
+                  list(column("Parameter", "parameter", "label"),
+                       column("Term", "term", "label"), column("Estimate", "estimate"),
+                       interval("estimate")))),
     membership = list(
       title = sprintf("Class membership (log odds against Class 1, %s%% CI)", percent),
       display = list(column("Class", "class", "label"), column("Term", "term", "label"),
@@ -658,15 +679,15 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
                   }))),
     trajectories = list(
       title = sprintf("Class trajectories (%s%% CI)", percent),
-      display = list(column("Class", "class", "label"),
-                     column(names(table)[2L], names(table)[2L]),
-                     column("Linear predictor", "linear_predictor"),
-                     interval("linear_predictor"), column("Response", "response"),
-                     column("Marginal response", "marginal_response"))),
+      display = c(list(column("Class", "class", "label"),
+                       column(names(table)[2L], names(table)[2L])), part,
+                  list(column("Linear predictor", "linear_predictor"),
+                       interval("linear_predictor"), column("Response", "response"),
+                       column("Marginal response", "marginal_response")))),
     starts = list(title = "Starts", display = NULL),
     residual_variances = list(
       title = sprintf("%s by occasion (%s%% CI)",
-                      if (.mixture_normal(x$spec$family)) "Residual variances" else
+                      if (.gi_normal(x$spec$family)) "Residual variances" else
                         "Dispersions", percent),
       display = list(column("Class", "class", "label"),
                      column(x$spec$occasion_time, x$spec$occasion_time),
@@ -835,6 +856,7 @@ plot.latents_growth_integrated <- function(x, what = c("trajectories", "coeffici
     return(.growth_plot_coefficients(x, key, level, main, subtitle,
                                      table = subset(table, !is.na(std_error))))
   }
+  if (.tp_is(x$spec)) return(.tp_plot_trajectories(x, key, time, level, main, subtitle))
   table <- as.data.frame(.gi_trajectory_table(x, level, .gi_resolve_inference(x), time))
   names(table)[2L] <- "trajectory_time"
   table$class_label <- key$label[match(table$class, key$class)]

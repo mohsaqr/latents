@@ -1,0 +1,481 @@
+# Tables, trajectories, predictions and plots of two-part growth mixtures
+# (R/growth-two-part.R). A fit has class `latents_growth_two_part` on top of
+# `latents_growth_integrated`, whose methods it shares; what differs is here:
+# the `part` column of the tables, the three trajectories of a class (the
+# probability of any amount, the mean positive amount and the mean amount)
+# and the predictions of the amount.
+
+#' Two-part growth mixtures of a semicontinuous outcome
+#'
+#' `mixture_regression()` with `family = "two_part"` fits a growth mixture
+#' model of an amount that is zero on some occasions and positive on the
+#' others (hours of use, expenses, drinks): the two-part model of Olsen and
+#' Schafer (2001), Mplus's `DATA TWOPART` growth mixture.
+#'
+#' The outcome \eqn{y_{ij} \ge 0} of person \eqn{i} at occasion \eqn{j} is
+#' read as two outcomes: whether there is any amount, \eqn{u_{ij} = 1(y_{ij}
+#' > 0)}, and the amount where there is one, \eqn{m_{ij} = \log y_{ij}}
+#' (`positive = "lognormal"`, the default) or \eqn{y_{ij}} itself
+#' (`"normal"`). Within class \eqn{k},
+#' \deqn{\mathrm{logit}\, P(u_{ij} = 1) = x_{ij}'\alpha_k + z_{u,ij}'b_{u,i},
+#'   \quad m_{ij} \mid u_{ij} = 1 \sim N(x_{ij}'\beta_k + z_{m,ij}'b_{m,i},
+#'   \sigma^2), \quad (b_{u,i}, b_{m,i}) \sim N(0, G_k),}{logit P(u_ij = 1) =
+#'   x_ij' alpha_k + z_u,ij' b_u,i; m_ij | u_ij = 1 ~ N(x_ij' beta_k + z_m,ij'
+#'   b_m,i, sigma^2); (b_u,i, b_m,i) ~ N(0, G_k),}
+#' so each part has its own growth model with class-specific coefficients,
+#' and the random effects of the two parts are correlated: a person who more
+#' often has an amount may also have larger amounts. `formula` gives the
+#' predictors of both parts (`common` those whose coefficients the classes
+#' share, in each part), `random` the random effects of the positive part and
+#' `binary_random` those of the binary part (a random intercept by default;
+#' `~ 0` for none), one to three in all; `link = "probit"` changes the binary
+#' part's link, and `variance` is the residual variance of the positive part
+#' (`"occasion"` for one per occasion, as Mplus).
+#'
+#' The random effects are integrated numerically as for the other
+#' non-Gaussian growth mixtures ([growth-integration]: adaptive Gauss-Hermite
+#' quadrature, `integration_points`, the same convergence rule, boundary
+#' reports and refusals). The log likelihood is that of the amounts
+#' themselves: with `positive = "lognormal"` it includes the Jacobian
+#' \eqn{-\sum \log y_{ij}}{-sum(log y_ij)} of the positive amounts, so the two
+#' distributions of the positive part are compared by their information
+#' criteria (Mplus reports the log likelihood of the logs, larger by
+#' \eqn{\sum \log y_{ij}}{sum(log y_ij)}). The starts are maxima of the same
+#' model without random effects, from a partition of the persons by their
+#' own trajectories in both parts and `n_starts` random ones;
+#' `ceiling(n_starts / 2)` are refined.
+#'
+#' @section Tables:
+#' The tables of [growth-integration], with a `part` column:
+#' `"coefficients"` has one row per class, part (`"binary"`, `"continuous"`)
+#' and term, and the residual standard deviation of the positive part;
+#' `"random"` the variances of each part's random effects and their
+#' covariances (`part` is `"binary ~ continuous"` for one across the parts);
+#' `"trajectories"` three trajectories per class: `"binary"` (the linear
+#' predictor with its interval, and in `response` the probability of any
+#' amount), `"continuous"` (the mean of the log amount, and the mean positive
+#' amount, \eqn{\exp(\eta + \sigma^2 / 2)}{exp(eta + sigma^2 / 2)} for the
+#' lognormal) and `"overall"` (the mean amount, their product), each at the
+#' random effects' mean and, in `marginal_response`, over the class's random
+#' effects (for `"continuous"` the mean among the positive amounts);
+#' `"fit"` adds `positive` and `n_positive`. `plot()` draws the three
+#' trajectories in three panels. `predict()` returns, per row, `probability`,
+#' `positive_mean` and `fitted` (the mean amount) for its types
+#' `"response"`, `"class_response"`, `"conditional"` and
+#' `"class_conditional"`, and the persons' classes and random effects for
+#' `"posterior"` and `"random_effects"`.
+#'
+#' @section Conditions:
+#' Those of [growth-integration], and `latents_bad_data` for an outcome with
+#' negative values, without zeros or without positive amounts;
+#' `latents_bad_argument` for `family = "two_part"` without `random`, for
+#' `positive` or `binary_random` with another family, and for an `offset()`;
+#' `latents_not_identified` when no person has two positive amounts and the
+#' positive part has a random intercept, or an occasion with its own
+#' variance has fewer than two positive amounts.
+#'
+#' @references
+#' Olsen, M. K., & Schafer, J. L. (2001). A two-part random-effects model for
+#' semicontinuous longitudinal data. Journal of the American Statistical
+#' Association, 96(454), 730-745.
+#'
+#' Tooze, J. A., Grunwald, G. K., & Jones, R. H. (2002). Analysis of repeated
+#' measures data with clumping at zero. Statistical Methods in Medical
+#' Research, 11(4), 341-355.
+#'
+#' Muthen, L. K., & Muthen, B. O. (2017). Mplus user's guide (8th ed.,
+#' example 6.16 and DATA TWOPART). Muthen & Muthen.
+#'
+#' @seealso [mixture_regression()] for the arguments; [growth-integration]
+#'   for the estimation.
+#' @examples
+#' \donttest{
+#' # Hours of use over four weeks, none in many of them: a person's level
+#' # raises both the chance of any use and the hours; some persons rise.
+#' set.seed(1)
+#' use <- data.frame(person = rep(seq_len(200), each = 4), week = rep(0:3, 200),
+#'                   level = rep(rnorm(200), each = 4),
+#'                   taste = rep(rnorm(200, 0, 0.5), each = 4),
+#'                   rising = rep(rbinom(200, 1, 0.4), each = 4))
+#' use <- transform(use, hours = rbinom(800, 1, plogis(level - 1 + rising * week)) *
+#'   exp(1 + 0.5 * level + taste + 0.4 * rising * week + rnorm(800, 0, 0.5)))
+#' fit <- mixture_regression(hours ~ week, data = use, n_classes = 2,
+#'                           family = "two_part", id = "person",
+#'                           class_level = "group", random = "intercept",
+#'                           random_covariance = "equal", variance = "equal",
+#'                           n_starts = 2, seed = 1)
+#' fit
+#' get_results(fit, "trajectories")
+#' }
+#' @name growth-two-part
+NULL
+
+utils::globalVariables(c("marginal_response", "panel"))
+
+#' Split a prefixed term ("binary:time") into its part and its term
+#'
+#' A covariance between two random effects ("a ~ b") is of its part when both
+#' are of one part, and of `"binary ~ continuous"` otherwise; a term without
+#' a prefix (the residual standard deviation) is of the continuous part.
+#' @param terms Character vector of terms.
+#' @return A data frame with `part` and `term`.
+#' @noRd
+.tp_split_terms <- function(terms) {
+  one <- function(term) {
+    sides <- strsplit(term, " ~ ", fixed = TRUE)[[1L]]
+    prefixed <- grepl("^(binary|continuous):", sides)
+    parts <- ifelse(prefixed, sub(":.*$", "", sides), "continuous")
+    stripped <- ifelse(prefixed, sub("^(binary|continuous):", "", sides), sides)
+    c(part = if (length(unique(parts)) == 1L) parts[[1L]] else
+        paste(parts, collapse = " ~ "),
+      term = paste(stripped, collapse = " ~ "))
+  }
+  split <- vapply(terms, one, character(2), USE.NAMES = FALSE)
+  data.frame(part = split[1L, ], term = split[2L, ], stringsAsFactors = FALSE)
+}
+
+#' Give a table of a two-part fit its `part` column
+#' @param table A table with `class` and `term`.
+#' @return The table with `part` after `class` and the terms without prefix.
+#' @noRd
+.tp_part_column <- function(table) {
+  split <- .tp_split_terms(table$term)
+  table$term <- split$term
+  at <- match("class", names(table))
+  cbind(table[seq_len(at)], part = split$part,
+        table[-seq_len(at)], stringsAsFactors = FALSE)
+}
+
+#' Random-effects design of the binary part on new rows
+#' @param base The unstacked specification of the fit.
+#' @param newdata Rows to evaluate `binary_random` on.
+#' @return A matrix with the fitted columns.
+#' @noRd
+.tp_binary_random_design <- function(base, newdata) {
+  .growth_random_design(list(random_terms = base$binary_random_terms,
+                             random_xlevels = base$binary_random_xlevels,
+                             random_design = base$binary_random_design), newdata)
+}
+
+#' Stack another set of rows as the fitted specification is stacked
+#' @param spec The fitted (stacked) specification.
+#' @param base An unstacked specification with both random designs.
+#' @param with_response Whether the amounts are known.
+#' @return A stacked specification the engine evaluates.
+#' @noRd
+.tp_restack <- function(spec, base, with_response) {
+  out <- .tp_stack(base, spec$positive, 1, with_response)
+  carried <- c("random_covariance", "random_diagonal", "n_random", "integration_points",
+               "rule", "integrated", "link", "min_variance")
+  out[carried] <- spec[carried]
+  out
+}
+
+#' The unstacked specification of new persons
+#' @param object The fit.
+#' @param newdata Rows with the predictors and `id` (and the amount).
+#' @param with_response Whether the amount must be present.
+#' @return An unstacked specification with both random designs.
+#' @noRd
+.tp_new_base <- function(object, newdata, with_response) {
+  base <- object$spec$base
+  new <- .growth_new_spec(list(spec = base), newdata, with_response)
+  if (with_response && (any(!is.finite(new$y)) || any(new$y < 0))) {
+    stop(errorCondition(
+      "The amounts in `newdata` must be finite and non-negative.",
+      class = "latents_bad_data", call = NULL))
+  }
+  new$binary_random_design <- .tp_binary_random_design(base, newdata)
+  new
+}
+
+#' Means of a two-part outcome at given linear predictors
+#'
+#' @param spec A stacked specification whose first half of rows is binary
+#'   and second half continuous, row for row (`with_response = FALSE`).
+#' @param params The parameter list.
+#' @param eta Linear predictors of the stacked rows in one class: a vector,
+#'   or a rows-by-nodes matrix.
+#' @param variance The residual variances of the continuous rows in that
+#'   class.
+#' @return A list of `probability` (of any amount), `positive` (the mean
+#'   amount where there is one) and `overall` (their product), each with one
+#'   row per source row.
+#' @noRd
+.tp_means <- function(spec, params, eta, variance) {
+  eta <- as.matrix(eta)
+  binary <- spec$part_binary
+  probability <- .mixture_inverse_link(eta[binary, , drop = FALSE], .mixture_link(spec))
+  dim(probability) <- c(sum(binary), ncol(eta))
+  level <- eta[!binary, , drop = FALSE]
+  positive <- if (identical(spec$positive, "lognormal")) exp(level + variance / 2) else level
+  list(probability = probability, positive = positive, overall = probability * positive)
+}
+
+#' Class means of a two-part outcome at the random effects' mean and over them
+#'
+#' @param spec A stacked specification with both parts of every source row.
+#' @param params The parameter list.
+#' @return A list with `fixed` and `marginal`, each a list of rows-by-classes
+#'   matrices `probability`, `positive` and `overall`. Over the random
+#'   effects, `positive` is the mean amount among the positive ones,
+#'   E(p m) / E(p).
+#' @noRd
+.tp_class_means <- function(spec, params) {
+  eta <- .mixture_linear_predictors(spec, params)
+  variance <- .gi_dispersion(spec, params, eta)[!spec$part_binary, , drop = FALSE]
+  rule <- .gi_prior_rule(spec$n_random)
+  factors <- .gi_factors(spec, params)
+  per_class <- lapply(seq_len(spec$n_classes), function(k) {
+    fixed <- .tp_means(spec, params, eta[, k], variance[, k])
+    effects <- spec$random_design %*% factors[[k]] %*% t(rule$nodes)
+    at_nodes <- .tp_means(spec, params, eta[, k] + effects, variance[, k])
+    probability <- drop(at_nodes$probability %*% rule$weights)
+    overall <- drop(at_nodes$overall %*% rule$weights)
+    list(fixed = lapply(fixed, drop),
+         marginal = list(probability = probability, positive = overall / probability,
+                         overall = overall))
+  })
+  gather <- function(kind) {
+    stats::setNames(lapply(c("probability", "positive", "overall"), function(quantity) {
+      vapply(per_class, function(class) class[[kind]][[quantity]],
+             numeric(sum(spec$part_binary))) |>
+        matrix(sum(spec$part_binary), spec$n_classes)
+    }), c("probability", "positive", "overall"))
+  }
+  list(fixed = gather("fixed"), marginal = gather("marginal"))
+}
+
+#' Class trajectories of a two-part growth mixture
+#'
+#' Per class, time and part: the linear predictor at the random effects'
+#' mean with its Wald interval (`"binary"`: the logit or probit of any
+#' amount; `"continuous"`: the mean of the log amount, or of the amount),
+#' `response` (the probability of any amount, the mean positive amount, and
+#' for `"overall"` their product, the mean amount) and `marginal_response`,
+#' the same over the class's random effects (the mean positive amount among
+#' the positive ones). With occasion-specific variances the grid is the
+#' fitted occasions.
+#' @noRd
+.tp_trajectory_table <- function(x, level, inference, time = NULL, n_points = 60L) {
+  spec <- x$spec
+  base <- spec$base
+  time <- .growth_time_variable(list(spec = base), time)
+  data <- base$model_data
+  occasion <- .growth_is_occasion(spec)
+  if (occasion && !identical(time, spec$occasion_time)) {
+    stop(errorCondition(sprintf(paste(
+      "With occasion-specific variances the trajectories are drawn along the",
+      "occasions, `time = \"%s\"`."), spec$occasion_time),
+      class = "latents_bad_argument", call = NULL))
+  }
+  grid <- if (occasion) spec$occasion_levels else
+    seq(min(data[[time]]), max(data[[time]]), length.out = n_points)
+  n_points <- length(grid)
+  predictors <- Reduce(union, list(
+    setdiff(all.vars(stats::delete.response(base$terms)), base$id),
+    all.vars(base$random), all.vars(base$binary_random)))
+  typical <- .mixture_typical_rows(data[predictors], time, grid)
+  design <- .growth_design(list(spec = base), typical)
+  at <- utils::modifyList(base, list(
+    n = n_points, x = design[, colnames(base$x), drop = FALSE],
+    z = design[, colnames(base$z), drop = FALSE], offset = rep(0, n_points),
+    random_design = .growth_random_design(base, typical),
+    binary_random_design = .tp_binary_random_design(base, typical),
+    group_index = seq_len(n_points), kept_rows = seq_len(n_points)))
+  if (occasion) at$occasion_index <- seq_len(n_points)
+  at <- .tp_restack(spec, at, with_response = FALSE)
+  theta <- inference$theta
+  vcov <- inference$vcov
+  held <- !is.finite(diag(vcov))
+  vcov[!is.finite(vcov)] <- 0
+  predictor <- function(v) {
+    as.vector(.mixture_linear_predictors(at, .gi_unpack(spec, v, x$params)))
+  }
+  estimate <- predictor(theta)
+  jacobian <- .inference_numeric_jacobian(predictor, theta)
+  std_error <- .inference_delta_se(jacobian, vcov)
+  std_error[as.vector(abs(jacobian[, held, drop = FALSE]) %*% rep(1, sum(held))) > 0] <- NA_real_
+  wald <- .inference_wald(estimate, std_error, level)
+  k <- spec$n_classes
+  means <- .tp_class_means(at, x$params)
+  # Stacked rows by class: the binary grid, then the continuous grid.
+  in_part <- function(values, binary) {
+    as.vector(matrix(values, 2L * n_points, k)[at$part_binary == binary, , drop = FALSE])
+  }
+  block <- function(part, linear, low, high, quantity) {
+    data.frame(class = rep(paste0("class_", seq_len(k)), each = n_points),
+               time = rep(grid, k), part = part, linear_predictor = linear,
+               conf_low = low, conf_high = high,
+               response = as.vector(means$fixed[[quantity]]),
+               marginal_response = as.vector(means$marginal[[quantity]]),
+               stringsAsFactors = FALSE)
+  }
+  out <- rbind(
+    block("binary", in_part(estimate, TRUE), in_part(wald$conf_low, TRUE),
+          in_part(wald$conf_high, TRUE), "probability"),
+    block("continuous", in_part(estimate, FALSE), in_part(wald$conf_low, FALSE),
+          in_part(wald$conf_high, FALSE), "positive"),
+    block("overall", NA_real_, NA_real_, NA_real_, "overall"))
+  names(out)[2L] <- time
+  out
+}
+
+#' Print a two-part growth mixture
+#' @param x A `latents_growth_two_part` fit.
+#' @param digits Significant digits of the tables.
+#' @param ... Unused.
+#' @return `x`, invisibly; the fit, the classes and the coefficients of both
+#'   parts are printed.
+#' @noRd
+#' @export
+print.latents_growth_two_part <- function(x, digits = 4L, ...) {
+  fit <- .gi_fit_table(x)
+  cat(sprintf("Two-part growth mixture model (%s positive part, %s link)\n",
+              x$spec$positive, .mixture_link(x$spec)))
+  cat(sprintf("  %d classes, %d persons, %d observations, %d of them positive\n",
+              fit$n_classes, fit$n_persons, fit$n_observations, fit$n_positive))
+  cat(sprintf("  Random %s, covariance %s; adaptive quadrature, %d points per effect\n",
+              paste(colnames(x$spec$random_design), collapse = ", "),
+              if (identical(fit$random_covariance, "equal")) "shared across classes" else
+                "class-specific", fit$integration_points))
+  cat(sprintf("  Log likelihood %.3f, BIC %.2f, entropy %.2f, %s\n", fit$log_likelihood,
+              fit$bic, fit$entropy, if (fit$converged) "converged" else "NOT converged"))
+  .latents_print_defaults(x)
+  cat("\n")
+  print(get_results(x, "classes"))
+  cat("\n")
+  print(get_results(x, "coefficients"))
+  cat("\nMore: get_results(x, \"random\"), get_results(x, \"trajectories\"), plot(x), summary(x)\n")
+  invisible(x)
+}
+
+#' Predictions from a two-part growth mixture
+#'
+#' @param object A `latents_growth_two_part` fit.
+#' @param newdata `NULL` for the fitted rows, or a data frame with the
+#'   predictors and `id` (and the amount, for the types that condition on
+#'   it); every person in it is a new person.
+#' @param type As for the other growth mixtures: `"response"` and
+#'   `"class_response"` (each row's means over the random effects, over the
+#'   classes' prior probabilities or per class), `"posterior"`,
+#'   `"conditional"` and `"class_conditional"` (the means given the person's
+#'   amounts) and `"random_effects"`.
+#' @param ... Unused.
+#' @return A data frame. The types of means have `row`, `probability` (of any
+#'   amount), `positive_mean` (the mean amount among the positive ones) and
+#'   `fitted` (the mean amount, their product), with `class` and `prior` or
+#'   `posterior` for the class types; `"posterior"` has one row per person
+#'   with `class`, `probability` and a `posterior_class_k` per class;
+#'   `"random_effects"` one row per person and class with `posterior` and a
+#'   column per random effect.
+#' @noRd
+#' @export
+predict.latents_growth_two_part <- function(object, newdata = NULL,
+                                            type = c("response", "class_response",
+                                                     "posterior", "conditional",
+                                                     "class_conditional",
+                                                     "random_effects"), ...) {
+  type <- .latents_match_formal(type)
+  .latents_warn_unused_arguments(list(...), "predict()",
+    "A growth mixture prediction takes `newdata` and `type`.")
+  conditions <- type %in% c("posterior", "conditional", "class_conditional",
+                            "random_effects")
+  spec <- object$spec
+  params <- object$params
+  base <- if (is.null(newdata)) spec$base else .tp_new_base(object, newdata, conditions)
+  k <- spec$n_classes
+  n <- base$n
+  classes <- paste0("class_", seq_len(k))
+  person <- base$group_index
+  full <- .tp_restack(spec, base, with_response = FALSE)
+  # One row per source row (and class): the three means from their sums.
+  frame <- function(weight, probability, overall, by_class, weight_name) {
+    if (!by_class) {
+      probability <- rowSums(weight * probability)
+      overall <- rowSums(weight * overall)
+      return(data.frame(row = base$kept_rows, probability = probability,
+                        positive_mean = overall / probability, fitted = overall))
+    }
+    out <- data.frame(row = rep(base$kept_rows, k), class = rep(classes, each = n),
+                      weight = as.vector(weight), probability = as.vector(probability),
+                      positive_mean = as.vector(overall / probability),
+                      fitted = as.vector(overall), stringsAsFactors = FALSE)
+    names(out)[3L] <- weight_name
+    out
+  }
+  if (!conditions) {
+    means <- .tp_class_means(full, params)$marginal
+    priors <- exp(.mixture_log_softmax(base$w, params$gamma))[person, , drop = FALSE]
+    return(frame(priors, means$probability, means$overall,
+                 identical(type, "class_response"), "prior"))
+  }
+  observed <- if (is.null(newdata)) spec else .tp_restack(spec, base, with_response = TRUE)
+  nodes <- if (is.null(newdata)) object$nodes else .gi_locate(observed, params)
+  evaluation <- if (is.null(newdata)) object$evaluation else
+    .gi_evaluate(observed, params, nodes)
+  if (identical(type, "posterior")) {
+    return(.gi_assignment_table(list(spec = observed, evaluation = evaluation)))
+  }
+  posterior <- evaluation$posterior
+  if (identical(type, "random_effects")) {
+    terms <- colnames(observed$random_design)
+    out <- data.frame(id = rep(observed$group_levels, k),
+                      class = rep(classes, each = observed$n_groups),
+                      posterior = as.vector(posterior),
+                      do.call(rbind, .gi_posterior_effects(observed, params, nodes,
+                                                           evaluation)),
+                      stringsAsFactors = FALSE)
+    names(out) <- c(.mixture_output_identifiers(observed)$id, "class", "posterior", terms)
+    return(out)
+  }
+  # Each row's means under class j given the person's amounts: at every node
+  # of the person, weighted by the node posterior in that class.
+  n_nodes <- ncol(nodes$log_weight)
+  eta <- .gi_node_predictors(full, params, nodes)$eta
+  variance <- .gi_dispersion(full, params, .mixture_linear_predictors(full, params))
+  own <- lapply(seq_len(k), function(j) {
+    at_nodes <- .tp_means(full, params, matrix(eta[, j], full$n, n_nodes),
+                          variance[!full$part_binary, j])
+    weights <- evaluation$node_posterior[[j]][person, , drop = FALSE]
+    list(probability = rowSums(at_nodes$probability * weights),
+         overall = rowSums(at_nodes$overall * weights))
+  })
+  gather <- function(quantity) {
+    vapply(own, `[[`, numeric(n), quantity) |> matrix(n, k)
+  }
+  frame(posterior[person, , drop = FALSE], gather("probability"), gather("overall"),
+        identical(type, "class_conditional"), "posterior")
+}
+
+#' The trajectories of a two-part growth mixture, one panel per part
+#' @param x The fit.
+#' @param key The class key (`.gi_class_key()`).
+#' @param time,level,main,subtitle As [plot.latents_growth_integrated()].
+#' @return A ggplot.
+#' @noRd
+.tp_plot_trajectories <- function(x, key, time, level, main, subtitle) {
+  table <- as.data.frame(.tp_trajectory_table(x, level, .gi_resolve_inference(x), time))
+  names(table)[2L] <- "trajectory_time"
+  table$class_label <- key$label[match(table$class, key$class)]
+  panels <- c(binary = "Probability of any amount",
+              continuous = "Mean positive amount", overall = "Mean amount")
+  table$panel <- factor(panels[table$part], levels = unname(panels))
+  times <- sort(unique(table$trajectory_time))
+  marked <- times[unique(round(seq(1, length(times), length.out = min(6L, length(times)))))]
+  # Classes differ in colour, line type and point shape, so the plot reads
+  # without colour.
+  ggplot2::ggplot(table, ggplot2::aes(trajectory_time, marginal_response,
+                                      colour = class_label, linetype = class_label,
+                                      shape = class_label)) +
+    ggplot2::geom_line(linewidth = 0.9) +
+    ggplot2::geom_point(data = table[table$trajectory_time %in% marked, , drop = FALSE],
+                        size = 2.2) +
+    ggplot2::facet_wrap(~ panel, scales = "free_y") +
+    .growth_scales(key, legend = TRUE) +
+    ggplot2::labs(x = .growth_time_variable(list(spec = x$spec$base), time), y = NULL,
+                  colour = "Class", linetype = "Class", shape = "Class") +
+    .gg_titles(main, subtitle, "Class trajectories of the two parts",
+               "Means of each class over its random effects") +
+    ggplot2::theme_minimal(base_size = 12)
+}

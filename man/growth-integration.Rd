@@ -50,15 +50,19 @@ has a maximum of its own, away from the model's. The starts are the
 maxima of the latent class growth model of the same family (the fit without
 \code{random}) over \code{n_starts} random and informed partitions, each given a
 small random-effect covariance. \code{ceiling(n_starts / 4)} starts are refined
-(\code{ceiling(n_starts / 2)} for a binary outcome, whose likelihood has more
-local maxima):
+(\code{ceiling(n_starts / 2)} for a binary, censored or two-part outcome, whose
+likelihood has more local maxima):
 the best distinct maxima and, when there are fewer of them, random
 perturbations of them (class coefficients, class intercepts of the
 membership model and the random-effect scale), as Mplus perturbs its
 starting values; the highest log likelihood is reported
 (\code{get_results(fit, "starts")}, one row per start; \code{perturbed_from} names
 the start a perturbed one came from; \code{rounds} is 2 where the search was
-continued). A refined start in which a class emptied or a residual
+continued). For a censored outcome the maxima without random effects
+usually coincide, so its refined starts are the best of them, the end
+points of the Gaussian growth mixture of the same data (censoring ignored;
+\code{kind} is \code{"gaussian"}) and perturbations of the best refinement so far.
+A refined start in which a class emptied or a residual
 variance reached its floor is set aside (\code{degenerate}). Standard errors
 come from the observed information (numerical derivatives of the score,
 the nodes re-placed at every point) or, with \code{vcov_type = "robust"}, the
