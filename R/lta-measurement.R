@@ -447,10 +447,10 @@ NULL
                      class = "latents_no_standard_errors")
     NULL
   })
-  pieces <- .lta_name_pieces(names_all[selected])
-  piece <- function(i) vapply(pieces, `[`, character(1), i)
-  covariate <- vapply(pieces, function(p) paste(p[-(1:4)], collapse = "."), character(1))
-  block <- piece(2L)
+  labels <- .lta_direct_labels(fit)
+  stopifnot("the direct-effect labels must follow the coefficient names" =
+              identical(labels$name, names_all[selected]))
+  block <- labels$block
   estimate <- .lta_theta(fit)[selected]
   se <- if (is.null(inference)) rep(NA_real_, sum(selected)) else
     sqrt(pmax(diag(inference$vcov)[selected], 0))
@@ -459,12 +459,50 @@ NULL
   by_occasion <- block != "all"
   occasion[by_occasion] <- as.integer(sub("^occasion_", "", block[by_occasion]))
   data.frame(occasion = occasion,
-             profile = piece(3L), indicator = piece(4L), covariate = covariate,
+             profile = labels$profile, indicator = labels$indicator,
+             covariate = labels$covariate,
              estimate = unname(estimate), standard_error = unname(se),
              statistic = unname(estimate / se),
              p_value = unname(2 * stats::pnorm(-abs(estimate / se))),
              conf_low = unname(estimate - z * se), conf_high = unname(estimate + z * se),
              row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' The labels of a transition fit's direct effects, in coefficient order
+#'
+#' Read from the carriers, in the order `.lta_extra_names()` names them
+#' (ordinal and count, categorical, continuous, block by block), so an
+#' indicator or covariate whose name holds a dot keeps it: splitting the
+#' coefficient name on "." reported `y.1 ~ z` as indicator `y`, covariate
+#' `1.z`.
+#' @param fit A `multilpa_lta` fit with `direct_effects`.
+#' @return One row per coefficient: `name`, `block` (`"all"` or
+#'   `"occasion_t"`), `profile`, `indicator`, `covariate`.
+#' @noRd
+.lta_direct_labels <- function(fit) {
+  extra <- fit$extra_data
+  profiles <- paste0("profile_", seq_len(fit$n_profiles))
+  blocks <- if (length(fit$measurement) == 1L) "all" else
+    paste0("occasion_", seq_along(fit$measurement))
+  carrier <- function(effects, outcome) {
+    if (is.null(effects)) return(NULL)
+    class <- effects$class %||% rep(NA_integer_, nrow(effects))
+    data.frame(profile = ifelse(is.na(class), "shared", profiles[pmax(class, 1L)]),
+               indicator = outcome, covariate = effects$covariate,
+               stringsAsFactors = FALSE)
+  }
+  item <- extra$item_direct$effects
+  one_block <- rbind(
+    carrier(extra$location_direct$effects, extra$location_direct$effects$indicator),
+    carrier(item, if (!is.null(item)) paste0(item$indicator, ":", item$category)),
+    carrier(extra$direct$effects, extra$direct$effects$indicator))
+  labels <- do.call(rbind, lapply(blocks, function(block) {
+    cbind(block = rep(block, nrow(one_block)), one_block, stringsAsFactors = FALSE)
+  }))
+  labels$name <- paste("direct_effect", labels$block, labels$profile, labels$indicator,
+                       labels$covariate, sep = ".")
+  row.names(labels) <- NULL
+  labels
 }
 
 #' Show expanded occasion-specific indicators under their own names
