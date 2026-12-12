@@ -49,7 +49,16 @@ regression that classifies observations; a multilevel growth
 mixture (\code{cluster}); and a fit with known classes under
 \code{invariance = "none"}. A fit with sampling weights raises
 \code{latents_unsupported_weights}, and one with a noise component
-\code{latents_unsupported_noise}.}
+\code{latents_unsupported_noise}.
+
+A fit with direct effects of a covariate on its indicators has
+classification errors that differ with the covariate, and one error
+matrix pooled over every unit reads that difference in measurement as a
+difference between the classes. Under \code{"bch"} and \code{"ml"} its class
+means and probabilities are given with a \code{latents_pooled_errors}
+warning, and \code{covariates}, \code{confounders} and a count \code{family} are
+refused for it (\code{latents_unsupported_three_step}). \code{\link[=r3step]{r3step()}}
+conditions on the direct effects with \code{dif}.}
 
 \item{data}{The data frame carrying the outcome, in the fit's row order;
 columns shared with the fit are checked row by row, and a frame that
@@ -291,8 +300,8 @@ cannot be inverted or a single class is asked for a contrast; and
 \code{latents_too_few_groups} when there are no more independent units
 than classes. Warnings: \code{latents_bch_out_of_range},
 \code{latents_boundary} and \code{latents_small_classes}, described under
-\emph{Methods} and \emph{Standard errors}, and \code{latents_unconverged} when the
-\code{"ml"} model did not converge. \link{latents-conditions} describes each
+\emph{Methods} and \emph{Standard errors}, \code{latents_pooled_errors} (see \code{x}), and
+\code{latents_unconverged} when the \code{"ml"} model did not converge. \link{latents-conditions} describes each
 class.
 }
 \description{

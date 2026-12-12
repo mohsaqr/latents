@@ -56,6 +56,20 @@
       if (sum(distinct > 10L) > 1L) "have" else "has"),
       class = "latents_bad_covariate", call = NULL))
   }
+  # A covariate step one never used did not move its classification, so the
+  # errors estimated within its categories differ only by the covariate's
+  # association with the classes, the effect step three is after: conditioning
+  # on them takes part of that effect away.
+  unused <- setdiff(dif, step_one)
+  if (length(unused) > 0L) {
+    bad(sprintf(paste(
+      "`dif` names %s, which the step-one fit does not use: its classification",
+      "errors do not depend on %s, and errors estimated within its categories",
+      "would absorb part of its effect on class membership. Fit step one with",
+      "it (`direct_effects`, and `profile_covariates`), or leave it out of `dif`",
+      "for the pooled correction."),
+      .latents_name_list(unused), if (length(unused) > 1L) "them" else "it"))
+  }
   invisible(NULL)
 }
 
@@ -65,11 +79,53 @@
 #' @return A character vector.
 #' @noRd
 .step3_fit_covariates <- function(x) {
-  # Direct effects on continuous indicators and on categorical, ordinal or
-  # count items are stored apart.
-  unique(c(x$profile_covariates, x$group_covariates,
-           x$extra_data$direct$effects$covariate,
-           x$extra_data$item_direct$effects$covariate))
+  unique(c(x$profile_covariates, x$group_covariates, .step3_direct_covariates(x)))
+}
+
+#' The covariates with direct effects on indicators in a step-one fit
+#' @param x A fit.
+#' @return A character vector; continuous, categorical, ordinal and count
+#'   indicators are covered.
+#' @noRd
+.step3_direct_covariates <- function(x) {
+  names(.latents_direct_covariate_frame(x$extra_data)) %||% character()
+}
+
+#' A distal-outcome analysis on a fit with direct effects
+#'
+#' A covariate with a direct effect on an indicator moves the classification
+#' with it: the errors differ between its values, and the single pooled error
+#' matrix of [three_step()] reads that measurement non-invariance as a
+#' difference between the classes. The class means and probabilities of the
+#' released analysis are still given, with a warning; the class regressions,
+#' count models and inverse propensity weights are refused. The caller asks
+#' under the methods that use the errors (BCH and ML) only.
+#' @param x The step-one fit.
+#' @param refuse Whether the analysis is refused rather than warned about.
+#' @return `NULL`, invisibly, after a `latents_pooled_errors` warning; or
+#'   `latents_unsupported_three_step`.
+#' @noRd
+.step3_check_direct_effects <- function(x, refuse) {
+  direct <- .step3_direct_covariates(x)
+  if (length(direct) == 0L) return(invisible(NULL))
+  reason <- sprintf(paste(
+    "The step-one fit has direct effects of %s on its indicators, so its",
+    "classification errors differ with %s, and three_step() corrects with one",
+    "error matrix pooled over every unit:"),
+    .latents_name_list(direct), if (length(direct) > 1L) "them" else "it")
+  if (refuse) {
+    stop(errorCondition(paste(
+      reason, "`covariates`, `confounders` and a count `family` are not available",
+      "for this fit. A membership regression conditions on the direct effects",
+      "with `r3step(dif = )`; for a distal outcome, fit step one without them."),
+      class = "latents_unsupported_three_step", call = NULL))
+  }
+  warning(warningCondition(paste(
+    reason, "a difference in measurement between its values can appear as a",
+    "difference between the classes. A membership regression conditions on the",
+    "direct effects with `r3step(dif = )`."),
+    class = "latents_pooled_errors", call = NULL))
+  invisible(NULL)
 }
 
 #' The units' assigned-class likelihoods under category-specific errors

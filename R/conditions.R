@@ -512,6 +512,9 @@
 #'     little fitted information to verify row order (for example only a
 #'     repeated group identifier). The result assumes the rows are in fitting
 #'     order.}
+#'   \item{`latents_pooled_errors`}{[three_step()] was given a fit with
+#'     direct effects of a covariate on its indicators: its classification
+#'     errors differ with the covariate, and the correction pools them.}
 #'   \item{`latents_random_boundary`}{A growth mixture's random-effect
 #'     covariance is degenerate in a class (a variance at its floor, or
 #'     perfectly correlated random effects), or, with `residual_correlation`,

@@ -133,7 +133,10 @@ indicator, or has them as membership covariates. The classification
 errors are then computed in each category of the \code{dif} covariates (at
 most 10 values each), and each unit's assigned class is weighed by the
 errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-\verb{dif =}). Every step-one covariate must be in \code{dif}. Fit step one as
+\verb{dif =}). Every step-one covariate must be in \code{dif}, and every \code{dif}
+covariate must enter step one: errors computed within the categories of
+a covariate step one never used would absorb part of its effect on
+class membership (\code{latents_bad_argument}). Fit step one as
 they prescribe, with the \code{dif} covariates both as \code{profile_covariates}
 and in \code{direct_effects}: with the direct effects alone, the classes'
 dependence on the covariate leaks into the direct effects and the

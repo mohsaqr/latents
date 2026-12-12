@@ -321,6 +321,15 @@
 #'   `invariance = "none"`. A fit with sampling weights raises
 #'   `latents_unsupported_weights`, and one with a noise component
 #'   `latents_unsupported_noise`.
+#'
+#'   A fit with direct effects of a covariate on its indicators has
+#'   classification errors that differ with the covariate, and one error
+#'   matrix pooled over every unit reads that difference in measurement as a
+#'   difference between the classes. Under `"bch"` and `"ml"` its class
+#'   means and probabilities are given with a `latents_pooled_errors`
+#'   warning, and `covariates`, `confounders` and a count `family` are
+#'   refused for it (`latents_unsupported_three_step`). [r3step()]
+#'   conditions on the direct effects with `dif`.
 #' @param data The data frame carrying the outcome, in the fit's row order;
 #'   columns shared with the fit are checked row by row, and a frame that
 #'   does not match raises `latents_bad_inference_data`. For a trajectory
@@ -524,8 +533,8 @@
 #'   `latents_too_few_groups` when there are no more independent units
 #'   than classes. Warnings: `latents_bch_out_of_range`,
 #'   `latents_boundary` and `latents_small_classes`, described under
-#'   *Methods* and *Standard errors*, and `latents_unconverged` when the
-#'   `"ml"` model did not converge. [latents-conditions] describes each
+#'   *Methods* and *Standard errors*, `latents_pooled_errors` (see `x`), and
+#'   `latents_unconverged` when the `"ml"` model did not converge. [latents-conditions] describes each
 #'   class.
 #'
 #' @section Methods:
@@ -861,6 +870,10 @@ three_step <- function(x, data, outcome,
   if (categorical) {
     analysed <- .multilpa_step_categories(values, categories, outcome)
     values <- analysed$values
+    # The proportional and modal methods use no classification errors.
+    if (!lanza && method %in% c("bch", "ml")) {
+      .step3_check_direct_effects(x, refuse = regression$used)
+    }
     categories <- analysed$categories
   }
   if (regression$used) {
@@ -1394,7 +1407,10 @@ three_step <- function(x, data, outcome,
 #'   errors are then computed in each category of the `dif` covariates (at
 #'   most 10 values each), and each unit's assigned class is weighed by the
 #'   errors of its own category (Vermunt and Magidson 2021, Latent GOLD's
-#'   `dif =`). Every step-one covariate must be in `dif`. Fit step one as
+#'   `dif =`). Every step-one covariate must be in `dif`, and every `dif`
+#'   covariate must enter step one: errors computed within the categories of
+#'   a covariate step one never used would absorb part of its effect on
+#'   class membership (`latents_bad_argument`). Fit step one as
 #'   they prescribe, with the `dif` covariates both as `profile_covariates`
 #'   and in `direct_effects`: with the direct effects alone, the classes'
 #'   dependence on the covariate leaks into the direct effects and the
