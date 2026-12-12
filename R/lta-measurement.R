@@ -386,6 +386,69 @@ NULL
   extra
 }
 
+#' Refuse occasion-specific direct effects an occasion does not identify
+#'
+#' Under `measurement = "occasion"` every occasion has its own direct
+#' effects, so each needs what the invariant model needs once: in the rows of
+#' that occasion that observe the indicator (with a positive weight), a
+#' covariate that takes more than one value, and covariates of one indicator
+#' that are not collinear with each other and a constant. A covariate held
+#' at one value at some occasion has no effect there to estimate: the
+#' occasion's profile means absorb it, and the slope was counted and printed
+#' at whatever value the optimizer left.
+#' @param extra The extra carrier, covariates in their own units.
+#' @param x,codes Continuous and categorical indicators, rows by indicators.
+#' @param occasion_of_row Each row's occasion.
+#' @param row_weights `NULL`, or each row's sampling weight.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.lta_check_direct_occasions <- function(extra, x, codes, occasion_of_row,
+                                        row_weights = NULL) {
+  carriers <- Filter(Negate(is.null),
+                     extra[c("direct", "item_direct", "location_direct")])
+  if (length(carriers) == 0L) return(invisible(NULL))
+  indicators <- cbind(x, codes, extra$ordinal, extra$count, extra$censored)
+  weighted <- if (is.null(row_weights)) rep(TRUE, nrow(indicators)) else row_weights > 0
+  occasions <- sort(unique(occasion_of_row[occasion_of_row > 0L]))
+  # One row per carrier, effect and occasion at which the indicator is seen.
+  cells <- do.call(rbind, lapply(carriers, function(carrier) {
+    effects <- unique(carrier$effects[c("indicator", "covariate", "covariate_column")])
+    do.call(rbind, lapply(occasions, function(occasion) {
+      do.call(rbind, lapply(seq_len(nrow(effects)), function(i) {
+        rows <- occasion_of_row == occasion & weighted &
+          !is.na(indicators[, effects$indicator[[i]]])
+        if (!any(rows)) return(NULL)
+        data.frame(indicator = effects$indicator[[i]], covariate = effects$covariate[[i]],
+                   occasion = occasion,
+                   constant = length(unique(
+                     carrier$covariates[rows, effects$covariate_column[[i]]])) < 2L,
+                   stringsAsFactors = FALSE)
+      }))
+    }))
+  }))
+  flat <- cells[cells$constant, , drop = FALSE]
+  if (nrow(flat) > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "Under `measurement = \"occasion\"` every occasion has its own direct",
+      "effects, and %s cannot be told apart from the profile means there: the",
+      "covariate takes one value in the rows of that occasion that observe the",
+      "indicator (with a positive weight). Use invariant measurement, or drop",
+      "the effect."),
+      paste(sprintf("\"%s ~ %s\" at occasion %d", flat$indicator, flat$covariate,
+                    flat$occasion), collapse = ", ")),
+      class = "latents_not_identified", call = NULL))
+  }
+  # Several covariates of one indicator, occasion by occasion.
+  invisible(lapply(carriers, function(carrier) {
+    lapply(occasions, function(occasion) {
+      .latents_check_direct_rank(carrier$covariates, carrier$effects, function(indicator) {
+        occasion_of_row == occasion & weighted & !is.na(indicators[, indicator])
+      })
+    })
+  }))
+  invisible(NULL)
+}
+
 #' Starting group-class logits: the start's class shares, no covariate effect
 #' @param start A start from `.lta_initialize()`.
 #' @param design The group design, or `NULL`.

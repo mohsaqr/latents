@@ -486,3 +486,29 @@ test_that("a bootstrap refit keeps the states of a perfect-measurement chain (11
   expect_identical(test$n_invalid, 0L)
   expect_true(all(is.na(test$replicates$error)))
 })
+
+test_that("an occasion-specific direct effect needs a covariate that varies there (10)", {
+  flat <- transform(review_panel, z = ifelse(time == 2L, 0, z))
+  # one effect for all occasions is identified by the other two
+  shared <- direct_fit(flat, "y1 ~ z")
+  expect_identical(nrow(get_results(shared, "direct_effects")), 1L)
+  expect_error(direct_fit(flat, "y1 ~ z", measurement = "occasion"),
+               class = "latents_not_identified")
+  expect_error(direct_fit(flat, "u ~ z", c("y1", "u"), categorical = "u",
+                          measurement = "occasion"),
+               class = "latents_not_identified")
+  expect_error(direct_fit(flat, "c1 ~ z", c("y2", "c1"), count = "c1",
+                          measurement = "occasion"),
+               class = "latents_not_identified")
+  # collinear at one occasion only
+  aliased <- transform(review_panel, w = ifelse(time == 3L, 2 * z + 1, w))
+  expect_error(direct_fit(aliased, "y1 ~ z + w", measurement = "occasion"),
+               class = "latents_not_identified")
+  # the regular case: one effect per occasion, each counted
+  free <- direct_fit(review_panel, "y1 ~ z", measurement = "occasion")
+  effects <- get_results(free, "direct_effects")
+  expect_identical(effects$occasion, 1:3)
+  expect_equal(effects$estimate, rep(0.6, 3L), tolerance = 0.35)
+  without <- direct_fit(review_panel, character(), measurement = "occasion")
+  expect_identical(free$n_parameters, without$n_parameters + 3L)
+})

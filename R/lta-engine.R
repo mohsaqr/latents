@@ -1211,6 +1211,10 @@
   chart <- .lta_design_chart(raw_designs, layout, used)
   designs <- .lta_chart_designs(raw_designs, chart)
   n_measurement <- if (identical(measurement_model, "occasion")) layout$n_occasions else 1L
+  if (n_measurement > 1L) {
+    .lta_check_direct_occasions(reported_extra, x, codes, occasion_of_row,
+                                if (!is.null(sampling_weights)) sampling_weights[groups$index])
+  }
   .latents_local_seed(seed)
   centers <- .multilpa_initialization_center(x, sampling_weights[groups$index])
   x <- sweep(x, 2L, centers, "-")
