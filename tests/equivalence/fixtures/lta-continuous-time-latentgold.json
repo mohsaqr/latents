@@ -1,0 +1,172 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-continuous-time.R",
+    "generated_at": "2026-12-12",
+    "data": [
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-gaussian.dat",
+        "sha256": "bdc0f5d58fb8ec4987e839324f8b29c53657856ec3c5e2d2b6ba9cfad32bfe9b"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-mixed.dat",
+        "sha256": "d2b5de4eb2ba736ff21e82625c09b1623dc459a4a4e43ef909e0b1c3c50227de"
+      }
+    ],
+    "source": "equivalence/continuous-time-lta/latentgold/returned/*.lst: Latent GOLD 6.1 syntax, `timeinterval dtime`, 50 start sets, tolerance 1e-12"
+  },
+  "fit": [
+    {
+      "case": "gaussian",
+      "log_likelihood": -5792.5547,
+      "n_parameters": 11
+    },
+    {
+      "case": "mixed",
+      "log_likelihood": -7805.4905,
+      "n_parameters": 29
+    }
+  ],
+  "transition": [
+    {
+      "case": "gaussian",
+      "term": "1",
+      "from": 1,
+      "to": 2,
+      "estimate": -1.4051,
+      "se": 0.1173
+    },
+    {
+      "case": "gaussian",
+      "term": "1",
+      "from": 2,
+      "to": 1,
+      "estimate": -0.9659,
+      "se": 0.1023
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 1,
+      "to": 2,
+      "estimate": -1.746,
+      "se": 0.25
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 1,
+      "to": 3,
+      "estimate": -1.5781,
+      "se": 0.2288
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 2,
+      "to": 1,
+      "estimate": -1.2243,
+      "se": 0.2159
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 2,
+      "to": 3,
+      "estimate": -1.2222,
+      "se": 0.1886
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 3,
+      "to": 1,
+      "estimate": -1.4874,
+      "se": 0.2113
+    },
+    {
+      "case": "mixed",
+      "term": "1",
+      "from": 3,
+      "to": 2,
+      "estimate": -1.9676,
+      "se": 0.2713
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 1,
+      "to": 2,
+      "estimate": 0.5456,
+      "se": 0.3611
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 1,
+      "to": 3,
+      "estimate": 0.4181,
+      "se": 0.331
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 2,
+      "to": 1,
+      "estimate": 0.6639,
+      "se": 0.2885
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 2,
+      "to": 3,
+      "estimate": 0.146,
+      "se": 0.3081
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 3,
+      "to": 1,
+      "estimate": 0.4201,
+      "se": 0.35
+    },
+    {
+      "case": "mixed",
+      "term": "g",
+      "from": 3,
+      "to": 2,
+      "estimate": 0.657,
+      "se": 0.403
+    }
+  ],
+  "means": [
+    {
+      "case": "gaussian",
+      "state": 1,
+      "y1": 1.9596
+    },
+    {
+      "case": "gaussian",
+      "state": 2,
+      "y1": 0.0174
+    },
+    {
+      "case": "mixed",
+      "state": 1,
+      "y1": 0.0004
+    },
+    {
+      "case": "mixed",
+      "state": 2,
+      "y1": -1.968
+    },
+    {
+      "case": "mixed",
+      "state": 3,
+      "y1": 2.0084
+    }
+  ]
+}

@@ -93,6 +93,9 @@
     "seqHMM": {
       "authority": "open-source"
     },
+    "msm": {
+      "authority": "open-source"
+    },
     "marginaleffects": {
       "authority": "open-source"
     },
@@ -318,6 +321,7 @@
       "coef.multilpa_additive()",
       "coef.multilpa_covariates()",
       "coef.multilpa_lta()",
+      "coef.multilpa_ct_lta()",
       "coef.multilpa_transitions()",
       "coef.multilpa()",
       "compare_models()",
@@ -380,6 +384,7 @@
       "get_results.multilpa_diagnostics()",
       "get_results.multilpa_enumeration()",
       "get_results.multilpa_lta()",
+      "get_results.multilpa_ct_lta()",
       "get_results.multilpa_start()",
       "get_results.multilpa_transitions()",
       "get_results.multilpa_known_transitions()",
@@ -410,6 +415,7 @@
       "logLik.multilpa_covariates()",
       "logLik.multilpa_cross_level()",
       "logLik.multilpa_lta()",
+      "logLik.multilpa_ct_lta()",
       "logLik.multilpa_transitions()",
       "logLik.multilpa()",
       "lpa()",
@@ -467,6 +473,7 @@
       "vcov.multilpa_additive()",
       "vcov.multilpa_covariates()",
       "vcov.multilpa_lta()",
+      "vcov.multilpa_ct_lta()",
       "vcov.multilpa_transitions()",
       "vcov.multilpa()",
       "wald_test()",
@@ -591,7 +598,12 @@
       "as.data.frame.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
       "get_results.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
       "predict.latents_growth_integrated()": "tested in tests/testthat/test-m4-review-growth.R against the fit's own tables and trajectories; no declared external comparison yet",
-      "predict.latents_growth_two_part()": "tested in tests/testthat/test-growth-two-part.R against the fit's own tables and trajectories; the fit itself is compared with Mplus and GLMMadaptive in test-growth-two-part.R"
+      "predict.latents_growth_two_part()": "tested in tests/testthat/test-growth-two-part.R against the fit's own tables and trajectories; the fit itself is compared with Mplus and GLMMadaptive in test-growth-two-part.R",
+      "as.data.frame.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
+      "as.data.frame.summary_multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
+      "get_results.summary_multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
+      "nobs.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
+      "summary.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet"
     }
   }
 }
