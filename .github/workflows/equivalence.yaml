@@ -72,6 +72,10 @@ jobs:
             any::nlme
             any::lme4
             any::mvtnorm
+            any::flexsurv
+            any::GLMMadaptive
+            any::glmmTMB
+            any::lavaan
             any::LMest
             any::VGAM
             any::mice
