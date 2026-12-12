@@ -18,6 +18,12 @@ testthat::local_edition(3)
 #   ordinal            ordinal::clmm's Laplace fit of an ordinal growth model;
 #                      both fixtures/growth-integrated-glmm.json, copied from
 #                      JStats (read only, commit f45cb6099).
+#   Latent GOLD 6.1    example 8.3's censored model with one residual variance and
+#                      example 8.5's zero-inflated model (structural zero per
+#                      record), at 10 to 100 non-adaptive Gauss-Hermite nodes,
+#                      fixtures/growth-integrated-latentgold.json: latents'
+#                      likelihood under Latent GOLD's own rule at its estimates
+#                      reproduces its printed value.
 #   GLMMadaptive       mixed_model() of a negative binomial and a zero-inflated
 #                      Poisson random-intercept model, at 21 quadrature points.
 #   lme4, glmmTMB      glmer()'s and glmmTMB()'s Laplace fits.
@@ -30,6 +36,7 @@ testthat::local_edition(3)
 
 mplus <- reference_fixture("fixtures/growth-integrated-mplus.json")
 glmm <- reference_fixture("fixtures/growth-integrated-glmm.json")
+latentgold <- reference_fixture("fixtures/growth-integrated-latentgold.json")
 covers <- c("mixture_regression()", "get_results.latents_growth_integrated()",
             "as.data.frame.latents_growth_integrated()", "logLik.latents_growth_integrated()",
             "coef.latents_growth_integrated()", "vcov.latents_growth_integrated()")
@@ -222,7 +229,7 @@ compare_run <- function(fit, which, errors = TRUE, unstable = character()) {
   }))
 }
 
-fits <- list(ex8.3 = ug_fit("ex8.3"), ex8.4 = ug_fit("ex8.4"))
+fits <- list(ex8.3 = ug_fit("ex8.3"), ex8.4 = ug_fit("ex8.4"), ex8.5zip = ug_fit("ex8.5zip"))
 
 test_that("the censored growth mixture is Mplus 9.1.1's (User's Guide example 8.3)", {
   compare_run(fits$ex8.3, "ex8.3")
@@ -236,7 +243,7 @@ test_that("the ordinal growth mixture is Mplus 9.1.1's (User's Guide example 8.4
 })
 
 test_that("the zero-inflated Poisson growth mixture is Mplus 9.1.1's (example 8.5, part 1)", {
-  compare_run(ug_fit("ex8.5zip"), "ex8.5zip")
+  compare_run(fits$ex8.5zip, "ex8.5zip")
   compare_run(ug_fit("ex8.5zip", occasions = seq(0, 0.5, by = 0.1)), "ex8.5zip6")
 })
 
@@ -261,6 +268,91 @@ test_that("Mplus's negative binomial maximum of example 8.5 is a three-person cl
   expect_reference(length(coef(fit)), as.integer(expected$n_parameters), reference = mplus,
                    covers = covers, tolerance = 0,
                    quantity = "number of free parameters, ex8.5nb")
+})
+
+# latents' parameters at Latent GOLD's estimates (`values` in the write file's
+# order, `covariance` the factors' covariance), for the two kit models.
+latentgold_params <- function(fit, model, values, covariance) {
+  params <- fit$params
+  if (identical(model, "cens")) {
+    params$beta[, 1L] <- values[c(6L, 8L)]
+    params$beta[, 2L] <- values[c(7L, 9L)]
+    params$common[] <- values[c(10L, 11L)]
+    params$gamma[, 2L] <- values[c(1L, 2L)]
+    params$sigma2[] <- values[[12L]]
+    params$random_factor <- list(t(chol(matrix(covariance[c(1L, 2L, 2L, 3L)], 2L))))
+  } else {
+    params$beta[, 1L] <- values[c(7L, 9L, 11L)]
+    params$beta[, 2L] <- values[c(8L, 10L, 12L)]
+    params$common[] <- values[c(13L, 14L)]
+    params$gamma[, 2L] <- values[c(1L, 2L)]
+    params$inflation[] <- stats::plogis(values[[4L]])
+    params$inflation_slopes[] <- values[c(5L, 6L)]
+    params$random_factor <- list(matrix(values[[3L]]))
+  }
+  params
+}
+
+# latents' likelihood under a non-adaptive product rule of `points` nodes
+# centred at 0 (Latent GOLD's rule).
+fixed_rule_log_likelihood <- function(fit, params, points) {
+  spec <- fit$spec
+  units <- spec$n_groups * spec$n_classes
+  identity <- matrix(as.vector(diag(spec$n_random)), units, spec$n_random^2, byrow = TRUE)
+  nodes <- latents:::.agh_nodes(matrix(0, units, spec$n_random), identity,
+                                latents:::.agh_rule(points, spec$n_random))
+  latents:::.gi_evaluate(spec, params, nodes)$log_likelihood
+}
+
+test_that("latents under Latent GOLD 6.1's quadrature reproduces its likelihood and estimates", {
+  latentgold_fits <- list(
+    cens = mixture_regression(
+      y ~ time + x + x:time, data = ug_long("growth-integrated-ex8.3.dat", "y", 4L, 0:3),
+      n_classes = 2, family = "censored_normal", censoring = "below", variance = "equal",
+      common = ~ x + x:time, membership = ~ x, random = ~ time, random_covariance = "equal",
+      id = "id", class_level = "group", integration_points = 15, n_starts = 8, seed = 1,
+      vcov_type = "none"),
+    zip = fits$ex8.5zip)
+  runs <- latentgold$runs
+  invisible(lapply(seq_len(nrow(runs)), function(i) {
+    fit <- latentgold_fits[[runs$model[[i]]]]
+    params <- latentgold_params(fit, runs$model[[i]], runs$parameters[[i]], runs$covariance[[i]])
+    # Latent GOLD prints its likelihood to four decimals; its write file holds
+    # the full value, which latents must reproduce under the same rule.
+    expect_reference(fixed_rule_log_likelihood(fit, params, runs$nodes[[i]]),
+                     runs$log_likelihood[[i]], reference = latentgold,
+                     covers = "mixture_regression()", tolerance = 1e-5,
+                     quantity = sprintf("log likelihood under Latent GOLD's %d-node rule at its estimates, %s",
+                                        runs$nodes[[i]], runs$run[[i]]))
+  }))
+  # Estimates: latents' maximum (converged adaptive rule) against Latent GOLD's
+  # finest run. Its rule still moves its likelihood (30 nodes: 0.004 from
+  # latents' value at the same point; zip: -3879.91, -3881.32 and -3881.19 at
+  # 10, 50 and 100 nodes), so within 1e-3 plus 1% of its standard error.
+  cens <- subset(runs, run == "cens30")
+  fit <- latentgold_fits$cens
+  coefficients <- as.data.frame(get_results(fit, "coefficients"))
+  membership <- as.data.frame(get_results(fit, "membership"))
+  random <- as.data.frame(get_results(fit, "random"))
+  ours <- c(subset(coefficients, class == "class_1" & term == "(Intercept)")$estimate,
+            subset(coefficients, class == "class_2" & term == "(Intercept)")$estimate,
+            subset(coefficients, class == "class_1" & term == "time")$estimate,
+            subset(coefficients, class == "class_2" & term == "time")$estimate,
+            subset(coefficients, term == "x")$estimate,
+            subset(coefficients, term == "time:x")$estimate,
+            membership$estimate)
+  values <- cens$parameters[[1L]]
+  errors <- cens$standard_errors[[1L]]
+  expected <- values[c(6L, 7L, 8L, 9L, 10L, 11L, 1L, 2L)]
+  tolerance <- 1e-3 + 0.01 * max(errors[c(6L, 7L, 8L, 9L, 10L, 11L, 1L, 2L)])
+  expect_reference(ours, expected, reference = latentgold, covers = covers, tolerance = tolerance,
+                   quantity = "coefficients and class logits, censored growth mixture (30 nodes)")
+  expect_reference(c(subset(random, parameter == "Variance" & term == "(Intercept)")$estimate,
+                     subset(random, parameter == "Covariance")$estimate,
+                     subset(random, parameter == "Variance" & term == "time")$estimate),
+                   cens$covariance[[1L]], reference = latentgold, covers = covers,
+                   tolerance = 1e-3,
+                   quantity = "random-effect covariance, censored growth mixture (30 nodes)")
 })
 
 # The log likelihood of a one-class fit's model at given parameters under the
