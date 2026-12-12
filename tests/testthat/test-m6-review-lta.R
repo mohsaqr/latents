@@ -512,3 +512,42 @@ test_that("an occasion-specific direct effect needs a covariate that varies ther
   without <- direct_fit(review_panel, character(), measurement = "occasion")
   expect_identical(free$n_parameters, without$n_parameters + 3L)
 })
+
+test_that("a covariate of the group classes identifies them on two occasions (14)", {
+  # Two chains on two occasions; the chain depends on a continuous x.
+  # Without x the mixture is one distribution on four cells and not
+  # identified; with it the classes are the ends of the logistic curve the
+  # membership probabilities trace.
+  persistent <- matrix(c(0.9, 0.1, 0.1, 0.9), 2L, byrow = TRUE)
+  volatile <- matrix(c(0.3, 0.7, 0.6, 0.4), 2L, byrow = TRUE)
+  panel <- review_seed(1, do.call(rbind, lapply(seq_len(8000), function(i) {
+    x <- stats::rnorm(1L)
+    second <- stats::runif(1L) < stats::plogis(-0.3 + 1.5 * x)
+    data.frame(id = i, time = 1:2, x = x,
+               state = review_chain(2L, if (second) c(0.3, 0.7) else c(0.7, 0.3),
+                                    if (second) volatile else persistent))
+  })))
+  expect_error(lta(panel, "state", "id", n_profiles = 2, time = "time",
+                   measurement = "perfect", n_group_classes = 2, n_starts = 1, seed = 1),
+               class = "latents_unidentified")
+  # two covariate values cannot place two classes and two logits
+  expect_error(lta(transform(panel, x = as.numeric(x > 0)), "state", "id", n_profiles = 2,
+                   time = "time", measurement = "perfect", n_group_classes = 2,
+                   group_covariates = "x", n_starts = 1, seed = 1),
+               class = "latents_unidentified")
+  fit <- lta(panel, "state", "id", n_profiles = 2, time = "time",
+             measurement = "perfect", n_group_classes = 2, group_covariates = "x",
+             n_starts = 2, seed = 1)
+  expect_true(fit$converged)
+  expect_false(fit$boundary)
+  expect_identical(fit$n_best_replicated, 2L)
+  # a positive definite information: the parameters are locally identified
+  wald <- as.data.frame(parameter_inference(fit))
+  expect_true(all(is.finite(wald$standard_error)))
+  # the second class is the volatile one (its slope on x is positive)
+  truth <- c(log(0.1 / 0.9), log(0.1 / 0.9), log(0.7 / 0.3), log(0.6 / 0.4),
+             log(0.7 / 0.3), log(0.3 / 0.7), -0.3, 1.5)
+  expect_gt(wald$estimate[wald$term == "x"], 0)
+  expect_lt(max(abs(wald$estimate - truth) / wald$standard_error), 3)
+  expect_equal(wald$estimate, truth, tolerance = 0.3)
+})

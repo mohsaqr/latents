@@ -4,7 +4,28 @@
 #' Two occasions identify a latent joint distribution, not a mixture of
 #' transition chains or a separate stayer population. Three occasions do not
 #' identify multiple occasion-specific chains, or a mixture of second-order
-#' chains. Covariate-dependent identification is not decided by this check.
+#' chains. Identification by initial or transition covariates is not decided
+#' by this check.
+#'
+#' Covariates of the group classes (`group_covariates`) change the question.
+#' The sequences of a unit with covariates w then follow
+#' \eqn{P(y \mid w) = \sum_h \pi_h(w) f_h(y)}, a mixture whose components
+#' \eqn{f_h} (each class's own chain) do not depend on w and whose weights
+#' are a multinomial logit in w (Vermunt, Tran and Magidson 2008). Each
+#' component alone is a one-class chain, identified on the short panel (at
+#' most \eqn{K^T - 1} chain coordinates in every case this check refuses), so
+#' what has to be identified is the mixture. Over the D distinct covariate
+#' rows the distributions \eqn{P(\cdot \mid w)} lie in the (H - 1)-dimensional
+#' affine hull of the components, which they determine once the weights vary;
+#' within it they give D (H - 1) coordinates for the H (H - 1) coordinates of
+#' the components and the (H - 1) p logits (p design columns, intercept
+#' included). So \eqn{D \ge H + p} is necessary, and a binary covariate with
+#' two classes (D = 2, H + p = 4) identifies nothing; beyond it the logistic
+#' form of the weights fixes the components as the ends of the curve the
+#' weights trace (for two classes, the asymptotes of a four-parameter logistic
+#' curve in w). That identification rests on the form of the membership
+#' model and needs covariate values spread over it; a simulated two-occasion
+#' mixture of two chains is recovered in tests/testthat/test-m6-review-lta.R.
 #'
 #' @param n_occasions Number of occasions in the fitted layout.
 #' @param n_movers Number of freely moving group classes.
@@ -14,11 +35,18 @@
 #' @param has_covariates Whether initial or transition covariates are fitted.
 #' @param n_profiles Optional state count for the necessary latent-path
 #'   dimension check.
+#' @param group_points,group_terms With `group_covariates`, the number of
+#'   distinct rows of the group-class design over the units the likelihood
+#'   reads, and its number of columns; `NULL` without.
 #' @return NULL invisibly, or a latents_unidentified error.
+#' @references Vermunt, J. K., Tran, B., & Magidson, J. (2008). Latent class
+#'   models in longitudinal research. In S. Menard (Ed.), Handbook of
+#'   longitudinal research (pp. 373-385). Elsevier.
 #' @noRd
 .lta_check_short_panel <- function(n_occasions, n_movers, transitions, order = 1L,
                                     mover_stayer = FALSE, has_covariates = FALSE,
-                                    n_profiles = NULL) {
+                                    n_profiles = NULL, group_points = NULL,
+                                    group_terms = NULL) {
   stopifnot(length(n_occasions) == 1L, n_occasions >= 2L,
             length(n_movers) == 1L, n_movers >= 1L,
             transitions %in% c("homogeneous", "occasion"), order %in% c(1L, 2L),
@@ -47,12 +75,23 @@
   } else if (dimension_problem) {
     "The initial, transition and group-class coordinates exceed the dimension of the latent path distribution."
   } else NULL
-  if (!is.null(problem)) {
-    stop(errorCondition(paste(problem,
-      "Use one freely moving group class, a supported simpler transition specification, or a longer panel."),
-      class = "latents_unidentified", call = NULL))
+  if (is.null(problem)) return(invisible(NULL))
+  if (!is.null(group_points)) {
+    stopifnot("`group_points` and `group_terms` must be single counts" =
+                length(group_points) == 1L && length(group_terms) == 1L &&
+                group_points >= 1L && group_terms >= 1L)
+    # The membership model can identify the classes: see the details.
+    if (group_points >= classes + group_terms) return(invisible(NULL))
+    problem <- paste(problem, sprintf(paste(
+      "`group_covariates` can identify the group classes through their",
+      "logits, but takes %d distinct value%s here where %d classes and %d",
+      "design columns need at least %d."), as.integer(group_points),
+      if (group_points == 1L) "" else "s", as.integer(classes),
+      as.integer(group_terms), as.integer(classes + group_terms)))
   }
-  invisible(NULL)
+  stop(errorCondition(paste(problem,
+    "Use one freely moving group class, a supported simpler transition specification, or a longer panel."),
+    class = "latents_unidentified", call = NULL))
 }
 
 #' Weighted expected outgoing moves by origin and group class

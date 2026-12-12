@@ -1138,9 +1138,13 @@
     stop(errorCondition("Second-order transitions require at least three occasions.",
                         class = "latents_bad_transition", call = NULL))
   }
-  .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
-    mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
-    n_profiles = n_profiles)
+  # With `group_covariates` the short-panel check waits for their design: the
+  # membership model can identify classes a short panel alone cannot.
+  if (length(group_covariates) == 0L) {
+    .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
+      mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
+      n_profiles = n_profiles)
+  }
   sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
   # Identification is judged on the groups that enter the likelihood: a group
   # of weight zero supplies neither a distinct row nor a group for a class to
@@ -1204,6 +1208,13 @@
   if (!is.null(raw_designs$group) && any(used$initial)) {
     .lta_check_design_rank(raw_designs$group[used$initial, , drop = FALSE],
                            "group-class design (`group_covariates`)", 1L)
+  }
+  if (!is.null(raw_designs$group)) {
+    .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
+      mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
+      n_profiles = n_profiles,
+      group_points = nrow(unique(raw_designs$group[used$initial, , drop = FALSE])),
+      group_terms = ncol(raw_designs$group))
   }
   # EM and the quasi-Newton finish run on centred and scaled covariates, so the
   # search depends neither on a covariate's units nor on its origin (LTA-F5);
