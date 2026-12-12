@@ -349,7 +349,7 @@ test_that("a grid without group classes draws each criterion once, by its plain 
                                                   "SCALE_X", "SCALE_Y"))[1L]]])
   }
   expect_identical(panels(plot_enumeration(single, what = "all")),
-                   c("AIC", "KIC", "BIC", "SABIC", "CAIC", "AWE", "ICL", "CLC"))
+                   c("AIC", "KIC", "AIC3", "BIC", "SABIC", "CAIC", "AWE", "ICL", "CLC"))
   expect_identical(panels(plot_enumeration(single)), c("AIC", "BIC", "ICL"))
   # Asked for by name, the group version is the same numbers, drawn under
   # the plain name.
