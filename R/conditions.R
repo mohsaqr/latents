@@ -82,7 +82,7 @@
 #'     covariates is not judged by that count. Raised as a warning too by
 #'     [fmm()] and [enumerate_fmm()] for a latent class factor analysis
 #'     (FMM-1) whose fitted factor means span fewer dimensions than it has
-#'     factors, leaving loadings the likelihood does not depend on.}
+#'     factors, leaving loadings the likelihood does not depend on, and by [fmm()] with covariates or regressions when the information does not identify the parameters at the estimate.}
 #'   \item{`latents_all_starts_failed`}{Every EM start failed, so no fit was
 #'     produced. The message gives the distinct start errors.}
 #'   \item{`latents_empty_profile`}{A profile has no observed responses for an
@@ -191,7 +191,7 @@
 #'     design rank deficient, or is a measurement indicator; or a predictor
 #'     given to `multilpa(profile_covariates =, group_covariates =)` is an
 #'     indicator or the group identifier, or makes the membership design rank
-#'     deficient.}
+#'     deficient; or the covariates of a structural [fmm()] are collinear.}
 #'   \item{`multilpa_indicator_reused`}{A measurement indicator was given as
 #'     an outcome to [three_step()] or as a predictor to [r3step()]. Raised
 #'     together with `latents_bad_outcome` or `latents_bad_covariate`.}
@@ -499,7 +499,7 @@
 #'     when a direct effect on a categorical indicator, or a class's logit on
 #'     such an indicator, is extreme (see *Direct effects on categorical
 #'     indicators* in [lca()]); Wald inference is then refused with
-#'     `latents_boundary_fit`.}
+#'     `latents_boundary_fit`. A structural [fmm()] warns so at a separated or empty profile.}
 #'   \item{`latents_empty_transition_row`}{A profile is never occupied before
 #'     a final occasion, so its transition row is uniform by construction
 #'     rather than estimated; `get_results(fit, "transitions", estimated =

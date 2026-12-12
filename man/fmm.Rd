@@ -299,33 +299,43 @@ direct effects (\code{direct_effects}) and \code{b} the membership slopes
 name: \code{loadings}, \code{intercepts}, \code{variance_model} and \code{factor_variances}
 mean what they mean without covariates, and \code{alpha_k} are the factor
 means of \emph{Models} (intercepts, once a factor is regressed). A factor
-regressed on another factor has a residual variance, uncorrelated with
-the other factors; the other factors covary. Mplus's default factor
-mixture with covariates is \code{intercepts = "equal"}; User's Guide example
-7.20 is that with \code{n_factors = list(f1 = ..., f2 = ...)} and
-\code{factor_regressions = list("f2 ~ f1" = "varying")}.
+regressed on another factor has a residual variance, uncorrelated with the
+other factors. The others covary as without regressions: freely in a model
+of Clark et al. (as in Mplus), not in a mixture of factor analysers (the
+default switches). Mplus's default with covariates is
+\code{intercepts = "equal"}; User's Guide example 7.20 is that with
+\code{n_factors = list(f1 = ..., f2 = ...)}, \code{factor_regressions = list("f2 ~ f1" = "varying")}.
 
 Regressions among factors need factors named by their indicators
-(\code{n_factors} a list) and must be recursive. A covariate's effect on a
-factor is not identified beside its direct effects on every indicator of
-that factor. Covariates are used in their units and must be complete;
-\code{missing = "fiml"} integrates missing indicators out. \code{weights} are not
-taken.
+(\code{n_factors} a list) and must be recursive. A model whose parameters no
+data can recover from the profiles' means, slopes, covariances and
+membership logits is refused: a covariate's effect on a factor beside
+direct effects on every indicator the factor reaches, or a regression among
+factors that the factor means absorb. Covariates must be complete and not
+collinear; the search does not depend on their units. Intercepts and factor
+means are values at covariate zero: with equal intercepts and a direct
+effect varying across profiles the equality holds there, and the model
+changes with the covariate's origin (centre it to state it at the mean).
+\code{missing = "fiml"} integrates missing indicators out. No \code{weights}.
 
 The factor mixture without the structural part is searched first, as
-\code{fmm()} searches it (\code{n_starts}, default 30); the log likelihood of the
-full model is then maximized from that solution and from
-\code{ceiling(n_starts / 3) - 1} random perturbations of it by a bounded
-quasi-Newton search with analytic gradients, and the best start is
-finished by Newton steps. \code{tol} (default \code{1e-8}) is the largest score
-per observed value at a maximum, \code{max_iter} (default 2000) the
-quasi-Newton iterations of a start. A variance on \code{min_variance} or an
-observed information that is not positive definite is a
-\code{latents_boundary} warning and gives no standard errors; a fit short of
-a maximum warns \code{latents_unconverged}. Standard errors are from the
-observed information or, with \code{vcov_type = "robust"}, the sandwich with
-the rows as units (Mplus's MLR). The verbs that refit or compare \code{\link[=lpa]{lpa()}}
-fits do not take a fit of this class.
+\code{fmm()} searches it (\code{n_starts}, default 30). The full model has
+\code{ceiling(n_starts / 3)} starts (column \code{kind} of \code{"starts"}): that
+solution, the same with the slopes its factor scores give, then partitions
+of the rows by a mixture of regressions of the pooled scores, random slopes
+of either sign and perturbations. Each is searched by a bounded
+quasi-Newton method (\code{max_iter}, default 2000); the best are finished by
+Newton steps until one is at a maximum. \code{tol} (default \code{1e-8}) bounds
+\verb{sqrt(g' I^-1 g / N)}, the gradient \code{g} in the metric of the information
+\code{I} per \code{N} observed values. A warning, and no standard errors, for a
+variance on \code{min_variance} (\code{latents_boundary}), a membership logit heading
+to infinity (\code{latents_extreme_coefficients}) and an information that does
+not identify the parameters at the estimate (\code{latents_unidentified};
+\code{identified} in \code{"fit"}); a fit short of a maximum warns
+\code{latents_unconverged}. Standard errors are from the observed information
+or, with \code{vcov_type = "robust"}, the sandwich with the rows as units
+(Mplus's MLR). The verbs that refit or compare \code{\link[=lpa]{lpa()}} fits do not take a
+fit of this class.
 }
 
 \section{Factor scores and standardized estimates}{
@@ -335,8 +345,8 @@ Factor scores are the regression method's within each profile (Thomson,
 covariates, with its conditional standard deviation. \code{"factor_scores"}
 weights them by the row's posterior probabilities (\code{score}, Mplus's
 saved \code{F}, with the standard deviation of that mixture) and gives the
-score in the most likely profile (\code{profile_score}, Mplus's \code{C_F}). A
-factor's origin is its mean in the reference profile.
+score in the most likely profile (\code{profile_score}, Mplus's \code{C_F}), from a
+factor's mean in the reference profile; a row without indicators has none.
 
 \code{"standardized"} gives Mplus's three standardizations by profile:
 \code{"stdyx"} (by the model's standard deviations of factors, indicators and
@@ -345,8 +355,8 @@ only); a variance becomes its share of the variable's variance, a
 covariance of factors their correlation. \code{"r_squared"} is the explained
 share of each indicator and regressed factor. Standard errors are the
 delta method's; the covariates' covariance within a profile is the
-posterior-weighted one, and its sampling variability enters as that of
-a normal sample covariance of all rows, as in Mplus.
+posterior-weighted one, with the sampling variability of a normal sample
+covariance of all rows independent of the estimates (Mplus; both \code{vcov_type}).
 }
 
 \section{Categorical indicators}{
@@ -434,13 +444,13 @@ factors that correlate beyond 0.95. The fitting conditions are those of
 \code{\link[=lpa]{lpa()}}. With covariates or structural regressions:
 \code{latents_bad_argument} for a term that is not \code{"outcome ~ predictor"},
 names an unknown factor or indicator or an effect twice, a control the
-model does not take, or covariates with categorical indicators;
-\code{latents_bad_data} for a covariate that is absent, not numeric,
-incomplete or constant, or a row without an observed indicator;
-\code{latents_unidentified} for regressions among factors that are not named
-by their indicators or not recursive, or an effect on a factor beside
-direct effects on all its indicators; \code{latents_all_starts_failed};
-warnings \code{latents_boundary} and \code{latents_unconverged}; \code{\link[=vcov]{vcov()}} raises
+model does not take or is given twice, or covariates with categorical
+indicators; \code{latents_bad_data} for a covariate that is absent, not
+numeric, incomplete or constant, or a row without an observed indicator;
+\code{latents_bad_covariate} for collinear covariates; \code{latents_unidentified}
+for regressions among factors not named by their indicators or not
+recursive, or a model no data identify; \code{latents_all_starts_failed}; the
+warnings of that section; \code{\link[=vcov]{vcov()}} raises
 \code{latents_boundary_fit} and \code{latents_no_converge}. With categorical
 indicators: \code{latents_bad_argument} for a
 switch or control the model does not take, or a control given twice;

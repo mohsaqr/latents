@@ -93,7 +93,7 @@ its table (negative degrees of freedom); a model with membership
 covariates is not judged by that count. Raised as a warning too by
 \code{\link[=fmm]{fmm()}} and \code{\link[=enumerate_fmm]{enumerate_fmm()}} for a latent class factor analysis
 (FMM-1) whose fitted factor means span fewer dimensions than it has
-factors, leaving loadings the likelihood does not depend on.}
+factors, leaving loadings the likelihood does not depend on, and by \code{\link[=fmm]{fmm()}} with covariates or regressions when the information does not identify the parameters at the estimate.}
 \item{\code{latents_all_starts_failed}}{Every EM start failed, so no fit was
 produced. The message gives the distinct start errors.}
 \item{\code{latents_empty_profile}}{A profile has no observed responses for an
@@ -204,7 +204,7 @@ within a group when group-level membership is predicted, makes the
 design rank deficient, or is a measurement indicator; or a predictor
 given to \code{multilpa(profile_covariates =, group_covariates =)} is an
 indicator or the group identifier, or makes the membership design rank
-deficient.}
+deficient; or the covariates of a structural \code{\link[=fmm]{fmm()}} are collinear.}
 \item{\code{multilpa_indicator_reused}}{A measurement indicator was given as
 an outcome to \code{\link[=three_step]{three_step()}} or as a predictor to \code{\link[=r3step]{r3step()}}. Raised
 together with \code{latents_bad_outcome} or \code{latents_bad_covariate}.}
@@ -517,7 +517,7 @@ before interpreting the coefficient or its standard error. Raised too
 when a direct effect on a categorical indicator, or a class's logit on
 such an indicator, is extreme (see \emph{Direct effects on categorical
 indicators} in \code{\link[=lca]{lca()}}); Wald inference is then refused with
-\code{latents_boundary_fit}.}
+\code{latents_boundary_fit}. A structural \code{\link[=fmm]{fmm()}} warns so at a separated or empty profile.}
 \item{\code{latents_empty_transition_row}}{A profile is never occupied before
 a final occasion, so its transition row is uniform by construction
 rather than estimated; \code{get_results(fit, "transitions", estimated = FALSE)} lists such rows. The general \code{\link[=lta]{lta()}} engine raises it too, for
