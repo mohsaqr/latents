@@ -123,6 +123,7 @@ reports a score that is not zero at the estimates.
 \examples{
 # Experience sampling: up to five beeps a day, many of them skipped, so
 # the gaps between a student's answers differ. Time in days.
+\donttest{
 esm <- transform(student_esm, clock = day + beep / 5)
 fit <- lta(
   esm, vars = c("happy", "relaxed", "worried", "exhausted"),
@@ -134,6 +135,7 @@ get_results(fit, what = "sojourn")
 # The probability of each mood a beep later and a day later.
 get_results(fit, what = "transitions", interval = 0.2)
 get_results(fit, what = "transitions", interval = 1)
+}
 }
 \references{
 Bockenholt, U. (2005). A latent Markov model for the analysis of
