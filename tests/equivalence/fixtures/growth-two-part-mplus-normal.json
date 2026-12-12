@@ -1,0 +1,65 @@
+{
+  "fit": [
+    {
+      "run": "tp3-none",
+      "data": "tp3.dat",
+      "log_likelihood": -4586.024,
+      "n_parameters": 8
+    }
+  ],
+  "parameters": [
+    {
+      "key": "random|binary ~ continuous|Covariance",
+      "estimate": 3.293,
+      "se": 2.238
+    },
+    {
+      "key": "coefficients|binary|time",
+      "estimate": 0.278,
+      "se": 0.075
+    },
+    {
+      "key": "coefficients|continuous|(Intercept)",
+      "estimate": 4.877,
+      "se": 0.908
+    },
+    {
+      "key": "coefficients|continuous|time",
+      "estimate": 1.887,
+      "se": 0.588
+    },
+    {
+      "key": "threshold",
+      "estimate": -0.258,
+      "se": 0.103
+    },
+    {
+      "key": "random|binary|Variance",
+      "estimate": 0.867,
+      "se": 0.223
+    },
+    {
+      "key": "random|continuous|Variance",
+      "estimate": 42.177,
+      "se": 10.877
+    },
+    {
+      "key": "residual_variance",
+      "estimate": 121.519,
+      "se": 42.369
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-two-part-mplus-normal.R",
+    "generated_at": "2026-12-12T11:11:59+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-two-part-tp3.dat",
+        "sha256": "68dda8372f50451bb81f2d29a3ccbbbe89de8323505a2c9743e5eea8159bde68"
+      }
+    ],
+    "source": "Mplus 9.1.1 Demo run tp3-none of the kit equivalence/growth-two-part/mplus (DATA TWOPART with TRANSFORM = NONE, one class, ALGORITHM = INTEGRATION, INTEGRATION = 15, estimator MLR) on data simulated by equivalence/growth-two-part/simulate-data.R"
+  }
+}

@@ -12,7 +12,10 @@ testthat::local_edition(3)
 #                  variances (tp2a from Mplus's own starts, tp2a-start from
 #                  latents' estimates), and with a random slope of the
 #                  continuous part as well (tp3b, three random effects, Mplus's
-#                  own starts).
+#                  own starts). And positive = "normal": a one-class run with
+#                  TRANSFORM = NONE (tp3-none, the amounts themselves normal
+#                  and not truncated at zero),
+#                  fixtures/growth-two-part-mplus-normal.json.
 #   Latent GOLD 6.1  the model as two dependent variables of a long file (the
 #                  indicator with a logit, the log amount, missing where the
 #                  indicator is 0, normal), a correlated factor in each, two
@@ -28,6 +31,7 @@ testthat::local_edition(3)
 # comparison.
 
 mplus <- reference_fixture("fixtures/growth-two-part-mplus.json")
+mplus_normal <- reference_fixture("fixtures/growth-two-part-mplus-normal.json")
 latentgold <- reference_fixture("fixtures/growth-two-part-latentgold.json")
 covers <- c("mixture_regression()", "get_results.latents_growth_integrated()",
             "as.data.frame.latents_growth_integrated()", "logLik.latents_growth_integrated()",
@@ -215,6 +219,54 @@ test_that("a random slope of the continuous part as well: the same maximum from 
   fit <- two_part_fit("tp3b")
   expect_true(fit$converged)
   compare_run(fit, "tp3b")
+})
+
+test_that("positive = \"normal\" is Mplus's two-part model of the untransformed amounts (TRANSFORM = NONE)", {
+  fit <- mixture_regression(y ~ time, data = two_part_long("growth-two-part-tp3.dat", 0:2),
+                            n_classes = 1, family = "two_part", positive = "normal", id = "id",
+                            class_level = "group", random = ~ 1, variance = "equal",
+                            integration_points = 15, n_starts = 0, seed = 1, tol = 1e-10,
+                            vcov_type = "robust")
+  expect_true(fit$converged)
+  rows <- mplus_normal$parameters
+  coefficients <- as.data.frame(get_results(fit, "coefficients"))
+  growth <- subset(coefficients, parameter == "coefficient")
+  random <- subset(as.data.frame(get_results(fit, "random")),
+                   parameter %in% c("Variance", "Covariance"))
+  intercept <- subset(growth, part == "binary" & term == "(Intercept)")
+  sd <- subset(coefficients, parameter == "residual_sd")
+  # Mplus's threshold is minus the binary intercept; the residual variance has
+  # the delta-method error of the squared standard deviation.
+  ours <- rbind(
+    data.frame(key = sprintf("coefficients|%s|%s", growth$part, growth$term),
+               estimate = growth$estimate, se = growth$std_error),
+    data.frame(key = sprintf("random|%s|%s", random$part, random$parameter),
+               estimate = random$estimate, se = random$std_error),
+    data.frame(key = c("threshold", "residual_variance"),
+               estimate = c(-intercept$estimate, sd$estimate^2),
+               se = c(intercept$std_error, 2 * sd$estimate * sd$std_error)))
+  ours$se <- ours$se * sqrt((fit$spec$n_groups - 1) / fit$spec$n_groups)
+  ours <- ours[match(rows$key, ours$key), ]
+  expect_reference(sum(!is.na(ours$key)), nrow(rows), reference = mplus_normal, covers = covers,
+                   quantity = "every Mplus parameter has a latents estimate, tp3-none",
+                   tolerance = 0)
+  expect_reference(length(coef(fit)), as.integer(mplus_normal$fit$n_parameters),
+                   reference = mplus_normal, covers = covers, tolerance = 0,
+                   quantity = "number of free parameters, tp3-none")
+  # No Jacobian: the normal positive part is a density of the amounts themselves.
+  expect_reference(fit$log_likelihood, mplus_normal$fit$log_likelihood, reference = mplus_normal,
+                   covers = covers, tolerance = 1e-3,
+                   quantity = "log likelihood of the indicators and the amounts, tp3-none")
+  invisible(lapply(seq_len(nrow(rows)), function(i) {
+    expect_reference(ours$estimate[[i]], rows$estimate[[i]], reference = mplus_normal,
+                     covers = covers, tolerance = 0.5e-3 + 0.02 * rows$se[[i]],
+                     quantity = sprintf("estimate %s, tp3-none", rows$key[[i]]))
+  }))
+  invisible(lapply(seq_len(nrow(rows)), function(i) {
+    expect_reference(ours$se[[i]], rows$se[[i]], reference = mplus_normal, covers = covers,
+                     tolerance = 0.5e-3 + 0.03 * rows$se[[i]],
+                     quantity = sprintf("robust standard error %s, tp3-none", rows$key[[i]]))
+  }))
 })
 
 test_that("random intercepts of both parts: Latent GOLD 6.1's likelihood, estimates and standard errors", {
