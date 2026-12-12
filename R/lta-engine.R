@@ -10,7 +10,13 @@
 # own means and variances at each occasion.
 
 #' Covariate columns as a numeric matrix, factors expanded to indicators
+#' @param data The data.
+#' @param covariates Column names.
 #' @return A matrix with one row per data row and named columns, or `NULL`.
+#'   Raises `latents_bad_data` for a missing column or value and
+#'   `latents_bad_covariate` for a factor, character or logical covariate
+#'   that takes one value (its indicators cannot be built; a constant numeric
+#'   covariate is refused by the rank check of its design).
 #' @noRd
 .lta_covariate_matrix <- function(data, covariates) {
   if (length(covariates) == 0L) return(NULL)
@@ -28,6 +34,19 @@
   if (anyNA(frame)) {
     stop(errorCondition("Transition and initial covariates must be complete.",
                         class = "latents_bad_data", call = NULL))
+  }
+  # model.matrix() cannot contrast a factor of one level and says so in its
+  # own words; the constant covariate is refused as every other one is.
+  constant <- vapply(frame, function(column) {
+    !is.numeric(column) && length(unique(column)) < 2L
+  }, logical(1))
+  if (any(constant)) {
+    stop(errorCondition(sprintf(paste(
+      "%s %s one value in every row, so its logits are not identified. Remove",
+      "constant covariates."),
+      paste(sprintf("`%s`", covariates[constant]), collapse = ", "),
+      if (sum(constant) > 1L) "take" else "takes"),
+      class = "latents_bad_covariate", call = NULL))
   }
   design <- stats::model.matrix(stats::reformulate(covariates), frame)
   design <- design[, colnames(design) != "(Intercept)", drop = FALSE]
