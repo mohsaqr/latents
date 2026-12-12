@@ -980,6 +980,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   .latents_require(
     "`vars` must be a character vector of column names" =
       is.character(vars) && length(vars) >= 1L && !anyNA(vars),
+    "`vars` must name each indicator once" = !anyDuplicated(vars),
     "Every column in `vars` must be in `data`" = all(vars %in% names(data)),
     "`vars` must name numeric columns, or name categorical ones in `categorical`, `ordinal` or `count`" =
       length(c(categorical, ordinal, count)) > 0L ||
