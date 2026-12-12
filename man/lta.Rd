@@ -498,8 +498,8 @@ transitions, invariant measurement, no covariates or stayer class
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.
-Missing responses are handled under
-\code{missing = "fiml"}, and sequences may differ in length.
+Missing responses are handled under \code{missing = "fiml"}, sequences may
+differ in length, and a person of weight zero is not part of the sample.
 
 The intercept is integrated out numerically, on equally spaced nodes
 placed at each response pattern's posterior mean and standard deviation.

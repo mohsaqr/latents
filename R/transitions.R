@@ -868,8 +868,8 @@
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.
-#' Missing responses are handled under
-#' `missing = "fiml"`, and sequences may differ in length.
+#' Missing responses are handled under `missing = "fiml"`, sequences may
+#' differ in length, and a person of weight zero is not part of the sample.
 #'
 #' The intercept is integrated out numerically, on equally spaced nodes
 #' placed at each response pattern's posterior mean and standard deviation.

@@ -1247,9 +1247,15 @@
   categorical <- intersect(vars, categorical)
   ordinal <- intersect(vars, ordinal)
   count <- intersect(vars, count)
+  # A person of weight zero is not part of the sample: its rows do not
+  # decide an indicator's categories, are not refused for a missing value
+  # and do not set the variance bound, as in the other weighted models. A
+  # value such a row holds outside the categories is missing.
+  contributing <- .multilpa_contributing_rows(data, weights)
   measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing,
                                               min_probability,
-                                              other = c(ordinal, count))
+                                              other = c(ordinal, count),
+                                              weights = weights)
   wide <- measurement$n_categories != 2L
   if (any(wide)) {
     stop(errorCondition(sprintf(paste(
@@ -1259,7 +1265,8 @@
       if (sum(wide) == 1L) "has" else "have"),
       class = "latents_bad_data", call = NULL))
   }
-  extra <- .latents_prepare_extra(data, ordinal, count, missing)
+  extra <- .latents_prepare_extra(data, ordinal, count, missing,
+                                  contributing = contributing)
   family <- ifelse(vars %in% categorical, "binary",
                    ifelse(vars %in% ordinal, "ordinal",
                           ifelse(vars %in% count, "count", "continuous")))
@@ -1267,7 +1274,8 @@
   n_categories[family == "binary"] <- 2L
   n_categories[family == "ordinal"] <- extra$ordinal_categories
   # The bound of the model without the intercept, in the units of the data.
-  min_variance <- .latents_resolve_min_variance(min_variance, measurement$x)
+  min_variance <- .latents_resolve_min_variance(min_variance, measurement$x,
+                                                if (!all(contributing)) 1 * contributing)
   spec <- .lta_ri_spec(vars, family, n_categories, variance_model, min_variance)
   values <- matrix(vapply(seq_along(vars), function(item) {
     name <- vars[item]
@@ -1286,7 +1294,8 @@
       "No group is observed at two occasions, so no transition can be estimated.",
       class = "latents_bad_transition", call = NULL))
   }
-  if (!any(.lta_occupied_occasions(layout, values, NULL, NULL)[-1L])) {
+  if (!any(.lta_occupied_occasions(layout, values, NULL, NULL,
+                                   if (!all(contributing)) 1 * contributing)[-1L])) {
     stop(errorCondition(paste(
       "No occasion after the first has an observed indicator, so no transition",
       "can be estimated."), class = "latents_bad_transition", call = NULL))
@@ -1331,7 +1340,8 @@
   initial <- .latents_prepare_starts(n_starts, function(start_index) {
     .lta_ri_start(baseline, spec, n_profiles, start_index)
   })
-  n_observed <- .latents_observed_values(values)
+  n_observed <- .latents_observed_values(
+    values, row_weights = if (!all(contributing)) 1 * contributing)
   # A start stops, and two starts tie, at the larger of `tol` and the error
   # the integral is allowed while the starts are compared, both per observed
   # value: no smaller difference of log likelihoods means anything.
@@ -1346,6 +1356,7 @@
     min_probability = min_probability, drop_empty = drop_empty,
     n_parameters = n_parameters, row_names = rownames(data),
     weights = weights, sampling_weights = sampling_weights,
+    contributing = contributing,
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
                     converged = baseline$converged))
@@ -1439,12 +1450,15 @@
   # A row with no observed indicator is not classified, and a group without
   # one has no estimate of its intercept, as in the model without it.
   observed_per_row <- rowSums(!is.na(context$values))
-  informative <- observed_per_row > 0L
-  subject_posteriors[!informative, ] <- NA_real_
+  classified <- observed_per_row > 0L
+  subject_posteriors[!classified, ] <- NA_real_
   subject_profiles <- rep(NA_integer_, layout$n_observations)
-  subject_profiles[informative] <- max.col(
-    subject_posteriors[informative, , drop = FALSE], ties.method = "first")
-  informative_group <- seq_len(groups$n) %in% groups$index[informative]
+  subject_profiles[classified] <- max.col(
+    subject_posteriors[classified, , drop = FALSE], ties.method = "first")
+  informative_group <- seq_len(groups$n) %in% groups$index[classified]
+  # A person of weight zero is classified but is not part of the sample: its
+  # rows are in no count, as in the other weighted transition models.
+  informative <- classified & context$contributing
   intercept_mean <- rowSums(node_posterior * at$grid$eta)
   intercept_sd <- sqrt(pmax(rowSums(node_posterior * (at$grid$eta - intercept_mean)^2), 0))
   transition_counts <- matrix(

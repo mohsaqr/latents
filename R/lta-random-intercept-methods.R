@@ -214,8 +214,13 @@
     },
     initial = data.frame(
       derived("initial", "probability")[c("profile", "probability", measured)],
-      prevalence = unname(colMeans(
-        fit$subject_posteriors[fit$informative, , drop = FALSE])),
+      prevalence = {
+        # Of the sample: each row by its person's sampling weight.
+        weight <- (fit$sampling_weights[fit$group_index] %||%
+                     rep(1, fit$n_observations))[fit$informative]
+        unname(colSums(fit$subject_posteriors[fit$informative, , drop = FALSE] *
+                         weight) / sum(weight))
+      },
       row.names = NULL),
     responses = {
       second <- derived("response", "probability")
