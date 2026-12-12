@@ -169,6 +169,9 @@
   }
   if_given <- function(name) if (name %in% given) args[[name]]
   formulas <- args$formula
+  # A `Surv()` outcome makes the joint model of a trajectory and a time to an
+  # event (R/joint-survival.R).
+  if (.jsurv_is_joint(formulas)) return(.jsurv_mixture_regression(args, given, call))
   two_sided <- vapply(formulas, function(one) {
     inherits(one, "formula") && length(one) == 3L
   }, logical(1))

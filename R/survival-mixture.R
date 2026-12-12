@@ -276,10 +276,12 @@
 #' @param scale_shared Whether the classes share the scale of log time.
 #' @param min_variance Floor on a class's squared scale, as a fraction of the
 #'   variance of the log event times.
+#' @param joint Whether the time is one outcome of a joint model, whose other
+#'   outcome identifies the classes of a Cox model without predictors.
 #' @return The specification list.
 #' @noRd
 .survmix_spec <- function(formula, data, n_classes, family, common, membership, missing,
-                          scale_shared, min_variance) {
+                          scale_shared, min_variance, joint = FALSE) {
   refuse <- function(message, class = "latents_bad_data") {
     stop(errorCondition(message, class = class, call = NULL))
   }
@@ -356,7 +358,7 @@
   if (n_classes == 1L && (!intercept_only || any(z_offset != 0))) {
     refuse("`membership` covariates need two or more classes.", "latents_bad_argument")
   }
-  if (cox && n_classes > 1L && ncol(x) == 0L && intercept_only) {
+  if (cox && n_classes > 1L && ncol(x) == 0L && intercept_only && !joint) {
     refuse(paste(
       "A Cox mixture without a predictor or a membership covariate is not",
       "identified: with a non-parametric baseline hazard, any survival curve",
@@ -1150,9 +1152,14 @@
 #'   end that keeps its events stay where they are and the Cox baseline
 #'   updated, lowers the log likelihood by less than 0.001.
 #' @param evaluation `.survmix_evaluate()` at `params`.
+#' @param total_at `NULL`, or the log likelihood as a function of the
+#'   parameters, for a model the survival mixture is a part of.
 #' @return The positions of those coordinates in the packed vector.
 #' @noRd
-.survmix_boundary <- function(spec, layout, params, evaluation) {
+.survmix_boundary <- function(spec, layout, params, evaluation, total_at = NULL) {
+  total_at <- total_at %||% function(moved) {
+    sum(.survmix_evaluate(spec, layout, moved)$log_likelihood)
+  }
   k <- spec$n_classes
   cox <- identical(spec$type, "cox")
   posterior <- evaluation$posterior
@@ -1191,7 +1198,7 @@
     } else {
       moved$beta[constant, classes] <- moved$beta[constant, classes] - step * anchor
     }
-    further <- sum(.survmix_evaluate(spec, layout, moved)$log_likelihood)
+    further <- total_at(moved)
     is.finite(further) && further >= total - 1e-3
   }
   if (is.null(candidates)) return(flagged)
