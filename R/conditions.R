@@ -537,6 +537,9 @@
 #'     perfectly correlated random effects), or, with `residual_correlation`,
 #'     the residual variance, process variance or process rate is on its
 #'     bound; the standard errors of those parameters are not reported.}
+#'   \item{`latents_quadrature_inaccurate`}{[growth-integration]: four more
+#'     quadrature points per random effect change the log likelihood at the
+#'     estimates by more than 0.01; raise `integration_points`.}
 #'   \item{`latents_singular_covariance`}{A growth mixture with correlated
 #'     residuals met a marginal covariance that is numerically singular (a
 #'     process variance far larger than the residual variance). During

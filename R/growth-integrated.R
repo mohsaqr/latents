@@ -14,17 +14,25 @@
 # (R/quadrature-multi.R): each person's nodes sit at the mode of its class
 # posterior of u and are spread by the inverse curvature there.
 #
-# Estimation is quasi-Newton on the quadrature sum with the nodes held fixed
-# in u (rounds), the nodes re-placed at the new estimate between rounds until
-# the log likelihood stops changing: the quasi-Newton part of Mplus's EM + QN
-# (ALGORITHM = INTEGRATION) and the second phase of GLMMadaptive. With the
-# nodes fixed, the score is analytic in every coordinate that enters the
-# linear predictor (the coefficients and the Cholesky factors: d eta / d L_k =
-# z u'), by Fisher's identity the node- and class-posterior-weighted
-# derivative of the row densities; the few family coordinates (thresholds,
-# dispersions, inflation, residual variances) are differenced row by row at
-# the same linear predictors. Standard errors are the inverse of the numerical
-# Jacobian of that score at the final nodes, through the inference service.
+# The function maximized is the adaptive log likelihood itself: the nodes are
+# placed afresh at every evaluation (lme4's and GLMMadaptive's objective),
+# so the estimate is a stationary point of one function. The quasi-Newton
+# search takes as its gradient the score at those nodes held fixed: analytic
+# in every coordinate that enters the linear predictor (the coefficients and
+# the Cholesky factors: d eta / d L_k = z u'), by Fisher's identity the node-
+# and class-posterior-weighted derivative of the row densities, with the few
+# family coordinates (thresholds, dispersions, inflation, residual variances)
+# from analytic row scores. That score is the gradient of the integral, and
+# differs from the gradient of the adaptive rule by the derivative of the
+# quadrature error in the node placement: nothing at fifteen points, a great
+# deal at three (1000 persons with two Bernoulli outcomes: the score vanished
+# at a random-intercept standard deviation of 1.992, where the adaptive
+# three-point likelihood had a slope of -31.6 in its log and its maximum at
+# 1.687; review 2026-12-12). Convergence is therefore judged on the gradient
+# of the adaptive log likelihood by differences, and the search continued
+# with it where needed (.gi_maximize()). Standard errors are the inverse of
+# the numerical Jacobian of the score with the nodes re-placed at every
+# differenced point, through the inference service.
 #
 # Starting values come from the latent class growth model of the same family
 # (mixture_regression() without `random`): its distinct maxima, each given a
@@ -56,7 +64,8 @@
 #' Fifteen for one random effect (Mplus's default), eleven for two (121
 #' nodes) and seven for three (343): adaptive placement makes the error fall
 #' geometrically with the points, and `get_results(fit, "fit")` reports the
-#' change of the log likelihood under a finer rule.
+#' change of the log likelihood under a finer rule, which the fit warns about
+#' above `.gi_quadrature_tolerance()`.
 #' @param n_random Number of random effects.
 #' @noRd
 .gi_default_points <- function(n_random) c(15L, 11L, 7L)[n_random]
@@ -95,9 +104,9 @@
       !(is.numeric(integration_points) && length(integration_points) == 1L &&
         is.finite(integration_points) && integration_points == round(integration_points) &&
         integration_points >= 3 && integration_points <= 50)) {
-    # The nodes are held fixed within a round: one node (the Laplace
-    # approximation) then leaves the random-effect scale unpenalized, and two
-    # do not settle; three or more do.
+    # Three is the fewest for which the score at the nodes is a usable
+    # search gradient (one node, the Laplace approximation, has no curvature
+    # of the integrand in it); a coarse rule is warned about after the fit.
     bad("`integration_points` must be NULL or a single whole number from 3 to 50.")
   }
   invisible(NULL)
@@ -114,6 +123,12 @@
 #' @noRd
 .gi_spec <- function(spec, random_covariance, random_diagonal, integration_points) {
   n_random <- ncol(spec$random_design)
+  if (n_random < 1L) {
+    stop(errorCondition(paste(
+      "`random` has no terms (`~ 0`): a growth mixture needs at least one random",
+      "effect. Leave `random` out for a latent class growth model."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (n_random > 3L) {
     stop(errorCondition(sprintf(paste(
       "%d random effects: numerical integration is implemented for one to three",
@@ -134,6 +149,39 @@
   spec$rule <- .agh_rule(spec$integration_points, n_random, prune = 1e-12)
   spec$integrated <- TRUE
   spec
+}
+
+#' Whether one row per person identifies a random intercept
+#'
+#' A count does: one Poisson (or negative binomial, or zero-inflated) count
+#' per person with a normal random intercept is the Poisson log-normal
+#' model, overdispersed by mu^2 (exp(sigma^2) - 1), and a binomial count of
+#' more than one trial is overdispersed likewise. A Gaussian or censored
+#' normal outcome is not (the variance adds to the residual's), and neither
+#' is a binary or ordinal one (it rescales the link).
+#' @param spec The regression specification.
+#' @param carrying Which rows have positive weight.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.gi_singleton_identified <- function(spec, carrying) {
+  family <- spec$family %||% "gaussian"
+  family %in% c("poisson", "negative_binomial", "zero_inflated_poisson",
+                "zero_inflated_negative_binomial") ||
+    (identical(family, "binomial") && any(spec$trials[carrying] > 1))
+}
+
+#' Check that the random design identifies the covariance components
+#'
+#' The Gaussian growth mixture's structural check
+#' (`.growth_check_covariance_design()`): two random design columns that are
+#' multiples of each other, say, give covariance entries no data can tell
+#' apart. The censored normal has the Gaussian residual variance (or occasion
+#' variances) and is checked with it; the other families have none.
+#' @param spec The integrated specification.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.gi_check_covariance_design <- function(spec) {
+  .growth_check_covariance_design(spec, residual = .mixture_normal(spec$family))
 }
 
 #' The specification with every row repeated once per quadrature node
@@ -219,13 +267,73 @@
 }
 
 #' Log density of the count part with row dispersions
+#'
+#' The Poisson and negative binomial densities of the regression mixture,
+#' and where the mean exp(eta) leaves the range of a double their own stable
+#' forms in eta: y eta - exp(eta) - log y! below eta = -30, where the mean is
+#' below 1e-13 and `dpois()` would take the log of a rounded mean (-Inf for a
+#' positive count once the mean underflows); and for the negative binomial
+#' beyond |eta| = 700, with r = 1 / alpha and s = log(r + exp(eta)) by
+#' log-sum-exp, log Gamma(y + r) - log Gamma(r) - log y! + y (eta - s) +
+#' r (log r - s). A quadrature node can sit at such a predictor while the
+#' search is far from the maximum; its density is small, not impossible.
 #' @noRd
 .gi_count_log_density <- function(spec, params, eta) {
+  y <- matrix(spec$y, nrow(eta), ncol(eta))
   if (.mixture_overdispersed(spec$family)) {
-    return(.mixture_negative_binomial_log_density(spec$y, exp(eta),
-                                                  .gi_dispersion(spec, params, eta)))
+    alpha <- .gi_dispersion(spec, params, eta)
+    extreme <- is.finite(eta) & abs(eta) > 700
+    inside <- eta
+    inside[extreme] <- 0
+    out <- .mixture_negative_binomial_log_density(spec$y, exp(inside), alpha)
+    if (any(extreme)) {
+      size <- 1 / alpha[extreme]
+      at <- eta[extreme]
+      count <- y[extreme]
+      total <- pmax(log(size), at) + log1p(exp(-abs(at - log(size))))
+      out[extreme] <- lgamma(count + size) - lgamma(size) - lgamma(count + 1) +
+        count * (at - total) + size * (log(size) - total)
+    }
+    return(out)
   }
-  matrix(stats::dpois(spec$y, exp(eta), log = TRUE), nrow(eta), ncol(eta))
+  out <- matrix(stats::dpois(spec$y, exp(eta), log = TRUE), nrow(eta), ncol(eta))
+  small <- is.finite(eta) & eta < -30
+  out[small] <- (y * eta - exp(eta) - lgamma(y + 1))[small]
+  out
+}
+
+#' Zero-inflation logits of every row and class
+#' @return A rows-by-classes matrix, the shape of `eta`.
+#' @noRd
+.gi_inflation_logits <- function(spec, params, eta) {
+  if (.mixture_inflation_regressed(spec)) return(.mixture_inflation_logits(spec, params))
+  matrix(stats::qlogis(params$inflation), nrow(eta), ncol(eta), byrow = TRUE)
+}
+
+#' Zero-inflated log density and the share of the count state, in logs
+#'
+#' With a the inflation logit, log pi = log F(a) and log(1 - pi) = log F(-a)
+#' from `plogis(log.p = TRUE)`: a positive count has log(1 - pi) + log f(y),
+#' finite however large a is, and a zero the log-sum-exp of log pi and
+#' log(1 - pi) + log f(0). `count_state` is the posterior probability that
+#' the row came from the count part (1 for a positive count).
+#' @return A list of rows-by-classes matrices `log_density`, `count_state`
+#'   and `probability` (pi).
+#' @references Lambert, D. (1992). Zero-inflated Poisson regression, with an
+#'   application to defects in manufacturing. Technometrics, 34(1), 1-14.
+#' @noRd
+.gi_zero_inflated <- function(spec, params, eta) {
+  logit <- .gi_inflation_logits(spec, params, eta)
+  log_structural <- stats::plogis(logit, log.p = TRUE)
+  log_count <- stats::plogis(-logit, log.p = TRUE) + .gi_count_log_density(spec, params, eta)
+  zero <- matrix(spec$y == 0, nrow(eta), ncol(eta))
+  top <- pmax(log_structural, log_count)
+  either <- top + log(exp(log_structural - top) + exp(log_count - top))
+  either[top == -Inf] <- -Inf
+  count_state <- exp(log_count - either)
+  count_state[!zero | either == -Inf] <- 1
+  list(log_density = ifelse(zero, either, log_count), count_state = count_state,
+       probability = stats::plogis(logit))
 }
 
 #' Row log densities at given linear predictors
@@ -244,28 +352,145 @@
     poisson = ,
     negative_binomial = .gi_count_log_density(spec, params, eta),
     zero_inflated_poisson = ,
-    zero_inflated_negative_binomial = .mixture_zero_inflated_log_density(
-      y, .gi_count_log_density(spec, params, eta),
-      .mixture_inflation_probability(spec, params)),
-    ordinal = .ordinal_log_density(spec, params, eta),
+    zero_inflated_negative_binomial = .gi_zero_inflated(spec, params, eta)$log_density,
+    ordinal = .gi_ordinal_log_density(spec, params, eta),
     censored_normal = .gi_censored(spec, params, eta, derivatives = FALSE)$log_density)
+}
+
+#' Mean and variance of a standard normal truncated to a short interval
+#'
+#' By the ten-node Gauss-Legendre rule of `.probit_log_interval()`, about the
+#' interval's centre, so an interval of width 1e-20 has its mean at the
+#' centre and a variance of the order of the width squared instead of the
+#' ratio of two rounded differences. The interval is given by its lower
+#' bound and its width, which stays positive where the two bounds round to
+#' one number.
+#' @param lower Finite lower bounds.
+#' @param width Positive widths.
+#' @return A list of `mean`, `variance` and `log_probability`, one per
+#'   interval.
+#' @noRd
+.gi_truncated_moments <- function(lower, width) {
+  half <- width / 2
+  centre <- lower + half
+  rule <- .probit_interval_rule
+  log_terms <- stats::dnorm(outer(centre, rep(1, length(rule$nodes))) +
+                              outer(half, rule$nodes), log = TRUE) +
+    matrix(log(rule$weights), length(lower), length(rule$nodes), byrow = TRUE)
+  total <- .latents_log_sum_exp(log_terms)
+  weights <- exp(log_terms - total)
+  offset <- drop(weights %*% rule$nodes)
+  spread <- drop(weights %*% rule$nodes^2) - offset^2
+  list(mean = centre + half * offset, variance = half^2 * pmax(spread, 0),
+       log_probability = log(half) + total)
+}
+
+#' Which probit intervals are short: the ordinal engine's rule, by the width
+#' @param bounds From `.ordinal_bounds()`.
+#' @noRd
+.gi_short_interval <- function(bounds) {
+  is.finite(bounds$upper) & is.finite(bounds$lower) & bounds$gap > 0 &
+    bounds$gap * (1 + pmax(abs(bounds$upper), abs(bounds$lower))) <= 1
+}
+
+#' Ordinal row log probabilities
+#'
+#' `.ordinal_log_density()`, and under the probit link a short interval by
+#' its width: two thresholds 1e-20 apart less a linear predictor of 2 are one
+#' number, which has no probability, while their interval has.
+#' @inheritParams .gi_log_density
+#' @return A rows-by-classes matrix.
+#' @noRd
+.gi_ordinal_log_density <- function(spec, params, eta) {
+  out <- .ordinal_log_density(spec, params, eta)
+  if (!.mixture_probit(spec)) return(out)
+  bounds <- .ordinal_bounds(spec, params, eta)
+  short <- .gi_short_interval(bounds)
+  if (any(short)) {
+    out[short] <- .gi_truncated_moments(bounds$lower[short],
+                                        bounds$gap[short])$log_probability
+  }
+  out
+}
+
+#' Ordinal derivatives of the row log probabilities in eta
+#'
+#' With a and b the upper and lower bounds less eta: under the logit link
+#' the first derivative is F(a) + F(b) - 1 and minus the second
+#' F(a)(1 - F(a)) + F(b)(1 - F(b)), in which the terms in 1 / (exp(a - b) - 1)
+#' of the derivatives in a and b have cancelled exactly, so two nearly equal
+#' thresholds leave them finite and right. Under the probit link they are the
+#' mean of a standard normal truncated to (b, a) and one less its variance;
+#' a short interval takes them from `.gi_truncated_moments()`.
+#' @return A list of rows-by-classes matrices `gradient` and `weight`.
+#' @noRd
+.gi_ordinal_eta <- function(spec, params, eta) {
+  bounds <- .ordinal_bounds(spec, params, eta)
+  if (!.mixture_probit(spec)) {
+    upper <- stats::plogis(bounds$upper)
+    lower <- stats::plogis(bounds$lower)
+    return(list(gradient = upper + lower - 1,
+                weight = upper * stats::plogis(bounds$upper, lower.tail = FALSE) +
+                  lower * stats::plogis(bounds$lower, lower.tail = FALSE)))
+  }
+  short <- .gi_short_interval(bounds)
+  # The long intervals by the ordinal engine's derivatives in the bounds.
+  long <- bounds
+  long$upper[short] <- Inf
+  long$lower[short] <- -Inf
+  d <- .ordinal_probit_derivatives(long)
+  out <- list(gradient = -(d$upper + d$lower),
+              weight = pmax(-(d$upper_upper + d$lower_lower + 2 * d$upper_lower), 0))
+  if (any(short)) {
+    moments <- .gi_truncated_moments(bounds$lower[short], bounds$gap[short])
+    out$gradient[short] <- moments$mean
+    out$weight[short] <- pmax(1 - moments$variance, 0)
+  }
+  out
 }
 
 #' First derivative of the row log densities in eta and a positive weight
 #'
-#' The gradient is exact. The weight is minus the second derivative, except
-#' for the zero-inflated families, whose weight is that of the count part for
-#' the rows not in the structural zero: it only places the quadrature nodes.
+#' The gradient is exact. The weight is minus the second derivative, or zero
+#' where that is negative (a zero of a zero-inflated row between its two
+#' states): it only places the quadrature nodes, and a weight that is never
+#' negative keeps every person's curvature positive definite. The
+#' zero-inflated families also return `curvature`, minus the second
+#' derivative itself.
+#' The count derivatives are formed without the mean overflowing: the
+#' negative binomial's in exp(-|eta|), r (y - mu) / (r + mu) = r (y e^-eta -
+#' 1) / (r e^-eta + 1) above zero, and the Poisson's with the mean held at
+#' exp(600) (its density is zero long before; the derivative then only says
+#' which way the mode lies).
 #' @inheritParams .gi_log_density
+#' @param inflated `NULL`, or the result of `.gi_zero_inflated()` at `eta`
+#'   when the caller has it.
 #' @return A list of rows-by-classes matrices `gradient` and `weight`.
 #' @noRd
-.gi_eta_derivatives <- function(spec, params, eta) {
+.gi_eta_derivatives <- function(spec, params, eta, inflated = NULL) {
   y <- spec$y
-  negative_binomial <- function(count_state = 1) {
-    mu <- exp(eta)
+  count_part <- function() {
+    if (!.mixture_overdispersed(spec$family)) {
+      mu <- exp(pmin(eta, 600))
+      return(list(gradient = y - mu, weight = mu))
+    }
     size <- 1 / .gi_dispersion(spec, params, eta)
-    list(gradient = count_state * size * (y - mu) / (size + mu),
-         weight = count_state * size * mu * (size + y) / (size + mu)^2)
+    decay <- exp(-abs(eta))
+    above <- eta > 0
+    ratio <- ifelse(above, (y * decay - 1) / (size * decay + 1), (y - decay) / (size + decay))
+    curve <- ifelse(above, decay / (size * decay + 1)^2, decay / (size + decay)^2)
+    list(gradient = size * ratio, weight = size * (size + y) * curve)
+  }
+  # A zero of a zero-inflated row: with s the share of the count state, the
+  # gradient is s g and minus the second derivative s w - s (1 - s) g^2 (g
+  # and w the count part's), which is negative where the row's log density
+  # is convex in eta, between its two states; there the weight is zero.
+  inflated_count <- function(count_state) {
+    part <- count_part()
+    curvature <- count_state * part$weight -
+      .gi_weigh(count_state * (1 - count_state), part$gradient^2)
+    list(gradient = count_state * part$gradient, weight = pmax(curvature, 0),
+         curvature = curvature)
   }
   switch(spec$family,
     binomial = if (.mixture_probit(spec)) {
@@ -274,26 +499,12 @@
       p <- stats::plogis(eta)
       list(gradient = y - spec$trials * p, weight = spec$trials * p * (1 - p))
     },
-    poisson = {
-      mu <- exp(eta)
-      list(gradient = y - mu, weight = mu)
-    },
-    negative_binomial = negative_binomial(),
+    poisson = ,
+    negative_binomial = count_part(),
     zero_inflated_poisson = ,
-    zero_inflated_negative_binomial = {
-      count_state <- 1 - .mixture_structural_zero(
-        y, .gi_count_log_density(spec, params, eta),
-        .mixture_inflation_probability(spec, params))
-      if (.mixture_overdispersed(spec$family)) negative_binomial(count_state) else {
-        mu <- exp(eta)
-        list(gradient = count_state * (y - mu), weight = count_state * mu)
-      }
-    },
-    ordinal = {
-      d <- .ordinal_derivatives(spec, params, eta)
-      list(gradient = -(d$upper + d$lower),
-           weight = pmax(-(d$upper_upper + d$lower_lower + 2 * d$upper_lower), 0))
-    },
+    zero_inflated_negative_binomial = inflated_count(
+      (inflated %||% .gi_zero_inflated(spec, params, eta))$count_state),
+    ordinal = .gi_ordinal_eta(spec, params, eta),
     censored_normal = .gi_censored(spec, params, eta)[c("gradient", "weight")])
 }
 
@@ -413,15 +624,42 @@
 # ---------------------------------------------------------------------------
 # Quadrature nodes
 
+#' A weight times a value, zero where the weight is zero
+#'
+#' 0 * -Inf and 0 * NaN are NaN; a row or node of no weight contributes
+#' nothing whatever its density or derivative is there.
+#' @param weight Weights, recycled over `values`.
+#' @param values A vector or matrix.
+#' @return `weight * values`, with zeros where `weight` is zero.
+#' @noRd
+.gi_weigh <- function(weight, values) {
+  out <- weight * values
+  out[(weight == 0) & rep(TRUE, length(out))] <- 0
+  out
+}
+
 #' Place every person's nodes in every class
 #'
 #' The modes and curvatures of all persons in all classes are found together:
 #' person i of class k is unit `(k - 1) N + i`.
+#'
+#' Every family but the zero-inflated ones has a log-concave density in eta,
+#' so the posterior of u has one mode and the search may start anywhere: at
+#' `start`, the modes of the last evaluation, when given. A zero-inflated
+#' person's posterior is a mixture over which of its zeros are structural and
+#' can have two modes (all structural: the mode of its positive counts alone;
+#' none: the mode of the count part on every row). Those two modes are of
+#' log-concave posteriors, found from `start` like any other; the search of
+#' the person's own posterior then starts from both, and each person keeps
+#' the higher end point, so the nodes are a function of the parameters alone.
 #' @param spec The integrated specification.
 #' @param params The parameter list.
-#' @param start Units-by-q starting modes, or `NULL` for zeros.
-#' @return A list with `u` (q units-by-nodes matrices), `log_weight`, `mode`
-#'   and `converged`.
+#' @param start The `warm` element of an earlier call (starting modes), or
+#'   `NULL` for zeros.
+#' @return A list with `u` (q units-by-nodes matrices), `log_weight`, `mode`,
+#'   `unit_converged` (one per person and class), `converged` and `warm`,
+#'   what the next call may start from: the modes, or for a zero-inflated
+#'   family the two modes of the count part.
 #' @noRd
 .gi_locate <- function(spec, params, start = NULL) {
   n_persons <- spec$n_groups
@@ -432,33 +670,72 @@
   eta0 <- .mixture_linear_predictors(spec, params)
   factors <- .gi_factors(spec, params)
   block <- function(k) (k - 1L) * n_persons + seq_len(n_persons)
-  derivatives <- function(u) {
-    eta <- eta0
-    invisible(lapply(seq_len(n_classes), function(k) {
-      b <- u[block(k), , drop = FALSE] %*% t(factors[[k]])
-      eta[, k] <<- eta[, k] + rowSums(z * b[group, , drop = FALSE])
-    }))
-    density <- .gi_log_density(spec, params, eta)
-    pieces <- .gi_eta_derivatives(spec, params, eta)
-    value <- as.vector(rowsum(density, group, reorder = TRUE))
-    gradient <- do.call(rbind, lapply(seq_len(n_classes), function(k) {
-      rowsum(z * pieces$gradient[, k], group, reorder = TRUE) %*% factors[[k]]
-    }))
-    pairs <- expand.grid(a = seq_len(q), b = seq_len(q))
-    information <- do.call(rbind, lapply(seq_len(n_classes), function(k) {
-      zwz <- vapply(seq_len(nrow(pairs)), function(r) {
-        rowsum(z[, pairs$a[r]] * z[, pairs$b[r]] * pieces$weight[, k], group,
-               reorder = TRUE)[, 1L]
-      }, numeric(n_persons))
-      matrix(zwz, n_persons, q * q) %*% kronecker(factors[[k]], factors[[k]])
-    }))
-    list(value = value, gradient = matrix(gradient, ncol = q),
-         information = matrix(information, ncol = q * q))
+  pairs <- expand.grid(a = seq_len(q), b = seq_len(q))
+  # The derivatives of the unit log likelihoods under `family_spec`, the rows
+  # weighted by `rows` (1, or 0 to leave a row out).
+  derivatives_of <- function(family_spec, rows = 1) {
+    function(u) {
+      eta <- eta0 + vapply(seq_len(n_classes), function(k) {
+        b <- u[block(k), , drop = FALSE] %*% t(factors[[k]])
+        rowSums(z * b[group, , drop = FALSE])
+      }, numeric(spec$n))
+      # A zero-inflated row's density and derivatives share their pieces.
+      inflated <- if (.mixture_zero_inflated(family_spec$family)) {
+        .gi_zero_inflated(family_spec, params, eta)
+      }
+      pieces <- .gi_eta_derivatives(family_spec, params, eta, inflated)
+      density <- .gi_weigh(rows, inflated$log_density %||%
+                             .gi_log_density(family_spec, params, eta))
+      slope <- .gi_weigh(rows, pieces$gradient)
+      weight <- .gi_weigh(rows, pieces$weight)
+      value <- as.vector(rowsum(density, group, reorder = TRUE))
+      gradient <- do.call(rbind, lapply(seq_len(n_classes), function(k) {
+        rowsum(z * slope[, k], group, reorder = TRUE) %*% factors[[k]]
+      }))
+      information_of <- function(weight) {
+        do.call(rbind, lapply(seq_len(n_classes), function(k) {
+          zwz <- vapply(seq_len(nrow(pairs)), function(r) {
+            rowsum(z[, pairs$a[r]] * z[, pairs$b[r]] * weight[, k], group,
+                   reorder = TRUE)[, 1L]
+          }, numeric(n_persons))
+          matrix(zwz, n_persons, q * q) %*% kronecker(factors[[k]], factors[[k]])
+        })) |> matrix(ncol = q * q)
+      }
+      out <- list(value = value, gradient = matrix(gradient, ncol = q),
+                  information = information_of(weight))
+      # The exact curvature where it differs from the positive weight: a
+      # person's sum is usually positive definite though a row's is not.
+      if (!is.null(pieces$curvature)) {
+        out$fallback <- out$information
+        out$information <- information_of(.gi_weigh(rows, pieces$curvature))
+      }
+      out
+    }
   }
-  start <- start %||% matrix(0, n_persons * n_classes, q)
-  located <- .agh_mode(derivatives, start)
+  zeros <- matrix(0, n_persons * n_classes, q)
+  if (!.mixture_zero_inflated(spec$family)) {
+    located <- .agh_mode(derivatives_of(spec), start %||% zeros)
+    warm <- located$mode
+  } else {
+    part <- spec
+    part$family <- sub("^zero_inflated_", "", spec$family)
+    warm <- list(
+      positive = .agh_mode(derivatives_of(part, as.numeric(spec$y > 0)),
+                           start$positive %||% zeros)$mode,
+      every = .agh_mode(derivatives_of(part), start$every %||% zeros)$mode)
+    located <- .agh_mode_best(derivatives_of(spec), unname(warm))
+  }
   nodes <- .agh_nodes(located$mode, located$factor, spec$rule)
-  c(nodes, list(mode = located$mode, converged = located$converged))
+  c(nodes, located[c("mode", "unit_converged", "converged")], list(warm = warm))
+}
+
+#' Starting modes carried to a relabelling of the classes
+#' @param warm The `warm` element of `.gi_locate()`.
+#' @param rows The units in their new order.
+#' @noRd
+.gi_warm_rows <- function(warm, rows) {
+  if (is.list(warm)) return(lapply(warm, function(mode) mode[rows, , drop = FALSE]))
+  warm[rows, , drop = FALSE]
 }
 
 # ---------------------------------------------------------------------------
@@ -550,8 +827,8 @@
   gradient <- .gi_eta_derivatives(expanded, params, predictors$eta)$gradient
   # Per class: the derivative in eta weighted by the class and node posteriors.
   weighted <- lapply(seq_len(n_classes), function(k) {
-    matrix(gradient[, k], n, n_nodes) *
-      (evaluation$node_posterior[[k]] * posterior[, k])[group, , drop = FALSE]
+    .gi_weigh((evaluation$node_posterior[[k]] * posterior[, k])[group, , drop = FALSE],
+              matrix(gradient[, k], n, n_nodes))
   })
   row_sums <- lapply(weighted, rowSums)
   p <- ncol(spec$x)
@@ -612,76 +889,306 @@
 # ---------------------------------------------------------------------------
 # Maximization
 
+#' Root mean square of each column of a design, one where it is zero
+#' @noRd
+.gi_column_scale <- function(design) {
+  scale <- sqrt(colMeans(design^2))
+  scale[!is.finite(scale) | scale <= 0] <- 1
+  scale
+}
+
 #' Lower bounds of the estimation vector
 #'
-#' A random-effect standard deviation (the log diagonal of its Cholesky
-#' factor) above 1e-4 on the link scale, a dispersion above 1e-8 and a
-#' residual variance above the floor `min_variance`.
+#' A dispersion above 1e-8, a residual variance above the floor
+#' `min_variance`, and each random effect's standard deviation (the diagonal
+#' of the Cholesky factor) above 1e-4 on the link scale at a typical row:
+#' 1e-4 over the root mean square of the effect's design column, which is one
+#' for an intercept. The bound is then the same model whatever the units of
+#' the column are (a slope per day or per second).
 #' @noRd
 .gi_lower <- function(spec, theta) {
   lower <- rep(-Inf, length(theta))
   at <- function(prefix) startsWith(names(theta), prefix)
-  lower[at("random.log_cholesky.")] <- log(1e-4)
+  # One block of q diagonals per covariance matrix, in the design's order.
+  lower[at("random.log_cholesky.")] <- log(1e-4) - log(.gi_column_scale(spec$random_design))
   lower[at("log_dispersion.")] <- log(1e-8)
   lower[at("log_sigma.")] <- 0.5 * log(spec$min_variance)
   lower
 }
 
-#' Quasi-Newton rounds on the quadrature sum, re-placing the nodes between them
+#' Typical magnitude of every coordinate, for the search's scaling
 #'
-#' Within a round the nodes are fixed in the standard random effects u, so
-#' the objective is smooth and its gradient analytic; between rounds they
-#' move to the new posterior modes. The rounds stop when re-placing the nodes
-#' changes the log likelihood by no more than `tol` per observation.
+#' A coefficient of a design column moves the linear predictor by the
+#' column's root mean square per unit, and so does an off-diagonal Cholesky
+#' entry of its row's random-effect column: their typical magnitudes are the
+#' inverses, which makes the quasi-Newton search and its difference steps the
+#' same in any units of the predictors. Every other coordinate is a log, a
+#' logit or a threshold of order one.
+#' @return One positive number per coordinate of `theta`.
+#' @noRd
+.gi_parscale <- function(spec, theta) {
+  scale <- rep(1, length(theta))
+  p <- ncol(spec$x)
+  n_fixed <- p * spec$n_classes + ncol(spec$z)
+  scale[seq_len(n_fixed)] <- 1 / c(rep(.gi_column_scale(spec$x), spec$n_classes),
+                                   .gi_column_scale(spec$z))
+  off <- which(startsWith(names(theta), "random.cholesky."))
+  if (length(off)) {
+    rows <- which(lower.tri(diag(spec$n_random)), arr.ind = TRUE)[, 1L]
+    scale[off] <- 1 / .gi_column_scale(spec$random_design)[rows]
+  }
+  scale
+}
+
+#' The adaptive log likelihood as a function of the packed vector
+#'
+#' The function that is maximized and differentiated: at every vector the
+#' nodes are placed afresh at the posterior modes there. The modes of the
+#' last finite evaluation start the next search (they only speed it: the
+#' modes found do not depend on where it starts, see `.gi_locate()`).
+#' @param spec The integrated specification.
+#' @param template A parameter list with every field's shape.
+#' @param modes Starting modes (the `warm` element of `.gi_locate()`), or
+#'   `NULL`.
+#' @return A function of the packed vector and `scores`, returning
+#'   `.gi_evaluate()`'s list with the `nodes`, or `NULL` where the likelihood
+#'   is not finite.
+#' @noRd
+.gi_adaptive <- function(spec, template, modes = NULL) {
+  expanded <- .gi_expand(spec, nrow(spec$rule$nodes))
+  warm <- new.env()
+  warm$modes <- modes
+  function(theta, scores = FALSE) {
+    point <- .gi_unpack(spec, theta, template)
+    result <- tryCatch({
+      nodes <- .gi_locate(spec, point, start = warm$modes)
+      c(.gi_evaluate(spec, point, nodes, scores = scores, expanded = expanded),
+        list(nodes = nodes))
+    }, latents_vanished_density = function(condition) NULL)
+    if (is.null(result) || !is.finite(result$log_likelihood) ||
+        (scores && any(!is.finite(result$scores)))) return(NULL)
+    warm$modes <- result$nodes$warm
+    result
+  }
+}
+
+#' Gradient of the adaptive log likelihood by central differences
+#'
+#' Each coordinate moves by 1e-4 of its typical magnitude (`.gi_parscale()`).
+#' @param adaptive From `.gi_adaptive()`.
+#' @param theta The packed vector.
+#' @param parscale Typical magnitudes.
+#' @return The gradient; `NA` in a coordinate whose step left the likelihood
+#'   not finite.
+#' @noRd
+.gi_adaptive_gradient <- function(adaptive, theta, parscale) {
+  vapply(seq_along(theta), function(j) {
+    step <- 1e-4 * parscale[[j]]
+    at <- function(shift) {
+      moved <- theta
+      moved[j] <- moved[j] + shift
+      adaptive(moved)$log_likelihood %||% NA_real_
+    }
+    (at(step) - at(-step)) / (2 * step)
+  }, numeric(1))
+}
+
+#' Gradient and curvature of the adaptive log likelihood by central differences
+#'
+#' The same two evaluations per coordinate give the gradient (differences of
+#' the log likelihood) and a column of the observed information (differences
+#' of the score, the nodes re-placed at each point).
+#' @inheritParams .gi_adaptive_gradient
+#' @return A list with `gradient` and the symmetric `information`; `NA` where
+#'   a step left the likelihood not finite.
+#' @noRd
+.gi_adaptive_curvature <- function(adaptive, theta, parscale) {
+  columns <- lapply(seq_along(theta), function(j) {
+    step <- 1e-4 * parscale[[j]]
+    at <- function(shift) {
+      moved <- theta
+      moved[j] <- moved[j] + shift
+      result <- adaptive(moved, scores = TRUE)
+      if (is.null(result)) return(rep(NA_real_, length(theta) + 1L))
+      c(result$log_likelihood, colSums(result$scores))
+    }
+    (at(step) - at(-step)) / (2 * step)
+  })
+  differences <- do.call(cbind, columns)
+  information <- -differences[-1L, , drop = FALSE]
+  list(gradient = differences[1L, ], information = (information + t(information)) / 2)
+}
+
+#' How far a point is from a maximum of the adaptive log likelihood
+#'
+#' The gain in log likelihood a Newton step would make, g' A^-1 g / 2, with g
+#' the gradient of the adaptive log likelihood and A its observed
+#' information, both by differences (`.gi_adaptive_curvature()`); a
+#' coordinate on its lower bound that would move below it is held. In units
+#' of the coordinates' typical magnitudes (`.gi_parscale()`), the
+#' eigenvalues of A are taken in absolute value, so a point that is not a
+#' maximum counts by its gradient, and are floored at 1e-6 of the largest:
+#' a direction the data say nothing about (a standard deviation near its
+#' bound, fewer persons than coordinates) has a gradient of rounding error,
+#' which then counts for nothing.
+#' @param adaptive From `.gi_adaptive()`.
+#' @param theta The packed vector.
+#' @param lower Its lower bounds.
+#' @param parscale Typical magnitudes.
+#' @return A list with `gradient`, `gain` (`Inf` when the likelihood or a
+#'   difference is not finite), `step` (the Newton step A^-1 g, zero in a
+#'   held coordinate) and `evaluation`, the evaluation at `theta`.
+#' @noRd
+.gi_stationarity <- function(adaptive, theta, lower, parscale) {
+  evaluation <- adaptive(theta, scores = TRUE)
+  none <- rep(0, length(theta))
+  if (is.null(evaluation)) {
+    return(list(gradient = NULL, gain = Inf, step = none, evaluation = NULL))
+  }
+  curvature <- .gi_adaptive_curvature(adaptive, theta, parscale)
+  gradient <- curvature$gradient
+  if (anyNA(gradient) || anyNA(curvature$information)) {
+    return(list(gradient = gradient, gain = Inf, step = none, evaluation = evaluation))
+  }
+  free <- !(theta <= lower + 1e-6 & gradient <= 0)
+  if (!any(free)) {
+    return(list(gradient = gradient, gain = 0, step = none, evaluation = evaluation))
+  }
+  scaled <- gradient[free] * parscale[free]
+  spectrum <- eigen(curvature$information[free, free, drop = FALSE] *
+                      tcrossprod(parscale[free]), symmetric = TRUE)
+  size <- abs(spectrum$values)
+  size <- pmax(size, 1e-6 * max(size), .Machine$double.xmin)
+  along <- drop(crossprod(spectrum$vectors, scaled))
+  step <- none
+  step[free] <- drop(spectrum$vectors %*% (along / size)) * parscale[free]
+  list(gradient = gradient, gain = sum(along^2 / size) / 2, step = step,
+       evaluation = evaluation)
+}
+
+#' The gain of a Newton step below which a start has converged
+#'
+#' `tol` per observation, as the EM stopping rule, and at least 1e-4 of a
+#' log-likelihood unit: a gain g leaves the estimates within sqrt(2 g)
+#' standard errors of the stationary point, 0.014 at 1e-4, and a smaller
+#' demand would be met by the rounding of the differenced gradient only at
+#' great cost.
+#' @param tol Convergence tolerance per observation.
+#' @param scale Number of observations.
+#' @noRd
+.gi_gain_tolerance <- function(tol, scale) max(tol * scale, 1e-4)
+
+#' Maximize the adaptive log likelihood
+#'
+#' Quasi-Newton (L-BFGS-B) on the adaptive log likelihood itself: every
+#' evaluation places the nodes at the posterior modes of the point evaluated.
+#' The search's gradient is the score at those nodes held fixed (analytic,
+#' `.gi_scores()`), which differs from the gradient of the adaptive log
+#' likelihood only by the dependence of the quadrature error on the placement:
+#' nothing at the default numbers of points, something at three. So the
+#' gradient of the adaptive log likelihood itself, by differences, judges the
+#' result (`.gi_stationarity()`). While a Newton step would still gain more
+#' than `tol` per observation, the search goes on with that gradient: by up
+#' to ten Newton steps with the observed information (halved until the
+#' adaptive log likelihood rises), which settle the small remainder a fine
+#' rule leaves, and then, if the gain is still above `.gi_gain_tolerance()`,
+#' by quasi-Newton with the differenced gradient. A start has converged when
+#' the gain is within that tolerance and every person's mode search
+#' converged.
 #'
 #' @param spec The integrated specification.
 #' @param params Starting parameter list.
 #' @param tol Convergence tolerance per observation.
-#' @param max_rounds Maximum number of rounds.
-#' @param max_iter Maximum quasi-Newton iterations per round.
-#' @return A list with `params`, `nodes`, `log_likelihood`, `converged`,
-#'   `rounds` and `iterations`.
+#' @param max_iter Maximum quasi-Newton iterations of each search.
+#' @return A list with `params`, `nodes`, `log_likelihood`, `posterior`,
+#'   `converged`, `gain`, `rounds` (1, or 2 when the search went on with the
+#'   differenced gradient) and `modes_unconverged`, the number of persons and
+#'   classes whose mode search did not converge.
 #' @noRd
-.gi_maximize <- function(spec, params, tol, max_rounds = 30L, max_iter = 500L) {
+.gi_maximize <- function(spec, params, tol, max_iter = 500L) {
   scale <- spec$n
-  nodes <- .gi_locate(spec, params)
-  expanded <- .gi_expand(spec, ncol(nodes$log_weight))
-  current <- .gi_evaluate(spec, params, nodes, expanded = expanded)$log_likelihood
-  rounds <- 0L
-  iterations <- 0L
-  converged <- FALSE
-  while (rounds < max_rounds && !converged) {
-    rounds <- rounds + 1L
-    theta <- .gi_pack(spec, params)
-    held <- nodes
-    # The objective and its gradient share one evaluation per point.
-    last <- new.env()
-    evaluate <- function(v) {
-      if (!identical(last$theta, v)) {
-        point <- .gi_unpack(spec, v, params)
-        result <- tryCatch(
-          .gi_evaluate(spec, point, held, scores = TRUE, expanded = expanded),
-          latents_vanished_density = function(condition) NULL)
-        last$theta <- v
-        last$value <- if (is.null(result) || !is.finite(result$log_likelihood)) Inf else
-          -result$log_likelihood
-        last$gradient <- if (is.null(result)) rep(0, length(v)) else -colSums(result$scores)
-      }
-      last
+  theta <- .gi_pack(spec, params)
+  lower <- .gi_lower(spec, theta)
+  parscale <- .gi_parscale(spec, theta)
+  theta <- pmax(theta, lower)
+  adaptive <- .gi_adaptive(spec, params)
+  threshold <- .gi_gain_tolerance(tol, scale)
+  # A point without a finite likelihood is far worse than any other, and
+  # still a number the line search can step back from.
+  penalty <- sqrt(.Machine$double.xmax)
+  # The search stops when a step gains less than a thousandth of `tol` per
+  # observation: its gradient is not exactly the objective's, so a stop at
+  # the last bits of the likelihood would not come, and the result is judged
+  # by `.gi_stationarity()` in any case.
+  control <- list(maxit = max_iter, pgtol = 0,
+                  factr = max(1e3, 1e-3 * tol / .Machine$double.eps))
+  # The objective and its gradient share one evaluation per point.
+  last <- new.env()
+  evaluate <- function(v) {
+    if (!identical(last$theta, v)) {
+      result <- adaptive(v, scores = TRUE)
+      last$theta <- v
+      last$value <- if (is.null(result)) penalty else -result$log_likelihood
+      last$gradient <- if (is.null(result)) rep(0, length(v)) else -colSums(result$scores)
     }
-    finish <- .latents_quasi_newton(
-      theta, .gi_lower(spec, theta), function(v) evaluate(v)$value,
-      function(v) evaluate(v)$gradient, tol,
-      list(maxit = max_iter, factr = 1e3, pgtol = 0), scale = scale)
-    iterations <- iterations + 1L
-    if (finish$improved) params <- .gi_unpack(spec, finish$par, params)
-    nodes <- .gi_locate(spec, params, start = nodes$mode)
-    updated <- .gi_evaluate(spec, params, nodes, expanded = expanded)$log_likelihood
-    converged <- finish$converged && abs(updated - current) <= tol * scale
-    current <- updated
+    last
   }
-  list(params = params, nodes = nodes, log_likelihood = current,
-       converged = converged, rounds = rounds)
+  if (is.null(adaptive(theta))) {
+    stop(errorCondition("The likelihood is not finite at the starting values.",
+                        class = "latents_vanished_density", call = NULL))
+  }
+  finish <- .latents_quasi_newton(theta, lower, function(v) evaluate(v)$value,
+                                  function(v) evaluate(v)$gradient, tol, control,
+                                  scale = scale, parscale = parscale)
+  theta <- finish$par
+  state <- .gi_stationarity(adaptive, theta, lower, parscale)
+  rounds <- 1L
+  steps <- 0L
+  # Newton steps with the differenced gradient: each starts from the last.
+  while (state$gain > tol * scale && is.finite(state$gain) && steps < 10L) {
+    rounds <- 2L
+    steps <- steps + 1L
+    current <- state$evaluation$log_likelihood
+    halvings <- 0L
+    moved <- NULL
+    # Step halving until the adaptive log likelihood rises.
+    while (is.null(moved) && halvings <= 8L) {
+      candidate <- pmax(theta + state$step / 2^halvings, lower)
+      value <- adaptive(candidate)$log_likelihood %||% -Inf
+      if (value > current) moved <- candidate
+      halvings <- halvings + 1L
+    }
+    if (is.null(moved)) break
+    theta <- moved
+    state <- .gi_stationarity(adaptive, theta, lower, parscale)
+  }
+  if (state$gain > threshold) {
+    rounds <- 2L
+    value <- function(v) {
+      result <- adaptive(v)
+      if (is.null(result)) penalty else -result$log_likelihood
+    }
+    gradient <- function(v) {
+      found <- -.gi_adaptive_gradient(adaptive, v, parscale)
+      found[is.na(found)] <- 0
+      found
+    }
+    control$maxit <- min(max_iter, 200L)
+    finish <- .latents_quasi_newton(theta, lower, value, gradient, tol, control,
+                                    scale = scale, parscale = parscale)
+    theta <- finish$par
+    state <- .gi_stationarity(adaptive, theta, lower, parscale)
+  }
+  final <- state$evaluation
+  if (is.null(final)) {
+    stop(errorCondition("The likelihood is not finite where the search stopped.",
+                        class = "latents_vanished_density", call = NULL))
+  }
+  modes_unconverged <- sum(!final$nodes$unit_converged)
+  list(params = .gi_unpack(spec, theta, params), nodes = final$nodes,
+       log_likelihood = final$log_likelihood, posterior = final$posterior,
+       converged = state$gain <= threshold && modes_unconverged == 0L,
+       gain = state$gain, rounds = rounds, modes_unconverged = modes_unconverged)
 }
 
 # ---------------------------------------------------------------------------
@@ -790,7 +1297,7 @@
   distinct <- Reduce(function(kept, i) {
     if (any(abs(seed_ll[kept] - seed_ll[i]) <= tolerance)) kept else c(kept, i)
   }, ranked[-1L], ranked[1L])
-  n_refined <- max(1L, ceiling(n_starts / 4))
+  n_refined <- .gi_n_refined(spec, n_starts)
   refined_at <- utils::head(distinct, n_refined)
   # The latent class growth maxima are often one: the remaining refinements
   # start from random perturbations of them, in turn (Mplus's random starts).
@@ -813,7 +1320,26 @@
       class = "latents_no_valid_start", call = NULL))
   }
   converged <- vapply(refined, function(r) isTRUE(r$converged), logical(1))
-  best <- .multilpa_select_start(final_ll, converged, select_start)
+  # The screen of the starts without random effects, on the refined fits: a
+  # class emptied by the refinement, or a residual variance on its floor, is
+  # not a solution to report.
+  degenerate <- is.finite(final_ll) &
+    vapply(refined, function(r) !is.null(r) && .gi_degenerate(spec, r), logical(1))
+  if (all(degenerate | !is.finite(final_ll))) {
+    stop(errorCondition(sprintf(paste(
+      "Every one of the %d refined starts degenerated: a class emptied or a",
+      "residual variance reached its floor. Fewer classes, more starts, or a",
+      "larger `min_variance` may help."), sum(degenerate)),
+      class = "latents_no_valid_start", call = NULL))
+  }
+  if (any(degenerate)) {
+    warning(warningCondition(sprintf(paste(
+      "%d of %d refined starts degenerated (an emptied class or a residual",
+      "variance on its floor) and were set aside."), sum(degenerate), length(refined)),
+      class = "latents_degenerate_start", call = NULL))
+  }
+  best <- .multilpa_select_start(ifelse(degenerate, -Inf, final_ll), converged,
+                                 select_start)
   chosen <- refined[[best]]
   # One row per seed of the model without random effects, then one per
   # perturbed start (`perturbed_from` names its seed).
@@ -824,24 +1350,67 @@
              rep("perturbed", length(perturbed_of))),
     perturbed_from = c(rep(NA_integer_, length(seeds)), as.integer(perturbed_of)),
     seed_log_likelihood = c(seed_ll, rep(NA_real_, length(perturbed_of))),
-    refined = FALSE, log_likelihood = NA_real_, converged = NA, rounds = NA_integer_,
-    selected = FALSE)
+    refined = FALSE, log_likelihood = NA_real_, converged = NA, degenerate = NA,
+    rounds = NA_integer_, selected = FALSE)
   starts$refined[rows] <- TRUE
   starts$log_likelihood[rows] <- final_ll
   starts$converged[rows] <- converged
+  starts$degenerate[rows] <- degenerate
   starts$rounds[rows] <- vapply(refined, function(r) {
     if (is.null(r)) NA_integer_ else as.integer(r$rounds)
   }, integer(1))
   starts$selected[rows[best]] <- TRUE
   if (!chosen$converged) {
-    warning(warningCondition(paste(
-      "The selected start did not converge: re-placing the quadrature nodes",
-      "still changed the log likelihood, or the quasi-Newton search stopped",
-      "early. Raise `max_iter` or `integration_points`."),
+    warning(warningCondition(sprintf(paste(
+      "The selected start did not converge: %s. Raise `max_iter`, or",
+      "`integration_points` when the modes are at fault."),
+      if (chosen$modes_unconverged > 0L) sprintf(paste(
+        "the posterior mode of the random effects was not found for %d",
+        "person-class pairs, whose quadrature nodes are then badly placed"),
+        chosen$modes_unconverged) else paste(
+        "the gradient of the adaptive log likelihood is not zero where the",
+        "search stopped")),
       class = "latents_unconverged", call = NULL))
   }
-  replicated <- sum(abs(final_ll - chosen$log_likelihood) <= tolerance)
+  replicated <- sum(!degenerate & abs(final_ll - chosen$log_likelihood) <= tolerance)
   .gi_assemble(spec, chosen, starts, replicated, tolerance)
+}
+
+#' How many starts are refined with the random effects
+#'
+#' A quarter of `n_starts`, and half of them for a binary outcome, whose
+#' likelihood has more local maxima for the perturbed starts to find: in a
+#' recovery design (600 persons, eight occasions, a random intercept and
+#' slope, two classes) two refinements stopped below the maximum in 2 of 25
+#' samples, by 0.6 and 2.3, and four in none.
+#' @param spec The integrated specification.
+#' @param n_starts The number of starts asked for.
+#' @return A positive integer.
+#' @noRd
+.gi_n_refined <- function(spec, n_starts) {
+  share <- if (identical(spec$family, "binomial")) 1 / 2 else 1 / 4
+  max(1L, as.integer(ceiling(n_starts * share)))
+}
+
+#' Whether a refined start is a degenerate solution
+#'
+#' The regression mixture's screen (`.mixture_em()`): a class with fewer rows
+#' than its own parameters (its coefficients and an intercept, or its
+#' thresholds), or a censored-normal residual variance on its floor.
+#' @param spec The integrated specification.
+#' @param refined A result of `.gi_maximize()`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.gi_degenerate <- function(spec, refined) {
+  sizes <- colSums(refined$posterior[spec$group_index, , drop = FALSE])
+  class_parameters <- ncol(spec$x) +
+    if (identical(spec$family, "ordinal") && !.ordinal_shared(spec)) {
+      spec$n_categories - 1L
+    } else 1L
+  theta <- .gi_pack(spec, refined$params)
+  residual <- startsWith(names(theta), "log_sigma.")
+  any(sizes < class_parameters) ||
+    any(theta[residual] <= .gi_lower(spec, theta)[residual] + 1e-6)
 }
 
 #' Order the classes, evaluate at the final nodes and assemble the fit
@@ -853,31 +1422,78 @@
     chosen$params$thresholds[1L, ]
   order <- order(-round(sizes, 8), tie_break)
   params <- .gi_permute(spec, chosen$params, order)
-  nodes <- .gi_locate(spec, params)
+  # The modes found by the search go with their classes: the nodes are
+  # placed from them, not from zero.
+  blocks <- unlist(lapply(order, function(k) (k - 1L) * spec$n_groups + seq_len(spec$n_groups)))
+  nodes <- .gi_locate(spec, params, start = .gi_warm_rows(chosen$nodes$warm, blocks))
   evaluation <- .gi_evaluate(spec, params, nodes)
   theta <- .gi_pack(spec, params)
   boundary <- names(theta)[theta <= .gi_lower(spec, theta) + 1e-6]
-  if (length(boundary)) {
-    warning(warningCondition(sprintf(paste(
-      "%s %s on %s lower bound (a random-effect standard deviation of 1e-4,",
-      "or a variance or dispersion at its floor): a boundary fit, with no",
-      "standard error for %s."), paste(boundary, collapse = ", "),
-      if (length(boundary) == 1L) "is" else "are",
-      if (length(boundary) == 1L) "its" else "their",
-      if (length(boundary) == 1L) "it" else "them"),
-      class = "latents_random_boundary", call = NULL))
+  singular <- .gi_singular_covariances(spec, params)
+  if (length(boundary) || length(singular)) {
+    described <- c(
+      if (length(boundary)) sprintf(paste(
+        "%s %s on %s lower bound (a random effect's standard deviation of 1e-4",
+        "on the link scale, or a variance or dispersion at its floor), with no",
+        "standard error"), paste(boundary, collapse = ", "),
+        if (length(boundary) == 1L) "is" else "are",
+        if (length(boundary) == 1L) "its" else "their"),
+      if (length(singular)) sprintf(paste(
+        "the random-effect covariance matrix of %s is singular (a correlation",
+        "of 1 or -1)"), paste(singular, collapse = ", ")))
+    warning(warningCondition(sprintf("%s: a boundary fit.",
+                                     paste(described, collapse = "; ")),
+                             class = "latents_random_boundary", call = NULL))
   }
   # The accuracy of the integration: the log likelihood under a rule with
   # four more points per random effect, nodes placed afresh.
   finer <- spec
   finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random, prune = 1e-12)
-  check <- .gi_evaluate(finer, params, .gi_locate(finer, params))$log_likelihood
+  check <- .gi_evaluate(finer, params,
+                        .gi_locate(finer, params, start = nodes$warm))$log_likelihood
+  quadrature_change <- check - evaluation$log_likelihood
+  if (abs(quadrature_change) > .gi_quadrature_tolerance()) {
+    warning(warningCondition(sprintf(paste(
+      "%d quadrature points per random effect are too few here: %d points",
+      "change the log likelihood at the estimates by %.3g, so the estimates",
+      "are those of the rule more than of the model. Raise `integration_points`."),
+      spec$integration_points, spec$integration_points + 4L, quadrature_change),
+      class = "latents_quadrature_inaccurate", call = NULL))
+  }
   list(spec = spec, params = params, nodes = nodes, evaluation = evaluation,
        log_likelihood = evaluation$log_likelihood, n_parameters = length(theta),
-       converged = chosen$converged, rounds = chosen$rounds, starts = starts,
-       boundary = boundary, n_best_replicated = replicated,
-       replication_tolerance = tolerance,
-       quadrature_change = check - evaluation$log_likelihood)
+       converged = chosen$converged && nodes$converged, rounds = chosen$rounds,
+       gain = chosen$gain, modes_unconverged = sum(!nodes$unit_converged),
+       starts = starts, boundary = boundary, singular_covariance = singular,
+       n_best_replicated = replicated, replication_tolerance = tolerance,
+       quadrature_change = quadrature_change)
+}
+
+#' Largest change of the log likelihood under a finer rule that goes unremarked
+#'
+#' A hundredth of a log-likelihood unit: below it no information criterion or
+#' likelihood ratio moves in its second decimal.
+#' @noRd
+.gi_quadrature_tolerance <- function() 1e-2
+
+#' Classes whose random-effect covariance matrix is singular
+#'
+#' A covariance matrix is singular when two random effects correlate at 1 or
+#' -1 though no Cholesky diagonal is on its bound: the matrix has fewer
+#' dimensions than random effects. It is judged on the correlation matrix,
+#' whose smallest eigenvalue is then below 1e-6.
+#' @return The owners (`"class_k"`, or `"all classes"`) of singular matrices.
+#' @noRd
+.gi_singular_covariances <- function(spec, params) {
+  if (spec$n_random == 1L) return(character())
+  owners <- if (identical(spec$random_covariance, "equal")) "all classes" else
+    paste0("class_", seq_len(spec$n_classes))
+  singular <- vapply(.gi_covariances(params), function(covariance) {
+    spread <- sqrt(diag(covariance))
+    min(eigen(covariance / tcrossprod(spread), symmetric = TRUE,
+              only.values = TRUE)$values) < 1e-6
+  }, logical(1))
+  owners[singular]
 }
 
 # ---------------------------------------------------------------------------
@@ -885,10 +1501,12 @@
 
 #' Covariance of the integrated growth-mixture estimates
 #'
-#' The observed information is minus the Jacobian of the total score at the
-#' final nodes, by central differences with each coordinate's step a
-#' thousandth of its standard-error scale (as for the Gaussian growth
-#' mixture); the robust covariance is the sandwich with the persons'
+#' The observed information is minus the Jacobian of the score of the
+#' adaptive log likelihood (the nodes re-placed at every differenced point,
+#' so the dependence of the score on where the nodes sit is in it), by
+#' central differences with each coordinate's step a thousandth of its
+#' standard-error scale (as for the Gaussian growth mixture); the robust
+#' covariance is the sandwich with the persons'
 #' scores (CR1), and the OPG the inverse cross-product of the scores.
 #' Coordinates on a lower bound are held there and have no variance.
 #' @param fit The assembled fit.
@@ -905,19 +1523,22 @@
   theta <- .gi_pack(spec, params)
   scores <- .gi_evaluate(spec, params, nodes, scores = TRUE, expanded = expanded)$scores
   n_units <- nrow(scores)
+  free <- !names(theta) %in% fit$boundary
   if (identical(vcov_type, "robust")) {
-    .multilpa_require_clusters(n_units, length(theta), "A robust growth covariance",
+    # The coordinates held on a bound have no variance and are not counted.
+    .multilpa_require_clusters(n_units, max(sum(free), 1L), "A robust growth covariance",
                                unit = "independent units")
   }
+  # The score of the adaptive log likelihood: the nodes follow the point.
+  adaptive <- .gi_adaptive(spec, params, nodes$warm)
   total <- function(v) {
-    colSums(.gi_evaluate(spec, .gi_unpack(spec, v, params), nodes, scores = TRUE,
-                         expanded = expanded)$scores)
+    result <- adaptive(v, scores = TRUE)
+    if (is.null(result)) rep(NA_real_, length(v)) else colSums(result$scores)
   }
   information <- if (identical(vcov_type, "opg")) crossprod(scores) else
     .inference_score_information(total, theta, 1e-3, scheme = "central",
                                  h_rule = "scaled", scale = 1 / sqrt(colSums(scores^2)))
   dimnames(information) <- list(names(theta), names(theta))
-  free <- !names(theta) %in% fit$boundary
   inverse <- matrix(0, length(theta), length(theta))
   inverse[free, free] <- .mixture_invert(information[free, free, drop = FALSE])
   vcov <- inverse
@@ -969,7 +1590,9 @@
   n_nodes <- ncol(node_weight[[1L]])
   group <- spec$group_index
   # Posterior expectation over the nodes of a row derivative, per class.
-  collapse <- function(values, k) rowSums(matrix(values, n, n_nodes) * node_weight[[k]])
+  collapse <- function(values, k) {
+    rowSums(.gi_weigh(node_weight[[k]], matrix(values, n, n_nodes)))
+  }
   person <- function(values) rowsum(values, group, reorder = TRUE)
   blocks <- list()
   if (identical(spec$family, "ordinal")) {
@@ -994,12 +1617,10 @@
     }))
   }
   if (.mixture_zero_inflated(spec$family)) {
-    probability <- .mixture_inflation_probability(expanded, params)
-    zero_density <- exp(.gi_count_log_density(expanded, params, eta))
-    zero <- expanded$y == 0
-    row_score <- -probability
-    row_score[zero, ] <- (probability * (1 - probability) * (1 - zero_density) /
-                            (probability + (1 - probability) * zero_density))[zero, ]
+    # d / d logit of log(pi + (1 - pi) f(0)) is the structural share less pi;
+    # of log(1 - pi), for a positive count, -pi.
+    pieces <- .gi_zero_inflated(expanded, params, eta)
+    row_score <- (1 - pieces$count_state) - pieces$probability
     expected <- vapply(seq_len(n_classes), function(k) collapse(row_score[, k], k),
                        numeric(n))
     expected <- matrix(expected, n, n_classes)
@@ -1034,7 +1655,9 @@
       current
     }, sides, out))
   }
-  mu <- exp(eta)
+  # The mean stays a positive double: beyond that the row's density is zero
+  # (or its derivative in the dispersion is), and its node has no weight.
+  mu <- exp(pmin(pmax(eta, -700), 700))
   # The stable derivative takes one dispersion per column: apply it to the
   # rows of each distinct dispersion of each class.
   score <- matrix(0, nrow(eta), ncol(eta))
@@ -1048,9 +1671,7 @@
     })
   }))
   if (.mixture_zero_inflated(spec$family)) {
-    share <- .mixture_structural_zero(spec$y, .gi_count_log_density(spec, params, eta),
-                                      .mixture_inflation_probability(spec, params))
-    score <- (1 - share) * score
+    score <- .gi_weigh(.gi_zero_inflated(spec, params, eta)$count_state, score)
   }
   score
 }

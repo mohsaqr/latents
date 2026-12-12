@@ -20,11 +20,14 @@
 #' With occasion-specific residual variances each occasion's variance
 #' multiplies the indicator of that occasion's diagonal entries.
 #' @param spec A growth specification in standardized coordinates.
+#' @param residual Whether the model has a residual variance (`TRUE`, the
+#'   Gaussian and censored normal families). Without one only the random
+#'   covariance entries are checked against each other.
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
-.growth_check_covariance_design <- function(spec) {
+.growth_check_covariance_design <- function(spec, residual = TRUE) {
   stopifnot(is.list(spec), is.matrix(spec$random_design))
-  if (.growth_is_occasion(spec)) return(.growth_check_occasion_design(spec))
+  if (residual && .growth_is_occasion(spec)) return(.growth_check_occasion_design(spec))
   carrying <- (spec$row_weights %||% rep(1, spec$n)) > 0
   rows <- split(which(carrying), spec$group_index[carrying])
   designs <- lapply(rows, function(i) spec$random_design[i, , drop = FALSE])
@@ -54,7 +57,8 @@
       if (a != b) product <- product + z[pairs[, 1L], b] * z[pairs[, 2L], a]
       product
     }, numeric(nrow(pairs))) |> matrix(nrow(pairs), nrow(free))
-    cbind(random, residual = as.numeric(pairs[, 1L] == pairs[, 2L]))
+    if (residual) cbind(random, residual = as.numeric(pairs[, 1L] == pairs[, 2L])) else
+      random
   })
   design <- do.call(rbind, blocks)
   # Unequal proportional class covariances can separate a shared residual
@@ -71,9 +75,12 @@
   if (rank < ncol(design)) {
     stop(errorCondition(sprintf(paste(
       "The observed random-effects designs identify only %d of %d covariance",
-      "components. Random-effect and residual variances cannot be separated;",
+      "components. %s;",
       "use more occasions or simplify `random` or its covariance."),
-      rank, ncol(design)), class = "latents_not_identified", call = NULL))
+      rank, ncol(design),
+      if (residual) "Random-effect and residual variances cannot be separated" else
+        "The random effects' variances and covariances cannot be separated"),
+      class = "latents_not_identified", call = NULL))
   }
   invisible(NULL)
 }
