@@ -35,7 +35,7 @@
 #' @noRd
 .mvr_outcome_inference <- function(x, inference, name) {
   layout <- .mvr_layout(x$spec, x$params)
-  at <- which(layout$part == name)
+  at <- .mvr_outcome_at(layout, name)
   theta <- stats::setNames(inference$theta[at], layout$local[at])
   vcov <- inference$vcov[at, at, drop = FALSE]
   dimnames(vcov) <- list(names(theta), names(theta))
@@ -72,17 +72,24 @@
 #' @param value Function from those coordinates to the quantities.
 #' @param level Confidence level.
 #' @return `estimate`, `std_error`, `conf_low`, `conf_high` and `boundary`
-#'   (a quantity that depends on a coordinate held on a bound).
+#'   (a quantity that depends on a coordinate held on a bound). A quantity
+#'   that depends on a coordinate without a variance for another reason (a
+#'   singular information matrix, a model not identified at the estimate)
+#'   has no standard error but is not a boundary estimate.
 #' @noRd
 .mvr_delta <- function(inference, at, value, level) {
   theta <- inference$theta[at]
   vcov <- inference$vcov[at, at, drop = FALSE]
-  held <- !is.finite(diag(vcov))
+  held <- inference$held[at]
+  unavailable <- !is.finite(diag(vcov))
   vcov[!is.finite(vcov)] <- 0
   jacobian <- .inference_numeric_jacobian(value, theta, scale = sqrt(pmax(diag(vcov), 0)))
   std_error <- .inference_delta_se(jacobian, vcov)
-  boundary <- as.vector(abs(jacobian[, held, drop = FALSE]) %*% rep(1, sum(held))) > 0
-  std_error[boundary] <- NA_real_
+  moved_by <- function(columns) {
+    as.vector(abs(jacobian[, columns, drop = FALSE]) %*% rep(1, sum(columns))) > 0
+  }
+  boundary <- moved_by(held)
+  std_error[moved_by(unavailable)] <- NA_real_
   wald <- .inference_wald(value(theta), std_error, level)
   cbind(wald[c("estimate", "std_error", "conf_low", "conf_high")], boundary = boundary)
 }
@@ -91,7 +98,7 @@
 #' @noRd
 .mvr_residual_table <- function(x, level, inference) {
   layout <- .mvr_layout(x$spec, x$params)
-  scale_rows <- which(layout$part %in% x$spec$outcome_names &
+  scale_rows <- which(layout$kind == "outcome" &
                         grepl("^log_(sigma|dispersion)\\.", layout$local))
   outside <- if (length(scale_rows) == 0L) NULL else {
     local <- layout$local[scale_rows]
@@ -105,7 +112,7 @@
   inside <- if (is.null(block)) NULL else {
     natural <- .mtraj_natural(block)
     rows <- natural$table$block == "residual"
-    table <- .mvr_delta(inference, which(layout$part == "block"), natural$value, level)
+    table <- .mvr_delta(inference, which(layout$kind == "block"), natural$value, level)
     cbind(natural$table[rows, c("outcome", "with_outcome", "class", "parameter")],
           table[rows, , drop = FALSE])
   }
@@ -130,7 +137,7 @@
   layout <- .mvr_layout(x$spec, x$params)
   natural <- .mtraj_natural(x$spec$block)
   rows <- natural$table$block == "random"
-  table <- .mvr_delta(inference, which(layout$part == "block"), natural$value, level)
+  table <- .mvr_delta(inference, which(layout$kind == "block"), natural$value, level)
   out <- cbind(natural$table[rows, c("class", "parameter", "outcome", "term",
                                      "with_outcome", "with_term")],
                table[rows, , drop = FALSE])
@@ -142,8 +149,7 @@
 #' @noRd
 .mvr_inflation_table <- function(x, level, inference) {
   layout <- .mvr_layout(x$spec, x$params)
-  at <- which(startsWith(layout$local, "logit_inflation.") &
-                layout$part %in% x$spec$outcome_names)
+  at <- which(startsWith(layout$local, "logit_inflation.") & layout$kind == "outcome")
   rest <- sub("^logit_inflation\\.", "", layout$local[at])
   slope <- startsWith(rest, "common.")
   std_error <- sqrt(pmax(diag(inference$vcov)[at], 0))
@@ -159,7 +165,7 @@
 #' @noRd
 .mvr_membership_table <- function(x, level, inference) {
   layout <- .mvr_layout(x$spec, x$params)
-  at <- which(layout$part == "membership")
+  at <- which(layout$kind == "membership")
   pieces <- strsplit(sub("^membership\\.", "", layout$local[at]), ".", fixed = TRUE)
   std_error <- sqrt(pmax(diag(inference$vcov)[at], 0))
   table <- cbind(
@@ -205,6 +211,7 @@
     entropy = .mixture_relative_entropy(tau), smallest_share = min(colMeans(tau)),
     converged = x$converged, iterations = x$iterations, n_starts = nrow(x$starts),
     n_best_replicated = x$n_best_replicated, boundary = isTRUE(x$boundary),
+    identified = x$identified %||% NA,
     vcov_type = x$inference$vcov_type %||% NA_character_)
 }
 
@@ -253,9 +260,7 @@
   if (is.null(time) || is.na(time) || !is.character(time) || length(time) != 1L) {
     return(refuse("The model has no numeric predictor to draw trajectories along."))
   }
-  has <- vapply(numeric_predictors, function(predictors) time %in% predictors, logical(1)) &
-    vapply(spec$outcomes, function(outcome) !identical(outcome$family, "nominal"),
-           logical(1))
+  has <- vapply(numeric_predictors, function(predictors) time %in% predictors, logical(1))
   if (!any(has)) {
     return(refuse(sprintf("`time = \"%s\"` is not a numeric predictor of an outcome.",
                           time)))
@@ -263,69 +268,109 @@
   structure(spec$outcome_names[has], time = time)
 }
 
+#' An outcome's specification on new predictor rows
+#'
+#' The fitted design columns, the offset and the zero-inflation covariates
+#' of the rows; a binomial outcome with one trial, so its mean is a
+#' probability.
+#' @param outcome The outcome's specification.
+#' @param rows A data frame with the outcome's predictors.
+#' @param with_response Whether the outcome itself is read.
+#' @return The specification on those rows.
+#' @noRd
+.mvr_outcome_rows <- function(outcome, rows, with_response = FALSE) {
+  at <- .mixture_prediction_regression(outcome, rows, with_response)
+  if (.mixture_inflation_regressed(outcome)) {
+    at$inflation_x <- .mixture_inflation_rows(outcome, rows)
+  }
+  at
+}
+
+#' The mean of an outcome in every class, on the scale of the outcome
+#'
+#' The linear predictor with its offset (Gaussian); the mean of the observed,
+#' censored outcome (censored normal); the probability of one trial, or the
+#' expected successes of the row's trials (binomial); the expected count,
+#' with the row's zero inflation (counts); the expected category score,
+#' categories scored 1 to C (ordinal). A nominal outcome has no mean: its
+#' response is the probability of each category.
+#' @param outcome The outcome's specification (on any rows).
+#' @param params The outcome's parameters.
+#' @return Rows by classes; for a nominal outcome a list of `K` matrices,
+#'   rows by categories.
+#' @noRd
+.mvr_response <- function(outcome, params) {
+  if (identical(outcome$family, "nominal")) return(.nominal_class_probabilities(outcome, params))
+  .mixture_class_means(outcome, params)
+}
+
 #' Trajectory table: each class's linear predictor and mean over time
 #'
-#' The other numeric predictors are held at their means and factors at their
-#' first level. The mean is the outcome's expectation in the class at the
-#' random effects' mean: the linear predictor (Gaussian; the latent outcome
-#' of a censored normal), the probability (binomial), the count mean, times
-#' one minus the class's zero inflation (counts), or the expected category
-#' score, categories scored 1 to C (ordinal).
+#' The other numeric predictors (those of an offset and of the zero-inflation
+#' covariates among them) are held at their means and factors at their first
+#' level. `linear_predictor` includes the offset and has the Wald interval;
+#' `response` is the mean of the outcome in the class at the random effects'
+#' mean (`.mvr_response()`), and a zero-inflated outcome also has
+#' `count_mean`, the mean of its count part. A nominal outcome has one row
+#' per `category`, `response` the category's probability and
+#' `linear_predictor` its logit against the first category.
 #' @noRd
 .mvr_trajectory_table <- function(x, level, inference, time = NULL, n_points = 60L) {
   outcomes <- .mvr_time_outcomes(x, time)
   time <- attr(outcomes, "time")
-  classes <- paste0("class_", seq_len(x$spec$n_classes))
+  k <- x$spec$n_classes
+  classes <- paste0("class_", seq_len(k))
+  families <- vapply(x$spec$outcomes[outcomes], `[[`, character(1), "family")
+  z <- .inference_critical(level, "one_minus")
   tables <- lapply(outcomes, function(name) {
     outcome <- x$spec$outcomes[[name]]
     params <- x$params$outcomes[[name]]
     observed <- sort(unique(outcome$model_data[[time]]))
     grid <- if (length(observed) <= n_points) observed else
       seq(min(observed), max(observed), length.out = n_points)
-    predictors <- all.vars(stats::delete.response(outcome$terms))
-    frame <- as.data.frame(lapply(stats::setNames(predictors, predictors), function(variable) {
-      values <- outcome$model_data[[variable]]
-      if (identical(variable, time)) return(grid)
-      if (is.numeric(values)) return(rep(mean(values), length(grid)))
-      levels <- outcome$xlevels[[variable]] %||% sort(unique(as.character(values)))
-      rep(factor(levels[[1L]], levels = levels), length(grid))
-    }))
-    design <- stats::model.matrix(stats::delete.response(outcome$terms),
-                                  stats::model.frame(stats::delete.response(outcome$terms),
-                                                     frame, xlev = outcome$xlevels),
-                                  contrasts.arg = outcome$contrasts)
-    own <- design[, colnames(outcome$x), drop = FALSE]
-    shared <- design[, colnames(outcome$z), drop = FALSE]
-    eta <- own %*% params$beta + drop(shared %*% params$common)
+    predictors <- union(all.vars(stats::delete.response(outcome$terms)),
+                        all.vars(outcome$inflation_covariates %||% ~1))
+    at <- .mvr_outcome_rows(outcome, .mixture_typical_rows(
+      outcome$model_data[predictors], time, grid))
     part <- .mvr_outcome_inference(x, inference, name)
-    std_error <- vapply(seq_along(classes), function(k) {
-      columns <- c(sprintf("coefficient.%s.%s", classes[[k]], colnames(own)),
-                   if (ncol(shared) > 0L) sprintf("coefficient.common.%s", colnames(shared)))
+    both <- cbind(at$x, at$z)
+    if (identical(outcome$family, "nominal")) {
+      # One linear predictor per category but the first.
+      categories <- outcome$category_levels
+      eta <- .nominal_linear_predictors(at, params)
+      probability <- .mvr_response(at, params)
+      per_class <- lapply(seq_len(k), function(class) {
+        data.frame(outcome = name, class = classes[[class]],
+                   category = rep(categories, each = length(grid)),
+                   time = rep(grid, length(categories)),
+                   linear_predictor = c(rep(NA_real_, length(grid)), as.vector(eta[[class]])),
+                   std_error = NA_real_, conf_low = NA_real_, conf_high = NA_real_,
+                   response = as.vector(probability[[class]]), count_mean = NA_real_)
+      })
+      return(do.call(rbind, per_class))
+    }
+    eta <- .mixture_linear_predictors(at, params)
+    std_error <- vapply(seq_len(k), function(class) {
+      columns <- c(sprintf("coefficient.%s.%s", classes[[class]], colnames(at$x)),
+                   if (ncol(at$z) > 0L) sprintf("coefficient.common.%s", colnames(at$z)))
       covariance <- part$vcov[columns, columns, drop = FALSE]
-      both <- cbind(own, shared)
       sqrt(pmax(rowSums((both %*% covariance) * both), 0))
     }, numeric(length(grid)))
-    response <- switch(outcome$family,
-      gaussian = ,
-      censored_normal = eta,
-      binomial = .mixture_inverse_link(eta, .mixture_link(outcome)),
-      poisson = ,
-      negative_binomial = exp(eta),
-      zero_inflated_poisson = ,
-      zero_inflated_negative_binomial = sweep(exp(eta), 2L, 1 - params$inflation, "*"),
-      ordinal = .ordinal_expected_scores(eta, params$thresholds, .mixture_link(outcome)))
-    z <- .inference_critical(level, "one_minus")
-    out <- data.frame(outcome = name, class = rep(classes, each = length(grid)),
-                      time = rep(grid, length(classes)),
-                      linear_predictor = as.vector(eta),
-                      std_error = as.vector(std_error),
-                      conf_low = as.vector(eta - z * std_error),
-                      conf_high = as.vector(eta + z * std_error),
-                      response = as.vector(response))
-    names(out)[names(out) == "time"] <- time
-    out
+    data.frame(outcome = name, class = rep(classes, each = length(grid)),
+               category = NA_character_, time = rep(grid, k),
+               linear_predictor = as.vector(eta), std_error = as.vector(std_error),
+               conf_low = as.vector(eta - z * std_error),
+               conf_high = as.vector(eta + z * std_error),
+               response = as.vector(.mvr_response(at, params)),
+               count_mean = if (.mixture_zero_inflated(outcome$family)) as.vector(exp(eta)) else
+                 NA_real_)
   })
-  do.call(rbind, tables)
+  table <- do.call(rbind, tables)
+  if (!any(families == "nominal")) table$category <- NULL
+  if (!any(.mixture_zero_inflated(families))) table$count_mean <- NULL
+  names(table)[names(table) == "time"] <- time
+  rownames(table) <- NULL
+  table
 }
 
 #' One table by name, with its printed layout
@@ -593,24 +638,239 @@ plot.latents_multivariate_regression <- function(x, what = c("trajectories", "co
   key <- .mvr_class_key(x)
   if (identical(what, "coefficients")) {
     table <- as.data.frame(.mvr_coefficient_table(x, level, .mvr_resolve_inference(x)))
-    table <- table[!is.na(table$std_error), , drop = FALSE]
     # A panel per outcome and term.
     table$term <- sprintf("%s: %s", table$outcome, table$term)
-    return(.growth_plot_coefficients(x, key, level, main, subtitle, table = table))
+    # An estimate without a standard error (on a bound, separated, or of a
+    # model without a covariance) has no interval to draw: it is left out,
+    # unless no estimate has one, when the estimates are drawn alone.
+    with_interval <- !is.na(table$std_error)
+    if (any(with_interval)) {
+      return(.growth_plot_coefficients(x, key, level, main, subtitle,
+                                       table = table[with_interval, , drop = FALSE]))
+    }
+    table$conf_low <- table$estimate
+    table$conf_high <- table$estimate
+    drawn <- .growth_plot_coefficients(
+      x, key, level, main,
+      subtitle %||% "Estimates only: the fit has no standard errors", table = table)
+    drawn$data$value_label <- sub(" \\[.*$", "", drawn$data$value_label)
+    return(drawn)
   }
   table <- as.data.frame(.mvr_trajectory_table(x, level, .mvr_resolve_inference(x), time))
-  time <- names(table)[3L]
-  names(table)[3L] <- "trajectory_time"
+  time <- attr(.mvr_time_outcomes(x, time), "time")
+  names(table)[names(table) == time] <- "trajectory_time"
   table$class_label <- key$label[match(table$class, key$class)]
-  table$outcome <- factor(table$outcome, levels = x$spec$outcome_names)
+  # One panel per outcome; a nominal outcome has one per category.
+  panel <- if (is.null(table$category)) table$outcome else
+    ifelse(is.na(table$category), table$outcome,
+           sprintf("%s: %s", table$outcome, table$category))
+  table$outcome <- factor(panel, levels = unique(panel))
   # Classes differ in colour and in line type, so the plot reads without colour.
   ggplot2::ggplot(table, ggplot2::aes(trajectory_time, response, colour = class_label,
                                       linetype = class_label)) +
     ggplot2::geom_line(linewidth = 0.9) +
     ggplot2::facet_wrap(~ outcome, scales = "free_y") +
-    .growth_scales(key, legend = TRUE) +
+    # The colour and line-type scales of the classes: lines have no fill or
+    # shape to map.
+    .growth_scales(key, legend = TRUE)[c(1L, 3L)] +
     ggplot2::labs(x = time, y = "Class mean", colour = "Class", linetype = "Class") +
     .gg_titles(main, subtitle, "Class trajectories of every outcome",
-               "Mean of each outcome in each class, at the random effects' mean") +
+               paste("Mean of each outcome in each class (a nominal outcome: the",
+                     "probability of each category), at the random effects' mean")) +
     ggplot2::theme_minimal(base_size = 12)
+}
+
+#' An outcome's specification without any row
+#'
+#' For new data that lack the outcome: it then adds nothing to a unit's
+#' likelihood, as a missing outcome does in the fit.
+#' @param outcome The outcome's specification.
+#' @return The specification with no rows.
+#' @noRd
+.mvr_without_rows <- function(outcome) {
+  outcome$n <- 0L
+  outcome$x <- outcome$x[0L, , drop = FALSE]
+  outcome$z <- outcome$z[0L, , drop = FALSE]
+  outcome$w <- matrix(1, 0L, 1L, dimnames = list(NULL, "(Intercept)"))
+  if (!is.null(outcome$random_design)) {
+    outcome$random_design <- outcome$random_design[0L, , drop = FALSE]
+  }
+  if (!is.null(outcome$inflation_x)) outcome$inflation_x <- outcome$inflation_x[0L, , drop = FALSE]
+  outcome$y <- outcome$y[0L]
+  outcome$trials <- outcome$trials[0L]
+  outcome$offset <- outcome$offset[0L]
+  outcome$log_normalizer <- outcome$log_normalizer[0L]
+  outcome$kept_rows <- integer()
+  outcome$unit_index <- integer()
+  outcome$units_present <- integer()
+  outcome
+}
+
+#' The specification of a fit on new data
+#'
+#' Each outcome's fitted design on the rows of `newdata` (the fit's terms,
+#' factor levels, contrasts, censoring points and categories), the units and
+#' the membership design. With `with_response` an outcome is read on the
+#' rows that have it and its predictors, as in the fit, and the Gaussian
+#' block is rebuilt; without, every row needs every outcome's predictors.
+#' @param object A `latents_multivariate_regression` fit.
+#' @param newdata A data frame.
+#' @param with_response Whether the outcomes are read (for posteriors).
+#' @return A specification as `.mvr_spec()` returns.
+#' @noRd
+.mvr_new_spec <- function(object, newdata, with_response) {
+  spec <- object$spec
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_data", call = NULL))
+  }
+  if (!is.data.frame(newdata) || nrow(newdata) == 0L) {
+    refuse("`newdata` must be a data frame with at least one row.")
+  }
+  grouped <- identical(spec$nesting, "group")
+  shared <- unique(c(if (grouped) spec$id, all.vars(spec$membership)))
+  absent <- setdiff(shared, names(newdata))
+  if (length(absent) > 0L) {
+    refuse(sprintf("`newdata` has no column%s %s.", if (length(absent) > 1L) "s" else "",
+                   paste(sprintf("`%s`", absent), collapse = ", ")))
+  }
+  if (anyNA(newdata[shared])) {
+    refuse(sprintf("`newdata` has missing values in %s.",
+                   paste(sprintf("`%s`", shared), collapse = ", ")))
+  }
+  unit_values <- if (grouped) newdata[[spec$id]] else seq_len(nrow(newdata))
+  unit_levels <- sort(unique(unit_values))
+  unit_of_row <- match(unit_values, unit_levels)
+  blueprint <- spec$membership_design
+  membership <- .mixture_prediction_data(stats::model.matrix(
+    blueprint$terms, stats::model.frame(blueprint$terms, newdata, xlev = blueprint$xlevels,
+                                        na.action = stats::na.fail),
+    contrasts.arg = blueprint$contrasts))
+  w <- if (grouped) .mixture_group_design(membership, unit_of_row, "membership") else membership
+  specs <- lapply(spec$outcomes, function(outcome) {
+    needed <- unique(c(
+      all.vars(if (with_response) outcome$terms else stats::delete.response(outcome$terms)),
+      all.vars(outcome$random %||% ~1), all.vars(outcome$inflation_covariates %||% ~1)))
+    missing_columns <- setdiff(needed, names(newdata))
+    if (length(missing_columns) > 0L && !with_response) {
+      refuse(sprintf("`newdata` has no column%s %s (outcome %s).",
+                     if (length(missing_columns) > 1L) "s" else "",
+                     paste(sprintf("`%s`", missing_columns), collapse = ", "), outcome$name))
+    }
+    # For posteriors an outcome that is absent, or missing on a row, is left
+    # out there, as in the fit.
+    if (length(missing_columns) > 0L) return(.mvr_without_rows(outcome))
+    rows <- if (with_response) which(stats::complete.cases(newdata[needed])) else
+      seq_len(nrow(newdata))
+    new <- .mixture_prediction_data(.mvr_outcome_rows(
+      outcome, newdata[rows, , drop = FALSE], with_response))
+    if (!is.null(outcome$random_design)) {
+      new$random_design <- .mixture_prediction_data(stats::model.matrix(
+        outcome$random_terms, stats::model.frame(outcome$random_terms,
+                                                 newdata[rows, , drop = FALSE],
+                                                 na.action = stats::na.fail)))[
+        , colnames(outcome$random_design), drop = FALSE]
+    }
+    new$w <- matrix(1, new$n, 1L, dimnames = list(NULL, "(Intercept)"))
+    new$kept_rows <- rows
+    new$unit_index <- unit_of_row[rows]
+    new$units_present <- sort(unique(new$unit_index))
+    new
+  })
+  in_block <- vapply(specs, function(one) isTRUE(one$in_block), logical(1))
+  observed <- vapply(specs, function(one) one$n > 0L, logical(1))
+  spec$block <- if (with_response && !is.null(spec$block) && any(in_block & observed)) {
+    .mtraj_block(specs[in_block], length(unit_levels), spec$n_classes,
+                 spec$residual_covariance, spec$random_covariance, spec$random_diagonal,
+                 spec$random_cross_covariance)
+  }
+  if (is.null(spec$block)) {
+    specs <- lapply(specs, function(one) {
+      one$in_block <- FALSE
+      one
+    })
+  }
+  spec$outcomes <- specs
+  spec$structure$w <- w
+  spec$structure$n <- length(unit_levels)
+  spec$n_units <- length(unit_levels)
+  spec$unit_levels <- unit_levels
+  spec$unit_of_row <- unit_of_row
+  spec$kept_rows <- seq_len(nrow(newdata))
+  spec
+}
+
+#' Predictions from a mixture regression with several outcomes
+#'
+#' @param object A `latents_multivariate_regression` fit.
+#' @param newdata `NULL` for the fitted rows, or a data frame with the
+#'   predictors of every outcome (and `id` for a model with a class per
+#'   group; and the outcomes, for `"posterior"` and `"class"`, where an
+#'   outcome that is absent or missing on a row is left out as in the fit).
+#' @param type `"response"`: the mean of every outcome on every row, over the
+#'   classes' prior probabilities. `"class_response"`: the same per class,
+#'   with the `prior`. `"posterior"`: each unit's most likely class, its
+#'   probability and the posterior of every class given the unit's outcomes.
+#'   `"class"`: each unit's most likely class.
+#' @param ... Unused.
+#' @return A data frame. `"response"`: `outcome`, `row` and `fitted`;
+#'   `"class_response"`: `outcome`, `row`, `class`, `prior` and `fitted`. The
+#'   mean is the linear predictor with its offset (Gaussian; at the random
+#'   effects' mean), the mean of the censored outcome (censored normal), the
+#'   expected successes of the row's trials (binomial; a probability for
+#'   `newdata`), the expected count with its zero inflation (counts) or the
+#'   expected category score, categories scored 1 to C (ordinal); a nominal
+#'   outcome has no mean and a row per `category`, `fitted` its probability.
+#'   `"posterior"`: one row per unit (`row`, or the `id` column) with
+#'   `class`, `posterior` and a `probability_class_k` per class; `"class"`:
+#'   the unit and `class`.
+#' @noRd
+#' @export
+predict.latents_multivariate_regression <- function(object, newdata = NULL,
+                                                    type = c("response", "class_response",
+                                                             "posterior", "class"), ...) {
+  type <- .latents_match_formal(type)
+  .latents_warn_unused_arguments(list(...), "predict()",
+    "A prediction of a mixture regression with several outcomes takes `newdata` and `type`.")
+  classifies <- type %in% c("posterior", "class")
+  spec <- if (is.null(newdata)) object$spec else .mvr_new_spec(object, newdata, classifies)
+  params <- object$params
+  k <- spec$n_classes
+  classes <- paste0("class_", seq_len(k))
+  if (classifies) {
+    scored <- object
+    scored$spec <- spec
+    scored$expectation <- if (is.null(newdata)) object$expectation else
+      .mvr_expectation(spec, params)
+    table <- .mvr_assignment_table(scored)
+    return(if (identical(type, "class")) table[c(names(table)[[1L]], "class")] else table)
+  }
+  unit_prior <- exp(.mixture_log_softmax(spec$structure$w, params$gamma))
+  tables <- lapply(spec$outcome_names, function(name) {
+    outcome <- spec$outcomes[[name]]
+    prior <- unit_prior[outcome$unit_index, , drop = FALSE]
+    response <- .mvr_response(outcome, params$outcomes[[name]])
+    if (identical(outcome$family, "nominal")) {
+      categories <- outcome$category_levels
+      per_class <- lapply(seq_len(k), function(class) {
+        data.frame(outcome = name, row = rep(outcome$kept_rows, length(categories)),
+                   category = rep(categories, each = outcome$n), class = classes[[class]],
+                   prior = rep(prior[, class], length(categories)),
+                   fitted = as.vector(response[[class]]))
+      })
+      if (identical(type, "class_response")) return(do.call(rbind, per_class))
+      mixed <- Reduce(`+`, lapply(per_class, function(one) one$prior * one$fitted))
+      return(cbind(per_class[[1L]][c("outcome", "row", "category")], fitted = mixed))
+    }
+    if (identical(type, "response")) {
+      return(data.frame(outcome = name, row = outcome$kept_rows, category = NA_character_,
+                        fitted = rowSums(prior * response)))
+    }
+    data.frame(outcome = name, row = rep(outcome$kept_rows, k), category = NA_character_,
+               class = rep(classes, each = outcome$n), prior = as.vector(prior),
+               fitted = as.vector(response))
+  })
+  table <- do.call(rbind, tables)
+  if (all(is.na(table$category))) table$category <- NULL
+  rownames(table) <- NULL
+  table
 }
