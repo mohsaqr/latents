@@ -104,13 +104,11 @@
 #'   \item{`latents_memory_limited`}{On Linux, the memory left allows fewer
 #'     workers than `cores` asks for; the fit uses the number that fits (fields
 #'     `requested`, `used` and `available`, in bytes). Results are unchanged.}
-#'   \item{`latents_memory_required`}{[fmm()] with categorical indicators has
-#'     more distinct response patterns than its working memory limit holds
-#'     (fields `required` and `limit`, in bytes; the limit is the option
-#'     `latents.fmm_memory_limit`). An error: nothing is fitted.}
-#'   \item{`latents_unknown_cores`}{`cores` is above one but the platform does
-#'     not report its processor count (for example R in WebAssembly); the fit
-#'     uses one core.}
+#'   \item{`latents_memory_required`}{[fmm()] with categorical indicators
+#'     needs more memory for its response patterns than the option
+#'     `latents.fmm_memory_limit` (fields `required`, `limit`, bytes); an error.}
+#'   \item{`latents_unknown_cores`}{`cores` is above one but the platform (for
+#'     example R in WebAssembly) reports no processor count; one core is used.}
 #'   \item{`latents_no_converge`}{A required fit did not converge.}
 #'   \item{`latents_vanished_density`}{Every component density is zero, or one
 #'     overflowed, at a point EM reached: the start is recorded as failed
@@ -423,15 +421,14 @@
 #'     of a numeric outcome reached its lower bound.}
 #'   \item{`latents_atomic_groups`}{Under `centering = "person"` with
 #'     `scaling = "person"`, some groups have fewer than three observations of
-#'     an indicator. Standardizing two values within a group makes them
-#'     exactly `-1/sqrt(2)` and `1/sqrt(2)`, so those rows carry only a sign
-#'     pattern, and a profile can collapse onto them. The message gives the
-#'     share of rows in such groups. When every group is like that, the fit is
-#'     refused with `latents_bad_data` instead.}
+#'     an indicator. Two standardized values are exactly `-1/sqrt(2)` and
+#'     `1/sqrt(2)`, a sign pattern a profile can collapse onto. The message
+#'     gives the share of such rows; when every group is like that, the fit
+#'     is refused with `latents_bad_data`.}
 #'   \item{`latents_negative_scaling`}{Under `compare_models(test =
-#'     "scaled_lrt")`, the scaling of a difference came out zero or negative,
-#'     which can happen in small samples or when the restricted model fits
-#'     the data badly; that row's scaled statistic and p-value are `NA`.}
+#'     "scaled_lrt")`, the scaling of a difference came out zero or negative
+#'     (small samples, or a badly fitting restricted model); that row's
+#'     scaled statistic and p-value are `NA`.}
 #'   \item{`latents_small_classes`}{A profile or group class has an effective
 #'     membership below one observation; or, in [three_step()] with any
 #'     `method`, a class is carried by a single unit (fewer than 1.5 effective

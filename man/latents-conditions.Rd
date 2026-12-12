@@ -115,13 +115,11 @@ the fit uses the machine's count instead.}
 \item{\code{latents_memory_limited}}{On Linux, the memory left allows fewer
 workers than \code{cores} asks for; the fit uses the number that fits (fields
 \code{requested}, \code{used} and \code{available}, in bytes). Results are unchanged.}
-\item{\code{latents_memory_required}}{\code{\link[=fmm]{fmm()}} with categorical indicators has
-more distinct response patterns than its working memory limit holds
-(fields \code{required} and \code{limit}, in bytes; the limit is the option
-\code{latents.fmm_memory_limit}). An error: nothing is fitted.}
-\item{\code{latents_unknown_cores}}{\code{cores} is above one but the platform does
-not report its processor count (for example R in WebAssembly); the fit
-uses one core.}
+\item{\code{latents_memory_required}}{\code{\link[=fmm]{fmm()}} with categorical indicators
+ needs more memory for its response patterns than the option
+ \code{latents.fmm_memory_limit} (fields \code{required}, \code{limit}, bytes); an error.}
+\item{\code{latents_unknown_cores}}{\code{cores} is above one but the platform (for
+ example R in WebAssembly) reports no processor count; one core is used.}
 \item{\code{latents_no_converge}}{A required fit did not converge.}
 \item{\code{latents_vanished_density}}{Every component density is zero, or one
 overflowed, at a point EM reached: the start is recorded as failed
@@ -442,14 +440,13 @@ without standard errors, intervals or tests), or when a class variance
 of a numeric outcome reached its lower bound.}
 \item{\code{latents_atomic_groups}}{Under \code{centering = "person"} with
 \code{scaling = "person"}, some groups have fewer than three observations of
-an indicator. Standardizing two values within a group makes them
-exactly \code{-1/sqrt(2)} and \code{1/sqrt(2)}, so those rows carry only a sign
-pattern, and a profile can collapse onto them. The message gives the
-share of rows in such groups. When every group is like that, the fit is
-refused with \code{latents_bad_data} instead.}
-\item{\code{latents_negative_scaling}}{Under \code{compare_models(test = "scaled_lrt")}, the scaling of a difference came out zero or negative,
-which can happen in small samples or when the restricted model fits
-the data badly; that row's scaled statistic and p-value are \code{NA}.}
+ an indicator. Two standardized values are exactly \code{-1/sqrt(2)} and
+ \code{1/sqrt(2)}, a sign pattern a profile can collapse onto. The message
+ gives the share of such rows; when every group is like that, the fit
+ is refused with \code{latents_bad_data}.}
+\item{\code{latents_negative_scaling}}{Under \code{compare_models(test = "scaled_lrt")}, the scaling of a difference came out zero or negative
+ (small samples, or a badly fitting restricted model); that row's
+ scaled statistic and p-value are \code{NA}.}
 \item{\code{latents_small_classes}}{A profile or group class has an effective
 membership below one observation; or, in \code{\link[=three_step]{three_step()}} with any
 \code{method}, a class is carried by a single unit (fewer than 1.5 effective
