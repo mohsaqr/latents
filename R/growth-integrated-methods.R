@@ -27,8 +27,9 @@
 #' The integral is taken by adaptive Gauss-Hermite quadrature (Pinheiro and
 #' Bates, 1995): each person's product rule of `integration_points` nodes per
 #' random effect is centred at the mode of its posterior in each class and
-#' spread by the inverse curvature there. The defaults are 15 points for one
-#' random effect (as Mplus), 11 for two and 7 for three. The function
+#' spread by the inverse curvature there. The defaults (`integration_points
+#' = NULL`) are 15 points for one random effect (as Mplus), 11 for two and 7
+#' for three. The function
 #' maximized is this adaptive log likelihood itself: at every evaluation the
 #' nodes are placed afresh at the modes there (a damped Newton search with a
 #' line search; a zero-inflated person's posterior can have two modes, and is
@@ -60,6 +61,11 @@
 #' usually coincide, so its refined starts are the best of them, the end
 #' points of the Gaussian growth mixture of the same data (censoring ignored;
 #' `kind` is `"gaussian"`) and perturbations of the best refinement so far.
+#' With a single refinement the Gaussian mixture is not run; a Gaussian start
+#' that cannot be built or run is left out (`latents_failed_starts`); and
+#' where neither the best maximum nor a Gaussian end point gives a usable
+#' refinement, the rest are the next maxima without random effects and
+#' perturbations of those starts, the search of the other families.
 #' A refined start in which a class emptied or a residual
 #' variance reached its floor is set aside (`degenerate`). Standard errors
 #' come from the observed information (numerical derivatives of the score,
@@ -72,6 +78,19 @@
 #' whose covariance entries the design cannot tell apart (a column and its
 #' double) are refused (`latents_not_identified`), and a covariance matrix
 #' estimated singular is reported as a boundary.
+#'
+#' With one row per person a random intercept is refused
+#' (`latents_not_identified`) where it cannot be told from the rest of the
+#' model: with a censored normal outcome its variance adds to the residual
+#' variance, and with a binary or ordinal one it only rescales the link
+#' (exactly under the probit link, \eqn{\Phi(\eta / \sqrt{1 +
+#' \sigma^2})}{pnorm(eta / sqrt(1 + sigma^2))}; to within the difference
+#' between a logistic and a logistic-normal curve under the logit). A count
+#' is different: one Poisson or negative binomial count per person with a
+#' random intercept is the Poisson log-normal model, whose variance exceeds
+#' its mean by \eqn{\mu^2 (e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the
+#' variance is identified and the model is fitted, as is a binomial count of
+#' more than one trial.
 #'
 #' With `variance = "occasion"` (or `"occasion_by_class"`) a censored outcome
 #' has one residual variance per occasion and a negative-binomial one a
@@ -107,7 +126,10 @@
 #' there: probability, expected category scored 1 to C, expected count, with
 #' zero inflation \eqn{(1 - \pi)\mu}{(1 - pi) mu} and the count part's mean
 #' in `count_mean`, or latent mean; and `marginal_response`, that mean over
-#' the class's random effects), `"starts"` and, with occasion variances,
+#' the class's random effects: for a count the closed form \eqn{\exp(\eta +
+#' z'G_kz / 2)}{exp(eta + z' G_k z / 2)}, for a probability or a category
+#' score a Gauss-Hermite rule at the random effects' distribution),
+#' `"starts"` and, with occasion variances,
 #' `"residual_variances"`; a fit made with `defaults` has `"defaults"`.
 #' `print()`, `summary()`, `plot()` and [plot_trajectories()] (the class
 #' trajectories), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
@@ -122,10 +144,11 @@
 #' Errors: `latents_bad_argument` as above; `latents_not_identified` for
 #' random terms the design cannot separate, or one binary, ordinal or
 #' censored observation per person with a random intercept (a count is
-#' fitted, see [mixture_regression()]); `latents_no_valid_start` when every
+#' fitted, see *Estimation*); `latents_no_valid_start` when every
 #' start degenerates. Warnings: `latents_unconverged` when the reported
 #' start did not converge; `latents_degenerate_start` when refined starts
-#' were set aside; `latents_random_boundary` when a random-effect standard
+#' were set aside; `latents_failed_starts` when a Gaussian start of a
+#' censored outcome failed; `latents_random_boundary` when a random-effect standard
 #' deviation, a variance or a dispersion is on its lower bound (it then has
 #' no standard error) or a covariance matrix is singular;
 #' `latents_quadrature_inaccurate` when the rule is too coarse.
@@ -483,7 +506,13 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 
 #' Mean response of every row in every class over the random effects
 #'
-#' E g(eta_k + z'b) for b ~ N(0, G_k), by the prior rule.
+#' E g(eta_k + z'b) for b ~ N(0, G_k). Under the log link of the count
+#' families it is the closed form exp(eta_k + z' G_k z / 2) (times the share
+#' that is not structurally zero): a fixed rule at the prior loses the upper
+#' tail of exp(z'b) once z' G_k z is large (at a standard deviation of 7.5 on
+#' the log scale it gave 4e-1 of the mean, at 10 2e-3; review 2026-12-12).
+#' The bounded and linear responses of the other families are taken by the
+#' prior rule.
 #' @param spec The integrated specification (for the family).
 #' @param params The parameter list.
 #' @param eta Rows-by-classes linear predictors at b = 0.
@@ -492,9 +521,15 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 #' @return A rows-by-classes matrix.
 #' @noRd
 .gi_marginal_response <- function(spec, params, eta, random_design, inflation) {
+  log_link <- spec$family %in% c("poisson", "negative_binomial", "zero_inflated_poisson",
+                                 "zero_inflated_negative_binomial")
   rule <- .gi_prior_rule(spec$n_random)
   factors <- .gi_factors(spec, params)
   vapply(seq_len(spec$n_classes), function(k) {
+    if (log_link) {
+      spread <- rowSums((random_design %*% factors[[k]])^2)
+      return((1 - inflation[, k]) * exp(eta[, k] + spread / 2))
+    }
     effects <- random_design %*% factors[[k]] %*% t(rule$nodes)
     drop(.gi_class_response(spec, params, k, eta[, k] + effects, inflation[, k]) %*%
            rule$weights)
@@ -852,6 +887,12 @@ plot.latents_growth_integrated <- function(x, what = c("trajectories", "coeffici
   key <- .gi_class_key(x)
   if (identical(what, "coefficients")) {
     table <- as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
+    # A two-part fit's panels are of a part and a term: the binary part's
+    # panels come first, and no two parts share one.
+    if (.tp_is(x$spec)) {
+      table$term <- sprintf("%s part: %s", ifelse(table$part == "binary", "Binary",
+                                                  "Continuous"), table$term)
+    }
     # An estimate on a bound has no interval to draw.
     return(.growth_plot_coefficients(x, key, level, main, subtitle,
                                      table = subset(table, !is.na(std_error))))

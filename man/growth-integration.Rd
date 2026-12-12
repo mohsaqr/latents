@@ -29,8 +29,8 @@ families of \code{\link[=mixture_regression]{mixture_regression()}}.
 The integral is taken by adaptive Gauss-Hermite quadrature (Pinheiro and
 Bates, 1995): each person's product rule of \code{integration_points} nodes per
 random effect is centred at the mode of its posterior in each class and
-spread by the inverse curvature there. The defaults are 15 points for one
-random effect (as Mplus), 11 for two and 7 for three. The function
+spread by the inverse curvature there. The defaults (\code{integration_points = NULL}) are 15 points for one random effect (as Mplus), 11 for two and 7
+for three. The function
 maximized is this adaptive log likelihood itself: at every evaluation the
 nodes are placed afresh at the modes there (a damped Newton search with a
 line search; a zero-inflated person's posterior can have two modes, and is
@@ -62,6 +62,11 @@ continued). For a censored outcome the maxima without random effects
 usually coincide, so its refined starts are the best of them, the end
 points of the Gaussian growth mixture of the same data (censoring ignored;
 \code{kind} is \code{"gaussian"}) and perturbations of the best refinement so far.
+With a single refinement the Gaussian mixture is not run; a Gaussian start
+that cannot be built or run is left out (\code{latents_failed_starts}); and
+where neither the best maximum nor a Gaussian end point gives a usable
+refinement, the rest are the next maxima without random effects and
+perturbations of those starts, the search of the other families.
 A refined start in which a class emptied or a residual
 variance reached its floor is set aside (\code{degenerate}). Standard errors
 come from the observed information (numerical derivatives of the score,
@@ -74,6 +79,19 @@ column), so the fit does not depend on the units of time. Random terms
 whose covariance entries the design cannot tell apart (a column and its
 double) are refused (\code{latents_not_identified}), and a covariance matrix
 estimated singular is reported as a boundary.
+
+With one row per person a random intercept is refused
+(\code{latents_not_identified}) where it cannot be told from the rest of the
+model: with a censored normal outcome its variance adds to the residual
+variance, and with a binary or ordinal one it only rescales the link
+(exactly under the probit link, \eqn{\Phi(\eta / \sqrt{1 +
+\sigma^2})}{pnorm(eta / sqrt(1 + sigma^2))}; to within the difference
+between a logistic and a logistic-normal curve under the logit). A count
+is different: one Poisson or negative binomial count per person with a
+random intercept is the Poisson log-normal model, whose variance exceeds
+its mean by \eqn{\mu^2 (e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the
+variance is identified and the model is fitted, as is a binomial count of
+more than one trial.
 
 With \code{variance = "occasion"} (or \code{"occasion_by_class"}) a censored outcome
 has one residual variance per occasion and a negative-binomial one a
@@ -111,7 +129,10 @@ time variable, with its interval; \code{response}, the mean of the outcome
 there: probability, expected category scored 1 to C, expected count, with
 zero inflation \eqn{(1 - \pi)\mu}{(1 - pi) mu} and the count part's mean
 in \code{count_mean}, or latent mean; and \code{marginal_response}, that mean over
-the class's random effects), \code{"starts"} and, with occasion variances,
+the class's random effects: for a count the closed form \eqn{\exp(\eta +
+z'G_kz / 2)}{exp(eta + z' G_k z / 2)}, for a probability or a category
+score a Gauss-Hermite rule at the random effects' distribution),
+\code{"starts"} and, with occasion variances,
 \code{"residual_variances"}; a fit made with \code{defaults} has \code{"defaults"}.
 \code{print()}, \code{summary()}, \code{plot()} and \code{\link[=plot_trajectories]{plot_trajectories()}} (the class
 trajectories), \code{\link[=plot_coefficients]{plot_coefficients()}}, \code{coef()}, \code{vcov()}, \code{confint()},
@@ -128,10 +149,11 @@ and over the classes' priors), \code{"posterior"}, \code{"conditional"} and
 Errors: \code{latents_bad_argument} as above; \code{latents_not_identified} for
 random terms the design cannot separate, or one binary, ordinal or
 censored observation per person with a random intercept (a count is
-fitted, see \code{\link[=mixture_regression]{mixture_regression()}}); \code{latents_no_valid_start} when every
+fitted, see \emph{Estimation}); \code{latents_no_valid_start} when every
 start degenerates. Warnings: \code{latents_unconverged} when the reported
 start did not converge; \code{latents_degenerate_start} when refined starts
-were set aside; \code{latents_random_boundary} when a random-effect standard
+were set aside; \code{latents_failed_starts} when a Gaussian start of a
+censored outcome failed; \code{latents_random_boundary} when a random-effect standard
 deviation, a variance or a dispersion is on its lower bound (it then has
 no standard error) or a covariance matrix is singular;
 \code{latents_quadrature_inaccurate} when the rule is too coarse.

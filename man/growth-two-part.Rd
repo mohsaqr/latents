@@ -22,27 +22,92 @@ read as two outcomes: whether there is any amount, \eqn{u_{ij} = 1(y_{ij}
   b_m,i, sigma^2); (b_u,i, b_m,i) ~ N(0, G_k),}
 so each part has its own growth model with class-specific coefficients,
 and the random effects of the two parts are correlated: a person who more
-often has an amount may also have larger amounts. \code{formula} gives the
-predictors of both parts (\code{common} those whose coefficients the classes
-share, in each part), \code{random} the random effects of the positive part and
-\code{binary_random} those of the binary part (a random intercept by default;
-\code{~ 0} for none), one to three in all; \code{link = "probit"} changes the binary
-part's link, and \code{variance} is the residual variance of the positive part
-(\code{"occasion"} for one per occasion, as Mplus).
+often has an amount may also have larger amounts.
 
 The random effects are integrated numerically as for the other
 non-Gaussian growth mixtures (\link{growth-integration}: adaptive Gauss-Hermite
 quadrature, \code{integration_points}, the same convergence rule, boundary
-reports and refusals). The log likelihood is that of the amounts
-themselves: with \code{positive = "lognormal"} it includes the Jacobian
-\eqn{-\sum \log y_{ij}}{-sum(log y_ij)} of the positive amounts, so the two
-distributions of the positive part are compared by their information
-criteria (Mplus reports the log likelihood of the logs, larger by
-\eqn{\sum \log y_{ij}}{sum(log y_ij)}). The starts are maxima of the same
-model without random effects, from a partition of the persons by their
-own trajectories in both parts and \code{n_starts} random ones;
-\code{ceiling(n_starts / 2)} are refined.
+reports and refusals). The starts are maxima of the same model without
+random effects, from a partition of the persons by their own trajectories
+in both parts and \code{n_starts} random ones; \code{ceiling(n_starts / 2)} are
+refined. \code{search = "random"} leaves the partition by trajectories out
+(and draws one random partition when \code{n_starts} is zero).
 }
+\section{Arguments}{
+
+\code{formula} gives the predictors of both parts (\code{common} those whose
+coefficients the classes share, in each part) and \code{random} the random
+effects of the positive part; one to three random effects in all.
+\itemize{
+\item \code{positive}: the distribution of the positive amounts. \code{"lognormal"}
+(default) is a normal distribution of their logs. \code{"normal"} is a normal
+distribution of the amounts themselves, the conventional two-part
+normal model (Mplus's \verb{DATA TWOPART} with \code{TRANSFORM = NONE}, which
+treats a zero as a missing amount): it is not truncated at zero, so it
+puts some probability on negative amounts, and its means (in
+\code{predict()} and the trajectories) are the means of that normal
+distribution, below zero where its line is.
+\item \code{binary_random}: the random effects of the binary part, a one-sided
+formula; \code{NULL} (default) is a random intercept and \code{~ 0} none.
+Anything else (a two-sided formula, say) is refused.
+\item \code{link = "probit"} changes the binary part's link, and \code{variance} is the
+residual variance of the positive part (\code{"occasion"} for one per
+occasion, as Mplus; the occasions' time is then \code{residual_time}, by
+default the first numeric variable of \code{random}, of \code{binary_random} or of
+the predictors).
+\item \code{missing = "omit"} drops the rows with a missing value in any variable
+of either part.
+\item An \code{offset()} in \code{formula} or \code{common} is refused, whatever its values:
+one formula serves both parts, and an offset has no single place in
+them (the logit of any amount, or the mean of the amounts).
+}
+}
+
+\section{Log likelihood}{
+
+The log likelihood is that of the amounts themselves: with \code{positive = "lognormal"} it includes the Jacobian \eqn{-\sum \log y_{ij}}{-sum(log
+y_ij)} of the positive amounts (Mplus reports the log likelihood of the
+logs, larger by \eqn{\sum \log y_{ij}}{sum(log y_ij)}), so the log
+likelihoods and information criteria of a lognormal and a normal positive
+part are on one scale. They are still densities on different supports:
+the lognormal one lives on the positive amounts, the normal one on the
+whole line, part of it below zero where no amount can be. A difference in
+log likelihood or BIC between the two compares those two densities at the
+observed amounts; it is not a test of one distribution within the other.
+}
+
+\section{Identification}{
+
+Refused before the fit (\code{latents_not_identified}):
+\itemize{
+\item a positive part its amounts cannot estimate: no more positive amounts
+than it has coefficients, positive amounts that are all equal, or
+predictors that are collinear on the rows with a positive amount (one
+that is constant wherever the amount is positive, say);
+\item a random intercept of the positive part when no person has two positive
+amounts, and occasion variances with fewer than two positive amounts at
+an occasion;
+\item random effects of the binary part when every person has one
+observation: one binary observation cannot tell a random effect from
+the scale of the link;
+\item a covariance between a random effect of the binary part and one of the
+positive part that no person informs (it needs a person with an
+observation on which the first is active and a positive amount on which
+the second is; \code{random_diagonal = TRUE} leaves the covariances out), and
+any other set of variances and covariances the persons' rows cannot
+tell apart.
+}
+
+At the estimate, an information matrix without curvature in some
+direction gives no standard errors (\code{latents_singular_information}). A
+class all of whose persons are always positive, or never, is a boundary:
+its probability of any amount is 1 or 0 and its binary coefficients have
+no maximum, and a class without positive amounts has no data on its
+positive part either. Such a fit is returned with a \code{latents_separation}
+warning, those coefficients where the search stopped and without
+standard errors or intervals.
+}
+
 \section{Tables}{
 
 The tables of \link{growth-integration}, with a \code{part} column:
@@ -57,12 +122,31 @@ amount, \eqn{\exp(\eta + \sigma^2 / 2)}{exp(eta + sigma^2 / 2)} for the
 lognormal) and \code{"overall"} (the mean amount, their product), each at the
 random effects' mean and, in \code{marginal_response}, over the class's random
 effects (for \code{"continuous"} the mean among the positive amounts);
-\code{"fit"} adds \code{positive} and \code{n_positive}. \code{plot()} draws the three
-trajectories in three panels. \code{predict()} returns, per row, \code{probability},
-\code{positive_mean} and \code{fitted} (the mean amount) for its types
-\code{"response"}, \code{"class_response"}, \code{"conditional"} and
-\code{"class_conditional"}, and the persons' classes and random effects for
-\code{"posterior"} and \code{"random_effects"}.
+\code{"fit"} adds \code{positive} and \code{n_positive}. The trajectories run along
+\code{time}: by default the occasions' time with occasion variances, and
+otherwise the first numeric variable of \code{random}, of \code{binary_random} or
+of the predictors. \code{plot()} draws the three trajectories in three panels,
+and \code{plot(what = "coefficients")} the estimates in a panel per part and
+term. \code{predict()} returns, per row, \code{probability}, \code{positive_mean} and
+\code{fitted} (the mean amount) for its types \code{"response"},
+\code{"class_response"}, \code{"conditional"} and \code{"class_conditional"}, and the
+persons' classes and random effects for \code{"posterior"} and
+\code{"random_effects"}.
+
+The means over the random effects are exact in the positive part. With
+\eqn{a} and \eqn{c} the two linear predictors at the random effects'
+mean, \eqn{v_m} the variance of the positive part's random terms and
+\eqn{c_{um}} their covariance with the binary part's, the mean amount of a
+lognormal part is \eqn{\exp(c + (v_m + \sigma^2) / 2)}{exp(c + (v_m +
+sigma^2) / 2)} times the mean of the inverse link at \eqn{a + c_{um}}{a +
+c_um} (the factor \eqn{\exp(z_m'b)}{exp(z_m' b)} shifts the normal
+distribution of the random effects), and that of a normal part \eqn{c}
+times the mean of the inverse link at \eqn{a} plus \eqn{c_{um}}{c_um}
+times the mean of its derivative. The mean of the inverse link over the
+binary part's random terms is a closed form under the probit and a
+one-dimensional integral under the logit, taken on nodes centred at the
+integrand's mode; \code{positive_mean} is the mean amount over the probability
+of any.
 }
 
 \section{Conditions}{
@@ -70,10 +154,10 @@ trajectories in three panels. \code{predict()} returns, per row, \code{probabili
 Those of \link{growth-integration}, and \code{latents_bad_data} for an outcome with
 negative values, without zeros or without positive amounts;
 \code{latents_bad_argument} for \code{family = "two_part"} without \code{random}, for
-\code{positive} or \code{binary_random} with another family, and for an \code{offset()};
-\code{latents_not_identified} when no person has two positive amounts and the
-positive part has a random intercept, or an occasion with its own
-variance has fewer than two positive amounts.
+\code{positive} or \code{binary_random} with another family, for a two-sided
+\code{binary_random} and for an \code{offset()}; \code{latents_not_identified},
+\code{latents_singular_information} and \code{latents_separation} as under
+\emph{Identification}.
 }
 
 \examples{

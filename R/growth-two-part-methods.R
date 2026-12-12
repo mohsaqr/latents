@@ -24,26 +24,84 @@
 #'   b_m,i, sigma^2); (b_u,i, b_m,i) ~ N(0, G_k),}
 #' so each part has its own growth model with class-specific coefficients,
 #' and the random effects of the two parts are correlated: a person who more
-#' often has an amount may also have larger amounts. `formula` gives the
-#' predictors of both parts (`common` those whose coefficients the classes
-#' share, in each part), `random` the random effects of the positive part and
-#' `binary_random` those of the binary part (a random intercept by default;
-#' `~ 0` for none), one to three in all; `link = "probit"` changes the binary
-#' part's link, and `variance` is the residual variance of the positive part
-#' (`"occasion"` for one per occasion, as Mplus).
+#' often has an amount may also have larger amounts.
 #'
 #' The random effects are integrated numerically as for the other
 #' non-Gaussian growth mixtures ([growth-integration]: adaptive Gauss-Hermite
 #' quadrature, `integration_points`, the same convergence rule, boundary
-#' reports and refusals). The log likelihood is that of the amounts
-#' themselves: with `positive = "lognormal"` it includes the Jacobian
-#' \eqn{-\sum \log y_{ij}}{-sum(log y_ij)} of the positive amounts, so the two
-#' distributions of the positive part are compared by their information
-#' criteria (Mplus reports the log likelihood of the logs, larger by
-#' \eqn{\sum \log y_{ij}}{sum(log y_ij)}). The starts are maxima of the same
-#' model without random effects, from a partition of the persons by their
-#' own trajectories in both parts and `n_starts` random ones;
-#' `ceiling(n_starts / 2)` are refined.
+#' reports and refusals). The starts are maxima of the same model without
+#' random effects, from a partition of the persons by their own trajectories
+#' in both parts and `n_starts` random ones; `ceiling(n_starts / 2)` are
+#' refined. `search = "random"` leaves the partition by trajectories out
+#' (and draws one random partition when `n_starts` is zero).
+#'
+#' @section Arguments:
+#' `formula` gives the predictors of both parts (`common` those whose
+#' coefficients the classes share, in each part) and `random` the random
+#' effects of the positive part; one to three random effects in all.
+#'
+#' * `positive`: the distribution of the positive amounts. `"lognormal"`
+#'   (default) is a normal distribution of their logs. `"normal"` is a normal
+#'   distribution of the amounts themselves, the conventional two-part
+#'   normal model (Mplus's `DATA TWOPART` with `TRANSFORM = NONE`, which
+#'   treats a zero as a missing amount): it is not truncated at zero, so it
+#'   puts some probability on negative amounts, and its means (in
+#'   `predict()` and the trajectories) are the means of that normal
+#'   distribution, below zero where its line is.
+#' * `binary_random`: the random effects of the binary part, a one-sided
+#'   formula; `NULL` (default) is a random intercept and `~ 0` none.
+#'   Anything else (a two-sided formula, say) is refused.
+#' * `link = "probit"` changes the binary part's link, and `variance` is the
+#'   residual variance of the positive part (`"occasion"` for one per
+#'   occasion, as Mplus; the occasions' time is then `residual_time`, by
+#'   default the first numeric variable of `random`, of `binary_random` or of
+#'   the predictors).
+#' * `missing = "omit"` drops the rows with a missing value in any variable
+#'   of either part.
+#' * An `offset()` in `formula` or `common` is refused, whatever its values:
+#'   one formula serves both parts, and an offset has no single place in
+#'   them (the logit of any amount, or the mean of the amounts).
+#'
+#' @section Log likelihood:
+#' The log likelihood is that of the amounts themselves: with `positive =
+#' "lognormal"` it includes the Jacobian \eqn{-\sum \log y_{ij}}{-sum(log
+#' y_ij)} of the positive amounts (Mplus reports the log likelihood of the
+#' logs, larger by \eqn{\sum \log y_{ij}}{sum(log y_ij)}), so the log
+#' likelihoods and information criteria of a lognormal and a normal positive
+#' part are on one scale. They are still densities on different supports:
+#' the lognormal one lives on the positive amounts, the normal one on the
+#' whole line, part of it below zero where no amount can be. A difference in
+#' log likelihood or BIC between the two compares those two densities at the
+#' observed amounts; it is not a test of one distribution within the other.
+#'
+#' @section Identification:
+#' Refused before the fit (`latents_not_identified`):
+#'
+#' * a positive part its amounts cannot estimate: no more positive amounts
+#'   than it has coefficients, positive amounts that are all equal, or
+#'   predictors that are collinear on the rows with a positive amount (one
+#'   that is constant wherever the amount is positive, say);
+#' * a random intercept of the positive part when no person has two positive
+#'   amounts, and occasion variances with fewer than two positive amounts at
+#'   an occasion;
+#' * random effects of the binary part when every person has one
+#'   observation: one binary observation cannot tell a random effect from
+#'   the scale of the link;
+#' * a covariance between a random effect of the binary part and one of the
+#'   positive part that no person informs (it needs a person with an
+#'   observation on which the first is active and a positive amount on which
+#'   the second is; `random_diagonal = TRUE` leaves the covariances out), and
+#'   any other set of variances and covariances the persons' rows cannot
+#'   tell apart.
+#'
+#' At the estimate, an information matrix without curvature in some
+#' direction gives no standard errors (`latents_singular_information`). A
+#' class all of whose persons are always positive, or never, is a boundary:
+#' its probability of any amount is 1 or 0 and its binary coefficients have
+#' no maximum, and a class without positive amounts has no data on its
+#' positive part either. Such a fit is returned with a `latents_separation`
+#' warning, those coefficients where the search stopped and without
+#' standard errors or intervals.
 #'
 #' @section Tables:
 #' The tables of [growth-integration], with a `part` column:
@@ -58,21 +116,40 @@
 #' lognormal) and `"overall"` (the mean amount, their product), each at the
 #' random effects' mean and, in `marginal_response`, over the class's random
 #' effects (for `"continuous"` the mean among the positive amounts);
-#' `"fit"` adds `positive` and `n_positive`. `plot()` draws the three
-#' trajectories in three panels. `predict()` returns, per row, `probability`,
-#' `positive_mean` and `fitted` (the mean amount) for its types
-#' `"response"`, `"class_response"`, `"conditional"` and
-#' `"class_conditional"`, and the persons' classes and random effects for
-#' `"posterior"` and `"random_effects"`.
+#' `"fit"` adds `positive` and `n_positive`. The trajectories run along
+#' `time`: by default the occasions' time with occasion variances, and
+#' otherwise the first numeric variable of `random`, of `binary_random` or
+#' of the predictors. `plot()` draws the three trajectories in three panels,
+#' and `plot(what = "coefficients")` the estimates in a panel per part and
+#' term. `predict()` returns, per row, `probability`, `positive_mean` and
+#' `fitted` (the mean amount) for its types `"response"`,
+#' `"class_response"`, `"conditional"` and `"class_conditional"`, and the
+#' persons' classes and random effects for `"posterior"` and
+#' `"random_effects"`.
+#'
+#' The means over the random effects are exact in the positive part. With
+#' \eqn{a} and \eqn{c} the two linear predictors at the random effects'
+#' mean, \eqn{v_m} the variance of the positive part's random terms and
+#' \eqn{c_{um}} their covariance with the binary part's, the mean amount of a
+#' lognormal part is \eqn{\exp(c + (v_m + \sigma^2) / 2)}{exp(c + (v_m +
+#' sigma^2) / 2)} times the mean of the inverse link at \eqn{a + c_{um}}{a +
+#' c_um} (the factor \eqn{\exp(z_m'b)}{exp(z_m' b)} shifts the normal
+#' distribution of the random effects), and that of a normal part \eqn{c}
+#' times the mean of the inverse link at \eqn{a} plus \eqn{c_{um}}{c_um}
+#' times the mean of its derivative. The mean of the inverse link over the
+#' binary part's random terms is a closed form under the probit and a
+#' one-dimensional integral under the logit, taken on nodes centred at the
+#' integrand's mode; `positive_mean` is the mean amount over the probability
+#' of any.
 #'
 #' @section Conditions:
 #' Those of [growth-integration], and `latents_bad_data` for an outcome with
 #' negative values, without zeros or without positive amounts;
 #' `latents_bad_argument` for `family = "two_part"` without `random`, for
-#' `positive` or `binary_random` with another family, and for an `offset()`;
-#' `latents_not_identified` when no person has two positive amounts and the
-#' positive part has a random intercept, or an occasion with its own
-#' variance has fewer than two positive amounts.
+#' `positive` or `binary_random` with another family, for a two-sided
+#' `binary_random` and for an `offset()`; `latents_not_identified`,
+#' `latents_singular_information` and `latents_separation` as under
+#' *Identification*.
 #'
 #' @references
 #' Olsen, M. K., & Schafer, J. L. (2001). A two-part random-effects model for
@@ -212,8 +289,82 @@ utils::globalVariables(c("marginal_response", "panel"))
   list(probability = probability, positive = positive, overall = probability * positive)
 }
 
+#' Log of the mean of an inverse link over a normal linear predictor
+#'
+#' log E h(a + s T) for T standard normal: the probability of any amount
+#' over a random effect of the binary part, or (`derivative = TRUE`) the
+#' mean of the derivative h'. Under the probit both are closed forms,
+#' Phi(a / sqrt(1 + s^2)) and phi(a / sqrt(1 + s^2)) / sqrt(1 + s^2). Under
+#' the logit the integrand h(a + s t) phi(t) is log-concave in t with second
+#' derivative of its log at most -1: it lies below its value at the mode
+#' times exp(-(t - mode)^2 / 2), so the trapezoidal rule on mode +- 9.5 loses
+#' nothing in the tails, and with a step of at most 0.6 / s (the poles of
+#' the logistic function are pi / s from the real axis) it converges
+#' geometrically. The nodes are centred on the mode because that is where
+#' the mass is: at a = -200 and s = 20 it is near t = 10, where a rule
+#' centred on zero has no node with weight.
+#' @param a Linear predictors at the random effects' mean.
+#' @param s Standard deviations of the random part of the linear predictor.
+#' @param link `"logit"` or `"probit"`.
+#' @param derivative Whether the mean of h' is wanted, not that of h.
+#' @return A numeric vector, the length of `a`.
+#' @noRd
+.tp_log_mean_link <- function(a, s, link = "logit", derivative = FALSE) {
+  s <- rep_len(s, length(a))
+  if (identical(link, "probit")) {
+    scaled <- a / sqrt(1 + s^2)
+    return(if (derivative) stats::dnorm(scaled, log = TRUE) - 0.5 * log1p(s^2) else
+      stats::pnorm(scaled, log.p = TRUE))
+  }
+  log_h <- function(eta) {
+    stats::plogis(eta, log.p = TRUE) +
+      if (derivative) stats::plogis(-eta, log.p = TRUE) else 0
+  }
+  # The slope of the log integrand in t, decreasing: its root is the mode,
+  # between -s and s.
+  slope <- function(t) {
+    p <- stats::plogis(a + s * t)
+    s * (if (derivative) 1 - 2 * p else 1 - p) - t
+  }
+  bracket <- Reduce(function(ends, iteration) {
+    middle <- (ends$low + ends$high) / 2
+    rising <- slope(middle) > 0
+    list(low = ifelse(rising, middle, ends$low), high = ifelse(rising, ends$high, middle))
+  }, seq_len(60L), list(low = -s, high = s))
+  mode <- (bracket$low + bracket$high) / 2
+  vapply(seq_along(a), function(i) {
+    if (s[i] <= 0) return(log_h(a[i]))
+    step <- min(0.25, 0.6 / s[i])
+    t <- mode[i] + step * seq(-ceiling(9.5 / step), ceiling(9.5 / step))
+    terms <- log_h(a[i] + s[i] * t) + stats::dnorm(t, log = TRUE)
+    top <- max(terms)
+    top + log(sum(exp(terms - top))) + log(step)
+  }, numeric(1))
+}
+
 #' Class means of a two-part outcome at the random effects' mean and over them
 #'
+#' Over the random effects b ~ N(0, G) of a class, with a = the binary
+#' linear predictor and c = the continuous one at b = 0, z_u and z_m the two
+#' rows' random designs, v_u = z_u' G z_u, v_m = z_m' G z_m and c_um = z_u'
+#' G z_m:
+#'
+#' * the probability of any amount is E h(a + z_u' b), a one-dimensional
+#'   integral (`.tp_log_mean_link()`);
+#' * the mean amount of a lognormal positive part is E h(a + z_u' b) exp(c +
+#'   z_m' b + sigma^2 / 2) = exp(c + (v_m + sigma^2) / 2) E h(a + c_um + z_u'
+#'   b): exp(z_m' b) tilts the normal density of b to mean G z_m, which
+#'   shifts the binary linear predictor by c_um, so the lognormal mean is
+#'   exact whatever the variances and only the bounded binary integral is
+#'   numerical;
+#' * the mean amount of a normal positive part is E h(a + z_u' b) (c + z_m'
+#'   b) = c E h + c_um E h' (Stein's lemma for the pair z_u' b, z_m' b).
+#'
+#' The mean among the positive amounts is the mean amount over the
+#' probability of any. A fixed quadrature rule at the prior, which these
+#' replace, lost the lognormal mean's upper tail: at a random slope of
+#' standard deviation 2.8 and time 4 it gave 1.5e-5 of the mean (review
+#' 2026-12-12).
 #' @param spec A stacked specification with both parts of every source row.
 #' @param params The parameter list.
 #' @return A list with `fixed` and `marginal`, each a list of rows-by-classes
@@ -223,17 +374,33 @@ utils::globalVariables(c("marginal_response", "panel"))
 #' @noRd
 .tp_class_means <- function(spec, params) {
   eta <- .mixture_linear_predictors(spec, params)
-  variance <- .gi_dispersion(spec, params, eta)[!spec$part_binary, , drop = FALSE]
-  rule <- .gi_prior_rule(spec$n_random)
-  factors <- .gi_factors(spec, params)
+  binary <- spec$part_binary
+  variance <- .gi_dispersion(spec, params, eta)[!binary, , drop = FALSE]
+  covariances <- .gi_covariances(params)
+  link <- .mixture_link(spec)
+  z_u <- spec$random_design[binary, , drop = FALSE]
+  z_m <- spec$random_design[!binary, , drop = FALSE]
   per_class <- lapply(seq_len(spec$n_classes), function(k) {
     fixed <- .tp_means(spec, params, eta[, k], variance[, k])
-    effects <- spec$random_design %*% factors[[k]] %*% t(rule$nodes)
-    at_nodes <- .tp_means(spec, params, eta[, k] + effects, variance[, k])
-    probability <- drop(at_nodes$probability %*% rule$weights)
-    overall <- drop(at_nodes$overall %*% rule$weights)
+    covariance <- covariances[[min(k, length(covariances))]]
+    spread_u <- sqrt(pmax(rowSums((z_u %*% covariance) * z_u), 0))
+    v_m <- rowSums((z_m %*% covariance) * z_m)
+    c_um <- rowSums((z_u %*% covariance) * z_m)
+    a <- eta[binary, k]
+    level <- eta[!binary, k]
+    log_probability <- .tp_log_mean_link(a, spread_u, link)
+    if (identical(spec$positive, "lognormal")) {
+      log_positive <- level + (v_m + variance[, k]) / 2 +
+        .tp_log_mean_link(a + c_um, spread_u, link) - log_probability
+      positive <- exp(log_positive)
+      overall <- exp(log_positive + log_probability)
+    } else {
+      positive <- level +
+        c_um * exp(.tp_log_mean_link(a, spread_u, link, derivative = TRUE) - log_probability)
+      overall <- exp(log_probability) * positive
+    }
     list(fixed = lapply(fixed, drop),
-         marginal = list(probability = probability, positive = overall / probability,
+         marginal = list(probability = exp(log_probability), positive = positive,
                          overall = overall))
   })
   gather <- function(kind) {
@@ -244,6 +411,23 @@ utils::globalVariables(c("marginal_response", "panel"))
     }), c("probability", "positive", "overall"))
   }
   list(fixed = gather("fixed"), marginal = gather("marginal"))
+}
+
+#' The variable a two-part fit's trajectories are drawn along
+#'
+#' The caller's choice; with occasion-specific variances the occasions'
+#' time; or else the first numeric variable of the positive part's random
+#' effects, of the binary part's, or of the predictors.
+#' @param x The fit.
+#' @param time `NULL` or a variable name.
+#' @return The variable's name; raises `latents_bad_argument`.
+#' @noRd
+.tp_time_variable <- function(x, time = NULL) {
+  spec <- x$spec
+  base <- spec$base
+  if (is.null(time) && .growth_is_occasion(spec)) time <- spec$occasion_time
+  base$random <- .tp_time_formula(base$random, base$binary_random)
+  .growth_time_variable(list(spec = base), time)
 }
 
 #' Class trajectories of a two-part growth mixture
@@ -260,7 +444,7 @@ utils::globalVariables(c("marginal_response", "panel"))
 .tp_trajectory_table <- function(x, level, inference, time = NULL, n_points = 60L) {
   spec <- x$spec
   base <- spec$base
-  time <- .growth_time_variable(list(spec = base), time)
+  time <- .tp_time_variable(x, time)
   data <- base$model_data
   occasion <- .growth_is_occasion(spec)
   if (occasion && !identical(time, spec$occasion_time)) {
@@ -473,7 +657,7 @@ predict.latents_growth_two_part <- function(object, newdata = NULL,
                         size = 2.2) +
     ggplot2::facet_wrap(~ panel, scales = "free_y") +
     .growth_scales(key, legend = TRUE) +
-    ggplot2::labs(x = .growth_time_variable(list(spec = x$spec$base), time), y = NULL,
+    ggplot2::labs(x = .tp_time_variable(x, time), y = NULL,
                   colour = "Class", linetype = "Class", shape = "Class") +
     .gg_titles(main, subtitle, "Class trajectories of the two parts",
                "Means of each class over its random effects") +
