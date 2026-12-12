@@ -1,0 +1,117 @@
+{
+  "runs": [
+    {
+      "run": "exponential1",
+      "log_likelihood": -2019.37105345327,
+      "order": ["intercept", "x"],
+      "parameters": [-2.03763890126527, 0.151907436195278],
+      "standard_errors": [0.0387761261542345, 0.039534175942303]
+    },
+    {
+      "run": "weibull1",
+      "log_likelihood": -1921.98600771046,
+      "order": ["intercept", "x", "shape"],
+      "parameters": [-1.57781156079852, 0.0791007272682924, 0.889452047025849],
+      "standard_errors": [0.0679737938727129, 0.0382999079390118, 0.0272003730912041]
+    },
+    {
+      "run": "lognormal1",
+      "log_likelihood": -1949.31921989407,
+      "order": ["intercept", "x", "shape"],
+      "parameters": [1.32535901815866, 0.231009096350597, 1.3758997692706],
+      "standard_errors": [0.0428727781321698, 0.0421900057736509, 0.0749669520301179]
+    },
+    {
+      "run": "loglogistic1",
+      "log_likelihood": -1974.72819121041,
+      "order": ["intercept", "x", "shape"],
+      "parameters": [1.36210690836046, 0.151312416310242, 1.22948761906215],
+      "standard_errors": [0.0527942752365581, 0.0535541035177758, 0.0393271381700946]
+    },
+    {
+      "run": "exponential2",
+      "log_likelihood": -1641.30478122611,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2"],
+      "parameters": [0.123510835942409, -0.938415285053605, -2.88275674608364, -0.00426467285374882, 0.44561165967215, -0.808263027625356],
+      "standard_errors": [0.108988762724775, 0.11929457786302, 0.0724269508736066, 0.0688147511880518, 0.0739238188514049, 0.0664187649998271]
+    },
+    {
+      "run": "weibull2",
+      "log_likelihood": -1578.16427167176,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "parameters": [-0.282879564760015, 0.832181394796595, -1.03541434395712, -7.51434723752877, -1.26779650120062, 1.18181703944564, 2.00533742111687, 2.98794913855503],
+      "standard_errors": [0.0888597402045959, 0.0980545487449349, 0.0751907243896646, 0.439537387013023, 0.0689530763092733, 0.0934324873675868, 0.0804164366426083, 0.163499927800556]
+    },
+    {
+      "run": "lognormal2",
+      "log_likelihood": -1615.7039613316,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "parameters": [0.520026466623508, -0.998498298861543, 2.51265408483408, 0.527109437243798, -0.334017683024874, 0.565855281204378, 0.121574046184381, 0.260206003524719],
+      "standard_errors": [0.092492005389712, 0.104584906023771, 0.0243653507064235, 0.0257019586489909, 0.0254920108534568, 0.0246142772446979, 0.0136327765092043, 0.0193146229285127]
+    },
+    {
+      "run": "loglogistic2",
+      "log_likelihood": -1819.65616358375,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "parameters": [0.490735569525049, -1.14160734894466, 2.42945574969143, 0.593732567003251, -0.529807647372389, 0.618349103454291, 2.62492749523155, 1.93095358155854],
+      "standard_errors": [0.139186373223961, 0.152380004736753, 0.0538340643669325, 0.0553926029528704, 0.0522887335991864, 0.0477254290679994, 0.232646696712191, 0.105186997241439]
+    },
+    {
+      "run": "exponential2aft",
+      "log_likelihood": -1641.30478122611,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2"],
+      "parameters": [0.123510835861952, -0.938415285057693, 2.88275674604445, 0.00426467279206966, -0.445611659667416, 0.8082630276007],
+      "standard_errors": [0.108988762725444, 0.119294577863008, 0.0724269508718122, 0.068814751188207, 0.0739238188489182, 0.0664187650001209]
+    },
+    {
+      "run": "weibull2aft",
+      "log_likelihood": -1578.16427167176,
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "parameters": [0.282879564760053, -0.832181394796591, 2.51488458774864, 0.516329238687654, -0.395527830174892, 0.632211062263291, 2.98794913855548, 2.00533742111687],
+      "standard_errors": [0.0888597402045948, 0.0980545487449335, 0.0233426314430443, 0.0283134602970886, 0.0247686185115688, 0.0253548567248791, 0.163499927800584, 0.0804164366426072]
+    },
+    {
+      "run": "cox1",
+      "log_likelihood": -1460.07229468042,
+      "order": ["intercept", "x"],
+      "parameters": [-3.36277376928676, 0.093478224901437],
+      "standard_errors": [0.577412045320222, 0.0409778887186149]
+    },
+    {
+      "run": "cox1tied",
+      "log_likelihood": -1878.35499414308,
+      "order": ["intercept", "x"],
+      "parameters": [-1.83946012800821, 0.105620658981847],
+      "standard_errors": [0.126029042648276, 0.0407683734421592]
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-mixture-latentgold.R",
+    "generated_at": "2026-12-12T09:17:18+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-aft-exponential.csv",
+        "sha256": "25e91b0ec3beccb62c14f5fc0994b2e02e24c2b3b5d6b106ae942e1806c8d1bc"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull.csv",
+        "sha256": "f1439be698c79bb1a4b450d0b9653c4dd6f63c10dee4f5dbed65f8cbfb4acdac"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-lognormal.csv",
+        "sha256": "8b6f3b4f80c96afc8227c69035220cf0fd2c17963c996d172089ca3a864f03dc"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-loglogistic.csv",
+        "sha256": "8853aef5560c9159824ee61af43c24609f7708ee2104b6efdb2e23d6c0a7d65b"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull-tied.csv",
+        "sha256": "b67e5edeab00d5041e419570d25d2febce84169234ee347b19fa38bd123d413f"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, kit equivalence/survival-mixtures/latentgold (*.lgs; returned/*_write.txt)"
+  }
+}

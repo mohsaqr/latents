@@ -1,0 +1,509 @@
+{
+  "fit": [
+    {
+      "run": "cox1",
+      "log_likelihood": -1372.187,
+      "n_parameters": 1,
+      "bic": 2751.059
+    },
+    {
+      "run": "cox1tied",
+      "log_likelihood": -1887.507,
+      "n_parameters": 1,
+      "bic": 3781.698
+    },
+    {
+      "run": "cox2",
+      "log_likelihood": -1096.246,
+      "n_parameters": 5,
+      "bic": 2225.915
+    },
+    {
+      "run": "cox2ml",
+      "log_likelihood": -1096.246,
+      "n_parameters": 5,
+      "bic": 2225.915
+    },
+    {
+      "run": "cox2tied",
+      "log_likelihood": -1722.534,
+      "n_parameters": 5,
+      "bic": 3478.491
+    },
+    {
+      "run": "exponential2",
+      "log_likelihood": -1641.305,
+      "n_parameters": 7,
+      "bic": 3329.402
+    },
+    {
+      "run": "discrete2",
+      "log_likelihood": -2175.674,
+      "n_parameters": 13,
+      "bic": 4446.421
+    }
+  ],
+  "parameters": [
+    {
+      "run": "cox1",
+      "block": null,
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.093,
+      "se": 0.044
+    },
+    {
+      "run": "cox1tied",
+      "block": null,
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.104,
+      "se": 0.041
+    },
+    {
+      "run": "cox2",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -1.317,
+      "se": 0.077
+    },
+    {
+      "run": "cox2",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "cox2",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 1.12,
+      "se": 0.084
+    },
+    {
+      "run": "cox2",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": -4.546,
+      "se": 0.215
+    },
+    {
+      "run": "cox2",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": -0.84,
+      "se": 0.098
+    },
+    {
+      "run": "cox2",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.265,
+      "se": 0.088
+    },
+    {
+      "run": "cox2ml",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -1.317,
+      "se": 0.07
+    },
+    {
+      "run": "cox2ml",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "cox2ml",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 1.12,
+      "se": 0.093
+    },
+    {
+      "run": "cox2ml",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": -4.546,
+      "se": 0.212
+    },
+    {
+      "run": "cox2ml",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": -0.84,
+      "se": 0.1
+    },
+    {
+      "run": "cox2ml",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.265,
+      "se": 0.088
+    },
+    {
+      "run": "cox2tied",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -0.954,
+      "se": 0.063
+    },
+    {
+      "run": "cox2tied",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "cox2tied",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 1.04,
+      "se": 0.091
+    },
+    {
+      "run": "cox2tied",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": -3.706,
+      "se": 0.21
+    },
+    {
+      "run": "cox2tied",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": -0.844,
+      "se": 0.103
+    },
+    {
+      "run": "cox2tied",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.267,
+      "se": 0.092
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.446,
+      "se": 0.074
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -0.808,
+      "se": 0.066
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 2.878,
+      "se": 0.094
+    },
+    {
+      "run": "exponential2",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": 0.938,
+      "se": 0.119
+    },
+    {
+      "run": "exponential2",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.124,
+      "se": 0.109
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.056,
+      "se": 0.004
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.056,
+      "se": 0.004
+    },
+    {
+      "run": "exponential2",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0,
+      "se": 0
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "U5 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.101,
+      "se": 0.182
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.31,
+      "se": 0.276
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.685,
+      "se": 0.461
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.734,
+      "se": 0.693
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": -0.346,
+      "se": 0.868
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "U5 ON",
+      "name": "X",
+      "estimate": 0.84,
+      "se": 0.096
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 2.702,
+      "se": 0.75
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 2.082,
+      "se": 0.274
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.756,
+      "se": 0.193
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 1.586,
+      "se": 0.197
+    },
+    {
+      "run": "discrete2",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.073,
+      "se": 0.207
+    },
+    {
+      "run": "discrete2",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": 0.829,
+      "se": 0.141
+    },
+    {
+      "run": "discrete2",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.077,
+      "se": 0.303
+    }
+  ],
+  "ex7.30": {
+    "log_likelihood": -98.989,
+    "n_parameters": 3,
+    "x": {
+      "estimate": 0.541,
+      "se": 0.057
+    },
+    "class_2_intercept": {
+      "estimate": 0.974,
+      "se": 0.117
+    },
+    "class_1_logit": {
+      "estimate": -0.16,
+      "se": 0.09
+    }
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-mixture-mplus.R",
+    "generated_at": "2026-12-12T09:17:16+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-aft-exponential.csv",
+        "sha256": "25e91b0ec3beccb62c14f5fc0994b2e02e24c2b3b5d6b106ae942e1806c8d1bc"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull.csv",
+        "sha256": "f1439be698c79bb1a4b450d0b9653c4dd6f63c10dee4f5dbed65f8cbfb4acdac"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull-tied.csv",
+        "sha256": "b67e5edeab00d5041e419570d25d2febce84169234ee347b19fa38bd123d413f"
+      },
+      {
+        "path": "tests/equivalence/data/survival-discrete.csv",
+        "sha256": "09e60b690595eecc3a4f4d71d07baec16c11414346f2bc7a2ddc93c6e5b6606c"
+      },
+      {
+        "path": "tests/equivalence/data/survival-ex7.30.dat",
+        "sha256": "80640f63c66f19c8cd7e4fa4af61b5f3248d0ca36f1b939967cbbf1ba92280ea"
+      }
+    ],
+    "source": "Mplus Demo 9.1.1, kit equivalence/survival-mixtures/mplus (*.inp, *.out); ex7.30 from the output posted with the Mplus User's Guide"
+  }
+}

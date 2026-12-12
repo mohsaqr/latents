@@ -137,6 +137,12 @@
     },
     "glmmTMB": {
       "authority": "open-source"
+    },
+    "survival": {
+      "authority": "open-source"
+    },
+    "flexsurv": {
+      "authority": "open-source"
     }
   },
   "related": {
@@ -474,7 +480,14 @@
       "coef.latents_multivariate_regression()",
       "get_results.latents_multivariate_regression()",
       "logLik.latents_multivariate_regression()",
-      "vcov.latents_multivariate_regression()"
+      "vcov.latents_multivariate_regression()",
+      "as.data.frame.latents_survival_mixture()",
+      "coef.latents_survival_mixture()",
+      "confint.latents_survival_mixture()",
+      "get_results.latents_survival_mixture()",
+      "logLik.latents_survival_mixture()",
+      "vcov.latents_survival_mixture()",
+      "get_results.latents_discrete_survival()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -563,7 +576,11 @@
       "summary.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
       "confint.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
       "nobs.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
-      "summary.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet"
+      "summary.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
+      "nobs.latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
+      "summary.latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
+      "as.data.frame.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
+      "get_results.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet"
     }
   }
 }
