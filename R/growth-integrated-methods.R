@@ -31,15 +31,24 @@
 #' random effect (as Mplus), 11 for two and 7 for three. The log likelihood is
 #' maximized by quasi-Newton steps with the nodes held fixed and an analytic
 #' score, the nodes re-placed between rounds until the log likelihood changes
-#' by no more than `tol` per observation. `get_results(fit, "fit")` reports the
+#' by no more than `tol` per observation (so the estimates are the fixed point
+#' of the rounds, which approaches the maximum of the adaptive rule as the
+#' points grow). With the nodes held fixed, one point (the Laplace
+#' approximation) would leave the scale of the random effects free and two do
+#' not settle: `integration_points` is from 3 to 50.
+#' `get_results(fit, "fit")` reports the
 #' change of the log likelihood under a rule of four more points per random
 #' effect (`quadrature_change`); a change well below the differences being
 #' compared means the integration is accurate enough. The starts are the
 #' maxima of the latent class growth model of the same family (the fit without
 #' `random`) over `n_starts` random and informed partitions, each given a
-#' small random-effect covariance; the best `ceiling(n_starts / 4)` distinct
-#' ones are refined and the highest log likelihood is reported
-#' (`get_results(fit, "starts")`). Standard errors come from the observed
+#' small random-effect covariance. `ceiling(n_starts / 4)` starts are refined:
+#' the best distinct maxima and, when there are fewer of them, random
+#' perturbations of them (class coefficients, class intercepts of the
+#' membership model and the random-effect scale), as Mplus perturbs its
+#' starting values; the highest log likelihood is reported
+#' (`get_results(fit, "starts")`, one row per start; `perturbed_from` names
+#' the start a perturbed one came from). Standard errors come from the observed
 #' information (numerical derivatives of the analytic score) or, with
 #' `vcov_type = "robust"`, the sandwich with the persons' scores.
 #'

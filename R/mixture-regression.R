@@ -220,7 +220,7 @@
 #'   `value` or `equal`. See [latents-constraints].
 #' @param integration_points With `random` and a family other than
 #'   `"gaussian"`: quadrature points per random effect, `NULL` (default) for
-#'   15, 11 or 7 with one, two or three random effects. See
+#'   15, 11 or 7 with one, two or three random effects; from 3 to 50. See
 #'   [growth-integration].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class

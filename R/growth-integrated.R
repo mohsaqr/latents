@@ -94,8 +94,11 @@
   if (!is.null(integration_points) &&
       !(is.numeric(integration_points) && length(integration_points) == 1L &&
         is.finite(integration_points) && integration_points == round(integration_points) &&
-        integration_points >= 1 && integration_points <= 50)) {
-    bad("`integration_points` must be NULL or a single whole number from 1 to 50.")
+        integration_points >= 3 && integration_points <= 50)) {
+    # The nodes are held fixed within a round: one node (the Laplace
+    # approximation) then leaves the random-effect scale unpenalized, and two
+    # do not settle; three or more do.
+    bad("`integration_points` must be NULL or a single whole number from 3 to 50.")
   }
   invisible(NULL)
 }
@@ -743,6 +746,31 @@
 #' @return An unclassed list of the fit's pieces (see
 #'   `.gi_assemble()`).
 #' @noRd
+#' A random perturbation of a start
+#'
+#' Mplus-style random starting values around a latent class growth maximum:
+#' each class coefficient moves by a normal draw scaled by the spread of that
+#' coefficient over the classes (0.5 where the classes agree), each class
+#' intercept of the membership model by a standard normal draw, and the
+#' random-effect factors by a common factor between exp(-0.7) and exp(0.7).
+#' @param spec The integrated specification.
+#' @param params A start (from `.gi_start_params()`).
+#' @return The perturbed start.
+#' @noRd
+.gi_perturb <- function(spec, params) {
+  k <- spec$n_classes
+  if (k > 1L && length(params$beta) > 0L) {
+    spread <- apply(params$beta, 1L, stats::sd)
+    spread[!is.finite(spread) | spread <= 0] <- 0.5
+    params$beta <- params$beta +
+      matrix(stats::rnorm(length(params$beta)), nrow(params$beta)) * spread
+  }
+  if (k > 1L) params$gamma[1L, -1L] <- params$gamma[1L, -1L] + stats::rnorm(k - 1L)
+  scale <- exp(stats::runif(1L, -0.7, 0.7))
+  params$random_factor <- lapply(params$random_factor, function(factor) factor * scale)
+  params
+}
+
 .gi_fit <- function(spec, n_starts, max_iter, tol, select_start, search) {
   seed_spec <- .gi_seed_spec(spec)
   seeds <- .mixture_run_starts(seed_spec, n_starts, max_iter, tol, search)
@@ -762,12 +790,19 @@
   distinct <- Reduce(function(kept, i) {
     if (any(abs(seed_ll[kept] - seed_ll[i]) <= tolerance)) kept else c(kept, i)
   }, ranked[-1L], ranked[1L])
-  refined_at <- utils::head(distinct, max(1L, ceiling(n_starts / 4)))
-  refined <- lapply(refined_at, function(i) {
-    start <- .gi_start_params(spec, seeds[[i]]$params)
-    result <- tryCatch(.gi_maximize(spec, start, tol, max_iter = max_iter),
-                       latents_vanished_density = function(condition) NULL)
-    result
+  n_refined <- max(1L, ceiling(n_starts / 4))
+  refined_at <- utils::head(distinct, n_refined)
+  # The latent class growth maxima are often one: the remaining refinements
+  # start from random perturbations of them, in turn (Mplus's random starts).
+  perturbed_of <- rep_len(refined_at, n_refined - length(refined_at))
+  starts_params <- c(
+    lapply(refined_at, function(i) .gi_start_params(spec, seeds[[i]]$params)),
+    lapply(perturbed_of, function(i) {
+      .gi_perturb(spec, .gi_start_params(spec, seeds[[i]]$params))
+    }))
+  refined <- lapply(starts_params, function(start) {
+    tryCatch(.gi_maximize(spec, start, tol, max_iter = max_iter),
+             latents_vanished_density = function(condition) NULL)
   })
   final_ll <- vapply(refined, function(r) if (is.null(r)) -Inf else r$log_likelihood,
                      numeric(1))
@@ -780,19 +815,24 @@
   converged <- vapply(refined, function(r) isTRUE(r$converged), logical(1))
   best <- .multilpa_select_start(final_ll, converged, select_start)
   chosen <- refined[[best]]
+  # One row per seed of the model without random effects, then one per
+  # perturbed start (`perturbed_from` names its seed).
+  rows <- c(refined_at, seq_along(perturbed_of) + length(seeds))
   starts <- data.frame(
-    start = seq_along(seeds),
-    kind = vapply(seeds, `[[`, character(1), "kind"),
-    seed_log_likelihood = seed_ll,
-    refined = seq_along(seeds) %in% refined_at,
-    log_likelihood = NA_real_, converged = NA, rounds = NA_integer_,
+    start = seq_len(length(seeds) + length(perturbed_of)),
+    kind = c(vapply(seeds, `[[`, character(1), "kind"),
+             rep("perturbed", length(perturbed_of))),
+    perturbed_from = c(rep(NA_integer_, length(seeds)), as.integer(perturbed_of)),
+    seed_log_likelihood = c(seed_ll, rep(NA_real_, length(perturbed_of))),
+    refined = FALSE, log_likelihood = NA_real_, converged = NA, rounds = NA_integer_,
     selected = FALSE)
-  starts$log_likelihood[refined_at] <- final_ll
-  starts$converged[refined_at] <- converged
-  starts$rounds[refined_at] <- vapply(refined, function(r) {
+  starts$refined[rows] <- TRUE
+  starts$log_likelihood[rows] <- final_ll
+  starts$converged[rows] <- converged
+  starts$rounds[rows] <- vapply(refined, function(r) {
     if (is.null(r)) NA_integer_ else as.integer(r$rounds)
   }, integer(1))
-  starts$selected[refined_at[best]] <- TRUE
+  starts$selected[rows[best]] <- TRUE
   if (!chosen$converged) {
     warning(warningCondition(paste(
       "The selected start did not converge: re-placing the quadrature nodes",

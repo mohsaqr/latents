@@ -286,7 +286,7 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 
 \item{integration_points}{With \code{random} and a family other than
 \code{"gaussian"}: quadrature points per random effect, \code{NULL} (default) for
-15, 11 or 7 with one, two or three random effects. See
+15, 11 or 7 with one, two or three random effects; from 3 to 50. See
 \link{growth-integration}.}
 }
 \value{
