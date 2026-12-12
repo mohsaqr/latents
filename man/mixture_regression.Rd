@@ -11,7 +11,8 @@ mixture_regression(
   n_classes,
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
     "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal",
-    "censored_normal", "nominal"),
+    "censored_normal", "nominal", "exponential", "weibull", "lognormal", "loglogistic",
+    "cox", "discrete_survival"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -65,9 +66,9 @@ binary outcome or counts of successes and failures, \code{"poisson"} and
 Poisson), \code{"zero_inflated_poisson"} and
 \code{"zero_inflated_negative_binomial"} for such counts with more zeros,
 \code{"ordinal"} for ordered categories, \code{"censored_normal"} for a continuous
-outcome with a floor or ceiling (Tobit; see \code{censoring}) and \code{"nominal"}
-for unordered categories. \emph{Families} gives each link and the accepted
-outcome codings.}
+outcome with a floor or ceiling (Tobit; see \code{censoring}), \code{"nominal"} for
+unordered categories; or a survival family of \link{survival-mixtures}.
+\emph{Families} gives each link and the accepted outcome codings.}
 
 \item{id}{\code{NULL} (default), or the column identifying the units (persons,
 schools) the rows belong to.}

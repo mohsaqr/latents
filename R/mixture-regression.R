@@ -28,9 +28,9 @@
 #'   Poisson), `"zero_inflated_poisson"` and
 #'   `"zero_inflated_negative_binomial"` for such counts with more zeros,
 #'   `"ordinal"` for ordered categories, `"censored_normal"` for a continuous
-#'   outcome with a floor or ceiling (Tobit; see `censoring`) and `"nominal"`
-#'   for unordered categories. *Families* gives each link and the accepted
-#'   outcome codings.
+#'   outcome with a floor or ceiling (Tobit; see `censoring`), `"nominal"` for
+#'   unordered categories; or a survival family of [survival-mixtures].
+#'   *Families* gives each link and the accepted outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
 #'   schools) the rows belong to.
 #' @param class_level What a class is assigned to (see *Nesting*). Under
@@ -508,7 +508,8 @@ mixture_regression <- function(formula, data, n_classes,
                    family = c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson",
                               "zero_inflated_negative_binomial", "ordinal",
-                              "censored_normal", "nominal"),
+                              "censored_normal", "nominal", "exponential", "weibull",
+                              "lognormal", "loglogistic", "cox", "discrete_survival"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -542,6 +543,15 @@ mixture_regression <- function(formula, data, n_classes,
                                    match.call()))
   }
   .mvr_single_outcome_only(residual_covariance, random_cross_covariance)
+  # Survival families (R/survival-mixture.R) are fitted by their own engine.
+  family <- .latents_match_formal(family)
+  if (family %in% .survmix_families()) {
+    return(.survmix_entry(
+      formula, data, n_classes, family,
+      arguments = mget(setdiff(names(formals()), c("formula", "data", "n_classes",
+                                                    "family"))),
+      given = names(match.call())[-1L], call = match.call()))
+  }
   vcov_defaulted <- missing(vcov_type)
   invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)
