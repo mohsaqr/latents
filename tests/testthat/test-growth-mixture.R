@@ -131,8 +131,10 @@ test_that("growth mixture requests outside the model are refused by class", {
                class = "latents_bad_argument")
   expect_error(mixture_regression(y ~ time, data, 2, id = "id", random = ~ 1, n_starts = 1),
                class = "latents_bad_argument")
-  data$k <- stats::rpois(nrow(data), 3)
-  expect_error(mixture_regression(k ~ time, data, 2, family = "poisson", id = "id",
+  # Counts, binary, ordinal and censored outcomes are integrated numerically
+  # (test-growth-integrated.R); a nominal outcome has no growth mixture.
+  data$k <- factor(sample(c("a", "b", "c"), nrow(data), TRUE))
+  expect_error(mixture_regression(k ~ time, data, 2, family = "nominal", id = "id",
                                   class_level = "group", random = ~ 1, n_starts = 1),
                class = "latents_bad_argument")
   expect_error(mixture_regression(y ~ time, data, 2, id = "id", class_level = "group",
