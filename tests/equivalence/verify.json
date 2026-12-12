@@ -447,9 +447,14 @@
       "vcov.multilpa()",
       "wald_test()",
       "simulate.latents_growth_mixture()",
+      "simulate.multilpa()",
+      "monte_carlo()",
+      "as.data.frame.latents_monte_carlo()",
+      "summary.latents_monte_carlo()",
       "simulate.latents_mixture_regression()"
     ],
     "not_numeric": {
+      "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
       ".DollarNames.latents_family_enumeration()": "completion of field names in the console",
       ".DollarNames.latents_transition_enumeration()": "completion of field names in the console",
       ".DollarNames.multilpa_enumeration()": "completion of field names in the console",
@@ -518,7 +523,14 @@
       "nobs.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
       "parameter_inference.multilpa_known_class()": "compared with Mplus KNOWNCLASS (User's Guide example 7.21 and six Mplus 9.1.1 Demo runs) in equivalence/test-mplus-known-class.R, not yet a declared comparison of this suite",
       "predict.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
-      "summary.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet"
+      "summary.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
+      "simulate.multilpa_covariates()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "simulate.multilpa_transitions()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "simulate.multilpa_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "simulate.multilpa_ri_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
+      "as.data.frame.summary_latents_monte_carlo()": "tested in tests/testthat/test-monte-carlo.R against the study's own replications; the study itself is compared with Mplus and Latent GOLD through as.data.frame() and get_best()"
     }
   }
 }
