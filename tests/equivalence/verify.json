@@ -589,7 +589,9 @@
       "nobs.latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
       "summary.latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
       "as.data.frame.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
-      "get_results.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet"
+      "get_results.summary_latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet",
+      "predict.latents_growth_integrated()": "tested in tests/testthat/test-m4-review-growth.R against the fit's own tables and trajectories; no declared external comparison yet",
+      "predict.latents_growth_two_part()": "tested in tests/testthat/test-growth-two-part.R against the fit's own tables and trajectories; the fit itself is compared with Mplus and GLMMadaptive in test-growth-two-part.R"
     }
   }
 }

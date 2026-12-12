@@ -1,0 +1,324 @@
+{
+  "fit": [
+    {
+      "run": "tp2a",
+      "data": "tp2.dat",
+      "log_likelihood": -2217.368,
+      "n_parameters": 15,
+      "bic": 4527.955
+    },
+    {
+      "run": "tp2a-start",
+      "data": "tp2.dat",
+      "log_likelihood": -2213.437,
+      "n_parameters": 15,
+      "bic": 4520.094
+    },
+    {
+      "run": "tp3b",
+      "data": "tp3.dat",
+      "log_likelihood": -2239.224,
+      "n_parameters": 16,
+      "bic": 4577.882
+    }
+  ],
+  "parameters": [
+    {
+      "run": "tp2a",
+      "key": "random|binary ~ continuous|(Intercept) ~ (Intercept)|Covariance",
+      "estimate": 0.64,
+      "se": 0.14
+    },
+    {
+      "run": "tp2a",
+      "key": "binary_intercept_difference",
+      "estimate": 0.97,
+      "se": 0.721
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_1|binary|time",
+      "estimate": 0.208,
+      "se": 0.084
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_1|continuous|(Intercept)",
+      "estimate": 1.198,
+      "se": 0.077
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_1|continuous|time",
+      "estimate": 0.072,
+      "se": 0.036
+    },
+    {
+      "run": "tp2a",
+      "key": "threshold",
+      "estimate": 0.548,
+      "se": 0.664
+    },
+    {
+      "run": "tp2a",
+      "key": "random|binary|(Intercept)|Variance",
+      "estimate": 0.602,
+      "se": 0.389
+    },
+    {
+      "run": "tp2a",
+      "key": "random|continuous|(Intercept)|Variance",
+      "estimate": 0.98,
+      "se": 0.094
+    },
+    {
+      "run": "tp2a",
+      "key": "residual_variance|0",
+      "estimate": 0.509,
+      "se": 0.063
+    },
+    {
+      "run": "tp2a",
+      "key": "residual_variance|1",
+      "estimate": 0.194,
+      "se": 0.041
+    },
+    {
+      "run": "tp2a",
+      "key": "residual_variance|2",
+      "estimate": 0.727,
+      "se": 0.078
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_2|binary|time",
+      "estimate": -7.758,
+      "se": 1.425
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_2|continuous|(Intercept)",
+      "estimate": 0.344,
+      "se": 0.427
+    },
+    {
+      "run": "tp2a",
+      "key": "coefficients|class_2|continuous|time",
+      "estimate": 0.264,
+      "se": 0.484
+    },
+    {
+      "run": "tp2a",
+      "key": "class_logit",
+      "estimate": 2.278,
+      "se": 0.504
+    },
+    {
+      "run": "tp2a-start",
+      "key": "random|binary ~ continuous|(Intercept) ~ (Intercept)|Covariance",
+      "estimate": 0.824,
+      "se": 0.127
+    },
+    {
+      "run": "tp2a-start",
+      "key": "binary_intercept_difference",
+      "estimate": 0.319,
+      "se": 0.494
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_1|binary|time",
+      "estimate": -0.028,
+      "se": 0.136
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_1|continuous|(Intercept)",
+      "estimate": 1.335,
+      "se": 0.139
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_1|continuous|time",
+      "estimate": -0.187,
+      "se": 0.108
+    },
+    {
+      "run": "tp2a-start",
+      "key": "threshold",
+      "estimate": -0.102,
+      "se": 0.344
+    },
+    {
+      "run": "tp2a-start",
+      "key": "random|binary|(Intercept)|Variance",
+      "estimate": 1.091,
+      "se": 0.251
+    },
+    {
+      "run": "tp2a-start",
+      "key": "random|continuous|(Intercept)|Variance",
+      "estimate": 1.051,
+      "se": 0.1
+    },
+    {
+      "run": "tp2a-start",
+      "key": "residual_variance|0",
+      "estimate": 0.294,
+      "se": 0.097
+    },
+    {
+      "run": "tp2a-start",
+      "key": "residual_variance|1",
+      "estimate": 0.248,
+      "se": 0.044
+    },
+    {
+      "run": "tp2a-start",
+      "key": "residual_variance|2",
+      "estimate": 0.472,
+      "se": 0.121
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_2|binary|time",
+      "estimate": 0.446,
+      "se": 0.293
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_2|continuous|(Intercept)",
+      "estimate": 0.553,
+      "se": 0.211
+    },
+    {
+      "run": "tp2a-start",
+      "key": "coefficients|class_2|continuous|time",
+      "estimate": 0.669,
+      "se": 0.118
+    },
+    {
+      "run": "tp2a-start",
+      "key": "class_logit",
+      "estimate": 0.896,
+      "se": 0.617
+    },
+    {
+      "run": "tp3b",
+      "key": "random|binary ~ continuous|(Intercept) ~ (Intercept)|Covariance",
+      "estimate": 0.12,
+      "se": 0.141
+    },
+    {
+      "run": "tp3b",
+      "key": "random|binary ~ continuous|(Intercept) ~ time|Covariance",
+      "estimate": 0.25,
+      "se": 0.094
+    },
+    {
+      "run": "tp3b",
+      "key": "random|continuous|(Intercept) ~ time|Covariance",
+      "estimate": 0.081,
+      "se": 0.042
+    },
+    {
+      "run": "tp3b",
+      "key": "binary_intercept_difference",
+      "estimate": -2.382,
+      "se": 0.666
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_1|binary|time",
+      "estimate": 0.55,
+      "se": 0.129
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_1|continuous|(Intercept)",
+      "estimate": 0.767,
+      "se": 0.113
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_1|continuous|time",
+      "estimate": 0.389,
+      "se": 0.092
+    },
+    {
+      "run": "tp3b",
+      "key": "threshold",
+      "estimate": -1.912,
+      "se": 0.594
+    },
+    {
+      "run": "tp3b",
+      "key": "random|binary|(Intercept)|Variance",
+      "estimate": 0.545,
+      "se": 0.263
+    },
+    {
+      "run": "tp3b",
+      "key": "random|continuous|(Intercept)|Variance",
+      "estimate": 0.396,
+      "se": 0.074
+    },
+    {
+      "run": "tp3b",
+      "key": "random|continuous|time|Variance",
+      "estimate": 0.16,
+      "se": 0.05
+    },
+    {
+      "run": "tp3b",
+      "key": "residual_variance|equal",
+      "estimate": 0.27,
+      "se": 0.03
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_2|binary|time",
+      "estimate": -0.436,
+      "se": 0.336
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_2|continuous|(Intercept)",
+      "estimate": 1.947,
+      "se": 0.096
+    },
+    {
+      "run": "tp3b",
+      "key": "coefficients|class_2|continuous|time",
+      "estimate": -0.521,
+      "se": 0.085
+    },
+    {
+      "run": "tp3b",
+      "key": "class_logit",
+      "estimate": 0.642,
+      "se": 0.228
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-two-part-mplus.R",
+    "generated_at": "2026-12-12T09:04:55+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-two-part-tp2.dat",
+        "sha256": "fcd9c7eaf77db876c11f9b07f5b33c6caf3747b559ccc25cee9a4a85480d33e3"
+      },
+      {
+        "path": "tests/equivalence/data/growth-two-part-tp3.dat",
+        "sha256": "68dda8372f50451bb81f2d29a3ccbbbe89de8323505a2c9743e5eea8159bde68"
+      },
+      {
+        "path": "tests/equivalence/data/growth-two-part-tp1.dat",
+        "sha256": "7cd5fe70b5a80b1ffc87154fa3c22218560e8767d56262a07f0b486a5ff77cdd"
+      }
+    ],
+    "source": "Mplus 9.1.1 Demo runs of the kit equivalence/growth-two-part/mplus (DATA TWOPART, TYPE = MIXTURE, ALGORITHM = INTEGRATION, estimator MLR) on data simulated by equivalence/growth-two-part/simulate-data.R"
+  }
+}

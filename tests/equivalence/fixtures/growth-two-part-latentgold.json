@@ -1,0 +1,21 @@
+{
+  "run": "tp30",
+  "nodes": 30,
+  "log_likelihood": -2255.67974502112,
+  "parameters": [0.00353443165661938, 0.943263859578613, 0.632324072809714, 0.509517660611196, -0.132715567237576, 0.651724144550853, 0.568862327064632, -0.0100307973465888, 0.833113210938644, 1.52756325793107, 0.636858071966518, -0.491839136978858, 0.347956857336544],
+  "standard_errors": [0.237600216956642, 0.12598267913747, 0.0729807824211979, 0.103924134225322, 0.207015919679897, 0.231545432684245, 0.20044111643349, 0.170989621121917, 0.108436539476767, 0.093949619870511, 0.0644574519173757, 0.0597802409520609, 0.0272467376499318],
+  "covariance": [0.889746708787142, 0.480609595071583, 0.65944197952937],
+  "covariance_se": [0.237669816326527, 0.10569959092366, 0.0698611062433492],
+  "order": ["class 2 logit", "chol F0", "chol F1", "chol F0 F1", "u class 1 intercept", "u class 2 intercept", "u class 1 time", "u class 2 time", "ly class 1 intercept", "ly class 2 intercept", "ly class 1 time", "ly class 2 time", "residual variance"],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-two-part-latentgold.R",
+    "generated_at": "2026-12-12T09:16:35+0200",
+    "data": {
+      "path": "tests/equivalence/data/growth-two-part-tp3.dat",
+      "sha256": "68dda8372f50451bb81f2d29a3ccbbbe89de8323505a2c9743e5eea8159bde68"
+    },
+    "source": "Latent GOLD 6.1 Syntax module under Wine, kit equivalence/growth-two-part/latentgold (kit/tp30.lgs, returned/tp30_write.txt); long data written from the Mplus file"
+  }
+}
