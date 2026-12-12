@@ -1,0 +1,1029 @@
+{
+  "results": [
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.85846480246731,
+      "standard_error": 0.0396975195416891
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.701781031498739,
+      "standard_error": 0.0501104445328213
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.564807824469357,
+      "standard_error": 0.0445921355748131
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.00602609473167439,
+      "standard_error": 0.00444139389723277
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.236137259612172,
+      "standard_error": 0.0529201735505223
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.024094905879004,
+      "standard_error": 0.0414394955995145
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.0308092806128992,
+      "standard_error": 0.0303296858341638
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.131653522692496,
+      "standard_error": 0.0561842702115208
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0206746012268742,
+      "standard_error": 0.0401035697271401
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.66164734785281,
+      "standard_error": 0.036507322489643
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.79921930900844,
+      "standard_error": 0.0507104605430068
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.565742034513076,
+      "standard_error": 0.0389714050729325
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.393450103113186,
+      "standard_error": 0.0597023602186788
+    },
+    {
+      "case": "lg-one-geomin",
+      "class": 1,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.23199363891,
+      "standard_error": null
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": -0.0451095850273253,
+      "standard_error": 0.0139156289285481
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.130612753792154,
+      "standard_error": 0.0411159709336289
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.0140462145071768,
+      "standard_error": 0.0424572867381419
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.706659272755014,
+      "standard_error": 0.0397354244820705
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.850128611643216,
+      "standard_error": 0.0481955693613823
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.604498893557336,
+      "standard_error": 0.0388257890056403
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.869230314956508,
+      "standard_error": 0.0439360837212437
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.687548241526371,
+      "standard_error": 0.0478946890266689
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.565877599924781,
+      "standard_error": 0.046495702858129
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": -0.103239249517648,
+      "standard_error": 0.026543128570385
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.120480804612071,
+      "standard_error": 0.0346305346715621
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": -0.107354789607724,
+      "standard_error": 0.0321846332765806
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.516411900598495,
+      "standard_error": 0.0417920336256149
+    },
+    {
+      "case": "lg-one-oblimin",
+      "class": 1,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.23199363891,
+      "standard_error": null
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.188889334651443,
+      "standard_error": 0.0310394882245936
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.309585477406235,
+      "standard_error": 0.0338434674487872
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.164784942706914,
+      "standard_error": 0.0358523604090379
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.653070383816326,
+      "standard_error": 0.0371524833813636
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.851061271750701,
+      "standard_error": 0.0449013860741069
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.553567808262774,
+      "standard_error": 0.0343358974196731
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.825481298394138,
+      "standard_error": 0.0452533623248111
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.697631234196932,
+      "standard_error": 0.0408222825295109
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.54906284977479,
+      "standard_error": 0.0391981943216322
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.0904163241905856,
+      "standard_error": 0.0316180595585691
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.344550609329492,
+      "standard_error": 0.0356554930427041
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.0589971588607061,
+      "standard_error": 0.0317454284582002
+    },
+    {
+      "case": "lg-one-varimax",
+      "class": 1,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.23199363891,
+      "standard_error": null
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.84681671444249,
+      "standard_error": 0.0432620003901629
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.749095744862554,
+      "standard_error": 0.0392283528158505
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.571982169425461,
+      "standard_error": 0.0381940104234858
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.233750540946967,
+      "standard_error": 0.0456332349204515
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.525632065908124,
+      "standard_error": 0.0514691738194687
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.180936937887938,
+      "standard_error": 0.0414230721990249
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 8.29720607212637e-05,
+      "standard_error": 0.00271542513243581
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.146246612872902,
+      "standard_error": 0.0433673699928136
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0382163342705408,
+      "standard_error": 0.0423995866450643
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.616471185462177,
+      "standard_error": 0.0389265332769903
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.752815609530252,
+      "standard_error": 0.0443516993617708
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.526478686754007,
+      "standard_error": 0.0357467592007629
+    },
+    {
+      "case": "lg-one-geomin-orth",
+      "class": 1,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.23199363891,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.4248398612044,
+      "standard_error": 0.0452307195177746
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.617147919410996,
+      "standard_error": 0.0440606580688075
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.519651137958135,
+      "standard_error": 0.045905025189252
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.0374226570851951,
+      "standard_error": 0.0518057004967525
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.0021297999235837,
+      "standard_error": 0.00185443560904723
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.232813418071673,
+      "standard_error": 0.0449760471196978
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.0366179307475554,
+      "standard_error": 0.0400491945509779
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": -0.00598648995213943,
+      "standard_error": 0.00348221618268611
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.258882137657082,
+      "standard_error": 0.0388036856881375
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.958313497124609,
+      "standard_error": 0.0447778425166501
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.85729478569224,
+      "standard_error": 0.0472458150126166
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.788295427444191,
+      "standard_error": 0.0386687589702496
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -0.125194829795893,
+      "standard_error": 0.0699076561381119
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 1,
+      "quantity": "mean_y1",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.96847533629256,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.853599314069293,
+      "standard_error": 0.0436580015096776
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.670131880482998,
+      "standard_error": 0.0425649133298808
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.75888777604015,
+      "standard_error": 0.0457349108869542
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.0149035067877779,
+      "standard_error": 0.0411109028283197
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.178349864450127,
+      "standard_error": 0.0399361623864619
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 6.35722588352499e-06,
+      "standard_error": 0.00525938834634035
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.00272941946658354,
+      "standard_error": 0.00186782479266936
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.167533777691733,
+      "standard_error": 0.0430570882244016
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": -0.0364570725481394,
+      "standard_error": 0.0456778862616405
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.755569411395315,
+      "standard_error": 0.0446731736886462
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.75181660167769,
+      "standard_error": 0.0422516696677111
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.91466803518174,
+      "standard_error": 0.0410775953981425
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.396760274861277,
+      "standard_error": 0.0548632895305414
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": 2,
+      "quantity": "mean_y1",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -1.00811032773547,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-geomin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -7852.42890517003,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": -0.0944361119355402,
+      "standard_error": 0.0375851111521702
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": -0.0899194031188186,
+      "standard_error": 0.0246475871823422
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.188528996620994,
+      "standard_error": 0.0348070999597595
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.964564823333902,
+      "standard_error": 0.0447681183430624
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.858044877152931,
+      "standard_error": 0.0472930817445596
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.757591281103217,
+      "standard_error": 0.0384930590724181
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.425266345687564,
+      "standard_error": 0.0448327127965429
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.615893199048747,
+      "standard_error": 0.0435304497425387
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.508116101284866,
+      "standard_error": 0.0455677047298363
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": -0.075380104196533,
+      "standard_error": 0.0221161876983895
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": -0.0319125456072092,
+      "standard_error": 0.031412312306237
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.200952710958661,
+      "standard_error": 0.0294974306081316
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.0503556040821853,
+      "standard_error": 0.0561293075402136
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 1,
+      "quantity": "mean_y1",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.96847533629256,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": -0.0173601500188441,
+      "standard_error": 0.0241913002999763
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.154923201568344,
+      "standard_error": 0.036706925505455
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": -0.0550607641738604,
+      "standard_error": 0.028618637942959
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.770362027372906,
+      "standard_error": 0.0436423191731034
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.761977438125745,
+      "standard_error": 0.0429099210325439
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.932149633978668,
+      "standard_error": 0.0425881702155986
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.86238227790965,
+      "standard_error": 0.0463312415550471
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.669741489615912,
+      "standard_error": 0.0433966519555284
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.768409075659582,
+      "standard_error": 0.0426949374930473
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": -0.0483423535646713,
+      "standard_error": 0.032507854659736
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.147091999736168,
+      "standard_error": 0.0347390568194805
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": -0.0402853909054616,
+      "standard_error": 0.0201152122189566
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.451422200081884,
+      "standard_error": 0.0428407567966216
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": 2,
+      "quantity": "mean_y1",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -1.00811032773547,
+      "standard_error": null
+    },
+    {
+      "case": "lg-two-oblimin",
+      "class": null,
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -7852.42890517003,
+      "standard_error": null
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-rotation.R",
+    "generated_at": "2026-12-12T20:53:12+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-rotation-one.csv",
+        "sha256": "22e8f1804b641c603844611edac1ba8cb82dc1ba9aa11050225df497de3fbcce"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-rotation-two.csv",
+        "sha256": "7ed2f128f0ed20e1261499f11b1c6c530679e1cf4d0f4903ea7e3c72aeeab134"
+      }
+    ],
+    "source": "equivalence/factor-rotation/latentgold/*.lgs run under Wine by run.sh; the write= files, full precision; default (\"standard\") standard errors"
+  }
+}

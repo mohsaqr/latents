@@ -1,0 +1,569 @@
+{
+  "results": [
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.557,
+      "standard_error": 0.036
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.53,
+      "standard_error": 0.036
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.593,
+      "standard_error": 0.035
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.518,
+      "standard_error": 0.036
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": -0.008,
+      "standard_error": 0.024
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.007,
+      "standard_error": 0.022
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y7",
+      "factor": "factor_1",
+      "estimate": 0.001,
+      "standard_error": 0.019
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y8",
+      "factor": "factor_1",
+      "estimate": 0,
+      "standard_error": 0.019
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.012,
+      "standard_error": 0.025
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.007,
+      "standard_error": 0.015
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.038,
+      "standard_error": 0.037
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": -0.045,
+      "standard_error": 0.034
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.812,
+      "standard_error": 0.014
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.83,
+      "standard_error": 0.015
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y7",
+      "factor": "factor_2",
+      "estimate": 0.82,
+      "standard_error": 0.014
+    },
+    {
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y8",
+      "factor": "factor_2",
+      "estimate": 0.815,
+      "standard_error": 0.014
+    },
+    {
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.007,
+      "standard_error": 0.056
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.69,
+      "standard_error": 0.041
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.719,
+      "standard_error": 0.038
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.646,
+      "standard_error": 0.041
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.73,
+      "standard_error": 0.038
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.341,
+      "standard_error": 0.023
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.311,
+      "standard_error": 0.024
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y7",
+      "factor": null,
+      "estimate": 0.328,
+      "standard_error": 0.023
+    },
+    {
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y8",
+      "factor": null,
+      "estimate": 0.336,
+      "standard_error": 0.023
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -0.995,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": -1.005,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": -0.992,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": -0.992,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 1.948,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 1.943,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y7",
+      "factor": null,
+      "estimate": 1.953,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y8",
+      "factor": null,
+      "estimate": 1.897,
+      "standard_error": null
+    },
+    {
+      "class": 1,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.09883,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.788,
+      "standard_error": 0.014
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.814,
+      "standard_error": 0.015
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.826,
+      "standard_error": 0.014
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.83,
+      "standard_error": 0.014
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": -0.017,
+      "standard_error": 0.024
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.014,
+      "standard_error": 0.017
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y7",
+      "factor": "factor_1",
+      "estimate": 0.071,
+      "standard_error": 0.036
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y8",
+      "factor": "factor_1",
+      "estimate": -0.036,
+      "standard_error": 0.037
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.01,
+      "standard_error": 0.023
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.002,
+      "standard_error": 0.015
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": -0.006,
+      "standard_error": 0.02
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.052,
+      "standard_error": 0.027
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.571,
+      "standard_error": 0.033
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.557,
+      "standard_error": 0.034
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y7",
+      "factor": "factor_2",
+      "estimate": 0.553,
+      "standard_error": 0.034
+    },
+    {
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y8",
+      "factor": "factor_2",
+      "estimate": 0.54,
+      "standard_error": 0.035
+    },
+    {
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -0.041,
+      "standard_error": 0.05
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.378,
+      "standard_error": 0.022
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.338,
+      "standard_error": 0.024
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.316,
+      "standard_error": 0.023
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.313,
+      "standard_error": 0.022
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.673,
+      "standard_error": 0.037
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.69,
+      "standard_error": 0.038
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y7",
+      "factor": null,
+      "estimate": 0.692,
+      "standard_error": 0.038
+    },
+    {
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y8",
+      "factor": null,
+      "estimate": 0.706,
+      "standard_error": 0.038
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.978,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 1.937,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 1.997,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 1.992,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": -1.004,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": -0.968,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y7",
+      "factor": null,
+      "estimate": -0.999,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y8",
+      "factor": null,
+      "estimate": -1.036,
+      "standard_error": null
+    },
+    {
+      "class": 2,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.15342,
+      "standard_error": null
+    }
+  ],
+  "fit": [
+    {
+      "log_likelihood": -21811.113,
+      "n_parameters": 63,
+      "bic": 44101.083,
+      "scaling_correction": 1.0048
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "8.8",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-rotation.R",
+    "generated_at": "2026-12-12T20:53:12+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-ex4.4.dat",
+        "sha256": "0d4e010920f898e66256a1b70fb87f61893da55b14d1c2ecd450574530c28203"
+      }
+    ],
+    "source": "Mplus User's Guide example 4.4, input, data and output as posted at statmodel.com/usersguide/chap4 (equivalence/factor-rotation/mplus-ug/); the two-factor solution (MLR, correlation metric), three decimals"
+  }
+}

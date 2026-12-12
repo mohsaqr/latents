@@ -1,0 +1,1438 @@
+{
+  "results": [
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.791,
+      "standard_error": 0.026
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.696,
+      "standard_error": 0.035
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.793,
+      "standard_error": 0.035
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.015,
+      "standard_error": 0.041
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.176,
+      "standard_error": 0.039
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0,
+      "standard_error": 0.006
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.004,
+      "standard_error": 0.002
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.175,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": -0.037,
+      "standard_error": 0.049
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.752,
+      "standard_error": 0.033
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.742,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.857,
+      "standard_error": 0.022
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.396,
+      "standard_error": 0.053
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.372,
+      "standard_error": 0.04
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.389,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.393,
+      "standard_error": 0.041
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.444,
+      "standard_error": 0.038
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.315,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.265,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -1.008,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": -1.033,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": -1.041,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 2.075,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 1,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.31353,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.501,
+      "standard_error": 0.046
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.801,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.61,
+      "standard_error": 0.043
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.039,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": -0.003,
+      "standard_error": 0.002
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.247,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.041,
+      "standard_error": 0.049
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": -0.004,
+      "standard_error": 0.002
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.307,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.87,
+      "standard_error": 0.02
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.767,
+      "standard_error": 0.024
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.854,
+      "standard_error": 0.025
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -0.124,
+      "standard_error": 0.064
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.742,
+      "standard_error": 0.046
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.357,
+      "standard_error": 0.07
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.58,
+      "standard_error": 0.051
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.233,
+      "standard_error": 0.033
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.411,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.262,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.968,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 1.915,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 1.983,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": -0.982,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": -1.074,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": -1.038,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin",
+      "class": 2,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.47161,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.801,
+      "standard_error": 0.032
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.697,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.805,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.051,
+      "standard_error": 0.032
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.143,
+      "standard_error": 0.035
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.041,
+      "standard_error": 0.021
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.02,
+      "standard_error": 0.029
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.158,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": -0.061,
+      "standard_error": 0.026
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.768,
+      "standard_error": 0.031
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.752,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.875,
+      "standard_error": 0.026
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.457,
+      "standard_error": 0.04
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.372,
+      "standard_error": 0.04
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.389,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.393,
+      "standard_error": 0.041
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.444,
+      "standard_error": 0.038
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.315,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.265,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -1.008,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": -1.033,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": -1.041,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 2.075,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 1,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.01458,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.505,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.802,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.584,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.113,
+      "standard_error": 0.021
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": -0.068,
+      "standard_error": 0.029
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.175,
+      "standard_error": 0.026
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.086,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": -0.076,
+      "standard_error": 0.023
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.253,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.874,
+      "standard_error": 0.02
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.768,
+      "standard_error": 0.024
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.832,
+      "standard_error": 0.023
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.051,
+      "standard_error": 0.048
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.742,
+      "standard_error": 0.046
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.357,
+      "standard_error": 0.07
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.58,
+      "standard_error": 0.051
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.233,
+      "standard_error": 0.033
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.411,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.262,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.968,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 1.915,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 1.983,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": -0.982,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": -1.074,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": -1.038,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-oblimin",
+      "class": 2,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.03051,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.732,
+      "standard_error": 0.035
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.646,
+      "standard_error": 0.035
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.733,
+      "standard_error": 0.031
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.002,
+      "standard_error": 0.009
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.175,
+      "standard_error": 0.043
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.014,
+      "standard_error": 0.039
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.305,
+      "standard_error": 0.05
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.44,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.265,
+      "standard_error": 0.049
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.746,
+      "standard_error": 0.026
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.809,
+      "standard_error": 0.021
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.857,
+      "standard_error": 0.022
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": null,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.372,
+      "standard_error": 0.04
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.389,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.393,
+      "standard_error": 0.041
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.444,
+      "standard_error": 0.038
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.315,
+      "standard_error": 0.03
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.265,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": -1.008,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": -1.033,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": -1.041,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 2.075,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 2.057,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 1,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.86546,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.498,
+      "standard_error": 0.046
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.796,
+      "standard_error": 0.044
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.603,
+      "standard_error": 0.045
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.048,
+      "standard_error": 0.048
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": -0.011,
+      "standard_error": 0.009
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.236,
+      "standard_error": 0.048
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.098,
+      "standard_error": 0.055
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": -0.095,
+      "standard_error": 0.057
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.238,
+      "standard_error": 0.055
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.874,
+      "standard_error": 0.019
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.768,
+      "standard_error": 0.024
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.826,
+      "standard_error": 0.024
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": null,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 0.742,
+      "standard_error": 0.046
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 0.357,
+      "standard_error": 0.07
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 0.58,
+      "standard_error": 0.051
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": 0.233,
+      "standard_error": 0.033
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": 0.411,
+      "standard_error": 0.037
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "unique_variance",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": 0.262,
+      "standard_error": 0.034
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y1",
+      "factor": null,
+      "estimate": 1.968,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y2",
+      "factor": null,
+      "estimate": 1.915,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y3",
+      "factor": null,
+      "estimate": 1.983,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y4",
+      "factor": null,
+      "estimate": -0.982,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y5",
+      "factor": null,
+      "estimate": -1.074,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "mean",
+      "indicator": "y6",
+      "factor": null,
+      "estimate": -1.038,
+      "standard_error": null
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "class": 2,
+      "quantity": "rotation_criterion",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.51835,
+      "standard_error": null
+    }
+  ],
+  "fit": [
+    {
+      "case": "mixefa-geomin",
+      "log_likelihood": -7852.429,
+      "n_parameters": 47
+    },
+    {
+      "case": "mixefa-oblimin",
+      "log_likelihood": -7852.429,
+      "n_parameters": 47
+    },
+    {
+      "case": "mixefa-geomin-orth",
+      "log_likelihood": -7852.429,
+      "n_parameters": 47
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-rotation.R",
+    "generated_at": "2026-12-12T20:53:12+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-rotation-two.csv",
+        "sha256": "7ed2f128f0ed20e1261499f11b1c6c530679e1cf4d0f4903ea7e3c72aeeab134"
+      }
+    ],
+    "source": "equivalence/factor-rotation/mplus/mixefa-*.inp run by run-all.sh; the printed output (MLR, correlation metric), three decimals"
+  }
+}

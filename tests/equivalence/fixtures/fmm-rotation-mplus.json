@@ -1,0 +1,1557 @@
+{
+  "results": [
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.8313666,
+      "standard_error": 0.044007149,
+      "standardized": 0.79437947,
+      "standardized_error": 0.029815326
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.16102205,
+      "standard_error": 0.029934725,
+      "standardized": 0.15385826,
+      "standardized_error": 0.027837938
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.7076478,
+      "standard_error": 0.038986292,
+      "standardized": 0.74901062,
+      "standardized_error": 0.030211065
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.28594944,
+      "standard_error": 0.031220844,
+      "standardized": 0.30266351,
+      "standardized_error": 0.030990699
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.55429393,
+      "standard_error": 0.038666211,
+      "standardized": 0.60087341,
+      "standardized_error": 0.033016201
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.14622708,
+      "standard_error": 0.034009494,
+      "standardized": 0.15851511,
+      "standardized_error": 0.036182314
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.11232755,
+      "standard_error": 0.029653946,
+      "standardized": 0.12386931,
+      "standardized_error": 0.032133561
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.64966035,
+      "standard_error": 0.036930114,
+      "standardized": 0.71641362,
+      "standardized_error": 0.028973948
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.37297639,
+      "standard_error": 0.035287,
+      "standardized": 0.35568336,
+      "standardized_error": 0.030596185
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.83899283,
+      "standard_error": 0.041615807,
+      "standardized": 0.800093,
+      "standardized_error": 0.028882904
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.077579938,
+      "standard_error": 0.029018076,
+      "standardized": 0.09333206,
+      "standardized_error": 0.034574062
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.55127066,
+      "standard_error": 0.034163535,
+      "standardized": 0.6632027,
+      "standardized_error": 0.030438904
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -2.1926905e-15,
+      "standard_error": 0,
+      "standardized": -2.1926905e-15,
+      "standardized_error": 1e-10
+    },
+    {
+      "case": "esem-cfvarimax-orth",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.85846525,
+      "standard_error": 0.039762706,
+      "standardized": 0.82027251,
+      "standardized_error": 0.024960183
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.030810397,
+      "standard_error": 0.030149855,
+      "standardized": -0.029439656,
+      "standardized_error": 0.029001359
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.70178139,
+      "standard_error": 0.049929462,
+      "standardized": 0.74280131,
+      "standardized_error": 0.044309832
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.13165262,
+      "standard_error": 0.055930942,
+      "standardized": 0.13934787,
+      "standardized_error": 0.059343573
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.56480813,
+      "standard_error": 0.044804633,
+      "standardized": 0.61227119,
+      "standardized_error": 0.040115617
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.020673869,
+      "standard_error": 0.040349286,
+      "standardized": 0.022411175,
+      "standardized_error": 0.043789454
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.0060262089,
+      "standard_error": 0.0044158474,
+      "standardized": -0.006645408,
+      "standardized_error": 0.0048901909
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.66164738,
+      "standard_error": 0.036510471,
+      "standardized": 0.72963232,
+      "standardized_error": 0.027743105
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.23613724,
+      "standard_error": 0.052662525,
+      "standardized": 0.22518875,
+      "standardized_error": 0.050106853
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.79921907,
+      "standard_error": 0.050343212,
+      "standardized": 0.76216334,
+      "standardized_error": 0.040070258
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.024095014,
+      "standard_error": 0.041511863,
+      "standardized": -0.028987356,
+      "standardized_error": 0.04994319
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.56574208,
+      "standard_error": 0.038973935,
+      "standardized": 0.68061244,
+      "standardized_error": 0.037399117
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.39345133,
+      "standard_error": 0.060119204,
+      "standardized": 0.39345133,
+      "standardized_error": 0.060119204
+    },
+    {
+      "case": "esem-geomin-cov",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.86857963,
+      "standard_error": 0.045908377,
+      "standardized": 0.82993686,
+      "standardized_error": 0.031025685
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.052689977,
+      "standard_error": 0.023794083,
+      "standardized": -0.050345823,
+      "standardized_error": 0.022718795
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.70539123,
+      "standard_error": 0.045222245,
+      "standardized": 0.74662215,
+      "standardized_error": 0.038722571
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.11575183,
+      "standard_error": 0.040802836,
+      "standardized": 0.12251765,
+      "standardized_error": 0.043102015
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.57024646,
+      "standard_error": 0.04228802,
+      "standardized": 0.61816651,
+      "standardized_error": 0.037286349
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0067970031,
+      "standard_error": 0.032023575,
+      "standardized": 0.0073681823,
+      "standardized_error": 0.034714222
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.025743242,
+      "standard_error": 0.022385482,
+      "standardized": -0.028388387,
+      "standardized_error": 0.024692809
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.67017394,
+      "standard_error": 0.038376145,
+      "standardized": 0.73903501,
+      "standardized_error": 0.030330086
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.21492901,
+      "standard_error": 0.048407983,
+      "standardized": 0.20496385,
+      "standardized_error": 0.045857299
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.80342513,
+      "standard_error": 0.048954915,
+      "standardized": 0.76617438,
+      "standardized_error": 0.038778525
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.041157059,
+      "standard_error": 0.027098944,
+      "standardized": -0.049513742,
+      "standardized_error": 0.03259401
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.57350695,
+      "standard_error": 0.03653755,
+      "standardized": 0.68995392,
+      "standardized_error": 0.033374056
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.43819341,
+      "standard_error": 0.046878316,
+      "standardized": 0.43819341,
+      "standardized_error": 0.046878316
+    },
+    {
+      "case": "esem-geomin-eps",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.8693344,
+      "standard_error": 0.056497499,
+      "standardized": 0.83065808,
+      "standardized_error": 0.044112097
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.059169419,
+      "standard_error": 0.070331775,
+      "standardized": -0.056536995,
+      "standardized_error": 0.067192726
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.71283704,
+      "standard_error": 0.045497328,
+      "standardized": 0.75450319,
+      "standardized_error": 0.039062336
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.10756797,
+      "standard_error": 0.056952912,
+      "standardized": 0.11385544,
+      "standardized_error": 0.060212672
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.5725258,
+      "standard_error": 0.037691746,
+      "standardized": 0.62063742,
+      "standardized_error": 0.030897342
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.001780306,
+      "standard_error": 0.00051518029,
+      "standardized": 0.0019299121,
+      "standardized_error": 0.00055244222
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.0030503324,
+      "standard_error": 0.0023245802,
+      "standardized": 0.0033637572,
+      "standardized_error": 0.0025606519
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.65804416,
+      "standard_error": 0.036847971,
+      "standardized": 0.72565889,
+      "standardized_error": 0.028266054
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.25030383,
+      "standard_error": 0.050130088,
+      "standardized": 0.23869851,
+      "standardized_error": 0.047534682
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.78677523,
+      "standard_error": 0.049029931,
+      "standardized": 0.75029647,
+      "standardized_error": 0.039281685
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.016583348,
+      "standard_error": 0.042290121,
+      "standardized": -0.019950492,
+      "standardized_error": 0.050872676
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.56329083,
+      "standard_error": 0.040009186,
+      "standardized": 0.67766351,
+      "standardized_error": 0.038890999
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.40966526,
+      "standard_error": 0.076070927,
+      "standardized": 0.40966526,
+      "standardized_error": 0.076070927
+    },
+    {
+      "case": "esem-geomin-kaiser",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.86741805,
+      "standard_error": 0.054419335,
+      "standardized": 0.82882696,
+      "standardized_error": 0.04271242
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.053899534,
+      "standard_error": 0.068300478,
+      "standardized": -0.051501568,
+      "standardized_error": 0.065291457
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.71046954,
+      "standard_error": 0.047979664,
+      "standardized": 0.75199729,
+      "standardized_error": 0.041993499
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.1122129,
+      "standard_error": 0.057332557,
+      "standardized": 0.11877187,
+      "standardized_error": 0.06074721
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.57105589,
+      "standard_error": 0.040777255,
+      "standardized": 0.61904395,
+      "standardized_error": 0.032672249
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0053354567,
+      "standard_error": 0.0051884302,
+      "standardized": 0.0057838163,
+      "standardized_error": 0.0056392951
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.00031388801,
+      "standard_error": 0.0035345952,
+      "standardized": -0.00034614032,
+      "standardized_error": 0.0038973796
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.65942788,
+      "standard_error": 0.036764096,
+      "standardized": 0.72718477,
+      "standardized_error": 0.028397219
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.24565212,
+      "standard_error": 0.049234543,
+      "standardized": 0.23426248,
+      "standardized_error": 0.046484884
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.78995973,
+      "standard_error": 0.046346895,
+      "standardized": 0.75333327,
+      "standardized_error": 0.037511986
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.019414172,
+      "standard_error": 0.042143188,
+      "standardized": -0.023356097,
+      "standardized_error": 0.050689042
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.56435621,
+      "standard_error": 0.040600695,
+      "standardized": 0.67894518,
+      "standardized_error": 0.039071053
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.40874714,
+      "standard_error": 0.073910616,
+      "standardized": 0.40874714,
+      "standardized_error": 0.073910616
+    },
+    {
+      "case": "esem-geomin-mlr",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.84681648,
+      "standard_error": 0.043320157,
+      "standardized": 0.80914199,
+      "standardized_error": 0.028124399
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.00062934525,
+      "standard_error": 0.0031340483,
+      "standardized": 0.00060134596,
+      "standardized_error": 0.0029980179
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.7490012,
+      "standard_error": 0.039272029,
+      "standardized": 0.79278117,
+      "standardized_error": 0.028420106
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.1467299,
+      "standard_error": 0.043776449,
+      "standardized": 0.15530643,
+      "standardized_error": 0.04631862
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.57195741,
+      "standard_error": 0.038246658,
+      "standardized": 0.62002122,
+      "standardized_error": 0.031674299
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.038585372,
+      "standard_error": 0.042734515,
+      "standardized": 0.041827854,
+      "standardized_error": 0.046313137
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.23335274,
+      "standard_error": 0.046132404,
+      "standardized": 0.25732997,
+      "standardized_error": 0.049307339
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.61662185,
+      "standard_error": 0.039012115,
+      "standardized": 0.6799804,
+      "standardized_error": 0.03393792
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.52514625,
+      "standard_error": 0.051798169,
+      "standardized": 0.50079787,
+      "standardized_error": 0.043675743
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.75315458,
+      "standard_error": 0.044029959,
+      "standardized": 0.7182346,
+      "standardized_error": 0.036857106
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.18059722,
+      "standard_error": 0.04191028,
+      "standardized": 0.21726635,
+      "standardized_error": 0.049289715
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.52659529,
+      "standard_error": 0.035835084,
+      "standardized": 0.63351715,
+      "standardized_error": 0.034427006
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -1.6173044e-15,
+      "standard_error": 0,
+      "standardized": -1.6173044e-15,
+      "standardized_error": 1e-10
+    },
+    {
+      "case": "esem-geomin-orth",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.86741805,
+      "standard_error": 0.05427264,
+      "standardized": 0.82882696,
+      "standardized_error": 0.041557487
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.053899534,
+      "standard_error": 0.065181926,
+      "standardized": -0.051501568,
+      "standardized_error": 0.062275514
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.71046954,
+      "standard_error": 0.046208099,
+      "standardized": 0.75199729,
+      "standardized_error": 0.040003851
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.1122129,
+      "standard_error": 0.056189928,
+      "standardized": 0.11877187,
+      "standardized_error": 0.059409663
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.57105589,
+      "standard_error": 0.038224798,
+      "standardized": 0.61904395,
+      "standardized_error": 0.031653173
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0053354567,
+      "standard_error": 0.0050965003,
+      "standardized": 0.0057838163,
+      "standardized_error": 0.0055284267
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.00031388801,
+      "standard_error": 0.0033750252,
+      "standardized": -0.00034614032,
+      "standardized_error": 0.0037220088
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.65942788,
+      "standard_error": 0.036851883,
+      "standardized": 0.72718477,
+      "standardized_error": 0.028225878
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.24565212,
+      "standard_error": 0.050483037,
+      "standardized": 0.23426248,
+      "standardized_error": 0.047875203
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.78995973,
+      "standard_error": 0.049234115,
+      "standardized": 0.75333327,
+      "standardized_error": 0.039411202
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.019414172,
+      "standard_error": 0.041663002,
+      "standardized": -0.023356097,
+      "standardized_error": 0.050118886
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.56435621,
+      "standard_error": 0.039649621,
+      "standardized": 0.67894518,
+      "standardized_error": 0.038353033
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.40874714,
+      "standard_error": 0.071810253,
+      "standardized": 0.40874714,
+      "standardized_error": 0.071810253
+    },
+    {
+      "case": "esem-geomin",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.9198578,
+      "standard_error": 0.046330053,
+      "standardized": 0.87893373,
+      "standardized_error": 0.029926222
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.13429365,
+      "standard_error": 0.018225944,
+      "standardized": -0.12831898,
+      "standardized_error": 0.017189233
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.72493738,
+      "standard_error": 0.050948109,
+      "standardized": 0.7673108,
+      "standardized_error": 0.045244165
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.061637167,
+      "standard_error": 0.044374481,
+      "standardized": 0.065239929,
+      "standardized_error": 0.04697955
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.5981431,
+      "standard_error": 0.049903017,
+      "standardized": 0.6484074,
+      "standardized_error": 0.04626593
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": -0.043604236,
+      "standard_error": 0.045143005,
+      "standardized": -0.047268473,
+      "standardized_error": 0.048896212
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.12045525,
+      "standard_error": 0.028346838,
+      "standardized": -0.13283215,
+      "standardized_error": 0.031167183
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.72386301,
+      "standard_error": 0.041699305,
+      "standardized": 0.79824066,
+      "standardized_error": 0.033656225
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.11381786,
+      "standard_error": 0.047381327,
+      "standardized": 0.1085407,
+      "standardized_error": 0.045093432
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.84584033,
+      "standard_error": 0.053061362,
+      "standardized": 0.80662298,
+      "standardized_error": 0.042238865
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.12317512,
+      "standard_error": 0.02998741,
+      "standardized": -0.14818506,
+      "standardized_error": 0.035906099
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.62115979,
+      "standard_error": 0.039519306,
+      "standardized": 0.74728239,
+      "standardized_error": 0.03651949
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.59529412,
+      "standard_error": 0.044689391,
+      "standardized": 0.59529412,
+      "standardized_error": 0.044689391
+    },
+    {
+      "case": "esem-oblimin-g",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.87581533,
+      "standard_error": 0.045567457,
+      "standardized": 0.8368507,
+      "standardized_error": 0.030443296
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.062754162,
+      "standard_error": 0.018743234,
+      "standardized": -0.059962258,
+      "standardized_error": 0.017904447
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.70215011,
+      "standard_error": 0.045520842,
+      "standardized": 0.74319154,
+      "standardized_error": 0.039174713
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.11184926,
+      "standard_error": 0.037347898,
+      "standardized": 0.11838698,
+      "standardized_error": 0.039441701
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.57261676,
+      "standard_error": 0.044826109,
+      "standardized": 0.620736,
+      "standardized_error": 0.040575627
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.0013045208,
+      "standard_error": 0.03891274,
+      "standardized": 0.0014141448,
+      "standardized_error": 0.042182673
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": -0.064407974,
+      "standard_error": 0.025821129,
+      "standardized": -0.07102596,
+      "standardized_error": 0.028499193
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.68848312,
+      "standard_error": 0.039432891,
+      "standardized": 0.75922543,
+      "standardized_error": 0.031506754
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.16976666,
+      "standard_error": 0.040697448,
+      "standardized": 0.16189544,
+      "standardized_error": 0.038501579
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.82292837,
+      "standard_error": 0.04772884,
+      "standardized": 0.78477335,
+      "standardized_error": 0.036944661
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.074337341,
+      "standard_error": 0.027230917,
+      "standardized": -0.08943107,
+      "standardized_error": 0.032738049
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.58936548,
+      "standard_error": 0.037018605,
+      "standardized": 0.70903242,
+      "standardized_error": 0.033717185
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.49027508,
+      "standard_error": 0.041435454,
+      "standardized": 0.49027508,
+      "standardized_error": 0.041435454
+    },
+    {
+      "case": "esem-oblimin",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.83657533,
+      "standard_error": 0.044162266,
+      "standardized": 0.79935646,
+      "standardized_error": 0.02979712
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": 0.13130219,
+      "standard_error": 0.031256814,
+      "standardized": 0.12546061,
+      "standardized_error": 0.029366395
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.71738565,
+      "standard_error": 0.038184367,
+      "standardized": 0.75931764,
+      "standardized_error": 0.028876275
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.2605578,
+      "standard_error": 0.034852639,
+      "standardized": 0.27578768,
+      "standardized_error": 0.03519658
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.55915141,
+      "standard_error": 0.038694076,
+      "standardized": 0.60613912,
+      "standardized_error": 0.032819141
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.1263874,
+      "standard_error": 0.032028146,
+      "standardized": 0.13700823,
+      "standardized_error": 0.034218542
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.13540056,
+      "standard_error": 0.028930122,
+      "standardized": 0.14931311,
+      "standardized_error": 0.031270366
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.64524627,
+      "standard_error": 0.037587967,
+      "standardized": 0.71154594,
+      "standardized_error": 0.030037755
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.40262899,
+      "standard_error": 0.036119692,
+      "standardized": 0.38396111,
+      "standardized_error": 0.031309038
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.8251729,
+      "standard_error": 0.040386084,
+      "standardized": 0.78691381,
+      "standardized_error": 0.027431028
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": 0.097169854,
+      "standard_error": 0.027548943,
+      "standardized": 0.11689958,
+      "standardized_error": 0.032749187
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.54815692,
+      "standard_error": 0.03462087,
+      "standardized": 0.65945673,
+      "standardized_error": 0.031219127
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": -8.3266727e-17,
+      "standard_error": 0,
+      "standardized": -8.3266727e-17,
+      "standardized_error": 1e-10
+    },
+    {
+      "case": "esem-target-orth",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_1",
+      "estimate": 0.85456151,
+      "standard_error": 0.045724701,
+      "standardized": 0.81654245,
+      "standardized_error": 0.031132825
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y1",
+      "factor": "factor_2",
+      "estimate": -0.022001797,
+      "standard_error": 0.02379353,
+      "standardized": -0.021022948,
+      "standardized_error": 0.02272954
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_1",
+      "estimate": 0.70251948,
+      "standard_error": 0.042529494,
+      "standardized": 0.74358255,
+      "standardized_error": 0.035504811
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y2",
+      "factor": "factor_2",
+      "estimate": 0.1373833,
+      "standard_error": 0.040332399,
+      "standardized": 0.1454135,
+      "standardized_error": 0.042549074
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_1",
+      "estimate": 0.56326556,
+      "standard_error": 0.040920582,
+      "standardized": 0.61059898,
+      "standardized_error": 0.035671953
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y3",
+      "factor": "factor_2",
+      "estimate": 0.026085475,
+      "standard_error": 0.029347673,
+      "standardized": 0.028277541,
+      "standardized_error": 0.031804472
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_1",
+      "estimate": 0.010572247,
+      "standard_error": 0.023721114,
+      "standardized": 0.011658557,
+      "standardized_error": 0.026156904
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y4",
+      "factor": "factor_2",
+      "estimate": 0.65538532,
+      "standard_error": 0.038875386,
+      "standardized": 0.72272682,
+      "standardized_error": 0.03148783
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_1",
+      "estimate": 0.25529888,
+      "standard_error": 0.042130329,
+      "standardized": 0.24346197,
+      "standardized_error": 0.039877389
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y5",
+      "factor": "factor_2",
+      "estimate": 0.79407072,
+      "standard_error": 0.044324271,
+      "standardized": 0.75725365,
+      "standardized_error": 0.0337076
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_1",
+      "estimate": -0.0098333862,
+      "standard_error": 0.022867946,
+      "standardized": -0.011829994,
+      "standardized_error": 0.02750982
+    },
+    {
+      "case": "esem-target",
+      "quantity": "loading",
+      "indicator": "y6",
+      "factor": "factor_2",
+      "estimate": 0.56019974,
+      "standard_error": 0.035955761,
+      "standardized": 0.67394477,
+      "standardized_error": 0.032816492
+    },
+    {
+      "case": "esem-target",
+      "quantity": "factor_correlation",
+      "indicator": null,
+      "factor": null,
+      "estimate": 0.36328602,
+      "standard_error": 0.055273905,
+      "standardized": 0.36328602,
+      "standardized_error": 0.055273905
+    },
+    {
+      "case": "esem-target",
+      "quantity": "log_likelihood",
+      "indicator": null,
+      "factor": null,
+      "estimate": -4272.232,
+      "standard_error": null,
+      "standardized": null,
+      "standardized_error": null
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 Demo",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-rotation.R",
+    "generated_at": "2026-12-12T20:53:12+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-rotation-one.csv",
+        "sha256": "22e8f1804b641c603844611edac1ba8cb82dc1ba9aa11050225df497de3fbcce"
+      }
+    ],
+    "source": "equivalence/factor-rotation/mplus/esem-*.inp run by run-all.sh; SAVEDATA: RESULTS, eight significant digits"
+  }
+}
