@@ -43,9 +43,20 @@
 .gi_normal <- function(family) .mixture_normal(family) || identical(family, "two_part")
 
 #' Refuse what a two-part growth mixture does not take
+#'
+#' An `offset()` is refused on the formula, not on its values: one that is
+#' zero in the fitted rows would otherwise be accepted and then move both
+#' parts of a prediction for new rows whose offset is not zero. It has no
+#' single place in a two-part model (the logit of any amount, or the mean of
+#' the amounts; GLMMadaptive's hurdle models give each part its own formula
+#' and its own offset, which one `formula` for both parts cannot say).
+#' @param family,random,binary_random,formula,common As given to
+#'   [mixture_regression()], the formulas resolved.
+#' @param positive_given Whether `positive` was given.
 #' @return `NULL`, invisibly; raises `latents_bad_argument`.
 #' @noRd
-.tp_check_arguments <- function(family, random, positive_given, binary_random) {
+.tp_check_arguments <- function(family, random, positive_given, binary_random,
+                                formula = NULL, common = NULL) {
   two_part <- identical(family, "two_part")
   bad <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
@@ -54,13 +65,40 @@
     bad(paste("`positive` and `binary_random` describe the two parts of a",
               "semicontinuous outcome; they need `family = \"two_part\"`."))
   }
-  if (two_part && is.null(random)) {
+  if (!two_part) return(invisible(NULL))
+  if (is.null(random)) {
     bad(paste("`family = \"two_part\"` is a growth mixture of a semicontinuous",
               "outcome: it needs `random` (the random effects of the positive",
               "part; `binary_random` gives those of the binary part), `id` and",
               "`class_level = \"group\"`."))
   }
+  if (!is.null(binary_random) && length(binary_random) != 2L) {
+    bad(paste("`binary_random` must be a one-sided formula such as `~ 1 + time`",
+              "(or variable names): the random effects of the binary part have",
+              "no response of their own."))
+  }
+  with_offset <- vapply(Filter(Negate(is.null), list(formula, common)), function(one) {
+    !is.null(attr(stats::terms(one), "offset"))
+  }, logical(1))
+  if (any(with_offset)) {
+    bad(paste("An offset has no single place in a two-part model (the logit of any",
+              "amount, or the mean of the amounts): remove `offset()` from `formula`."))
+  }
   invisible(NULL)
+}
+
+#' The random-effect variables of both parts, as one formula
+#'
+#' The default time of occasion-specific variances is the first numeric
+#' variable of the random effects: of either part's, for a two-part outcome
+#' (the positive part's first).
+#' @param random,binary_random One-sided formulas, or `NULL`.
+#' @return A one-sided formula of their variables (`~ 1` without any).
+#' @noRd
+.tp_time_formula <- function(random, binary_random) {
+  variables <- unique(c(all.vars(random %||% ~ 1), all.vars(binary_random %||% ~ 1)))
+  if (length(variables) == 0L) return(stats::as.formula("~ 1", env = baseenv()))
+  stats::reformulate(sprintf("`%s`", variables), env = baseenv())
 }
 
 #' The amounts of a two-part outcome, checked
@@ -81,6 +119,55 @@
               "amounts the binomial family fits their presence."))
   }
   y
+}
+
+#' Refuse a positive part the data cannot estimate
+#'
+#' The continuous part is a regression of the positive amounts only: it
+#' needs more of them than it has coefficients (every class's and the shared
+#' ones) and a residual variance, amounts that are not all equal, and a
+#' design of full rank on the rows that have one (a predictor that is
+#' constant among the positive amounts is aliased with the intercept there,
+#' whatever it is over all the rows).
+#' @param base The regression specification of the amounts.
+#' @param positive `"lognormal"` or `"normal"`.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.tp_check_positive_part <- function(base, positive) {
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_not_identified", call = NULL))
+  }
+  rows <- which(base$y > 0)
+  amounts <- if (identical(positive, "lognormal")) log(base$y[rows]) else base$y[rows]
+  n_coefficients <- base$n_classes * ncol(base$x) + ncol(base$z)
+  if (length(rows) <= n_coefficients) {
+    refuse(sprintf(paste(
+      "The positive part has %d coefficient%s and a residual variance, and the",
+      "outcome only %d positive amount%s: the model of the amounts is not",
+      "identified. Fewer classes or predictors, or `family = \"binomial\"` for",
+      "whether there is any amount."), n_coefficients,
+      if (n_coefficients == 1L) "" else "s", length(rows),
+      if (length(rows) == 1L) "" else "s"))
+  }
+  spread <- stats::var(amounts)
+  if (!is.finite(spread) || spread <= .Machine$double.eps * max(1, mean(amounts)^2)) {
+    refuse(paste(
+      "The positive amounts are all equal, so their part has no variance to",
+      "model: `family = \"binomial\"` fits whether there is any amount."))
+  }
+  design <- cbind(base$x, base$z)[rows, , drop = FALSE]
+  decomposition <- qr(sweep(design, 2L, pmax(sqrt(colSums(design^2)), .Machine$double.xmin),
+                            "/"), tol = 1e-10)
+  if (decomposition$rank < ncol(design)) {
+    aliased <- colnames(design)[decomposition$pivot[-seq_len(decomposition$rank)]]
+    refuse(sprintf(paste(
+      "On the rows with a positive amount the predictors are collinear: %s",
+      "cannot be told from the others there (a predictor that is constant",
+      "wherever the amount is positive, say), so the positive part's",
+      "coefficients are not identified."),
+      paste(sprintf("`%s`", aliased), collapse = ", ")))
+  }
+  invisible(NULL)
 }
 
 #' Stack a specification of the amounts into its binary and continuous rows
@@ -163,12 +250,7 @@
 #' @noRd
 .tp_spec <- function(base, data, binary_random, positive, min_variance) {
   .tp_check_response(base$y)
-  if (any(base$offset != 0)) {
-    stop(errorCondition(paste(
-      "An offset has no single place in a two-part model (the logit of any",
-      "amount, or the mean of the amounts): remove `offset()` from `formula`."),
-      class = "latents_bad_argument", call = NULL))
-  }
+  .tp_check_positive_part(base, positive)
   binary_random <- binary_random %||% ~ 1
   rows <- data[base$kept_rows, , drop = FALSE]
   absent <- setdiff(all.vars(binary_random), names(rows))
@@ -213,7 +295,9 @@
 #'
 #' The binary part has no residual variance and the continuous part has one:
 #' each part's own covariance entries are checked on its own rows, the
-#' continuous part's against its residual variance.
+#' continuous part's against its residual variance. The covariance of the
+#' two parts together is then checked on the persons' stacked rows
+#' (`.tp_check_joint_covariance()`).
 #' @param spec The stacked specification.
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
@@ -233,19 +317,122 @@
   }
   binary <- part(TRUE)
   continuous <- part(FALSE)
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_not_identified", call = NULL))
+  }
   if (!is.null(binary)) {
+    # One binary observation cannot tell a random effect from the scale of
+    # the link (exactly so under the probit, whose mixture over a normal
+    # random effect is a probit again), as for a binary growth mixture.
+    if (all(tabulate(binary$group_index, spec$n_groups) <= 1L)) {
+      refuse(paste(
+        "Every person has only one observation, and one binary observation",
+        "cannot tell a random effect of the binary part from the scale of its",
+        "link: the binary part's random effects need repeated observations of",
+        "a person (`binary_random = ~ 0` leaves them out)."))
+    }
     binary$variance <- "equal"
     .growth_check_covariance_design(binary, residual = FALSE)
   }
   if (!is.null(continuous)) {
     if (all(tabulate(continuous$group_index, spec$n_groups) <= 1L) &&
         any(endsWith(colnames(continuous$random_design), "(Intercept)"))) {
-      stop(errorCondition(paste(
+      refuse(paste(
         "No person has more than one positive amount, so the random intercept",
-        "of the positive part and its residual variance are indistinguishable."),
-        class = "latents_not_identified", call = NULL))
+        "of the positive part and its residual variance are indistinguishable."))
     }
     .growth_check_covariance_design(continuous, residual = TRUE)
+  }
+  .tp_check_joint_covariance(spec)
+  invisible(NULL)
+}
+
+#' Check that the stacked rows identify the joint random-effect covariance
+#'
+#' A person's stacked rows have, on the scale of the linear predictors, the
+#' covariance Z G Z' + D: Z the random design (a binary row has the binary
+#' part's columns, a continuous row the continuous part's) and D diagonal,
+#' the residual variance on the continuous rows (the occasion's, when each
+#' has its own) and the fixed variance of the link on the binary rows.
+#' Rescaling the binary rows only rescales the binary part's coefficients
+#' and random effects, so the link's variance counts as one more free scale.
+#' Every free entry of G and every such scale multiplies a known matrix; if
+#' these are linearly dependent over the persons, distinct covariance
+#' matrices give the same distribution of the stacked rows. Two cases are
+#' named: a covariance between a random effect of the binary part and one of
+#' the continuous part enters a person's likelihood only if the person has
+#' a binary row on which the first is active and a positive amount on which
+#' the second is; and no entry of G may be confounded with another.
+#' @param spec The stacked specification.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.tp_check_joint_covariance <- function(spec) {
+  design <- spec$random_design
+  q <- ncol(design)
+  terms <- colnames(design)
+  of_binary <- startsWith(terms, "binary:")
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_not_identified", call = NULL))
+  }
+  free <- which(if (isTRUE(spec$random_diagonal)) diag(TRUE, q) else
+    upper.tri(matrix(FALSE, q, q), diag = TRUE), arr.ind = TRUE)
+  # Which persons have each random effect active on a row of its part.
+  active <- vapply(seq_len(q), function(a) {
+    tabulate(spec$group_index[design[, a] != 0], spec$n_groups) > 0L
+  }, logical(spec$n_groups)) |> matrix(spec$n_groups, q)
+  across <- which(of_binary[free[, 1L]] != of_binary[free[, 2L]])
+  unseen <- across[vapply(across, function(j) {
+    !any(active[, free[j, 1L]] & active[, free[j, 2L]])
+  }, logical(1))]
+  if (length(unseen) > 0L) {
+    pair <- free[unseen[1L], ]
+    refuse(sprintf(paste(
+      "No person has both a binary observation on which the random effect %s is",
+      "active and a positive amount on which %s is: their covariance enters no",
+      "person's likelihood and cannot be estimated. `random_diagonal = TRUE`",
+      "leaves the covariances out."), terms[pair[1L]], terms[pair[2L]]))
+  }
+  # The residual scale of each stacked row: the binary rows', then the
+  # continuous rows' (one, or one per occasion).
+  occasion <- .growth_is_occasion(spec)
+  scale_of <- ifelse(spec$part_binary, 1L,
+                     1L + if (occasion) spec$occasion_index else 1L)
+  n_scales <- max(scale_of)
+  rows <- split(seq_len(spec$n), spec$group_index)
+  keys <- vapply(rows, function(i) paste(
+    paste(sprintf("%a", as.vector(design[i, , drop = FALSE])), collapse = ":"),
+    paste(scale_of[i], collapse = ":"), sep = "/"), "")
+  rows <- rows[!duplicated(keys)]
+  # The Gram matrix of the components' matrices, summed over the persons, so
+  # that a long person's own block is never kept.
+  gram <- Reduce(`+`, lapply(rows, function(i) {
+    z <- design[i, , drop = FALSE]
+    pairs <- which(upper.tri(matrix(FALSE, length(i), length(i)), diag = TRUE),
+                   arr.ind = TRUE)
+    weight <- ifelse(pairs[, 1L] == pairs[, 2L], 1, sqrt(2))
+    random <- vapply(seq_len(nrow(free)), function(j) {
+      a <- free[j, 1L]
+      b <- free[j, 2L]
+      product <- z[pairs[, 1L], a] * z[pairs[, 2L], b]
+      if (a != b) product <- product + z[pairs[, 1L], b] * z[pairs[, 2L], a]
+      product
+    }, numeric(nrow(pairs))) |> matrix(nrow(pairs), nrow(free))
+    scales <- vapply(seq_len(n_scales), function(s) {
+      as.numeric(pairs[, 1L] == pairs[, 2L] & scale_of[i][pairs[, 1L]] == s)
+    }, numeric(nrow(pairs))) |> matrix(nrow(pairs), n_scales)
+    crossprod(cbind(random, scales) * weight)
+  }))
+  size <- sqrt(diag(gram))
+  present <- size > 0
+  correlation <- gram[present, present, drop = FALSE] / tcrossprod(size[present])
+  smallest <- min(eigen(correlation, symmetric = TRUE, only.values = TRUE)$values)
+  if (any(!present[seq_len(nrow(free))]) || smallest < 1e-12) {
+    refuse(sprintf(paste(
+      "The persons' rows do not identify the %d variances and covariances of the",
+      "random effects of the two parts beside the residual variance%s of the",
+      "positive part and the scale of the binary part's link: some of them are",
+      "confounded. More occasions, or a simpler `random` or `binary_random`."),
+      nrow(free), if (n_scales > 2L) "s" else ""))
   }
   invisible(NULL)
 }
@@ -408,37 +595,42 @@
 #' amounts on the class-specific design, standardized and grouped by Ward's
 #' method, as `.growth_trajectory_seed()`), then `n_starts` random
 #' partitions; each is run by EM of the two-part model without random
-#' effects.
+#' effects. The partition by trajectories is the informed start of this
+#' family: `search = "random"` leaves it out (and draws one random partition
+#' when `n_starts` is zero, so that there is a start).
 #' @param spec The stacked specification.
-#' @param n_starts,max_iter,tol As in [mixture_regression()].
+#' @param n_starts,max_iter,tol,search As in [mixture_regression()].
 #' @return A list of starts as `.mixture_run_starts()` returns them:
 #'   `params`, `expectation`, `converged`, `degenerate` and `kind`.
 #' @noRd
-.tp_seeds <- function(spec, n_starts, max_iter, tol) {
+.tp_seeds <- function(spec, n_starts, max_iter, tol, search = c("informed", "random")) {
+  search <- match.arg(search)
   seed_spec <- spec
   if (.growth_is_occasion(seed_spec)) {
     seed_spec$variance <- if (identical(spec$variance, "occasion")) "equal" else "varying"
   }
   binary <- spec$part_binary
-  design <- spec$base$x
-  features <- cbind(
-    .tp_person_coefficients(design, spec$y[binary], spec$group_index[binary],
-                            spec$n_groups),
-    .tp_person_coefficients(design[spec$source_row[!binary], , drop = FALSE],
-                            spec$y[!binary], spec$group_index[!binary], spec$n_groups))
-  spread <- apply(features, 2L, stats::sd)
-  usable <- is.finite(spread) & spread > 0
-  standardized <- if (any(usable)) {
-    scale(features[, usable, drop = FALSE], scale = spread[usable])
-  } else matrix(0, spec$n_groups, 1L)
-  launches <- c(
+  informed <- if (identical(search, "informed")) {
+    design <- spec$base$x
+    features <- cbind(
+      .tp_person_coefficients(design, spec$y[binary], spec$group_index[binary],
+                              spec$n_groups),
+      .tp_person_coefficients(design[spec$source_row[!binary], , drop = FALSE],
+                              spec$y[!binary], spec$group_index[!binary], spec$n_groups))
+    spread <- apply(features, 2L, stats::sd)
+    usable <- is.finite(spread) & spread > 0
+    standardized <- if (any(usable)) {
+      scale(features[, usable, drop = FALSE], scale = spread[usable])
+    } else matrix(0, spec$n_groups, 1L)
     list(list(labels = .multilpa_ward_assignments(unname(as.matrix(standardized)),
                                                   spec$n_classes),
-              kind = "trajectories")),
-    lapply(seq_len(n_starts), function(start) {
-      list(labels = sample(rep_len(seq_len(spec$n_classes), spec$n_groups)),
-           kind = "random")
-    }))
+              kind = "trajectories"))
+  }
+  n_random <- if (is.null(informed)) max(n_starts, 1L) else n_starts
+  launches <- c(informed, lapply(seq_len(n_random), function(start) {
+    list(labels = sample(rep_len(seq_len(spec$n_classes), spec$n_groups)),
+         kind = "random")
+  }))
   null <- .mixture_null_params(.gi_pack_spec(seed_spec))
   null$sigma2[] <- max(stats::var(spec$y[!binary]), spec$min_variance)
   lapply(launches, function(launch) {
@@ -487,4 +679,77 @@
                                        length(spec$occasion_levels), spec$n_classes)
   }
   params
+}
+
+#' Largest posterior-weighted count of an outcome that counts as none
+#'
+#' A class whose persons have, weighted by their posterior probabilities of
+#' the class, fewer than one ten-thousandth of a zero (or of a positive
+#' amount) has none: the maximum of its binary intercept would lie beyond a
+#' logit of log(n / 1e-4), where the search stops short of it.
+#' @noRd
+.tp_empty_count <- function() 1e-4
+
+#' Coordinates of a two-part fit that a class without zeros or without
+#' positive amounts leaves at a boundary
+#'
+#' A class all of whose persons are always positive (or never) has a binary
+#' part with no maximum: its probability of any amount goes to one (zero)
+#' and the coefficients run off until the search stops, with standard errors
+#' that only say where it stopped. A class without positive amounts has,
+#' besides, no data on its continuous part at all. Their coordinates are
+#' held: reported, with no standard error.
+#' @param spec The stacked specification.
+#' @param posterior Persons-by-classes posterior probabilities.
+#' @param names_theta Names of the packed estimates.
+#' @return A list with `held`, the names of the held coordinates, and
+#'   `classes`, a data frame of the classes concerned (`class`, `zeros`,
+#'   `positive`: the weighted counts).
+#' @noRd
+.tp_separation <- function(spec, posterior, names_theta) {
+  binary <- spec$part_binary
+  weight <- posterior[spec$group_index[binary], , drop = FALSE]
+  positive <- colSums(weight * spec$y[binary])
+  zeros <- colSums(weight * (1 - spec$y[binary]))
+  no_positive <- positive < .tp_empty_count()
+  no_zeros <- zeros < .tp_empty_count()
+  held <- unlist(lapply(which(no_positive | no_zeros), function(k) {
+    class <- sprintf("class_%d", k)
+    starts <- function(prefix) startsWith(names_theta, sprintf(prefix, class))
+    # The class's own random-effect covariance, when the classes differ in it.
+    random <- starts("random.log_cholesky.%s.") | starts("random.cholesky.%s.")
+    names_theta[
+      starts("coefficient.%s.binary:") |
+        (random & grepl("binary:", names_theta, fixed = TRUE)) |
+        (no_positive[k] & (
+          starts("coefficient.%s.continuous:") | starts("log_sigma.%s.") |
+            names_theta == sprintf("log_sigma.%s", class) |
+            (random & grepl("continuous:", names_theta, fixed = TRUE))))]
+  }))
+  list(held = unique(held %||% character()),
+       classes = data.frame(class = which(no_positive | no_zeros),
+                            zeros = zeros[no_positive | no_zeros],
+                            positive = positive[no_positive | no_zeros]))
+}
+
+#' Warn about the classes of a two-part fit without zeros or positive amounts
+#' @param separation From `.tp_separation()`.
+#' @return `NULL`, invisibly; a `latents_separation` warning when a class is
+#'   concerned.
+#' @noRd
+.tp_warn_separation <- function(separation) {
+  classes <- separation$classes
+  if (nrow(classes) == 0L) return(invisible(NULL))
+  described <- vapply(seq_len(nrow(classes)), function(i) {
+    sprintf("class %d has no %s", classes$class[i],
+            if (classes$positive[i] < .tp_empty_count()) "positive amounts" else "zeros")
+  }, character(1))
+  warning(warningCondition(sprintf(paste(
+    "%s: the probability of any amount is 0 or 1 there, a boundary at which",
+    "the binary coefficients of the class have no maximum (and a class without",
+    "positive amounts has no data on its continuous part). They are reported",
+    "where the search stopped, without standard errors."),
+    paste(described, collapse = "; ")),
+    class = "latents_separation", call = NULL))
+  invisible(NULL)
 }

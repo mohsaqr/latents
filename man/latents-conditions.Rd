@@ -397,9 +397,9 @@ remaining starts are in \code{get_results(fit, "starts")}.}
 \item{\code{latents_not_identified}}{\code{\link[=mixture_regression]{mixture_regression()}} with a binary
 outcome and one trial per class assignment, where a mixture of
 Bernoulli regressions is not identified; a repeated categorical mixture
-exceeding the distinguishable response-pattern capacity; or a growth
-specification whose random/residual covariance decomposition is rank
-deficient on the observed occasions; or \code{direct_effects} whose covariates
+exceeding the distinguishable response-pattern capacity; a growth
+covariance decomposition that is rank deficient on the observed rows, or
+a two-part positive part its amounts cannot estimate; \code{direct_effects} whose covariates
 are collinear with each other and a constant on an indicator's rows
 (in \code{\link[=lta]{lta()}} with \code{measurement = "occasion"}, on the rows of each
 occasion, where a covariate constant at one occasion is refused too); or
@@ -415,8 +415,8 @@ degenerated: a class emptied or its variance collapsed.}
 \item{\code{latents_degenerate_start}}{Some \code{\link[=mixture_regression]{mixture_regression()}} starts
 degenerated and were set aside.}
 \item{\code{latents_separation}}{A \code{\link[=mixture_regression]{mixture_regression()}} logit or log-link
-coefficient diverged (perfect separation); it and its standard error
-are unreliable.}
+coefficient diverged (perfect separation), or a two-part class has no
+zeros or no positive amounts; its standard error is unreliable or NA.}
 \item{\code{latents_em_decrease}}{The \code{\link[=mixture_regression]{mixture_regression()}} EM likelihood
 decreased beyond rounding error. This indicates a defect and should be
 reported.}

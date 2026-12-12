@@ -1272,23 +1272,47 @@
 #'   (`.mixture_run_starts()`).
 #' @param max_iter Maximum EM iterations.
 #' @return A list of starting parameter lists, the highest Gaussian log
-#'   likelihood first; empty when no start could be built.
+#'   likelihood first; empty when no start could be built. A candidate that
+#'   cannot be built, run or turned into a start is that candidate's failure
+#'   (`latents_failed_starts`, a warning), never the call's: the starts
+#'   without random effects are refined in any case.
 #' @noRd
 .gi_gaussian_starts <- function(spec, seeds, max_iter) {
   gaussian <- spec
   gaussian$family <- "gaussian"
   gaussian$integrated <- NULL
-  stats <- .growth_statistics(gaussian)
-  seed_spec <- .growth_seed_spec(gaussian)
+  failure <- function(condition) list(failed = conditionMessage(condition))
+  # What every candidate shares: without it there is no Gaussian start.
+  setup <- tryCatch(list(stats = .growth_statistics(gaussian),
+                         seed_spec = .growth_seed_spec(gaussian),
+                         template = .gi_start_params(
+                           spec, .mixture_null_params(.gi_seed_spec(spec)))),
+                    error = failure)
   usable <- Filter(function(seed) is.finite(seed$expectation$log_likelihood), seeds)
-  candidates <- c(usable, list(.growth_trajectory_seed(seed_spec)))
-  ends <- lapply(seq_along(candidates), function(index) {
-    # A start that cannot be built or run is one start fewer and is reported
-    # below: the start without random effects is refined in any case.
-    tryCatch(.growth_em(gaussian, stats,
-                        .growth_start(gaussian, stats, candidates[[index]], first = FALSE),
-                        min(max_iter, 300L), 1e-6),
-             error = function(condition) list(failed = conditionMessage(condition)))
+  builders <- c(lapply(usable, function(seed) function() seed),
+                list(function() .growth_trajectory_seed(setup$seed_spec)))
+  as_start <- function(end) {
+    start <- setup$template
+    start$beta[] <- end$beta
+    start$common[] <- end$common
+    start$gamma[] <- end$gamma
+    variances <- end$occasion_variance %||% end$sigma2
+    if (.growth_is_occasion(spec)) {
+      start$occasion_variance[] <- variances
+      start$sigma2[] <- colMeans(start$occasion_variance)
+    } else start$sigma2[] <- variances
+    start$random_factor <- lapply(end$random_covariance, .growth_factor)
+    start
+  }
+  ends <- lapply(builders, function(build) {
+    if (!is.null(setup$failed)) return(setup)
+    tryCatch({
+      end <- .growth_em(gaussian, setup$stats,
+                        .growth_start(gaussian, setup$stats, build(), first = FALSE),
+                        min(max_iter, 300L), 1e-6)
+      end$start <- as_start(end$params)
+      end
+    }, error = failure)
   })
   failed <- vapply(ends, function(end) !is.null(end$failed), logical(1))
   if (any(failed)) {
@@ -1308,31 +1332,21 @@
   distinct <- Reduce(function(kept, i) {
     if (any(abs(value[kept] - value[i]) <= tolerance)) kept else c(kept, i)
   }, ranked[-1L], ranked[1L])
-  template <- .gi_start_params(spec, .mixture_null_params(.gi_seed_spec(spec)))
-  lapply(distinct, function(i) {
-    end <- ends[[i]]$params
-    start <- template
-    start$beta[] <- end$beta
-    start$common[] <- end$common
-    start$gamma[] <- end$gamma
-    variances <- end$occasion_variance %||% end$sigma2
-    if (.growth_is_occasion(spec)) {
-      start$occasion_variance[] <- variances
-      start$sigma2[] <- colMeans(start$occasion_variance)
-    } else start$sigma2[] <- variances
-    start$random_factor <- lapply(end$random_covariance, .growth_factor)
-    start
-  })
+  lapply(distinct, function(i) ends[[i]]$start)
 }
 
-#' Fit an integrated growth mixture: seeds, refinement, selection
+#' How many refinements of a censored fit start from Gaussian end points
 #'
-#' @param spec The integrated specification.
-#' @param n_starts,max_iter,tol,select_start,search As in
-#'   [mixture_regression()].
-#' @return An unclassed list of the fit's pieces (see
-#'   `.gi_assemble()`).
+#' All but the best start without random effects and one perturbation; one
+#' of two; none when a single start is refined, and the Gaussian growth
+#' mixture is then not run at all.
+#' @param n_refined The number of refined starts.
+#' @return A non-negative integer.
 #' @noRd
+.gi_gaussian_slots <- function(n_refined) {
+  max(n_refined - 2L, min(n_refined - 1L, 1L))
+}
+
 #' A random perturbation of a start
 #'
 #' Mplus-style random starting values around a latent class growth maximum:
@@ -1358,9 +1372,17 @@
   params
 }
 
+#' Fit an integrated growth mixture: seeds, refinement, selection
+#'
+#' @param spec The integrated specification.
+#' @param n_starts,max_iter,tol,select_start,search As in
+#'   [mixture_regression()].
+#' @return An unclassed list of the fit's pieces (see
+#'   `.gi_assemble()`).
+#' @noRd
 .gi_fit <- function(spec, n_starts, max_iter, tol, select_start, search) {
   # A two-part outcome has its own model without random effects.
-  seeds <- if (.tp_is(spec)) .tp_seeds(spec, n_starts, max_iter, tol) else
+  seeds <- if (.tp_is(spec)) .tp_seeds(spec, n_starts, max_iter, tol, search) else
     .mixture_run_starts(.gi_seed_spec(spec), n_starts, max_iter, tol, search)
   seed_ll <- vapply(seeds, function(r) r$expectation$log_likelihood, numeric(1))
   usable <- which(is.finite(seed_ll) &
@@ -1384,30 +1406,52 @@
              latents_vanished_density = function(condition) NULL)
   }
   if (identical(spec$family, "censored_normal")) {
-    # A censored outcome (R/growth-integrated.R, `.gi_gaussian_starts()`):
-    # the best maximum without random effects, the end points of the
-    # Gaussian growth mixture's EM, then perturbations of the best of those.
-    gaussian <- utils::head(.gi_gaussian_starts(spec, seeds, max_iter),
-                            max(n_refined - 2L, min(n_refined - 1L, 1L)))
+    # A censored outcome (`.gi_gaussian_starts()`): the best maximum without
+    # random effects, the end points of the Gaussian growth mixture's EM,
+    # then perturbations of the best of those. The Gaussian mixture is run
+    # only when the budget has room for one of its end points.
+    slots <- .gi_gaussian_slots(n_refined)
+    gaussian <- if (slots > 0L) {
+      utils::head(.gi_gaussian_starts(spec, seeds, max_iter), slots)
+    } else list()
     refined_at <- distinct[1L]
-    refined <- lapply(c(list(.gi_start_params(spec, seeds[[refined_at]]$params)),
-                        gaussian), refine)
-    extra_kind <- rep("gaussian", length(gaussian))
-    extra_from <- rep(NA_integer_, length(gaussian))
-    n_perturbed <- n_refined - length(refined)
-    first_ll <- vapply(refined, function(r) {
+    first <- lapply(c(list(.gi_start_params(spec, seeds[[refined_at]]$params)),
+                      gaussian), refine)
+    first_ll <- vapply(first, function(r) {
       if (is.null(r) || .gi_degenerate(spec, r)) -Inf else r$log_likelihood
     }, numeric(1))
-    if (n_perturbed > 0L && any(is.finite(first_ll))) {
+    extra_kind <- rep("gaussian", length(gaussian))
+    extra_from <- rep(NA_integer_, length(gaussian))
+    n_left <- n_refined - length(first)
+    from_seeds <- list()
+    perturbed <- list()
+    if (n_left > 0L && any(is.finite(first_ll))) {
       incumbent <- which.max(first_ll)
-      refined <- c(refined, lapply(seq_len(n_perturbed), function(i) {
-        refine(.gi_perturb(spec, refined[[incumbent]]$params))
-      }))
-      extra_kind <- c(extra_kind, rep("perturbed", n_perturbed))
+      perturbed <- lapply(seq_len(n_left), function(i) {
+        refine(.gi_perturb(spec, first[[incumbent]]$params))
+      })
       # The incumbent's row of the starts table: its seed, or its own row.
       extra_from <- c(extra_from, rep(if (incumbent == 1L) refined_at else
-        length(seeds) + incumbent - 1L, n_perturbed))
+        length(seeds) + incumbent - 1L, n_left))
+    } else if (n_left > 0L) {
+      # Nothing to perturb: the best start degenerated or lost its density,
+      # and no Gaussian end point came through. The rest of the budget goes
+      # to the search of the other families: the next distinct maxima
+      # without random effects, then perturbations of those starts in turn.
+      others <- utils::head(distinct[-1L], n_left)
+      sources <- rep_len(c(refined_at, others), n_left - length(others))
+      from_seeds <- lapply(others, function(i) {
+        refine(.gi_start_params(spec, seeds[[i]]$params))
+      })
+      perturbed <- lapply(sources, function(i) {
+        refine(.gi_perturb(spec, .gi_start_params(spec, seeds[[i]]$params)))
+      })
+      refined_at <- c(refined_at, others)
+      extra_from <- c(extra_from, sources)
     }
+    extra_kind <- c(extra_kind, rep("perturbed", length(perturbed)))
+    # In the order of the starts table: the seeds' rows, then the others.
+    refined <- c(first[1L], from_seeds, first[-1L], perturbed)
   } else {
     refined_at <- utils::head(distinct, n_refined)
     # The latent class growth maxima are often one: the remaining refinements
@@ -1515,7 +1559,10 @@
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 .gi_degenerate <- function(spec, refined) {
-  sizes <- colSums(refined$posterior[spec$group_index, , drop = FALSE])
+  # A two-part outcome's observations are its binary rows: the continuous
+  # rows repeat the positive ones.
+  counted <- if (.tp_is(spec)) spec$group_index[spec$part_binary] else spec$group_index
+  sizes <- colSums(refined$posterior[counted, , drop = FALSE])
   class_parameters <- ncol(spec$x) +
     if (identical(spec$family, "ordinal") && !.ordinal_shared(spec)) {
       spec$n_categories - 1L
@@ -1543,6 +1590,13 @@
   theta <- .gi_pack(spec, params)
   boundary <- names(theta)[theta <= .gi_lower(spec, theta) + 1e-6]
   singular <- .gi_singular_covariances(spec, params)
+  # A two-part class without zeros or without positive amounts.
+  separated <- character()
+  if (.tp_is(spec)) {
+    separation <- .tp_separation(spec, evaluation$posterior, names(theta))
+    .tp_warn_separation(separation)
+    separated <- separation$held
+  }
   if (length(boundary) || length(singular)) {
     described <- c(
       if (length(boundary)) sprintf(paste(
@@ -1577,7 +1631,8 @@
        log_likelihood = evaluation$log_likelihood, n_parameters = length(theta),
        converged = chosen$converged && nodes$converged, rounds = chosen$rounds,
        gain = chosen$gain, modes_unconverged = sum(!nodes$unit_converged),
-       starts = starts, boundary = boundary, singular_covariance = singular,
+       starts = starts, boundary = boundary, separated = separated,
+       singular_covariance = singular,
        n_best_replicated = replicated, replication_tolerance = tolerance,
        quadrature_change = quadrature_change)
 }
@@ -1636,7 +1691,10 @@
   theta <- .gi_pack(spec, params)
   scores <- .gi_evaluate(spec, params, nodes, scores = TRUE, expanded = expanded)$scores
   n_units <- nrow(scores)
-  free <- !names(theta) %in% fit$boundary
+  # Held: on a lower bound, or of a two-part class without zeros or without
+  # positive amounts (`.tp_separation()`).
+  held <- c(fit$boundary, fit$separated)
+  free <- !names(theta) %in% held
   if (identical(vcov_type, "robust")) {
     # The coordinates held on a bound have no variance and are not counted.
     .multilpa_require_clusters(n_units, max(sum(free), 1L), "A robust growth covariance",
@@ -1653,7 +1711,7 @@
                                  h_rule = "scaled", scale = 1 / sqrt(colSums(scores^2)))
   dimnames(information) <- list(names(theta), names(theta))
   inverse <- matrix(0, length(theta), length(theta))
-  inverse[free, free] <- .mixture_invert(information[free, free, drop = FALSE])
+  inverse[free, free] <- .gi_invert(spec, information[free, free, drop = FALSE])
   vcov <- inverse
   if (identical(vcov_type, "robust")) {
     vcov[free, free] <- .inference_sandwich(inverse[free, free, drop = FALSE],
@@ -1661,9 +1719,60 @@
                                             n_units)
   }
   dimnames(vcov) <- list(names(theta), names(theta))
-  list(theta = theta, vcov = .growth_unreported_held(vcov, fit$boundary),
+  list(theta = theta, vcov = .growth_unreported_held(vcov, held),
        vcov_type = vcov_type, information = information,
        score_norm = max(abs(colSums(scores))))
+}
+
+#' Invert the information of the free coordinates
+#'
+#' As `.mixture_invert()`. For a two-part outcome the estimate is first
+#' checked for local identification: the information is a numerical
+#' derivative of the score, exact to about seven digits, so along a
+#' direction in which the likelihood is flat (a random effect of one part
+#' the persons' rows cannot tell from another parameter) its curvature is
+#' rounding of either sign, and the rule of `.mixture_invert()` (1e-10) lets
+#' a positive one through as a standard error of thousands. A smallest
+#' eigenvalue of the unit-diagonal information below
+#' `.gi_flat_information()` is no curvature.
+#' @param spec The integrated specification.
+#' @param information The information of the free coordinates.
+#' @return Its inverse, or a matrix of `NA` with a
+#'   `latents_singular_information` warning.
+#' @noRd
+.gi_invert <- function(spec, information) {
+  if (!.tp_is(spec) || !.gi_flat_direction(information)) {
+    return(.mixture_invert(information))
+  }
+  warning(warningCondition(paste(
+    "The information matrix has no curvature in some direction: the model is",
+    "not identified at this estimate (random effects of the two parts that",
+    "the persons' rows cannot tell from other parameters, say). The standard",
+    "errors are NA."),
+    class = "latents_singular_information", call = NULL))
+  matrix(NA_real_, nrow(information), ncol(information))
+}
+
+#' Relative curvature below which a direction of the likelihood is flat
+#' @noRd
+.gi_flat_information <- function() 1e-7
+
+#' Whether an information matrix is flat in some direction
+#' @param information A symmetric information matrix.
+#' @return `TRUE` when it is finite with a positive diagonal and the smallest
+#'   eigenvalue of its unit-diagonal form is at most `.gi_flat_information()`
+#'   times the largest; `FALSE` otherwise (`.mixture_invert()` then judges
+#'   it).
+#' @noRd
+.gi_flat_direction <- function(information) {
+  diagonal <- diag(information)
+  if (length(diagonal) == 0L || any(!is.finite(information)) || any(diagonal <= 0)) {
+    return(FALSE)
+  }
+  scale <- 1 / sqrt(diagonal)
+  values <- eigen(information * tcrossprod(scale), symmetric = TRUE,
+                  only.values = TRUE)$values
+  min(values) <= .gi_flat_information() * max(abs(values))
 }
 
 #' The natural family parameters: thresholds, log variances or dispersions,
