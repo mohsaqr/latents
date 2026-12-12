@@ -727,6 +727,28 @@ as.data.frame.summary_multilpa_covariates <- function(x, row.names = NULL, optio
   extra <- .latents_draw_extra_columns(object$extra_data)
   if (length(extra) > 0L) result[names(extra)] <- extra
   result[[object$id]] <- object$group_values[object$group_index]
+  membership <- .multilpa_membership_covariate_frame(object)
+  if (ncol(membership) > 0L) result <- cbind(result, membership)
+  ## The covariates of direct effects that no membership regression holds.
+  direct <- .latents_direct_covariate_frame(object$extra_data)
+  added <- setdiff(names(direct), names(result))
+  if (length(added) > 0L) result <- cbind(result, direct[added])
+  result
+}
+
+#' The covariates of class membership a fit stores, one row per observation
+#'
+#' @param object A fitted model of this package.
+#' @return A `data.frame` of the profile and group covariates in fitting row
+#'   order, named as the caller named them; no columns for a fit without
+#'   membership covariates or without its stored designs.
+#' @noRd
+.multilpa_membership_covariate_frame <- function(object) {
+  result <- data.frame(row.names = seq_len(object$n_observations %||% 0L))
+  if (!inherits(object, "multilpa_covariates") || is.null(object$profile_design) ||
+      is.null(object$group_design)) {
+    return(result)
+  }
   ## The profile design is the group-class indicator block followed by the
   ## profile covariates, in the order they were named.
   ## With slopes by group class the covariates repeat once per class; group
@@ -745,10 +767,6 @@ as.data.frame.summary_multilpa_covariates <- function(x, row.names = NULL, optio
     result <- cbind(result,
                     as.data.frame(group_block[object$group_index, , drop = FALSE]))
   }
-  ## The covariates of direct effects that no membership regression holds.
-  direct <- .latents_direct_covariate_frame(object$extra_data)
-  added <- setdiff(names(direct), names(result))
-  if (length(added) > 0L) result <- cbind(result, direct[added])
   result
 }
 

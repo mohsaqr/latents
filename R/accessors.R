@@ -456,6 +456,12 @@ as.data.frame.multilpa <- function(x, row.names = NULL, optional = FALSE, ...) {
   covariates <- .latents_direct_covariate_frame(x$extra_data)
   lapply(intersect(names(covariates), names(data)), function(name)
     record(name, .multilpa_alignment_values(data[[name]], covariates[[name]])))
+  # The covariates of class membership moved the posteriors as the
+  # indicators did: a frame that changes or permutes them pairs each
+  # posterior with another row's covariates.
+  membership <- .multilpa_membership_covariate_frame(x)
+  lapply(setdiff(intersect(names(membership), names(data)), names(covariates)), function(name)
+    record(name, .multilpa_alignment_values(data[[name]], membership[[name]])))
   # Censored indicators are read from the prepared data, so every fit that
   # carries them is checked, whatever names it records them under.
   censored <- colnames(x$extra_data$censored)
