@@ -173,6 +173,26 @@
   any(!is.finite(scaled)) || any(abs(scaled) > limit)
 }
 
+#' Are the group-class logits of a transition fit near separation?
+#'
+#' The rule of the initial and transition logits (`.lta_extreme_logits()`, in
+#' the fitting chart, over the units the likelihood reads), applied to the
+#' logits of `group_covariates`: a coefficient beyond 20 per standard
+#' deviation of its covariate is a class probability at zero or one. Shares
+#' without covariates are not logits on a design and are judged by
+#' `latents_small_classes`.
+#' @param parameters Parameters with `group_coefficients`, or without.
+#' @param designs Designs with `group`, or without.
+#' @param used From `.lta_used_rows()`, or `NULL` for every unit.
+#' @return A single logical.
+#' @noRd
+.lta_group_separation <- function(parameters, designs, used = NULL) {
+  if (is.null(parameters$group_coefficients) || is.null(designs$group)) return(FALSE)
+  rows <- used$initial %||% rep(TRUE, nrow(designs$group))
+  .lta_extreme_logits(matrix(parameters$group_coefficients, ncol(designs$group)),
+                      designs$group[rows, , drop = FALSE])
+}
+
 #' Weak-origin diagnostics on a fitted general transition model
 #' @param fit A general transition fit.
 #' @return A list of weak first- and second-order origin matrices, recomputed

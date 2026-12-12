@@ -1841,7 +1841,13 @@
   }, logical(2))
   censored_unsupported <- any(unsupported[1L, ])
   inflation_unsupported <- any(unsupported[2L, ])
-  boundary <- probability_boundary || censored_unsupported || inflation_unsupported ||
+  # A group-class logit running off (a covariate that separates the classes)
+  # is a boundary too: the class probabilities reach zero and one, and a
+  # standard error there is the flatness of the likelihood, not a precision.
+  group_separation <- .lta_group_separation(boundary_parameters %||% parameters,
+                                            boundary_designs %||% designs, used)
+  boundary <- probability_boundary || group_separation || censored_unsupported ||
+    inflation_unsupported ||
     any(vapply(parameters$measurement, function(block) {
       .multilpa_covariance_boundary(block, min_variance) ||
         .latents_censored_at_floor(block, extra)
@@ -1885,6 +1891,7 @@
     converged = isTRUE(best$converged), iterations = best$iterations,
     log_likelihood_history = best$history, boundary = boundary,
     probability_boundary = probability_boundary,
+    group_separation = group_separation,
     origin_support = origin_support,
     transition_origin_counts = origin_support$first,
     second_order_origin_counts = origin_support$second,
@@ -1942,6 +1949,11 @@
       "A transition or initial probability is estimated at zero (a move or",
       "start that never occurs); this is a boundary fit and its standard",
       "errors are withheld.") else
+      if (group_separation) paste(
+        "A group-class logit on `group_covariates` is running to infinity: a",
+        "covariate separates the group classes, so their probabilities reach",
+        "zero and one. This is a boundary fit and its standard errors are",
+        "withheld; rescale or drop the separating covariate.") else
       if (inflation_unsupported) .latents_inflation_unsupported_message else
       paste("A variance or covariance eigenvalue reached min_variance, a",
             "censored variance its floor, or a profile holds less than one",

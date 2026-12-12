@@ -176,3 +176,35 @@ test_that("the uncounted move holds with a covariate and under second order (6)"
   # 2 initial, 6 first-order and 2 x 18 second-order logits, less 2 per flat row
   expect_identical(second$n_parameters, 2L + 6L + 36L - 2L - 2L * 3L)
 })
+
+test_that("a covariate that separates the group classes is a boundary (4)", {
+  # the chain a unit follows is decided by the sign of x, and 25 occasions
+  # leave no doubt about the chain
+  stable <- matrix(c(0.95, 0.05, 0.05, 0.95), 2L, byrow = TRUE)
+  switching <- matrix(c(0.1, 0.9, 0.9, 0.1), 2L, byrow = TRUE)
+  panel <- review_seed(3, do.call(rbind, lapply(seq_len(150), function(i) {
+    x <- stats::rnorm(1L)
+    x <- x + sign(x) * 0.5
+    data.frame(id = i, time = 1:25, x = x,
+               state = review_chain(25L, c(0.5, 0.5), if (x > 0) stable else switching))
+  })))
+  expect_warning(
+    fit <- lta(panel, "state", "id", n_profiles = 2, time = "time",
+               measurement = "perfect", n_group_classes = 2, group_covariates = "x",
+               n_starts = 3, seed = 1),
+    class = "latents_boundary")
+  expect_true(fit$group_separation)
+  expect_true(fit$boundary)
+  expect_false(fit$probability_boundary)
+  expect_gt(abs(fit$group_coefficients["x", 1L]), 20)
+  expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  # an interior fit of the same model is not flagged
+  interior <- transform(panel, x = review_seed(5, stats::rnorm(150))[id])
+  free <- lta(interior, "state", "id", n_profiles = 2, time = "time",
+              measurement = "perfect", n_group_classes = 2, group_covariates = "x",
+              n_starts = 3, seed = 1)
+  expect_false(free$group_separation)
+  expect_false(free$boundary)
+  wald <- as.data.frame(parameter_inference(free))
+  expect_true(all(is.finite(wald$standard_error[wald$block == "group"])))
+})

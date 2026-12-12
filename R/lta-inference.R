@@ -569,6 +569,12 @@
       "Wald inference is withheld because these rows have weak support."),
       class = "latents_boundary_fit", call = NULL))
   }
+  if (isTRUE(fit$group_separation)) {
+    .lta_refuse_bound(c(paste(
+      "A group-class logit on `group_covariates` runs to infinity (a covariate",
+      "separates the group classes); Wald inference does not apply."),
+      .lta_general_fix_note(boundary)))
+  }
   if (isTRUE(fit$boundary)) {
     .lta_refuse_bound(c(paste(
       "A variance or covariance eigenvalue sits at min_variance, or a transition",
