@@ -175,16 +175,78 @@
             moment[cbind(at[first, 2L], at[second, 1L])]) / n, nrow(at), nrow(at))
 }
 
+#' The robust covariance of the parameters and the covariates' covariances
+#'
+#' The posterior-weighted covariance `S_k` of the covariates in profile `k`
+#' solves `sum_i p_ik(theta) (vech((x_i - m_k)(x_i - m_k)') - vech(S_k)) = 0`,
+#' estimating equations beside the scores of the rows. Stacked with them they
+#' give one sandwich (Huber, 1967; White, 1982): a row's influence on the
+#' parameters is `I^-1 s_i`, and on `S_k` it is
+#' `(p_ik r_ik + C_k I^-1 s_i) / n_k`, with `r_ik` the row's deviation of the
+#' moment, `n_k = sum_i p_ik` and `C_k = sum_i r_ik d p_ik / d theta'` the
+#' dependence of the posterior weights on the parameters. The covariance is
+#' the sum over the rows of the outer products of their influences: the
+#' covariates' fourth moments as they are in the data, and the covariance of
+#' the moments with the parameters. Normal theory
+#' (`.fms_moment_covariance()`) gives a covariate that is not normal the
+#' fourth moment of a normal one: the variance of a binary covariate of
+#' prevalence 0.1 has sampling variance 0.0576 / n, and 0.0162 / n by normal
+#' theory.
+#' @param fit A `latents_fmm_structural` fit.
+#' @return The covariance of the packed vector followed by the lower
+#'   triangles of the profiles' covariate covariances.
+#' @references Huber, P. J. (1967). The behavior of maximum likelihood
+#'   estimates under nonstandard conditions. Proceedings of the Fifth Berkeley
+#'   Symposium on Mathematical Statistics and Probability, 1, 221-233.
+#'
+#'   White, H. (1982). Maximum likelihood estimation of misspecified models.
+#'   Econometrica, 50, 1-25.
+#' @noRd
+.fms_joint_sandwich <- function(fit) {
+  spec <- fit$spec
+  problem <- .fms_problem(spec, fit$frame)
+  bread <- .fms_information_state(fit$information)$inverse
+  found <- .fms_at(fit$phi, problem, gradient = FALSE, scores = TRUE)
+  x <- fit$frame$x
+  lower <- which(lower.tri(diag(spec$px), diag = TRUE), arr.ind = TRUE)
+  deviations <- lapply(seq_len(spec$k), function(profile) {
+    weight <- found$posterior[, profile] / sum(found$posterior[, profile])
+    centred <- sweep(x, 2L, colSums(x * weight))
+    products <- centred[, lower[, 1L], drop = FALSE] * centred[, lower[, 2L], drop = FALSE]
+    sweep(products, 2L, colSums(products * weight))
+  })
+  equations <- function(phi) {
+    posterior <- .fms_at(phi, problem, gradient = FALSE)$posterior
+    unlist(lapply(seq_len(spec$k), function(profile) {
+      colSums(deviations[[profile]] * posterior[, profile])
+    }), use.names = FALSE)
+  }
+  dependence <- .inference_numeric_jacobian(equations, fit$phi, scale = sqrt(diag(bread)))
+  on_phi <- found$scores %*% bread
+  per_profile <- nrow(lower)
+  on_moments <- do.call(cbind, lapply(seq_len(spec$k), function(profile) {
+    rows <- (profile - 1L) * per_profile + seq_len(per_profile)
+    (deviations[[profile]] * found$posterior[, profile] +
+       on_phi %*% t(dependence[rows, , drop = FALSE])) / sum(found$posterior[, profile])
+  }))
+  to_theta <- .inference_numeric_jacobian(function(phi) .fms_theta(phi, problem), fit$phi,
+                                          scale = sqrt(diag(bread)))
+  crossprod(cbind(on_phi %*% t(to_theta), on_moments))
+}
+
 #' Standardized values as a function of the parameters and covariate moments
 #'
 #' @param fit A `latents_fmm_structural` fit or a view.
 #' @param covariance The covariance of the packed parameters, or `NULL`.
+#' @param joint `NULL`, or the covariance of the parameters and the
+#'   covariates' covariances together (`.fms_joint_sandwich()`); without it
+#'   the two are taken as independent and the covariances' as normal theory's.
 #' @return A list with `fit` (its coefficients followed by the lower
 #'   triangles of the profiles' covariate covariances), `covariance` (of that
-#'   vector, the two parts independent) and `standardize`, a function of that
-#'   vector returning `.fms_standardize()`'s list.
+#'   vector) and `standardize`, a function of that vector returning
+#'   `.fms_standardize()`'s list.
 #' @noRd
-.fms_standardizer <- function(fit, covariance) {
+.fms_standardizer <- function(fit, covariance, joint = NULL) {
   spec <- fit$spec
   moments <- fit$covariate_moments$profiles
   px <- spec$px
@@ -201,7 +263,7 @@
     })
     .fms_standardize(point[seq_len(n_theta)], spec, rebuilt)
   }
-  joint <- if (!is.null(covariance)) {
+  joint <- joint %||% if (!is.null(covariance)) {
     blocks <- c(list(covariance), lapply(moments, .fms_moment_covariance, n = fit$frame$n))
     sizes <- vapply(blocks, nrow, integer(1))
     ends <- cumsum(sizes)
@@ -266,6 +328,15 @@
 }
 
 #' The two factor-score tables
+#'
+#' One row per row of the data the model was fitted to, in its order: a row
+#' without an observed indicator, which a fit with `missing = "fiml"` keeps
+#' and does not classify, has no score. The most likely profile is the fit's
+#' own assignment, so that the scores and the assignment table name the same
+#' profile for a row whose posterior probabilities tie. The standard
+#' deviation of the posterior-weighted score is that of the mixture of the
+#' profiles' conditional distributions, `sum_k p_k (v_k + (s_k - s)^2)`: a sum
+#' of squared deviations, which a score far from zero does not cancel.
 #' @param fit A `latents_fmm_structural` fit, or a view of a factor mixture
 #'   (`.fms_view()`).
 #' @param combined Whether to return the posterior-weighted scores (one row
@@ -275,32 +346,42 @@
 .fms_score_table <- function(fit, combined) {
   spec <- fit$spec
   found <- .fms_factor_scores(fit$coefficients, spec, fit$frame)
-  n <- fit$frame$n
   q <- spec$q
   k <- spec$k
-  rows <- fit$frame$row %||% seq_len(n)
+  scored <- fit$frame$row %||% seq_len(fit$frame$n)
+  n <- fit$n_rows %||% fit$frame$n
+  # Rows of the data by columns, `NA` in the rows that were not scored.
+  spread_rows <- function(block) {
+    full <- matrix(NA_real_, n, NCOL(block))
+    full[scored, ] <- block
+    full
+  }
+  posterior <- spread_rows(found$posterior)
+  scores <- spread_rows(matrix(found$scores, length(scored), q * k))
+  variances <- spread_rows(matrix(found$variances, length(scored), q * k))
+  rows <- seq_len(n)
   if (!combined) {
     return(data.frame(
       row = rep(rows, times = q * k),
       profile = rep(seq_len(k), each = n * q),
       factor = rep(rep(spec$factor_names, each = n), times = k),
-      posterior = as.vector(found$posterior[, rep(seq_len(k), each = q)]),
-      score = as.vector(found$scores),
-      standard_error = sqrt(as.vector(found$variances)), stringsAsFactors = FALSE))
+      posterior = as.vector(posterior[, rep(seq_len(k), each = q)]),
+      score = as.vector(scores),
+      standard_error = sqrt(as.vector(variances)), stringsAsFactors = FALSE))
   }
-  weight <- found$posterior[, rep(seq_len(k), each = q), drop = FALSE]
-  scores <- matrix(found$scores, n, q * k)
-  second <- matrix(found$variances, n, q * k) + scores^2
+  weight <- posterior[, rep(seq_len(k), each = q), drop = FALSE]
   fold <- function(block) {
     vapply(seq_len(q), function(factor) {
       rowSums(block[, factor + q * (seq_len(k) - 1L), drop = FALSE])
     }, numeric(n))
   }
-  mean_score <- fold(weight * scores)
-  spread <- sqrt(pmax(fold(weight * second) - mean_score^2, 0))
-  modal <- max.col(found$posterior, ties.method = "first")
+  mean_score <- matrix(fold(weight * scores), n, q)
+  deviation <- scores - mean_score[, rep(seq_len(q), times = k), drop = FALSE]
+  spread <- sqrt(fold(weight * (variances + deviation^2)))
+  modal <- rep(NA_integer_, n)
+  modal[scored] <- fit$profiles %||% max.col(found$posterior, ties.method = "first")
   assigned <- vapply(seq_len(q), function(factor) {
-    found$scores[cbind(seq_len(n), factor, modal)]
+    scores[cbind(rows, factor + q * (modal - 1L))]
   }, numeric(n))
   data.frame(row = rep(rows, times = q), factor = rep(spec$factor_names, each = n),
              score = as.vector(mean_score), standard_deviation = as.vector(spread),
@@ -309,9 +390,17 @@
 }
 
 #' Covariance of the packed parameters of a structural factor mixture
-#' @param fit A `latents_fmm_structural` fit.
+#'
+#' The information is that of the search coordinates (`.fms_problem()`), in
+#' which it is inverted after scaling to a unit diagonal; the covariance is
+#' carried to the packed vector by the Jacobian of the map between the two. The row
+#' scores of the sandwich are computed here, when a robust covariance is
+#' asked for. The sandwich of a structural fit is Mplus's MLR; that of a
+#' view of a factor mixture (`.fms_view()`) carries the factor `n / (n - 1)`
+#' of that fit's own inference (`.inference_sandwich()`).
+#' @param fit A `latents_fmm_structural` fit, or a view.
 #' @param type `"observed"` (the inverse observed information) or `"robust"`
-#'   (the sandwich with the rows as units, Mplus's MLR).
+#'   (the sandwich with the rows as units).
 #' @return A named covariance matrix; raises `latents_boundary_fit` or
 #'   `latents_no_converge`.
 #' @noRd
@@ -323,20 +412,33 @@
       "information there is not the covariance of an estimator. Refit with more",
       "iterations or starts."), class = "latents_no_converge", call = NULL))
   }
-  if (isTRUE(fit$boundary) || is.null(fit$information)) {
+  state <- if (!isTRUE(fit$boundary) && !is.null(fit$information)) {
+    .fms_information_state(fit$information)
+  }
+  if (!isTRUE(state$identified)) {
     stop(errorCondition(paste(
-      "This fit is at a boundary, or its observed information is not positive",
-      "definite, so it has no Wald covariance."),
+      "This fit is at a boundary, or its observed information does not identify",
+      "the parameters, so it has no Wald covariance."),
       class = "latents_boundary_fit", call = NULL))
   }
-  bread <- .inference_invert(fit$information)
-  covariance <- if (identical(type, "observed")) bread else {
-    .inference_require_rank(fit$row_scores, paste(
+  problem <- .fms_problem(fit$spec, fit$frame)
+  inner <- if (identical(type, "observed")) state$inverse else {
+    scores <- .fms_at(fit$phi, problem, gradient = FALSE, scores = TRUE)$scores
+    .inference_require_rank(scores, paste(
       "%d rows give scores of rank %d for %d parameters; the robust covariance",
       "needs at least as many rows as parameters. Use the observed information."),
       formatted = TRUE)
-    bread %*% crossprod(fit$row_scores) %*% bread
+    if (isTRUE(fit$finite_sample)) {
+      .inference_sandwich(state$inverse, crossprod(scores), nrow(scores))
+    } else state$inverse %*% crossprod(scores) %*% state$inverse
   }
+  # The packed vector is a smooth function of the search coordinates (linear
+  # but for the intercepts that a centred covariate moves): the delta method,
+  # which is exact for a reparameterization at a maximum.
+  jacobian <- .inference_numeric_jacobian(function(phi) .fms_theta(phi, problem), fit$phi,
+                                          scale = sqrt(diag(inner)))
+  covariance <- jacobian %*% inner %*% t(jacobian)
+  covariance <- (covariance + t(covariance)) / 2
   dimnames(covariance) <- list(names(fit$coefficients), names(fit$coefficients))
   covariance
 }
@@ -352,7 +454,8 @@
                      class = "latents_no_standard_errors")
     return(NULL)
   }
-  available <- !isTRUE(fit$boundary) && !is.null(fit$information) && isTRUE(fit$converged)
+  available <- !isTRUE(fit$boundary) && !is.null(fit$information) &&
+    isTRUE(fit$converged) && !isFALSE(fit$identified)
   if (available) .fms_vcov(fit, vcov_type)
 }
 
@@ -387,13 +490,24 @@
 #' @param fit A `latents_fmm_structural` fit or a view.
 #' @param level,vcov_type The interval's level and the covariance.
 #' @param r_squared Whether to return the explained variances.
+#' @param moments How the sampling covariance of the covariates' covariances
+#'   enters the errors: `"normal"` (normal theory, independent of the
+#'   parameters, as Mplus computes them under ML and MLR) or `"empirical"`
+#'   (the stacked sandwich of `.fms_joint_sandwich()`, for a robust
+#'   covariance).
 #' @return A data frame.
 #' @noRd
-.fms_standardized_table <- function(fit, level, vcov_type, r_squared = FALSE) {
+.fms_standardized_table <- function(fit, level, vcov_type, r_squared = FALSE,
+                                    moments = c("normal", "empirical")) {
+  moments <- match.arg(moments)
   spec <- fit$spec
   layout <- .fms_layout(spec)
   layout <- layout[layout$table != "membership", , drop = FALSE]
-  standardizer <- .fms_standardizer(fit, .fms_covariance(fit, vcov_type))
+  covariance <- .fms_covariance(fit, vcov_type)
+  stacked <- identical(moments, "empirical") && identical(vcov_type, "robust") &&
+    !is.null(covariance) && spec$px > 0L
+  standardizer <- .fms_standardizer(fit, covariance,
+                                    joint = if (stacked) .fms_joint_sandwich(fit))
   if (r_squared) {
     wald <- .fms_wald(function(point) standardizer$standardize(point)$r_squared,
                       standardizer$fit, standardizer$covariance, level)
@@ -514,7 +628,7 @@
     information_criteria = .fmc_criteria(fit),
     fit = data.frame(log_likelihood = fit$log_likelihood, n_parameters = fit$n_parameters,
                      n_observations = n, converged = fit$converged, boundary = fit$boundary,
-                     score = fit$score, base_log_likelihood = fit$base_log_likelihood,
+                     identified = fit$identified, score = fit$score, base_log_likelihood = fit$base_log_likelihood,
                      n_best_replicated = fit$n_best_replicated),
     starts = fit$starts,
     data = fit[["data"]])
@@ -573,9 +687,10 @@ print.latents_fmm_structural <- function(x, ...) {
   cat(.fms_model_name(c(unclass(x), x$spec[c("regressions", "direct")])), "\n", sep = "")
   cat(sprintf(paste0(
     "%d observations; log-likelihood %.3f, %d parameters, BIC %.3f\n",
-    "converged: %s; at a boundary: %s\n"),
+    "converged: %s; at a boundary: %s%s\n"),
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic,
-    if (x$converged) "yes" else "no", if (x$boundary) "yes" else "no"))
+    if (x$converged) "yes" else "no", if (x$boundary) "yes" else "no",
+    if (isFALSE(x$identified)) "; not identified at the estimate" else ""))
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
   cat("Tables: get_results(x, \"coefficients\"), \"loadings\", \"factor_regressions\",",
@@ -603,6 +718,7 @@ summary.latents_fmm_structural <- function(object, ...) {
     n_observations = object$n_observations, n_parameters = object$n_parameters,
     log_likelihood = object$log_likelihood, aic = object$aic, bic = object$bic,
     sabic = object$sabic, converged = object$converged, boundary = object$boundary,
+    identified = object$identified,
     n_best_replicated = object$n_best_replicated,
     tables = Filter(function(table) nrow(table) > 0L, tables)),
     class = "summary_latents_fmm_structural")
@@ -620,6 +736,7 @@ print.summary_latents_fmm_structural <- function(x, digits = 4L, rows = 10L, ...
   cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
   if (!isTRUE(x$converged)) cat("WARNING: the fit did not converge.\n")
   if (isTRUE(x$boundary)) cat("WARNING: the fit is at a boundary.\n")
+  if (isFALSE(x$identified)) cat("WARNING: the fit is not identified at the estimate.\n")
   .multilpa_print_tables(x$tables, rows = rows, digits = digits)
   .multilpa_print_table_footer(x$tables)
   invisible(x)
@@ -700,22 +817,33 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
 #'
 #' The same model in the structural engine's coordinates, at the fit's
 #' estimates and on its data, with the observed information there. Nothing
-#' is refitted.
+#' is refitted. Data given by the caller must be the fit's (the indicators
+#' and the order of the rows), as [parameter_inference()] requires
+#' (`.multilpa_inference_matrix()`). Whether the fit is at a boundary is the
+#' fitter's own verdict: a model of Clark et al. bounds the eigenvalues of
+#' the indicators' common covariance, not the factor variances this engine
+#' has as coordinates.
 #' @param x A `multilpa` fit with a factor-analyser structure.
 #' @param data `NULL` for the fit's kept data, or the data it was fitted to.
 #' @param inference Whether the information is needed.
 #' @return A list with the fields of a `latents_fmm_structural` fit the
 #'   tables read; `no_inference` gives the reason a fit has no standard
-#'   errors.
+#'   errors, `n_rows` the rows of the data and `frame$row` those with an
+#'   observed indicator.
 #' @noRd
 .fms_view <- function(x, data = NULL, inference = TRUE) {
   .latents_require_factor_fit(x)
+  supplied <- !is.null(data)
   data <- data %||% x[["data"]]
   if (is.null(data)) {
     stop(errorCondition(paste(
       "This table needs the data the model was fitted to, which the fit does",
       "not hold; pass them as `data`."), class = "latents_bad_inference_data",
       call = NULL))
+  }
+  if (supplied) {
+    .latents_check_data_frame(data)
+    .multilpa_inference_matrix(x, .multilpa_resolve_data(x, data))
   }
   vars <- .multilpa_continuous_names(x)
   factor <- .latents_factor_structure(x$covariance_structure)
@@ -735,29 +863,32 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
                  kappa = matrix(0, spec$d, 0L)))
   })
   theta <- .fms_pack(parts, logit, spec, clip = FALSE)
-  evaluated <- .fms_evaluate(theta, spec, frame, scores = inference)
-  view <- list(spec = spec, coefficients = theta, frame = frame,
-               log_likelihood = evaluated$log_likelihood,
+  problem <- .fms_problem(spec, frame)
+  phi <- .fms_phi(theta, problem)
+  evaluated <- .fms_at(phi, problem, gradient = FALSE)
+  assigned <- x$subject_profiles
+  view <- list(spec = spec, coefficients = theta, phi = phi, frame = frame,
+               n_rows = nrow(y), log_likelihood = evaluated$log_likelihood,
                covariate_moments = list(profiles = rep(list(matrix(0, 0L, 0L)), spec$k)),
-               converged = isTRUE(x$converged), boundary = .fms_at_bound(theta, spec),
-               row_scores = evaluated$scores)
+               converged = isTRUE(x$converged), boundary = isTRUE(x$boundary),
+               profiles = if (length(assigned) == nrow(y)) as.integer(assigned[kept]),
+               finite_sample = TRUE)
   if (!inference) return(view)
   view$no_inference <- if (!is.null(x$weights)) {
     "the fit has sampling weights, which this table's standard errors do not take."
   } else if (!isTRUE(x$converged)) {
     "the fit did not converge."
   } else if (view$boundary) {
-    "a variance is on its lower bound."
+    "the fit is at a boundary (a variance on `min_variance`)."
   } else if (abs(evaluated$log_likelihood - x$log_likelihood) >
              1e-6 * max(1, abs(x$log_likelihood))) {
     "the fit's likelihood is not that of its rows (a prior, a design or weights)."
   }
   if (is.null(view$no_inference)) {
-    hessian <- .fms_hessian(theta, spec, frame)
-    definite <- all(is.finite(hessian)) &&
-      max(eigen(hessian, symmetric = TRUE, only.values = TRUE)$values) < 0
-    if (definite) view$information <- -hessian else {
-      view$no_inference <- "the observed information is not positive definite."
+    information <- -.fms_hessian(phi, problem)
+    view$identified <- .fms_information_state(information)$identified
+    if (view$identified) view$information <- information else {
+      view$no_inference <- "the observed information does not identify the parameters."
     }
   }
   view
@@ -769,10 +900,13 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
 #'   or `"r_squared"`.
 #' @param data `NULL`, or the data the model was fitted to.
 #' @param level,vcov_type The interval's level and the covariance.
-#' @return A data frame.
+#' @return A data frame; raises `latents_bad_argument` for a `level` outside
+#'   (0, 1) and `latents_bad_inference_data` for data that are not the fit's.
 #' @noRd
 .fms_view_table <- function(x, what, data = NULL, level = 0.95, vcov_type = NULL) {
   scores <- what %in% c("factor_scores", "class_factor_scores")
+  .latents_require("`level` must be a single finite number in (0, 1)" =
+    is.numeric(level) && length(level) == 1L && is.finite(level) && level > 0 && level < 1)
   view <- .fms_view(x, data, inference = !scores)
   if (scores) return(.fms_score_table(view, combined = identical(what, "factor_scores")))
   vcov_type <- .latents_match_arg(vcov_type %||% "observed", c("observed", "robust"),
