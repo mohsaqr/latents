@@ -68,37 +68,94 @@ log_likelihoods <- function(cases) {
                                      numeric(1)))
 }
 # The fit's values in the profile order of a reference vector: the order
-# nearer the reference, with each value's standard error moving with it.
+# nearer the reference. The other order is a function of the parameters (the
+# profiles change places; with shared thresholds the second profile's factor
+# becomes the reference, f' = f - alpha_2, so every threshold moves by its
+# loading times alpha_2, a count's intercept the other way, and the free
+# factor mean becomes -alpha_2), so its standard errors are the delta
+# method's, from the fit's covariance and the Jacobian of that function.
 aligned <- function(fit, reference, vcov_type = "observed") {
-  table <- get_results(fit, "coefficients", vcov_type = vcov_type)
-  theta <- stats::setNames(table$estimate, table$parameter)
-  errors <- stats::setNames(table$standard_error, table$parameter)
-  parameters <- latents:::.fmc_unpack(theta, fit$spec)
-  # With shared thresholds the second profile's factor becomes the reference
-  # (mean zero): f' = f - alpha_2, so every threshold moves by its loading
-  # times alpha_2 (a count's intercept the other way).
-  shift <- parameters$means[2]
-  swapped <- latents:::.fmc_pack(fit$spec, list(
-    pi = rev(exp(parameters$log_pi)),
-    thresholds = lapply(seq_along(parameters$thresholds), function(item) {
-      block <- parameters$thresholds[[item]]
-      if (identical(fit$spec$intercepts, "equal")) {
-        sign <- if (identical(fit$spec$family[item], "count")) 1 else -1
-        return(block + sign * parameters$loadings[1, item] * shift)
-      }
-      block[2:1, , drop = FALSE]
-    }),
-    loadings = parameters$loadings[2:1, , drop = FALSE],
-    means = rev(parameters$means) - parameters$means[2], variances = rev(parameters$variances)))
+  spec <- fit$spec
+  theta <- coef(fit)
+  swap <- function(point) {
+    parameters <- latents:::.fmc_unpack(point, spec)
+    shift <- parameters$means[2]
+    latents:::.fmc_pack(spec, list(
+      pi = rev(exp(parameters$log_pi)),
+      thresholds = lapply(seq_along(parameters$thresholds), function(item) {
+        block <- parameters$thresholds[[item]]
+        if (identical(spec$intercepts, "equal")) {
+          sign <- if (identical(spec$family[item], "count")) 1 else -1
+          return(block + sign * parameters$loadings[1, item] * shift)
+        }
+        block[2:1, , drop = FALSE]
+      }),
+      loadings = parameters$loadings[2:1, , drop = FALSE],
+      means = rev(parameters$means) - shift, variances = rev(parameters$variances)))
+  }
+  covariance <- vcov(fit, type = vcov_type)
+  swapped <- swap(theta)
   if (sum((swapped - reference)^2) < sum((theta - reference)^2)) {
-    counterpart <- gsub("profile_0", "profile_2", gsub("profile_2", "profile_1",
-                                                         gsub("profile_1", "profile_0", names(theta))))
-    counterpart[names(theta) == "logit.profile_2"] <- "logit.profile_2"
-    errors <- stats::setNames(errors[counterpart], names(theta))
+    jacobian <- latents:::.inference_numeric_jacobian(swap, theta,
+                                                      scale = sqrt(diag(covariance)))
+    covariance <- jacobian %*% covariance %*% t(jacobian)
     theta <- swapped
   }
-  data.frame(parameter = names(theta), estimate = unname(theta), standard_error = unname(errors))
+  data.frame(parameter = names(theta), estimate = unname(theta),
+             standard_error = sqrt(diag(covariance)))
 }
+
+# The swap's Jacobian is checked where it is known: the logit changes sign,
+# the profiles' own parameters change places with their errors, and with
+# shared thresholds the errors are not a permutation of the old ones.
+test_that("the aligned order carries the delta method's standard errors", {
+  errors <- function(fit, vcov_type = "observed") {
+    table <- get_results(fit, "coefficients", vcov_type = vcov_type)
+    stats::setNames(table$standard_error, table$parameter)
+  }
+  reversed <- function(fit) {
+    reference <- coef(fit)
+    counterpart <- sub("profile_0", "profile_2", sub("profile_2", "profile_1",
+                                                      sub("profile_1", "profile_0", names(reference))))
+    counterpart[names(reference) == "logit.profile_2"] <- "logit.profile_2"
+    list(reference = stats::setNames(reference[counterpart] *
+                                       ifelse(names(reference) == "logit.profile_2", -1, 1),
+                                     names(reference)), counterpart = counterpart)
+  }
+  # Profile-specific parameters: the swap is a permutation, errors with it.
+  target <- reversed(fits$dentistry)
+  moved <- aligned(fits$dentistry, target$reference)
+  expect_equal(moved$estimate, unname(target$reference), tolerance = 1e-10)
+  expect_equal(moved$standard_error, unname(errors(fits$dentistry)[target$counterpart]),
+               tolerance = 1e-6)
+  # Shared thresholds: the new free mean is minus the old one, with its
+  # error; a re-anchored threshold's error is that of tau - lambda alpha_2.
+  fit <- fits$ex727_equal
+  theta <- coef(fit)
+  alpha <- theta[["factor_mean.profile_2"]]
+  parameters <- latents:::.fmc_unpack(theta, fit$spec)
+  target <- theta
+  target["factor_mean.profile_2"] <- -alpha
+  target["logit.profile_2"] <- -theta[["logit.profile_2"]]
+  cut <- "threshold.shared.u2.1"
+  target[grepl("^threshold", names(theta))] <- theta[grepl("^threshold", names(theta))] -
+    parameters$loadings[1, ] * alpha
+  variances <- grepl("^log_factor_variance", names(theta))
+  target[variances] <- rev(theta[variances])
+  moved <- aligned(fit, target)
+  expect_equal(moved$estimate, unname(target), tolerance = 1e-10)
+  covariance <- vcov(fit)
+  gradient <- stats::setNames(numeric(length(theta)), names(theta))
+  gradient[cut] <- 1
+  gradient["loading.shared.u2"] <- -alpha
+  gradient["factor_mean.profile_2"] <- -parameters$loadings[1, 2]
+  by_name <- stats::setNames(moved$standard_error, moved$parameter)
+  expect_equal(by_name[[cut]], sqrt(drop(gradient %*% covariance %*% gradient)),
+               tolerance = 1e-6)
+  expect_equal(by_name[["factor_mean.profile_2"]], errors(fit)[["factor_mean.profile_2"]],
+               tolerance = 1e-6)
+  expect_false(anyNA(moved$standard_error))
+})
 
 test_that("fmm() reaches Latent GOLD's maximum on every categorical factor mixture", {
   cases <- c("ex727_irt", "ex727_rasch", "ex727_equal", "dentistry", "mixed_adjacent")
