@@ -58,7 +58,7 @@ test_that("each criterion's gradient and second derivative are its derivatives",
   specs <- list(rotation_spec("varimax"), rotation_spec("oblimin"),
                 rotation_spec("oblimin", gamma = 0.4), rotation_spec("geomin"),
                 rotation_spec("target", target = target))
-  for (spec in specs) {
+  invisible(lapply(specs, \(spec) {
     criterion <- .rotation_criterion(spec)
     shaped <- function(flat) matrix(flat, 5, 3)
     gradient <- central(function(flat) criterion$evaluate(shaped(flat))$value,
@@ -71,7 +71,7 @@ test_that("each criterion's gradient and second derivative are its derivatives",
                  info = spec$method, ignore_attr = TRUE)
     expect_equal(criterion$hessian(loadings), t(criterion$hessian(loadings)),
                  info = spec$method)
-  }
+  }))
 })
 
 test_that("a perfect simple structure is recovered", {
@@ -86,13 +86,13 @@ test_that("a perfect simple structure is recovered", {
   # Oblique: factors correlating 0.4, hidden in orthogonal factors.
   phi <- matrix(c(1, 0.4, 0.4, 1), 2)
   unrotated <- simple %*% t(chol(phi))
-  for (method in c("oblimin", "geomin")) {
+  invisible(lapply(c("oblimin", "geomin"), \(method) {
     found <- .rotation_search(unrotated, rotation_spec(method, epsilon = 1e-8))
     move <- found$rotation %*% found$arrange
     expect_equal(unrotated %*% t(solve(move)), simple, tolerance = 1e-4, info = method)
     expect_equal(crossprod(move), phi, tolerance = 1e-4, info = method)
     expect_true(found$converged)
-  }
+  }))
   # A target of the true zeros gives the structure back exactly.
   target <- ifelse(simple == 0, 0, NA)
   found <- .rotation_search(unrotated, rotation_spec("target", target = target))
@@ -104,8 +104,8 @@ test_that("a perfect simple structure is recovered", {
 test_that("a rotation keeps the common covariance and is a rotation", {
   set.seed(3)
   unrotated <- matrix(runif(24, -0.5, 0.9), 8, 3)
-  for (spec in list(rotation_spec("varimax"), rotation_spec("oblimin"),
-                    rotation_spec("geomin"), rotation_spec("geomin", orthogonal = TRUE))) {
+  invisible(lapply(list(rotation_spec("varimax"), rotation_spec("oblimin"),
+                    rotation_spec("geomin"), rotation_spec("geomin", orthogonal = TRUE)), \(spec) {
     found <- .rotation_search(unrotated, spec)
     move <- found$rotation %*% found$arrange
     rotated <- unrotated %*% t(solve(move))
@@ -117,7 +117,7 @@ test_that("a rotation keeps the common covariance and is a rotation", {
     expect_lt(found$residual, 1e-10)
     # Signed so that every factor's loadings sum to a positive number.
     expect_true(all(colSums(rotated) > 0))
-  }
+  }))
 })
 
 test_that("permuting the indicators permutes the rotated loadings", {
@@ -143,8 +143,8 @@ test_that("permuting the indicators permutes the rotated loadings", {
 test_that("the derivative of the rotation is that of its implicit function", {
   set.seed(5)
   unrotated <- matrix(runif(12, -0.4, 0.9), 6, 2)
-  for (spec in list(rotation_spec("varimax"), rotation_spec("oblimin"),
-                    rotation_spec("geomin"), rotation_spec("geomin", orthogonal = TRUE))) {
+  invisible(lapply(list(rotation_spec("varimax"), rotation_spec("oblimin"),
+                    rotation_spec("geomin"), rotation_spec("geomin", orthogonal = TRUE)), \(spec) {
     criterion <- .rotation_criterion(spec)
     found <- .rotation_search(unrotated, spec)
     analytic <- .rotation_jacobian(unrotated, found$rotation, criterion, spec$orthogonal)
@@ -154,7 +154,7 @@ test_that("the derivative of the rotation is that of its implicit function", {
     }, as.vector(unrotated), step = 1e-5)
     expect_equal(analytic, numeric, tolerance = 1e-6, info = spec$method,
                  ignore_attr = TRUE)
-  }
+  }))
 })
 
 test_that("the order and signs of the factors are deterministic", {
@@ -186,8 +186,8 @@ test_that("the default is the fit without a rotation", {
 
 test_that("a rotated fit has the unrotated fit's likelihood, criteria and profiles", {
   plain <- rotation_fit()
-  for (rotation in list("geomin", "oblimin", "varimax",
-                        list(method = "geomin", orthogonal = TRUE, standardize = "kaiser"))) {
+  invisible(lapply(list("geomin", "oblimin", "varimax",
+                        list(method = "geomin", orthogonal = TRUE, standardize = "kaiser")), \(rotation) {
     rotated <- rotation_fit(rotation)
     keep <- setdiff(names(plain), "call")
     expect_identical(rotated[keep], plain[keep])
@@ -207,7 +207,7 @@ test_that("a rotated fit has the unrotated fit's likelihood, criteria and profil
       expect_identical(table$correlation, 0)
       expect_true(is.na(table$standard_error))
     }
-  }
+  }))
 })
 
 test_that("the rotated tables are tidy and consistent with one another", {
@@ -271,7 +271,7 @@ test_that("the factor scores are those of the rotated factors", {
 })
 
 test_that("the delta-method Jacobian is the derivative of the rotated solution", {
-  for (standardize in c("correlation", "kaiser", "none")) {
+  invisible(lapply(c("correlation", "kaiser", "none"), \(standardize) {
     fit <- rotation_fit(list(method = "geomin", standardize = standardize))
     analytic <- .latents_rotation_errors(fit, NULL, jacobian = TRUE)[[1L]]
     block <- fit$rotation$blocks[[1L]]
@@ -294,7 +294,7 @@ test_that("the delta-method Jacobian is the derivative of the rotated solution",
     numeric <- central(solution, c(canonical[free], log(unique_variance)), step = 1e-5)
     expect_equal(rbind(analytic$loadings, analytic$correlations, analytic$standardized),
                  numeric, tolerance = 1e-6, info = standardize, ignore_attr = TRUE)
-  }
+  }))
 })
 
 test_that("loadings that vary across profiles are rotated profile by profile", {
