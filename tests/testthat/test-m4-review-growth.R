@@ -598,3 +598,71 @@ test_that("a binary outcome refines half of its starts, the other families a qua
   fit <- review_fit(review_pairs(), y ~ 1, "binomial", n_starts = 4)
   expect_identical(sum(get_results(fit, "starts")$refined), 2L)
 })
+
+# ---------------------------------------------------------------------------
+# Start strategy of a censored outcome (recovery: the starts of the model
+# without random effects stopped below the highest maximum in 7 of 50
+# replicates of a two-class design with a random intercept and slope).
+
+review_censored <- function(n = 150L, seed = 5L) {
+  set.seed(seed)
+  days <- 0:3
+  out <- data.frame(id = rep(seq_len(n), each = length(days)), day = rep(days, n))
+  class <- stats::rbinom(n, 1L, 0.4)
+  intercept <- stats::rnorm(n, 0, 0.9)
+  slope <- stats::rnorm(n, 0, 0.5)
+  out$y <- pmax(1 + 2 * class[out$id] + (0.8 - 0.6 * class[out$id]) * out$day +
+                  intercept[out$id] + slope[out$id] * out$day +
+                  stats::rnorm(nrow(out), 0, 0.7), 0)
+  out
+}
+
+test_that("a censored outcome refines half of its starts: a maximum without random effects, the Gaussian growth mixture's maxima and perturbations of the best", {
+  expect_identical(latents:::.gi_n_refined(list(family = "censored_normal"), 8L), 4L)
+  expect_identical(latents:::.gi_n_refined(list(family = "censored_normal"), 1L), 1L)
+  fit <- review_expected(review_fit(review_censored(), y ~ day, "censored_normal", n_classes = 2,
+                                    random = ~ day, random_covariance = "equal", n_starts = 8,
+                                    vcov_type = "none"))
+  starts <- as.data.frame(get_results(fit, "starts"))
+  refined <- subset(starts, refined)
+  expect_identical(nrow(refined), 4L)
+  # The best maximum without random effects, then Gaussian end points, then
+  # perturbations of the best refinement so far.
+  expect_identical(sum(!refined$kind %in% c("gaussian", "perturbed")), 1L)
+  expect_gte(sum(refined$kind == "gaussian"), 1L)
+  expect_gte(sum(refined$kind == "perturbed"), 1L)
+  perturbed <- subset(refined, kind == "perturbed")
+  first_stage <- subset(refined, kind != "perturbed" & !degenerate)
+  expect_true(all(perturbed$perturbed_from ==
+                    first_stage$start[[which.max(first_stage$log_likelihood)]]))
+  usable <- subset(refined, !degenerate)
+  expect_equal(fit$log_likelihood, max(usable$log_likelihood))
+  expect_identical(sum(starts$selected), 1L)
+  # One start is the refinement of the model without random effects, as before.
+  single <- review_expected(review_fit(review_censored(), y ~ day, "censored_normal",
+                                       n_classes = 2, random = ~ day,
+                                       random_covariance = "equal", n_starts = 1,
+                                       vcov_type = "none"))
+  expect_identical(subset(as.data.frame(get_results(single, "starts")), refined)$kind,
+                   subset(starts, refined & !kind %in% c("gaussian", "perturbed"))$kind)
+  expect_lte(single$log_likelihood, fit$log_likelihood + 1e-6)
+})
+
+test_that("the Gaussian growth mixture's maxima are distinct starts on the censored model's scale", {
+  fit <- review_expected(review_fit(review_censored(), y ~ day, "censored_normal", n_classes = 2,
+                                    random = ~ day, random_covariance = "equal", n_starts = 2,
+                                    vcov_type = "none"))
+  spec <- fit$spec
+  seeds <- latents:::.mixture_run_starts(latents:::.gi_seed_spec(spec), 4L, 200L, 1e-8, "informed")
+  gaussian <- latents:::.gi_gaussian_starts(spec, seeds, 200L)
+  expect_gte(length(gaussian), 1L)
+  expect_true(all(c("beta", "sigma2", "gamma", "random_factor") %in% names(gaussian[[1L]])))
+  values <- vapply(gaussian, function(params) {
+    latents:::.gi_evaluate(spec, params, latents:::.gi_locate(spec, params))$log_likelihood
+  }, numeric(1))
+  expect_true(all(is.finite(values)))
+  # Each carries the factor of a positive definite covariance.
+  expect_true(all(vapply(gaussian, function(params) {
+    all(diag(params$random_factor[[1L]]) > 0)
+  }, logical(1))))
+})

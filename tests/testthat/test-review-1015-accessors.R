@@ -133,7 +133,8 @@ test_that("every condition class the package raises is in the catalogue", {
   # Object classes share the call shape; they are not conditions.
   objects <- c("latents_additive_data", "latents_family_enumeration", "latents_fmm_categorical",
                "latents_fmm_structural",
-               "latents_growth_mixture", "latents_known_mixture", "latents_survey_design",
+               "latents_growth_mixture", "latents_growth_two_part", "latents_known_mixture",
+               "latents_survey_design",
                "latents_mixture_regression", "latents_multivariate_regression",
                "latents_survival_mixture", "latents_discrete_survival",
                "latents_plots", "latents_pooled", "latents_prior",
