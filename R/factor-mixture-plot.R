@@ -39,11 +39,16 @@ utils::globalVariables(c("loading", "low", "high"))
   frame$high <- frame$loading + critical * frame$standard_error
   dodge <- ggplot2::position_dodge(width = if (factor$loadings_shared) 0 else 0.55)
   fixed <- is.na(frame$standard_error)
+  # An exploratory rotated solution has no reference loadings: a loading
+  # without an error is one the rotation holds, or the rotation gave none.
+  rotated <- !is.null(x$rotation)
+  drawn <- isTRUE(intervals) && any(!fixed)
+  promised <- if (rotated) drawn else isTRUE(intervals)
   plot <- ggplot2::ggplot(frame, ggplot2::aes(loading, indicator, colour = label,
                                               fill = label, shape = label)) +
     ggplot2::geom_vline(xintercept = 0, colour = "grey60", linetype = "dashed",
                         linewidth = 0.4)
-  if (isTRUE(intervals) && any(!fixed)) {
+  if (drawn) {
     plot <- plot + ggplot2::geom_linerange(
       data = frame[!fixed, , drop = FALSE],
       ggplot2::aes(xmin = low, xmax = high), linewidth = 0.55, position = dodge)
@@ -58,9 +63,14 @@ utils::globalVariables(c("loading", "low", "high"))
                          "loadings by profile",
                        if (is.null(x$rotation)) "" else
                          sprintf("; %s", .latents_rotation_label(x)),
-                       if (isTRUE(intervals)) ", 95% Wald intervals" else ""),
-               caption = if (any(fixed))
-                 "Reference loadings are fixed at 1 and have no interval.") +
+                       if (promised) ", 95% Wald intervals" else ""),
+               caption = if (!any(fixed)) NULL else if (!rotated) {
+                 "Reference loadings are fixed at 1 and have no interval."
+               } else if (all(fixed)) {
+                 "The rotated loadings have no standard errors, so no interval is drawn."
+               } else {
+                 "A rotated loading without a standard error has no interval."
+               }) +
     ggplot2::labs(x = "Loading", y = NULL) +
     .gg_theme()
 }
