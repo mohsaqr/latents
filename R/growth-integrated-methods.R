@@ -28,29 +28,46 @@
 #' Bates, 1995): each person's product rule of `integration_points` nodes per
 #' random effect is centred at the mode of its posterior in each class and
 #' spread by the inverse curvature there. The defaults are 15 points for one
-#' random effect (as Mplus), 11 for two and 7 for three. The log likelihood is
-#' maximized by quasi-Newton steps with the nodes held fixed and an analytic
-#' score, the nodes re-placed between rounds until the log likelihood changes
-#' by no more than `tol` per observation (so the estimates are the fixed point
-#' of the rounds, which approaches the maximum of the adaptive rule as the
-#' points grow). With the nodes held fixed, one point (the Laplace
-#' approximation) would leave the scale of the random effects free and two do
-#' not settle: `integration_points` is from 3 to 50.
+#' random effect (as Mplus), 11 for two and 7 for three. The function
+#' maximized is this adaptive log likelihood itself: at every evaluation the
+#' nodes are placed afresh at the modes there (a damped Newton search with a
+#' line search; a zero-inflated person's posterior can have two modes, and is
+#' searched from both). The quasi-Newton search uses the analytic score at the
+#' nodes; a start has converged when the gradient of the adaptive log
+#' likelihood itself, by differences, promises a Newton step a gain of no more
+#' than `tol` per observation (at least 1e-4 of a log-likelihood unit, 0.014
+#' standard errors from the stationary point), and where it does not the
+#' search continues with that gradient. A person whose mode is not found leaves the fit
+#' unconverged. `integration_points` is from 3 to 50.
 #' `get_results(fit, "fit")` reports the
 #' change of the log likelihood under a rule of four more points per random
 #' effect (`quadrature_change`); a change well below the differences being
-#' compared means the integration is accurate enough. The starts are the
+#' compared means the integration is accurate enough, and one above 0.01 is
+#' warned about (`latents_quadrature_inaccurate`): a rule of three points
+#' has a maximum of its own, away from the model's. The starts are the
 #' maxima of the latent class growth model of the same family (the fit without
 #' `random`) over `n_starts` random and informed partitions, each given a
-#' small random-effect covariance. `ceiling(n_starts / 4)` starts are refined:
+#' small random-effect covariance. `ceiling(n_starts / 4)` starts are refined
+#' (`ceiling(n_starts / 2)` for a binary outcome, whose likelihood has more
+#' local maxima):
 #' the best distinct maxima and, when there are fewer of them, random
 #' perturbations of them (class coefficients, class intercepts of the
 #' membership model and the random-effect scale), as Mplus perturbs its
 #' starting values; the highest log likelihood is reported
 #' (`get_results(fit, "starts")`, one row per start; `perturbed_from` names
-#' the start a perturbed one came from). Standard errors come from the observed
-#' information (numerical derivatives of the analytic score) or, with
-#' `vcov_type = "robust"`, the sandwich with the persons' scores.
+#' the start a perturbed one came from; `rounds` is 2 where the search was
+#' continued). A refined start in which a class emptied or a residual
+#' variance reached its floor is set aside (`degenerate`). Standard errors
+#' come from the observed information (numerical derivatives of the score,
+#' the nodes re-placed at every point) or, with `vcov_type = "robust"`, the
+#' sandwich with the persons' scores.
+#'
+#' A random effect's standard deviation is bounded below by 1e-4 on the link
+#' scale at a typical row (1e-4 over the root mean square of its design
+#' column), so the fit does not depend on the units of time. Random terms
+#' whose covariance entries the design cannot tell apart (a column and its
+#' double) are refused (`latents_not_identified`), and a covariance matrix
+#' estimated singular is reported as a boundary.
 #'
 #' With `variance = "occasion"` (or `"occasion_by_class"`) a censored outcome
 #' has one residual variance per occasion and a negative-binomial one a
@@ -82,19 +99,32 @@
 #' row per person, with every class posterior), `"random_effects"` (each
 #' person's posterior mean of \eqn{b_i} in its most likely class),
 #' `"trajectories"` (each class's linear predictor at \eqn{b = 0} over the
-#' time variable, with its interval, and the response there: probability,
-#' expected category scored 1 to C, expected count of the count part, or
-#' latent mean), `"starts"` and, with occasion variances,
-#' `"residual_variances"`. `print()`, `summary()`, `plot()` (the class
-#' trajectories), `coef()`, `vcov()`, `confint()`, `logLik()` and `nobs()`
-#' (persons) apply.
+#' time variable, with its interval; `response`, the mean of the outcome
+#' there: probability, expected category scored 1 to C, expected count, with
+#' zero inflation \eqn{(1 - \pi)\mu}{(1 - pi) mu} and the count part's mean
+#' in `count_mean`, or latent mean; and `marginal_response`, that mean over
+#' the class's random effects), `"starts"` and, with occasion variances,
+#' `"residual_variances"`; a fit made with `defaults` has `"defaults"`.
+#' `print()`, `summary()`, `plot()` and [plot_trajectories()] (the class
+#' trajectories), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
+#' `logLik()` and `nobs()` (persons) apply.
+#' `predict()` has the types of the Gaussian growth mixture's: `"response"`
+#' and `"class_response"` (each row's mean outcome over the random effects,
+#' and over the classes' priors), `"posterior"`, `"conditional"` and
+#' `"class_conditional"` (the mean given the person's outcomes) and
+#' `"random_effects"`, for the fitted rows or `newdata`.
 #'
 #' @section Conditions:
-#' Errors: `latents_bad_argument` as above; `latents_no_valid_start` when
-#' every start degenerates. Warnings: `latents_unconverged` when the reported
-#' start did not converge; `latents_random_boundary` when a random-effect
-#' standard deviation, a variance or a dispersion is on its lower bound
-#' (it then has no standard error).
+#' Errors: `latents_bad_argument` as above; `latents_not_identified` for
+#' random terms the design cannot separate, or one binary, ordinal or
+#' censored observation per person with a random intercept (a count is
+#' fitted, see [mixture_regression()]); `latents_no_valid_start` when every
+#' start degenerates. Warnings: `latents_unconverged` when the reported
+#' start did not converge; `latents_degenerate_start` when refined starts
+#' were set aside; `latents_random_boundary` when a random-effect standard
+#' deviation, a variance or a dispersion is on its lower bound (it then has
+#' no standard error) or a covariance matrix is singular;
+#' `latents_quadrature_inaccurate` when the rule is too coarse.
 #'
 #' @references
 #' Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
@@ -148,6 +178,8 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   rest_of <- vapply(parts, function(p) paste(p[-(1:2)], collapse = "."), character(1))
   rows <- list()
   add <- function(block, class, term, parameter) {
+    # A block without rows (no class coefficient in `y ~ 1` with thresholds).
+    if (length(term) == 0L) return(invisible(NULL))
     rows[[length(rows) + 1L]] <<- data.frame(block = block, class = class, term = term,
                                              parameter = parameter,
                                              stringsAsFactors = FALSE)
@@ -342,7 +374,8 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
       1 - entropy_sum / (n_persons * log(x$spec$n_classes)) else 1,
     smallest_share = min(colMeans(posterior)),
     quadrature_change = x$quadrature_change,
-    converged = x$converged, random_boundary = length(x$boundary) > 0L,
+    converged = x$converged,
+    random_boundary = length(x$boundary) + length(x$singular_covariance) > 0L,
     stringsAsFactors = FALSE)
 }
 
@@ -390,71 +423,165 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   cbind(out, as.data.frame(chosen, check.names = FALSE))
 }
 
-#' Class trajectories at the random effects' mean (b = 0)
+#' The mean of the outcome in one class at given linear predictors
 #'
-#' The linear predictor of each class over a grid of the time variable, the
-#' other predictors at their means, on the link scale with its Wald interval,
-#' and the class's response at b = 0 (for an ordinal outcome the expected
-#' category score, categories scored 1 to C; for a censored one the latent
-#' mean).
+#' The probability (binomial), the expected category score with the
+#' categories scored 1 to C (ordinal), the latent mean (censored normal), the
+#' expected count (Poisson, negative binomial) or, zero-inflated, the
+#' expected count of the outcome, (1 - pi) exp(eta).
+#' @param spec The integrated specification.
+#' @param params The parameter list.
+#' @param k The class.
+#' @param eta Linear predictors, a vector or matrix (the class's own level
+#'   not added: the thresholds carry it).
+#' @param inflation The class's zero-inflation probabilities, recycled over
+#'   `eta`; unused by the other families.
+#' @return The means, the shape of `eta`.
+#' @noRd
+.gi_class_response <- function(spec, params, k, eta, inflation = 0) {
+  out <- switch(spec$family,
+    binomial = .mixture_inverse_link(eta, .mixture_link(spec)),
+    ordinal = drop(.ordinal_probabilities(as.vector(eta), params$thresholds[, k],
+                                          .mixture_link(spec)) %*%
+                     seq_len(nrow(params$thresholds) + 1L)),
+    censored_normal = eta,
+    zero_inflated_poisson = ,
+    zero_inflated_negative_binomial = (1 - inflation) * exp(eta),
+    exp(eta))
+  if (is.matrix(eta)) dim(out) <- dim(eta)
+  out
+}
+
+#' A Gauss-Hermite rule at the random effects' prior, for marginal means
+#'
+#' 25, 15 or 9 points per effect with one, two or three: the mean of a smooth
+#' response over b ~ N(0, G) needs no adaptive placement.
+#' @return A list with `nodes` (M x q, standard normal) and `weights`.
+#' @noRd
+.gi_prior_rule <- function(n_random) {
+  rule <- .agh_rule(c(25L, 15L, 9L)[n_random], n_random, prune = 1e-12)
+  list(nodes = rule$nodes,
+       weights = exp(rule$log_weight + rowSums(stats::dnorm(rule$nodes, log = TRUE))))
+}
+
+#' Mean response of every row in every class over the random effects
+#'
+#' E g(eta_k + z'b) for b ~ N(0, G_k), by the prior rule.
+#' @param spec The integrated specification (for the family).
+#' @param params The parameter list.
+#' @param eta Rows-by-classes linear predictors at b = 0.
+#' @param random_design The rows' random design.
+#' @param inflation Rows-by-classes zero-inflation probabilities.
+#' @return A rows-by-classes matrix.
+#' @noRd
+.gi_marginal_response <- function(spec, params, eta, random_design, inflation) {
+  rule <- .gi_prior_rule(spec$n_random)
+  factors <- .gi_factors(spec, params)
+  vapply(seq_len(spec$n_classes), function(k) {
+    effects <- random_design %*% factors[[k]] %*% t(rule$nodes)
+    drop(.gi_class_response(spec, params, k, eta[, k] + effects, inflation[, k]) %*%
+           rule$weights)
+  }, numeric(nrow(eta))) |> matrix(nrow(eta), spec$n_classes)
+}
+
+#' Zero-inflation probabilities of rows, classes in columns (0 otherwise)
+#' @param spec A specification whose `inflation_x` are the rows'.
+#' @param params The parameter list.
+#' @param n_rows Number of rows.
+#' @return A rows-by-classes matrix.
+#' @noRd
+.gi_inflation_of <- function(spec, params, n_rows) {
+  if (!.mixture_zero_inflated(spec$family)) return(matrix(0, n_rows, spec$n_classes))
+  if (.mixture_inflation_regressed(spec)) {
+    return(stats::plogis(.mixture_inflation_logits(spec, params)))
+  }
+  matrix(params$inflation, n_rows, spec$n_classes, byrow = TRUE)
+}
+
+#' Class trajectories over the time variable
+#'
+#' The linear predictor of each class over a grid of the time variable at
+#' the random effects' mean (b = 0), the other predictors at their means,
+#' with its Wald interval (`NA` where the covariance of the estimates is not
+#' available: an interval of zero width would claim a certainty the fit does
+#' not have). `response` is the mean of the outcome there (see
+#' `.gi_class_response()`); a zero-inflated fit also has `count_mean`, the
+#' mean of its count part. `marginal_response` is the mean of the outcome
+#' over the class's random effects.
 #' @noRd
 .gi_trajectory_table <- function(x, level, inference, time = NULL, n_points = 60L) {
   spec <- x$spec
   time <- .growth_time_variable(x, time)
   data <- spec$model_data
   grid <- seq(min(data[[time]]), max(data[[time]]), length.out = n_points)
-  predictors <- union(setdiff(all.vars(stats::delete.response(spec$terms)), spec$id),
-                      all.vars(spec$inflation_covariates %||% ~1))
-  design <- .growth_design(x, .mixture_typical_rows(data[predictors], time, grid))
+  predictors <- Reduce(union, list(
+    setdiff(all.vars(stats::delete.response(spec$terms)), spec$id),
+    all.vars(spec$inflation_covariates %||% ~1), all.vars(spec$random)))
+  typical <- .mixture_typical_rows(data[predictors], time, grid)
+  design <- .growth_design(x, typical)
   specific <- design[, colnames(spec$x), drop = FALSE]
   shared <- design[, colnames(spec$z), drop = FALSE]
   theta <- inference$theta
   vcov <- inference$vcov
+  held <- !is.finite(diag(vcov))
   vcov[!is.finite(vcov)] <- 0
   # Shared ordinal thresholds carry each class's level: class k's column is
   # the first class's less its level.
   level_shift <- identical(spec$family, "ordinal") && .ordinal_shared(spec)
-  predictor <- function(v) {
-    point <- .gi_unpack(spec, v, x$params)
+  raw <- function(point) {
     eta <- specific %*% point$beta
     if (ncol(shared) > 0L) eta <- eta + drop(shared %*% point$common)
+    eta + attr(design, "offset")
+  }
+  predictor <- function(v) {
+    point <- .gi_unpack(spec, v, x$params)
+    eta <- raw(point)
     if (level_shift) {
       eta <- sweep(eta, 2L, point$thresholds[1L, 1L] - point$thresholds[1L, ], "+")
     }
-    as.vector(eta + attr(design, "offset"))
+    as.vector(eta)
   }
   estimate <- predictor(theta)
   jacobian <- .inference_numeric_jacobian(predictor, theta)
-  wald <- .inference_wald(estimate, .inference_delta_se(jacobian, vcov), level)
+  std_error <- .inference_delta_se(jacobian, vcov)
+  # A trajectory moved by a coordinate without a variance has no interval.
+  std_error[as.vector(abs(jacobian[, held, drop = FALSE]) %*% rep(1, sum(held))) > 0] <- NA_real_
+  wald <- .inference_wald(estimate, std_error, level)
   k <- spec$n_classes
-  eta <- matrix(estimate, n_points, k)
-  response <- switch(spec$family,
-    binomial = .mixture_inverse_link(eta, .mixture_link(spec)),
-    ordinal = .ordinal_expected_scores(
-      if (level_shift) sweep(eta, 2L, x$params$thresholds[1L, 1L] -
-                               x$params$thresholds[1L, ], "-") else eta,
-      x$params$thresholds, .mixture_link(spec)),
-    censored_normal = eta,
-    exp(eta))
+  eta <- raw(x$params)
+  at_grid <- spec
+  if (.mixture_inflation_regressed(spec)) {
+    at_grid$inflation_x <- .mixture_inflation_rows(spec, typical)
+  }
+  inflation <- .gi_inflation_of(at_grid, x$params, n_points)
+  response <- vapply(seq_len(k), function(j) {
+    .gi_class_response(spec, x$params, j, eta[, j], inflation[, j])
+  }, numeric(n_points))
+  marginal <- .gi_marginal_response(spec, x$params, eta,
+                                    .growth_random_design(spec, typical), inflation)
   out <- data.frame(class = rep(paste0("class_", seq_len(k)), each = n_points),
                     time = rep(grid, k), linear_predictor = estimate,
                     conf_low = wald$conf_low, conf_high = wald$conf_high,
                     response = as.vector(response), stringsAsFactors = FALSE)
+  if (.mixture_zero_inflated(spec$family)) out$count_mean <- as.vector(exp(eta))
+  out$marginal_response <- as.vector(marginal)
   names(out)[2L] <- time
   out
 }
-
 #' Names of the tables of an integrated growth mixture
 #' @noRd
 .gi_tables <- function(x = NULL) {
   c("coefficients", "classes", "random", "membership", "fit", "assignments",
     "random_effects", "trajectories", "starts",
-    if (!is.null(x) && .growth_is_occasion(x$spec)) "residual_variances")
+    if (!is.null(x) && .growth_is_occasion(x$spec)) "residual_variances",
+    # Only a fit made with a preset of another program's defaults has it.
+    if (!is.null(x) && !is.null(x$defaults)) "defaults")
 }
 
 #' One table of an integrated growth mixture, with its printed layout
 #' @noRd
 .gi_table <- function(x, what, level = 0.95, vcov_type = NULL, time = NULL) {
+  if (identical(what, "defaults")) return(.latents_defaults_frame(x))
   inference <- if (what %in% c("coefficients", "random", "membership", "trajectories",
                                "residual_variances")) .gi_resolve_inference(x, vcov_type)
   table <- switch(what,
@@ -530,11 +657,12 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
                     column(.latents_label(term), term)
                   }))),
     trajectories = list(
-      title = sprintf("Class trajectories at the random effects' mean (%s%% CI)", percent),
+      title = sprintf("Class trajectories (%s%% CI)", percent),
       display = list(column("Class", "class", "label"),
                      column(names(table)[2L], names(table)[2L]),
                      column("Linear predictor", "linear_predictor"),
-                     interval("linear_predictor"), column("Response", "response"))),
+                     interval("linear_predictor"), column("Response", "response"),
+                     column("Marginal response", "marginal_response"))),
     starts = list(title = "Starts", display = NULL),
     residual_variances = list(
       title = sprintf("%s by occasion (%s%% CI)",
@@ -591,6 +719,7 @@ print.latents_growth_integrated <- function(x, digits = 4L, ...) {
                 "class-specific", fit$integration_points))
   cat(sprintf("  Log likelihood %.3f, BIC %.2f, entropy %.2f, %s\n", fit$log_likelihood,
               fit$bic, fit$entropy, if (fit$converged) "converged" else "NOT converged"))
+  .latents_print_defaults(x)
   cat("\n")
   print(get_results(x, "classes"))
   cat("\n")
@@ -657,31 +786,195 @@ logLik.latents_growth_integrated <- function(object, ...) {
 #' @export
 nobs.latents_growth_integrated <- function(object, ...) object$spec$n_groups
 
+#' One row per class: share, label, colour, line type and shape
+#'
+#' The growth mixture's key (`.growth_class_key()`), from this fit's
+#' posteriors.
 #' @noRd
+.gi_class_key <- function(x) {
+  share <- colMeans(x$evaluation$posterior)
+  n_classes <- length(share)
+  ordering <- order(-share, seq_len(n_classes))
+  rank <- integer(n_classes)
+  rank[ordering] <- seq_len(n_classes)
+  label <- sprintf("%s (%s)",
+                   .latents_names(x, "profiles", sprintf("Class %d", seq_len(n_classes))),
+                   .gg_percent(share))
+  data.frame(class = paste0("class_", seq_len(n_classes)), rank = rank, share = share,
+             label = factor(label, levels = label[ordering]),
+             colour = .latents_colours(x, "profiles",
+                                       rep_len(.gg_class_palette, n_classes)[rank]),
+             linetype = rep_len(c("solid", "dashed", "dotdash", "longdash", "twodash",
+                                  "dotted"), n_classes)[rank],
+             shape = rep_len(.gg_shapes, n_classes)[rank],
+             stringsAsFactors = FALSE)
+}
+
+#' @noRd
+#' @param what `"trajectories"` (default), each class's mean outcome over
+#'   time at the random effects' mean, or `"coefficients"`, the estimates
+#'   with their intervals.
 #' @param time The time variable to draw along; the first numeric one of the
 #'   model by default.
+#' @param level Confidence level of the coefficient intervals.
+#' @param main,subtitle Titles; defaults describe the view.
 #' @export
-plot.latents_growth_integrated <- function(x, time = NULL, ...) {
+plot.latents_growth_integrated <- function(x, what = c("trajectories", "coefficients"),
+                                           time = NULL, level = 0.95, main = NULL,
+                                           subtitle = NULL, ...) {
   .latents_warn_unused_arguments(
     list(...), "plot()",
     "Style the returned plot with ggplot2, for example `+ ggplot2::theme()`.")
   .gg_require()
-  table <- as.data.frame(.gi_trajectory_table(x, 0.95, .gi_resolve_inference(x), time))
+  what <- .latents_match_formal(what)
+  .mixture_require_level(level)
+  key <- .gi_class_key(x)
+  if (identical(what, "coefficients")) {
+    table <- as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
+    # An estimate on a bound has no interval to draw.
+    return(.growth_plot_coefficients(x, key, level, main, subtitle,
+                                     table = subset(table, !is.na(std_error))))
+  }
+  table <- as.data.frame(.gi_trajectory_table(x, level, .gi_resolve_inference(x), time))
   names(table)[2L] <- "trajectory_time"
-  table$class_label <- .latents_label(table$class)
-  palette <- c("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2", "#D55E00",
-               "#CC79A7", "#999999", "#000000")
+  table$class_label <- key$label[match(table$class, key$class)]
   # Classes differ in colour and in line type, so the plot reads without colour.
   ggplot2::ggplot(table, ggplot2::aes(trajectory_time, response, colour = class_label,
                                       linetype = class_label)) +
     ggplot2::geom_line(linewidth = 0.9) +
-    ggplot2::scale_colour_manual(values = rep_len(palette, x$spec$n_classes)) +
+    .growth_scales(key, legend = TRUE) +
     ggplot2::labs(x = .growth_time_variable(x, time),
                   y = switch(x$spec$family,
-                             binomial = "Probability at the random effects' mean",
+                             binomial = "Probability",
                              ordinal = "Expected category (1 to C)",
                              censored_normal = "Latent mean",
-                             "Expected count at the random effects' mean"),
+                             "Expected count"),
                   colour = "Class", linetype = "Class") +
+    .gg_titles(main, subtitle, "Class trajectories",
+               "Mean outcome of each class at the random effects' mean") +
     ggplot2::theme_minimal(base_size = 12)
+}
+
+#' Predictions from a growth mixture with integrated random effects
+#'
+#' The types of the Gaussian growth mixture's `predict()`, with the mean of
+#' the outcome taken over the random effects by quadrature, since the mean
+#' at the random effects' mean is not the mean of a non-Gaussian outcome.
+#'
+#' @param object A `latents_growth_integrated` fit.
+#' @param newdata `NULL` for the fitted rows, or a data frame with the
+#'   predictors and `id` (and the outcome, for the types that condition on
+#'   it); every person in it is a new person.
+#' @param type `"response"`: each row's mean outcome, over the classes'
+#'   prior probabilities and the random effects. `"class_response"`: the
+#'   same per class, with the `prior`. `"posterior"`: each person's most
+#'   likely class and class posteriors given the outcomes.
+#'   `"conditional"`: each row's mean outcome given the person's outcomes
+#'   (over the class posteriors and the posterior of the random effects).
+#'   `"class_conditional"`: the same per class, with the `posterior`.
+#'   `"random_effects"`: each person's posterior mean of the random effects
+#'   in every class.
+#' @param ... Unused.
+#' @return A data frame: `row` and `fitted` (`"response"`, `"conditional"`);
+#'   `row`, `class`, `prior` or `posterior`, `fitted` (the class types); one
+#'   row per person with `class`, `probability` and a `posterior_class_k`
+#'   per class (`"posterior"`); one row per person and class with
+#'   `posterior` and a column per random effect (`"random_effects"`). The
+#'   mean is a probability (binomial), an expected category score (ordinal),
+#'   an expected count (zero inflation included) or the latent mean
+#'   (censored normal).
+#' @noRd
+#' @export
+predict.latents_growth_integrated <- function(object, newdata = NULL,
+                                              type = c("response", "class_response",
+                                                       "posterior", "conditional",
+                                                       "class_conditional",
+                                                       "random_effects"), ...) {
+  type <- .latents_match_formal(type)
+  .latents_warn_unused_arguments(list(...), "predict()",
+    "A growth mixture prediction takes `newdata` and `type`.")
+  conditions <- type %in% c("posterior", "conditional", "class_conditional",
+                            "random_effects")
+  params <- object$params
+  spec <- if (is.null(newdata)) object$spec else .gi_new_spec(object, newdata, conditions)
+  k <- spec$n_classes
+  classes <- paste0("class_", seq_len(k))
+  person <- spec$group_index
+  inflation <- .gi_inflation_of(spec, params, spec$n)
+  if (!conditions) {
+    means <- .gi_marginal_response(spec, params, .mixture_linear_predictors(spec, params),
+                                   spec$random_design, inflation)
+    priors <- exp(.mixture_log_softmax(spec$w, params$gamma))[person, , drop = FALSE]
+    if (identical(type, "response")) {
+      return(data.frame(row = spec$kept_rows, fitted = rowSums(priors * means)))
+    }
+    return(data.frame(row = rep(spec$kept_rows, k), class = rep(classes, each = spec$n),
+                      prior = as.vector(priors), fitted = as.vector(means),
+                      stringsAsFactors = FALSE))
+  }
+  nodes <- if (is.null(newdata)) object$nodes else .gi_locate(spec, params)
+  evaluation <- if (is.null(newdata)) object$evaluation else
+    .gi_evaluate(spec, params, nodes)
+  if (identical(type, "posterior")) {
+    return(.gi_assignment_table(list(spec = spec, evaluation = evaluation)))
+  }
+  posterior <- evaluation$posterior
+  n_nodes <- ncol(nodes$log_weight)
+  if (identical(type, "random_effects")) {
+    terms <- colnames(spec$random_design)
+    out <- data.frame(id = rep(spec$group_levels, k),
+                      class = rep(classes, each = spec$n_groups),
+                      posterior = as.vector(posterior),
+                      do.call(rbind, .gi_posterior_effects(spec, params, nodes, evaluation)),
+                      stringsAsFactors = FALSE)
+    names(out) <- c(.mixture_output_identifiers(spec)$id, "class", "posterior", terms)
+    return(out)
+  }
+  # A row's mean under class k given the person's outcomes: the response at
+  # every node, weighted by the person's node posterior in that class.
+  eta <- .gi_node_predictors(spec, params, nodes)$eta
+  own <- vapply(seq_len(k), function(j) {
+    at_nodes <- .gi_class_response(spec, params, j, matrix(eta[, j], spec$n, n_nodes),
+                                   inflation[, j])
+    rowSums(at_nodes * evaluation$node_posterior[[j]][person, , drop = FALSE])
+  }, numeric(spec$n)) |> matrix(spec$n, k)
+  row_posterior <- posterior[person, , drop = FALSE]
+  if (identical(type, "conditional")) {
+    return(data.frame(row = spec$kept_rows, fitted = rowSums(row_posterior * own)))
+  }
+  data.frame(row = rep(spec$kept_rows, k), class = rep(classes, each = spec$n),
+             posterior = as.vector(row_posterior), fitted = as.vector(own),
+             stringsAsFactors = FALSE)
+}
+
+#' The fitted specification rebuilt on new persons
+#' @param object The fit.
+#' @param newdata Rows with the predictors and `id`.
+#' @param with_response Whether the outcome must be present.
+#' @return An integrated specification.
+#' @noRd
+.gi_new_spec <- function(object, newdata, with_response) {
+  spec <- object$spec
+  new <- .growth_new_spec(object, newdata, with_response)
+  carried <- c("random_covariance", "random_diagonal", "n_random", "integration_points",
+               "rule", "integrated")
+  new[carried] <- spec[carried]
+  new
+}
+
+#' Each person's posterior mean of the random effects in every class
+#' @return A list of K persons-by-q matrices of b = L u.
+#' @noRd
+.gi_posterior_effects <- function(spec, params, nodes, evaluation) {
+  n_persons <- spec$n_groups
+  q <- spec$n_random
+  factors <- .gi_factors(spec, params)
+  lapply(seq_len(spec$n_classes), function(k) {
+    rows <- (k - 1L) * n_persons + seq_len(n_persons)
+    weights <- evaluation$node_posterior[[k]]
+    u <- vapply(seq_len(q), function(a) {
+      rowSums(weights * nodes$u[[a]][rows, , drop = FALSE])
+    }, numeric(n_persons))
+    matrix(u, n_persons, q) %*% t(factors[[k]])
+  })
 }

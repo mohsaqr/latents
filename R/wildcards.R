@@ -50,11 +50,12 @@
     plot_posteriors = each(classified, "posteriors"),
     plot_avepp = c(each(classified, "avepp"), grid = "avepp"),
     plot_trajectories = c(growth_mixture = "trajectories",
+                          growth_integrated = "trajectories",
                           trajectory_regression = "trajectories",
                           mixture_regression = "fitted"),
     plot_individuals = each(regression[1:2], "individuals"),
     plot_classification = each(regression[1:2], "classification"),
-    plot_coefficients = each(regression, "coefficients"),
+    plot_coefficients = each(c(regression, "growth_integrated"), "coefficients"),
     plot_criteria = c(grid = "all", comparison = NA_character_),
     plot_deltas = c(grid = "deltas"),
     plot_trust = c(grid = "trust"))

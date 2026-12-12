@@ -39,13 +39,15 @@
 #' growth mixture does, so it is a kind of its own.
 #' @param x Any object.
 #' @return One string: `"profile_model"`, `"growth_mixture"`,
-#'   `"trajectory_regression"`, `"mixture_regression"`,
+#'   `"growth_integrated"` (a growth mixture whose random effects are
+#'   integrated numerically), `"trajectory_regression"`, `"mixture_regression"`,
 #'   `"group_class_family"`, `"cross_level"`, `"pooled"` or
 #'   `"general_transitions"`; `NA` for an object that is not a fitted model.
 #' @noRd
 .latents_plot_kind <- function(x) {
   if (.multilpa_any_fit(x)) return("profile_model")
   if (inherits(x, "latents_growth_mixture")) return("growth_mixture")
+  if (inherits(x, "latents_growth_integrated")) return("growth_integrated")
   if (inherits(x, "latents_mixture_regression")) {
     return(if (identical(x$spec$nesting, "group")) "trajectory_regression" else
       "mixture_regression")

@@ -30,29 +30,46 @@ The integral is taken by adaptive Gauss-Hermite quadrature (Pinheiro and
 Bates, 1995): each person's product rule of \code{integration_points} nodes per
 random effect is centred at the mode of its posterior in each class and
 spread by the inverse curvature there. The defaults are 15 points for one
-random effect (as Mplus), 11 for two and 7 for three. The log likelihood is
-maximized by quasi-Newton steps with the nodes held fixed and an analytic
-score, the nodes re-placed between rounds until the log likelihood changes
-by no more than \code{tol} per observation (so the estimates are the fixed point
-of the rounds, which approaches the maximum of the adaptive rule as the
-points grow). With the nodes held fixed, one point (the Laplace
-approximation) would leave the scale of the random effects free and two do
-not settle: \code{integration_points} is from 3 to 50.
+random effect (as Mplus), 11 for two and 7 for three. The function
+maximized is this adaptive log likelihood itself: at every evaluation the
+nodes are placed afresh at the modes there (a damped Newton search with a
+line search; a zero-inflated person's posterior can have two modes, and is
+searched from both). The quasi-Newton search uses the analytic score at the
+nodes; a start has converged when the gradient of the adaptive log
+likelihood itself, by differences, promises a Newton step a gain of no more
+than \code{tol} per observation (at least 1e-4 of a log-likelihood unit, 0.014
+standard errors from the stationary point), and where it does not the
+search continues with that gradient. A person whose mode is not found leaves the fit
+unconverged. \code{integration_points} is from 3 to 50.
 \code{get_results(fit, "fit")} reports the
 change of the log likelihood under a rule of four more points per random
 effect (\code{quadrature_change}); a change well below the differences being
-compared means the integration is accurate enough. The starts are the
+compared means the integration is accurate enough, and one above 0.01 is
+warned about (\code{latents_quadrature_inaccurate}): a rule of three points
+has a maximum of its own, away from the model's. The starts are the
 maxima of the latent class growth model of the same family (the fit without
 \code{random}) over \code{n_starts} random and informed partitions, each given a
-small random-effect covariance. \code{ceiling(n_starts / 4)} starts are refined:
+small random-effect covariance. \code{ceiling(n_starts / 4)} starts are refined
+(\code{ceiling(n_starts / 2)} for a binary outcome, whose likelihood has more
+local maxima):
 the best distinct maxima and, when there are fewer of them, random
 perturbations of them (class coefficients, class intercepts of the
 membership model and the random-effect scale), as Mplus perturbs its
 starting values; the highest log likelihood is reported
 (\code{get_results(fit, "starts")}, one row per start; \code{perturbed_from} names
-the start a perturbed one came from). Standard errors come from the observed
-information (numerical derivatives of the analytic score) or, with
-\code{vcov_type = "robust"}, the sandwich with the persons' scores.
+the start a perturbed one came from; \code{rounds} is 2 where the search was
+continued). A refined start in which a class emptied or a residual
+variance reached its floor is set aside (\code{degenerate}). Standard errors
+come from the observed information (numerical derivatives of the score,
+the nodes re-placed at every point) or, with \code{vcov_type = "robust"}, the
+sandwich with the persons' scores.
+
+A random effect's standard deviation is bounded below by 1e-4 on the link
+scale at a typical row (1e-4 over the root mean square of its design
+column), so the fit does not depend on the units of time. Random terms
+whose covariance entries the design cannot tell apart (a column and its
+double) are refused (\code{latents_not_identified}), and a covariance matrix
+estimated singular is reported as a boundary.
 
 With \code{variance = "occasion"} (or \code{"occasion_by_class"}) a censored outcome
 has one residual variance per occasion and a negative-binomial one a
@@ -86,21 +103,34 @@ correlation); \code{"classes"}, \code{"membership"}, \code{"fit"}, \code{"assign
 row per person, with every class posterior), \code{"random_effects"} (each
 person's posterior mean of \eqn{b_i} in its most likely class),
 \code{"trajectories"} (each class's linear predictor at \eqn{b = 0} over the
-time variable, with its interval, and the response there: probability,
-expected category scored 1 to C, expected count of the count part, or
-latent mean), \code{"starts"} and, with occasion variances,
-\code{"residual_variances"}. \code{print()}, \code{summary()}, \code{plot()} (the class
-trajectories), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and \code{nobs()}
-(persons) apply.
+time variable, with its interval; \code{response}, the mean of the outcome
+there: probability, expected category scored 1 to C, expected count, with
+zero inflation \eqn{(1 - \pi)\mu}{(1 - pi) mu} and the count part's mean
+in \code{count_mean}, or latent mean; and \code{marginal_response}, that mean over
+the class's random effects), \code{"starts"} and, with occasion variances,
+\code{"residual_variances"}; a fit made with \code{defaults} has \code{"defaults"}.
+\code{print()}, \code{summary()}, \code{plot()} and \code{\link[=plot_trajectories]{plot_trajectories()}} (the class
+trajectories), \code{\link[=plot_coefficients]{plot_coefficients()}}, \code{coef()}, \code{vcov()}, \code{confint()},
+\code{logLik()} and \code{nobs()} (persons) apply.
+\code{predict()} has the types of the Gaussian growth mixture's: \code{"response"}
+and \code{"class_response"} (each row's mean outcome over the random effects,
+and over the classes' priors), \code{"posterior"}, \code{"conditional"} and
+\code{"class_conditional"} (the mean given the person's outcomes) and
+\code{"random_effects"}, for the fitted rows or \code{newdata}.
 }
 
 \section{Conditions}{
 
-Errors: \code{latents_bad_argument} as above; \code{latents_no_valid_start} when
-every start degenerates. Warnings: \code{latents_unconverged} when the reported
-start did not converge; \code{latents_random_boundary} when a random-effect
-standard deviation, a variance or a dispersion is on its lower bound
-(it then has no standard error).
+Errors: \code{latents_bad_argument} as above; \code{latents_not_identified} for
+random terms the design cannot separate, or one binary, ordinal or
+censored observation per person with a random intercept (a count is
+fitted, see \code{\link[=mixture_regression]{mixture_regression()}}); \code{latents_no_valid_start} when every
+start degenerates. Warnings: \code{latents_unconverged} when the reported
+start did not converge; \code{latents_degenerate_start} when refined starts
+were set aside; \code{latents_random_boundary} when a random-effect standard
+deviation, a variance or a dispersion is on its lower bound (it then has
+no standard error) or a covariance matrix is singular;
+\code{latents_quadrature_inaccurate} when the rule is too coarse.
 }
 
 \examples{

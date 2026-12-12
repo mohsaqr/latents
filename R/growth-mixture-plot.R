@@ -299,8 +299,10 @@ plot.latents_growth_mixture <-function(x, what = c("trajectories", "individuals"
 }
 
 #' @noRd
-.growth_plot_coefficients <- function(x, key, level, main, subtitle) {
-  table <- as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
+.growth_plot_coefficients <- function(x, key, level, main, subtitle, table = NULL) {
+  # `table`: the coefficient rows to draw, when the caller has chosen them.
+  table <- table %||%
+    as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
   # A nominal term is one per category but the first: a panel per term and
   # category, as the rows' plot labels them (review 2026-12-11).
   if (!is.null(table$category)) table$term <- sprintf("%s [%s]", table$term, table$category)
