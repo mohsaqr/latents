@@ -246,8 +246,9 @@ test_that("acceleration derives the group-class shares from the logits (12)", {
   accelerator <- .lta_accelerator("squarem", matrix(0, 4L, 0L), point, general = TRUE,
                                   group_shares = shares)
   flat <- accelerator$flatten(point)
-  # the shares are not a coordinate of their own
-  expect_length(flat, 2L + 4L + 2L)
+  expect_length(flat, 2L + 4L + 2L + 2L)
+  # an extrapolated point: the shares given are ignored for the logits' own
+  flat[7:8] <- c(0.9, 0.1)
   moved <- accelerator$restore(point, replace(flat, length(flat), 1.5))
   expect_identical(moved$group_coefficients[2L, 1L], 1.5)
   expect_equal(moved$group_probabilities, shares(moved$group_coefficients),
@@ -396,6 +397,9 @@ test_that("inference takes the training frame of every new option (9)", {
   expect_error(parameter_inference(
     mixture, data = transform(review_mixture, x = x + time)),
     class = "latents_bad_inference_data")
+  # nor is one that no longer varies
+  expect_error(parameter_inference(mixture, data = transform(review_mixture, x = 1)),
+               class = "latents_bad_inference_data")
 })
 
 partial_fit <- function(data, vars, items, ...) {

@@ -286,9 +286,10 @@
 #'   are scaled by their covariates), or `NULL`.
 #' @param group_shares `NULL`, or with group-class covariates the function
 #'   giving the group-class shares of a matrix of group-class logits. The
-#'   shares are then a function of the logits: they are left out of the
-#'   extrapolated vector and derived from the extrapolated logits, where
-#'   extrapolating both as independent fields gave shares no logit implies.
+#'   shares are then a function of the logits: a restored point takes them
+#'   from its extrapolated logits, where extrapolating both as independent
+#'   fields gave shares no logit implies. They stay in the flattened vector,
+#'   so the step length, and with it the path of every fit, is unchanged.
 #' @return NULL or the flatten, restore and valid functions for the EM kernel.
 #' @noRd
 .lta_accelerator <- function(acceleration, x, parameters, general = FALSE,
@@ -305,7 +306,7 @@
               is.null(group_shares) || is.function(group_shares))
   derived <- !is.null(group_shares) && !is.null(parameters$group_coefficients)
   blocks <- c("measurement", "initial", "transition", "transition2",
-              if (!derived) "group_probabilities", "group_coefficients")
+              "group_probabilities", "group_coefficients")
   flatten <- function(point) .multilpa_flatten_parameters(point, blocks)
   scales <- .latents_reference_scales(x, row_weights,
                                       parameters$measurement[[1L]]$variances)
