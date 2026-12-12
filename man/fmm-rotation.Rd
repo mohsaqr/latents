@@ -67,10 +67,15 @@ for correlated ones. Varimax is orthogonal only: its criterion has no
 minimum over oblique rotations.
 \item \code{epsilon} (geomin): by default Mplus's and Latent GOLD's, \code{0.0001}
 with two factors, \code{0.001} with three and \code{0.01} with four or more.
-\item \code{gamma} (oblimin): default \code{0}, quartimin.
+\item \code{gamma} (oblimin): default \code{0}, quartimin. With \code{gamma <= 0} the
+criterion has a minimum over the oblique rotations of every loading
+matrix; with a positive \code{gamma} it has none for some (Jennrich, 1979),
+the factors then being driven to collinearity, which is reported as a
+rotation that did not converge. An orthogonal rotation has a minimum
+for every \code{gamma}.
 \item \code{target}: a matrix with a row per indicator (in the order of \code{vars},
-or named by them) and a column per factor, \code{NA} where a loading is not
-specified; typically zeros where no loading is expected. It needs at
+or named by them) and a column per factor, \code{NA} (not \code{NaN}) where a
+loading is not specified; typically zeros where no loading is expected. It needs at
 least \code{q (q - 1)} specified loadings for an oblique rotation of \code{q}
 factors and \code{q (q - 1) / 2} for an orthogonal one, and is in the
 metric the rows are standardized to.
@@ -83,26 +88,47 @@ rotates). The loadings are reported in the indicators' units under
 each. With equal loadings and unique variances that vary across
 profiles, \code{"correlation"} uses the mean of the profiles' unique
 variances.
-\item \code{n_starts} (default 30, as Mplus), \code{max_iter} (10000), \code{tol} (\code{1e-5},
-the largest norm of the projected gradient) and \code{seed} (default the
-fit's \code{seed}) control the search: the gradient projection algorithm
-(Jennrich, 2002; Bernaards & Jennrich, 2005) from the identity and
-\code{n_starts - 1} random orthogonal matrices, the best minimum then
-polished by Newton steps on its stationarity conditions. Geomin has
-local minima: \code{get_results(fit, "rotation")} gives how many starts
-reached the best one (\code{n_best}) and how many distinct minima were
-found (\code{n_minima}). The caller's random-number stream is restored when
-a seed is given.
+\item \code{n_starts} (default 30, as Mplus), \code{max_iter} (10000), \code{tol} (\code{1e-5})
+and \code{seed} (default the fit's \code{seed}) control the search: the gradient
+projection algorithm (Jennrich, 2002; Bernaards & Jennrich, 2005) from
+the identity and from orthogonal matrices drawn uniformly, each start
+then polished by Newton steps on its stationarity conditions. The
+search works on the loadings divided by the root of their mean squared
+row length, so that \code{tol}, the largest norm of the projected gradient,
+means the same whatever the indicators' units. A stationary point is
+taken for a minimum only when the criterion's second derivative over
+the rotations is not negative there; a saddle or a maximum (the
+identity can be one) is left along the direction in which the criterion
+falls. A target with a nonzero entry in every column signs every
+factor, and no descent passes from the rotations of determinant one to
+those of determinant minus one: its second start is the identity with
+one factor reflected, so that with \code{n_starts = 1} it has two starts.
+Geomin has local minima: \code{get_results(fit, "rotation")} gives how many
+starts reached a minimum (\code{n_converged}), how many the best one
+(\code{n_best}) and how many distinct minima were found (\code{n_minima}). The
+caller's random-number stream is restored when a seed is given.
 }
 
 Loadings that vary across profiles are rotated profile by profile, and
-equal loadings once. A criterion does not order or sign the factors:
-they are ordered by the position of the indicators that load on them
-(the mean position weighted by the squared loadings, so that the factor
-of the first indicators comes first) and signed so that each factor's
-loadings sum to a positive number. A target keeps the order of its
-columns, and only a factor whose specified targets are all zero is
-signed.
+equal loadings once; a rotation stays with its profile when
+\code{\link[=align_labels]{align_labels()}} reorders the profiles. A criterion does not order or
+sign the factors. Each is signed so that its loadings sum to a positive
+number, and they are ordered by the position of the indicators that load
+on them (the mean position weighted by the squared loadings, so that the
+factor of the first indicators comes first). Both rules read the
+loadings in the metric the rows are standardized to, so that the unit of
+an indicator decides neither. A sum that is zero to eight decimals is
+replaced by the factor's largest loading, and positions that agree to
+eight decimals by the factors' sums of squared loadings, the larger
+first; near such a tie a small change of the data can change the sign or
+the order. A target keeps the order of its columns, and only a factor
+whose specified targets are all zero is signed.
+
+When rotations that differ by more than the order and signs of the
+factors reach the same minimum (\code{n_solutions} above one, as under a
+target that leaves two orientations equally close), the criterion does
+not choose between them: the one reported is the first by its loadings,
+the larger first, whatever the starts, and has no standard errors.
 }
 
 \section{Standard errors}{
@@ -118,6 +144,13 @@ oblique rotation they differ slightly from Mplus's and lavaan's, which
 differentiate the criterion with rows scaled by the rotated loadings'
 lengths in place of the communalities. Latent GOLD's default errors are
 from the expected information.
+
+A loading the rotation holds fixed (one a target pins exactly) is not
+an estimate: it has no standard error, test or interval, in
+\code{"loadings"} and in \code{"standardized"}. The rotated rows of
+\code{"standardized"} take the covariance of \code{"loadings"}; for a fit with
+sampling \code{weights} that is the robust one, while the intercepts and
+unique variances of that table have no errors, as without a rotation.
 }
 
 \section{Tables}{
@@ -131,13 +164,16 @@ table (\code{profile}, \code{indicator}, \code{factor}, \code{loading}, \code{st
 without an error under an orthogonal rotation);
 \item \code{"rotation"}: one row per profile (\code{profile}, \code{rotation}, \code{type},
 \code{standardize}, \code{criterion}, \code{converged}, \code{identified}, \code{iterations},
-\code{n_starts}, \code{n_best}, \code{n_minima});
+\code{n_starts}, \code{n_converged}, \code{n_best}, \code{n_minima}, \code{n_solutions});
+\code{converged} says that a minimum was reached, \code{identified} that it is
+isolated and the only rotation at that minimum;
 \item \code{"standardized"}, \code{"factor_scores"} and \code{"class_factor_scores"} for the
 rotated factors (a standardized loading is the rotated loading over
 the indicator's model standard deviation, Mplus's EFA output).
 }
 
-\code{\link[=plot]{plot()}} draws the rotated loadings. \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}} and
+\code{\link[=plot]{plot()}} draws the rotated loadings, with intervals where they have
+standard errors. \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}} and
 \code{\link[=parameter_inference]{parameter_inference()}} keep the parameters the model is estimated in.
 }
 
@@ -146,13 +182,18 @@ the indicator's model standard deviation, Mplus's EFA output).
 \code{fmm()} raises \code{latents_bad_argument} for a rotation of a confirmatory
 model, of one factor, of a model with factor means or profile-specific
 factor variances, or with categorical indicators or covariates; for an
-unknown method or setting, a setting of another method, an oblique
-varimax, a target of the wrong shape or with too few specified loadings,
-or Kaiser's scale for an indicator without communality. It warns
-\code{latents_unconverged} when the rotation did not converge in \code{max_iter}
-iterations, and \code{latents_unidentified} when the criterion does not
-determine the rotation at its minimum; in both cases the rotated
-loadings have no standard errors.
+unknown method or setting (any setting with the method \code{"none"}), a
+setting of another method, an oblique varimax, a count or a seed that is
+not a whole number an integer holds, a target of the wrong shape, with
+\code{NaN} or with too few specified loadings, an indicator without model
+variance, or Kaiser's scale for an indicator without communality. It
+warns \code{latents_unconverged} when the rotation did not reach a minimum:
+it did not converge in \code{max_iter} iterations, no step lowered the
+criterion further (a criterion without a minimum), or it ended at a
+saddle or a maximum it could not leave. It warns \code{latents_unidentified}
+when the criterion does not determine the rotation at its minimum: it is
+flat in some direction, or several rotations tie. In every such case the
+rotated loadings have no standard errors.
 }
 
 \examples{
@@ -197,6 +238,9 @@ factor analysis. \emph{Multivariate Behavioral Research, 36}, 111-150.
 
 Jennrich, R. I. (1973). Standard errors for obliquely rotated factor
 loadings. \emph{Psychometrika, 38}, 593-604.
+
+Jennrich, R. I. (1979). Admissible values of gamma in direct oblimin
+rotation. \emph{Psychometrika, 44}, 173-177.
 
 Jennrich, R. I. (2002). A simple general method for oblique rotation.
 \emph{Psychometrika, 67}, 7-19.
