@@ -105,31 +105,43 @@
 
 #' Batched Cholesky factors of small symmetric positive definite matrices
 #'
+#' A matrix that is not positive definite, or not finite, has no factor: its
+#' row of the result is the identity's and it is flagged in the `"failed"`
+#' attribute, so one unit's failure does not stop the others'.
+#'
 #' @param matrices A `units x q^2` matrix: row i holds unit i's q x q matrix
 #'   in column-major order.
 #' @param q The dimension.
 #' @return The lower Cholesky factors in the same layout (upper entries 0),
-#'   or `NULL` when some matrix is not positive definite.
+#'   with a logical attribute `"failed"`, one per unit.
 #' @noRd
 .agh_batch_cholesky <- function(matrices, q) {
   at <- function(a, b) a + (b - 1L) * q
-  factor <- matrix(0, nrow(matrices), q * q)
+  n_units <- nrow(matrices)
+  failed <- rowSums(!is.finite(matrices)) > 0
+  matrices[failed, ] <- rep(as.vector(diag(q)), each = sum(failed))
   # The recursion runs over the q (at most 3) columns of the factor: each
   # column needs the ones before it, so it is a fold, not a map.
-  factor <- Reduce(function(current, j) {
+  state <- Reduce(function(current, j) {
+    factor <- current$factor
     previous <- seq_len(j - 1L)
-    square <- matrices[, at(j, j)] -
-      rowSums(current[, at(j, previous), drop = FALSE]^2)
-    if (any(!(square > 0))) return(NULL)
-    current[, at(j, j)] <- sqrt(square)
+    square <- matrices[, at(j, j)] - rowSums(factor[, at(j, previous), drop = FALSE]^2)
+    # A pivot that is not positive ends the unit's factorization; it is held
+    # at one so the remaining columns stay finite, and the unit is flagged.
+    lost <- !(is.finite(square) & square > 0)
+    square[lost] <- 1
+    factor[, at(j, j)] <- sqrt(square)
     below <- if (j < q) seq.int(j + 1L, q) else integer()
-    current[, at(below, j)] <- vapply(below, function(i) {
-      (matrices[, at(i, j)] - rowSums(current[, at(i, previous), drop = FALSE] *
-                                         current[, at(j, previous), drop = FALSE])) /
-        current[, at(j, j)]
-    }, numeric(nrow(matrices)))
-    current
-  }, seq_len(q), factor, accumulate = FALSE)
+    factor[, at(below, j)] <- vapply(below, function(i) {
+      (matrices[, at(i, j)] - rowSums(factor[, at(i, previous), drop = FALSE] *
+                                        factor[, at(j, previous), drop = FALSE])) /
+        factor[, at(j, j)]
+    }, numeric(n_units))
+    list(factor = factor, failed = current$failed | lost)
+  }, seq_len(q), list(factor = matrix(0, n_units, q * q), failed = failed))
+  factor <- state$factor
+  factor[state$failed, ] <- rep(as.vector(diag(q)), each = sum(state$failed))
+  attr(factor, "failed") <- state$failed
   factor
 }
 
@@ -158,73 +170,173 @@
 
 #' Each unit's posterior mode of standard normal random effects
 #'
-#' Newton's method on h(u) = l(u) - u'u / 2 for every unit at once, with the
-#' step halved for a unit whose h would fall. `derivatives(u)` returns the
-#' unit log likelihoods `value` at the units-by-q matrix `u`, their gradients
-#' `gradient` (units x q) and a positive definite approximation `information`
-#' (units x q^2) of minus their Hessian; an expected (Fisher) information is
-#' enough, since the mode only places the nodes.
+#' Damped Newton steps on h(u) = l(u) - u'u / 2 for every unit at once.
+#' `derivatives(u)` returns the unit log likelihoods `value` at the
+#' units-by-q matrix `u`, their gradients `gradient` (units x q) and a
+#' positive semidefinite approximation `information` (units x q^2) of minus
+#' their Hessian; an expected (Fisher) information is enough, since the mode
+#' and the curvature only place the nodes, and with it the Newton direction
+#' is always an ascent direction. Where minus the Hessian itself is not
+#' positive semidefinite everywhere (a zero-inflated count), `information`
+#' may be the exact one, for Newton's rate near the mode, with a positive
+#' semidefinite `fallback` in the same layout: a unit whose I + information
+#' has no Cholesky factor takes its step, and its nodes' spread, from the
+#' fallback.
+#'
+#' Each unit has its own line search along its direction d: the full step is
+#' halved until h rises by at least 1e-4 of the rise its slope predicts
+#' (Armijo), and a full step that leaves the slope along d above a tenth of
+#' what it was is doubled while h keeps rising. The doubling matters where
+#' the likelihood is exponential in u (a zero count under a large mean):
+#' there a Newton step has length one however far the mode is. A unit at
+#' h = -Inf (a density that underflowed) takes its full steps until h is
+#' finite.
+#'
+#' A unit has converged when its Newton step is below `tol` in every
+#' coordinate. It has not when no step along its direction raises h (it then
+#' stays where it is), when its curvature has no Cholesky factor (it is then
+#' given the prior's, the identity: the rule stays a valid one, only less
+#' well placed) or when `max_iter` steps did not suffice. `unit_converged`
+#' reports each unit; the caller decides what a failure means.
 #'
 #' @param derivatives Function of `u` as above.
 #' @param start Units-by-q starting values.
 #' @param max_iter Maximum Newton steps.
-#' @param tol Stop when every step is below this, in standard units.
+#' @param tol Stop when every unit's Newton step is below this, in standard
+#'   units.
 #' @return A list with `mode` (units x q), `factor` (units x q^2, the lower
-#'   Cholesky factor R of the curvature I + information at the mode) and
-#'   `converged`.
+#'   Cholesky factor R of the curvature I + information at the mode),
+#'   `objective` (h at the mode), `unit_converged` (one per unit),
+#'   `converged` (all of them) and `iterations`.
 #' @noRd
-.agh_mode <- function(derivatives, start, max_iter = 50L, tol = 1e-6) {
+.agh_mode <- function(derivatives, start, max_iter = 500L, tol = 1e-8) {
   q <- ncol(start)
+  n_units <- nrow(start)
   identity <- as.vector(diag(q))
-  curvature <- function(info) sweep(info, 2L, identity, "+")
-  objective <- function(at) at$value - rowSums(at$u^2) / 2
-  evaluate <- function(u) c(list(u = u), derivatives(u))
-  state <- evaluate(start)
-  step_once <- function(state) {
-    factor <- .agh_batch_cholesky(curvature(state$information), q)
-    if (is.null(factor)) {
-      stop(errorCondition("The curvature of a random-effect posterior is not positive definite.",
-                          class = "latents_vanished_density", call = NULL))
+  fields <- c("u", "value", "gradient", "information", "fallback", "objective", "force")
+  evaluate <- function(u) {
+    at <- derivatives(u)
+    at$u <- u
+    at$objective <- at$value - rowSums(u^2) / 2
+    # The gradient of h: that of the likelihood less u.
+    at$force <- at$gradient - u
+    at[intersect(fields, names(at))]
+  }
+  # Rows `rows` of every field of `from` into `into`.
+  take <- function(into, from, rows) {
+    if (!any(rows)) return(into)
+    into$u[rows, ] <- from$u[rows, ]
+    into$gradient[rows, ] <- from$gradient[rows, ]
+    into$information[rows, ] <- from$information[rows, ]
+    if (!is.null(from$fallback)) into$fallback[rows, ] <- from$fallback[rows, ]
+    into$force[rows, ] <- from$force[rows, ]
+    into$value[rows] <- from$value[rows]
+    into$objective[rows] <- from$objective[rows]
+    into
+  }
+  newton <- function(state) {
+    factor <- .agh_batch_cholesky(sweep(state$information, 2L, identity, "+"), q)
+    lost <- attr(factor, "failed")
+    if (any(lost) && !is.null(state$fallback)) {
+      safe <- .agh_batch_cholesky(
+        sweep(state$fallback[lost, , drop = FALSE], 2L, identity, "+"), q)
+      factor[lost, ] <- safe
+      lost[lost] <- attr(safe, "failed")
     }
-    direction <- .agh_batch_solve(factor, state$gradient - state$u, q)
+    direction <- .agh_batch_solve(factor, state$force, q)
     direction <- .agh_batch_solve(factor, direction, q, transpose = TRUE)
-    current <- objective(state)
-    # Step halving per unit: a unit keeps the largest of 1, 1/2, ... 1/2^10
-    # that does not lower its objective, or stays where it is.
-    scale <- rep(1, nrow(direction))
-    pending <- rep(TRUE, nrow(direction))
-    trial <- state
+    failed <- lost | rowSums(!is.finite(direction)) > 0
+    direction[failed, ] <- 0
+    list(factor = factor, direction = direction, failed = failed,
+         size = apply(abs(direction), 1L, max))
+  }
+  # h must not be NaN, and must rise by `gain` (0 from h = -Inf, where any
+  # step that is not NaN is taken).
+  rises <- function(candidate, current, gain) {
+    ok <- candidate >= current + gain - 1e-12 * (1 + abs(current))
+    !is.na(ok) & ok
+  }
+  state <- evaluate(start)
+  step <- newton(state)
+  stuck <- rep(FALSE, n_units)
+  iterations <- 0L
+  # Newton's iteration: each step starts from the last.
+  while (iterations < max_iter &&
+         any(pending <- step$size >= tol & !step$failed & !stuck)) {
+    iterations <- iterations + 1L
+    direction <- step$direction * pending
+    slope <- rowSums(state$force * direction)
+    updated <- state
+    waiting <- pending
+    full <- rep(FALSE, n_units)
+    scale <- rep(1, n_units)
     halvings <- 0L
-    while (any(pending) && halvings <= 10L) {
-      candidate <- evaluate(state$u + direction * scale)
-      better <- is.finite(objective(candidate)) &
-        objective(candidate) >= current - 1e-12 * (1 + abs(current))
-      accept <- pending & better
-      trial$u[accept, ] <- candidate$u[accept, ]
-      trial$value[accept] <- candidate$value[accept]
-      trial$gradient[accept, ] <- candidate$gradient[accept, , drop = FALSE]
-      trial$information[accept, ] <- candidate$information[accept, , drop = FALSE]
-      pending <- pending & !better
-      scale[pending] <- scale[pending] / 2
+    # Backtracking: every unit still waiting tries half its last step.
+    while (any(waiting) && halvings <= 40L) {
+      candidate <- evaluate(state$u + direction * (scale * waiting))
+      accepted <- waiting & rises(candidate$objective, state$objective,
+                                  1e-4 * scale * slope)
+      updated <- take(updated, candidate, accepted)
+      if (halvings == 0L) full <- accepted
+      waiting <- waiting & !accepted
+      scale[waiting] <- scale[waiting] / 2
       halvings <- halvings + 1L
     }
-    moved <- rowSums(abs(trial$u - state$u))
-    list(state = trial, moved = max(moved))
+    stuck <- stuck | waiting
+    # Forward tracking: a full step that hardly lowered the slope is doubled
+    # while h keeps rising.
+    growing <- full & is.finite(updated$objective) &
+      rowSums(updated$force * direction) > 0.1 * slope
+    scale <- rep(2, n_units)
+    doublings <- 0L
+    while (any(growing) && doublings < 60L) {
+      candidate <- evaluate(state$u + direction * (scale * growing))
+      better <- growing & !is.na(candidate$objective) &
+        candidate$objective > updated$objective
+      updated <- take(updated, candidate, better)
+      growing <- better & rowSums(candidate$force * direction) > 0
+      scale <- scale * 2
+      doublings <- doublings + 1L
+    }
+    state <- updated
+    step <- newton(state)
   }
-  iterations <- 0L
-  converged <- FALSE
-  while (iterations < max_iter && !converged) {
-    iterations <- iterations + 1L
-    result <- step_once(state)
-    state <- result$state
-    converged <- result$moved < tol
+  unit_converged <- step$size < tol & !step$failed & !stuck
+  list(mode = state$u, factor = step$factor, objective = state$objective,
+       unit_converged = unit_converged, converged = all(unit_converged),
+       iterations = iterations)
+}
+
+#' The better of several mode searches, unit by unit
+#'
+#' A posterior with more than one mode (a zero-inflated count: the zeros
+#' structural, or from a count part with a small mean) is searched from
+#' several starting points; each unit keeps the search that ended highest.
+#' @param derivatives As in `.agh_mode()`.
+#' @param starts A list of units-by-q starting values.
+#' @return As `.agh_mode()`.
+#' @noRd
+.agh_mode_best <- function(derivatives, starts) {
+  found <- lapply(starts, function(start) .agh_mode(derivatives, start))
+  if (length(found) == 1L) return(found[[1L]])
+  objective <- vapply(found, function(f) {
+    ifelse(is.na(f$objective), -Inf, f$objective)
+  }, numeric(nrow(starts[[1L]]))) |> matrix(ncol = length(found))
+  best <- max.col(objective, ties.method = "first")
+  pick <- function(field) {
+    Reduce(function(current, s) {
+      rows <- best == s
+      if (is.matrix(current)) current[rows, ] <- found[[s]][[field]][rows, ] else
+        current[rows] <- found[[s]][[field]][rows]
+      current
+    }, seq_along(found)[-1L], found[[1L]][[field]])
   }
-  factor <- .agh_batch_cholesky(curvature(state$information), q)
-  if (is.null(factor)) {
-    stop(errorCondition("The curvature of a random-effect posterior is not positive definite.",
-                        class = "latents_vanished_density", call = NULL))
-  }
-  list(mode = state$u, factor = factor, converged = converged)
+  factor <- pick("factor")
+  attr(factor, "failed") <- NULL
+  unit_converged <- pick("unit_converged")
+  list(mode = pick("mode"), factor = factor, objective = pick("objective"),
+       unit_converged = unit_converged, converged = all(unit_converged),
+       iterations = max(vapply(found, `[[`, integer(1), "iterations")))
 }
 
 #' Each unit's adaptive nodes and their log weights
@@ -276,7 +388,11 @@
       class = "latents_vanished_density", call = NULL))
   }
   log_likelihood <- .latents_log_sum_exp(total)
-  list(log_likelihood = log_likelihood, posterior = exp(total - log_likelihood))
+  # A unit whose density is zero at every node has no node posterior: its
+  # weights are zero, not -Inf - -Inf.
+  posterior <- exp(total - log_likelihood)
+  posterior[!is.finite(log_likelihood), ] <- 0
+  list(log_likelihood = log_likelihood, posterior = posterior)
 }
 
 #' Integrate a unit-wise log likelihood over normal random effects
@@ -290,10 +406,12 @@
 #' @param derivatives Function of a units-by-q matrix as in `.agh_mode()`.
 #' @param n_units Number of units.
 #' @param rule Result of `.agh_rule()`.
-#' @return The result of `.agh_marginal()`, with the `nodes`.
+#' @return The result of `.agh_marginal()`, with the `nodes` and the mode
+#'   search's `unit_converged`.
 #' @noRd
 .agh_integrate <- function(log_conditional, derivatives, n_units, rule) {
   located <- .agh_mode(derivatives, matrix(0, n_units, rule$n_random))
   nodes <- .agh_nodes(located$mode, located$factor, rule)
-  c(.agh_marginal(log_conditional(nodes$u), nodes$log_weight), list(nodes = nodes))
+  c(.agh_marginal(log_conditional(nodes$u), nodes$log_weight),
+    list(nodes = nodes, unit_converged = located$unit_converged))
 }
