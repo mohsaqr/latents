@@ -1,0 +1,815 @@
+{
+  "fit": [
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "log_likelihood": -3211.438,
+      "n_parameters": 15,
+      "bic": 6516.095
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "log_likelihood": -3211.471,
+      "n_parameters": 15,
+      "bic": 6516.162
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "log_likelihood": -3463.892,
+      "n_parameters": 14,
+      "bic": 7024.492
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "log_likelihood": -3463.895,
+      "n_parameters": 14,
+      "bic": 7024.499
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "log_likelihood": -3881.205,
+      "n_parameters": 14,
+      "bic": 7849.415
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "log_likelihood": -3303.203,
+      "n_parameters": 14,
+      "bic": 6693.41
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "log_likelihood": -4422.165,
+      "n_parameters": 19,
+      "bic": 8962.408
+    }
+  ],
+  "parameters": [
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|common|x",
+      "estimate": 0.287,
+      "se": 0.081
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.305,
+      "se": 0.046
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": -0.054,
+      "se": 0.058
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": 3.052,
+      "se": 0.127
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|class_2|time",
+      "estimate": 1.001,
+      "se": 0.076
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.892,
+      "se": 0.147
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "random|common|time|Variance",
+      "estimate": 0.495,
+      "se": 0.05
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "occasion|common|0|variance",
+      "estimate": 0.59,
+      "se": 0.08
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "occasion|common|1|variance",
+      "estimate": 0.479,
+      "se": 0.045
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "occasion|common|2|variance",
+      "estimate": 0.491,
+      "se": 0.058
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "occasion|common|3|variance",
+      "estimate": 0.467,
+      "se": 0.101
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 0.943,
+      "se": 0.108
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.421,
+      "se": 0.075
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "membership|class_2|x",
+      "estimate": -0.798,
+      "se": 0.173
+    },
+    {
+      "run": "ex8.3",
+      "example": "ex8.3",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.07,
+      "se": 0.173
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|common|x",
+      "estimate": 0.288,
+      "se": 0.081
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.305,
+      "se": 0.046
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": -0.053,
+      "se": 0.057
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": 3.052,
+      "se": 0.127
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|class_2|time",
+      "estimate": 1,
+      "se": 0.075
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.893,
+      "se": 0.147
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "random|common|time|Variance",
+      "estimate": 0.495,
+      "se": 0.05
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "occasion|common|0|variance",
+      "estimate": 0.59,
+      "se": 0.08
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "occasion|common|1|variance",
+      "estimate": 0.479,
+      "se": 0.045
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "occasion|common|2|variance",
+      "estimate": 0.491,
+      "se": 0.058
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "occasion|common|3|variance",
+      "estimate": 0.466,
+      "se": 0.101
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": 0.943,
+      "se": 0.109
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.422,
+      "se": 0.075
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "membership|class_2|x",
+      "estimate": -0.8,
+      "se": 0.175
+    },
+    {
+      "run": "ex8.3fine",
+      "example": "ex8.3",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.07,
+      "se": 0.174
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|x",
+      "estimate": 0.127,
+      "se": 0.166
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.424,
+      "se": 0.084
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.261,
+      "se": 0.124
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.045,
+      "se": 0.296
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.503,
+      "se": 0.099
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.463,
+      "se": 0.305
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.951,
+      "se": 0.301
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.519,
+      "se": 0.295
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.965,
+      "se": 0.287
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.243,
+      "se": 0.332
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "random|common|time|Variance",
+      "estimate": 0.431,
+      "se": 0.123
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.985,
+      "se": 0.18
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "membership|class_2|x",
+      "estimate": -1.211,
+      "se": 0.303
+    },
+    {
+      "run": "ex8.4",
+      "example": "ex8.4",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.008,
+      "se": 0.207
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|x",
+      "estimate": 0.128,
+      "se": 0.166
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.425,
+      "se": 0.083
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "random|common|(Intercept) ~ time|Covariance",
+      "estimate": 0.262,
+      "se": 0.122
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -3.046,
+      "se": 0.296
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|class_2|time",
+      "estimate": 0.503,
+      "se": 0.099
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:0|1",
+      "estimate": -3.464,
+      "se": 0.306
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:1|2",
+      "estimate": -2.952,
+      "se": 0.302
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:2|3",
+      "estimate": -2.52,
+      "se": 0.296
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|common|threshold:3|4",
+      "estimate": -1.966,
+      "se": 0.288
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.239,
+      "se": 0.325
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "random|common|time|Variance",
+      "estimate": 0.43,
+      "se": 0.123
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "coefficients|class_1|time",
+      "estimate": 0.984,
+      "se": 0.179
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "membership|class_2|x",
+      "estimate": -1.209,
+      "se": 0.303
+    },
+    {
+      "run": "ex8.4fine",
+      "example": "ex8.4",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -0.007,
+      "se": 0.208
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|x",
+      "estimate": 0.066,
+      "se": 0.109
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|time:x",
+      "estimate": -0.289,
+      "se": 0.241
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|I(time^2)",
+      "estimate": -9.365,
+      "se": 1.409
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:time",
+      "estimate": -20.643,
+      "se": 2.176
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:I(time^2)",
+      "estimate": 30.397,
+      "se": 3.199
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.753,
+      "se": 0.196
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|time",
+      "estimate": 5.835,
+      "se": 0.988
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:(Intercept)",
+      "estimate": 0.144,
+      "se": 0.337
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.703,
+      "se": 0.071
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|I(time^2)",
+      "estimate": -18.008,
+      "se": 3.055
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": -2.683,
+      "se": 0.511
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|time",
+      "estimate": 13.599,
+      "se": 2.589
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "membership|class_2|x",
+      "estimate": -3.434,
+      "se": 4.096
+    },
+    {
+      "run": "ex8.5zip",
+      "example": "ex8.5zip",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -1.386,
+      "se": 1.525
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|x",
+      "estimate": 0.125,
+      "se": 0.125
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|time:x",
+      "estimate": -0.55,
+      "se": 0.323
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|I(time^2)",
+      "estimate": -19.127,
+      "se": 2.684
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:time",
+      "estimate": -17.791,
+      "se": 4.554
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:I(time^2)",
+      "estimate": 23.383,
+      "se": 11.849
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": -2.778,
+      "se": 0.443
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_1|time",
+      "estimate": 14.351,
+      "se": 2.222
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|common|inflation:(Intercept)",
+      "estimate": 0.08,
+      "se": 0.333
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.708,
+      "se": 0.073
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|I(time^2)",
+      "estimate": -8.941,
+      "se": 2.118
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": -0.685,
+      "se": 0.186
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "coefficients|class_2|time",
+      "estimate": 5.332,
+      "se": 1.102
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "membership|class_2|x",
+      "estimate": -3.343,
+      "se": 2.566
+    },
+    {
+      "run": "ex8.5zip6",
+      "example": "ex8.5zip",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -1.273,
+      "se": 1.011
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|common|x",
+      "estimate": -0.276,
+      "se": 0.081
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|common|time:x",
+      "estimate": 0.178,
+      "se": 0.174
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_1|I(time^2)",
+      "estimate": -13.434,
+      "se": 0.88
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_1|(Intercept)",
+      "estimate": -1.619,
+      "se": 0.114
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_1|time",
+      "estimate": 9.366,
+      "se": 0.643
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "random|common|(Intercept)|Variance",
+      "estimate": 0.74,
+      "se": 0.086
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0|dispersion",
+      "estimate": 2.71,
+      "se": 0.776
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.1|dispersion",
+      "estimate": 3.353,
+      "se": 0.528
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.2|dispersion",
+      "estimate": 1.977,
+      "se": 0.321
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.3|dispersion",
+      "estimate": 1.884,
+      "se": 0.27
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.4|dispersion",
+      "estimate": 2.029,
+      "se": 0.284
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.5|dispersion",
+      "estimate": 1.951,
+      "se": 0.283
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.6|dispersion",
+      "estimate": 1.958,
+      "se": 0.373
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "occasion|common|0.7|dispersion",
+      "estimate": 2.609,
+      "se": 0.688
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_2|I(time^2)",
+      "estimate": -23.146,
+      "se": 5.309
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_2|(Intercept)",
+      "estimate": 0.532,
+      "se": 0.314
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "coefficients|class_2|time",
+      "estimate": 9.381,
+      "se": 2.903
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "membership|class_2|x",
+      "estimate": -114.308,
+      "se": 2.989
+    },
+    {
+      "run": "ex8.5nb",
+      "example": "ex8.5nb",
+      "key": "membership|class_2|(Intercept)",
+      "estimate": -273.211,
+      "se": 6.96
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-integrated-mplus.R",
+    "generated_at": "2026-12-12T01:41:00+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.3.dat",
+        "sha256": "a3abc2f371b9b7363e6bc702cf5fe84a1d08aae5d3321225f87188807ec3642a"
+      },
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.4.dat",
+        "sha256": "c781b2d0a00793424c5638551c587a0b72e165873a12d7abe63ca05bd3241791"
+      },
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.5a.dat",
+        "sha256": "969dda2ae6a85725606027ad893618258d53e14bba9c85af720c7bd3c52cb174"
+      },
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.5b.dat",
+        "sha256": "9469ac33bf5152f8511c474c1112c8284ee8087c49b6431741ed15f2411e5e90"
+      }
+    ],
+    "source": "Mplus User's Guide examples 8.3, 8.4 and 8.5 (posted inputs, data and outputs); the Mplus 9.1.1 Demo runs of the kit equivalence/growth-integrated/mplus (ex8.3, ex8.4, their refined OPTSEED runs with INTEGRATION = 40, and ex8.5zip6); estimator MLR"
+  }
+}

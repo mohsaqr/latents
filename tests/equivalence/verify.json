@@ -131,6 +131,12 @@
     },
     "survey": {
       "authority": "open-source"
+    },
+    "GLMMadaptive": {
+      "authority": "open-source"
+    },
+    "glmmTMB": {
+      "authority": "open-source"
     }
   },
   "related": {
@@ -458,6 +464,11 @@
       "monte_carlo()",
       "as.data.frame.latents_monte_carlo()",
       "summary.latents_monte_carlo()",
+      "as.data.frame.latents_growth_integrated()",
+      "coef.latents_growth_integrated()",
+      "get_results.latents_growth_integrated()",
+      "logLik.latents_growth_integrated()",
+      "vcov.latents_growth_integrated()",
       "simulate.latents_mixture_regression()"
     ],
     "not_numeric": {
@@ -541,7 +552,10 @@
       "simulate.multilpa_ri_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "as.data.frame.summary_latents_monte_carlo()": "tested in tests/testthat/test-monte-carlo.R against the study's own replications; the study itself is compared with Mplus and Latent GOLD through as.data.frame() and get_best()"
+      "as.data.frame.summary_latents_monte_carlo()": "tested in tests/testthat/test-monte-carlo.R against the study's own replications; the study itself is compared with Mplus and Latent GOLD through as.data.frame() and get_best()",
+      "confint.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
+      "nobs.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
+      "summary.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet"
     }
   }
 }

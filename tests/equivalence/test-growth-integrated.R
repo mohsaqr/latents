@@ -1,0 +1,425 @@
+# The edition of DESCRIPTION (Config/testthat/edition: 3), stated here because a re-run
+# of this file outside the package finds no DESCRIPTION and would fall back to edition 2.
+testthat::local_edition(3)
+
+# Growth mixtures of non-Gaussian outcomes with numerically integrated random
+# effects: mixture_regression(random =, family =) (R/growth-integrated.R,
+# R/quadrature-multi.R; ledger rows EST-06, GRO-08, GRO-09, GRO-10). References:
+#   Mplus 9.1.1        User's Guide examples 8.3 (censored), 8.4 (ordinal) and 8.5
+#                      (zero-inflated Poisson, negative binomial): the posted
+#                      outputs, the Demo's runs of the posted inputs, the Demo's
+#                      runs from those estimates with 40 integration points and
+#                      tight convergence (ex8.3fine, ex8.4fine), and example 8.5's
+#                      zero-inflated model on its first six occasions (the Demo's
+#                      limit), fixtures/growth-integrated-mplus.json.
+#   stats              the exact maximum likelihood (nested stats::integrate) of a
+#                      logistic and a Poisson GLMM with a correlated random
+#                      intercept and slope, one class;
+#   ordinal            ordinal::clmm's Laplace fit of an ordinal growth model;
+#                      both fixtures/growth-integrated-glmm.json, copied from
+#                      JStats (read only, commit f45cb6099).
+#   GLMMadaptive       mixed_model() of a negative binomial and a zero-inflated
+#                      Poisson random-intercept model, at 21 quadrature points.
+#   lme4, glmmTMB      glmer()'s and glmmTMB()'s Laplace fits.
+# One point of the adaptive rule is the Laplace approximation: the Laplace
+# references are compared through latents' likelihood under one point at the
+# reference's estimates (latents fits with three or more points).
+# Tolerances are stated at each comparison (compare_run() for Mplus). Mplus's
+# MLR errors against latents' robust errors times sqrt((n - 1) / n) (Mplus's
+# sandwich has no CR1 factor).
+
+mplus <- reference_fixture("fixtures/growth-integrated-mplus.json")
+glmm <- reference_fixture("fixtures/growth-integrated-glmm.json")
+covers <- c("mixture_regression()", "get_results.latents_growth_integrated()",
+            "as.data.frame.latents_growth_integrated()", "logLik.latents_growth_integrated()",
+            "coef.latents_growth_integrated()", "vcov.latents_growth_integrated()")
+
+# Long data of one example; Mplus reads the first columns its NAMES lists.
+ug_long <- function(file, outcome, n_occasions, times) {
+  wide <- utils::read.table(reference_data(file.path("data", file)))
+  wide <- wide[, seq_len(n_occasions + 1L)]
+  names(wide) <- c(paste0(outcome, seq_len(n_occasions)), "x")
+  wide$id <- seq_len(nrow(wide))
+  long <- stats::reshape(wide, direction = "long",
+                         varying = paste0(outcome, seq_len(n_occasions)),
+                         v.names = outcome, timevar = "time", times = times, idvar = "id")
+  long[order(long$id, long$time), c("id", "time", "x", outcome)]
+}
+
+# Mplus's model of each example in latents' terms: the growth factors on x
+# (common x and x:time), c ON x (membership), the random-effect covariance
+# equal across classes, 15 points per random effect.
+ug_fit <- function(example, occasions = NULL) {
+  data <- switch(example,
+    ex8.3 = ug_long("growth-integrated-ex8.3.dat", "y", 4L, 0:3),
+    ex8.4 = ug_long("growth-integrated-ex8.4.dat", "u", 4L, 0:3),
+    ex8.5zip = ug_long("growth-integrated-ex8.5a.dat", "u", 8L, seq(0, 0.7, by = 0.1)),
+    ex8.5nb = ug_long("growth-integrated-ex8.5b.dat", "u", 8L, seq(0, 0.7, by = 0.1)))
+  if (!is.null(occasions)) data <- subset(data, round(10 * time) %in% round(10 * occasions))
+  common <- list(data = data, n_classes = 2, id = "id", class_level = "group",
+                 membership = ~ x, random_covariance = "equal", integration_points = 15,
+                 n_starts = 8, seed = 1, vcov_type = "robust")
+  model <- switch(example,
+    ex8.3 = list(y ~ time + x + x:time, family = "censored_normal", censoring = "below",
+                 variance = "occasion", common = ~ x + x:time, random = ~ time),
+    ex8.4 = list(u ~ time + x + x:time, family = "ordinal", thresholds = "equal",
+                 common = ~ x + x:time, random = ~ time),
+    ex8.5zip = list(u ~ time + I(time^2) + x + x:time, family = "zero_inflated_poisson",
+                    inflation = "equal", inflation_covariates = ~ time + I(time^2),
+                    common = ~ x + x:time, random = ~ 1),
+    ex8.5nb = list(u ~ time + I(time^2) + x + x:time, family = "negative_binomial",
+                   variance = "occasion", common = ~ x + x:time, random = ~ 1))
+  do.call(mixture_regression, c(model, common))
+}
+
+# latents' estimate and robust error of every key of the fixture.
+latents_rows <- function(fit) {
+  scale <- sqrt((fit$spec$n_groups - 1) / fit$spec$n_groups)
+  coefficients <- as.data.frame(get_results(fit, "coefficients"))
+  random <- subset(as.data.frame(get_results(fit, "random")),
+                   parameter %in% c("Variance", "Covariance"))
+  membership <- as.data.frame(get_results(fit, "membership"))
+  tables <- list(
+    data.frame(key = sprintf("coefficients|%s|%s", coefficients$class, coefficients$term),
+               estimate = coefficients$estimate, se = coefficients$std_error),
+    data.frame(key = sprintf("random|common|%s|%s", random$term, random$parameter),
+               estimate = random$estimate, se = random$std_error),
+    data.frame(key = sprintf("membership|%s|%s", membership$class, membership$term),
+               estimate = membership$estimate, se = membership$std_error))
+  if (identical(fit$spec$variance, "occasion")) {
+    occasions <- as.data.frame(get_results(fit, "residual_variances"))
+    tables[[4L]] <- data.frame(key = sprintf("occasion|common|%s|%s", vapply(occasions$time, format, ""),
+                                             occasions$parameter),
+                               estimate = occasions$estimate, se = occasions$std_error)
+  }
+  rows <- do.call(rbind, tables)
+  rows$key <- sub("random|common|time ~ (Intercept)|", "random|common|(Intercept) ~ time|",
+                  rows$key, fixed = TRUE)
+  rows$se <- scale * rows$se
+  rows
+}
+
+# latents' parameters at Mplus's printed estimates (`rows`, one run of the
+# fixture): the coefficients, class logits, thresholds, occasion variances or
+# dispersions and the random-effect covariance as printed.
+params_at <- function(fit, rows) {
+  value <- function(key) {
+    found <- rows$estimate[rows$key == key]
+    if (length(found) == 1L) found else NA_real_
+  }
+  theta <- coef(fit)
+  coordinates <- names(theta)
+  keys <- rep(NA_character_, length(theta))
+  coefficient <- grepl("^coefficient\\.", coordinates)
+  keys[coefficient] <- sub("^coefficient\\.([^.]+)\\.", "coefficients|\\1|",
+                           coordinates[coefficient])
+  membership <- grepl("^membership\\.", coordinates)
+  keys[membership] <- sub("^membership\\.([^.]+)\\.", "membership|\\1|",
+                          coordinates[membership])
+  printed <- vapply(keys, \(key) if (is.na(key)) NA_real_ else value(key), 0)
+  theta[!is.na(printed)] <- printed[!is.na(printed)]
+  occasion <- grepl("^log_(sigma|dispersion)\\.occasion_", coordinates)
+  if (any(occasion)) {
+    position <- as.integer(sub("^.*occasion_", "", coordinates[occasion]))
+    times <- vapply(fit$spec$occasion_levels[position], format, "")
+    normal <- grepl("^log_sigma", coordinates[occasion])
+    kind <- ifelse(normal, "variance", "dispersion")
+    printed <- vapply(sprintf("occasion|common|%s|%s", times, kind), value, 0)
+    theta[occasion] <- ifelse(normal, 0.5 * log(printed), log(printed))
+  }
+  terms <- colnames(fit$spec$random_design)
+  covariance <- diag(vapply(sprintf("random|common|%s|Variance", terms), value, 0),
+                     length(terms))
+  if (length(terms) == 2L) {
+    covariance[1L, 2L] <- covariance[2L, 1L] <-
+      value(sprintf("random|common|%s ~ %s|Covariance", terms[1L], terms[2L]))
+  }
+  factor <- t(chol(covariance))
+  theta[grepl("^random\\.log_cholesky\\.", coordinates)] <- log(diag(factor))
+  theta[grepl("^random\\.cholesky\\.", coordinates)] <- factor[lower.tri(factor)]
+  # Shared ordinal thresholds: the first, then the logs of the gaps.
+  first <- grepl("^threshold\\.common\\.", coordinates)
+  if (any(first)) {
+    gaps <- grepl("^log_threshold_gap\\.common\\.", coordinates)
+    steps <- sub("^(threshold|log_threshold_gap)\\.common\\.", "", coordinates[first | gaps])
+    printed <- vapply(sprintf("coefficients|common|threshold:%s", steps), value, 0)
+    theta[first | gaps] <- c(printed[[1L]], log(diff(printed)))
+  }
+  latents:::.gi_unpack(fit$spec, theta, fit$params)
+}
+
+# latents' log likelihood at given parameters, with the nodes placed there.
+log_likelihood_at <- function(fit, params) {
+  latents:::.gi_evaluate(fit$spec, params,
+                         latents:::.gi_locate(fit$spec, params))$log_likelihood
+}
+
+# A copy of `fit` at given parameters, with its nodes, likelihood and robust
+# covariance there (the sandwich at Mplus's printed estimates).
+fit_at <- function(fit, params) {
+  fit$params <- params
+  fit$nodes <- latents:::.gi_locate(fit$spec, params)
+  fit$evaluation <- latents:::.gi_evaluate(fit$spec, params, fit$nodes)
+  fit$log_likelihood <- fit$evaluation$log_likelihood
+  fit$inference <- latents:::.gi_inference(fit, "robust")
+  fit
+}
+
+# Compares a fit with one Mplus run. Mplus integrates with its own adaptive
+# rule, whose log likelihood moves with the number of points (its 15- and
+# 40-point runs of example 8.3 differ by 0.033), while latents' quadrature has
+# converged (quadrature_change below 1e-4): the decisive likelihood check is
+# latents' own likelihood at Mplus's printed estimates, which may not exceed
+# latents' maximum and lies within 2e-3 of it. An estimate agrees within half
+# a printed unit plus 2% of Mplus's standard error: Mplus's convergence
+# criterion and integration move it along flat directions (a class logit's
+# error is 4.1 in example 8.5). Standard errors are latents' robust errors
+# at Mplus's printed estimates, within half a unit plus 3% of Mplus's.
+compare_run <- function(fit, which, errors = TRUE, unstable = character()) {
+  expected_fit <- mplus$fit[mplus$fit$run == which, ]
+  rows <- mplus$parameters[mplus$parameters$run == which, ]
+  ours <- latents_rows(fit)
+  ours <- ours[match(rows$key, ours$key), ]
+  expect_reference(sum(!is.na(ours$key)), nrow(rows), reference = mplus, covers = covers,
+                   quantity = sprintf("every Mplus parameter has a latents estimate, %s", which),
+                   tolerance = 0)
+  expect_reference(length(coef(fit)), as.integer(expected_fit$n_parameters), reference = mplus,
+                   covers = covers, quantity = sprintf("number of free parameters, %s", which),
+                   tolerance = 0)
+  expect_reference(as.numeric(logLik(fit)), expected_fit$log_likelihood, reference = mplus,
+                   covers = covers, quantity = sprintf("log likelihood, %s", which),
+                   tolerance = 0.05, note = "Mplus's adaptive integration moves its value by up to 0.033")
+  at_mplus <- fit_at(fit, params_at(fit, rows))
+  expect_reference(fit$log_likelihood - at_mplus$log_likelihood, 1e-3, reference = mplus,
+                   covers = "mixture_regression()", tolerance = 1e-3,
+                   quantity = sprintf("latents' maximum less its likelihood at Mplus's estimates, %s",
+                                      which),
+                   note = "within [0, 2e-3]: Mplus's printed point is no higher than latents' maximum")
+  invisible(lapply(seq_len(nrow(rows)), function(i) {
+    expect_reference(ours$estimate[[i]], rows$estimate[[i]], reference = mplus, covers = covers,
+                     tolerance = 0.5e-3 + 0.02 * rows$se[[i]],
+                     quantity = sprintf("estimate %s, %s", rows$key[[i]], which))
+  }))
+  if (!errors) return(invisible())
+  errors_at <- latents_rows(at_mplus)
+  errors_at <- errors_at[match(rows$key, errors_at$key), ]
+  invisible(lapply(seq_len(nrow(rows)), function(i) {
+    tolerance <- 0.5e-3 + 0.03 * rows$se[[i]]
+    quantity <- sprintf("robust standard error %s at Mplus's estimates, %s", rows$key[[i]], which)
+    if (rows$key[[i]] %in% unstable) {
+      expect_known_difference(errors_at$se[[i]], rows$se[[i]], reference = mplus, covers = covers,
+                              tolerance = tolerance, quantity = quantity,
+                              reason = paste("A weakly identified random-intercept variance (0.24,",
+                                             "error 0.33): latents' sandwich at Mplus's 15- and",
+                                             "40-point estimates, printed to three decimals, is 0.30",
+                                             "and 0.41, and Mplus's own two runs differ by 0.007; latents'",
+                                             "error is unchanged by re-placing the nodes or the step of",
+                                             "its numerical Hessian (equivalence/growth-integrated/README.md)."))
+    } else {
+      expect_reference(errors_at$se[[i]], rows$se[[i]], reference = mplus, covers = covers,
+                       tolerance = tolerance, quantity = quantity)
+    }
+  }))
+}
+
+fits <- list(ex8.3 = ug_fit("ex8.3"), ex8.4 = ug_fit("ex8.4"))
+
+test_that("the censored growth mixture is Mplus 9.1.1's (User's Guide example 8.3)", {
+  compare_run(fits$ex8.3, "ex8.3")
+  compare_run(fits$ex8.3, "ex8.3fine", errors = FALSE)
+})
+
+test_that("the ordinal growth mixture is Mplus 9.1.1's (User's Guide example 8.4)", {
+  unstable <- c("random|common|(Intercept)|Variance", "random|common|(Intercept) ~ time|Covariance")
+  compare_run(fits$ex8.4, "ex8.4", unstable = unstable)
+  compare_run(fits$ex8.4, "ex8.4fine", errors = FALSE)
+})
+
+test_that("the zero-inflated Poisson growth mixture is Mplus 9.1.1's (example 8.5, part 1)", {
+  compare_run(ug_fit("ex8.5zip"), "ex8.5zip")
+  compare_run(ug_fit("ex8.5zip", occasions = seq(0, 0.5, by = 0.1)), "ex8.5zip6")
+})
+
+test_that("Mplus's negative binomial maximum of example 8.5 is a three-person class", {
+  fit <- ug_fit("ex8.5nb")
+  rows <- subset(mplus$parameters, run == "ex8.5nb")
+  expected <- subset(mplus$fit, run == "ex8.5nb")
+  # latents' likelihood at Mplus's printed estimates: the class logit of 273
+  # with a slope of 114 on x puts three persons in a class of their own.
+  value <- log_likelihood_at(fit, params_at(fit, rows))
+  expect_reference(value, expected$log_likelihood, reference = mplus, covers = covers,
+                   quantity = "latents' log likelihood at Mplus's printed estimates, ex8.5nb",
+                   tolerance = 0.05,
+                   note = "estimates printed to three decimals; the class logit at 273")
+  expect_known_difference(as.numeric(logLik(fit)), expected$log_likelihood, reference = mplus,
+                          covers = covers, tolerance = 0.5e-3,
+                          quantity = "log likelihood from latents' starts, ex8.5nb",
+                          reason = paste("Mplus's best of 400 starts is a degenerate solution:",
+                                         "a class of three persons (share 0.006) separated by",
+                                         "a class logit of 273 + 114 x; latents' starts find",
+                                         "the two-class solution 2.5 below it."))
+  expect_reference(length(coef(fit)), as.integer(expected$n_parameters), reference = mplus,
+                   covers = covers, tolerance = 0,
+                   quantity = "number of free parameters, ex8.5nb")
+})
+
+# The log likelihood of a one-class fit's model at given parameters under the
+# adaptive rule of one point: the Laplace approximation.
+laplace_at <- function(fit, params) {
+  spec <- fit$spec
+  spec$rule <- latents:::.agh_rule(1L, spec$n_random)
+  latents:::.gi_evaluate(spec, params, latents:::.gi_locate(spec, params))$log_likelihood
+}
+
+test_that("one class is the exact maximum likelihood GLMM with a random intercept and slope", {
+  vector <- glmm$vector
+  invisible(lapply(seq_len(nrow(vector)), function(i) {
+    data <- vector$data[[i]]
+    family <- vector$family[[i]]
+    label <- vector$id[[i]]
+    fit <- mixture_regression(y ~ x + x2, data = data, n_classes = 1, family = family,
+                              id = "g", class_level = "group", random = ~ x,
+                              integration_points = 25, n_starts = 1, seed = 1, tol = 1e-10)
+    coefficients <- as.data.frame(get_results(fit, "coefficients"))
+    random <- as.data.frame(get_results(fit, "random"))
+    # The reference's maximum is stats::optim's (BFGS, numerical gradient):
+    # latents' likelihood at the reference's estimates is the reference's
+    # value (the same model), and latents' maximum is at least as high.
+    params <- fit$params
+    params$beta[, 1] <- vector$exact$fixef[[i]]
+    sd <- sqrt(c(vector$exact$var_intercept[[i]], vector$exact$var_slope[[i]]))
+    covariance <- diag(sd) %*% matrix(c(1, vector$exact$corr[[i]], vector$exact$corr[[i]], 1), 2L) %*%
+      diag(sd)
+    params$random_factor <- list(t(chol(covariance)))
+    expect_reference(log_likelihood_at(fit, params), vector$exact$log_likelihood[[i]],
+                     reference = "stats", covers = "mixture_regression()", tolerance = 1e-6,
+                     quantity = sprintf("log likelihood at the reference's estimates, %s (exact integration)",
+                                        label))
+    expect_reference(as.numeric(logLik(fit)) - vector$exact$log_likelihood[[i]], 4.95e-5,
+                     reference = "stats", covers = covers, tolerance = 5.05e-5,
+                     quantity = sprintf("latents' maximum less the reference's, %s (exact integration)",
+                                        label),
+                     note = "within [-1e-6, 1e-4]: the reference's optimum, to integration and optimizer accuracy, or above it")
+    expect_reference(coefficients$estimate, vector$exact$fixef[[i]], reference = "stats",
+                     covers = covers, tolerance = 5e-4,
+                     quantity = sprintf("fixed effects, %s (exact integration)", label))
+    random_values <- c(subset(random, parameter == "Variance")$estimate,
+                       subset(random, parameter == "Correlation")$estimate)
+    expected <- c(vector$exact$var_intercept[[i]], vector$exact$var_slope[[i]],
+                  vector$exact$corr[[i]])
+    quantity <- sprintf("random-effect variances and correlation, %s (exact integration)", label)
+    if (identical(label, "poisson-slope")) {
+      expect_known_difference(random_values, expected, reference = "stats", covers = covers,
+                              tolerance = 5e-4, quantity = quantity,
+                              reason = paste("The correlation is 0.93, near its bound, where the",
+                                             "likelihood is flat: latents' maximum is 3.0e-5 above",
+                                             "the reference's optim() stop, with the correlation",
+                                             "0.9352 against 0.9336."))
+    } else {
+      expect_reference(random_values, expected, reference = "stats", covers = covers,
+                       tolerance = 5e-4, quantity = quantity)
+    }
+  }))
+})
+
+test_that("one adaptive point is lme4::glmer's Laplace approximation", {
+  skip_without_reference("lme4")
+  vector <- glmm$vector
+  invisible(lapply(seq_len(nrow(vector)), function(i) {
+    data <- vector$data[[i]]
+    family <- vector$family[[i]]
+    reference <- lme4::glmer(y ~ x + x2 + (1 + x | g), data = data, family = family, nAGQ = 1,
+                             control = lme4::glmerControl(optimizer = "bobyqa", tolPwrss = 1e-12,
+                                                          optCtrl = list(maxfun = 1e5, rhoend = 1e-10)))
+    fit <- mixture_regression(y ~ x + x2, data = data, n_classes = 1, family = family,
+                              id = "g", class_level = "group", random = ~ x,
+                              integration_points = 5, n_starts = 1, seed = 1, vcov_type = "none")
+    params <- fit$params
+    params$beta[, 1] <- lme4::fixef(reference)
+    params$random_factor <- list(t(chol(as.matrix(lme4::VarCorr(reference)$g))))
+    expect_reference(laplace_at(fit, params), as.numeric(stats::logLik(reference)),
+                     reference = "lme4", covers = "mixture_regression()", tolerance = 1e-8,
+                     quantity = sprintf("Laplace log likelihood at glmer's estimates, %s",
+                                        vector$id[[i]]))
+  }))
+})
+
+test_that("one adaptive point is ordinal::clmm's Laplace approximation", {
+  reference <- glmm$ordinal
+  data <- reference$data
+  fit <- mixture_regression(y ~ time + x + time:x, data = data, n_classes = 1,
+                            family = "ordinal", id = "id", class_level = "group",
+                            random = ~ time, integration_points = 3, n_starts = 1, seed = 1,
+                            vcov_type = "none")
+  params <- fit$params
+  params$beta[, 1] <- reference$beta
+  params$thresholds[, 1] <- reference$thresholds
+  covariance <- matrix(c(reference$var_intercept, reference$cov, reference$cov,
+                         reference$var_slope), 2L)
+  params$random_factor <- list(t(chol(covariance)))
+  expect_reference(laplace_at(fit, params), reference$log_likelihood, reference = "ordinal",
+                   covers = "mixture_regression()", tolerance = 0.5e-3 + 1e-8,
+                   quantity = "Laplace log likelihood at clmm's estimates, ordinal growth (printed to 3 decimals)")
+  expect_reference(length(coef(fit)), as.integer(reference$n_parameters), reference = "ordinal",
+                   covers = covers, tolerance = 0,
+                   quantity = "number of free parameters, ordinal growth (ordinal::clmm)")
+})
+
+test_that("one class is GLMMadaptive's negative binomial and zero-inflated Poisson models", {
+  skip_without_reference("GLMMadaptive")
+  control <- list(tol1 = 1e-10, tol2 = 1e-10, tol3 = 1e-12, iter_EM = 200, iter_qN_outer = 50)
+  zip_data <- subset(ug_long("growth-integrated-ex8.5a.dat", "u", 8L, seq(0, 0.7, by = 0.1)),
+                     id <= 200)
+  nb_data <- subset(ug_long("growth-integrated-ex8.5b.dat", "u", 8L, seq(0, 0.7, by = 0.1)),
+                    id <= 200)
+  zip <- mixture_regression(u ~ time + x, data = zip_data, n_classes = 1,
+                            family = "zero_inflated_poisson", id = "id", class_level = "group",
+                            random = ~ 1, inflation = "equal", integration_points = 21,
+                            n_starts = 1, seed = 1, tol = 1e-10, vcov_type = "observed")
+  reference <- GLMMadaptive::mixed_model(u ~ time + x, random = ~ 1 | id, data = zip_data,
+                                         family = GLMMadaptive::zi.poisson(), zi_fixed = ~ 1,
+                                         nAGQ = 21, control = control)
+  table <- rbind(summary(reference)$coef_table, summary(reference)$coef_table_zi)
+  coefficients <- as.data.frame(get_results(zip, "coefficients"))
+  random <- as.data.frame(get_results(zip, "random"))
+  expect_reference(as.numeric(logLik(zip)), as.numeric(stats::logLik(reference)),
+                   reference = "GLMMadaptive", covers = covers, tolerance = 1e-5,
+                   quantity = "log likelihood, zero-inflated Poisson (GLMMadaptive, 21 points)")
+  expect_reference(c(coefficients$estimate, subset(random, parameter == "Variance")$estimate),
+                   unname(c(table[, "Estimate"], reference$D)), reference = "GLMMadaptive",
+                   covers = covers, tolerance = 1e-4,
+                   quantity = "count, zero and random-intercept estimates, zero-inflated Poisson (GLMMadaptive)")
+  expect_reference(coefficients$std_error, unname(table[, "Std.Err"]), reference = "GLMMadaptive",
+                   covers = covers, tolerance = 1e-4,
+                   quantity = "standard errors, zero-inflated Poisson (GLMMadaptive)")
+  nb <- mixture_regression(u ~ time + x, data = nb_data, n_classes = 1,
+                           family = "negative_binomial", id = "id", class_level = "group",
+                           random = ~ 1, integration_points = 21, n_starts = 1, seed = 1,
+                           tol = 1e-10, vcov_type = "observed")
+  reference_nb <- GLMMadaptive::mixed_model(u ~ time + x, random = ~ 1 | id, data = nb_data,
+                                            family = GLMMadaptive::negative.binomial(),
+                                            nAGQ = 21, control = control)
+  coefficients_nb <- subset(as.data.frame(get_results(nb, "coefficients")), term != "dispersion")
+  expect_reference(as.numeric(logLik(nb)), as.numeric(stats::logLik(reference_nb)),
+                   reference = "GLMMadaptive", covers = covers, tolerance = 1e-5,
+                   quantity = "log likelihood, negative binomial (GLMMadaptive, 21 points)")
+  # GLMMadaptive's phi is the size; latents' dispersion is its inverse (Mplus's alpha).
+  expect_reference(c(coefficients_nb$estimate, 1 / nb$params$sigma2[[1L]],
+                     subset(as.data.frame(get_results(nb, "random")), parameter == "Variance")$estimate),
+                   unname(c(GLMMadaptive::fixef(reference_nb), exp(reference_nb$phis), reference_nb$D)),
+                   reference = "GLMMadaptive", covers = covers, tolerance = 1e-4,
+                   quantity = "coefficients, size and random-intercept variance, negative binomial (GLMMadaptive)")
+  expect_reference(coefficients_nb$std_error, unname(summary(reference_nb)$coef_table[, "Std.Err"]),
+                   reference = "GLMMadaptive", covers = covers, tolerance = 1e-4,
+                   quantity = "standard errors, negative binomial (GLMMadaptive)")
+  skip_without_reference("glmmTMB")
+  reference_tmb <- glmmTMB::glmmTMB(u ~ time + x + (1 | id), data = nb_data,
+                                    family = glmmTMB::nbinom2())
+  params <- nb$params
+  params$beta[, 1] <- glmmTMB::fixef(reference_tmb)$cond
+  params$random_factor <- list(matrix(sqrt(as.numeric(glmmTMB::VarCorr(reference_tmb)$cond$id))))
+  params$sigma2[] <- 1 / glmmTMB::sigma(reference_tmb)
+  expect_reference(laplace_at(nb, params), as.numeric(stats::logLik(reference_tmb)),
+                   reference = "glmmTMB", covers = "mixture_regression()", tolerance = 1e-8,
+                   quantity = "Laplace log likelihood at glmmTMB's estimates, negative binomial")
+})
