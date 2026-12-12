@@ -319,7 +319,11 @@ utils::globalVariables(c(
   # let labels of lines ending close together overlap.
   span <- range(c(frame$mean, frame$lower, frame$upper, ylim), na.rm = TRUE)
   last <- frame[frame$position == n_x, , drop = FALSE]
-  last$y <- .gg_spread(last$mean, gap = 0.075 * max(diff(span), 1e-8))
+  # A frame with a `panel` column is drawn one panel per level by its caller
+  # (`facet_wrap(~panel)`): the labels are kept apart within each panel.
+  spread <- function(values) .gg_spread(values, gap = 0.075 * max(diff(span), 1e-8))
+  last$y <- if (is.null(last$panel)) spread(last$mean) else
+    stats::ave(last$mean, last$panel, FUN = spread)
   last$x <- n_x + 0.2 + width / 2
   plot <- ggplot2::ggplot(frame, ggplot2::aes(x, mean, colour = profile_label,
                                               group = profile_label))

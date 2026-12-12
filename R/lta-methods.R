@@ -741,6 +741,87 @@ parameter_inference.multilpa_lta <-function(x, data = NULL, level = 0.95,
   fit
 }
 
+#' One profile view per occasion of a partial-invariance fit
+#'
+#' The fit holds one copy per occasion of each indicator measured afresh
+#' (`y.occasion_1`, `y.occasion_2`, ...). A view of occasion t names every
+#' indicator as supplied: the invariant ones with their one definition, the
+#' occasion-specific ones with their definition at t.
+#' @param view From `.lta_plot_view()`, of a fit with `partial_map`.
+#' @return A list of views, named `"Occasion t"`, each with `vars`,
+#'   `continuous`, `categorical`, `means`, `variances` and
+#'   `response_probabilities` in the supplied indicators.
+#' @noRd
+.lta_partial_views <- function(view) {
+  map <- view$partial_map
+  stopifnot("a partial-invariance fit" = is.data.frame(map))
+  occasions <- sort(unique(map$occasion))
+  original <- view$partial_original
+  supplied_categorical <- intersect(original$vars, original$categorical)
+  supplied_continuous <- setdiff(original$vars, c(original$categorical, view$ordinal,
+                                                  view$count, view$censored))
+  views <- lapply(occasions, function(occasion) {
+    # The fitted column of each supplied indicator at this occasion.
+    here <- map[map$occasion == occasion, , drop = FALSE]
+    fitted <- function(indicators) {
+      at <- match(indicators, here$indicator)
+      stats::setNames(ifelse(is.na(at), indicators, here$column[at]), indicators)
+    }
+    one <- view
+    columns <- fitted(supplied_continuous)
+    one$means <- view$means[, columns, drop = FALSE]
+    one$variances <- view$variances[, columns, drop = FALSE]
+    colnames(one$means) <- colnames(one$variances) <- names(columns)
+    items <- fitted(supplied_categorical)
+    if (length(items) > 0L) {
+      one$response_probabilities <- stats::setNames(
+        view$response_probabilities[items], names(items))
+    }
+    one$continuous <- supplied_continuous
+    one$categorical <- supplied_categorical
+    one
+  })
+  stats::setNames(views, sprintf("Occasion %d", occasions))
+}
+
+#' Profile view of a partial-invariance fit: one panel per occasion
+#'
+#' Each indicator appears once, under its own name; the occasion is the
+#' panel, so an indicator measured afresh is read down the panels. Profiles
+#' keep their colour and marker shape across panels.
+#' @param view From `.lta_plot_view()`.
+#' @param labels,main,subtitle,statistic As for `plot()`.
+#' @return A ggplot object.
+#' @noRd
+.lta_partial_profiles <- function(view, labels, main, subtitle, statistic) {
+  views <- .lta_partial_views(view)
+  key <- .gg_profile_key(view)
+  categorical_only <- length(views[[1L]]$continuous) == 0L
+  drawn <- lapply(views, function(one) {
+    if (categorical_only) .gg_categorical_summary_frame(one, key, statistic) else
+      .gg_mean_frame(one, key, "raw", NULL)
+  })
+  frame <- do.call(rbind, lapply(names(drawn), function(panel) {
+    cbind(drawn[[panel]]$frame, panel = factor(panel, levels = names(drawn)))
+  }))
+  vars <- drawn[[1L]]$vars
+  afresh <- unique(view$partial_map$indicator)
+  .gg_series_plot(frame, key, labels, FALSE,
+                  y_label = if (categorical_only)
+                    paste("Estimated", statistic, "(category score)") else
+                      paste("Estimated", statistic),
+                  x_labels = vars,
+                  ylim = if (categorical_only) drawn[[1L]]$range) +
+    ggplot2::facet_wrap(~panel, ncol = 1L) +
+    .gg_titles(main, subtitle,
+               sprintf("Profile %ss across %d indicator%s, by occasion", statistic,
+                       length(vars), if (length(vars) == 1L) "" else "s"),
+               sprintf("%d profiles%s; %s measured afresh at each occasion",
+                       view$n_profiles, .gg_group_class_text(view),
+                       paste(afresh, collapse = ", ")),
+               caption = .gg_undrawn_caption(views[[1L]], vars))
+}
+
 #' @noRd
 #' @export
 plot.multilpa_lta <-function(x, main = NULL, subtitle = NULL,
@@ -782,6 +863,11 @@ plot.multilpa_lta <-function(x, main = NULL, subtitle = NULL,
     view <- .lta_plot_view(x)
     if (identical(what, "sequences")) {
       return(.gg_view_sequences(view, labels, cell_labels, main, subtitle))
+    }
+    # Partial invariance: one indicator under its own name, the occasion as
+    # the panel, not one indicator per expanded column.
+    if (!is.null(x$partial_map)) {
+      return(.lta_partial_profiles(view, labels, main, subtitle, statistic))
     }
     return(.gg_view_profiles(view, "raw", labels, NULL, main, subtitle,
                              statistic = statistic))

@@ -551,3 +551,39 @@ test_that("a covariate of the group classes identifies them on two occasions (14
   expect_lt(max(abs(wald$estimate - truth) / wald$standard_error), 3)
   expect_equal(wald$estimate, truth, tolerance = 0.3)
 })
+
+test_that("the profile plot of a partial-invariance fit shows each indicator once (16)", {
+  skip_if_not_installed("ggplot2")
+  fit <- partial_fit(review_panel, c("y1", "y2", "y3"), "y2")
+  drawn <- plot(fit, what = "profiles")
+  expect_s3_class(drawn, "ggplot")
+  expect_identical(levels(drawn$data$indicator), c("y1", "y2", "y3"))
+  expect_identical(levels(drawn$data$panel), paste("Occasion", 1:3))
+  expect_identical(nrow(drawn$data), 3L * 3L * 2L)
+  # the invariant indicators repeat down the panels, the occasion-specific
+  # one takes its occasion's means
+  profiles <- get_results(fit, "profiles")
+  by_panel <- function(indicator) {
+    rows <- drawn$data[drawn$data$indicator == indicator, ]
+    rows[order(rows$panel, rows$profile), ]
+  }
+  expect_equal(by_panel("y1")$mean,
+               rep(profiles$mean[profiles$indicator == "y1"], 3L), tolerance = 1e-12)
+  afresh <- profiles[profiles$indicator == "y2", ]
+  afresh <- afresh[order(afresh$occasion, afresh$profile), ]
+  expect_equal(by_panel("y2")$mean, afresh$mean, tolerance = 1e-12)
+  # profiles are told apart by colour and by marker shape
+  built <- ggplot2::ggplot_build(drawn)
+  points <- built$data[[2L]]
+  expect_identical(length(unique(points$shape)), 2L)
+  expect_true(all(unique(points$fill) %in%
+                    c("#E69F00", "#56B4E9", "#009E73", "#F0E442", "#0072B2",
+                      "#D55E00", "#CC79A7", "#999999", "#000000")))
+  expect_identical(nrow(built$layout$layout), 3L)
+  # an occasion-specific categorical item is named once among those not drawn
+  item <- partial_fit(review_panel, c("y1", "y3", "u"), "u", categorical = "u")
+  item_plot <- plot(item, what = "profiles")
+  expect_identical(levels(item_plot$data$indicator), c("y1", "y3"))
+  expect_match(item_plot$labels$caption, "categorical u (", fixed = TRUE)
+  expect_no_match(item_plot$labels$caption, "occasion_", fixed = TRUE)
+})
