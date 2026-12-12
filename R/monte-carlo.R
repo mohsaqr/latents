@@ -38,26 +38,58 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' them: pass them as `start` (the list [starting_values()] describes) with
 #' `max_iter = 0`. Such a model at given values is not an estimate: its
 #' values are taken as the population, and its refits estimate with the
-#' default number of iterations. The analysis models are given as fits too: each is refitted, as it was fitted,
-#' to every data set, so a model with fewer or more classes, a restricted
-#' model or a different covariance structure is studied by fitting it once
-#' and passing it. Classes are matched to the population's by the true
-#' classes of each data set (the permutation of the estimated classes that
-#' agrees best with them), so label switching does not mix the classes.
+#' default number of iterations of its estimator. The population values are
+#' read from the model's coefficients, never estimated, so every coefficient
+#' has its value, one the model holds fixed or at a boundary included.
+#'
+#' The analysis models are given as fits too: each is refitted, as it was
+#' fitted, to every data set, so a model with fewer or more classes, a
+#' restricted model or a different covariance structure is studied by fitting
+#' it once and passing it. A refit is the fit's own specification: its
+#' covariance structure, constraints, parameters held `fixed` (at the fit's
+#' values), sampling weights, centring and scaling. A model whose
+#' specification a refit cannot carry is refused, not replaced by another
+#' estimator: a fit from [fit_staged()], a fit with a sampling design
+#' (`strata`, `fpc`), a fit with `fixed` parameters under another number of
+#' classes. Every analysis model is fitted to indicators the population model
+#' simulates, and all of them to the same indicators.
+#'
+#' Classes are matched to the population's by the true classes of each data
+#' set: the assignment of estimated to true classes with the largest
+#' agreement, found exactly (Kuhn, 1955); group classes are matched the same
+#' way, one vote per group. A match is used when it is the only best one and
+#' no class is empty; otherwise the replication is counted as not matched and
+#' left out of the parameter summaries. When the match renames classes, a
+#' class's own parameters (means, variances, probabilities, transition logits
+#' against staying) are renamed with it. A parameter coded against a
+#' reference class (a membership or initial-state logit against the last
+#' class, a regression coefficient, an ordinal location) is another parameter
+#' under the new names: it is left out of that replication, and the
+#' parameter table counts those replications in `n_excluded`. An analysis
+#' model with another number of classes or of group classes than the
+#' population has no population values: its class labels are arbitrary, and
+#' only the average and spread of its estimates are reported.
 #'
 #' As in Mplus, the analysis model that is the population model starts from
 #' the population values (`starts = "population"`), one start per data set;
-#' every other analysis model starts from random starts. A replication whose
-#' fit fails, does not converge, or whose standard errors cannot be computed
-#' is counted, reported in [get_candidates()] with its reason, and left out
-#' of the summaries; a warning names how many there were.
+#' every other analysis model starts from random starts. Every replication is
+#' counted: a fit that fails or does not converge, a fit whose standard
+#' errors cannot be computed, a fit on a boundary, a fit whose classes could
+#' not be matched, a data set that could not be drawn and a parallel worker
+#' that returned nothing are each recorded in [get_candidates()] with their
+#' reason, and each statistic is computed over the replications that have it
+#' (`n_estimates`, `n_tests`); a warning names how many were left out. A data
+#' set of another size (`n`) that lacks an occasion of a transition model's
+#' design is not refitted, because its transitions would not be the
+#' population's.
 #'
 #' @param population A fitted model to draw the data sets from: from [lpa()],
 #'   [lca()], [multilpa()], [multilca()], [fmm()] or [lta()] (see
 #'   [latents-simulate] for what is drawn).
 #' @param n `NULL` (the population's own sample) or the number of units of
 #'   each data set: rows, groups of a multilevel model, persons of a
-#'   transition model. See [latents-simulate].
+#'   transition model. See [latents-simulate]. Centring and scaling are
+#'   applied again in every refit, as the fit applied them.
 #' @param reps Number of data sets (replications), at least 2.
 #' @param analysis `NULL` (the population model itself), a fitted model, or a
 #'   named list of fitted models: the specifications fitted to every data set.
@@ -66,11 +98,18 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' @param n_classes `NULL`, or numbers of classes: the analysis model (the
 #'   population model when `analysis` is `NULL`) is fitted with each, and the
 #'   models are named `k1`, `k2`, and so on. With several numbers this is a
-#'   class enumeration study.
-#' @param lrt `NULL`, or the names of two analysis models with the same number
-#'   of classes, the restricted model first: the likelihood-ratio test of the
-#'   first against the second is computed in every replication, with degrees
-#'   of freedom equal to the difference in their numbers of parameters.
+#'   class enumeration study. A transition model has at least two.
+#' @param lrt `NULL`, or the names of two analysis models, the restricted
+#'   model first: the likelihood-ratio test of the first against the second
+#'   is computed in every replication, with degrees of freedom equal to the
+#'   difference in their numbers of parameters. The first must be a
+#'   restriction of the second inside the same classes, by the nesting rules
+#'   of [compare_models()] and [bootstrap_lrt()]; a comparison of numbers of
+#'   classes, whose statistic is not chi-square, is refused. A replication
+#'   whose unrestricted refit has the lower likelihood (a worse optimum), or
+#'   whose refits do not differ in their numbers of parameters, gives no
+#'   test and is counted (`lrt_error` in [get_candidates()], `n_invalid` in
+#'   [get_best()]).
 #' @param alpha Significance level of the parameter tests and of `lrt`.
 #' @param level Confidence level of the intervals whose coverage is counted.
 #' @param starts `"population"`: the analysis model that is the population
@@ -82,46 +121,77 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'   reproducible and the caller's random stream is restored afterwards.
 #' @param cores Number of processes to spread the replications over. The
 #'   result does not depend on it.
+#' @param missing_pattern `"complete"`: every value of every data set is
+#'   drawn. `"observed"`: each data set has the missing values of the
+#'   population model's own sample, cell for cell, as the parametric
+#'   bootstrap of a `missing = "fiml"` fit carries them (the pattern is
+#'   taken as fixed: missing completely at random given the pattern). It
+#'   needs `n = NULL` and analysis models fitted with `missing = "fiml"`.
 #' @return An object of class `latents_monte_carlo`. Its tables:
 #'   * `as.data.frame()`: one row per analysis model and parameter: `model`,
-#'     the parameter's label columns (as in [parameter_inference()]),
+#'     the parameter's label columns (as in [parameter_inference()]; a general
+#'     transition model also has its measurement coefficients, in the block
+#'     `"measurement"`, named in `term` on the scale they are estimated on),
 #'     `population` (the population value; `NA` for a parameter the
-#'     population model does not have), `average` (mean estimate), `sd`
-#'     (standard deviation of the estimates), `se_average` (mean standard
-#'     error), `se_ratio` (`se_average / sd`), `bias` (`average -
-#'     population`), `relative_bias` (`bias / population`), `mse` (mean of
-#'     `(estimate - population)^2`), `coverage` (share of intervals at
-#'     `level` that contain the population value), `power` (share of
-#'     replications with `p_value < alpha`; `NA` for a parameter that
-#'     [parameter_inference()] does not test, such as a variance or a
-#'     probability), `n_estimates` and `aligned` (whether the classes were
-#'     matched to the population's; `FALSE` for a model with another number
-#'     of classes, whose class labels are arbitrary);
+#'     population model does not have, and for every parameter of a model
+#'     that is not `aligned`), `average` (mean estimate), `sd` (standard
+#'     deviation of the estimates), `se_average` (mean standard error),
+#'     `se_ratio` (`se_average / sd`), `bias` (`average - population`),
+#'     `relative_bias` (`bias / population`), `mse` (mean of `(estimate -
+#'     population)^2`), `coverage` (share of the intervals at `level` that
+#'     contain the population value), `power` (share of the `n_tests`
+#'     replications with a test whose `p_value < alpha`; `NA` for a
+#'     parameter that [parameter_inference()] does not test, such as a
+#'     variance or a probability), `n_estimates` (replications with an
+#'     estimate), `n_se` (with a standard error), `n_tests` (with a
+#'     p-value), `n_excluded` (replications the parameter was left out of
+#'     because their classes were renamed and it is coded against a
+#'     reference class) and `aligned` (whether the model has the
+#'     population's classes, so that its replications are matched to them
+#'     and summarised against the population values);
 #'   * [get_candidates()]: one row per replication and analysis model: its
 #'     fit (`log_likelihood`, `n_parameters`, `aic`, `bic`, `sabic`),
-#'     `converged`, `valid`, `permutation` (the matched classes), the
-#'     likelihood-ratio test (`lrt_statistic`, `lrt_df`, `lrt_p_value`, on the
-#'     unrestricted model's row), `error` and `warnings`;
+#'     `fitted` (the refit returned a model), `converged`, `boundary`
+#'     (an estimate on a boundary), `inference` (standard errors were
+#'     computed), `aligned` (its classes were matched to the population's;
+#'     `NA` for a model with other classes), `relabelled` (the match renamed
+#'     classes), `valid` (fitted and converged: it enters the criteria),
+#'     `permutation` and `group_permutation` (the true class of each
+#'     estimated class), `error` (why a replication was left out of
+#'     something), `warnings`, and the likelihood-ratio test
+#'     (`lrt_statistic`, `lrt_df`, `lrt_p_value`, `lrt_error`, on the
+#'     unrestricted model's row);
 #'   * [get_best()]: one row per criterion (`aic`, `bic`, `sabic`, `lrt`) and
 #'     analysis model: `chosen` (in how many replications it was chosen),
-#'     `proportion` (of the replications in which every model compared was
-#'     valid) and `n_valid`. For `lrt`, the unrestricted model's proportion is
-#'     the power of the test;
+#'     `proportion` (of the `n_valid` replications in which every model
+#'     compared was valid, or for `lrt` gave a test) and `n_invalid` (the
+#'     other replications). For `lrt`, the unrestricted model's proportion
+#'     is the power of the test;
 #'   * [get_replication()]: one row per replication, analysis model and
-#'     parameter: the estimate, its standard error, p-value and interval;
-#'   * `summary()`: one row per analysis model, the means and standard
-#'     deviations of its log likelihood and criteria, and its selection rates.
+#'     parameter: the estimate, its standard error, p-value and interval,
+#'     and `aligned`;
+#'   * `summary()`: one row per analysis model: how many of its replications
+#'     were fitted, converged, had standard errors, were on a boundary and
+#'     were matched (`n_fitted`, `n_converged`, `n_inference`, `n_boundary`,
+#'     `n_aligned`), the means and standard deviations of its log likelihood
+#'     and criteria, and its selection rates.
 #'
-#'   Errors: `latents_bad_argument` for an invalid argument;
-#'   `latents_not_a_fit` when `population` or an analysis model is not a
-#'   fitted model; `latents_unsupported_simulation` for a population
-#'   [simulate()] cannot draw from or an analysis model that cannot be
-#'   refitted; `latents_bad_nesting` for an `lrt` pair that is not a
-#'   restriction with the same number of classes. Warnings:
-#'   `latents_failed_replicates` when replications failed;
-#'   `latents_no_population_values` when the population model's own
-#'   parameter table cannot be computed (its values are then `NA`).
+#'   Errors: `latents_bad_argument` for an invalid argument, an analysis
+#'   model with an indicator the population model does not simulate, and
+#'   analysis models on different indicators; `latents_not_a_fit` when
+#'   `population` or an analysis model is not a fitted model;
+#'   `latents_unsupported_simulation` for a population [simulate()] cannot
+#'   draw from or an analysis model whose specification cannot be refitted;
+#'   `latents_bad_nesting` for an `lrt` pair that is not a restriction inside
+#'   the same classes. Warnings: `latents_failed_replicates` when
+#'   replications were left out of a summary; `latents_no_population_values`
+#'   when the population model's coefficients have no parameter table (a
+#'   model with known classes, a random-intercept transition model, an
+#'   additive family), so its values are `NA`.
 #' @references
+#' Kuhn, H. W. (1955). The Hungarian method for the assignment problem. Naval
+#' Research Logistics Quarterly, 2, 83-97. \doi{10.1002/nav.3800020109}
+#'
 #' Muthen, L. K., & Muthen, B. O. (2002). How to use a Monte Carlo study to
 #' decide on sample size and determine power. Structural Equation Modeling,
 #' 9, 599-620. \doi{10.1207/S15328007SEM0904_8}
@@ -166,11 +236,14 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                         n_classes = NULL, lrt = NULL, alpha = 0.05, level = 0.95,
                         starts = c("population", "random"), n_starts = NULL,
-                        max_iter = NULL, tol = NULL, seed = NULL, cores = 1L) {
+                        max_iter = NULL, tol = NULL, seed = NULL, cores = 1L,
+                        missing_pattern = c("complete", "observed")) {
   .latents_require_fit(population, substitute(population), .latents_simulation_classes(),
                        "a fitted profile, class, factor mixture or transition model")
   .latents_simulate_refuse(population)
   starts <- .latents_match_arg(starts, c("population", "random"), "starts")
+  missing_pattern <- .latents_match_arg(missing_pattern, c("complete", "observed"),
+                                        "missing_pattern")
   .latents_require(
     "`reps` must be a single whole number of at least 2" =
       .mixture_is_count(reps) && reps >= 2,
@@ -197,36 +270,49 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                          !identical(lrt[[1L]], lrt[[2L]])))
   .multilpa_check_seed(seed)
   cores <- .latents_check_cores(cores)
-  models <- .mc_models(population, analysis, substitute(analysis), n_classes,
-                       starts, n_starts, max_iter, tol)
-  .mc_check_lrt(lrt, models)
   design <- .latents_simulate_design(population)
   truth_classes <- .mc_population_classes(population)
-  reference <- .mc_population_table(population, level, .mc_n_units(population, design, n))
+  models <- .mc_models(population, design, analysis, substitute(analysis), n_classes,
+                       starts, n_starts, max_iter, tol, truth_classes)
+  .mc_check_responses(population, models)
+  .mc_check_lrt(lrt, models)
+  .mc_check_missing_pattern(missing_pattern, population, models, n)
+  reference <- .mc_population_table(population)
+  carried <- if (identical(missing_pattern, "observed")) .latents_simulate_indicators(population)
 
   streams <- .mc_streams(as.integer(reps), seed)
+  model_names <- names(models)
   replications <- .latents_map_candidates(seq_len(reps), function(replication) {
     .mc_replicate(replication, streams[[replication]], population, design, n,
-                  models, truth_classes, level)
-  }, cores)
+                  models, truth_classes, level, carried)
+  }, cores, on_lost = function(replication, message) {
+    .mc_failed_replication(replication, models, message)
+  })
+  # A replication without a result (a worker that returned nothing) is a
+  # failed replication of every model, never a missing row.
+  absent <- vapply(replications, function(result) is.null(result$fits), logical(1))
+  replications[absent] <- lapply(which(absent), function(replication) {
+    .mc_failed_replication(replication, models, "the replication returned no result")
+  })
   candidates <- do.call(rbind, lapply(replications, `[[`, "fits"))
   row.names(candidates) <- NULL
   candidates <- .mc_lrt(candidates, lrt, alpha)
-  estimates <- do.call(rbind, lapply(replications, `[[`, "estimates"))
-  if (!is.null(estimates)) row.names(estimates) <- NULL
+  estimates <- .mc_bind_estimates(lapply(replications, `[[`, "estimates"))
   .mc_warn_failures(candidates, as.integer(reps))
   result <- list(
-    parameters = .mc_parameters(estimates, reference, models, alpha),
+    parameters = .mc_parameters(estimates, reference, models, candidates, alpha),
     candidates = candidates,
-    selection = .mc_selection(candidates, models, lrt),
+    selection = .mc_selection(candidates, models, lrt, as.integer(reps)),
     estimates = estimates %||% data.frame(),
-    models = data.frame(model = names(models),
+    models = data.frame(model = model_names,
                         n_classes = vapply(models, `[[`, integer(1), "n_classes"),
                         population_start = vapply(models, `[[`, logical(1), "population_start"),
+                        aligned = vapply(models, `[[`, logical(1), "population_structure"),
                         row.names = NULL, stringsAsFactors = FALSE),
     settings = list(reps = as.integer(reps), n = n,
                     n_units = .mc_n_units(population, design, n), alpha = alpha,
                     level = level, seed = seed, lrt = lrt, starts = starts,
+                    missing_pattern = missing_pattern,
                     population = .latents_describe(population)))
   class(result) <- "latents_monte_carlo"
   result
@@ -241,13 +327,21 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     "multilpa_cross_level")
 }
 
+#' Whether a fit is a transition model of `lta()`
+#' @noRd
+.mc_is_transition <- function(fit) {
+  inherits(fit, c("multilpa_transitions", "multilpa_lta"))
+}
+
 #' The analysis models of a study, each with its refit
 #'
 #' @return A named list; each element has `name`, `fit` (the specification),
-#'   `n_classes`, `population_start` and `refit`, a function of a data set.
+#'   `n_classes`, `population_start`, `population_structure` (whether its
+#'   classes are the population's: the same numbers of classes and of group
+#'   classes) and `refit`, a function of a data set.
 #' @noRd
-.mc_models <- function(population, analysis, expression, n_classes, starts,
-                       n_starts, max_iter, tol) {
+.mc_models <- function(population, design, analysis, expression, n_classes, starts,
+                       n_starts, max_iter, tol, truth_classes) {
   own <- is.null(analysis)
   fits <- if (own) list(population = population) else if (is.list(analysis) &&
     !inherits(analysis, .latents_simulation_classes()) && !is.data.frame(analysis)) {
@@ -265,20 +359,27 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   if (!is.null(n_classes)) {
     .latents_require(
       "`n_classes` varies one analysis model; give `analysis` as one model" =
-        length(fits) == 1L)
+        length(fits) == 1L,
+      # lta() refuses one profile, which has nothing to move between: every
+      # replication of that model would fail.
+      "`n_classes` of a transition model must be at least 2" =
+        !.mc_is_transition(fits[[1L]]) || all(n_classes >= 2))
     base <- fits[[1L]]
-    from_population <- own
     fits <- stats::setNames(rep(list(base), length(n_classes)), paste0("k", n_classes))
     classes <- as.integer(n_classes)
   } else {
-    from_population <- own
     classes <- vapply(fits, .mc_n_classes, integer(1))
   }
   models <- Map(function(name, fit, k) {
-    population_start <- identical(starts, "population") && from_population &&
+    # The population model itself, whether it was left to the default or
+    # passed as `analysis`.
+    population_start <- identical(starts, "population") && identical(fit, population) &&
       identical(k, .mc_n_classes(population)) && .mc_takes_start(fit)
     list(name = name, fit = fit, n_classes = k, population_start = population_start,
-         refit = .mc_refitter(fit, k, population_start, n_starts, max_iter, tol))
+         population_structure = truth_classes$drawn &&
+           identical(k, truth_classes$n_classes) &&
+           identical(.mc_n_group_classes(fit), truth_classes$n_group_classes),
+         refit = .mc_refitter(fit, k, population_start, n_starts, max_iter, tol, design))
   }, names(fits), fits, classes)
   stats::setNames(models, names(fits))
 }
@@ -290,6 +391,14 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 .mc_n_classes <- function(fit) {
   if (inherits(fit, "multilpa_additive")) return(length(fit$group_probabilities))
   as.integer(fit$n_profiles)
+}
+
+#' The number of group classes of a model
+#' @param fit A fitted model.
+#' @return An integer.
+#' @noRd
+.mc_n_group_classes <- function(fit) {
+  as.integer(fit$n_group_classes %||% 1L)
 }
 
 #' Whether a fit's refit takes the population values as its start
@@ -308,41 +417,63 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 
 #' The refit of one analysis model, as a function of a data set
 #'
+#' The refit is the specification the fit was made with, or it is refused: a
+#' model whose specification the refit cannot carry (a staged fit, a sampling
+#' design, parameters held fixed for another number of classes) is not
+#' replaced by a neighbouring estimator.
 #' @param fit The analysis model's specification.
 #' @param n_classes Its number of classes in this study.
 #' @param population_start Whether it starts from its own estimates (the
 #'   population values).
 #' @param n_starts,max_iter,tol The caller's controls, `NULL` for the fit's.
+#' @param design The population's design, whose occasions a transition
+#'   model's refit must keep.
 #' @return A function of `data` returning a fit.
 #' @noRd
-.mc_refitter <- function(fit, n_classes, population_start, n_starts, max_iter, tol) {
+.mc_refitter <- function(fit, n_classes, population_start, n_starts, max_iter, tol,
+                         design) {
+  transition <- .mc_is_transition(fit)
   # A model at given values (fitted with max_iter = 0) records no iterations
-  # to copy: its refits estimate with the default number.
-  max_iter <- max_iter %||% (if (.mc_given_values(fit)) 1000L)
+  # to copy: its refits estimate with its estimator's default number.
+  max_iter <- max_iter %||% (if (.mc_given_values(fit)) {
+    as.integer(formals(if (transition) lta else multilpa)$max_iter)
+  })
   refuse <- function(what) {
     stop(errorCondition(sprintf(paste(
       "monte_carlo() cannot refit %s: %s. Simulate from it with simulate() and",
-      "pass an analysis model of another family."), .latents_describe(fit), what),
+      "pass an analysis model it can refit."), .latents_describe(fit), what),
       class = "latents_unsupported_simulation", call = NULL))
   }
   if (inherits(fit, c("multilpa_ri_lta", "multilpa_additive", "multilpa_known_class",
                       "multilpa_cross_level"))) {
     refuse("refitting this family to simulated data is not implemented")
   }
-  if (inherits(fit, c("multilpa_transitions", "multilpa_lta"))) {
-    return(function(data) {
-      .lta_refit(fit, data, n_starts, max_iter, tol, seed = NULL, n_profiles = n_classes)
-    })
+  if (.latents_has_design(fit)) {
+    refuse(paste("its sampling design (`strata`, `fpc`) describes the sample it was",
+                 "fitted to, which a simulated data set is not drawn by"))
+  }
+  if (transition) return(.mc_transition_refitter(fit, n_classes, n_starts, max_iter, tol, design))
+  if (isTRUE(fit$staged)) {
+    refuse(paste("a fit from fit_staged() is refitted by estimating both stages",
+                 "again, which monte_carlo() does not do; refitting it in one",
+                 "step would be another estimator"))
+  }
+  fixed <- fit$fixed %||% character()
+  covariates <- inherits(fit, "multilpa_covariates")
+  if (length(fixed) > 0L && (covariates || !identical(n_classes, .mc_n_classes(fit)))) {
+    refuse(paste("its `fixed` parameters are held at values for its own number of",
+                 "classes"))
   }
   controls <- .latents_refit_controls(fit, n_starts = n_starts %||%
-                                        (if (population_start) 1L),
+                                        (if (population_start || length(fixed) > 0L) 1L),
                                       max_iter = max_iter, tol = tol)
-  covariates <- inherits(fit, "multilpa_covariates")
   if (covariates) {
     arguments <- c(.multilpa_simulation_refit_arguments(fit, TRUE),
                    list(search = controls$search, acceleration = controls$acceleration,
                         select_start = controls$select_start,
-                        boundary = controls$boundary))
+                        boundary = controls$boundary),
+                   # The sampling weights are part of the specification.
+                   if (!is.null(fit$weights)) list(weights = fit$weights))
     estimator <- multilpa
   } else {
     if (isTRUE(fit$noise)) refuse("a noise component is not refitted")
@@ -355,6 +486,12 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                                  n_screen = controls$n_screen,
                                  screen_iter = controls$screen_iter))
   if (population_start) arguments$start <- starting_values(fit)
+  # Parameters held fixed stay fixed at the fit's values; the others start
+  # from the fit's estimates.
+  if (length(fixed) > 0L) {
+    arguments$fixed <- fixed
+    arguments$start <- starting_values(fit)
+  }
   id <- fit$id
   single_level <- isTRUE(fit$single_level) || covariates && identical(id, ".observation")
   pairs <- fit$local_dependence
@@ -368,7 +505,98 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   }
 }
 
+#' The refit of a transition model, on the population's occasions
+#'
+#' A data set of another size can lose an occasion (nobody drawn who was
+#' observed at a middle time, or nobody with the longest sequence): `lta()`
+#' would then fit a model with other occasions, whose transitions are not the
+#' population's. Such a data set is not refitted: the replication fails with
+#' that reason.
+#' @inheritParams .mc_refitter
+#' @return A function of `data` returning a fit.
+#' @noRd
+.mc_transition_refitter <- function(fit, n_classes, n_starts, max_iter, tol, design) {
+  a <- .lta_arguments(fit)
+  grid <- identical(a$occasions %||% "observed", "grid")
+  needed <- c(a$id, a$time, a$vars)
+  occasions_of <- function(data) {
+    if (!all(needed %in% names(data))) return(NULL)
+    groups <- .multilpa_prepare_groups(data[[a$id]])
+    times <- .multilpa_time_values(data, a$time, a$id, a$vars)
+    list(times = if (grid) sort(unique(times)),
+         n = .multilpa_sequence_layout(groups$index, times, groups$n,
+                                       a$occasions %||% "observed")$n_occasions)
+  }
+  reference <- occasions_of(design)
+  function(data) {
+    drawn <- occasions_of(data)
+    if (!is.null(reference) && !identical(drawn, reference)) {
+      stop(errorCondition(paste(
+        "the data set does not have the occasions of the population's design,",
+        "so its transitions are not the population's"),
+        class = "latents_bad_data", call = NULL))
+    }
+    .lta_refit(fit, data, n_starts, max_iter, tol, seed = NULL, n_profiles = n_classes)
+  }
+}
+
+#' Check that the analysis models are fitted to the responses simulated
+#'
+#' An analysis model reads its indicators from each data set: an indicator
+#' the population model does not have would be read from the design, never
+#' drawn. Models on different sets of indicators have likelihoods of
+#' different data, so their criteria do not choose between them.
+#' @return `NULL`, invisibly; raises `latents_bad_argument`.
+#' @noRd
+.mc_check_responses <- function(population, models) {
+  simulated <- .latents_simulate_indicators(population)
+  sets <- lapply(models, function(model) sort(.latents_simulate_indicators(model$fit)))
+  outside <- lapply(sets, setdiff, simulated)
+  if (any(lengths(outside) > 0L)) {
+    at <- which(lengths(outside) > 0L)[1L]
+    stop(errorCondition(sprintf(paste(
+      "The analysis model `%s` has the indicator%s %s, which the population",
+      "model does not simulate: every indicator of an analysis model must be",
+      "an indicator of the population model."), names(models)[at],
+      if (length(outside[[at]]) > 1L) "s" else "",
+      paste(sprintf("`%s`", outside[[at]]), collapse = ", ")),
+      class = "latents_bad_argument", call = NULL))
+  }
+  same <- vapply(sets, identical, logical(1), sets[[1L]])
+  if (!all(same)) {
+    stop(errorCondition(sprintf(paste(
+      "The analysis models `%s` and `%s` have different indicators, so their",
+      "likelihoods and information criteria are not comparable. Run one study",
+      "per set of indicators."), names(models)[1L], names(models)[which(!same)[1L]]),
+      class = "latents_bad_argument", call = NULL))
+  }
+  invisible(NULL)
+}
+
+#' Check `missing_pattern` against the population and the analysis models
+#' @return `NULL`, invisibly; raises `latents_bad_argument`.
+#' @noRd
+.mc_check_missing_pattern <- function(missing_pattern, population, models, n) {
+  if (identical(missing_pattern, "complete")) return(invisible(NULL))
+  fiml <- function(fit) {
+    identical((if (inherits(fit, "multilpa_lta")) fit$arguments$missing else
+      fit$missing) %||% "error", "fiml")
+  }
+  every_fiml <- all(vapply(models, function(model) fiml(model$fit), logical(1)))
+  .latents_require(
+    "`missing_pattern = \"observed\"` carries the population sample's own missing values: `n` must be NULL" =
+      is.null(n),
+    "`missing_pattern = \"observed\"` needs analysis models fitted with `missing = \"fiml\"`" =
+      every_fiml)
+  invisible(NULL)
+}
+
 #' Check the `lrt` pair against the analysis models
+#'
+#' The statistic is referred to a chi-square distribution, which holds for a
+#' restriction inside the same classes: the package's own nesting rules decide
+#' (`.multilpa_lrt_nesting()`, `.lta_nested()`). A comparison of numbers of
+#' classes is not regular and is refused.
 #' @return `NULL`, invisibly.
 #' @noRd
 .mc_check_lrt <- function(lrt, models) {
@@ -376,68 +604,161 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   .latents_require("`lrt` must name two analysis models" = all(lrt %in% names(models)))
   restricted <- models[[lrt[[1L]]]]
   full <- models[[lrt[[2L]]]]
-  if (!identical(restricted$n_classes, full$n_classes) ||
-      restricted$fit$n_parameters >= full$fit$n_parameters) {
-    stop(errorCondition(paste(
-      "`lrt` compares a restricted model with a larger one of the same number of",
-      "classes, whose likelihood-ratio statistic is chi-square: the first model",
-      "must have the same number of classes and fewer parameters than the",
-      "second. Models with different numbers of classes are compared by",
-      "get_best() or with bootstrap_lrt()."),
+  reason <- if (!identical(restricted$n_classes, full$n_classes) ||
+                !identical(.mc_n_group_classes(restricted$fit),
+                           .mc_n_group_classes(full$fit))) {
+    paste("they differ in their number of classes or of group classes, for which",
+          "the statistic is not chi-square")
+  } else if (restricted$fit$n_parameters >= full$fit$n_parameters) {
+    "the first model does not have fewer parameters than the second"
+  } else if (.mc_is_transition(restricted$fit) != .mc_is_transition(full$fit)) {
+    "one is a transition model and the other is not"
+  } else if (.mc_is_transition(full$fit)) {
+    if (!isTRUE(.lta_nested(restricted$fit, full$fit))) {
+      "the first transition model is not a restriction of the second"
+    }
+  } else {
+    .multilpa_lrt_nesting(restricted$fit, full$fit)
+  }
+  if (!is.null(reason)) {
+    stop(errorCondition(sprintf(paste(
+      "`lrt` compares a restricted model with a larger one of the same classes,",
+      "whose likelihood-ratio statistic is chi-square; `%s` is not such a",
+      "restriction of `%s`: %s. Models with different numbers of classes are",
+      "compared by get_best() or with bootstrap_lrt()."), lrt[[1L]], lrt[[2L]], reason),
       class = "latents_bad_nesting", call = NULL))
   }
   invisible(NULL)
 }
 
 #' The population's classes in the order simulate() numbers them
-#' @return The number of classes and of group classes.
+#' @return The number of classes and of group classes, and whether a draw
+#'   records each row's class (`drawn`; not for group classes only).
 #' @noRd
 .mc_population_classes <- function(population) {
   list(n_classes = .mc_n_classes(population),
-       n_group_classes = as.integer(population$n_group_classes %||% 1L))
+       n_group_classes = .mc_n_group_classes(population),
+       drawn = !inherits(population, "multilpa_additive"))
 }
 
-#' The population values: the population model's own parameter table
+#' The population values, read from the population model's parameters
 #'
-#' Only the estimates of the table are read. A model at given values is the
-#' truth by definition, not an estimate that failed to converge, and the data
-#' it was fitted on only name the design's columns, so its information there
-#' need not be that of a model. Its table is read from the same model at the
-#' same values (`max_iter = 0`) on a sample of ten times the study's units
-#' drawn from it, with a fixed seed and the caller's stream untouched; the
-#' warning that the score is not zero at those values does not apply.
+#' The values are the model's own coefficients under the labels of its
+#' parameter table: nothing is estimated, so a population at a boundary, one
+#' with a singular information matrix and one at given values all have their
+#' values. Every coefficient is listed, one the model holds fixed included.
 #' @param population The population model.
-#' @param level Confidence level.
-#' @param n_units Units of each data set of the study.
-#' @return A data frame (label columns and `estimate`), or `NULL` with a
-#'   `latents_no_population_values` warning.
+#' @return A label frame (see `.mc_label_frame()`), or `NULL` with a
+#'   `latents_no_population_values` warning for a family whose coefficients
+#'   have no such table.
 #' @noRd
-.mc_population_table <- function(population, level, n_units) {
-  given <- .mc_given_values(population)
-  if (given) {
-    population <- tryCatch({
-      sample <- simulate(population, n = 10L * n_units, seed = 1L)
-      sample <- sample[setdiff(names(sample), c("sim", "true_class", "true_group_class"))]
-      at_values <- .mc_refitter(population, .mc_n_classes(population), population_start = TRUE,
-                                n_starts = 1L, max_iter = 0L, tol = NULL)(sample)
-      at_values$converged <- TRUE
-      at_values
-    }, error = function(condition) condition)
-  }
-  table <- if (inherits(population, "condition")) population else tryCatch(withCallingHandlers(
-    .latents_inference(population, level = level),
-    latents_unconverged = function(condition) {
-      if (given) invokeRestart("muffleWarning")
-    }), error = function(condition) condition)
-  if (inherits(table, "condition")) {
+.mc_population_table <- function(population) {
+  values <- tryCatch(.mc_direct_values(population), error = function(condition) condition)
+  if (is.null(values) || inherits(values, "condition")) {
     warning(warningCondition(sprintf(paste(
-      "The population model's parameter table cannot be computed (%s), so the",
-      "population values are NA: bias, mean squared error and coverage are",
-      "not available."), conditionMessage(table)),
+      "The population values of %s cannot be read as a parameter table%s, so",
+      "they are NA: bias, mean squared error and coverage are not available."),
+      .latents_describe(population),
+      if (is.null(values)) "" else sprintf(" (%s)", conditionMessage(values))),
       class = "latents_no_population_values", call = NULL))
     return(NULL)
   }
-  .mc_label_frame(as.data.frame(table))
+  .mc_label_frame(values)
+}
+
+#' A model's coefficients under the labels of its parameter table
+#' @param fit A fitted model.
+#' @return A data frame of label columns and `estimate`, or `NULL` for a
+#'   family without one.
+#' @noRd
+.mc_direct_values <- function(fit) {
+  if (inherits(fit, "multilpa_lta")) return(.mc_lta_values(fit))
+  if (inherits(fit, "multilpa_transitions")) {
+    estimates <- .multilpa_transition_encode(fit, "natural")
+    labels <- .multilpa_transition_labels(names(estimates), .multilpa_transition_view(fit))
+    return(data.frame(labels, estimate = unname(estimates), stringsAsFactors = FALSE))
+  }
+  if (inherits(fit, "multilpa_covariates")) {
+    labels <- .multilpa_cov_labels(fit)
+    estimates <- .multilpa_cov_natural_estimate(fit, .multilpa_cov_encode(fit), labels)
+    return(data.frame(labels, estimate = unname(estimates), stringsAsFactors = FALSE))
+  }
+  if (!identical(class(fit), "multilpa")) return(NULL)
+  data.frame(.multilpa_coefficient_labels(fit, "natural"),
+             estimate = unname(.multilpa_coefficients(fit, "natural")),
+             row.names = NULL, stringsAsFactors = FALSE)
+}
+
+#' Every coefficient of a general transition model, labelled
+#'
+#' The initial and transition logits take the labels of
+#' [parameter_inference()] (`block`, `group_class`, `from`, `to`, `term` and,
+#' for a second-order model, `previous`). The measurement coefficients, which
+#' that table does not list, are rows of the block `"measurement"` named by
+#' their coefficient (`term`), on the scale the model estimates them on: a
+#' mean, a log variance, a response logit.
+#' @param fit A `multilpa_lta` fit.
+#' @return A data frame of label columns, `estimate` and `position` (the
+#'   coefficient's place in the model's coefficient vector).
+#' @noRd
+.mc_lta_values <- function(fit) {
+  names_all <- .lta_names(fit)
+  theta <- unname(.lta_theta(fit))
+  stopifnot("one name per coefficient" = length(names_all) == length(theta))
+  pieces <- .lta_name_pieces(names_all)
+  kind <- vapply(pieces, `[`, character(1), 1L)
+  structural <- kind %in% c("initial", "transition", "transition2")
+  moves <- strsplit(vapply(pieces, `[`, character(1), 3L), "->", fixed = TRUE)
+  from_end <- function(back) {
+    vapply(moves, function(move) {
+      if (length(move) > back) move[[length(move) - back]] else NA_character_
+    }, character(1))
+  }
+  # The engine estimates the means of centred indicators; the centres are
+  # added back, indicator by indicator within each profile and block.
+  means <- !structural & kind == "mean"
+  theta[means] <- theta[means] + rep(unname(fit$centers), length.out = sum(means))
+  table <- data.frame(
+    block = ifelse(structural, kind, "measurement"),
+    group_class = ifelse(structural, vapply(pieces, `[`, character(1), 2L), NA_character_),
+    from = ifelse(structural & kind != "initial", from_end(1L), NA_character_),
+    to = ifelse(structural, from_end(0L), NA_character_),
+    term = ifelse(structural, .lta_coefficient_term(names_all), names_all),
+    stringsAsFactors = FALSE)
+  if (any(kind == "transition2")) {
+    table$previous <- ifelse(kind == "transition2", from_end(2L), NA_character_)
+  }
+  table$estimate <- theta
+  table$position <- seq_along(theta)
+  table
+}
+
+#' The measurement rows of a general transition model's estimates
+#'
+#' @param fit A `multilpa_lta` fit.
+#' @param covariance The covariance of its coefficients, from
+#'   [parameter_inference()].
+#' @param level Confidence level.
+#' @return A data frame as a parameter table: label columns, `estimate`,
+#'   `standard_error`, `p_value`, `conf_low` and `conf_high`.
+#' @noRd
+.mc_lta_measurement <- function(fit, covariance, level) {
+  values <- .mc_lta_values(fit)
+  rows <- values[values$block == "measurement", , drop = FALSE]
+  if (nrow(rows) == 0L) return(NULL)
+  errors <- if (is.null(covariance) || nrow(covariance) != nrow(values)) {
+    rep(NA_real_, nrow(rows))
+  } else sqrt(pmax(diag(covariance)[rows$position], 0))
+  critical <- .inference_critical(level, "upper")
+  rows$standard_error <- unname(errors)
+  # A mean is tested against zero, as in the profile models' tables; a log
+  # variance or a logit against zero is no hypothesis of the model.
+  tested <- startsWith(rows$term, "mean.") & is.finite(errors) & errors > 0
+  rows$p_value <- ifelse(tested, 2 * stats::pnorm(-abs(rows$estimate / errors)), NA_real_)
+  rows$conf_low <- rows$estimate - critical * errors
+  rows$conf_high <- rows$estimate + critical * errors
+  rows$position <- NULL
+  rows
 }
 
 #' Whether a fit is a model at given values
@@ -453,16 +774,23 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' A parameter table as label columns (text) and the numbers a study reads
+#'
+#' Every text column of the table is a label, wherever it stands: the
+#' `previous` state of a second-order transition follows the numbers in its
+#' table and is part of the parameter's identity all the same.
 #' @param table A table from [parameter_inference()].
 #' @return A data frame: the label columns as text, `estimate`,
 #'   `standard_error`, `p_value`, `conf_low`, `conf_high` and `key`.
 #' @noRd
 .mc_label_frame <- function(table) {
-  labels <- names(table)[seq_len(match("estimate", names(table)) - 1L)]
+  labels <- names(table)[vapply(table, function(column) {
+    is.character(column) || is.factor(column)
+  }, logical(1))]
   frame <- data.frame(lapply(table[labels], as.character), stringsAsFactors = FALSE)
+  if (length(labels) == 0L) frame <- data.frame(row.names = seq_len(nrow(table)))
   numbers <- c("estimate", "standard_error", "p_value", "conf_low", "conf_high")
   frame[numbers] <- lapply(numbers, function(name) {
-    if (name %in% names(table)) as.numeric(table[[name]]) else NA_real_
+    if (name %in% names(table)) as.numeric(table[[name]]) else rep(NA_real_, nrow(table))
   })
   frame$key <- .mc_key(frame[labels])
   attr(frame, "labels") <- labels
@@ -470,11 +798,43 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' One key per row of label columns
+#'
+#' A label that is `NA` is left out of the key, so a row has the same key in
+#' a table that has a label column it does not use and in one without it.
 #' @noRd
 .mc_key <- function(labels) {
   if (ncol(labels) == 0L) return(rep("", nrow(labels)))
-  do.call(paste, c(lapply(labels, function(column) ifelse(is.na(column), "<NA>", column)),
-                   sep = "\r"))
+  pieces <- Map(function(column, name) {
+    ifelse(is.na(column), "", paste0(name, "=", column))
+  }, labels, names(labels))
+  key <- do.call(paste, c(unname(pieces), sep = "\r"))
+  gsub("^\r+|\r+$", "", gsub("\r+", "\r", key))
+}
+
+#' Stack label frames whose label columns differ
+#'
+#' The tables of a homogeneous and of a general transition model, or of a
+#' profile and a covariate model, have different label columns: each frame
+#' gets the columns it lacks, as `NA`.
+#' @param frames A list of data frames with a `labels` attribute; `NULL`s are
+#'   dropped.
+#' @return One data frame with the union of the columns and of the `labels`,
+#'   or `NULL` when there is none.
+#' @noRd
+.mc_bind_estimates <- function(frames) {
+  frames <- Filter(Negate(is.null), frames)
+  if (length(frames) == 0L) return(NULL)
+  labels <- unique(unlist(lapply(frames, attr, "labels")))
+  columns <- unique(unlist(lapply(frames, names)))
+  leading <- intersect(c("replication", "model"), columns)
+  columns <- c(leading, labels, setdiff(columns, c(leading, labels)))
+  bound <- do.call(rbind, lapply(frames, function(frame) {
+    frame[setdiff(columns, names(frame))] <- NA_character_
+    frame[columns]
+  }))
+  row.names(bound) <- NULL
+  attr(bound, "labels") <- labels
+  bound
 }
 
 #' One L'Ecuyer-CMRG stream per replication
@@ -510,20 +870,74 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
          first, accumulate = TRUE)
 }
 
+#' Start a replication's random stream
+#'
+#' The Box-Muller normal generator keeps the second variate of each pair for
+#' the next call, outside `.Random.seed`: installing a stream does not clear
+#' it, so a replication's first normal would be one the replication before it
+#' left behind (and another under another order of the replications).
+#' Selecting the normal generator again clears it.
+#' @param stream A `.Random.seed` vector.
+#' @return `NULL`, invisibly.
+#' @noRd
+.mc_set_stream <- function(stream) {
+  assign(".Random.seed", stream, envir = globalenv())  # nolint: object_name_linter. R's name for the RNG state.
+  if (identical(RNGkind()[[2L]], "Box-Muller")) RNGkind(normal.kind = "Box-Muller")
+  invisible(NULL)
+}
+
 #' One replication: draw a data set and fit every analysis model to it
+#'
+#' An error anywhere in the replication (drawing the data set included) is
+#' that replication's failure, with its reason, not the study's.
 #' @return A list with `fits` (one row per model) and `estimates` (one row per
 #'   model and parameter, `NULL` when none).
 #' @noRd
 .mc_replicate <- function(replication, stream, population, design, n, models,
-                          truth_classes, level) {
-  assign(".Random.seed", stream, envir = globalenv())  # nolint: object_name_linter. R's name for the RNG state.
-  drawn <- .latents_simulate_units(population, design, n)
+                          truth_classes, level, carried = NULL) {
+  .mc_set_stream(stream)
+  drawn <- tryCatch({
+    drawn <- .latents_simulate_units(population, design, n)
+    # The population sample's missing values, cell for cell.
+    if (!is.null(carried)) {
+      drawn$data <- .multilpa_carry_missingness(drawn$data, design, carried)
+    }
+    drawn
+  }, error = function(error) error)
+  if (inherits(drawn, "condition")) {
+    return(.mc_failed_replication(replication, models, paste(
+      "the data set could not be drawn:", conditionMessage(drawn))))
+  }
   results <- lapply(models, function(model) {
-    .mc_fit_one(model, drawn, truth_classes, level, replication)
+    tryCatch(.mc_fit_one(model, drawn, truth_classes, level, replication),
+             error = function(error) {
+      list(row = .mc_failed_row(replication, model, conditionMessage(error)),
+           estimates = NULL)
+    })
   })
-  estimates <- Filter(Negate(is.null), lapply(results, `[[`, "estimates"))
   list(fits = do.call(rbind, lapply(results, `[[`, "row")),
-       estimates = if (length(estimates) > 0L) do.call(rbind, estimates))
+       estimates = .mc_bind_estimates(lapply(results, `[[`, "estimates")))
+}
+
+#' The record of a fit that could not be used, with its reason
+#' @return A one-row data frame, as `.mc_fit_one()` returns in `row`.
+#' @noRd
+.mc_failed_row <- function(replication, model, reason = NA_character_) {
+  data.frame(replication = replication, model = model$name,
+             n_classes = model$n_classes, log_likelihood = NA_real_,
+             n_parameters = NA_integer_, aic = NA_real_, bic = NA_real_,
+             sabic = NA_real_, fitted = FALSE, converged = FALSE, boundary = NA,
+             inference = FALSE, aligned = NA, relabelled = NA, valid = FALSE,
+             permutation = NA_character_, group_permutation = NA_character_,
+             error = reason, warnings = NA_character_, stringsAsFactors = FALSE)
+}
+
+#' A replication no model could be fitted in
+#' @return As `.mc_replicate()`.
+#' @noRd
+.mc_failed_replication <- function(replication, models, reason) {
+  rows <- lapply(models, function(model) .mc_failed_row(replication, model, reason))
+  list(fits = do.call(rbind, rows), estimates = NULL)
 }
 
 #' Fit one analysis model to one data set and read its estimates
@@ -531,20 +945,22 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @noRd
 .mc_fit_one <- function(model, drawn, truth_classes, level, replication) {
   warning_text <- character()
-  fit <- tryCatch(withCallingHandlers(model$refit(drawn$data), warning = function(warning) {
+  collect <- function(warning) {
     warning_text <<- c(warning_text, conditionMessage(warning))
     invokeRestart("muffleWarning")
-  }), error = function(error) error)
-  failed <- inherits(fit, "condition")
-  row <- data.frame(replication = replication, model = model$name,
-                    n_classes = model$n_classes, log_likelihood = NA_real_,
-                    n_parameters = NA_integer_, aic = NA_real_, bic = NA_real_,
-                    sabic = NA_real_, converged = FALSE, valid = FALSE,
-                    permutation = NA_character_, error = NA_character_,
-                    warnings = NA_character_, stringsAsFactors = FALSE)
-  if (failed) {
+  }
+  finish <- function(row, estimates = NULL) {
+    if (length(warning_text) > 0L) {
+      row$warnings <- paste(unique(warning_text), collapse = "; ")
+    }
+    list(row = row, estimates = estimates)
+  }
+  row <- .mc_failed_row(replication, model)
+  fit <- tryCatch(withCallingHandlers(model$refit(drawn$data), warning = collect),
+                  error = function(error) error)
+  if (inherits(fit, "condition")) {
     row$error <- conditionMessage(fit)
-    return(list(row = .mc_warnings(row, warning_text), estimates = NULL))
+    return(finish(row))
   }
   criteria <- .multilpa_criteria_table(fit, format = "long")
   pick <- function(name, convention) {
@@ -553,84 +969,155 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
          criteria$convention %in% convention)
     if (any(at)) criteria$value[which(at)[1L]] else NA_real_
   }
+  row$fitted <- TRUE
   row$log_likelihood <- fit$log_likelihood
   row$n_parameters <- as.integer(fit$n_parameters)
   row$aic <- pick("aic", NA)
   row$bic <- pick("bic", "groups")
   row$sabic <- pick("sabic", "groups")
   row$converged <- isTRUE(fit$converged)
+  row$boundary <- isTRUE(fit$boundary)
   if (!row$converged) {
     row$error <- "the fit did not converge"
-    return(list(row = .mc_warnings(row, warning_text), estimates = NULL))
+    return(finish(row))
   }
   row$valid <- TRUE
-  permutation <- .mc_permutation(fit, drawn, model$n_classes, truth_classes)
-  if (!is.null(permutation)) {
-    row$permutation <- paste(permutation$class, collapse = " ")
+  alignment <- if (!model$population_structure) list(aligned = FALSE) else tryCatch(
+    .mc_alignment(fit, drawn, model$n_classes, truth_classes),
+    error = function(error) list(aligned = FALSE, reason = conditionMessage(error)))
+  if (model$population_structure) {
+    row$aligned <- alignment$aligned
+    if (!alignment$aligned) {
+      row$error <- paste("classes not matched to the population's:", alignment$reason)
+    }
   }
-  table <- tryCatch(withCallingHandlers(.latents_inference(fit, level = level),
-                                        warning = function(warning) {
-    warning_text <<- c(warning_text, conditionMessage(warning))
-    invokeRestart("muffleWarning")
-  }), error = function(error) error)
-  if (inherits(table, "condition")) {
-    row$error <- paste("no standard errors:", conditionMessage(table))
-    return(list(row = .mc_warnings(row, warning_text), estimates = NULL))
+  permuted <- function(permutation) {
+    !is.null(permutation) && !identical(permutation, seq_along(permutation))
   }
-  frame <- .mc_label_frame(as.data.frame(table))
+  relabelled <- isTRUE(alignment$aligned) &&
+    (permuted(alignment$class) || permuted(alignment$group_class))
+  if (isTRUE(alignment$aligned)) {
+    row$relabelled <- relabelled
+    row$permutation <- paste(alignment$class, collapse = " ")
+    if (!is.null(alignment$group_class)) {
+      row$group_permutation <- paste(alignment$group_class, collapse = " ")
+    }
+  }
+  frame <- tryCatch(withCallingHandlers(.mc_estimate_frame(fit, level), warning = collect),
+                    error = function(error) error)
+  if (inherits(frame, "condition")) {
+    row$error <- paste(c(if (!is.na(row$error)) row$error,
+                         paste("no standard errors:", conditionMessage(frame))),
+                       collapse = "; ")
+    return(finish(row))
+  }
+  row$inference <- any(is.finite(frame$standard_error))
   labels <- attr(frame, "labels")
-  if (!is.null(permutation)) {
+  frame$reference_coded <- .mc_reference_coded(frame)
+  if (relabelled) {
+    # A parameter coded against a reference class is another parameter once
+    # the classes are renamed (a logit against the last class is not the
+    # logit against the class renamed last): it is left out of this
+    # replication rather than set beside a population value it is not.
+    frame <- frame[!frame$reference_coded, , drop = FALSE]
     frame[labels] <- lapply(frame[labels], function(column) {
-      .mc_relabel(.mc_relabel(column, "profile_", permutation$class),
-                  "group_class_", permutation$group_class)
+      .mc_relabel(.mc_relabel(column, "profile_", alignment$class),
+                  "group_class_", alignment$group_class)
     })
     frame$key <- .mc_key(frame[labels])
   }
-  frame$aligned <- !is.null(permutation)
+  frame$aligned <- rep(isTRUE(alignment$aligned), nrow(frame))
   estimates <- cbind(data.frame(replication = rep(replication, nrow(frame)),
                                 model = rep(model$name, nrow(frame)),
                                 stringsAsFactors = FALSE), frame)
   attr(estimates, "labels") <- labels
-  list(row = .mc_warnings(row, warning_text), estimates = estimates)
+  finish(row, estimates)
 }
 
-#' Record a replication's warnings on its row
-#' @noRd
-.mc_warnings <- function(row, warning_text) {
-  if (length(warning_text) > 0L) row$warnings <- paste(unique(warning_text), collapse = "; ")
-  row
-}
-
-#' The permutation of a refit's classes that agrees best with the true ones
+#' A refit's parameter table as a label frame
 #'
-#' The estimated class of each row (its modal class) is set against the
-#' class it was drawn from, and the permutation with the largest agreement
-#' is taken: exhaustively for up to seven classes, greedily from the largest
-#' cell above that. Group classes are matched the same way.
+#' The table of [parameter_inference()]; for a general transition model, whose
+#' table lists the initial and transition logits, the measurement
+#' coefficients are added from the same covariance.
+#' @param fit A refit.
+#' @param level Confidence level.
+#' @return A label frame (see `.mc_label_frame()`).
+#' @noRd
+.mc_estimate_frame <- function(fit, level) {
+  table <- .latents_inference(fit, level = level)
+  frame <- .mc_label_frame(as.data.frame(table))
+  if (!inherits(fit, "multilpa_lta")) return(frame)
+  measurement <- .mc_lta_measurement(fit, attr(table, "covariance_unconstrained"), level)
+  if (is.null(measurement)) return(frame)
+  .mc_bind_estimates(list(frame, .mc_label_frame(measurement)))
+}
+
+#' Which parameters are coded against a reference class
+#'
+#' Renaming the classes renames a class's own parameters (a mean, a variance,
+#' a probability, a transition logit against staying) and nothing else. A
+#' parameter that contrasts a class with a reference class (a membership or
+#' initial-state logit against the last class, a location with shared
+#' thresholds) would have to be re-based, with its covariance, which is not
+#' done: such a parameter is recognised here so that it is never compared
+#' under a renamed label. A parameter of a kind not known to be a class's own
+#' counts as reference-coded.
+#' @param frame A label frame.
+#' @return One logical per row.
+#' @noRd
+.mc_reference_coded <- function(frame) {
+  if ("block" %in% names(frame)) {
+    own <- frame$block %in% c("transition", "transition2") |
+      (frame$block == "measurement" & grepl("^(mean|log_variance|logit)\\.", frame$term))
+    return(!own)
+  }
+  if (!"parameter" %in% names(frame)) return(rep(TRUE, nrow(frame)))
+  !frame$parameter %in% c("mean", "variance", "covariance", "probability",
+                          "initial_probability", "transition_probability", "response",
+                          "count_mean", "count_dispersion", "count_inflation",
+                          "censored_mean", "censored_variance")
+}
+
+#' Match a refit's classes to the classes the data were drawn from
+#'
+#' The estimated class of each row (its modal class) is set against the class
+#' it was drawn from; the group classes are matched the same way, one vote
+#' per group. A match is used only when it is the only best one and every
+#' class, estimated and true, has members: a tie or an empty class leaves the
+#' classes unmatched.
 #' @param fit The refit.
 #' @param drawn The draw it was fitted to, with its true classes.
 #' @param n_classes The refit's number of classes.
 #' @param truth_classes The population's numbers of classes.
-#' @return `NULL` when the refit's classes cannot be matched (another number
-#'   of classes, or no true classes), else a list with `class` (the true
-#'   class of each estimated class) and `group_class`.
+#' @return A list with `aligned`; when `TRUE`, `class` (the true class of
+#'   each estimated class) and `group_class` (`NULL` with one group class);
+#'   when `FALSE`, `reason`.
 #' @noRd
-.mc_permutation <- function(fit, drawn, n_classes, truth_classes) {
-  if (!identical(n_classes, truth_classes$n_classes) || is.null(drawn$class)) return(NULL)
+.mc_alignment <- function(fit, drawn, n_classes, truth_classes) {
+  unmatched <- function(reason) list(aligned = FALSE, reason = reason)
   estimated <- .mc_modal_classes(fit)
-  if (length(estimated) != length(drawn$class)) return(NULL)
-  class <- .mc_best_permutation(estimated, drawn$class, n_classes)
-  group_class <- NULL
-  n_group_classes <- as.integer(fit$n_group_classes %||% 1L)
-  if (n_group_classes > 1L && !is.null(drawn$group_class) &&
-      identical(n_group_classes, truth_classes$n_group_classes) &&
-      !is.null(fit$group_posteriors) && !is.null(fit$group_index)) {
-    group_modal <- max.col(fit$group_posteriors, ties.method = "first")[fit$group_index]
-    if (length(group_modal) == length(drawn$group_class)) {
-      group_class <- .mc_best_permutation(group_modal, drawn$group_class, n_group_classes)
-    }
+  if (is.null(drawn$class) || length(estimated) != length(drawn$class)) {
+    return(unmatched("the refit does not classify the rows that were drawn"))
   }
-  list(class = class, group_class = group_class)
+  class <- .mc_match_classes(estimated, drawn$class, n_classes)
+  if (is.null(class)) return(unmatched("a class is empty or the best match is tied"))
+  n_group_classes <- truth_classes$n_group_classes
+  if (n_group_classes <= 1L) return(list(aligned = TRUE, class = class, group_class = NULL))
+  posteriors <- fit$group_posteriors
+  index <- fit$group_index
+  if (is.null(posteriors) || is.null(index) || is.null(drawn$group_class) ||
+      length(index) != length(drawn$group_class) ||
+      ncol(posteriors) != n_group_classes) {
+    return(unmatched("the refit does not classify the groups that were drawn"))
+  }
+  # One vote per group, whatever its number of rows.
+  first_row <- match(seq_len(nrow(posteriors)), index)
+  group_class <- .mc_match_classes(max.col(posteriors, ties.method = "first"),
+                                   drawn$group_class[first_row], n_group_classes)
+  if (is.null(group_class)) {
+    return(unmatched("a group class is empty or the best match is tied"))
+  }
+  list(aligned = TRUE, class = class, group_class = group_class)
 }
 
 #' Each row's modal class in a fit
@@ -641,41 +1128,100 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   max.col(posteriors, ties.method = "first")
 }
 
+#' The unique best match of estimated to true classes, or `NULL`
+#' @param estimated,truth One class per unit (`NA` for a unit not classified).
+#' @param k Number of classes.
+#' @return The true class of each estimated class, or `NULL` when a class has
+#'   no unit or another match agrees as well.
+#' @noRd
+.mc_match_classes <- function(estimated, truth, k) {
+  if (k == 1L) return(1L)
+  agreement <- .mc_agreement(estimated, truth, k)
+  if (any(rowSums(agreement) == 0L) || any(colSums(agreement) == 0L)) return(NULL)
+  best <- .mc_assignment(agreement)
+  score <- sum(agreement[cbind(seq_len(k), best)])
+  # The match is unique when forbidding any one of its pairs lowers the best
+  # agreement that remains.
+  tied <- any(vapply(seq_len(k), function(row) {
+    without <- agreement
+    without[row, best[row]] <- -sum(agreement) - 1
+    other <- .mc_assignment(without)
+    sum(without[cbind(seq_len(k), other)]) >= score
+  }, logical(1)))
+  if (tied) NULL else best
+}
+
+#' Estimated by true classes: how many units each pair shares
+#' @noRd
+.mc_agreement <- function(estimated, truth, k) {
+  classified <- !is.na(estimated) & !is.na(truth)
+  matrix(tabulate((estimated[classified] - 1L) * k + truth[classified], nbins = k * k),
+         k, k, byrow = TRUE)
+}
+
 #' The permutation of `k` estimated classes agreeing best with the true ones
 #' @return An integer vector: the true class of each estimated class.
 #' @noRd
 .mc_best_permutation <- function(estimated, truth, k) {
   if (k == 1L) return(1L)
-  agreement <- matrix(tabulate((estimated - 1L) * k + truth, nbins = k * k), k, k,
-                      byrow = TRUE)
-  if (k <= 7L) {
-    candidates <- .mc_permutations(k)
-    scores <- vapply(seq_len(nrow(candidates)), function(row) {
-      sum(agreement[cbind(seq_len(k), candidates[row, ])])
-    }, numeric(1))
-    return(as.integer(candidates[which.max(scores), ]))
-  }
-  # Greedy above seven classes: the largest remaining cell fixes one pair.
-  assigned <- rep(NA_integer_, k)
-  Reduce(function(table, step) {
-    at <- arrayInd(which.max(table), dim(table))
-    assigned[at[1L]] <<- at[2L]
-    table[at[1L], ] <- -1
-    table[, at[2L]] <- -1
-    table
-  }, seq_len(k), agreement)
-  assigned
+  .mc_assignment(.mc_agreement(estimated, truth, k))
 }
 
-#' Every permutation of `1..k`, one per row
+#' The assignment of rows to columns with the largest total score
+#'
+#' The Hungarian algorithm in its shortest-augmenting-path form (Kuhn, 1955;
+#' Munkres, 1957; Jonker & Volgenant, 1987), exact for any size in `k^3`
+#' steps.
+#' @references
+#' Kuhn, H. W. (1955). The Hungarian method for the assignment problem. Naval
+#' Research Logistics Quarterly, 2, 83-97.
+#' @param score A square numeric matrix.
+#' @return An integer vector: the column assigned to each row.
 #' @noRd
-.mc_permutations <- function(k) {
-  if (k == 1L) return(matrix(1L, 1L, 1L))
-  smaller <- .mc_permutations(k - 1L)
-  do.call(rbind, lapply(seq_len(k), function(first) {
-    rest <- setdiff(seq_len(k), first)
-    cbind(first, matrix(rest[smaller], nrow(smaller)))
-  }))
+.mc_assignment <- function(score) {
+  k <- nrow(score)
+  stopifnot("`score` must be a square matrix" = is.matrix(score) && ncol(score) == k)
+  if (k == 1L) return(1L)
+  cost <- max(score) - score
+  # Position 1 of the column vectors is a virtual column the path starts in.
+  row_potential <- numeric(k)
+  column_potential <- numeric(k + 1L)
+  row_of_column <- integer(k + 1L)
+  previous <- integer(k + 1L)
+  # Loops, not apply: each row is added by one augmenting path through the
+  # assignment the rows before it left, and each step of a path depends on
+  # the potentials the step before it updated.
+  for (row in seq_len(k)) {
+    row_of_column[1L] <- row
+    current <- 1L
+    slack <- rep(Inf, k + 1L)
+    visited <- rep(FALSE, k + 1L)
+    repeat {
+      visited[current] <- TRUE
+      active <- row_of_column[current]
+      open <- which(!visited)
+      reduced <- cost[active, open - 1L] - row_potential[active] - column_potential[open]
+      improved <- reduced < slack[open]
+      slack[open[improved]] <- reduced[improved]
+      previous[open[improved]] <- current
+      step <- min(slack[open])
+      nearest <- open[which.min(slack[open])]
+      reached <- which(visited)
+      row_potential[row_of_column[reached]] <- row_potential[row_of_column[reached]] + step
+      column_potential[reached] <- column_potential[reached] - step
+      slack[open] <- slack[open] - step
+      current <- nearest
+      if (row_of_column[current] == 0L) break
+    }
+    while (current != 1L) {
+      before <- previous[current]
+      row_of_column[current] <- row_of_column[before]
+      current <- before
+    }
+  }
+  assigned <- integer(k)
+  assigned[row_of_column[-1L]] <- seq_len(k)
+  assigned
 }
 
 #' Rename numbered classes in labels by a permutation
@@ -694,24 +1240,43 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' Add the likelihood-ratio test of the `lrt` pair to the replication rows
-#' @return `candidates` with `lrt_statistic`, `lrt_df` and `lrt_p_value`,
-#'   filled on the unrestricted model's rows.
+#'
+#' A replication gives a test when both models converged, the refits differ
+#' in their numbers of parameters as a restriction does, and the unrestricted
+#' refit has the likelihood of the restricted one at least. A statistic
+#' below zero by more than rounding means the unrestricted refit stopped in a
+#' worse optimum: it is no test, and is counted as such, not as a statistic
+#' of zero.
+#' @return `candidates` with `lrt_statistic`, `lrt_df`, `lrt_p_value` and
+#'   `lrt_error` (why a replication with both models gives no test), filled
+#'   on the unrestricted model's rows.
 #' @noRd
 .mc_lrt <- function(candidates, lrt, alpha) {
   candidates$lrt_statistic <- NA_real_
   candidates$lrt_df <- NA_integer_
   candidates$lrt_p_value <- NA_real_
+  candidates$lrt_error <- NA_character_
   if (is.null(lrt)) return(candidates)
   restricted <- candidates[candidates$model == lrt[[1L]], , drop = FALSE]
   full_rows <- which(candidates$model == lrt[[2L]])
   at <- match(candidates$replication[full_rows], restricted$replication)
-  both <- candidates$valid[full_rows] & restricted$valid[at]
+  both <- candidates$valid[full_rows] & restricted$valid[at] & !is.na(at)
   statistic <- 2 * (candidates$log_likelihood[full_rows] - restricted$log_likelihood[at])
   df <- candidates$n_parameters[full_rows] - restricted$n_parameters[at]
-  candidates$lrt_statistic[full_rows] <- ifelse(both, pmax(statistic, 0), NA_real_)
-  candidates$lrt_df[full_rows] <- ifelse(both, df, NA_integer_)
+  rounding <- sqrt(.Machine$double.eps) *
+    (1 + abs(candidates$log_likelihood[full_rows]))
+  reason <- ifelse(!both, "a model failed or did not converge",
+    ifelse(!is.na(df) & df < 1L,
+           "the refits do not differ in their number of parameters as the models do",
+    ifelse(!is.na(statistic) & statistic < -rounding,
+           "the unrestricted refit has the lower likelihood (a worse optimum)",
+           NA_character_)))
+  usable <- both & is.na(reason)
+  candidates$lrt_statistic[full_rows] <- ifelse(usable, pmax(statistic, 0), NA_real_)
+  candidates$lrt_df[full_rows] <- ifelse(usable, df, NA_integer_)
   candidates$lrt_p_value[full_rows] <- ifelse(
-    both, stats::pchisq(pmax(statistic, 0), df, lower.tail = FALSE), NA_real_)
+    usable, stats::pchisq(pmax(statistic, 0), pmax(df, 1L), lower.tail = FALSE), NA_real_)
+  candidates$lrt_error[full_rows] <- reason
   attr(candidates, "alpha") <- alpha
   candidates
 }
@@ -719,13 +1284,25 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' Warn when replications failed, naming how many per model
 #' @noRd
 .mc_warn_failures <- function(candidates, reps) {
-  failed <- tapply(!candidates$valid, factor(candidates$model, unique(candidates$model)), sum)
-  if (sum(failed) == 0L) return(invisible(NULL))
-  shown <- failed[failed > 0L]
+  models <- factor(candidates$model, unique(candidates$model))
+  count <- function(flag) tapply(flag, models, sum)
+  listed <- function(counts) {
+    shown <- counts[counts > 0L]
+    paste(sprintf("%d (%s)", shown, names(shown)), collapse = ", ")
+  }
+  failed <- count(!candidates$valid)
+  without <- count(candidates$valid & !candidates$inference)
+  unmatched <- count(candidates$valid & candidates$aligned %in% FALSE)
+  if (sum(failed) + sum(without) + sum(unmatched) == 0L) return(invisible(NULL))
+  parts <- c(
+    if (sum(failed) > 0L) sprintf("%s failed or did not converge", listed(failed)),
+    if (sum(without) > 0L) sprintf("%s have no standard errors", listed(without)),
+    if (sum(unmatched) > 0L) sprintf(
+      "%s have classes that could not be matched to the population's", listed(unmatched)))
   warning(warningCondition(sprintf(paste(
-    "%s of %d replications failed or did not converge; they are left out of",
-    "the summaries and listed with their reasons by get_candidates()."),
-    paste(sprintf("%d (%s)", shown, names(shown)), collapse = ", "), reps),
+    "Of %d replications, %s; they are left out of the summaries they cannot",
+    "enter and listed with their reasons by get_candidates()."),
+    reps, paste(parts, collapse = "; ")),
     class = "latents_failed_replicates", call = NULL))
 }
 
@@ -737,7 +1314,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 .mc_table <- function(x, table) {
   result <- x[[table]]
   if (identical(table, "estimates") && nrow(result) > 0L) {
-    result <- result[setdiff(names(result), "key")]
+    result <- result[setdiff(names(result), c("key", "reference_coded"))]
   }
   attr(result, "labels") <- NULL
   attr(result, "alpha") <- NULL
@@ -754,50 +1331,67 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' The parameter table of a study
+#'
+#' A model with the population's classes is summarised over the replications
+#' whose classes were matched, against the population values. A model with
+#' other classes has no population values: its class labels are arbitrary,
+#' so only what its estimates do is reported.
 #' @return A data frame, one row per analysis model and parameter.
 #' @noRd
-.mc_parameters <- function(estimates, reference, models, alpha) {
+.mc_parameters <- function(estimates, reference, models, candidates, alpha) {
   if (is.null(estimates) || nrow(estimates) == 0L) return(data.frame())
-  labels <- unique(c(attr(reference, "labels"),
-                     setdiff(names(estimates), c("replication", "model", "estimate",
-                                                 "standard_error", "p_value", "conf_low",
-                                                 "conf_high", "key", "aligned"))))
-  labels <- intersect(labels, names(estimates))
-  # An aligned model's rows that the population does not have are classes
-  # renamed under a reference coding the permutation does not preserve (a
-  # logit against the last class); they are not the population's parameter.
+  labels <- attr(estimates, "labels")
+  structure_of <- vapply(models, `[[`, logical(1), "population_structure")
+  comparable <- unname(structure_of[estimates$model])
+  # A replication of such a model whose classes were not matched is counted
+  # (`aligned` in get_candidates()) and left out.
+  estimates <- estimates[!comparable | estimates$aligned, , drop = FALSE]
+  if (nrow(estimates) == 0L) return(data.frame())
+  comparable <- unname(structure_of[estimates$model])
   population <- if (is.null(reference)) rep(NA_real_, nrow(estimates)) else
-    reference$estimate[match(estimates$key, reference$key)]
-  kept <- !(estimates$aligned & is.na(population) & !is.null(reference))
-  estimates <- estimates[kept, , drop = FALSE]
-  population <- population[kept]
+    ifelse(comparable, reference$estimate[match(estimates$key, reference$key)], NA_real_)
+  relabelled <- tapply(candidates$inference & candidates$relabelled %in% TRUE,
+                       factor(candidates$model, names(models)), sum)
   cell <- paste(estimates$model, estimates$key, sep = "\n")
-  order_of <- unique(cell)
-  groups <- split(seq_len(nrow(estimates)), factor(cell, levels = order_of))
+  groups <- split(seq_len(nrow(estimates)), factor(cell, levels = unique(cell)))
   rows <- lapply(groups, function(index) {
     estimate <- estimates$estimate[index]
+    estimate <- estimate[is.finite(estimate)]
     error <- estimates$standard_error[index]
     truth <- population[index[1L]]
-    average <- mean(estimate)
+    model <- estimates$model[index[1L]]
+    average <- if (length(estimate) > 0L) mean(estimate) else NA_real_
     spread <- if (length(estimate) > 1L) stats::sd(estimate) else NA_real_
     with_error <- is.finite(error)
     se_average <- if (any(with_error)) mean(error[with_error]) else NA_real_
     covered <- estimates$conf_low[index] <= truth & truth <= estimates$conf_high[index]
-    tested <- is.finite(estimates$p_value[index])
+    p_value <- estimates$p_value[index]
+    tested <- is.finite(p_value)
     data.frame(
       population = truth, average = average, sd = spread, se_average = se_average,
       se_ratio = if (isTRUE(spread > 0)) se_average / spread else NA_real_,
       bias = average - truth,
       relative_bias = if (isTRUE(abs(truth) > sqrt(.Machine$double.eps)))
         (average - truth) / truth else NA_real_,
-      mse = mean((estimate - truth)^2),
+      mse = if (is.na(truth) || length(estimate) == 0L) NA_real_ else
+        mean((estimate - truth)^2),
       coverage = if (is.na(truth) || !any(is.finite(covered))) NA_real_ else
         mean(covered[is.finite(covered)]),
-      power = if (any(tested)) mean(estimates$p_value[index][tested] < alpha) else NA_real_,
-      n_estimates = length(index), aligned = estimates$aligned[index[1L]])
+      power = if (any(tested)) mean(p_value[tested] < alpha) else NA_real_,
+      n_estimates = length(estimate), n_se = sum(with_error),
+      n_tests = sum(tested),
+      n_excluded = if (isTRUE(estimates$reference_coded[index[1L]]))
+        as.integer(relabelled[[model]]) else 0L,
+      aligned = unname(structure_of[[model]]))
   })
   first <- vapply(groups, `[[`, integer(1), 1L)
   result <- cbind(estimates[first, c("model", labels), drop = FALSE], do.call(rbind, rows))
+  # The models in their order; in each, the population model's parameters in
+  # its order, then the others as they first appear.
+  place <- if (is.null(reference)) rep(NA_integer_, length(first)) else
+    match(estimates$key[first], reference$key)
+  result <- result[order(match(result$model, names(models)), place, seq_along(first)), ,
+                   drop = FALSE]
   row.names(result) <- NULL
   result
 }
@@ -805,7 +1399,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' How often each analysis model is chosen by each criterion and by `lrt`
 #' @return A data frame, one row per criterion and model.
 #' @noRd
-.mc_selection <- function(candidates, models, lrt) {
+.mc_selection <- function(candidates, models, lrt, reps) {
   names_of <- names(models)
   replications <- split(candidates, candidates$replication)
   criterion_rows <- lapply(c("aic", "bic", "sabic"), function(criterion) {
@@ -814,31 +1408,33 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
           anyNA(rows[[criterion]])) return(NA_character_)
       rows$model[which.min(rows[[criterion]])]
     }, character(1))
-    .mc_choice_rows(criterion, chosen, names_of)
+    .mc_choice_rows(criterion, chosen, names_of, reps)
   })
   lrt_rows <- if (!is.null(lrt)) {
     full <- candidates[candidates$model == lrt[[2L]], , drop = FALSE]
     alpha <- attr(candidates, "alpha")
     chosen <- ifelse(is.na(full$lrt_p_value), NA_character_,
                      ifelse(full$lrt_p_value < alpha, lrt[[2L]], lrt[[1L]]))
-    .mc_choice_rows("lrt", chosen, lrt)
+    .mc_choice_rows("lrt", chosen, lrt, reps)
   }
   result <- do.call(rbind, c(criterion_rows, list(lrt_rows)))
   result$n_classes <- vapply(result$model, function(name) models[[name]]$n_classes,
                              integer(1))
-  result <- result[c("criterion", "model", "n_classes", "chosen", "proportion", "n_valid")]
+  result <- result[c("criterion", "model", "n_classes", "chosen", "proportion", "n_valid",
+                     "n_invalid")]
   row.names(result) <- NULL
   result
 }
 
 #' Count the choices of one criterion
 #' @noRd
-.mc_choice_rows <- function(criterion, chosen, names_of) {
+.mc_choice_rows <- function(criterion, chosen, names_of, reps) {
   valid <- !is.na(chosen)
   counts <- vapply(names_of, function(name) sum(chosen[valid] == name), integer(1))
   data.frame(criterion = criterion, model = names_of, chosen = unname(counts),
              proportion = if (any(valid)) unname(counts) / sum(valid) else NA_real_,
-             n_valid = sum(valid), stringsAsFactors = FALSE)
+             n_valid = sum(valid), n_invalid = reps - sum(valid),
+             stringsAsFactors = FALSE)
 }
 
 #' One row per analysis model: its fit across the replications
@@ -855,9 +1451,15 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
       at <- selection$criterion == criterion & selection$model == name
       if (any(at)) selection$proportion[at] else NA_real_
     }
+    counts <- rows$n_parameters[!is.na(rows$n_parameters)]
     data.frame(model = name, n_classes = rows$n_classes[1L],
-               n_parameters = suppressWarnings(max(rows$n_parameters, na.rm = TRUE)), # nolint: undesirable_function_linter. A model that never fitted has no count: -Inf becomes NA below.
+               n_parameters = if (length(counts) > 0L) max(counts) else NA_integer_,
                n_valid = sum(valid), n_failed = sum(!valid),
+               n_fitted = sum(rows$fitted), n_converged = sum(rows$converged),
+               n_inference = sum(rows$inference),
+               n_boundary = sum(rows$boundary %in% TRUE),
+               n_aligned = if (all(is.na(rows$aligned))) NA_integer_ else
+                 sum(rows$aligned %in% TRUE),
                log_likelihood_mean = moment("log_likelihood", mean),
                log_likelihood_sd = moment("log_likelihood", spread),
                aic_mean = moment("aic", mean), bic_mean = moment("bic", mean),
@@ -867,9 +1469,11 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                stringsAsFactors = FALSE)
   })
   result <- do.call(rbind, rows)
-  result$n_parameters[!is.finite(result$n_parameters)] <- NA_integer_
-  if (is.null(x$settings$lrt)) result$lrt_power <- NULL else
+  if (is.null(x$settings$lrt)) result$lrt_power <- NULL else {
     result$lrt_power[result$model != x$settings$lrt[[2L]]] <- NA_real_
+    tests <- selection$n_valid[selection$criterion == "lrt"][1L]
+    result$lrt_tests <- ifelse(result$model == x$settings$lrt[[2L]], tests, NA_integer_)
+  }
   row.names(result) <- NULL
   result
 }
@@ -919,17 +1523,32 @@ print.summary_latents_monte_carlo <- function(x, digits = 4L, ...) {
 #' @export
 print.latents_monte_carlo <- function(x, digits = 3L, ...) {
   settings <- x$settings
-  failed <- sum(!x$candidates$valid)
+  candidates <- x$candidates
   cat(sprintf("Monte Carlo study: %d replications of %d units from %s\n",
               settings$reps, settings$n_units, settings$population))
-  cat(sprintf("Analysis models: %s%s\n", paste(x$models$model, collapse = ", "),
-              if (failed > 0L) sprintf("; %d fits failed or did not converge", failed) else ""))
-  cat(sprintf("Coverage of %g%% intervals; power at alpha = %g\n\n",
-              100 * settings$level, settings$alpha))
+  cat(sprintf("Analysis models: %s\n", paste(x$models$model, collapse = ", ")))
+  counts <- c(fitted = sum(candidates$fitted), converged = sum(candidates$converged),
+              `with standard errors` = sum(candidates$inference),
+              `on a boundary` = sum(candidates$boundary %in% TRUE))
+  cat(sprintf("Fits: %d; %s\n", nrow(candidates),
+              paste(sprintf("%d %s", counts, names(counts)), collapse = ", ")))
+  unmatched <- sum(candidates$aligned %in% FALSE)
+  if (unmatched > 0L) {
+    cat(sprintf("%d fits with classes not matched to the population's, left out below\n",
+                unmatched))
+  }
+  cat(sprintf("Coverage of %g%% intervals; power at alpha = %g over the %s\n\n",
+              100 * settings$level, settings$alpha,
+              "replications with a test (n_tests)"))
   table <- x$parameters
   if (nrow(table) > 0L) {
-    shown <- table[setdiff(names(table), c("n_estimates", "aligned"))]
+    shown <- table[setdiff(names(table), c("n_se", "n_excluded", "aligned"))]
     print(shown, digits = digits, row.names = FALSE)
+    if (any(table$n_excluded > 0L)) {
+      cat("\nParameters coded against a reference class are left out of the",
+          "replications whose\nclasses were renamed to match the population's",
+          "(n_excluded in as.data.frame()).\n")
+    }
   }
   cat("\nget_best() for the models each criterion chooses; get_candidates() for",
       "every fit;\nsummary() for each model's fit across the replications.\n")
@@ -953,7 +1572,8 @@ plot.latents_monte_carlo <- function(x, y, ...) {
   .gg_require()
   labels <- setdiff(names(table), c("model", "population", "average", "sd", "se_average",
                                     "se_ratio", "bias", "relative_bias", "mse",
-                                    "coverage", "power", "n_estimates", "aligned"))
+                                    "coverage", "power", "n_estimates", "n_se",
+                                    "n_tests", "n_excluded", "aligned"))
   table$parameter_label <- trimws(do.call(paste, c(lapply(table[labels], function(column) {
     ifelse(is.na(column), "", column)
   }), sep = " ")))
