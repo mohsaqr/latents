@@ -1,0 +1,2799 @@
+{
+  "runs": [
+    {
+      "run": "lpa",
+      "model": "lpa",
+      "data": "lpa",
+      "file": "ml04_lpa.out",
+      "integration_points": 15,
+      "log_likelihood": -4923.726,
+      "n_parameters": 18,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "lpa_fine",
+      "model": "lpa",
+      "data": "lpa",
+      "file": "ml04_lpa_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -4923.726,
+      "n_parameters": 18,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "lca2",
+      "model": "lca2",
+      "data": "ex106",
+      "file": "ml04_lca2.out",
+      "integration_points": 15,
+      "log_likelihood": -3976.963,
+      "n_parameters": 14,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "lca2_fine",
+      "model": "lca2",
+      "data": "ex106",
+      "file": "ml04_lca2_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -3976.962,
+      "n_parameters": 14,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "lca3",
+      "model": "lca3",
+      "data": "ex106",
+      "file": "ml04_lca3.out",
+      "integration_points": 15,
+      "log_likelihood": -3951.225,
+      "n_parameters": 22,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "lca3_fine",
+      "model": "lca3",
+      "data": "ex106",
+      "file": "ml04_lca3_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -3951.214,
+      "n_parameters": 22,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "ex106",
+      "model": "ex106",
+      "data": "ex106",
+      "file": "full/ex10.6.out",
+      "integration_points": 15,
+      "log_likelihood": -3888.066,
+      "n_parameters": 25,
+      "program": "Mplus VERSION 9.1.1 (Mac)"
+    },
+    {
+      "run": "ex106_fine",
+      "model": "ex106",
+      "data": "ex106",
+      "file": "ml04_ex106_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -3888.065,
+      "n_parameters": 25,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "rega",
+      "model": "rega",
+      "data": "rega",
+      "file": "reg09_a.out",
+      "integration_points": 15,
+      "log_likelihood": -1969,
+      "n_parameters": 9,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "rega_fine",
+      "model": "rega",
+      "data": "rega",
+      "file": "reg09_a_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -1969.001,
+      "n_parameters": 9,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "regb",
+      "model": "regb",
+      "data": "regb",
+      "file": "reg09_b.out",
+      "integration_points": 15,
+      "log_likelihood": -1944.604,
+      "n_parameters": 10,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "regb_fine",
+      "model": "regb",
+      "data": "regb",
+      "file": "reg09_b_fine.out",
+      "integration_points": 25,
+      "log_likelihood": -1944.604,
+      "n_parameters": 10,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "regg",
+      "model": "regg",
+      "data": "regg",
+      "file": "reg10.out",
+      "integration_points": 15,
+      "log_likelihood": -1864.967,
+      "n_parameters": 10,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "regg_fine",
+      "model": "regg",
+      "data": "regg",
+      "file": "reg10_fine.out",
+      "integration_points": 40,
+      "log_likelihood": -1864.973,
+      "n_parameters": 10,
+      "program": "Mplus VERSION 9.1.1 DEMO (Mac)"
+    },
+    {
+      "run": "ex101",
+      "model": "ex101",
+      "data": "ex101",
+      "file": "full/ex10.1.out",
+      "integration_points": 15,
+      "log_likelihood": -1752.441,
+      "n_parameters": 13,
+      "program": "Mplus VERSION 9.1.1 (Mac)"
+    }
+  ],
+  "parameters": [
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y1",
+      "estimate": 0.029,
+      "se": 0.058
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y2",
+      "estimate": 0.029,
+      "se": 0.065
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y3",
+      "estimate": 0.054,
+      "se": 0.059
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y4",
+      "estimate": 0.041,
+      "se": 0.053
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y1",
+      "estimate": 1.01,
+      "se": 0.088
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y2",
+      "estimate": 1.006,
+      "se": 0.072
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y3",
+      "estimate": 0.998,
+      "se": 0.067
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y4",
+      "estimate": 1.073,
+      "se": 0.1
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y1",
+      "estimate": 1.526,
+      "se": 0.057
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y2",
+      "estimate": 1.596,
+      "se": 0.057
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y3",
+      "estimate": 1.44,
+      "se": 0.059
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y4",
+      "estimate": 1.508,
+      "se": 0.063
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y1",
+      "estimate": 0.945,
+      "se": 0.067
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y2",
+      "estimate": 0.887,
+      "se": 0.077
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y3",
+      "estimate": 1.029,
+      "se": 0.094
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y4",
+      "estimate": 1.021,
+      "se": 0.083
+    },
+    {
+      "run": "lpa",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.062,
+      "se": 0.159
+    },
+    {
+      "run": "lpa",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 1.285,
+      "se": 0.404
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y1",
+      "estimate": 0.03,
+      "se": 0.058
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y2",
+      "estimate": 0.03,
+      "se": 0.065
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y3",
+      "estimate": 0.054,
+      "se": 0.059
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "Y4",
+      "estimate": 0.041,
+      "se": 0.053
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y1",
+      "estimate": 1.011,
+      "se": 0.088
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y2",
+      "estimate": 1.007,
+      "se": 0.072
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y3",
+      "estimate": 0.998,
+      "se": 0.067
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y4",
+      "estimate": 1.073,
+      "se": 0.1
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y1",
+      "estimate": 1.526,
+      "se": 0.057
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y2",
+      "estimate": 1.596,
+      "se": 0.057
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y3",
+      "estimate": 1.44,
+      "se": 0.059
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "Y4",
+      "estimate": 1.508,
+      "se": 0.063
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y1",
+      "estimate": 0.945,
+      "se": 0.067
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y2",
+      "estimate": 0.887,
+      "se": 0.077
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y3",
+      "estimate": 1.029,
+      "se": 0.094
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y4",
+      "estimate": 1.021,
+      "se": 0.083
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.064,
+      "se": 0.159
+    },
+    {
+      "run": "lpa_fine",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 1.296,
+      "se": 0.409
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.039,
+      "se": 0.151
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.956,
+      "se": 0.164
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.886,
+      "se": 0.148
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.185,
+      "se": 0.154
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 0.142,
+      "se": 0.155
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.024,
+      "se": 0.145
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.998,
+      "se": 0.293
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.877,
+      "se": 0.274
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.71,
+      "se": 0.197
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.931,
+      "se": 0.156
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.166,
+      "se": 0.174
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 1.074,
+      "se": 0.161
+    },
+    {
+      "run": "lca2",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.338,
+      "se": 0.344
+    },
+    {
+      "run": "lca2",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 0.861,
+      "se": 0.356
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.007,
+      "se": 0.293
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.885,
+      "se": 0.274
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.715,
+      "se": 0.197
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.93,
+      "se": 0.156
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.166,
+      "se": 0.174
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 1.074,
+      "se": 0.161
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.036,
+      "se": 0.151
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.954,
+      "se": 0.164
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.882,
+      "se": 0.148
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.189,
+      "se": 0.152
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 0.146,
+      "se": 0.154
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.019,
+      "se": 0.144
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.35,
+      "se": 0.342
+    },
+    {
+      "run": "lca2_fine",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 0.868,
+      "se": 0.357
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": -3.132,
+      "se": 7.346
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.018,
+      "se": 0.251
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.075,
+      "se": 0.605
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.724,
+      "se": 0.234
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 1.087,
+      "se": 0.649
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.166,
+      "se": 0.62
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.666,
+      "se": 0.48
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "1",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 0.067,
+      "se": 0.281
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": -3.132,
+      "se": 7.346
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.09,
+      "se": 0.425
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.157,
+      "se": 0.269
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.765,
+      "se": 0.217
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.775,
+      "se": 0.154
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.03,
+      "se": 0.174
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.948,
+      "se": 0.165
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "2",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 0.067,
+      "se": 0.281
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": -3.132,
+      "se": 7.346
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.921,
+      "se": 0.293
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.96,
+      "se": 0.403
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -1.033,
+      "se": 0.301
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.912,
+      "se": 0.717
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.221,
+      "se": 1.358
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.895,
+      "se": 0.552
+    },
+    {
+      "run": "lca3",
+      "level": "Between",
+      "class": "3",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 0.067,
+      "se": 0.281
+    },
+    {
+      "run": "lca3",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.446,
+      "se": 1.369
+    },
+    {
+      "run": "lca3",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#2",
+      "estimate": 0.438,
+      "se": 0.685
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 0.275,
+      "se": 0.466
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.08,
+      "se": 0.448
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.15,
+      "se": 0.271
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.761,
+      "se": 0.223
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.777,
+      "se": 0.156
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.029,
+      "se": 0.173
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.948,
+      "se": 0.164
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 1.199,
+      "se": 0.977
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 0.275,
+      "se": 0.466
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.921,
+      "se": 0.304
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.964,
+      "se": 0.427
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -1.028,
+      "se": 0.308
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.911,
+      "se": 0.769
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.245,
+      "se": 1.531
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.891,
+      "se": 0.587
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 1.199,
+      "se": 0.977
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 0.275,
+      "se": 0.466
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -1.021,
+      "se": 0.248
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.079,
+      "se": 0.655
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.732,
+      "se": 0.241
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 1.08,
+      "se": 0.703
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.175,
+      "se": 0.672
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.658,
+      "se": 0.514
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Variances",
+      "name": "F",
+      "estimate": 1.199,
+      "se": 0.977
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": 0.007,
+      "se": 0.909
+    },
+    {
+      "run": "lca3_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#2",
+      "estimate": -0.435,
+      "se": 1.53
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.611,
+      "se": 0.514
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.203
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.934,
+      "se": 0.221
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.985,
+      "se": 0.301
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -1.04,
+      "se": 0.271
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.933,
+      "se": 0.339
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.396,
+      "se": 0.642
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -1.039,
+      "se": 0.316
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.638,
+      "se": 0.36
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.611,
+      "se": 0.514
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.203
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.987,
+      "se": 0.163
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.074,
+      "se": 0.218
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.882,
+      "se": 0.172
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.884,
+      "se": 0.218
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.032,
+      "se": 0.236
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.587,
+      "se": 0.221
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.638,
+      "se": 0.36
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.611,
+      "se": 0.514
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.203
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.918,
+      "se": 0.161
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.006,
+      "se": 0.156
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.785,
+      "se": 0.149
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.847,
+      "se": 0.129
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.068,
+      "se": 0.146
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.971,
+      "se": 0.123
+    },
+    {
+      "run": "ex106",
+      "level": "Between",
+      "class": "3",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.638,
+      "se": 0.36
+    },
+    {
+      "run": "ex106",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "X",
+      "estimate": 0.896,
+      "se": 0.221
+    },
+    {
+      "run": "ex106",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#2.ON",
+      "name": "X",
+      "estimate": 1.891,
+      "se": 0.422
+    },
+    {
+      "run": "ex106",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.294,
+      "se": 0.309
+    },
+    {
+      "run": "ex106",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#2",
+      "estimate": -0.104,
+      "se": 0.379
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.61,
+      "se": 0.512
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.202
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.934,
+      "se": 0.221
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.99,
+      "se": 0.305
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -1.04,
+      "se": 0.271
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.934,
+      "se": 0.339
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.415,
+      "se": 0.665
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": -1.037,
+      "se": 0.316
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.637,
+      "se": 0.359
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.61,
+      "se": 0.512
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.202
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.987,
+      "se": 0.163
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -1.072,
+      "se": 0.219
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.882,
+      "se": 0.172
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.882,
+      "se": 0.219
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.036,
+      "se": 0.237
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.584,
+      "se": 0.222
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.637,
+      "se": 0.359
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#1",
+      "estimate": 1,
+      "se": 0
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "F.BY",
+      "name": "C#2",
+      "estimate": 1.61,
+      "se": 0.512
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "F.ON",
+      "name": "W",
+      "estimate": 0.815,
+      "se": 0.202
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.917,
+      "se": 0.161
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.006,
+      "se": 0.156
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.784,
+      "se": 0.149
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.846,
+      "se": 0.129
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "estimate": 1.068,
+      "se": 0.146
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.969,
+      "se": 0.123
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Between",
+      "class": "3",
+      "header": "Residual.Variances",
+      "name": "F",
+      "estimate": 0.637,
+      "se": 0.359
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "X",
+      "estimate": 0.897,
+      "se": 0.22
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#2.ON",
+      "name": "X",
+      "estimate": 1.888,
+      "se": 0.421
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.298,
+      "se": 0.312
+    },
+    {
+      "run": "ex106_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#2",
+      "estimate": -0.101,
+      "se": 0.38
+    },
+    {
+      "run": "rega",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 0.974,
+      "se": 0.069
+    },
+    {
+      "run": "rega",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.074,
+      "se": 0.104
+    },
+    {
+      "run": "rega",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.477,
+      "se": 0.045
+    },
+    {
+      "run": "rega",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.899,
+      "se": 0.083
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.489,
+      "se": 0.112
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 0.006,
+      "se": 0.121
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.683,
+      "se": 0.117
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.489,
+      "se": 0.112
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 3.036,
+      "se": 0.101
+    },
+    {
+      "run": "rega",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.683,
+      "se": 0.117
+    },
+    {
+      "run": "rega",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.184,
+      "se": 0.11
+    },
+    {
+      "run": "rega_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 0.974,
+      "se": 0.069
+    },
+    {
+      "run": "rega_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.074,
+      "se": 0.104
+    },
+    {
+      "run": "rega_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.477,
+      "se": 0.045
+    },
+    {
+      "run": "rega_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.899,
+      "se": 0.083
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.489,
+      "se": 0.112
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 0.007,
+      "se": 0.121
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.683,
+      "se": 0.117
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.489,
+      "se": 0.112
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 3.036,
+      "se": 0.101
+    },
+    {
+      "run": "rega_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.683,
+      "se": 0.117
+    },
+    {
+      "run": "rega_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.184,
+      "se": 0.11
+    },
+    {
+      "run": "regb",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.547,
+      "se": 0.065
+    },
+    {
+      "run": "regb",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.856,
+      "se": 0.096
+    },
+    {
+      "run": "regb",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.074,
+      "se": 0.06
+    },
+    {
+      "run": "regb",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.205,
+      "se": 0.109
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.439,
+      "se": 0.085
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 2.998,
+      "se": 0.093
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.627,
+      "se": 0.107
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.439,
+      "se": 0.085
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 0.091,
+      "se": 0.112
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.627,
+      "se": 0.107
+    },
+    {
+      "run": "regb",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.006,
+      "se": 0.131
+    },
+    {
+      "run": "regb",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 0.647,
+      "se": 0.263
+    },
+    {
+      "run": "regb_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.074,
+      "se": 0.06
+    },
+    {
+      "run": "regb_fine",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.206,
+      "se": 0.11
+    },
+    {
+      "run": "regb_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.547,
+      "se": 0.065
+    },
+    {
+      "run": "regb_fine",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.856,
+      "se": 0.096
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.439,
+      "se": 0.085
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 0.092,
+      "se": 0.112
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.626,
+      "se": 0.107
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.439,
+      "se": 0.085
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 3,
+      "se": 0.093
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.626,
+      "se": 0.107
+    },
+    {
+      "run": "regb_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.005,
+      "se": 0.131
+    },
+    {
+      "run": "regb_fine",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 0.654,
+      "se": 0.266
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "1.1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.027,
+      "se": 0.049
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "1.1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.946,
+      "se": 0.06
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "1.2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.519,
+      "se": 0.052
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "1.2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.95,
+      "se": 0.086
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "2.1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.027,
+      "se": 0.049
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "2.1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.946,
+      "se": 0.06
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "2.2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.519,
+      "se": 0.052
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "2.2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.95,
+      "se": 0.086
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "1.1",
+      "header": "Means",
+      "name": "Y",
+      "estimate": -0.039,
+      "se": 0.119
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "1.1",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.854,
+      "se": 0.13
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "1.2",
+      "header": "Means",
+      "name": "Y",
+      "estimate": 2.999,
+      "se": 0.108
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "1.2",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.854,
+      "se": 0.13
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "2.1",
+      "header": "Means",
+      "name": "Y",
+      "estimate": -0.039,
+      "se": 0.119
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "2.1",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.854,
+      "se": 0.13
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "2.2",
+      "header": "Means",
+      "name": "Y",
+      "estimate": 2.999,
+      "se": 0.108
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "2.2",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.854,
+      "se": 0.13
+    },
+    {
+      "run": "regg",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": 1.639,
+      "se": 0.192
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "CB#1",
+      "estimate": -3.105,
+      "se": 0.234
+    },
+    {
+      "run": "regg",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "CB#1",
+      "estimate": -0.018,
+      "se": 0.226
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "1.1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.027,
+      "se": 0.049
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "1.1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.945,
+      "se": 0.06
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "1.2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.52,
+      "se": 0.052
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "1.2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.95,
+      "se": 0.086
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "2.1",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": 1.027,
+      "se": 0.049
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "2.1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.945,
+      "se": 0.06
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "2.2",
+      "header": "Y.ON",
+      "name": "X",
+      "estimate": -0.52,
+      "se": 0.052
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "2.2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.95,
+      "se": 0.086
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "1.1",
+      "header": "Means",
+      "name": "Y",
+      "estimate": -0.039,
+      "se": 0.119
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "1.1",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.853,
+      "se": 0.129
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "1.2",
+      "header": "Means",
+      "name": "Y",
+      "estimate": 2.998,
+      "se": 0.108
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "1.2",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.853,
+      "se": 0.129
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "2.1",
+      "header": "Means",
+      "name": "Y",
+      "estimate": -0.039,
+      "se": 0.119
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "2.1",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.853,
+      "se": 0.129
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "2.2",
+      "header": "Means",
+      "name": "Y",
+      "estimate": 2.998,
+      "se": 0.108
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "2.2",
+      "header": "Variances",
+      "name": "Y",
+      "estimate": 0.853,
+      "se": 0.129
+    },
+    {
+      "run": "regg_fine",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": 1.639,
+      "se": 0.192
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "CB#1",
+      "estimate": -3.104,
+      "se": 0.234
+    },
+    {
+      "run": "regg_fine",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "CB#1",
+      "estimate": -0.017,
+      "se": 0.226
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X1",
+      "estimate": 1.92,
+      "se": 0.068
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "X2",
+      "estimate": 1.958,
+      "se": 0.127
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.974,
+      "se": 0.174
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X1",
+      "estimate": 1.92,
+      "se": 0.068
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "X2",
+      "estimate": 0.974,
+      "se": 0.08
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 1.062,
+      "se": 0.104
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "1",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.74,
+      "se": 0.098
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 1.98,
+      "se": 0.145
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.519,
+      "se": 0.09
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "2",
+      "header": "Y.ON",
+      "name": "W",
+      "estimate": 0.74,
+      "se": 0.098
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y",
+      "estimate": 0.954,
+      "se": 0.143
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y",
+      "estimate": 0.519,
+      "se": 0.09
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "X1",
+      "estimate": 1.334,
+      "se": 0.251
+    },
+    {
+      "run": "ex101",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.141,
+      "se": 0.315
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "C#1.ON",
+      "name": "W",
+      "estimate": 1.2,
+      "se": 0.34
+    },
+    {
+      "run": "ex101",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Residual.Variances",
+      "name": "C#1",
+      "estimate": 0.003,
+      "se": 0.003
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-multilevel-random.R",
+    "generated_at": "2026-12-13T00:35:28+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multilevel-random-lpa.csv",
+        "sha256": "89454239f58fb86b44f39e18e9d3679f12b638ffa4b78d3b058045c3cba6e0ca"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-random-rega.csv",
+        "sha256": "47426d2c43ed22b551ad771293ee2f57b8315e9cd79ee297400b1216bc2bb113"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-random-regb.csv",
+        "sha256": "6b11562a3c324e57332b5758205d6e5f5b6736070ed4d40a5b1b3d7c5f13ccb2"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-random-regg.csv",
+        "sha256": "60fd74acac072cbc229b313ec47246e2c3efbf01cc3bbb248436daf9262f53db"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-random-ex106.csv",
+        "sha256": "28b663bb572268e73b69e698caa88670131d4614c697f89486af8001a094f584"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-random-ex101.csv",
+        "sha256": "f138f98c6b56be7bb566e3f1fbfc47328f64d06e9ca52bee452176cb2f93fde3"
+      }
+    ],
+    "source": "Mplus 9.1.1 Demo runs of the kit equivalence/multilevel-parametric/mplus (inputs written by make-kit.R); User's Guide examples 10.1 and 10.6 (posted inputs and data) run by the full Mplus 9.1.1, mplus/full/"
+  }
+}
