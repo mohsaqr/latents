@@ -940,6 +940,8 @@ mixture_regression <- function(formula, data, n_classes,
 #'   the classes share their thresholds. `"equal"` is recorded as
 #'   `spec$thresholds`; a varying fit has no such field, so its specification
 #'   is the one it has always been.
+#' @param joint Whether the outcome is one of several of a joint model, which
+#'   counts the units itself.
 #' @return A list consumed by the engine; see the fields assigned below.
 #' @noRd
 .mixture_spec <- function(formula, data, n_classes, family, id, class_level,
@@ -948,7 +950,7 @@ mixture_regression <- function(formula, data, n_classes,
                          random = NULL, cluster = NULL, support = NULL,
                          thresholds = "varying", inflation = "varying",
                          inflation_covariates = NULL, censoring = NULL,
-                         link = "logit") {
+                         link = "logit", joint = FALSE) {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
@@ -1157,7 +1159,9 @@ mixture_regression <- function(formula, data, n_classes,
   # Classes sit on rows except under `class_level = "group"`; group classes
   # (two-level) sit on groups and are checked below.
   units <- if (identical(nesting, "group")) n_groups else n
-  if (units <= n_classes) {
+  # One of several outcomes (`joint`) may be on few rows: the joint model
+  # counts its units (R/mixture-regression-multivariate.R).
+  if (!joint && units <= n_classes) {
     stop(errorCondition(sprintf(paste(
       "%d %s cannot support %d classes."), units,
       if (identical(nesting, "group")) "groups" else "rows", n_classes),

@@ -81,10 +81,11 @@
   rownames(stacked) <- NULL
   unit_rows <- split(seq_len(nrow(stacked)), stacked$unit)
   # A unit's pattern: which outcomes it has on which of its occasions, and
-  # the random-effect design of those rows.
+  # the random-effect design of those rows, bit for bit ("%a" prints a double
+  # exactly): units share a factor only when their designs are identical.
   keys <- vapply(unit_rows, function(rows) {
     occasion <- match(stacked$occasion[rows], unique(stacked$occasion[rows]))
-    paste(c(stacked$member[rows], occasion, signif(z[rows, ], 14L)), collapse = "|")
+    paste(c(stacked$member[rows], occasion, sprintf("%a", z[rows, ])), collapse = "|")
   }, character(1))
   pattern_units <- split(seq_along(unit_rows), match(keys, unique(keys)))
   patterns <- lapply(pattern_units, function(index) {
@@ -106,6 +107,10 @@
   column_square <- pmax(colMeans(z^2) * nrow(z) /
                           pmax(tabulate(stacked$member, n_members)[random_member], 1),
                         .Machine$double.xmin)
+  member_scale <- vapply(members, function(member) {
+    spread <- stats::sd(member$y)
+    if (is.finite(spread) && spread > 0) spread else 1
+  }, numeric(1))
   list(members = vapply(members, `[[`, character(1), "name"),
        n_members = n_members, n_units = n_units, n_classes = n_classes,
        stacked = stacked,
@@ -125,6 +130,11 @@
          vapply(members, function(member) identical(member$variance, "equal"), logical(1)),
        sigma_floor = 0.5 * log(floors),
        g_floor = 0.5 * log(floors[random_member] / column_square),
+       # The units of each outcome (its standard deviation) and of each random
+       # effect (the outcome's, over the root mean square of its design
+       # column): the scales the optimizer works in.
+       member_scale = member_scale,
+       random_scale = member_scale[random_member] / sqrt(column_square),
        random_covariance = random_covariance, random_diagonal = isTRUE(random_diagonal),
        cross = isTRUE(cross), residual_covariance = residual_covariance)
 }
@@ -281,6 +291,105 @@
   c(sigma, g)
 }
 
+#' Typical magnitudes of the packed block parameters
+#'
+#' A factor's logarithmic diagonal has no unit. An element below the
+#' diagonal has the unit of its row: the outcome's standard deviation in the
+#' residual factor, the random effect's scale in the random-effects factor.
+#' The optimizer steps in these units, so a change of an outcome's units
+#' changes no step.
+#' @param block The block.
+#' @return One positive scale per packed coordinate, in `.mtraj_pack()` order.
+#' @noRd
+.mtraj_parscale <- function(block) {
+  k <- block$n_classes
+  of_rows <- function(scale, free) {
+    by_row <- matrix(scale, length(scale), length(scale))
+    diag(by_row) <- 1
+    by_row[free]
+  }
+  sigma <- if (block$full_sigma) {
+    rep(of_rows(block$member_scale, block$sigma_free), if (block$sigma_shared) 1L else k)
+  } else rep(1, sum(ifelse(block$sigma_shared, 1L, k)))
+  g <- if (block$n_random == 0L) numeric() else
+    rep(of_rows(block$random_scale, block$g_free), if (block$g_shared) 1L else k)
+  c(sigma, g)
+}
+
+#' Refuse a covariance structure the design does not identify
+#'
+#' Within a class the covariance of a unit's stacked Gaussian outcomes is
+#' linear in the residual (co)variances and the random effects'
+#' (co)variances: `V_i = sum_p theta_p A_ip`. The parameters are identified
+#' by the second moments only when the maps `A_p = (A_ip)_i` are linearly
+#' independent over the units' patterns: a residual covariance between two
+#' outcomes never observed on the same occasion has `A = 0`; a random
+#' intercept of persons observed once has the residual variance's `A`; a
+#' covariance between the random effects of processes observed on disjoint
+#' persons has `A = 0`. The rank is that of the Gram matrix of the maps,
+#' each scaled to unit length.
+#' @param block The block.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.mtraj_check_identified <- function(block) {
+  n_members <- block$n_members
+  residual <- which(lower.tri(diag(n_members), diag = TRUE), arr.ind = TRUE)
+  if (!block$full_sigma) residual <- residual[residual[, 1L] == residual[, 2L], , drop = FALSE]
+  implied <- tcrossprod(block$g_free * 1) > 0
+  random <- which(lower.tri(diag(block$n_random), diag = TRUE) & implied, arr.ind = TRUE)
+  labels <- c(
+    ifelse(residual[, 1L] == residual[, 2L],
+           sprintf("the residual variance of %s", block$members[residual[, 1L]]),
+           sprintf("the residual covariance of %s and %s", block$members[residual[, 1L]],
+                   block$members[residual[, 2L]])),
+    if (nrow(random) > 0L) ifelse(
+      random[, 1L] == random[, 2L],
+      sprintf("the variance of the random %s", block$random_label[random[, 1L]]),
+      sprintf("the covariance of the random %s and %s", block$random_label[random[, 1L]],
+              block$random_label[random[, 2L]])))
+  symmetric <- function(size, a, b) {
+    basis <- matrix(0, size, size)
+    basis[a, b] <- 1
+    basis[b, a] <- 1
+    basis
+  }
+  maps <- lapply(block$patterns, function(pattern) {
+    lower <- lower.tri(pattern$same, diag = TRUE)
+    of_residual <- vapply(seq_len(nrow(residual)), function(index) {
+      basis <- symmetric(n_members, residual[index, 1L], residual[index, 2L])
+      (basis[pattern$member, pattern$member, drop = FALSE] * pattern$same)[lower]
+    }, numeric(sum(lower)))
+    of_random <- vapply(seq_len(nrow(random)), function(index) {
+      basis <- symmetric(block$n_random, random[index, 1L], random[index, 2L])
+      (pattern$z %*% tcrossprod(basis, pattern$z))[lower]
+    }, numeric(sum(lower)))
+    cbind(matrix(of_residual, sum(lower)), matrix(of_random, sum(lower)))
+  })
+  gram <- Reduce(`+`, lapply(maps, crossprod))
+  length_of <- sqrt(diag(gram))
+  absent <- length_of <= 0
+  refuse <- function(which_ones, reason) {
+    stop(errorCondition(sprintf(paste(
+      "The data do not identify %s: %s. Leave the parameter out of the model",
+      "(`residual_covariance`, `random`, `random_cross_covariance`)."),
+      paste(labels[which_ones], collapse = ", "), reason),
+      class = "latents_not_identified", call = NULL))
+  }
+  if (any(absent)) {
+    refuse(absent, "no unit has the observations it relates")
+  }
+  decomposition <- eigen(gram / tcrossprod(length_of), symmetric = TRUE)
+  deficient <- decomposition$values <= 1e-10 * max(decomposition$values)
+  if (any(deficient)) {
+    involved <- rowSums(abs(decomposition$vectors[, deficient, drop = FALSE]) > 1e-6) > 0
+    refuse(involved, paste(
+      "they enter every unit's covariance matrix only through one combination",
+      "(a random effect needs units with more observations of the outcome than it",
+      "has random effects and a residual)"))
+  }
+  invisible(NULL)
+}
+
 #' Log densities of the block, and their derivatives
 #'
 #' For a pattern of `n` stacked rows with residuals `r` and covariance
@@ -318,7 +427,15 @@
       if (block$n_random > 0L) {
         covariance <- covariance + pattern$z %*% tcrossprod(g, pattern$z)
       }
-      factor <- chol(covariance)
+      # A covariance matrix that is not positive definite in floating point
+      # (a factor on its floor, an outcome in extreme units) has no density:
+      # the point is worth minus infinity, which sets the start aside.
+      factor <- tryCatch(chol(covariance), error = function(condition) NULL)
+      if (is.null(factor) || any(!is.finite(factor))) {
+        size <- nrow(pattern$rows)
+        return(list(log_density = rep(-Inf, size), q = matrix(0, size, n),
+                    sigma = matrix(0, size, n_sigma), g = matrix(0, size, nrow(g_at))))
+      }
       inverse <- chol2inv(factor)
       r <- matrix(residual[pattern$rows, class], nrow(pattern$rows), n)
       q <- r %*% inverse
@@ -460,9 +577,7 @@
                      row = at[at[, 1L] != at[, 2L], 1L],
                      column = at[at[, 1L] != at[, 2L], 2L]))
   }
-  residual_rows <- if (block$full_sigma) pair_rows(block$n_members, "sd") else
-    data.frame(parameter = "sd", row = seq_len(block$n_members),
-               column = seq_len(block$n_members))
+  residual_rows <- if (block$full_sigma) pair_rows(block$n_members, "sd")
   random_rows <- if (block$n_random == 0L) NULL else {
     rows <- pair_rows(block$n_random, "variance")
     # A covariance the model sets to zero is not a quantity of the fit.
@@ -478,8 +593,14 @@
     }))
     out
   }
-  residual <- frame(residual_rows, "residual",
-                    if (block$full_sigma) block$sigma_shared else all(block$sigma_shared))
+  # Without a residual covariance each outcome shares its standard deviation
+  # between the classes or not, on its own: one row, or one per class.
+  residual <- if (block$full_sigma) {
+    frame(residual_rows, "residual", block$sigma_shared)
+  } else do.call(rbind, lapply(seq_len(block$n_members), function(b) {
+    frame(data.frame(parameter = "sd", row = b, column = b), "residual",
+          block$sigma_shared[[b]])
+  }))
   random <- frame(random_rows, "random", block$g_shared)
   table <- rbind(residual, random)
   is_residual <- table$block == "residual"

@@ -58,37 +58,78 @@
   invisible(NULL)
 }
 
+#' Check the names of a per-outcome argument
+#'
+#' Names are all given or none. Given, each is an outcome, once; so a value
+#' can never land on another outcome than the one it names.
+#' @param value The argument as given (a vector or a list).
+#' @param argument The argument's name.
+#' @param outcomes The outcomes' names.
+#' @return Whether `value` is named; raises `latents_bad_argument`.
+#' @noRd
+.mvr_named <- function(value, argument, outcomes) {
+  given <- names(value)
+  if (is.null(given) || all(!nzchar(given))) return(FALSE)
+  problem <- if (any(!nzchar(given) | is.na(given))) {
+    "some of its elements are named and some are not"
+  } else if (anyDuplicated(given) > 0L) {
+    sprintf("it names %s more than once",
+            paste(sprintf("`%s`", unique(given[duplicated(given)])), collapse = ", "))
+  } else if (!all(given %in% outcomes)) {
+    sprintf("%s %s no outcome", paste(sprintf("`%s`", setdiff(given, outcomes)),
+                                      collapse = ", "),
+            if (length(setdiff(given, outcomes)) > 1L) "are" else "is")
+  }
+  if (!is.null(problem)) {
+    stop(errorCondition(sprintf(paste(
+      "`%s` must be named by the outcomes it applies to (%s), each once, or not",
+      "named at all: %s."), argument, paste(outcomes, collapse = ", "), problem),
+      class = "latents_bad_argument", call = NULL))
+  }
+  TRUE
+}
+
 #' One value per outcome of an argument that takes one or one per outcome
+#'
+#' Unnamed: one value for every outcome, or one per outcome in order. Named
+#' by outcome: the named outcomes take their value and the others the
+#' default.
 #' @param value The argument as given, or `NULL` for its default.
 #' @param choices The accepted values; the first is the default.
 #' @param argument The argument's name.
 #' @param outcomes The outcomes' names.
-#' @return A character vector named by outcome.
+#' @return A character vector named by outcome, with attribute `"broadcast"`:
+#'   whether one unnamed value (or the default) stands for every outcome.
 #' @noRd
 .mvr_per_outcome <- function(value, choices, argument, outcomes) {
   n <- length(outcomes)
-  if (is.null(value)) return(stats::setNames(rep(choices[[1L]], n), outcomes))
-  if (!is.character(value) || !length(value) %in% c(1L, n)) {
+  default <- stats::setNames(rep(choices[[1L]], n), outcomes)
+  if (is.null(value)) return(structure(default, broadcast = TRUE))
+  if (!is.character(value) || length(value) == 0L) {
     stop(errorCondition(sprintf(paste(
       "`%s` must be one value, for every outcome, or one per outcome (%d)."),
       argument, n), class = "latents_bad_argument", call = NULL))
   }
-  named <- !is.null(names(value)) && length(value) == n
-  if (named && !setequal(names(value), outcomes)) {
-    stop(errorCondition(sprintf(
-      "The names of `%s` must be the outcomes: %s.", argument,
-      paste(outcomes, collapse = ", ")), class = "latents_bad_argument", call = NULL))
+  named <- .mvr_named(value, argument, outcomes)
+  if (!named && !length(value) %in% c(1L, n)) {
+    stop(errorCondition(sprintf(paste(
+      "`%s` must be one value, for every outcome, or one per outcome (%d)."),
+      argument, n), class = "latents_bad_argument", call = NULL))
   }
-  if (named) value <- value[outcomes]
   matched <- vapply(unname(value), function(one) .latents_match_arg(one, choices, argument),
                     character(1))
-  stats::setNames(rep_len(matched, n), outcomes)
+  if (named) {
+    default[names(value)] <- matched
+    return(structure(default, broadcast = FALSE))
+  }
+  structure(stats::setNames(rep_len(matched, n), outcomes), broadcast = length(value) == 1L)
 }
 
 #' One formula per outcome of an argument that takes names, a formula or a
 #' list of either
 #' @param value `NULL`, names, a one-sided formula, or a list with one of
-#'   those (or `NULL`) per outcome.
+#'   those (or `NULL`) per outcome: unnamed and in order, or named by the
+#'   outcomes it applies to.
 #' @param argument The argument's name.
 #' @param outcomes The outcomes' names.
 #' @return A list of `NULL` or one-sided formulas, named by outcome.
@@ -98,8 +139,8 @@
   if (!is.list(value) || inherits(value, "formula")) {
     return(stats::setNames(rep(list(.mixture_as_formula(value, argument)), n), outcomes))
   }
-  named <- !is.null(names(value)) && all(nzchar(names(value)))
-  if ((named && !all(names(value) %in% outcomes)) || (!named && length(value) != n)) {
+  named <- .mvr_named(value, argument, outcomes)
+  if (!named && length(value) != n) {
     stop(errorCondition(sprintf(paste(
       "A list `%s` must have one element per outcome (%d), or be named by the",
       "outcomes it applies to: %s."), argument, n, paste(outcomes, collapse = ", ")),
@@ -183,6 +224,7 @@
     if ("residual_correlation" %in% given &&
         !identical(args$residual_correlation, "none")) "`residual_correlation`",
     if (!is.null(args$residual_time)) "`residual_time`",
+    if ("invariance" %in% given) "`invariance`",
     if ("defaults" %in% given && !identical(args$defaults, "latents")) "`defaults`")
   if (length(unsupported) > 0L) {
     bad_argument(sprintf(paste(
@@ -191,6 +233,15 @@
   }
   if (!is.null(args$weights)) {
     .latents_refuse_weights("a mixture regression with several outcomes")
+  }
+  # EM runs unaccelerated here (the quasi-Newton finish takes its place): an
+  # acceleration that was asked for is refused, not dropped.
+  if ("acceleration" %in% given &&
+      !identical(.latents_match_arg(args$acceleration, c("squarem", "none"),
+                                    "acceleration"), "none")) {
+    bad_argument(paste(
+      "A mixture regression with several outcomes runs EM without acceleration",
+      "and finishes by quasi-Newton: leave `acceleration` out, or give \"none\"."))
   }
   family_choices <- c("gaussian", "binomial", "poisson", "negative_binomial",
                       "zero_inflated_poisson", "zero_inflated_negative_binomial",
@@ -211,21 +262,49 @@
                                                    "inflation_covariates", outcomes)
   # An argument of one family, given once, applies to the outcomes of that
   # family; given per outcome it must be the default elsewhere.
-  for_family <- function(values, applies, default) {
-    if (length(unique(values)) == 1L) values[!applies] <- default
-    values
+  for_family <- function(values, applies, argument, needs) {
+    default <- values
+    default[] <- eval(formals(mixture_regression)[[argument]])[[1L]]
+    # Given once it needs an outcome to apply to.
+    nowhere <- isTRUE(attr(values, "broadcast")) && !any(applies) && any(values != default)
+    if (isTRUE(attr(values, "broadcast")) && !nowhere) values[!applies] <- default[!applies]
+    misplaced <- !applies & values != default
+    if (any(misplaced)) {
+      bad_argument(sprintf(
+        "`%s = \"%s\"` is given for %s, but it applies to %s outcomes only.", argument,
+        values[misplaced][[1L]], paste(names(values)[misplaced], collapse = ", "), needs))
+    }
+    stats::setNames(as.vector(values), names(values))
   }
   normal <- family %in% c("gaussian", "censored_normal")
   dispersed <- normal | family %in% c("negative_binomial",
                                       "zero_inflated_negative_binomial")
   zero_inflated <- family %in% c("zero_inflated_poisson",
                                  "zero_inflated_negative_binomial")
-  variance <- for_family(variance, dispersed, "varying")
-  thresholds <- for_family(thresholds, family == "ordinal", "varying")
-  inflation <- for_family(inflation, zero_inflated, "varying")
-  link <- for_family(link, family %in% c("binomial", "ordinal"), "logit")
-  if (!is.list(args$inflation_covariates) || inherits(args$inflation_covariates, "formula")) {
+  variance <- for_family(variance, dispersed, "variance",
+                         "Gaussian, censored-normal and negative-binomial")
+  thresholds <- for_family(thresholds, family == "ordinal", "thresholds", "ordinal")
+  inflation <- for_family(inflation, zero_inflated, "inflation", "zero-inflated")
+  censoring <- for_family(censoring, family == "censored_normal", "censoring",
+                          "censored-normal")
+  link <- for_family(link, family %in% c("binomial", "ordinal"), "link",
+                     "binomial and ordinal")
+  family <- stats::setNames(as.vector(family), outcomes)
+  # Given once, `inflation_covariates` and `random` apply to the outcomes
+  # that can have them: the zero-inflated ones, the Gaussian ones.
+  once <- function(value) !is.null(value) && (!is.list(value) || inherits(value, "formula"))
+  if (once(args$inflation_covariates)) {
+    if (!any(zero_inflated)) {
+      bad_argument("`inflation_covariates` needs a zero-inflated outcome.")
+    }
     inflation_covariates[!zero_inflated] <- list(NULL)
+  }
+  if (once(args$random)) {
+    if (!any(family == "gaussian")) {
+      bad_argument(paste("With several outcomes, random effects (`random`) are",
+                         "available for Gaussian outcomes, and there is none."))
+    }
+    random[family != "gaussian"] <- list(NULL)
   }
   class_level <- .latents_match_arg(args$class_level, c("observation", "group"),
                                     "class_level")
@@ -262,6 +341,12 @@
                              isTRUE(args$random_diagonal))) {
     bad_argument(paste("`random_cross_covariance` and `random_diagonal` describe the",
                        "random effects; give `random` as well."))
+  }
+  if (isTRUE(args$random_cross_covariance) && sum(has_random) < 2L) {
+    bad_argument(paste(
+      "`random_cross_covariance = TRUE` relates the random effects of different",
+      "outcomes, and only one outcome has random effects: give `random` for a",
+      "second outcome, or leave `random_cross_covariance` out."))
   }
   if (isTRUE(args$random_cross_covariance) && isTRUE(args$random_diagonal)) {
     bad_argument(paste("`random_diagonal = TRUE` sets every covariance of the random",
@@ -361,7 +446,33 @@
   has <- lapply(outcome_variables, function(variables) {
     stats::complete.cases(data[variables]) & shared_complete
   })
-  incomplete <- !Reduce(`&`, has)
+  # A binomial row of zero trials has likelihood one whatever the class: it
+  # is no observation of that outcome, and a unit with nothing else is no
+  # unit of the fit.
+  empty <- lapply(seq_along(outcomes), function(j) {
+    if (!identical(options$family[[outcomes[[j]]]], "binomial")) return(integer())
+    rows <- which(has[[j]])
+    response <- stats::model.response(stats::model.frame(
+      formulas[[outcomes[[j]]]], data[rows, , drop = FALSE], na.action = stats::na.pass))
+    if (!is.matrix(response)) return(integer())
+    rows[rowSums(response) == 0]
+  })
+  has <- Map(function(rows, without) {
+    rows[without] <- FALSE
+    rows
+  }, has, empty)
+  if (length(unlist(empty)) > 0L) {
+    warning(warningCondition(sprintf(paste(
+      "%d rows have a binomial outcome with zero trials (%s): they carry no",
+      "information about it and are left out of that outcome, and a unit with no",
+      "other response is left out of the fit."), length(unlist(empty)),
+      paste(sprintf("%s: %d", outcomes, lengths(empty))[lengths(empty) > 0L],
+            collapse = ", ")), class = "latents_rows_dropped", call = NULL))
+  }
+  incomplete <- !Reduce(`&`, Map(function(rows, without) {
+    rows[without] <- TRUE
+    rows
+  }, has, empty))
   kept <- Reduce(`|`, has)
   if (any(incomplete)) {
     counts <- vapply(has, function(rows) sum(!rows), integer(1))
@@ -404,6 +515,12 @@
     outcome <- outcomes[[j]]
     rows <- which(has[[j]])
     family <- options$family[[outcome]]
+    if (length(rows) < 1L + .mixture_normal(family)) {
+      stop(errorCondition(sprintf(paste(
+        "The outcome %s has %d complete row%s, too few to estimate its",
+        "regression."), outcome, length(rows), if (length(rows) == 1L) "" else "s"),
+        class = "latents_bad_data", call = NULL))
+    }
     spec <- .mixture_spec(
       formulas[[outcome]], data[rows, , drop = FALSE], 1L, family, NULL, "observation",
       1L, options$common[[outcome]], no_formula, no_formula,
@@ -412,7 +529,17 @@
       thresholds = options$thresholds[[outcome]], inflation = options$inflation[[outcome]],
       inflation_covariates = options$inflation_covariates[[outcome]],
       censoring = if (identical(family, "censored_normal")) options$censoring[[outcome]],
-      link = options$link[[outcome]])
+      link = options$link[[outcome]], joint = TRUE)
+    # An outcome on few rows is accepted when they can carry its own
+    # parameters: a coefficient per column and a variance or dispersion.
+    own <- ncol(spec$x) + ncol(spec$z) +
+      (.mixture_normal(family) || .mixture_overdispersed(family))
+    if (spec$n < own) {
+      stop(errorCondition(sprintf(paste(
+        "The outcome %s has %d complete row%s for the %d parameters of its",
+        "regression in one class."), outcome, spec$n, if (spec$n == 1L) "" else "s", own),
+        class = "latents_bad_data", call = NULL))
+    }
     spec$n_classes <- n_classes
     # The classes' probabilities belong to the joint structure: the
     # outcome's own membership intercepts are never free (`.mvr_own()`).
@@ -437,7 +564,15 @@
     .mtraj_block(specs[blocked & gaussian], n_units, n_classes, residual_covariance,
                  random_covariance, random_diagonal, cross)
   }
-  list(outcomes = specs, outcome_names = outcomes, n_outcomes = length(outcomes),
+  if (blocked) .mtraj_check_identified(block)
+  # With a class per row, `id` names the independent units of the robust
+  # covariance, as for one outcome.
+  cluster_index <- if (!grouped && !is.null(id)) {
+    match(data[[id]][kept_rows], sort(unique(data[[id]][kept_rows])))
+  }
+  .mvr_check_table(specs, n_classes, n_units, grouped, ncol(w))
+  list(outcomes = specs, cluster_index = cluster_index, outcome_names = outcomes,
+       n_outcomes = length(outcomes),
        n_classes = n_classes,
        structure = list(nesting = "observation", n_classes = n_classes, w = w,
                         intercept_only = ncol(w) == 1L &&
@@ -450,6 +585,51 @@
        n_observations = sum(vapply(specs, `[[`, integer(1), "n")),
        residual_covariance = residual_covariance, random_covariance = random_covariance,
        random_diagonal = random_diagonal, random_cross_covariance = cross)
+}
+
+#' Refuse a model with more parameters than the outcomes' joint table has
+#' free cells
+#'
+#' When every unit is one row with every outcome, every outcome is
+#' categorical (binomial with one number of trials, ordinal or nominal) and
+#' nothing varies between rows (intercepts only, no membership covariate),
+#' the data are one contingency table of the outcomes: its cells less one
+#' bound the number of parameters the likelihood can tell apart. Two binary
+#' outcomes in two classes have five parameters for three free cells.
+#' Models outside this case are checked at the estimate
+#' (`.mvr_locally_identified()`).
+#' @param specs The outcomes' specifications.
+#' @param n_classes,n_units Numbers of classes and units.
+#' @param grouped Whether a unit is a group of rows.
+#' @param n_membership Number of columns of the membership design.
+#' @return `NULL`, invisibly; raises `latents_not_identified`.
+#' @noRd
+.mvr_check_table <- function(specs, n_classes, n_units, grouped, n_membership) {
+  if (grouped || n_membership > 1L || n_classes < 2L) return(invisible(NULL))
+  cells <- vapply(specs, function(spec) {
+    constant <- spec$n == n_units && ncol(spec$z) == 0L &&
+      all(colnames(spec$x) == "(Intercept)") && length(unique(spec$offset)) == 1L
+    if (!constant) return(NA_real_)
+    switch(spec$family,
+           binomial = if (length(unique(spec$trials)) == 1L) spec$trials[[1L]] + 1 else
+             NA_real_,
+           ordinal = , nominal = as.numeric(spec$n_categories), NA_real_)
+  }, numeric(1))
+  if (anyNA(cells)) return(invisible(NULL))
+  parameters <- sum(vapply(specs, function(spec) {
+    # Shared ordinal thresholds leave each class but the first its level.
+    shared <- identical(spec$family, "ordinal") && identical(spec$thresholds, "equal")
+    if (shared) cells[[spec$name]] - 1 + n_classes - 1 else
+      (cells[[spec$name]] - 1) * n_classes
+  }, numeric(1))) + n_classes - 1
+  if (prod(cells) - 1 < parameters) {
+    stop(errorCondition(sprintf(paste(
+      "The outcomes' joint table has %g free cells, fewer than the %g parameters",
+      "of %d classes: the model is not identified. Use fewer classes, more",
+      "outcomes, or predictors."), prod(cells) - 1, parameters, n_classes),
+      class = "latents_not_identified", call = NULL))
+  }
+  invisible(NULL)
 }
 
 #' The specification without its Gaussian block
@@ -501,7 +681,8 @@
   log_density <- matrix(0, spec$n_units, spec$n_classes)
   pieces <- lapply(spec$outcome_names, function(name) {
     outcome <- spec$outcomes[[name]]
-    if (isTRUE(outcome$in_block)) return(NULL)
+    # An outcome without rows (new data that lack it) adds nothing.
+    if (isTRUE(outcome$in_block) || outcome$n == 0L) return(NULL)
     list(units = outcome$units_present,
          values = rowsum(.mixture_log_density(outcome, params$outcomes[[name]]),
                          outcome$unit_index, reorder = TRUE))
@@ -618,7 +799,12 @@
                                                                  fit$expectation))
 }
 
-#' Whether a class emptied or a residual variance reached its floor
+#' Whether a class emptied, a residual variance reached its floor or the
+#' residual covariance matrix collapsed
+#'
+#' A residual covariance matrix is singular when a diagonal of its factor is
+#' on its floor, though every variance on its own diagonal stays positive
+#' (two outcomes that are copies of one another).
 #' @noRd
 .mvr_degenerate <- function(spec, params, expectation) {
   sizes <- colSums(expectation$tau)
@@ -628,8 +814,11 @@
       any(params$outcomes[[name]]$sigma2 <= outcome$min_variance * (1 + 1e-8))
   }, logical(1))
   floored <- !is.null(spec$block) && !is.null(params$block) &&
-    any(vapply(params$block$sigma, function(sigma) {
-      any(diag(sigma) <= exp(2 * spec$block$sigma_floor) * (1 + 1e-6))
+    any(vapply(seq_along(params$block$sigma), function(class) {
+      any(diag(params$block$sigma[[class]]) <=
+            exp(2 * spec$block$sigma_floor) * (1 + 1e-6)) ||
+        any(diag(params$block$sigma_factor[[class]]) <=
+              exp(spec$block$sigma_floor) * (1 + 1e-6))
     }, logical(1)))
   any(sizes < 1) || any(collapsed) || floored || !is.finite(expectation$log_likelihood)
 }
@@ -673,26 +862,40 @@
 #' Where each packed coordinate belongs
 #' @param spec The specification.
 #' @param params A parameter list (for the shapes).
-#' @return A data frame with one row per packed coordinate: `name`, `part`
-#'   (an outcome's name, `"block"` or `"membership"`) and `local` (the name
-#'   within the part).
+#' @return A data frame with one row per packed coordinate: `name`, `kind`
+#'   (`"outcome"`, `"block"` or `"membership"`), `part` (the outcome's name;
+#'   the kind otherwise) and `local` (the name within the part). The kind is
+#'   what tells the parts apart: an outcome may be called `block` or
+#'   `membership`.
 #' @noRd
 .mvr_layout <- function(spec, params) {
   parts <- lapply(spec$outcome_names, function(name) {
     outcome <- spec$outcomes[[name]]
     local <- names(.mixture_pack(outcome, params$outcomes[[name]]))
     local <- local[.mvr_own(outcome, local)]
-    data.frame(part = rep(name, length(local)), local = local)
+    data.frame(kind = rep("outcome", length(local)), part = rep(name, length(local)),
+               local = local)
   })
   block <- if (!is.null(spec$block)) {
-    data.frame(part = "block", local = names(.mtraj_pack(spec$block, params$block)))
+    data.frame(kind = "block", part = "block",
+               local = names(.mtraj_pack(spec$block, params$block)))
   }
   mixing <- names(.mixture_structure_pack(spec$structure, params))
   layout <- rbind(do.call(rbind, parts), block,
-                  data.frame(part = rep("membership", length(mixing)), local = mixing))
-  layout$name <- ifelse(layout$part %in% spec$outcome_names,
+                  data.frame(kind = rep("membership", length(mixing)),
+                             part = rep("membership", length(mixing)), local = mixing))
+  layout$name <- ifelse(layout$kind == "outcome",
                         paste(layout$part, layout$local, sep = "."), layout$local)
-  layout[c("name", "part", "local")]
+  layout[c("name", "kind", "part", "local")]
+}
+
+#' The packed coordinates of one outcome
+#' @param layout `.mvr_layout()`.
+#' @param name The outcome.
+#' @return Positions in the packed vector.
+#' @noRd
+.mvr_outcome_at <- function(layout, name) {
+  which(layout$kind == "outcome" & layout$part == name)
 }
 
 #' Unpack a packed vector into a parameter list
@@ -707,13 +910,13 @@
               length(theta) == nrow(layout))
   params <- template
   block_values <- if (!is.null(spec$block)) {
-    .mtraj_unpack(spec$block, unname(theta[layout$part == "block"]))
+    .mtraj_unpack(spec$block, unname(theta[layout$kind == "block"]))
   }
   params$outcomes <- stats::setNames(lapply(spec$outcome_names, function(name) {
     outcome <- spec$outcomes[[name]]
     current <- template$outcomes[[name]]
     full <- .mixture_pack(outcome, current)
-    full[.mvr_own(outcome, names(full))] <- theta[layout$part == name]
+    full[.mvr_own(outcome, names(full))] <- theta[.mvr_outcome_at(layout, name)]
     unpacked <- .mixture_unpack(outcome, full, current)
     if (isTRUE(outcome$in_block)) {
       b <- match(name, spec$block$members)
@@ -723,7 +926,7 @@
     unpacked
   }), spec$outcome_names)
   if (!is.null(spec$block)) params$block <- block_values
-  .mixture_structure_unpack(spec$structure, unname(theta[layout$part == "membership"]),
+  .mixture_structure_unpack(spec$structure, unname(theta[layout$kind == "membership"]),
                             params)
 }
 
@@ -770,65 +973,95 @@
   scores
 }
 
-#' Lower bounds of the packed vector
+#' Bounds and typical magnitudes of the packed vector
+#'
+#' Lower bounds: a residual standard deviation, a dispersion and a factor's
+#' diagonal on their floors. A zero-inflation logit keeps the bounds EM gives
+#' it, on both sides. The typical magnitude of a coordinate (`parscale`) is
+#' the unit it is measured in: the outcome's standard deviation for the
+#' coefficients of a Gaussian or censored-normal outcome and for the elements
+#' of the covariance factors below the diagonal, one otherwise. The
+#' quasi-Newton finish works in those units, so the fit does not depend on
+#' the units of an outcome.
+#' @param spec The specification.
+#' @param params A parameter list (for the shapes).
+#' @return A list of `lower`, `upper` and `parscale`, one value per packed
+#'   coordinate.
 #' @noRd
-.mvr_lower <- function(spec, params) {
+.mvr_bounds <- function(spec, params) {
   layout <- .mvr_layout(spec, params)
+  of_outcome <- layout$kind == "outcome"
   lower <- rep(-Inf, nrow(layout))
-  if (!is.null(spec$block)) lower[layout$part == "block"] <- .mtraj_lower(spec$block)
-  outcome_floor <- vapply(seq_len(nrow(layout)), function(index) {
-    if (!layout$part[[index]] %in% spec$outcome_names) return(-Inf)
-    outcome <- spec$outcomes[[layout$part[[index]]]]
-    if (startsWith(layout$local[[index]], "log_sigma.")) 0.5 * log(outcome$min_variance) else
-      if (startsWith(layout$local[[index]], "log_dispersion.")) log(.latents_min_dispersion) else
-        -Inf
+  upper <- rep(Inf, nrow(layout))
+  parscale <- rep(1, nrow(layout))
+  if (!is.null(spec$block)) {
+    lower[layout$kind == "block"] <- .mtraj_lower(spec$block)
+    parscale[layout$kind == "block"] <- .mtraj_parscale(spec$block)
+  }
+  floors <- vapply(spec$outcomes, function(outcome) 0.5 * log(outcome$min_variance),
+                   numeric(1))
+  spread <- vapply(spec$outcomes, function(outcome) {
+    value <- if (.mixture_normal(outcome$family)) stats::sd(outcome$y) else 1
+    if (is.finite(value) && value > 0) value else 1
   }, numeric(1))
-  pmax(lower, outcome_floor)
+  variance <- of_outcome & startsWith(layout$local, "log_sigma.")
+  lower[variance] <- floors[layout$part[variance]]
+  lower[of_outcome & startsWith(layout$local, "log_dispersion.")] <-
+    log(.latents_min_dispersion)
+  inflation <- of_outcome & grepl("^logit_inflation\\.(class_[0-9]+|all)$", layout$local)
+  lower[inflation] <- .latents_min_inflation_logit
+  upper[inflation] <- -.latents_min_inflation_logit
+  coefficient <- of_outcome & startsWith(layout$local, "coefficient.")
+  parscale[coefficient] <- spread[layout$part[coefficient]]
+  list(lower = lower, upper = upper, parscale = parscale)
 }
 
 #' Finish a start on the full likelihood by quasi-Newton
 #'
 #' The block's covariance parameters start from the fit without them
 #' (`.mtraj_start()`); L-BFGS-B with the analytic gradient then maximizes the
-#' likelihood of the whole model, the factors' diagonals bounded by their
-#' floors.
+#' likelihood of the whole model within `.mvr_bounds()`, each coordinate in
+#' its own unit.
 #' @param spec The specification, with its block.
 #' @param params The parameters of the fit under conditional independence.
 #' @param max_iter Iteration limit.
 #' @param tol Convergence tolerance, per observed value.
+#' @param initialize Whether the block's covariance parameters are started
+#'   from the outcomes' residual variances (a start from EM), or kept (a
+#'   restart from a point of the full model).
 #' @return A list with `params`, `expectation`, `converged` and `iterations`.
 #' @noRd
-.mvr_finish <- function(spec, params, max_iter, tol) {
+.mvr_finish <- function(spec, params, max_iter, tol, initialize = TRUE) {
   block <- spec$block
-  if (!is.null(block)) {
+  if (!is.null(block) && initialize) {
     variances <- vapply(block$members, function(name) params$outcomes[[name]]$sigma2,
                         numeric(spec$n_classes))
     start <- .mtraj_start(block, t(matrix(variances, spec$n_classes, block$n_members)))
     params$block <- .mtraj_unpack(block, .mtraj_pack(block, start))
   }
   theta <- .mvr_pack(spec, params)
-  lower <- .mvr_lower(spec, params)
-  upper <- rep(Inf, length(theta))
-  # A zero-inflation logit keeps the bounds EM gives it.
-  inflation <- grepl("\\.logit_inflation\\.(class_[0-9]+|all)$", names(theta))
-  lower[inflation] <- .latents_min_inflation_logit
-  upper[inflation] <- -.latents_min_inflation_logit
+  bounds <- .mvr_bounds(spec, params)
   value <- function(v) {
     current <- .mvr_expectation(spec, .mvr_unpack(spec, v, params))$log_likelihood
     if (is.finite(current)) -current else .Machine$double.xmax / 1e10
   }
   gradient <- function(v) {
     current <- .mvr_unpack(spec, v, params)
-    -colSums(.mvr_unit_scores(spec, current, .mvr_expectation(spec, current, TRUE)))
+    scores <- .mvr_unit_scores(spec, current, .mvr_expectation(spec, current, TRUE))
+    total <- -colSums(scores)
+    # Where the likelihood is not defined the value above is a wall; the
+    # search needs a finite slope to step back from it.
+    total[!is.finite(total)] <- 0
+    total
   }
   # L-BFGS-B stops when a step changes the likelihood by a thousandth of what
   # stops EM (`tol` per observed value): a quasi-Newton step is far longer
   # than an EM step, and an estimate on a bound would otherwise creep.
   finish <- .latents_quasi_newton(
-    theta, lower, value, gradient, tol,
+    theta, bounds$lower, value, gradient, tol,
     list(maxit = max(max_iter, 1L), pgtol = 0,
          factr = max(10, 1e-3 * tol / .Machine$double.eps)),
-    scale = spec$n_observations, upper = upper)
+    scale = spec$n_observations, parscale = bounds$parscale, upper = bounds$upper)
   if (finish$improved) params <- .mvr_unpack(spec, finish$par, params)
   list(params = params, expectation = .mvr_expectation(spec, params),
        converged = finish$improved && finish$converged, iterations = NA_integer_)
@@ -839,9 +1072,11 @@
 #' EM and L-BFGS-B stop on the change of the likelihood, which leaves the
 #' scores small but not zero. Newton's method with the observed information
 #' (the Jacobian of the analytic score) takes the reported start to the
-#' maximum itself. A step is halved until the likelihood does not fall;
+#' maximum itself. A step is halved until the likelihood does not fall and
+#' stays within the bounds of the quasi-Newton finish (`.mvr_bounds()`);
 #' coordinates on a bound are held; where the information is not positive
-#' definite the start is returned as it is.
+#' definite the start is returned as it is (`.mvr_settle()` then looks at
+#' the curvature).
 #' @param spec The specification.
 #' @param params The parameters of a converged start.
 #' @param max_steps Limit on the Newton steps.
@@ -856,15 +1091,16 @@
   value_at <- function(point) {
     .mvr_expectation(spec, .mvr_unpack(spec, point, params))$log_likelihood
   }
-  lower <- .mvr_lower(spec, params)
+  bounds <- .mvr_bounds(spec, params)
   theta <- .mvr_pack(spec, params)
   value <- value_at(theta)
   # A genuine loop: each step starts from the point the last one reached.
   for (step in seq_len(max_steps)) {
     scores <- score_at(theta)
-    free <- !.mvr_boundary(spec, .mvr_unpack(spec, theta, params), theta)
+    free <- !.mvr_held(spec, .mvr_unpack(spec, theta, params), theta)
     total <- colSums(scores)
-    if (!any(free) || max(abs(total[free])) <= score_tolerance) break
+    if (!any(free) || any(!is.finite(total)) ||
+        max(abs(total[free])) <= score_tolerance) break
     information <- .inference_score_information(
       function(point) colSums(score_at(point)), theta, 1e-3, scheme = "central",
       h_rule = "scaled", scale = 1 / sqrt(colSums(scores^2)))[free, free, drop = FALSE]
@@ -876,7 +1112,7 @@
     direction[free] <- scale * drop(chol2inv(chol(conditioned)) %*% (scale * total[free]))
     halvings <- 0:8
     candidates <- lapply(halvings, function(halving) {
-      pmax(theta + direction / 2^halving, lower)
+      pmin(pmax(theta + direction / 2^halving, bounds$lower), bounds$upper)
     })
     # The first step length that does not lower the likelihood.
     accepted <- Find(function(candidate) {
@@ -889,6 +1125,185 @@
   }
   params <- .mvr_unpack(spec, theta, params)
   list(params = params, expectation = .mvr_expectation(spec, params))
+}
+
+#' The classes in their reported order
+#'
+#' By decreasing size; classes of one size (to eight decimals of the
+#' expected count) by their class-specific coefficients, outcome by outcome
+#' in increasing order. The order then depends on the estimates alone, not on
+#' the start that reached them.
+#' @param spec The specification.
+#' @param params The parameter list.
+#' @return The parameter list with its classes relabelled.
+#' @noRd
+.mvr_canonical <- function(spec, params) {
+  k <- spec$n_classes
+  if (k == 1L) return(params)
+  sizes <- colSums(.mvr_expectation(spec, params)$tau)
+  keys <- unlist(lapply(spec$outcome_names, function(name) {
+    beta <- params$outcomes[[name]]$beta
+    if (!is.numeric(beta) || length(beta) == 0L || length(beta) %% k != 0L) return(NULL)
+    by_class <- matrix(beta, ncol = k)
+    lapply(seq_len(nrow(by_class)), function(row) signif(by_class[row, ], 8L))
+  }), recursive = FALSE)
+  class_order <- do.call(order, c(list(-round(sizes, 8)), keys, list(seq_len(k))))
+  .mvr_permute(spec, params, class_order)
+}
+
+#' Curvature of the likelihood at a point
+#'
+#' The observed information on the coordinates that are not held, each
+#' coordinate in the unit of its own diagonal (so that no coordinate's unit
+#' decides an eigenvalue), and the direction of its most negative
+#' eigenvalue: a point with a direction of positive curvature of the
+#' likelihood is a saddle, not a maximum.
+#' @param spec The specification.
+#' @param params The parameter list.
+#' @return A list: `theta`, `scores` (units by coordinates), `held`,
+#'   `information` (all coordinates), `suspect` (whether an eigenvalue of the
+#'   information is negative beyond the error of its differences), `singular`
+#'   (whether one is zero within that error) and `direction` (packed; zero on
+#'   the held coordinates).
+#' @noRd
+.mvr_curvature <- function(spec, params) {
+  theta <- .mvr_pack(spec, params)
+  score_at <- function(point) {
+    current <- .mvr_unpack(spec, point, params)
+    .mvr_unit_scores(spec, current, .mvr_expectation(spec, current, TRUE))
+  }
+  expectation <- .mvr_expectation(spec, params, TRUE)
+  scores <- .mvr_unit_scores(spec, params, expectation)
+  held <- .mvr_held(spec, params, theta, expectation$tau)
+  free <- !held
+  spread <- sqrt(colSums(scores^2))
+  information <- .inference_score_information(
+    function(point) colSums(score_at(point)), theta, 1e-3, scheme = "central",
+    h_rule = "scaled", scale = 1 / spread)
+  dimnames(information) <- list(names(theta), names(theta))
+  out <- list(theta = theta, scores = scores, held = held, information = information,
+              suspect = FALSE, singular = NA, direction = numeric(length(theta)))
+  if (!any(free) || any(!is.finite(information[free, free]))) return(out)
+  # A coordinate without curvature of its own takes the largest scale.
+  curvature <- abs(diag(information)[free])
+  curvature[curvature <= 1e-12 * max(curvature)] <- max(curvature)
+  if (max(curvature) <= 0) return(out)
+  scale <- 1 / sqrt(curvature)
+  decomposition <- eigen(information[free, free, drop = FALSE] * tcrossprod(scale),
+                         symmetric = TRUE)
+  lowest <- which.min(decomposition$values)
+  largest <- max(abs(decomposition$values))
+  # Central differences of the score with a step of a thousandth of a
+  # standard error leave an eigenvalue uncertain to about 1e-6 of the largest.
+  out$suspect <- decomposition$values[[lowest]] < -1e-5 * largest
+  out$singular <- decomposition$values[[lowest]] <= 1e-6 * largest
+  out$direction[free] <- decomposition$vectors[, lowest] * scale
+  out
+}
+
+#' Leave a saddle along its direction of ascent
+#'
+#' Points on both sides of the saddle along the direction, at step lengths
+#' halving from four units of the scores' spread; the best of them, if the
+#' likelihood there is higher than at the saddle, is finished by quasi-Newton
+#' on the full likelihood.
+#' @param spec The specification.
+#' @param params The parameters at the saddle.
+#' @param direction `.mvr_curvature()$direction`.
+#' @param max_iter,tol As in `.mvr_finish()`.
+#' @return `NULL` when no point along the direction has a higher likelihood
+#'   (the curvature was the differences' error); otherwise a list with
+#'   `params`, `degenerate` and `gain`, the rise of the log likelihood.
+#' @noRd
+.mvr_escape <- function(spec, params, direction, max_iter, tol) {
+  theta <- .mvr_pack(spec, params)
+  bounds <- .mvr_bounds(spec, params)
+  value_at <- function(point) {
+    reached <- .mvr_expectation(spec, .mvr_unpack(spec, point, params))$log_likelihood
+    if (is.finite(reached)) reached else -Inf
+  }
+  base <- value_at(theta)
+  lengths <- as.vector(outer(c(1, -1), 2^(2:-12)))
+  candidates <- lapply(lengths, function(length) {
+    pmin(pmax(theta + length * direction, bounds$lower), bounds$upper)
+  })
+  reached <- vapply(candidates, value_at, numeric(1))
+  best <- which.max(reached)
+  if (reached[[best]] <= base + 1e-9 * max(1, abs(base))) return(NULL)
+  finished <- .mvr_finish(spec, .mvr_unpack(spec, candidates[[best]], params), max_iter,
+                          tol, initialize = FALSE)
+  list(params = finished$params,
+       degenerate = .mvr_degenerate(spec, finished$params, finished$expectation),
+       gain = finished$expectation$log_likelihood - base)
+}
+
+#' Take the selected start to a maximum, in its reported class order
+#'
+#' Newton steps, then the curvature there. Where the likelihood curves
+#' upwards the point is a saddle (two classes on one set of estimates are
+#' the usual one): the search restarts along the direction of ascent, at most
+#' three times. A saddle it cannot leave (the ascent ends in a degenerate
+#' solution, or the restarts run out) is reported as not converged.
+#' @param spec The specification.
+#' @param params The parameters of the selected start.
+#' @param converged Whether the start converged.
+#' @param max_iter,tol As in `.mvr_finish()`.
+#' @return A list with `params`, `converged`, `saddle` (whether the reported
+#'   point is one), `escapes` (restarts taken) and `curvature`
+#'   (`.mvr_curvature()` at the reported point).
+#' @noRd
+.mvr_settle <- function(spec, params, converged, max_iter, tol) {
+  max_escapes <- 3L
+  saddle <- FALSE
+  escapes <- 0L
+  # A genuine loop: each round starts where the last restart ended.
+  for (round in seq_len(max_escapes + 1L)) {
+    if (converged) params <- .mvr_newton(spec, params)$params
+    params <- .mvr_canonical(spec, params)
+    curvature <- .mvr_curvature(spec, params)
+    if (!converged || !curvature$suspect) break
+    escaped <- .mvr_escape(spec, params, curvature$direction, max_iter, tol)
+    if (is.null(escaped)) break
+    saddle <- escaped$degenerate || round > max_escapes
+    if (saddle) break
+    params <- escaped$params
+    escapes <- escapes + 1L
+  }
+  list(params = params, converged = converged && !saddle, saddle = saddle,
+       escapes = escapes, curvature = curvature)
+}
+
+#' Whether the model is identified at the estimate
+#'
+#' Two signs together. The observed information has an eigenvalue that is
+#' zero within the error of its differences (`.mvr_curvature()$singular`):
+#' the likelihood has no curvature along some direction. And the unit
+#' scores, each column scaled to unit length, have rank below the number of
+#' free coordinates: no unit's likelihood changes to first order along some
+#' direction (five parameters of two Bernoulli outcomes in two classes have
+#' four distinct rows of scores). Either alone has other causes, a weakly
+#' but honestly estimated parameter for the first and tied data for the
+#' second; a direction the data cannot estimate shows both.
+#' @param curvature `.mvr_curvature()` at the estimate.
+#' @return `TRUE`, `FALSE`, or `NA` when the information is not available;
+#'   `FALSE` with attribute `"involved"`, the coordinates of the directions
+#'   without first-order change.
+#' @noRd
+.mvr_locally_identified <- function(curvature) {
+  free <- which(!curvature$held)
+  if (length(free) == 0L) return(TRUE)
+  if (is.na(curvature$singular)) return(NA)
+  if (!curvature$singular) return(TRUE)
+  scores <- curvature$scores[, free, drop = FALSE]
+  if (any(!is.finite(scores))) return(NA)
+  spread <- sqrt(colSums(scores^2))
+  flat <- spread <= 1e-10 * max(spread, .Machine$double.xmin)
+  spread[flat] <- 1
+  decomposition <- eigen(crossprod(sweep(scores, 2L, spread, "/")), symmetric = TRUE)
+  deficient <- decomposition$values <= 1e-14 * max(decomposition$values, 1)
+  if (!any(deficient)) return(TRUE)
+  involved <- rowSums(abs(decomposition$vectors[, deficient, drop = FALSE]) > 1e-4) > 0
+  structure(FALSE, involved = colnames(scores)[involved | flat])
 }
 
 #' Run the starts and select one
@@ -932,6 +1347,10 @@
   })
   screened_value <- vapply(screened, function(r) r$expectation$log_likelihood, numeric(1))
   screened_value[!is.finite(screened_value)] <- -Inf
+  # A degenerate start is set aside before the finalists are ranked: its
+  # likelihood (unbounded as a variance collapses) would take the place of a
+  # start that can be completed.
+  screened_value[vapply(screened, `[[`, logical(1), "degenerate")] <- -Inf
   finalists <- utils::head(order(-screened_value),
                            max(2L, ceiling(length(screened) / 2)))
   results <- lapply(seq_along(screened), function(start) {
@@ -959,14 +1378,17 @@
   usable <- is.finite(log_likelihood) & !degenerate & completed
   if (!any(usable)) {
     stop(errorCondition(sprintf(paste(
-      "Every one of the %d starts degenerated: a class emptied or a residual",
-      "variance collapsed. Fewer classes, more starts, or a larger `min_variance`",
-      "may help."), length(results)), class = "latents_no_valid_start", call = NULL))
+      "Every one of the %d starts degenerated: a class emptied, a residual",
+      "variance collapsed or the residual covariance matrix became singular.",
+      "Fewer classes, more starts, a larger `min_variance` or a model without the",
+      "residual covariance may help."), length(results)),
+      class = "latents_no_valid_start", call = NULL))
   }
   if (any(degenerate)) {
     warning(warningCondition(sprintf(paste(
-      "%d of %d starts degenerated (an emptied class or a collapsed variance)",
-      "and were set aside."), sum(degenerate), length(results)),
+      "%d of %d starts degenerated (an emptied class, a collapsed variance or a",
+      "singular residual covariance matrix) and were set aside."), sum(degenerate),
+      length(results)),
       class = "latents_degenerate_start", call = NULL))
   }
   candidates <- if (identical(select_start, "converged") && any(usable & converged)) {
@@ -988,24 +1410,51 @@
       log_likelihood[best] <- polished$expectation$log_likelihood
     }
   }
-  if (chosen$converged) {
-    newton <- .mvr_newton(spec, chosen$params)
-    chosen[c("params", "expectation")] <- newton[c("params", "expectation")]
-    log_likelihood[best] <- newton$expectation$log_likelihood
-  }
   tolerance <- .latents_replication_tolerance(spec$n_observations)
-  # Deterministic labels: classes by decreasing size.
-  class_order <- order(-round(colSums(chosen$expectation$tau), 8), seq_len(k))
-  params <- .mvr_permute(spec, chosen$params, class_order)
+  # Newton steps to the maximum, a look at the curvature there, and the
+  # classes in their reported order (decreasing size, then the estimates).
+  settled <- .mvr_settle(spec, chosen$params, chosen$converged, max_iter, tol)
+  params <- settled$params
   expectation <- .mvr_expectation(spec, params)
-  theta <- .mvr_pack(spec, params)
-  boundary <- .mvr_boundary(spec, params, theta)
-  if (any(boundary & startsWith(names(theta), "random_cholesky."))) {
+  log_likelihood[best] <- expectation$log_likelihood
+  if (settled$saddle) {
+    warning(warningCondition(paste(
+      "The reported estimate is a saddle point of the likelihood, not a maximum:",
+      "the likelihood rises along a direction that ends in a degenerate solution",
+      "(or the restarts ran out). The fit is reported as not converged; other",
+      "starts (`n_starts`, `seed`) or fewer classes may reach a maximum."),
+      class = "latents_unconverged", call = NULL))
+  }
+  theta <- settled$curvature$theta
+  separated <- .mvr_separated(spec, params, theta, expectation$tau)
+  boundary <- .mvr_boundary(spec, params, theta, expectation$tau)
+  layout <- .mvr_layout(spec, params)
+  if (any(boundary & layout$kind == "block" & startsWith(layout$local, "random_cholesky."))) {
     warning(warningCondition(paste(
       "A random effect's variance is at its floor, or the random effects'",
       "covariance matrix is singular: a boundary estimate. Its standard errors",
       "are not available; a simpler `random` may describe the data."),
       class = "latents_random_boundary", call = NULL))
+  }
+  if (any(separated)) {
+    warning(warningCondition(sprintf(paste(
+      "A fitted probability or count mean of a class is at zero or one (%s): the",
+      "class's outcomes there are all alike, so its coefficients run off to",
+      "infinity (separation). They are a boundary estimate: no standard error or",
+      "Wald test is reported for them."),
+      paste(unique(sub("\\.coefficient\\..*$|\\.(log_)?threshold.*$", "",
+                       names(theta)[separated])), collapse = ", ")),
+      class = "latents_separation", call = NULL))
+  }
+  identified <- .mvr_locally_identified(settled$curvature)
+  if (isFALSE(identified)) {
+    warning(warningCondition(sprintf(paste(
+      "The model is not identified at the estimate: no unit's likelihood changes",
+      "along some direction of the parameters (%s). The estimates of those",
+      "parameters are arbitrary and no standard error is reported; use fewer",
+      "classes or a model with fewer parameters."),
+      paste(utils::head(attr(identified, "involved"), 6L), collapse = ", ")),
+      class = "latents_unidentified", call = NULL))
   }
   starts <- data.frame(
     start = seq_along(results), kind = vapply(results, `[[`, character(1), "kind"),
@@ -1016,11 +1465,15 @@
   structure(list(
     spec = spec, params = params, expectation = expectation,
     log_likelihood = expectation$log_likelihood, n_parameters = length(theta),
-    converged = chosen$converged, iterations = as.integer(chosen$iterations),
+    converged = settled$converged, iterations = as.integer(chosen$iterations),
     starts = starts,
     n_best_replicated = sum(usable & abs(log_likelihood - log_likelihood[best]) <=
                               tolerance),
-    replication_tolerance = tolerance, boundary = any(boundary)),
+    replication_tolerance = tolerance, boundary = any(boundary | separated),
+    separation = any(separated), saddle = settled$saddle,
+    identified = as.logical(identified),
+    # The information at the estimate, for the covariance of the estimates.
+    curvature = settled$curvature[c("theta", "information")]),
     class = "latents_multivariate_regression")
 }
 
@@ -1045,45 +1498,132 @@
 #'
 #' The single-outcome engine's boundary coordinates of each outcome (a
 #' dispersion at the Poisson limit, an inflation logit on its bound, an
-#' ordinal threshold gap at zero), and the block's factor diagonals and
-#' residual standard deviations on their floors.
+#' ordinal threshold gap at zero), the count part of a zero-inflated class
+#' that holds less than one positive count under the joint posteriors (the
+#' posteriors of the whole model, not of the count outcome alone), and the
+#' block's factor diagonals and residual standard deviations on their floors.
 #' @param spec The specification.
 #' @param params The parameter list.
 #' @param theta The packed vector.
+#' @param tau The units' joint posteriors; computed when `NULL`.
 #' @return A logical vector over `theta`.
 #' @noRd
-.mvr_boundary <- function(spec, params, theta) {
+.mvr_boundary <- function(spec, params, theta, tau = NULL) {
   layout <- .mvr_layout(spec, params)
   held <- rep(FALSE, length(theta))
+  tau <- tau %||% .mvr_expectation(spec, params)$tau
   per_outcome <- lapply(spec$outcome_names, function(name) {
-    at <- which(layout$part == name)
+    outcome <- spec$outcomes[[name]]
+    at <- .mvr_outcome_at(layout, name)
     local <- stats::setNames(theta[at], layout$local[at])
-    list(at = at, held = .mixture_boundary_coordinates(spec$outcomes[[name]], local,
-                                                       params$outcomes[[name]]))
+    on_bound <- .mixture_boundary_coordinates(outcome, local, NULL)
+    if (.mixture_zero_inflated(outcome$family)) {
+      positive <- colSums(tau[outcome$unit_index, , drop = FALSE] * (outcome$y > 0))
+      unsupported <- which(positive < 1)
+      if (length(unsupported) > 0L) {
+        on_bound <- on_bound | grepl(sprintf(
+          "^(coefficient|log_dispersion|logit_inflation)\\.class_(%s)(\\.|$)",
+          paste(unsupported, collapse = "|")), names(local))
+      }
+    }
+    list(at = at, held = on_bound)
   })
   held <- Reduce(function(flags, piece) {
     flags[piece$at] <- piece$held
     flags
   }, per_outcome, held)
   if (!is.null(spec$block)) {
-    at <- which(layout$part == "block")
+    at <- which(layout$kind == "block")
     held[at] <- theta[at] <= .mtraj_lower(spec$block) + 1e-6
   }
   held
+}
+
+#' Packed coordinates of a class whose outcome separates
+#'
+#' A class in which a binary outcome is always one value (or a count always
+#' zero, or an ordinal or nominal category never or always taken) has a
+#' linear predictor that runs off: the likelihood is flat in it and the
+#' estimate is wherever the search stopped. As in the single-outcome engine,
+#' it shows as a linear predictor beyond `.mixture_extreme_predictor()` (30
+#' on the logit and log scales) on every row; for an ordinal outcome also as
+#' a threshold that far from every row. The class's own coefficients (and
+#' thresholds) of that outcome are then held: a boundary estimate.
+#' @param spec The specification.
+#' @param params The parameter list.
+#' @param theta The packed vector.
+#' @param tau The units' joint posteriors; computed when `NULL`. The rows
+#'   read for a class are those of the units it is the likeliest class of.
+#' @return A logical vector over `theta`.
+#' @noRd
+.mvr_separated <- function(spec, params, theta, tau = NULL) {
+  layout <- .mvr_layout(spec, params)
+  held <- rep(FALSE, length(theta))
+  tau <- tau %||% .mvr_expectation(spec, params)$tau
+  likeliest <- max.col(tau, ties.method = "first")
+  per_outcome <- lapply(spec$outcome_names, function(name) {
+    outcome <- spec$outcomes[[name]]
+    at <- .mvr_outcome_at(layout, name)
+    none <- list(at = at, held = rep(FALSE, length(at)))
+    if (.mixture_normal(outcome$family) || outcome$n == 0L) return(none)
+    own <- params$outcomes[[name]]
+    extreme <- .mixture_extreme_predictor(.mixture_link(outcome))
+    eta <- if (identical(outcome$family, "nominal")) {
+      vapply(.nominal_linear_predictors(outcome, own), function(one) {
+        apply(abs(matrix(one, outcome$n)), 1L, max)
+      }, numeric(outcome$n))
+    } else abs(.mixture_linear_predictors(outcome, own))
+    eta <- matrix(eta, outcome$n, spec$n_classes)
+    of_class <- likeliest[outcome$unit_index]
+    off <- vapply(seq_len(spec$n_classes), function(class) {
+      any(eta[of_class == class, class] > extreme)
+    }, logical(1))
+    if (identical(outcome$family, "ordinal")) {
+      thresholds <- matrix(own$thresholds, ncol = spec$n_classes)
+      linear <- .mixture_linear_predictors(outcome, own)
+      off <- off | vapply(seq_len(spec$n_classes), function(class) {
+        rows <- of_class == class
+        any(rows) && any(vapply(thresholds[, class], function(threshold) {
+          min(abs(threshold - linear[rows, class])) > extreme
+        }, logical(1)))
+      }, logical(1))
+    }
+    if (!any(off)) return(none)
+    list(at = at, held = grepl(sprintf(
+      "^(coefficient|threshold|log_threshold_gap)\\.class_(%s)(\\.|$)",
+      paste(which(off), collapse = "|")), layout$local[at]))
+  })
+  Reduce(function(flags, piece) {
+    flags[piece$at] <- piece$held
+    flags
+  }, per_outcome, held)
+}
+
+#' Packed coordinates without Wald inference: on a bound, or separated
+#' @inheritParams .mvr_boundary
+#' @return A logical vector over `theta`.
+#' @noRd
+.mvr_held <- function(spec, params, theta, tau = NULL) {
+  tau <- tau %||% .mvr_expectation(spec, params)$tau
+  .mvr_boundary(spec, params, theta, tau) | .mvr_separated(spec, params, theta, tau)
 }
 
 #' Covariance of the packed estimates
 #'
 #' The observed information is the numerical Jacobian of the total analytic
 #' score, each coordinate stepped by a thousandth of its standard-error
-#' scale; `"robust"` is the sandwich over the units, `"opg"` the outer
-#' product of the unit scores. A coordinate on a bound is held: it has no
-#' standard error and the others are conditional on it.
+#' scale; `"robust"` is the sandwich over the independent units (the units of
+#' the mixture, or the groups of `id` when every row has its own class),
+#' `"opg"` the outer product of the unit scores. A coordinate on a bound or
+#' of a separated class is held: it has no standard error and the others are
+#' conditional on it. A model that is not identified at the estimate
+#' (`.mvr_locally_identified()`) has no covariance at all.
 #'
 #' @param fit A `latents_multivariate_regression` fit.
 #' @param vcov_type `"observed"`, `"robust"` or `"opg"`.
 #' @return A list with `theta`, `vcov`, `vcov_type`, `information`,
-#'   `score_norm` and `held`.
+#'   `score_norm`, `held` and `clustered_on` (`id` when the sandwich sums the
+#'   scores within its groups, `NA` otherwise).
 #' @noRd
 .mvr_inference <- function(fit, vcov_type = c("observed", "robust", "opg")) {
   vcov_type <- .latents_match_formal(vcov_type)
@@ -1095,28 +1635,40 @@
     .mvr_unit_scores(spec, current, .mvr_expectation(spec, current, TRUE))
   }
   scores <- score_at(theta)
-  held <- .mvr_boundary(spec, params, theta)
+  held <- .mvr_held(spec, params, theta, fit$expectation$tau)
   free <- !held
+  cached <- fit$curvature
   information <- if (identical(vcov_type, "opg")) crossprod(scores) else
-    .inference_score_information(function(point) colSums(score_at(point)), theta, 1e-3,
-                                 scheme = "central", h_rule = "scaled",
-                                 scale = 1 / sqrt(colSums(scores^2)))
+    if (!is.null(cached) && identical(unname(cached$theta), unname(theta))) {
+      cached$information
+    } else .inference_score_information(function(point) colSums(score_at(point)), theta,
+                                        1e-3, scheme = "central", h_rule = "scaled",
+                                        scale = 1 / sqrt(colSums(scores^2)))
   dimnames(information) <- list(names(theta), names(theta))
+  clustered <- identical(vcov_type, "robust") && !is.null(spec$cluster_index)
+  independent <- if (clustered) rowsum(scores, spec$cluster_index, reorder = TRUE) else scores
   if (identical(vcov_type, "robust")) {
-    .multilpa_require_clusters(spec$n_units, sum(free), "A robust regression covariance",
-                               unit = "independent units")
-    .inference_require_rank(scores[, free, drop = FALSE], paste(
+    .multilpa_require_clusters(nrow(independent), sum(free),
+                               "A robust regression covariance",
+                               unit = if (clustered) sprintf("groups of `%s`", spec$id) else
+                                 "independent units")
+    .inference_require_rank(independent[, free, drop = FALSE], paste(
       "The unit scores are rank deficient; robust inference is unavailable."))
   }
-  inverse <- .mixture_invert(information[free, free, drop = FALSE])
   vcov <- matrix(NA_real_, length(theta), length(theta),
                  dimnames = list(names(theta), names(theta)))
-  vcov[free, free] <- if (identical(vcov_type, "robust")) {
-    .inference_sandwich(inverse, crossprod(scores[, free, drop = FALSE]), spec$n_units)
-  } else inverse
-  vcov[free, free] <- (vcov[free, free] + t(vcov[free, free])) / 2
+  if (!isFALSE(fit$identified)) {
+    inverse <- .mixture_invert(information[free, free, drop = FALSE])
+    vcov[free, free] <- if (identical(vcov_type, "robust")) {
+      .inference_sandwich(inverse, crossprod(independent[, free, drop = FALSE]),
+                          nrow(independent))
+    } else inverse
+    vcov[free, free] <- (vcov[free, free] + t(vcov[free, free])) / 2
+  }
   list(theta = theta, vcov = vcov, vcov_type = vcov_type, information = information,
-       score_norm = max(abs(colSums(scores[, free, drop = FALSE]))), held = held)
+       score_norm = max(abs(colSums(scores[, free, drop = FALSE]))),
+       held = stats::setNames(held, names(theta)),
+       clustered_on = if (clustered) spec$id else NA_character_)
 }
 
 #' Mixture regression with several outcomes: multivariate outcomes and
@@ -1143,7 +1695,11 @@
 #' A row that lacks an outcome (or one of its predictors) is left out of
 #' that outcome only (`missing = "omit"`), so outcomes may be measured on
 #' different occasions, and an outcome measured once per person (a distal
-#' outcome) is given on one of the person's rows.
+#' outcome) is given on one of the person's rows. An outcome may be on few
+#' rows, as long as they can carry its own coefficients. A unit without any
+#' informative response (every outcome missing; a binomial outcome with zero
+#' trials is no response) is left out of the fit: of `nobs()`, the
+#' information criteria and the assignments.
 #'
 #' The Gaussian outcomes can be related beyond that:
 #' \describe{
@@ -1175,14 +1731,21 @@
 #' `formula` is a list of two-sided formulas; its names (by default the
 #' response variables) name the outcomes in every table. `family`,
 #' `variance`, `thresholds`, `inflation`, `censoring` and `link` take one
-#' value, for every outcome they apply to, or one per outcome (in order, or
-#' named). `common`, `random` and `inflation_covariates` take names or a
-#' formula, applied to every outcome, or a list named by outcome, as in
-#' `common = list(maths = ~ age)`. `membership`, `id`, `class_level`,
-#' `n_starts`, `seed`, `missing`, `select_start` and `vcov_type` are as for
-#' one outcome. Sampling weights, group classes, known classes, coefficient
-#' constraints, correlated residuals over time and occasion-specific
-#' variances are not available with several outcomes
+#' value, for every outcome they apply to, one per outcome in order, or
+#' values named by outcome, as in `family = c(questions = "poisson")` (the
+#' other outcomes keep the default). `common`, `random` and
+#' `inflation_covariates` take names or a formula, applied to every outcome
+#' (`random` to the Gaussian ones, `inflation_covariates` to the
+#' zero-inflated ones), a list with one entry per outcome in order, or a
+#' list named by outcome, as in `common = list(maths = ~ age)`. Names are
+#' all given or none, and each is an outcome, once; a value given for an
+#' outcome it does not apply to is refused. `membership`, `id`,
+#' `class_level`, `n_starts`, `seed`, `missing`, `select_start` and
+#' `vcov_type` are as for one outcome; with a class per row, `id` names the
+#' groups the robust standard errors sum the scores within. Sampling
+#' weights, group classes, known classes (`invariance`), coefficient
+#' constraints, correlated residuals over time, occasion-specific variances
+#' and `acceleration` are not available with several outcomes
 #' (`latents_bad_argument`, `latents_unsupported_weights`).
 #'
 #' @section Estimation:
@@ -1192,15 +1755,41 @@
 #' conditional independence with the M-steps of the single-outcome models;
 #' with a residual covariance or random effects, each continued start is
 #' then finished on the full likelihood by quasi-Newton with analytic
-#' gradients. Standard errors come from the observed information (the
-#' Jacobian of the analytic score), its sandwich over the units
-#' (`"robust"`) or the outer product of the scores (`"opg"`). A random
-#' effect's variance on its floor, or a singular random-effects covariance
-#' matrix, is a boundary estimate: it is warned about
-#' (`latents_random_boundary`) and has no standard error. The
-#' single-outcome identification checks do not apply to an outcome that is
-#' one of several; a model the data do not identify shows as a singular
-#' information matrix (`latents_singular_information`).
+#' gradients, each coordinate in the units of its outcome, so the fit does
+#' not depend on those units. The reported start is taken to a stationary
+#' point by Newton steps and its curvature examined: from a saddle the
+#' search restarts along the direction of ascent, and a saddle it cannot
+#' leave is reported as not converged (`latents_unconverged`). Starts in
+#' which a class empties, a variance collapses or the residual covariance
+#' matrix becomes singular are set aside (`latents_degenerate_start`).
+#' Standard errors come from the observed information (the Jacobian of the
+#' analytic score), its sandwich over the independent units (`"robust"`) or
+#' the outer product of the scores (`"opg"`). Classes are numbered by
+#' decreasing size and, at equal size, by their coefficients. A `seed`
+#' leaves the caller's `.Random.seed` as it was; a normal draw that the
+#' Box-Muller generator holds in reserve is not kept (base R does not expose
+#' it), as for every seeded verb of the package.
+#'
+#' @section Identification and boundary estimates:
+#' A covariance structure the design cannot identify is refused before the
+#' fit (`latents_not_identified`): a residual covariance of two outcomes
+#' never observed on the same row, random effects of an outcome observed too
+#' few times per person to separate them from the residual, a covariance of
+#' the random effects of outcomes observed on different persons. So is a
+#' model of categorical outcomes without predictors that has more
+#' parameters than their joint table has free cells. The single-outcome
+#' checks that count one outcome's parameters do not apply to an outcome
+#' that is one of several. Other models are examined at the estimate: when
+#' the information matrix is singular and no unit's likelihood changes along
+#' some direction of the parameters, the fit warns (`latents_unidentified`),
+#' `identified` in the `"fit"` table is `FALSE` and no standard error is
+#' reported. A random effect's variance on its floor or a singular
+#' random-effects covariance matrix (`latents_random_boundary`), a
+#' dispersion or zero-inflation probability on its bound, and the
+#' coefficients of a class in which a binary, count or categorical outcome
+#' takes one value only (separation, `latents_separation`) are boundary
+#' estimates: `boundary` is `TRUE` and they have no standard error or Wald
+#' test, the others' being conditional on them.
 #'
 #' @return `mixture_regression()` then returns a
 #'   `latents_multivariate_regression` fit. [get_results()] returns its
@@ -1210,12 +1799,25 @@
 #'   deviations, dispersions, and residual covariances and correlations);
 #'   `"random"` (variances, covariances and correlations of the random
 #'   effects, by outcome and term); `"inflation"`; `"membership"`; `"fit"`;
-#'   `"assignments"` (one row per unit); `"trajectories"` (each class's mean
-#'   of every outcome along the time variable, other numeric predictors at
-#'   their means and factors at their first level); and `"starts"`.
+#'   `"assignments"` (one row per unit); `"trajectories"`; and `"starts"`.
+#'   The trajectories are each class's `linear_predictor` (offset included,
+#'   with its interval) and `response` along the time variable, other
+#'   numeric predictors at their means and factors at their first level:
+#'   `response` is the mean of the outcome (for a censored outcome that of
+#'   the observed, censored values; for a zero-inflated count with its zero
+#'   inflation and inflation covariates, the count part's mean in
+#'   `count_mean`; for an ordinal outcome the expected category, 1 to C; a
+#'   nominal outcome has a row per `category` with its probability).
 #'   `print()`, `summary()`, `plot()`, [plot_trajectories()] (one panel per
 #'   outcome), [plot_coefficients()], `coef()`, `vcov()`, `confint()`,
-#'   `logLik()` and `nobs()` apply.
+#'   `logLik()`, `nobs()` and `predict()` apply. `predict(fit, newdata, type)` returns a
+#'   data frame: `type = "response"` the mean of every outcome on every row
+#'   over the classes' prior probabilities (`outcome`, `row`, `fitted`),
+#'   `"class_response"` the same per class with the `prior`, `"posterior"`
+#'   each unit's class, its probability and every class's posterior, and
+#'   `"class"` each unit's most likely class. For `"posterior"` and `"class"`
+#'   `newdata` holds the outcomes; one that is absent or missing is left out,
+#'   as in the fit.
 #'
 #' @references
 #' Gruen, B., & Leisch, F. (2008). FlexMix version 2: finite mixtures with concomitant variables and varying and constant parameters. Journal of Statistical Software, 28(4), 1-35.
