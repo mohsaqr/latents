@@ -118,7 +118,10 @@
     # An initial logit names one profile, a move names its origin before it.
     from = vapply(moves, function(m) if (length(m) < 2L) NA_character_ else
       m[length(m) - 1L], character(1)),
-    to = vapply(moves, function(m) m[length(m)], character(1)),
+    # A group-class logit is that class's against the first, as in the Wald
+    # table.
+    to = ifelse(block == "group", vapply(pieces, `[`, character(1), 2L),
+                vapply(moves, function(m) m[length(m)], character(1))),
     term = .lta_coefficient_term(names(estimates)),
     estimate = unname(estimates), standard_error = NA_real_, statistic = NA_real_,
     p_value = NA_real_, p_adjusted = NA_real_, conf_low = NA_real_,
@@ -129,7 +132,7 @@
     frame$previous <- ifelse(second, vapply(moves, `[`, character(1), 1L), NA_character_)
   }
   # The Wald table's block order: transitions, initial, then second order.
-  frame[order(match(frame$block, c("transition", "initial", "transition2")),
+  frame[order(match(frame$block, c("transition", "initial", "transition2", "group")),
               seq_len(nrow(frame))), , drop = FALSE]
 }
 
@@ -137,7 +140,8 @@
 #'
 #' A homogeneous fit reports its natural parameters (measurement, group shares,
 #' initial and transition probabilities); a general fit its initial,
-#' transition and second-order logits.
+#' transition and second-order logits and, with `group_covariates`, the
+#' group-class logits.
 #'
 #' @param x A transition fit.
 #' @return A named numeric vector.
@@ -146,7 +150,9 @@
   if (inherits(x, "multilpa_transitions")) return(.multilpa_transition_encode(x, "natural"))
   theta <- .lta_theta(x)
   names(theta) <- .lta_names(x)
-  theta[sub("\\..*$", "", names(theta)) %in% c("transition", "initial", "transition2")]
+  blocks <- c("transition", "initial", "transition2",
+              if (!is.null(x$group_coefficients)) "group")
+  theta[sub("\\..*$", "", names(theta)) %in% blocks]
 }
 
 #' Bootstrap replicates of a transition fit's reported estimates
@@ -216,12 +222,46 @@
       .lta_permute_transitions(permuted, seq_len(permuted$n_profiles), class_order),
       "natural"))
   }
-  relabelled <- .lta_relabel_profiles(.lta_bootstrap_estimates(replicate), profile_order)
+  # The group-class logits name no profile and are logits against the first
+  # class: they are set aside while the profiles and the classes are matched,
+  # then rebased on whichever class the match puts first.
+  membership <- function(estimates) startsWith(names(estimates), "group.")
+  drawn <- .lta_bootstrap_estimates(replicate)
+  original <- .lta_bootstrap_estimates(reference)
+  relabelled <- .lta_relabel_profiles(drawn[!membership(drawn)], profile_order)
   classes <- names(reference$group_probabilities)
   class_order <- .multilpa_match_order(
-    .lta_class_signature(reference, .lta_bootstrap_estimates(reference)),
+    .lta_class_signature(reference, original[!membership(original)]),
     .lta_class_signature(replicate, relabelled))
-  .lta_relabel_classes(relabelled, class_order, classes)
+  c(.lta_relabel_classes(relabelled, class_order, classes),
+    .lta_rebase_group_logits(drawn[membership(drawn)], class_order, classes))
+}
+
+#' Group-class logits after the group classes are reordered
+#'
+#' A coefficient of class h is its logit against class 1. When the classes
+#' are reordered, new class i being old class `order[i]`, every term's logits
+#' are those of the old classes less the old logit of the class now first:
+#' with two classes swapped, each coefficient changes sign.
+#'
+#' @param estimates Named group-class logits, `group.<class>.<first>.<term>`.
+#' @param order Integer permutation: new class `i` is old class `order[i]`.
+#' @param classes The class names, in position order.
+#' @return The logits of the reordered classes, named alike.
+#' @noRd
+.lta_rebase_group_logits <- function(estimates, order, classes) {
+  if (length(estimates) == 0L) return(estimates)
+  stopifnot("`order` must permute the group classes" =
+              identical(sort(as.integer(order)), seq_along(classes)))
+  term <- .lta_coefficient_term(names(estimates))
+  class <- vapply(.lta_name_pieces(names(estimates)), `[`, character(1), 2L)
+  rebased <- lapply(unique(term), function(one) {
+    eta <- numeric(length(classes))
+    eta[match(class[term == one], classes)] <- estimates[term == one]
+    moved <- eta[order] - eta[order[1L]]
+    stats::setNames(moved[-1L], paste("group", classes[-1L], classes[1L], one, sep = "."))
+  })
+  unlist(rebased)
 }
 
 #' What a transition fit's profiles look like, for matching
