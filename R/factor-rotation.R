@@ -1,0 +1,1152 @@
+# Rotation of exploratory factor loadings: the engine.
+#
+# An exploratory loading matrix A (d by q, factors of variance one) is
+# identified up to a rotation. A rotation is a q by q matrix T with
+# L = A T^-T the rotated loadings and Phi = T'T the factor correlations: T is
+# orthogonal for an orthogonal rotation (L = A T, Phi = I) and has columns of
+# length one for an oblique one. T minimizes a criterion Q(L) by the gradient
+# projection algorithm of Jennrich (2001, 2002) as Bernaards and Jennrich
+# (2005) state it, from several random starts, and is then polished by Newton
+# steps on its stationarity conditions.
+#
+# The standard errors are the delta method's: T is an implicit function of A
+# through the stationarity conditions (Jennrich, 1973; Asparouhov & Muthen,
+# 2009), whose derivative `.rotation_jacobian()` solves exactly, with the
+# analytic second derivative of each criterion.
+#
+# Asparouhov, T., & Muthen, B. (2009). Exploratory structural equation
+# modeling. Structural Equation Modeling, 16, 397-438.
+# Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms
+# and software for arbitrary rotation criteria in factor analysis.
+# Educational and Psychological Measurement, 65, 676-696.
+# Browne, M. W. (2001). An overview of analytic rotation in exploratory
+# factor analysis. Multivariate Behavioral Research, 36, 111-150.
+# Jennrich, R. I. (1973). Standard errors for obliquely rotated factor
+# loadings. Psychometrika, 38, 593-604.
+# Jennrich, R. I. (2002). A simple general method for oblique rotation.
+# Psychometrika, 67, 7-19.
+# Kaiser, H. F. (1958). The varimax criterion for analytic rotation in factor
+# analysis. Psychometrika, 23, 187-200.
+# Yates, A. (1987). Multivariate exploratory data analysis. SUNY Press.
+
+#' The geomin epsilon Mplus uses for a number of factors
+#'
+#' Mplus's default "varies": 0.0001 with two factors, 0.001 with three and
+#' 0.01 with four or more (Mplus User's Guide, ROTATION).
+#' @param q The number of factors.
+#' @return A single number.
+#' @noRd
+.rotation_geomin_epsilon <- function(q) {
+  if (q <= 2L) 1e-4 else if (q == 3L) 1e-3 else 1e-2
+}
+
+#' A rotation criterion: its value, gradient and second derivative
+#'
+#' * `"varimax"` (Kaiser, 1958): `-sum((L^2 - colMeans(L^2))^2) / 4`.
+#' * `"oblimin"` (the direct oblimin family; `gamma = 0` is quartimin):
+#'   `sum(L^2 * (C L^2 N)) / 4`, `N` ones off the diagonal and
+#'   `C = I - (gamma / d) 11'`.
+#' * `"geomin"` (Yates, 1987; Browne, 2001):
+#'   `sum_i prod_j (L_ij^2 + epsilon)^(1 / q)`.
+#' * `"target"` (Browne, 2001, a partially specified target):
+#'   `sum((L - B)^2)` over the specified entries of the target `B`.
+#'
+#' @param spec A rotation specification (`.latents_rotation_spec()`).
+#' @return A list of two functions of a loading matrix: `evaluate()`, a list
+#'   with `value` and `gradient` (d by q), and `hessian()`, the dq by dq
+#'   derivative of the vectorized gradient with respect to the vectorized
+#'   loadings.
+#' @noRd
+.rotation_criterion <- function(spec) {
+  switch(
+    spec$method,
+    varimax = list(
+      evaluate = function(loadings) {
+        centred <- sweep(loadings^2, 2L, colMeans(loadings^2))
+        list(value = -sum(centred^2) / 4, gradient = -loadings * centred)
+      },
+      hessian = function(loadings) {
+        d <- nrow(loadings)
+        centred <- sweep(loadings^2, 2L, colMeans(loadings^2))
+        centring <- diag(d) - matrix(1 / d, d, d)
+        flat <- as.vector(loadings)
+        -diag(as.vector(centred), length(flat)) -
+          2 * (flat * kronecker(diag(ncol(loadings)), centring)) %*%
+          diag(flat, length(flat))
+      }),
+    oblimin = {
+      weights <- function(d, q) {
+        list(rows = diag(d) - matrix(spec$gamma / d, d, d),
+             columns = matrix(1, q, q) - diag(q))
+      }
+      list(
+        evaluate = function(loadings) {
+          weight <- weights(nrow(loadings), ncol(loadings))
+          cross <- weight$rows %*% loadings^2 %*% weight$columns
+          list(value = sum(loadings^2 * cross) / 4, gradient = loadings * cross)
+        },
+        hessian = function(loadings) {
+          weight <- weights(nrow(loadings), ncol(loadings))
+          cross <- weight$rows %*% loadings^2 %*% weight$columns
+          flat <- as.vector(loadings)
+          diag(as.vector(cross), length(flat)) +
+            2 * (flat * kronecker(weight$columns, weight$rows)) %*%
+            diag(flat, length(flat))
+        })
+    },
+    geomin = list(
+      evaluate = function(loadings) {
+        shifted <- loadings^2 + spec$epsilon
+        product <- exp(rowSums(log(shifted)) / ncol(loadings))
+        list(value = sum(product),
+             gradient = (2 / ncol(loadings)) * (loadings / shifted) * product)
+      },
+      hessian = function(loadings) {
+        d <- nrow(loadings)
+        q <- ncol(loadings)
+        shifted <- loadings^2 + spec$epsilon
+        product <- exp(rowSums(log(shifted)) / q)
+        ratio <- loadings / shifted
+        own <- (2 / q) * product * (spec$epsilon - loadings^2) / shifted^2
+        # Within a row, each pair of factors: (4 / q^2) product * ratio * ratio.
+        cells <- expand.grid(row = seq_len(d), first = seq_len(q), second = seq_len(q))
+        position <- function(row, column) row + (column - 1L) * d
+        hessian <- matrix(0, d * q, d * q)
+        hessian[cbind(position(cells$row, cells$first),
+                      position(cells$row, cells$second))] <-
+          (4 / q^2) * product[cells$row] * ratio[cbind(cells$row, cells$first)] *
+          ratio[cbind(cells$row, cells$second)]
+        hessian + diag(as.vector(own), d * q)
+      }),
+    target = {
+      specified <- !is.na(spec$target)
+      aim <- ifelse(specified, spec$target, 0)
+      list(
+        evaluate = function(loadings) {
+          gap <- specified * (loadings - aim)
+          list(value = sum(gap^2), gradient = 2 * gap)
+        },
+        hessian = function(loadings) diag(2 * as.vector(specified), length(loadings)))
+    })
+}
+
+#' Rotated loadings, criterion and gradient with respect to the rotation
+#' @param loadings The unrotated d by q matrix.
+#' @param rotation The q by q matrix T.
+#' @param criterion From `.rotation_criterion()`.
+#' @return A list with `loadings` (`A T^-T`), `value` and `gradient` (the
+#'   derivative of the criterion with respect to T).
+#' @noRd
+.rotation_evaluate <- function(loadings, rotation, criterion) {
+  inverse <- solve(rotation)
+  rotated <- loadings %*% t(inverse)
+  found <- criterion$evaluate(rotated)
+  list(loadings = rotated, value = found$value,
+       gradient = -t(crossprod(rotated, found$gradient) %*% inverse))
+}
+
+#' Bring a matrix back to the rotations
+#' @param candidate A q by q matrix.
+#' @param orthogonal Whether the rotation is orthogonal.
+#' @return The nearest orthogonal matrix, or the matrix with its columns
+#'   scaled to length one.
+#' @noRd
+.rotation_retract <- function(candidate, orthogonal) {
+  if (orthogonal) {
+    decomposition <- svd(candidate)
+    return(tcrossprod(decomposition$u, decomposition$v))
+  }
+  sweep(candidate, 2L, sqrt(colSums(candidate^2)), "/")
+}
+
+#' The gradient projected on the tangent space of the rotations
+#' @param rotation The rotation T.
+#' @param gradient The derivative of the criterion with respect to T.
+#' @param orthogonal Whether the rotation is orthogonal.
+#' @return A q by q matrix, zero at a stationary point.
+#' @noRd
+.rotation_project <- function(rotation, gradient, orthogonal) {
+  if (orthogonal) {
+    inner <- crossprod(rotation, gradient)
+    return(gradient - rotation %*% ((inner + t(inner)) / 2))
+  }
+  gradient - sweep(rotation, 2L, colSums(rotation * gradient), "*")
+}
+
+#' Gradient projection from one start (Bernaards & Jennrich, 2005)
+#'
+#' Each step moves against the projected gradient, retracts to the rotations
+#' and halves the step until the criterion falls by at least half the step
+#' times the squared gradient.
+#' @param loadings The unrotated d by q matrix.
+#' @param start The starting rotation.
+#' @param criterion From `.rotation_criterion()`.
+#' @param orthogonal Whether the rotation is orthogonal.
+#' @param max_iter,tol The bound on the iterations and the largest Frobenius
+#'   norm of the projected gradient at convergence.
+#' @return A list with `rotation`, `value`, `gradient_norm`, `iterations` and
+#'   `converged`.
+#' @noRd
+.rotation_descend <- function(loadings, start, criterion, orthogonal, max_iter, tol) {
+  rotation <- start
+  current <- .rotation_evaluate(loadings, rotation, criterion)
+  step <- 1
+  iterations <- 0L
+  projected <- .rotation_project(rotation, current$gradient, orthogonal)
+  size <- sqrt(sum(projected^2))
+  # A descent iteration: each step starts where the last one ended, which no
+  # apply function expresses. Bounded by `max_iter`.
+  while (size >= tol && iterations < max_iter) {
+    iterations <- iterations + 1L
+    step <- 2 * step
+    # Step halving, at most eleven trials as in Bernaards and Jennrich.
+    for (trial in seq_len(11L)) {
+      candidate <- .rotation_retract(rotation - step * projected, orthogonal)
+      proposed <- .rotation_evaluate(loadings, candidate, criterion)
+      if (current$value - proposed$value > 0.5 * size^2 * step) break
+      step <- step / 2
+    }
+    if (!(proposed$value <= current$value)) break
+    rotation <- candidate
+    current <- proposed
+    projected <- .rotation_project(rotation, current$gradient, orthogonal)
+    size <- sqrt(sum(projected^2))
+  }
+  list(rotation = rotation, value = current$value, gradient_norm = size,
+       iterations = iterations, converged = size < tol)
+}
+
+#' The stationarity conditions of a rotation and their derivatives
+#'
+#' With `L = A T^-T`, `G` the criterion's gradient at `L` and `Phi = T'T`, a
+#' rotation is stationary when `L'G Phi^-1` is diagonal (oblique; Jennrich,
+#' 2002) or `L'G` symmetric (orthogonal; Jennrich, 2001), and it is a rotation
+#' when `Phi` has a unit diagonal, or is the identity. The q^2 conditions are
+#' held in a q by q matrix: the off-diagonal of `L'G Phi^-1` with
+#' `diag(Phi) - 1` on the diagonal, or the antisymmetric part of `L'G` below
+#' the diagonal with `Phi - I` on and above it. Their differential in the
+#' unrotated loadings and in T is exact, from the criterion's second
+#' derivative.
+#' @param loadings The unrotated d by q matrix A.
+#' @param rotation The rotation T.
+#' @param criterion From `.rotation_criterion()`.
+#' @param orthogonal Whether the rotation is orthogonal.
+#' @return A list with `residual` (the q^2 conditions), `by_rotation` (q^2 by
+#'   q^2, their derivative in vec T) and `by_loadings` (q^2 by dq, in vec A).
+#' @noRd
+.rotation_conditions <- function(loadings, rotation, criterion, orthogonal) {
+  d <- nrow(loadings)
+  q <- ncol(loadings)
+  inverse_t <- t(solve(rotation))
+  rotated <- loadings %*% inverse_t
+  gradient <- criterion$evaluate(rotated)$gradient
+  hessian <- criterion$hessian(rotated)
+  phi <- crossprod(rotation)
+  phi_inverse <- chol2inv(chol(phi))
+  inner <- crossprod(rotated, gradient)
+  scaled <- inner %*% phi_inverse
+  below <- lower.tri(phi)
+  residual <- if (orthogonal) {
+    held <- phi - diag(q)
+    held[below] <- (inner - t(inner))[below]
+    held
+  } else {
+    held <- scaled
+    diag(held) <- diag(phi) - 1
+    held
+  }
+  differential <- function(change_loadings, change_rotation) {
+    change_rotated <- change_loadings %*% inverse_t -
+      rotated %*% t(change_rotation) %*% inverse_t
+    change_gradient <- matrix(hessian %*% as.vector(change_rotated), d, q)
+    change_phi <- crossprod(change_rotation, rotation) + crossprod(rotation, change_rotation)
+    change_inner <- crossprod(change_rotated, gradient) + crossprod(rotated, change_gradient)
+    if (orthogonal) {
+      held <- change_phi
+      held[below] <- (change_inner - t(change_inner))[below]
+      return(as.vector(held))
+    }
+    held <- (change_inner - scaled %*% change_phi) %*% phi_inverse
+    diag(held) <- diag(change_phi)
+    as.vector(held)
+  }
+  unit <- function(rows, columns, index) {
+    change <- matrix(0, rows, columns)
+    change[index] <- 1
+    change
+  }
+  none_loadings <- matrix(0, d, q)
+  none_rotation <- matrix(0, q, q)
+  list(residual = as.vector(residual),
+       by_rotation = vapply(seq_len(q * q), function(index) {
+         differential(none_loadings, unit(q, q, index))
+       }, numeric(q * q)),
+       by_loadings = vapply(seq_len(d * q), function(index) {
+         differential(unit(d, q, index), none_rotation)
+       }, numeric(q * q)))
+}
+
+#' Whether a matrix can be inverted to working precision
+#' @param matrix A square matrix.
+#' @return A single logical.
+#' @noRd
+.rotation_invertible <- function(matrix) {
+  all(is.finite(matrix)) && rcond(matrix) > 1e-10
+}
+
+#' Polish a rotation by Newton steps on its stationarity conditions
+#'
+#' Gradient projection converges linearly; the delta method assumes the
+#' conditions hold. A Newton step is kept while it shrinks the conditions and
+#' does not raise the criterion, so the rotation stays at the minimum found.
+#' @inheritParams .rotation_conditions
+#' @param steps The largest number of steps.
+#' @return A list with `rotation`, `value` and `residual` (the largest
+#'   absolute condition).
+#' @noRd
+.rotation_polish <- function(loadings, rotation, criterion, orthogonal, steps = 25L) {
+  value <- .rotation_evaluate(loadings, rotation, criterion)$value
+  conditions <- .rotation_conditions(loadings, rotation, criterion, orthogonal)
+  slack <- 1e-10 * max(1, abs(value))
+  # Newton's iteration: each step starts from the last. Bounded by `steps`.
+  for (step in seq_len(steps)) {
+    if (max(abs(conditions$residual)) < 1e-13 ||
+        !.rotation_invertible(conditions$by_rotation)) break
+    move <- matrix(solve(conditions$by_rotation, conditions$residual), nrow(rotation))
+    candidate <- .rotation_retract(rotation - move, orthogonal)
+    proposed <- .rotation_conditions(loadings, candidate, criterion, orthogonal)
+    proposed_value <- .rotation_evaluate(loadings, candidate, criterion)$value
+    improved <- max(abs(proposed$residual)) < max(abs(conditions$residual)) &&
+      proposed_value <= value + slack
+    if (!isTRUE(improved)) break
+    rotation <- candidate
+    conditions <- proposed
+    value <- proposed_value
+  }
+  list(rotation = rotation, value = value, residual = max(abs(conditions$residual)))
+}
+
+#' The derivative of a rotation with respect to the unrotated loadings
+#'
+#' The implicit function theorem on the stationarity conditions
+#' (`.rotation_conditions()`): `dT/dA = -(dF/dT)^-1 dF/dA`.
+#' @inheritParams .rotation_conditions
+#' @return A q^2 by dq matrix (vec T by vec A), or `NULL` when the conditions
+#'   do not determine the rotation locally (a criterion flat in some direction
+#'   of the rotations, as a target with too few specified loadings).
+#' @noRd
+.rotation_jacobian <- function(loadings, rotation, criterion, orthogonal) {
+  conditions <- .rotation_conditions(loadings, rotation, criterion, orthogonal)
+  if (!.rotation_invertible(conditions$by_rotation)) return(NULL)
+  -solve(conditions$by_rotation, conditions$by_loadings)
+}
+
+#' The order and signs of rotated factors
+#'
+#' A criterion does not order the factors or sign them. They are ordered by
+#' the indicators that load on them: by the mean position of the indicators
+#' weighted by their squared loadings, so that the factor of the first
+#' indicators comes first; and each is signed so that its loadings sum to a
+#' positive number. A target names its factors by its columns: their order is
+#' kept, and only a factor whose specified targets are all zero is signed.
+#' @param rotated The rotated d by q loadings.
+#' @param spec The rotation specification.
+#' @return A q by q signed permutation matrix P: the reported loadings are
+#'   `rotated %*% P` and the reported correlations `P' Phi P`.
+#' @noRd
+.rotation_arrange <- function(rotated, spec) {
+  q <- ncol(rotated)
+  targeted <- identical(spec$method, "target")
+  place <- if (targeted) seq_len(q) else {
+    weight <- rotated^2
+    centre <- colSums(weight * seq_len(nrow(rotated))) / colSums(weight)
+    order(centre, seq_len(q))
+  }
+  free_sign <- if (!targeted) rep(TRUE, q) else {
+    colSums(!is.na(spec$target) & spec$target != 0) == 0L
+  }
+  signs <- ifelse(free_sign & colSums(rotated) < 0, -1, 1)
+  arrange <- matrix(0, q, q)
+  arrange[cbind(place, seq_len(q))] <- signs[place]
+  arrange
+}
+
+#' Rotate one loading matrix from several starts
+#'
+#' The first start is the identity; the others are orthogonal matrices drawn
+#' uniformly (the Q of a normal matrix), as in GPArotation. The best minimum
+#' is polished. Two starts agree when their criteria differ by less than
+#' `1e-6` relative to one plus the criterion.
+#' @param loadings The d by q matrix handed to the criterion (standardized).
+#' @param spec The rotation specification.
+#' @return A list with `rotation` (T), `arrange` (the signed permutation),
+#'   `criterion`, `residual`, `converged`, `iterations`, `n_starts`, `n_best`
+#'   (starts at the best minimum) and `n_minima` (distinct minima found).
+#' @noRd
+.rotation_search <- function(loadings, spec) {
+  q <- ncol(loadings)
+  criterion <- .rotation_criterion(spec)
+  starts <- c(list(diag(q)), lapply(seq_len(spec$n_starts - 1L), function(start) {
+    qr.Q(qr(matrix(stats::rnorm(q * q), q, q)))
+  }))
+  runs <- lapply(starts, function(start) {
+    .rotation_descend(loadings, start, criterion, spec$orthogonal, spec$max_iter, spec$tol)
+  })
+  values <- vapply(runs, `[[`, numeric(1), "value")
+  best <- which.min(values)
+  near <- function(value, other) abs(value - other) < 1e-6 * (1 + abs(other))
+  # Distinct minima: each sorted value that is not near the one before it.
+  sorted <- sort(values)
+  polished <- .rotation_polish(loadings, runs[[best]]$rotation, criterion, spec$orthogonal)
+  rotated <- loadings %*% t(solve(polished$rotation))
+  list(rotation = polished$rotation, arrange = .rotation_arrange(rotated, spec),
+       criterion = polished$value, residual = polished$residual,
+       converged = runs[[best]]$converged || polished$residual < spec$tol,
+       iterations = runs[[best]]$iterations, n_starts = length(runs),
+       n_best = sum(near(values, values[best])),
+       n_minima = 1L + sum(!near(sorted[-1L], sorted[-length(sorted)])))
+}
+
+# ---------------------------------------------------------------------------
+# The rotation of a fitted factor mixture.
+
+#' The methods `fmm(rotation = )` takes
+#' @return A character vector, `"none"` first.
+#' @noRd
+.latents_rotation_methods <- function() c("none", "geomin", "oblimin", "varimax", "target")
+
+#' Whether a rotation is asked for
+#' @param rotation `fmm()`'s `rotation`.
+#' @return `FALSE` for `"none"`, `NULL` or a list whose method is `"none"`.
+#' @noRd
+.latents_rotation_requested <- function(rotation) {
+  method <- if (is.list(rotation)) rotation$method else rotation
+  !(is.null(rotation) || identical(method, "none"))
+}
+
+#' Read and check a rotation request
+#'
+#' @param rotation A method name, or a list of `method` and its settings:
+#'   `orthogonal`, `epsilon` (geomin), `gamma` (oblimin), `target` (a d by q
+#'   matrix, `NA` where unspecified), `standardize`, `n_starts`, `max_iter`,
+#'   `tol` and `seed`.
+#' @param vars The indicators.
+#' @param q The number of factors.
+#' @param seed The fit's `seed` control, the default of the rotation's own.
+#' @return `NULL` for no rotation; otherwise the completed specification.
+#'   Raises `latents_bad_argument`.
+#' @noRd
+.latents_rotation_spec <- function(rotation, vars, q, seed = NULL) {
+  settings <- c("method", "orthogonal", "epsilon", "gamma", "target", "standardize",
+                "n_starts", "max_iter", "tol", "seed")
+  given <- if (is.list(rotation)) rotation else list(method = rotation)
+  .latents_require(
+    "`rotation` must be a method name, or a named list with `method` and its settings" =
+      !is.null(names(given)) && all(nzchar(names(given))) && !anyDuplicated(names(given)) &&
+      "method" %in% names(given))
+  unknown <- setdiff(names(given), settings)
+  if (length(unknown) > 0L) {
+    stop(errorCondition(sprintf(
+      "`rotation` does not take %s. Its settings are %s.",
+      paste(sprintf("`%s`", unknown), collapse = ", "),
+      paste(sprintf("`%s`", settings), collapse = ", ")),
+      class = "latents_bad_argument", call = NULL))
+  }
+  method <- .latents_match_arg(given$method, .latents_rotation_methods(), "rotation")
+  if (identical(method, "none")) return(NULL)
+  d <- length(vars)
+  whole <- function(value, least) {
+    is.numeric(value) && length(value) == 1L && is.finite(value) && value >= least &&
+      value == floor(value)
+  }
+  spec <- list(
+    method = method,
+    orthogonal = given$orthogonal %||% identical(method, "varimax"),
+    epsilon = given$epsilon %||% .rotation_geomin_epsilon(q),
+    gamma = given$gamma %||% 0,
+    target = given$target,
+    standardize = .latents_match_arg(given$standardize, c("correlation", "kaiser", "none"),
+                                     "rotation$standardize"),
+    n_starts = given$n_starts %||% 30L, max_iter = given$max_iter %||% 10000L,
+    tol = given$tol %||% 1e-5, seed = given$seed %||% seed)
+  number <- function(value) is.numeric(value) && length(value) == 1L && is.finite(value)
+  .latents_require(
+    "`rotation$orthogonal` must be TRUE or FALSE" =
+      isTRUE(spec$orthogonal) || isFALSE(spec$orthogonal),
+    "A varimax rotation is orthogonal: the criterion has no minimum over oblique rotations. Use \"oblimin\" or \"geomin\" for correlated factors." =
+      !identical(method, "varimax") || spec$orthogonal,
+    "`rotation$epsilon` belongs to the geomin rotation" =
+      is.null(given$epsilon) || identical(method, "geomin"),
+    "`rotation$epsilon` must be a single positive number" =
+      number(spec$epsilon) && spec$epsilon > 0,
+    "`rotation$gamma` belongs to the oblimin rotation" =
+      is.null(given$gamma) || identical(method, "oblimin"),
+    "`rotation$gamma` must be a single finite number" = number(spec$gamma),
+    "`rotation$target` belongs to the target rotation" =
+      is.null(given$target) || identical(method, "target"),
+    "`rotation$n_starts` must be a positive whole number" = whole(spec$n_starts, 1),
+    "`rotation$max_iter` must be a positive whole number" = whole(spec$max_iter, 1),
+    "`rotation$tol` must be a single positive number" = number(spec$tol) && spec$tol > 0)
+  spec$n_starts <- as.integer(spec$n_starts)
+  spec$max_iter <- as.integer(spec$max_iter)
+  if (identical(method, "target")) spec$target <- .latents_rotation_target(spec, vars, q)
+  spec
+}
+
+#' Check the target of a target rotation
+#'
+#' An oblique rotation has q(q - 1) free directions and an orthogonal one
+#' q(q - 1)/2, so a target needs at least as many specified loadings.
+#' @param spec The specification, with the caller's `target`.
+#' @param vars The indicators.
+#' @param q The number of factors.
+#' @return The target, a d by q matrix in the order of `vars`.
+#' @noRd
+.latents_rotation_target <- function(spec, vars, q) {
+  target <- spec$target
+  d <- length(vars)
+  .latents_require(
+    "A target rotation needs `rotation$target`, a matrix with one row per indicator and one column per factor, NA where the loading is not specified" =
+      is.matrix(target) && (is.numeric(target) || all(is.na(target))),
+    "`rotation$target` must have one row per indicator and one column per factor" =
+      identical(dim(target), c(d, as.integer(q))),
+    "`rotation$target` must hold finite numbers or NA" = all(is.finite(target) | is.na(target)),
+    "The row names of `rotation$target` must be the indicators in `vars`" =
+      is.null(rownames(target)) || setequal(rownames(target), vars))
+  if (!is.null(rownames(target))) target <- target[vars, , drop = FALSE]
+  needed <- as.integer(if (spec$orthogonal) q * (q - 1L) / 2L else q * (q - 1L))
+  if (sum(!is.na(target)) < needed) {
+    stop(errorCondition(sprintf(paste(
+      "`rotation$target` specifies %d loadings; %s rotation of %d factors needs",
+      "at least %d to be determined."), sum(!is.na(target)),
+      if (spec$orthogonal) "an orthogonal" else "an oblique", as.integer(q), needed),
+      class = "latents_bad_argument", call = NULL))
+  }
+  storage.mode(target) <- "double"
+  unname(target)
+}
+
+#' Refuse a rotation the model does not have
+#' @param structure The structure code of the model.
+#' @return `NULL`, invisibly; raises `latents_bad_argument`.
+#' @noRd
+.latents_rotation_check_model <- function(structure) {
+  factor <- .latents_factor_structure(structure)
+  reason <- if (!is.null(factor$sets)) {
+    paste("a confirmatory model (`n_factors` a list) has no rotation: its zero",
+          "loadings identify the factors.")
+  } else if (factor$n_factors < 2L) {
+    "one factor has no rotation."
+  } else if (!identical(factor$family, "mfa")) {
+    paste("it is given for the exploratory models with `intercepts = \"varying\"`",
+          "and `factor_variances = \"equal\"` (factors of variance one in every",
+          "profile); a model with factor means or profile-specific factor",
+          "variances is reported with its reference indicators.")
+  }
+  if (is.null(reason)) return(invisible(NULL))
+  stop(errorCondition(sprintf("`rotation` cannot be applied: %s", reason),
+                      class = "latents_bad_argument", call = NULL))
+}
+
+#' The loading matrices of a fit that are rotated, and whose they are
+#' @param x A mixture of factor analysers.
+#' @return A list with `profiles` (for each block, the profiles that share
+#'   its loadings), `block_of` (each profile's block), `loadings` (the
+#'   canonical matrices, one per block) and `uniquenesses` (k by d).
+#' @noRd
+.latents_rotation_blocks <- function(x) {
+  factor <- .latents_factor_structure(x$covariance_structure)
+  k <- x$n_profiles
+  canonical <- .latents_factor_loadings(x)
+  d <- nrow(canonical[[1L]])
+  q <- ncol(canonical[[1L]])
+  uniquenesses <- .latents_factor_uniquenesses(
+    array(unlist(.multilpa_fitted_blocks(x), use.names = FALSE), c(d, d, k)),
+    array(unlist(canonical, use.names = FALSE), c(d, q, k)))
+  profiles <- if (factor$loadings_shared) list(seq_len(k)) else as.list(seq_len(k))
+  list(profiles = profiles,
+       block_of = if (factor$loadings_shared) rep(1L, k) else seq_len(k),
+       loadings = canonical[vapply(profiles, `[[`, integer(1), 1L)],
+       uniquenesses = uniquenesses, loadings_shared = factor$loadings_shared,
+       uniqueness_shared = factor$uniqueness_shared)
+}
+
+#' The row scales a rotation standardizes the loadings by
+#'
+#' `"correlation"` (Mplus's default): the model's standard deviation of each
+#' indicator, the square root of its communality plus its unique variance;
+#' with loadings equal and unique variances varying across profiles, the
+#' unique variance is the mean of the profiles'. `"kaiser"` (Kaiser, 1958):
+#' the square root of the communality. `"none"`: one.
+#' @param loadings A d by q matrix with factors of variance one.
+#' @param uniquenesses The unique variances of the block's profiles, one row
+#'   per profile.
+#' @param standardize The rule.
+#' @return A vector of d squared scales.
+#' @noRd
+.latents_rotation_scale <- function(loadings, uniquenesses, standardize) {
+  communality <- rowSums(loadings^2)
+  squared <- switch(standardize, correlation = communality + colMeans(uniquenesses),
+                    kaiser = communality, none = rep(1, nrow(loadings)))
+  if (any(squared <= sqrt(.Machine$double.eps))) {
+    stop(errorCondition(paste(
+      "An indicator has no communality, so its row of loadings cannot be",
+      "standardized by it; use `standardize = \"correlation\"` or \"none\"."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  squared
+}
+
+#' Rotate the loadings of a fitted mixture of factor analysers
+#'
+#' Each loading matrix (one, or one per profile) is rotated on its own, from
+#' the canonical form the fit is estimated in. The rotation's random starts
+#' are drawn under the rotation's seed, and the caller's stream is restored.
+#' @param fit A fitted mixture of factor analysers.
+#' @param spec From `.latents_rotation_spec()`, or `NULL`.
+#' @return The fit with `rotation`: the specification and `blocks`, one
+#'   `.rotation_search()` result per loading matrix with `identified`.
+#'   Warns `latents_unconverged` and `latents_unidentified`.
+#' @noRd
+.latents_rotate_fit <- function(fit, spec) {
+  if (is.null(spec)) return(fit)
+  .latents_local_seed(spec$seed)
+  blocks <- .latents_rotation_blocks(fit)
+  criterion <- .rotation_criterion(spec)
+  solved <- lapply(seq_along(blocks$profiles), function(block) {
+    loadings <- blocks$loadings[[block]]
+    scale <- .latents_rotation_scale(
+      loadings, blocks$uniquenesses[blocks$profiles[[block]], , drop = FALSE],
+      spec$standardize)
+    standardized <- loadings / sqrt(scale)
+    found <- .rotation_search(standardized, spec)
+    found$identified <- !is.null(.rotation_jacobian(standardized, found$rotation,
+                                                    criterion, spec$orthogonal))
+    found
+  })
+  fit$rotation <- c(spec, list(blocks = solved))
+  flag <- function(name) !vapply(solved, function(block) isTRUE(block[[name]]), logical(1))
+  if (any(flag("converged"))) {
+    warning(warningCondition(sprintf(paste(
+      "The %s rotation did not converge in %d iterations (largest stationarity",
+      "condition %.2g), so the rotated loadings are not at a minimum of the",
+      "criterion and have no standard errors; raise `max_iter` in `rotation`."),
+      spec$method, spec$max_iter,
+      max(vapply(solved, `[[`, numeric(1), "residual"))),
+      class = "latents_unconverged", call = NULL))
+  }
+  if (any(flag("identified"))) {
+    warning(warningCondition(paste(
+      "The rotation criterion does not determine the rotation at its minimum",
+      "(it is flat in some direction), so the rotated loadings are one of many",
+      "equally good solutions and have no standard errors."),
+      class = "latents_unidentified", call = NULL))
+  }
+  fit
+}
+
+#' The rotated loadings and factor correlations of a fit
+#' @param x A rotated fit.
+#' @return A list with one element per profile: `loadings` (d by q, in the
+#'   indicators' units), `correlations` (q by q), `standardized` (the
+#'   loadings divided by the profile's model standard deviations) and
+#'   `transform` (q by q, the rotated factors as combinations of the
+#'   canonical ones: `eta* = transform %*% eta`).
+#' @noRd
+.latents_rotated <- function(x) {
+  blocks <- .latents_rotation_blocks(x)
+  lapply(seq_len(x$n_profiles), function(profile) {
+    block <- blocks$block_of[profile]
+    solved <- x$rotation$blocks[[block]]
+    move <- solved$rotation %*% solved$arrange
+    loadings <- blocks$loadings[[block]] %*% t(solve(move))
+    deviation <- sqrt(rowSums(blocks$loadings[[block]]^2) + blocks$uniquenesses[profile, ])
+    correlations <- crossprod(move)
+    # The diagonal is one by construction; off it an orthogonal rotation has
+    # exact zeros.
+    if (x$rotation$orthogonal) correlations <- diag(ncol(move))
+    list(loadings = loadings, correlations = correlations,
+         standardized = loadings / deviation, transform = t(move))
+  })
+}
+
+#' Delta-method standard errors of a rotated solution
+#'
+#' The rotated loadings, factor correlations and standardized loadings are
+#' functions of the fit's free coordinates (the canonical loadings on and
+#' below the diagonal and the log unique variances): through the row scales,
+#' the rotation (`.rotation_jacobian()`) and `L = A T^-T`. Their covariance is
+#' `J V J'`, `V` the covariance of the coordinates.
+#' @param x A rotated fit.
+#' @param covariance The covariance of the fit's unconstrained coordinates,
+#'   named as [coef()] names them, or `NULL`.
+#' @return A list with one element per profile: `loadings`, `correlations`
+#'   and `standardized`, matrices of standard errors (`NA` without a
+#'   covariance or an identified rotation); with `jacobian`, the same lists
+#'   hold the Jacobians instead (rows by the block's coordinates).
+#' @noRd
+.latents_rotation_errors <- function(x, covariance, jacobian = FALSE) {
+  spec <- x$rotation
+  blocks <- .latents_rotation_blocks(x)
+  criterion <- .rotation_criterion(spec)
+  vars <- .multilpa_continuous_names(x)
+  d <- length(vars)
+  q <- ncol(blocks$loadings[[1L]])
+  factors <- .latents_factor_names(q)
+  free <- which(lower.tri(matrix(0, d, q), diag = TRUE), arr.ind = TRUE)
+  key <- function(parameter, outcome, term) {
+    .multilpa_parameter_names(data.frame(level = "measurement", parameter = parameter,
+                                         outcome = outcome, term = term))
+  }
+  by_block <- lapply(seq_along(blocks$profiles), function(block) {
+    profiles <- blocks$profiles[[block]]
+    solved <- spec$blocks[[block]]
+    loadings <- blocks$loadings[[block]]
+    # The unique variances the block's profiles have: one shared set, or one
+    # per profile.
+    owners <- if (blocks$uniqueness_shared) 1L else profiles
+    owner_of <- if (blocks$uniqueness_shared) rep(1L, length(profiles)) else
+      seq_along(profiles)
+    unique_values <- blocks$uniquenesses[owners, , drop = FALSE]
+    names <- c(
+      key("loading", if (blocks$loadings_shared) "shared" else paste0("profile_", block),
+          .latents_term(vars[free[, 1L]], factors[free[, 2L]])),
+      unlist(lapply(owners, function(owner) {
+        key("log_uniqueness",
+            if (blocks$uniqueness_shared) "shared" else paste0("profile_", owner), vars)
+      }), use.names = FALSE))
+    communality <- rowSums(loadings^2)
+    scale <- .latents_rotation_scale(loadings, unique_values, spec$standardize)
+    weight <- 1 / sqrt(scale)
+    standardized <- loadings * weight
+    by_loadings <- .rotation_jacobian(standardized, solved$rotation, criterion,
+                                      spec$orthogonal)
+    empty <- lapply(profiles, function(profile) {
+      list(loadings = matrix(NA_real_, d, q), correlations = matrix(NA_real_, q, q),
+           standardized = matrix(NA_real_, d, q))
+    })
+    # The implicit function is that of a stationary rotation: one stopped
+    # short of its minimum has no derivative to give.
+    if (is.null(by_loadings) || !isTRUE(solved$converged) ||
+        (is.null(covariance) && !jacobian)) return(empty)
+    inverse_t <- t(solve(solved$rotation))
+    rotated <- loadings %*% inverse_t
+    reported <- rotated %*% solved$arrange
+    deviations <- lapply(seq_along(profiles), function(index) {
+      1 / sqrt(communality + unique_values[owner_of[index], ])
+    })
+    n_free <- nrow(free)
+    columns <- vapply(seq_along(names), function(coordinate) {
+      change <- matrix(0, d, q)
+      change_unique <- matrix(0, length(owners), d)
+      if (coordinate <= n_free) {
+        change[free[coordinate, , drop = FALSE]] <- 1
+      } else {
+        # A log unique variance: d psi = psi d eta.
+        at <- coordinate - n_free
+        owner <- (at - 1L) %/% d + 1L
+        indicator <- (at - 1L) %% d + 1L
+        change_unique[owner, indicator] <- unique_values[owner, indicator]
+      }
+      change_communality <- 2 * rowSums(loadings * change)
+      change_scale <- switch(spec$standardize,
+                             correlation = change_communality + colMeans(change_unique),
+                             kaiser = change_communality, none = rep(0, d))
+      change_standardized <- change * weight - 0.5 * weight^3 * change_scale * loadings
+      change_rotation <- matrix(by_loadings %*% as.vector(change_standardized), q, q)
+      change_rotated <- (change %*% inverse_t -
+                           rotated %*% t(change_rotation) %*% inverse_t) %*% solved$arrange
+      change_phi <- t(solved$arrange) %*%
+        (crossprod(change_rotation, solved$rotation) +
+           crossprod(solved$rotation, change_rotation)) %*% solved$arrange
+      per_profile <- lapply(seq_along(profiles), function(index) {
+        deviation <- deviations[[index]]
+        change_variance <- change_communality + change_unique[owner_of[index], ]
+        change_rotated * deviation - 0.5 * deviation^3 * change_variance * reported
+      })
+      c(as.vector(change_rotated), as.vector(change_phi), unlist(per_profile))
+    }, numeric(d * q + q * q + length(profiles) * d * q))
+    colnames(columns) <- names
+    pieces <- function(values, shape) {
+      lapply(seq_along(profiles), function(index) {
+        list(loadings = shape(values[seq_len(d * q)], d),
+             correlations = shape(values[d * q + seq_len(q * q)], q),
+             standardized = shape(values[d * q + q * q + (index - 1L) * d * q +
+                                           seq_len(d * q)], d))
+      })
+    }
+    if (jacobian) {
+      return(lapply(seq_along(profiles), function(index) {
+        rows <- function(at) columns[at, , drop = FALSE]
+        list(loadings = rows(seq_len(d * q)), correlations = rows(d * q + seq_len(q * q)),
+             standardized = rows(d * q + q * q + (index - 1L) * d * q + seq_len(d * q)))
+      }))
+    }
+    stopifnot("the covariance must name the rotated block's coordinates" =
+                all(names %in% rownames(covariance)))
+    block_covariance <- covariance[names, names, drop = FALSE]
+    errors <- sqrt(pmax(rowSums((columns %*% block_covariance) * columns), 0))
+    found <- pieces(errors, function(values, rows) matrix(values, rows, q))
+    lapply(found, function(profile) {
+      # A factor's correlation with itself is one, and orthogonal factors
+      # correlate zero, by construction: no error.
+      profile$correlations[] <- if (spec$orthogonal) NA_real_ else
+        ifelse(diag(q) == 1, NA_real_, profile$correlations)
+      profile
+    })
+  })
+  ordered <- vector("list", x$n_profiles)
+  ordered[unlist(blocks$profiles)] <- unlist(by_block, recursive = FALSE)
+  ordered
+}
+
+#' The rotated loadings table
+#' @param x A rotated fit.
+#' @param data,vcov_type As `.latents_loadings_frame()`.
+#' @return One row per profile, indicator and factor.
+#' @noRd
+.latents_rotated_loadings_frame <- function(x, data = NULL, vcov_type = NULL) {
+  rotated <- .latents_rotated(x)
+  errors <- .latents_rotation_errors(x, .latents_factor_covariance(x, data, vcov_type))
+  vars <- .multilpa_continuous_names(x)
+  d <- length(vars)
+  q <- ncol(rotated[[1L]]$loadings)
+  flat <- function(found, name) {
+    unlist(lapply(found, function(profile) as.vector(profile[[name]])), use.names = FALSE)
+  }
+  data.frame(
+    profile = rep(seq_len(x$n_profiles), each = d * q),
+    indicator = rep(rep(vars, times = q), times = x$n_profiles),
+    factor = .latents_display_factor(
+      rep(rep(.latents_factor_names(q), each = d), times = x$n_profiles), x),
+    loading = flat(rotated, "loadings"), standard_error = flat(errors, "loadings"),
+    stringsAsFactors = FALSE)
+}
+
+#' The factor correlations of a rotated fit
+#' @inheritParams .latents_rotated_loadings_frame
+#' @return One row per profile and pair of factors: `profile`, `factor`,
+#'   `with`, `correlation`, `standard_error`.
+#' @noRd
+.latents_factor_correlation_frame <- function(x, data = NULL, vcov_type = NULL) {
+  rotated <- .latents_rotated(x)
+  # Orthogonal factors correlate zero by construction: no errors to compute.
+  covariance <- if (!x$rotation$orthogonal) .latents_factor_covariance(x, data, vcov_type)
+  errors <- .latents_rotation_errors(x, covariance)
+  q <- ncol(rotated[[1L]]$correlations)
+  pairs <- which(lower.tri(diag(q)), arr.ind = TRUE)
+  names <- .latents_display_factor(.latents_factor_names(q), x)
+  at <- function(found) {
+    unlist(lapply(found, function(profile) profile$correlations[pairs]), use.names = FALSE)
+  }
+  data.frame(profile = rep(seq_len(x$n_profiles), each = nrow(pairs)),
+             factor = rep(names[pairs[, 2L]], times = x$n_profiles),
+             with = rep(names[pairs[, 1L]], times = x$n_profiles),
+             correlation = at(rotated), standard_error = at(errors),
+             stringsAsFactors = FALSE)
+}
+
+#' How a fit's loadings were rotated
+#' @param x A rotated fit.
+#' @return One row per profile: `profile`, `rotation`, `type`, `standardize`,
+#'   `criterion`, `converged`, `identified`, `iterations`, `n_starts`,
+#'   `n_best` and `n_minima`.
+#' @noRd
+.latents_rotation_frame <- function(x) {
+  spec <- x$rotation
+  block_of <- .latents_rotation_blocks(x)$block_of
+  field <- function(name, type) {
+    vapply(spec$blocks[block_of], function(block) block[[name]], type)
+  }
+  data.frame(profile = seq_len(x$n_profiles), rotation = spec$method,
+             type = if (spec$orthogonal) "orthogonal" else "oblique",
+             standardize = spec$standardize, criterion = field("criterion", numeric(1)),
+             converged = field("converged", logical(1)),
+             identified = field("identified", logical(1)),
+             iterations = field("iterations", integer(1)),
+             n_starts = field("n_starts", integer(1)), n_best = field("n_best", integer(1)),
+             n_minima = field("n_minima", integer(1)), stringsAsFactors = FALSE)
+}
+
+#' The standardized table of a rotated fit
+#'
+#' The loadings and factor covariances of the canonical form are replaced by
+#' the rotated ones: a loading standardized by its indicator (`"stdyx"`,
+#' `"stdy"`) is the rotated loading over the profile's model standard
+#' deviation, and by the factors alone (`"std"`) the rotated loading itself,
+#' the factors having variance one; a covariance of two factors is their
+#' correlation. Intercepts and unique variances do not depend on the rotation.
+#' @param x A rotated fit.
+#' @param table The standardized table of the canonical form.
+#' @param data,level,vcov_type As the table's.
+#' @return The table, its loading and factor-covariance rows rotated.
+#' @noRd
+.latents_rotated_standardized <- function(x, table, data, level, vcov_type) {
+  rotated <- .latents_rotated(x)
+  covariance <- if (!all(is.na(table$standard_error))) {
+    .latents_factor_covariance(x, data, vcov_type %||% "observed")
+  }
+  errors <- .latents_rotation_errors(x, covariance)
+  vars <- .multilpa_continuous_names(x)
+  d <- length(vars)
+  q <- ncol(rotated[[1L]]$loadings)
+  factors <- .latents_display_factor(.latents_factor_names(q), x)
+  pairs <- which(lower.tri(diag(q), diag = TRUE), arr.ind = TRUE)
+  critical <- stats::qnorm(1 - (1 - level) / 2)
+  wald <- function(estimate, error) {
+    data.frame(estimate = estimate, standard_error = error, statistic = estimate / error,
+               p_value = 2 * stats::pnorm(-abs(estimate / error)),
+               conf_low = estimate - critical * error, conf_high = estimate + critical * error)
+  }
+  rows <- function(kind, profile) {
+    found <- rotated[[profile]]
+    error <- errors[[profile]]
+    by_indicator <- !identical(kind, "std")
+    rbind(
+      data.frame(profile = profile, parameter = "loading",
+                 outcome = rep(vars, times = q), term = rep(factors, each = d),
+                 standardization = kind, unstandardized = as.vector(found$loadings),
+                 wald(as.vector(if (by_indicator) found$standardized else found$loadings),
+                      as.vector(if (by_indicator) error$standardized else error$loadings)),
+                 stringsAsFactors = FALSE),
+      data.frame(profile = profile, parameter = "factor_covariance",
+                 outcome = factors[pairs[, 2L]], term = factors[pairs[, 1L]],
+                 standardization = kind, unstandardized = found$correlations[pairs],
+                 wald(found$correlations[pairs], error$correlations[pairs]),
+                 stringsAsFactors = FALSE))
+  }
+  kinds <- unique(table$standardization)
+  kept <- table[!table$parameter %in% c("loading", "factor_covariance"), , drop = FALSE]
+  stopifnot("a mixture of factor analysers standardizes intercepts, loadings, unique variances and factor covariances" =
+              all(kept$parameter %in% c("intercept", "unique_variance")))
+  pieces <- lapply(kinds, function(kind) {
+    own <- kept[kept$standardization == kind, , drop = FALSE]
+    rbind(own, do.call(rbind, lapply(seq_len(x$n_profiles), function(profile) {
+      rows(kind, profile)
+    })))
+  })
+  result <- do.call(rbind, pieces)
+  parameters <- c("intercept", "loading", "unique_variance", "factor_covariance")
+  data.frame(result[order(match(result$standardization, kinds), result$profile,
+                          match(result$parameter, parameters)), , drop = FALSE],
+             row.names = NULL)
+}
+
+#' A phrase naming a fit's rotation
+#' @param x A rotated fit.
+#' @return One string, such as "geomin rotation, oblique".
+#' @noRd
+.latents_rotation_label <- function(x) {
+  sprintf("%s rotation, %s", x$rotation$method,
+          if (x$rotation$orthogonal) "orthogonal" else "oblique")
+}
+
+#' Print the rotation line of a rotated fit
+#' @param x A fitted model.
+#' @return `NULL`, invisibly; a fit without a rotation prints nothing.
+#' @noRd
+.latents_print_rotation <- function(x) {
+  if (is.null(x$rotation)) return(invisible(NULL))
+  blocks <- x$rotation$blocks
+  agree <- vapply(blocks, function(block) block$n_best == block$n_starts, logical(1))
+  cat(sprintf("Loadings: %s (rows standardized: %s); %s. get_results(x, \"rotation\").\n",
+              .latents_rotation_label(x), x$rotation$standardize,
+              if (all(agree)) sprintf("every one of %d rotation starts reached the minimum",
+                                      blocks[[1L]]$n_starts) else
+                "the rotation starts reached more than one minimum"))
+  invisible(NULL)
+}
+
+#' Identification and rotation of the factor loadings of `fmm()`
+#'
+#' @description
+#' The loadings of an exploratory factor model are identified only up to a
+#' rotation of the factors. [fmm()] estimates such a model in one identified
+#' form and, with `rotation`, reports it under an analytic rotation: geomin,
+#' oblimin (quartimin), varimax or a target rotation, with standard errors for
+#' the rotated loadings and the factor correlations. The likelihood, the
+#' information criteria, the unique variances, the implied covariances and the
+#' profiles do not depend on the rotation.
+#'
+#' @section The form a model is estimated in:
+#'   A mixture of factor analysers (intercepts varying, factor variances
+#'   equal) has factors of variance one, and its loadings are estimated, and
+#'   without `rotation` reported, in one canonical form: the first indicator
+#'   loads on the first factor only, the second on the first two, and so on
+#'   (zeros above the diagonal), and each factor's sign makes its loadings sum
+#'   to a positive number. Equal loadings share one canonical form. The models
+#'   of Clark et al. are reported in theirs and Mplus's: the first loading of
+#'   each factor is one and the factor variances are estimated; with two or
+#'   more factors, indicator `j` loads one on factor `j` and zero on the other
+#'   first `n_factors` factors, an exploratory solution with correlated
+#'   factors. The order of `vars` therefore decides the form when there are
+#'   two or more factors. The implied covariances, the likelihood and the
+#'   profiles do not depend on it, but convergence does: put a good indicator
+#'   of each factor first, since reference indicators of one factor make the
+#'   factors nearly collinear and the EM algorithm very slow; `fmm()` warns
+#'   when they are.
+#'
+#'   A confirmatory model (`n_factors` a list) has no rotation: every loading
+#'   outside the list is zero. A mixture of factor analysers then has
+#'   uncorrelated factors of variance one, every listed loading free and each
+#'   factor's sign making its loadings sum to a positive number. A model of
+#'   Clark et al. has correlated factors, each identified by its first listed
+#'   indicator, its reference, which loads one on its factor and on no other.
+#'   Each factor needs two indicators, the references must differ, and with
+#'   two or more factors each factor needs at least `n_factors - 1` indicators
+#'   that do not load on it.
+#'
+#' @section Rotation:
+#'   `rotation` takes a method name or a list of `method` and settings, for
+#'   an exploratory mixture of factor analysers with two or more factors (one
+#'   profile is exploratory factor analysis; Mplus's `TYPE = MIXTURE EFA` is
+#'   `loadings = "varying", variance_model = "varying"`). With unrotated
+#'   loadings `A`, a rotation is a matrix `T` giving loadings `L = A T^-T`
+#'   and factor correlations `Phi = T'T`, chosen to minimize a criterion of
+#'   `L`:
+#'
+#'   | `method` | Criterion | Default type |
+#'   |---|---|---|
+#'   | `"geomin"` | `sum_i prod_j (L_ij^2 + epsilon)^(1/q)` (Yates, 1987) | oblique |
+#'   | `"oblimin"` | `sum(L^2 * (C L^2 N)) / 4`, `C = I - (gamma/d) 11'`, `N` ones off the diagonal | oblique |
+#'   | `"varimax"` | minus the variance of the squared loadings of each factor (Kaiser, 1958) | orthogonal |
+#'   | `"target"` | `sum((L - B)^2)` over the specified entries of a target `B` (Browne, 2001) | oblique |
+#'
+#'   The settings, all optional but `target`:
+#'   * `orthogonal`: `TRUE` for uncorrelated factors (`T` orthogonal), `FALSE`
+#'     for correlated ones. Varimax is orthogonal only: its criterion has no
+#'     minimum over oblique rotations.
+#'   * `epsilon` (geomin): by default Mplus's and Latent GOLD's, `0.0001`
+#'     with two factors, `0.001` with three and `0.01` with four or more.
+#'   * `gamma` (oblimin): default `0`, quartimin.
+#'   * `target`: a matrix with a row per indicator (in the order of `vars`,
+#'     or named by them) and a column per factor, `NA` where a loading is not
+#'     specified; typically zeros where no loading is expected. It needs at
+#'     least `q (q - 1)` specified loadings for an oblique rotation of `q`
+#'     factors and `q (q - 1) / 2` for an orthogonal one, and is in the
+#'     metric the rows are standardized to.
+#'   * `standardize`: the scale of each row of loadings while the criterion is
+#'     minimized. `"correlation"` (default, Mplus's `ROWSTANDARDIZATION =
+#'     CORRELATION`): the model's standard deviation of the indicator;
+#'     `"kaiser"`: the square root of its communality (Kaiser's
+#'     normalization, the default of [stats::varimax()]); `"none"`: the
+#'     loadings as they are (Mplus's `COVARIANCE`, and what Latent GOLD
+#'     rotates). The loadings are reported in the indicators' units under
+#'     each. With equal loadings and unique variances that vary across
+#'     profiles, `"correlation"` uses the mean of the profiles' unique
+#'     variances.
+#'   * `n_starts` (default 30, as Mplus), `max_iter` (10000), `tol` (`1e-5`,
+#'     the largest norm of the projected gradient) and `seed` (default the
+#'     fit's `seed`) control the search: the gradient projection algorithm
+#'     (Jennrich, 2002; Bernaards & Jennrich, 2005) from the identity and
+#'     `n_starts - 1` random orthogonal matrices, the best minimum then
+#'     polished by Newton steps on its stationarity conditions. Geomin has
+#'     local minima: `get_results(fit, "rotation")` gives how many starts
+#'     reached the best one (`n_best`) and how many distinct minima were
+#'     found (`n_minima`). The caller's random-number stream is restored when
+#'     a seed is given.
+#'
+#'   Loadings that vary across profiles are rotated profile by profile, and
+#'   equal loadings once. A criterion does not order or sign the factors:
+#'   they are ordered by the position of the indicators that load on them
+#'   (the mean position weighted by the squared loadings, so that the factor
+#'   of the first indicators comes first) and signed so that each factor's
+#'   loadings sum to a positive number. A target keeps the order of its
+#'   columns, and only a factor whose specified targets are all zero is
+#'   signed.
+#'
+#' @section Standard errors:
+#'   The rotated loadings and factor correlations are functions of the
+#'   model's free parameters, through the rows' scales and through the
+#'   rotation, which the stationarity conditions of the criterion define
+#'   implicitly. Their standard errors are the delta method's (Jennrich,
+#'   1973; Asparouhov & Muthen, 2009), with the exact derivative of that
+#'   implicit function and the covariance `vcov_type` names (`"observed"`,
+#'   or `"robust"` for Mplus's MLR). With `standardize = "kaiser"` and an
+#'   oblique rotation they differ slightly from Mplus's and lavaan's, which
+#'   differentiate the criterion with rows scaled by the rotated loadings'
+#'   lengths in place of the communalities. Latent GOLD's default errors are
+#'   from the expected information.
+#'
+#' @section Tables:
+#'   On a rotated fit, [get_results()] gives
+#'   * `"loadings"`: the rotated loadings, in the columns of the unrotated
+#'     table (`profile`, `indicator`, `factor`, `loading`, `standard_error`);
+#'   * `"factor_correlations"`: one row per profile and pair of factors
+#'     (`profile`, `factor`, `with`, `correlation`, `standard_error`; zero
+#'     without an error under an orthogonal rotation);
+#'   * `"rotation"`: one row per profile (`profile`, `rotation`, `type`,
+#'     `standardize`, `criterion`, `converged`, `identified`, `iterations`,
+#'     `n_starts`, `n_best`, `n_minima`);
+#'   * `"standardized"`, `"factor_scores"` and `"class_factor_scores"` for the
+#'     rotated factors (a standardized loading is the rotated loading over
+#'     the indicator's model standard deviation, Mplus's EFA output).
+#'
+#'   [plot()] draws the rotated loadings. [coef()], [vcov()] and
+#'   [parameter_inference()] keep the parameters the model is estimated in.
+#'
+#' @section Conditions:
+#'   `fmm()` raises `latents_bad_argument` for a rotation of a confirmatory
+#'   model, of one factor, of a model with factor means or profile-specific
+#'   factor variances, or with categorical indicators or covariates; for an
+#'   unknown method or setting, a setting of another method, an oblique
+#'   varimax, a target of the wrong shape or with too few specified loadings,
+#'   or Kaiser's scale for an indicator without communality. It warns
+#'   `latents_unconverged` when the rotation did not converge in `max_iter`
+#'   iterations, and `latents_unidentified` when the criterion does not
+#'   determine the rotation at its minimum; in both cases the rotated
+#'   loadings have no standard errors.
+#' @references
+#' Asparouhov, T., & Muthen, B. (2009). Exploratory structural equation
+#' modeling. *Structural Equation Modeling, 16*, 397-438.
+#'
+#' Bernaards, C. A., & Jennrich, R. I. (2005). Gradient projection algorithms
+#' and software for arbitrary rotation criteria in factor analysis.
+#' *Educational and Psychological Measurement, 65*, 676-696.
+#'
+#' Browne, M. W. (2001). An overview of analytic rotation in exploratory
+#' factor analysis. *Multivariate Behavioral Research, 36*, 111-150.
+#'
+#' Jennrich, R. I. (1973). Standard errors for obliquely rotated factor
+#' loadings. *Psychometrika, 38*, 593-604.
+#'
+#' Jennrich, R. I. (2002). A simple general method for oblique rotation.
+#' *Psychometrika, 67*, 7-19.
+#'
+#' Kaiser, H. F. (1958). The varimax criterion for analytic rotation in
+#' factor analysis. *Psychometrika, 23*, 187-200.
+#'
+#' Yates, A. (1987). *Multivariate exploratory data analysis: A perspective
+#' on exploratory factor analysis*. State University of New York Press.
+#' @seealso [fmm()].
+#' @examples
+#' \donttest{
+#' set.seed(1)
+#' rows <- 400
+#' verbal <- rnorm(rows)
+#' spatial <- 0.4 * verbal + rnorm(rows)
+#' tests <- data.frame(
+#'   reading = 0.8 * verbal + rnorm(rows, sd = 0.6),
+#'   writing = 0.7 * verbal + rnorm(rows, sd = 0.6),
+#'   spelling = 0.6 * verbal + 0.2 * spatial + rnorm(rows, sd = 0.6),
+#'   rotation = 0.8 * spatial + rnorm(rows, sd = 0.6),
+#'   folding = 0.7 * spatial + rnorm(rows, sd = 0.6),
+#'   mazes = 0.6 * spatial + 0.2 * verbal + rnorm(rows, sd = 0.6))
+#' # Exploratory factor analysis (one profile) with a geomin rotation
+#' fit <- fmm(tests, names(tests), n_profiles = 1, n_factors = 2,
+#'            rotation = "geomin", seed = 1)
+#' fit
+#' get_results(fit, "loadings")
+#' get_results(fit, "factor_correlations")
+#' get_results(fit, "rotation")
+#'
+#' # An orthogonal rotation toward a target of zero loadings
+#' zeros <- cbind(c(NA, NA, NA, 0, 0, NA), c(0, 0, NA, NA, NA, NA))
+#' aimed <- fmm(tests, names(tests), n_profiles = 1, n_factors = 2, seed = 1,
+#'              rotation = list(method = "target", target = zeros,
+#'                              orthogonal = TRUE))
+#' get_results(aimed, "loadings")
+#' }
+#' @name fmm-rotation
+#' @aliases fmm_rotation
+NULL
