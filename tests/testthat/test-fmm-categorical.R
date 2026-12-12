@@ -288,7 +288,7 @@ test_that("a start whose thresholds meet is reported as unconverged, not as an e
                      n_starts = 2, n_screen = 6, seed = 2))
   expect_s3_class(fit, "latents_fmm_categorical")
   expect_false(fit$converged)
-  expect_error(vcov(fit), class = "latents_boundary_fit")
+  expect_error(vcov(fit), class = "latents_no_converge")
 })
 
 test_that("equal thresholds free the factor means of every profile but the first", {
