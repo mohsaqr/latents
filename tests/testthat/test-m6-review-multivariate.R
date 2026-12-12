@@ -663,7 +663,9 @@ test_that("predict() gives posteriors, classes and the outcomes' means, also for
 })
 
 test_that("the plot method keeps its view out of the interface it documents", {
-  usage <- tools::Rd_db(dir = testthat::test_path("..", ".."))
+  root <- testthat::test_path("..", "..")
+  skip_if_not(file.exists(file.path(root, "DESCRIPTION")), "the Rd files are not at hand")
+  usage <- tools::Rd_db(dir = root)
   topic <- usage[["multivariate-outcomes.Rd"]]
   skip_if(is.null(topic), "the Rd files are not at hand")
   text <- paste(utils::capture.output(print(topic)), collapse = "\n")

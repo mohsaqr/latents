@@ -175,7 +175,8 @@
 #' @name survival-mixtures
 NULL
 
-utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "period"))
+utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "period", "time",
+                         "std_error"))
 
 #' The table names of a survival mixture
 #' @param x The fit.
