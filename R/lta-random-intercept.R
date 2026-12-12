@@ -1312,9 +1312,15 @@
   # The model without the intercept gives the first start and the fit the
   # intercept is compared with. Its warnings describe that auxiliary fit, not
   # the one reported, and its estimates only start the search.
+  # The auxiliary fit draws its starts from the rows in the order it is
+  # given them, and leaves the random numbers the starts of this model are
+  # drawn from. It is given the rows by person and then time, so that
+  # neither depends on the order of the rows of `data`; rows already in that
+  # order are passed as they are.
+  canonical <- order(data[[id]], time_values, method = "radix")
   baseline <- withCallingHandlers(
     .lta_run_plan(.lta_setup(
-      data, vars, id, n_profiles, time, variance_model = variance_model,
+      data[canonical, , drop = FALSE], vars, id, n_profiles, time, variance_model = variance_model,
       min_variance = min_variance, n_starts = n_starts, max_iter = max_iter, tol = tol, missing = missing,
       categorical = categorical, min_probability = min_probability,
       occasions = occasions, select_start = select_start, ordinal = ordinal,
@@ -1381,6 +1387,19 @@
   items <- context$vars
   attempts <- starts$attempts
   valid <- starts$valid
+  # A start whose integral did not settle to the accuracy the starts are
+  # compared with has no log likelihood to compare: on too coarse a rule the
+  # sum can exceed the maximum of the likelihood. Such a start is chosen
+  # only when no start settled. When all did, this is the shared selection.
+  scale <- max(1, context$n_observed)
+  settled <- valid & vapply(attempts, function(attempt) {
+    isTRUE(attempt$quadrature_error <= .lta_ri_search_accuracy() * scale)
+  }, logical(1))
+  if (any(settled)) {
+    starts$best_start <- .multilpa_select_start(
+      ifelse(settled, starts$scores, -Inf), starts$converged, context$select_start,
+      tie = context$tol * scale)
+  }
   best <- attempts[[starts$best_start]]
   blocks <- .lta_ri_blocks(n_profiles, design$spec)
   # The likelihood is the same when every loading changes sign, the random
@@ -1449,6 +1468,7 @@
                converged = if (ok) attempt$converged else FALSE,
                iterations = if (ok) attempt$iterations else NA_integer_,
                n_nodes = if (ok) attempt$n_nodes else NA_integer_,
+               quadrature_error = if (ok) attempt$quadrature_error else NA_real_,
                error = if (ok) NA_character_ else attempt$error,
                selected = start_index == starts$best_start)
   }))
