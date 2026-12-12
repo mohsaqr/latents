@@ -1,3 +1,16 @@
+# latents 1.6.0
+
+Closes the second parity milestone. No function changes its results from
+1.5.18.
+
+* Verification: every equivalence shard, the validation harness, the argument
+  sweep and the recovery kits were rerun on this code (results under
+  `validation/matrix-refresh-2026-12-12/`), and every `has` row of the parity
+  ledger has current evidence.
+* The equivalence workflow installs AER, censReg, fpc, pscl and survival,
+  which the censored, zero-inflated, indicator-family and bootstrap
+  comparisons call.
+
 # latents 1.5.18
 
 ## Bug fixes
