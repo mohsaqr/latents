@@ -124,9 +124,8 @@
   })
   # A pattern is the responses and the occasions inside the person's span: a
   # missing response there differs from an occasion after the person's last.
-  key <- do.call(paste, c(as.data.frame(do.call(cbind, cells)),
-                          as.data.frame(layout$within), sep = "."))
-  pattern_of_group <- match(key, unique(key))
+  pattern_of_group <- .lta_distinct_rows(c(as.data.frame(do.call(cbind, cells)),
+                                           as.data.frame(layout$within)))
   first <- match(seq_len(max(pattern_of_group)), pattern_of_group)
   cells <- lapply(cells, function(block) block[first, , drop = FALSE])
   observed <- lapply(cells, function(block) 1 * !is.na(block))
@@ -159,6 +158,28 @@
        square_weights = summed((unit_weights %||% rep(1, length(pattern_of_group)))^2),
        pattern_of_group = pattern_of_group, spec = spec, n_units = length(first),
        n_occasions = layout$n_occasions, n_items = spec$n_items)
+}
+
+#' Number the distinct rows of a set of columns
+#'
+#' Each column's values are first numbered by `match()`, which compares the
+#' values themselves, and the rows are then keyed by those whole numbers. A
+#' key pasted from the values' text made one row of two: 1.2 beside 3 and 1
+#' beside 2.3 both read "1.2.3", and numbers that differ past the fifteenth
+#' digit print alike.
+#'
+#' @param columns A list (or data frame) of equally long vectors.
+#' @param n Number of rows, needed when there is no column.
+#' @return One integer per row, numbering the distinct rows in the order
+#'   they first appear; `NA` is a value like any other.
+#' @noRd
+.lta_distinct_rows <- function(columns, n = length(columns[[1L]])) {
+  if (length(columns) == 0L) return(rep(1L, n))
+  codes <- lapply(unname(as.list(columns)), function(column) {
+    match(column, unique(column))
+  })
+  key <- do.call(paste, c(codes, sep = "."))
+  match(key, unique(key))
 }
 
 #' Positions of each block in the packed vector
