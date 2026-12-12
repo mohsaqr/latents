@@ -28,6 +28,23 @@
   c("exponential", "weibull", "lognormal", "loglogistic", "cox", "discrete_survival")
 }
 
+#' Match `family`, keeping the abbreviations of the earlier families
+#'
+#' Partial matching against all the families would make an abbreviation that
+#' was unique before the survival families ambiguous (`"c"` named
+#' `"censored_normal"` and now also begins `"cox"`). The value is matched
+#' among the earlier families first and, failing that, among all of them.
+#' @param family The caller's value.
+#' @param choices Every family of mixture_regression(), in its formal's order.
+#' @return The family's full name; `latents_bad_argument` otherwise.
+#' @noRd
+.survmix_match_family <- function(family, choices) {
+  earlier <- setdiff(choices, .survmix_families())
+  single <- is.character(family) && length(family) == 1L && !is.na(family)
+  if (single && !is.na(pmatch(family, earlier))) return(earlier[[pmatch(family, earlier)]])
+  .latents_match_arg(family, choices, "family")
+}
+
 #' Whether a family is an accelerated failure time model
 #' @param family A family name.
 #' @noRd
@@ -88,8 +105,17 @@
   time_part <- parts$time
   event_part <- parts$event
   frame <- environment(formula) %||% baseenv()
-  time <- eval(time_part, data, frame)
-  event <- eval(event_part, data, frame)
+  # A name that is neither a column nor visible from the formula is a data
+  # error of the call, reported as one (base R's "object not found" has no class).
+  evaluate <- function(part) {
+    tryCatch(eval(part, data, frame), error = function(e) {
+      refuse(sprintf("`%s` in `Surv()` could not be evaluated in `data`: %s",
+                     paste(deparse(part), collapse = ""), conditionMessage(e)),
+             "latents_bad_data")
+    })
+  }
+  time <- evaluate(time_part)
+  event <- evaluate(event_part)
   if (!is.numeric(time) || length(time) != nrow(data)) {
     refuse("The time in `Surv()` must be a numeric column of `data`.", "latents_bad_data")
   }
@@ -202,12 +228,51 @@
   fit
 }
 
+#' The predictor side of a survival formula
+#'
+#' `.` stands for every column of `data` except those named in `Surv()`, as
+#' in the survival package: the terms are expanded with the response still in
+#' place, which is what leaves its variables out.
+#' @param formula The model formula.
+#' @param data The data frame.
+#' @return A one-sided formula in the environment of `formula`.
+#' @noRd
+.survmix_predictors <- function(formula, data) {
+  expanded <- tryCatch(stats::terms(formula, data = data), error = function(e) {
+    stop(errorCondition(sprintf("`formula` could not be read: %s", conditionMessage(e)),
+                        class = "latents_bad_argument", call = NULL))
+  })
+  predictors <- stats::formula(stats::delete.response(expanded))
+  environment(predictors) <- environment(formula) %||% baseenv()
+  predictors
+}
+
+#' Model frame of one side of a survival mixture, with classed refusals
+#' @param side A one-sided formula.
+#' @param data The rows.
+#' @param na_action `stats::na.pass` to find the complete rows, or
+#'   `stats::na.fail` on those rows.
+#' @return The model frame; `latents_bad_data` when a variable is absent.
+#' @noRd
+.survmix_frame <- function(side, data, na_action) {
+  tryCatch(stats::model.frame(side, data, na.action = na_action,
+                              drop.unused.levels = TRUE),
+           error = function(e) {
+             stop(errorCondition(sprintf(
+               "The variables of `%s` could not be evaluated in `data`: %s",
+               paste(deparse(side), collapse = " "), conditionMessage(e)),
+               class = "latents_bad_data", call = NULL))
+           })
+}
+
 #' Build the specification of a continuous-time survival mixture
 #'
 #' One complete-case pass over the time, the event indicator and every
 #' variable of the model, then the designs. An accelerated failure time model
 #' keeps the intercept of `formula`; the Cox model has none (its level is the
 #' baseline hazard), and the distinct event times index the baseline's jumps.
+#' Offsets of `formula` and of `membership` are kept and enter the linear
+#' predictor and the class logits (of every class but the first).
 #' @param scale_shared Whether the classes share the scale of log time.
 #' @param min_variance Floor on a class's squared scale, as a fraction of the
 #'   variance of the log event times.
@@ -219,11 +284,9 @@
     stop(errorCondition(message, class = class, call = NULL))
   }
   response <- .survmix_response(formula, data)
-  predictors <- formula
-  predictors[[2L]] <- NULL
-  frames <- lapply(list(predictors, membership), function(side) {
-    stats::model.frame(side, data, na.action = stats::na.pass)
-  })
+  predictors <- .survmix_predictors(formula, data)
+  frames <- lapply(list(predictors, membership), .survmix_frame, data = data,
+                   na_action = stats::na.pass)
   complete <- !is.na(response$time) & !is.na(response$status) &
     stats::complete.cases(frames[[1L]]) & stats::complete.cases(frames[[2L]])
   if (!all(complete)) {
@@ -246,12 +309,13 @@
   }
   if (sum(status) < 1) refuse("No event is observed: every time is censored.")
   model_data <- data[kept, , drop = FALSE]
-  frame <- stats::model.frame(predictors, model_data, na.action = stats::na.fail,
-                              drop.unused.levels = TRUE)
+  frame <- .survmix_frame(predictors, model_data, stats::na.fail)
   model_terms <- stats::terms(frame)
   design <- stats::model.matrix(model_terms, frame)
-  if (any(!is.finite(design))) refuse("The evaluated predictors must be finite.")
   offset <- stats::model.offset(frame) %||% rep(0, length(kept))
+  if (any(!is.finite(design)) || any(!is.finite(offset))) {
+    refuse("The evaluated predictors and offsets must be finite.")
+  }
   common_columns <- if (is.null(common)) character() else
     .mixture_common_columns(common, model_terms, design)
   has_intercept <- "(Intercept)" %in% colnames(design)
@@ -262,14 +326,37 @@
       "log time); remove `0 +` or `- 1` from `formula`."), "latents_bad_argument")
   }
   x <- if (cox) design[, colnames(design) != "(Intercept)", drop = FALSE] else design
-  if (ncol(x) > 0L && qr(x)$rank < ncol(x)) {
-    refuse("The predictors are collinear: the design is not of full column rank.")
+  # The baseline hazard of a Cox model is its intercept: a constant column,
+  # or the indicators of every level of a factor (`0 + f`), is aliased with
+  # it, so the rank is taken with the constant in the design.
+  ranked <- if (cox) cbind(1, x) else x
+  if (ncol(x) > 0L && qr(ranked)$rank < ncol(ranked)) {
+    refuse(if (cox) paste(
+      "The predictors are collinear with each other or with the baseline",
+      "hazard, which takes the place of the intercept (a constant predictor,",
+      "or `0 +` with a factor): the design is not of full column rank.") else
+      "The predictors are collinear: the design is not of full column rank.")
   }
-  membership_design <- .mixture_membership_design(membership, model_data)
-  if (n_classes == 1L && ncol(membership_design$matrix) > 1L) {
+  membership_frame <- .survmix_frame(membership, model_data, stats::na.fail)
+  membership_terms <- stats::terms(membership_frame)
+  z <- stats::model.matrix(membership_terms, membership_frame)
+  z_offset <- stats::model.offset(membership_frame) %||% rep(0, length(kept))
+  if (any(!is.finite(z)) || any(!is.finite(z_offset))) {
+    refuse("The evaluated membership design and its offset must be finite.")
+  }
+  if (ncol(z) == 0L || qr(z)$rank < ncol(z)) {
+    refuse(paste(
+      "The `membership` design is empty or collinear: give `~ 1` or covariates",
+      "of full column rank."), "latents_bad_argument")
+  }
+  membership_design <- list(matrix = z, terms = membership_terms,
+                            xlevels = stats::.getXlevels(membership_terms, membership_frame),
+                            contrasts = attr(z, "contrasts"))
+  intercept_only <- identical(colnames(z), "(Intercept)")
+  if (n_classes == 1L && (!intercept_only || any(z_offset != 0))) {
     refuse("`membership` covariates need two or more classes.", "latents_bad_argument")
   }
-  if (cox && n_classes > 1L && ncol(x) == 0L && ncol(membership_design$matrix) == 1L) {
+  if (cox && n_classes > 1L && ncol(x) == 0L && intercept_only) {
     refuse(paste(
       "A Cox mixture without a predictor or a membership covariate is not",
       "identified: with a non-parametric baseline hazard, any survival curve",
@@ -282,7 +369,7 @@
   list(family = family, type = if (cox) "cox" else "aft", n = length(kept),
        n_classes = n_classes, time = time, log_time = log(time), status = status,
        n_events = sum(status), x = x, common = colnames(x) %in% common_columns,
-       offset = as.numeric(offset), z = membership_design$matrix,
+       offset = as.numeric(offset), z = z, z_offset = as.numeric(z_offset),
        scale_shared = scale_shared,
        event_times = event_times, n_event_times = length(event_times),
        event_index = ifelse(status > 0, match(time, event_times), NA_integer_),
@@ -296,6 +383,87 @@
        contrasts = attr(design, "contrasts"), membership_design = membership_design,
        formula = formula, common_formula = common, membership = membership,
        time_name = response$time_name, event_name = response$event_name)
+}
+
+#' The specification in standardized coordinates, with the map back
+#'
+#' The fit is computed with every predictor column centred at its mean and
+#' divided by its standard deviation, the offset centred, and the membership
+#' covariates treated the same way (centred only when the membership design
+#' has an intercept to absorb the shift). The model is unchanged: the shift
+#' of a column moves the intercept (accelerated failure time), or the
+#' baseline hazard and the class intercepts (Cox), and its scale divides the
+#' coefficient. The optimizer's steps, the stopping rule and the numerical
+#' differences of the score then do not depend on the origin or the unit of
+#' a predictor (a calendar year, a dose in micrograms).
+#' @param spec The specification, in the caller's coordinates.
+#' @return `spec` with `x`, `offset` and `z` replaced, and `standardize`: the
+#'   `center` and `scale` of the columns of `x` and of `z`, and the offset's
+#'   `offset_center`.
+#' @noRd
+.survmix_standardize <- function(spec) {
+  measure <- function(design, centred) {
+    constant <- colnames(design) == "(Intercept)"
+    center <- if (centred) colMeans(design) else numeric(ncol(design))
+    scale <- sqrt(colMeans(sweep(design, 2L, colMeans(design))^2))
+    usable <- is.finite(scale) & scale > 0 & !constant
+    center[constant] <- 0
+    list(center = unname(center), scale = unname(ifelse(usable, scale, 1)))
+  }
+  x <- measure(spec$x, TRUE)
+  z <- measure(spec$z, "(Intercept)" %in% colnames(spec$z))
+  offset_center <- mean(spec$offset)
+  spec$standardize <- list(x_center = x$center, x_scale = x$scale, z_center = z$center,
+                           z_scale = z$scale, offset_center = offset_center)
+  spec$x <- sweep(sweep(spec$x, 2L, x$center), 2L, x$scale, `/`)
+  spec$z <- sweep(sweep(spec$z, 2L, z$center), 2L, z$scale, `/`)
+  spec$offset <- spec$offset - offset_center
+  spec
+}
+
+#' Parameters in the caller's coordinates from the standardized ones
+#'
+#' The exact inverse of the reparametrization of `.survmix_standardize()`. It
+#' is affine in the packed vector (the baseline jumps are on the log scale).
+#' @param working The standardized specification.
+#' @param params Parameters in standardized coordinates.
+#' @return Parameters in the caller's coordinates.
+#' @noRd
+.survmix_raw_params <- function(working, params) {
+  by <- working$standardize
+  k <- working$n_classes
+  constant <- colnames(working$x) == "(Intercept)"
+  beta <- params$beta / by$x_scale
+  shift <- as.vector(crossprod(by$x_center, beta))
+  if (identical(working$type, "aft")) {
+    beta[constant, ] <- beta[constant, ] - shift - by$offset_center
+  } else {
+    # eta_k = alpha_k + x'beta_k + offset: class 1's shift goes to the baseline.
+    params$alpha <- params$alpha - (shift - shift[[1L]])
+    params$log_hazard <- params$log_hazard - shift[[1L]] - by$offset_center
+  }
+  params$beta <- beta
+  gamma <- sweep(params$gamma, 2L, by$z_scale, `/`)
+  intercept <- colnames(working$z) == "(Intercept)"
+  gamma[, intercept] <- gamma[, intercept] - as.vector(gamma %*% by$z_center)
+  params$gamma <- gamma
+  params
+}
+
+#' The matrix of the affine map from standardized to raw packed parameters
+#' @return A square matrix `B`: raw = `B %*% standardized + constant`.
+#' @noRd
+.survmix_raw_map <- function(working, layout) {
+  to_raw <- function(theta) {
+    .survmix_pack(layout, .survmix_raw_params(working, .survmix_unpack(layout, theta)))
+  }
+  origin <- to_raw(numeric(length(layout$names)))
+  map <- vapply(seq_along(layout$names), function(j) {
+    unit <- numeric(length(layout$names))
+    unit[[j]] <- 1
+    to_raw(unit) - origin
+  }, numeric(length(layout$names)))
+  matrix(map, length(layout$names), dimnames = list(layout$names, layout$names))
 }
 
 #' Where each parameter of a survival mixture sits in the packed vector
@@ -432,6 +600,40 @@
   totals
 }
 
+#' Inverse Mills ratio of the upper tail: `dnorm(z) / pnorm(z, lower = FALSE)`
+#'
+#' Formed in log space; beyond 100 the two logs agree to all their digits
+#' (both are about `-z^2 / 2`) and their difference has none left, so the
+#' asymptotic series `z + 1/z - 2/z^3 + 10/z^5 - 74/z^7` is used there (its
+#' next term is under 1e-15 of `z`).
+#' @param z A numeric vector or matrix.
+#' @return The ratio, of the shape of `z`.
+#' @noRd
+.survmix_inverse_mills <- function(z) {
+  far <- z > 100
+  near <- ifelse(far, 0, z)
+  series <- z + 1 / z - 2 / z^3 + 10 / z^5 - 74 / z^7
+  ifelse(far, series,
+         exp(stats::dnorm(near, log = TRUE) -
+               stats::pnorm(near, lower.tail = FALSE, log.p = TRUE)))
+}
+
+#' A weight times a derivative, zero where the weight is zero
+#'
+#' A class with posterior zero for a row has a log density of minus infinity
+#' there and a derivative that overflowed; the row's score does not involve
+#' that class, and `0 * Inf` would make it `NaN`.
+#' @param weights,values Numeric arrays of one shape, or a weight per row of
+#'   a matrix of values.
+#' @return Their product, exactly zero where `weights` is.
+#' @noRd
+.survmix_weighted <- function(weights, values) {
+  product <- weights * values
+  # `weights` is of the shape of `values`, or one weight per row of it.
+  product[rep_len(!(weights > 0), length(product))] <- 0
+  product
+}
+
 #' Log density and log survival function of the standardized log time
 #'
 #' @param family An accelerated failure time family.
@@ -452,7 +654,7 @@
     log_density <- stats::dnorm(standardized, log = TRUE)
     return(list(log_density = status * log_density + (1 - status) * log_survival,
                 slope = -status * standardized -
-                  (1 - status) * exp(log_density - log_survival)))
+                  (1 - status) * .survmix_inverse_mills(standardized)))
   }
   # Logistic: log f = log p + log(1 - p), log S = log(1 - p), p = plogis(z).
   log_p <- stats::plogis(standardized, log.p = TRUE)
@@ -505,17 +707,22 @@
 #' @noRd
 .survmix_gradient <- function(spec, layout, pieces, weights, prior = NULL) {
   k <- spec$n_classes
-  weighted <- weights * pieces$d_eta
+  weighted <- .survmix_weighted(weights, pieces$d_eta)
   long <- c(
     as.vector(crossprod(spec$x, weighted)),
-    if (identical(spec$type, "aft")) colSums(weights * pieces$d_log_scale) else numeric(k),
+    if (identical(spec$type, "aft")) {
+      colSums(.survmix_weighted(weights, pieces$d_log_scale))
+    } else {
+      numeric(k)
+    },
     colSums(weighted)[-1L],
     if (is.null(prior)) numeric(length(layout$gamma)) else
       as.vector(t(crossprod(spec$z, (weights - prior)[, -1L, drop = FALSE]))),
     if (identical(spec$type, "cox")) {
       as.vector(.survmix_event_sums(weights, spec$event_index, spec$n_event_times) -
-                  pieces$hazard * .survmix_risk_sums(weights * pieces$relative,
-                                                     spec$last_index, spec$n_event_times))
+                  pieces$hazard * .survmix_risk_sums(
+                    .survmix_weighted(weights, pieces$relative), spec$last_index,
+                    spec$n_event_times))
     })
   out <- numeric(length(layout$names))
   free <- layout$long > 0L
@@ -530,12 +737,15 @@
 #' @noRd
 .survmix_scores <- function(spec, layout, pieces, posterior, prior) {
   k <- spec$n_classes
-  weighted <- posterior * pieces$d_eta
+  weighted <- .survmix_weighted(posterior, pieces$d_eta)
   per_class <- function(block) do.call(cbind, lapply(seq_len(k), block))
   long <- cbind(
     per_class(function(class) spec$x * weighted[, class]),
-    if (identical(spec$type, "aft")) posterior * pieces$d_log_scale else
-      matrix(0, spec$n, k),
+    if (identical(spec$type, "aft")) {
+      .survmix_weighted(posterior, pieces$d_log_scale)
+    } else {
+      matrix(0, spec$n, k)
+    },
     weighted[, -1L, drop = FALSE],
     # Membership logits: term by term, each over the classes after the first.
     do.call(cbind, lapply(seq_len(ncol(spec$z)), function(term) {
@@ -548,8 +758,8 @@
         !is.na(index) & index == time
       })
       per_class(function(class) {
-        posterior[, class] * (own - at_risk * tcrossprod(pieces$relative[, class],
-                                                         pieces$hazard[, class]))
+        .survmix_weighted(posterior[, class], own - at_risk * tcrossprod(
+          pieces$relative[, class], pieces$hazard[, class]))
       })
     })
   free <- layout$long > 0L
@@ -564,6 +774,9 @@
 #' @noRd
 .survmix_log_prior <- function(spec, params) {
   logits <- tcrossprod(spec$z, params$gamma)
+  # The offset of `membership` belongs to the logit of every class against
+  # the first, whose own logit is zero.
+  if (!is.null(spec$z_offset)) logits[, -1L] <- logits[, -1L] + spec$z_offset
   top <- apply(logits, 1L, max)
   logits - (top + log(rowSums(exp(logits - top))))
 }
@@ -607,8 +820,8 @@
   eta <- spec$x %*% params$beta + spec$offset +
     matrix(params$alpha, spec$n, spec$n_classes, byrow = TRUE)
   events <- rowSums(.survmix_event_sums(weights, spec$event_index, spec$n_event_times))
-  at_risk <- rowSums(.survmix_risk_sums(weights * exp(eta), spec$last_index,
-                                        spec$n_event_times))
+  at_risk <- rowSums(.survmix_risk_sums(.survmix_weighted(weights, exp(eta)),
+                                        spec$last_index, spec$n_event_times))
   params$log_hazard <- matrix(log(events / at_risk), length(events), spec$n_classes)
   params
 }
@@ -622,7 +835,12 @@
   k <- spec$n_classes
   if (k == 1L) return(gamma)
   q <- ncol(spec$z)
-  if (q == 1L) {
+  # The class shares are the maximum only when the design is an intercept
+  # alone: any other single column (`~ 0 + z`) is a slope, and an offset
+  # moves the intercept's maximum too.
+  shares <- identical(colnames(spec$z), "(Intercept)") &&
+    all((spec$z_offset %||% 0) == 0) && all(spec$z == 1)
+  if (shares) {
     share <- colSums(weights) / sum(weights)
     return(matrix(log(share) - log(share[[1L]]), k, 1L))
   }
@@ -633,7 +851,7 @@
       params <- list(gamma = read(free))
       log_prior <- .survmix_log_prior(spec, params)
       state$at <- free
-      state$value <- -sum(weights * log_prior) / spec$n
+      state$value <- -sum(.survmix_weighted(weights, log_prior)) / spec$n
       state$gradient <- -as.vector(t(crossprod(
         spec$z, (weights - exp(log_prior))[, -1L, drop = FALSE]))) / spec$n
     }
@@ -642,7 +860,7 @@
   fitted <- stats::optim(as.vector(gamma[-1L, , drop = FALSE]),
                          function(free) evaluate(free)$value,
                          function(free) evaluate(free)$gradient, method = "BFGS",
-                         control = list(maxit = 50L, reltol = 1e-12))
+                         control = list(maxit = 100L, reltol = 1e-13))
   read(fitted$par)
 }
 
@@ -674,7 +892,7 @@
       moved <- at(values)
       pieces <- .survmix_pieces(spec, moved)
       state$at <- values
-      state$value <- -sum(weights * pieces$log_density) / spec$n
+      state$value <- -sum(.survmix_weighted(weights, pieces$log_density)) / spec$n
       state$gradient <- -.survmix_gradient(spec, layout, pieces, weights)[free] / spec$n
     }
     state
@@ -741,50 +959,80 @@
   weights
 }
 
+#' Whether a point is degenerate
+#'
+#' The likelihood is not finite, a class has emptied, or the scale of a class
+#' has collapsed under the floor (an accelerated failure time model other
+#' than the exponential). Asked after every EM iteration and again of the
+#' point the quasi-Newton finish returns.
+#' @param evaluation `.survmix_evaluate()` at `params`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.survmix_degenerate <- function(spec, params, evaluation) {
+  !is.finite(sum(evaluation$log_likelihood)) ||
+    min(colMeans(evaluation$posterior)) < 1e-6 ||
+    (identical(spec$type, "aft") && !identical(spec$family, "exponential") &&
+       min(params$log_scale) < spec$min_log_scale)
+}
+
 #' Run EM from given parameters
 #'
 #' Stops when the log likelihood per row changes by less than `tol`, at
-#' `max_iter`, or when the start degenerates: a class empties or, for an
-#' accelerated failure time model, its scale collapses under the floor.
-#' @return A list: `params`, `log_likelihood`, `iterations`, `converged`,
-#'   `degenerate`.
+#' `max_iter`, or when the start degenerates (`.survmix_degenerate()`).
+#' @return A list: `params`, `log_likelihood`, `iterations`, `em_converged`
+#'   (the stopping rule of EM was met), `degenerate`.
 #' @noRd
 .survmix_em <- function(spec, layout, params, max_iter, tol, iterations = 0L) {
   previous <- -Inf
-  converged <- FALSE
-  degenerate <- FALSE
+  em_converged <- FALSE
   current <- .survmix_evaluate(spec, layout, params)
   total <- sum(current$log_likelihood)
+  degenerate <- .survmix_degenerate(spec, params, current)
   # EM is sequential: each iteration starts from the previous one's estimate.
-  while (iterations < max_iter) {
+  while (iterations < max_iter && !degenerate) {
     params <- .survmix_m_step(spec, layout, params, current$posterior)
     iterations <- iterations + 1L
     current <- .survmix_evaluate(spec, layout, params)
     previous <- total
     total <- sum(current$log_likelihood)
-    degenerate <- !is.finite(total) ||
-      min(colMeans(current$posterior)) < 1e-6 ||
-      (identical(spec$type, "aft") && !identical(spec$family, "exponential") &&
-         min(params$log_scale) < spec$min_log_scale)
-    if (degenerate) break
-    if (abs(total - previous) < tol * spec$n) {
-      converged <- TRUE
+    degenerate <- .survmix_degenerate(spec, params, current)
+    if (!degenerate && abs(total - previous) < tol * spec$n) {
+      em_converged <- TRUE
       break
     }
   }
   list(params = params, log_likelihood = total, iterations = iterations,
-       converged = converged || spec$n_classes == 1L && iterations > 0L,
-       degenerate = degenerate)
+       em_converged = em_converged, degenerate = degenerate)
 }
+
+#' The largest score per row that counts as a stationary point
+#'
+#' The fit is stationary when no coordinate of the score of the log
+#' likelihood, in standardized coordinates and divided by the number of rows,
+#' exceeds this. In those coordinates a predictor has unit spread, so the
+#' rule does not move with its origin or unit.
+#' @noRd
+.survmix_score_tolerance <- 1e-5
 
 #' Quasi-Newton finish on the log likelihood itself
 #'
 #' EM approaches the maximum linearly; from where it stops, a quasi-Newton
 #' search on the log likelihood with its exact gradient brings the score to
-#' zero. The result is kept only if the log likelihood did not decrease.
-#' @return The EM result, with `params` and `log_likelihood` updated.
+#' zero. A pass that stops with the score above `.survmix_score_tolerance`
+#' is restarted from its end point (a fresh curvature estimate), at most
+#' twice. A pass is kept only if the log likelihood did not decrease and the
+#' point it reached is not degenerate: the likelihood of a location-scale
+#' mixture is unbounded where a scale collapses, and a search that set out
+#' for that point is discarded, the start keeping its EM estimate.
+#' @return The EM result with `params` and `log_likelihood` updated, and
+#'   `converged`: the last pass kept ended by its own stopping rule (or, when
+#'   none was kept, EM did) and the score at the returned point is within the
+#'   tolerance; `score`, that score per row.
 #' @noRd
-.survmix_finish <- function(spec, layout, result) {
+.survmix_finish <- function(spec, layout, result, passes = 3L) {
+  result$converged <- FALSE
+  result$stopped <- FALSE
+  result$score <- NA_real_
   if (result$degenerate) return(result)
   state <- new.env(parent = emptyenv())
   evaluate <- function(theta) {
@@ -796,28 +1044,178 @@
     }
     state
   }
-  fitted <- stats::optim(.survmix_pack(layout, result$params),
-                         function(theta) evaluate(theta)$value,
-                         function(theta) evaluate(theta)$gradient, method = "BFGS",
-                         control = list(maxit = 500L, reltol = 1e-15))
-  improved <- is.finite(fitted$value) && -fitted$value * spec$n >= result$log_likelihood
-  if (improved) {
-    result$params <- .survmix_unpack(layout, fitted$par)
-    result$log_likelihood <- -fitted$value * spec$n
+  score_at <- function(params) {
+    gradient <- .survmix_evaluate(spec, layout, params, "gradient")$gradient
+    if (all(is.finite(gradient))) max(abs(gradient), 0) / spec$n else Inf
   }
+  stopped <- result$em_converged
+  pass <- 0L
+  # Sequential: each pass starts where the last one ended.
+  while (pass < passes && result$iterations > 0L) {
+    pass <- pass + 1L
+    fitted <- stats::optim(.survmix_pack(layout, result$params),
+                           function(theta) evaluate(theta)$value,
+                           function(theta) evaluate(theta)$gradient, method = "BFGS",
+                           control = list(maxit = 500L, reltol = 1e-15))
+    value <- -fitted$value * spec$n
+    params <- .survmix_unpack(layout, fitted$par)
+    kept <- is.finite(value) && value >= result$log_likelihood &&
+      !.survmix_degenerate(spec, params, .survmix_evaluate(spec, layout, params))
+    if (!kept) break
+    result$params <- params
+    result$log_likelihood <- value
+    stopped <- fitted$convergence == 0L
+    if (stopped && score_at(params) <= .survmix_score_tolerance) break
+  }
+  result$score <- score_at(result$params)
+  result$stopped <- stopped
+  result$converged <- stopped && result$score <= .survmix_score_tolerance
   result
+}
+
+#' Which screened starts are run to convergence
+#'
+#' The three best by log likelihood. Under `select_start = "converged"` a
+#' start whose EM already met its stopping rule while screened comes before
+#' one that did not, so that the preference is applied before the field is
+#' cut to three, not after.
+#' @param value Log likelihood per start, `-Inf` for a degenerate one.
+#' @param em_converged Whether each start's EM stopped by its rule.
+#' @param select_start `"likelihood"` or `"converged"`.
+#' @return The indices of the finalists, best first (none when no start has
+#'   a finite likelihood).
+#' @noRd
+.survmix_finalists <- function(value, em_converged, select_start, n_finalists = 3L) {
+  prefer <- identical(select_start, "converged") & em_converged
+  ranked <- order(!prefer, -value, seq_along(value))
+  ranked <- ranked[is.finite(value[ranked])]
+  utils::head(ranked, n_finalists)
+}
+
+#' Which starts reached the selected start's likelihood
+#'
+#' Two-sided: a completed start above the selected one (which
+#' `select_start = "converged"` allows) is another solution, not a replicate.
+#' @param value Log likelihood per start.
+#' @param selected The selected start.
+#' @param completed Whether each start was run to convergence.
+#' @param n Number of rows, for the package's replication tolerance.
+#' @return A logical vector, one entry per start.
+#' @noRd
+.survmix_replicated <- function(value, selected, completed, n) {
+  completed & is.finite(value) &
+    abs(value - value[[selected]]) <= .latents_replication_tolerance(n)
+}
+
+#' Relabel the classes in their canonical order
+#'
+#' By decreasing size, ties by the first coefficient, as the other families
+#' of mixture_regression() number their classes, so the numbering does not
+#' turn on the start that won. In the Cox model the new first class becomes
+#' the reference of the class intercepts (its own goes to the baseline). A
+#' membership offset is tied to the class it was written for, so a fit with
+#' one keeps the order of its start.
+#' @param params Parameters.
+#' @param posterior Rows by classes.
+#' @return `params`, classes permuted.
+#' @noRd
+.survmix_order_classes <- function(spec, params, posterior) {
+  k <- spec$n_classes
+  if (k == 1L || any((spec$z_offset %||% 0) != 0)) return(params)
+  tie_break <- if (nrow(params$beta) > 0L) params$beta[1L, ] else params$alpha
+  order <- order(-round(colSums(posterior), 8), tie_break)
+  params$beta <- params$beta[, order, drop = FALSE]
+  params$log_scale <- params$log_scale[order]
+  alpha <- params$alpha[order]
+  params$alpha <- alpha - alpha[[1L]]
+  params$log_hazard <- params$log_hazard + alpha[[1L]]
+  gamma <- params$gamma[order, , drop = FALSE]
+  params$gamma <- sweep(gamma, 2L, gamma[1L, ])
+  params
+}
+
+#' Coordinates at a boundary of the parameter space
+#'
+#' Two ways an estimate of a survival mixture is not an interior maximum,
+#' looked for in standardized coordinates:
+#' * a class without an event of its own, the posterior weights of the events
+#'   summing to less than one in it: its location (accelerated failure time)
+#'   or its hazard (Cox) has run off or rests on a fraction of an event (the
+#'   information on a log rate is the number of events), and its regression
+#'   parameters are not estimated;
+#' * a slope running off with a flat likelihood (separation, or a monotone
+#'   likelihood in the Cox model: every event at one end of a predictor):
+#'   its size is beyond six per standard deviation of the predictor, and a
+#'   further unit, with the level of the class moved so that the rows at the
+#'   end that keeps its events stay where they are and the Cox baseline
+#'   updated, lowers the log likelihood by less than 0.001.
+#' @param evaluation `.survmix_evaluate()` at `params`.
+#' @return The positions of those coordinates in the packed vector.
+#' @noRd
+.survmix_boundary <- function(spec, layout, params, evaluation) {
+  k <- spec$n_classes
+  cox <- identical(spec$type, "cox")
+  posterior <- evaluation$posterior
+  total <- sum(evaluation$log_likelihood)
+  own <- which(!spec$common)
+  eventless <- which(colSums(posterior * spec$status) < 1)
+  flagged <- c(layout$beta[own, eventless],
+               if (!spec$scale_shared) layout$scale[eventless],
+               if (1L %in% eventless) layout$alpha else layout$alpha[eventless])
+  flagged <- sort(unique(flagged[flagged > 0L]))
+  constant <- colnames(spec$x) == "(Intercept)"
+  slopes <- which(!constant)
+  # One candidate per free slope: a class's own, or the shared one once.
+  candidates <- do.call(rbind, lapply(slopes, function(term) {
+    classes <- if (spec$common[[term]]) 1L else seq_len(k)
+    data.frame(term = rep(term, length(classes)), class = classes)
+  }))
+  runs_off <- function(term, class) {
+    value <- params$beta[term, class]
+    if (abs(value) <= 6) return(FALSE)
+    classes <- if (spec$common[[term]]) seq_len(k) else class
+    step <- sign(value)
+    column <- spec$x[, term]
+    # The end of the predictor whose rows keep their events: the highest
+    # hazard (Cox), the earliest location of log time (failure time).
+    products <- range(column) * value
+    anchor <- range(column)[[if (cox) which.max(products) else which.min(products)]]
+    moved <- params
+    moved$beta[term, classes] <- value + step
+    if (cox) {
+      level <- numeric(k)
+      level[classes] <- -step * anchor
+      moved$log_hazard <- moved$log_hazard + level[[1L]]
+      moved$alpha <- level - level[[1L]] + moved$alpha
+      moved <- .survmix_profile_baseline(spec, moved, posterior)
+    } else {
+      moved$beta[constant, classes] <- moved$beta[constant, classes] - step * anchor
+    }
+    further <- sum(.survmix_evaluate(spec, layout, moved)$log_likelihood)
+    is.finite(further) && further >= total - 1e-3
+  }
+  if (is.null(candidates)) return(flagged)
+  running <- mapply(runs_off, candidates$term, candidates$class)
+  at <- cbind(candidates$term, candidates$class)[running, , drop = FALSE]
+  sort(unique(c(flagged, layout$beta[at])))
 }
 
 #' Fit a survival mixture from several starts
 #'
-#' Every start runs a short EM; the three best then run to convergence and
-#' are finished by a quasi-Newton search. `"informed"` adds a start whose
+#' The fit is computed in the standardized coordinates of
+#' `.survmix_standardize()` and reported in the caller's. Every start runs a
+#' short EM; the three best (`.survmix_finalists()`) then run to convergence
+#' and are finished by a quasi-Newton search. `"informed"` adds a start whose
 #' classes are the quantile groups of the one-regression residuals; the
 #' random starts alternate between noisy versions of that split and random
-#' partitions.
+#' partitions. Under `select_start = "converged"`, when none of the three
+#' converged, the remaining starts are completed too.
+#' @param spec The specification, in the caller's coordinates.
 #' @return The fit list, without its class.
 #' @noRd
 .survmix_fit <- function(spec, n_starts, max_iter, tol, select_start, search) {
+  raw <- spec
+  spec <- .survmix_standardize(raw)
   layout <- .survmix_layout(spec)
   initial <- .survmix_initial(spec, layout)
   residuals <- .survmix_residuals(spec, initial)
@@ -831,43 +1229,55 @@
     params <- .survmix_m_step(spec, layout, initial, weights)
     .survmix_em(spec, layout, params, screen_iter, tol)
   })
-  value <- vapply(screened, function(run) {
-    if (run$degenerate) -Inf else run$log_likelihood
-  }, numeric(1))
-  completed <- utils::head(order(-value, seq_along(value)), 3L)
-  completed <- completed[is.finite(value[completed])]
-  if (length(completed) == 0L) {
+  finite_value <- function(runs) {
+    vapply(runs, function(run) if (run$degenerate) -Inf else run$log_likelihood,
+           numeric(1))
+  }
+  em_converged <- vapply(screened, `[[`, logical(1), "em_converged")
+  finalists <- .survmix_finalists(finite_value(screened), em_converged, select_start)
+  if (length(finalists) == 0L) {
     stop(errorCondition(paste(
       "Every start degenerated: a class emptied or its scale collapsed. Fit",
       "fewer classes, share the scale (`variance = \"equal\"`) or give more starts."),
       class = "latents_no_valid_start", call = NULL))
   }
-  runs <- screened
-  runs[completed] <- lapply(screened[completed], function(run) {
-    if (!run$converged) {
+  complete <- function(run) {
+    if (!run$em_converged && !run$degenerate) {
       run <- .survmix_em(spec, layout, run$params, max_iter, tol, run$iterations)
     }
     .survmix_finish(spec, layout, run)
+  }
+  runs <- lapply(screened, function(run) {
+    c(run, list(converged = FALSE, score = NA_real_, stopped = FALSE))
   })
-  value <- vapply(runs, function(run) {
-    if (run$degenerate) -Inf else run$log_likelihood
-  }, numeric(1))
-  is_completed <- seq_along(runs) %in% completed & is.finite(value)
-  converged <- vapply(runs, `[[`, logical(1), "converged")
-  eligible <- is_completed & (converged | !identical(select_start, "converged"))
-  if (!any(eligible)) eligible <- is_completed
-  if (!any(eligible)) {
+  runs[finalists] <- lapply(screened[finalists], complete)
+  completed <- finalists
+  none_converged <- function() {
+    !any(vapply(runs[completed], function(run) run$converged && !run$degenerate,
+                logical(1)))
+  }
+  if (identical(select_start, "converged") && none_converged()) {
+    others <- setdiff(which(is.finite(finite_value(screened))), finalists)
+    runs[others] <- lapply(screened[others], complete)
+    completed <- c(finalists, others)
+  }
+  value <- finite_value(runs)
+  degenerate <- vapply(runs, `[[`, logical(1), "degenerate")
+  converged <- vapply(runs, `[[`, logical(1), "converged") & !degenerate
+  eligible <- completed[is.finite(value[completed])]
+  if (length(eligible) == 0L) {
     stop(errorCondition(
       "Every start degenerated on the way to convergence; give more starts.",
       class = "latents_no_valid_start", call = NULL))
   }
-  selected <- which(eligible)[[which.max(value[eligible])]]
-  degenerate <- vapply(runs, `[[`, logical(1), "degenerate")
+  selected <- eligible[[.multilpa_select_start(value[eligible], converged[eligible],
+                                               select_start, tie = tol * spec$n)]]
+  is_completed <- seq_along(runs) %in% completed & !degenerate
   starts <- data.frame(
     start = seq_along(runs), kind = kinds, log_likelihood = ifelse(degenerate, NA, value),
-    converged = converged & !degenerate,
+    converged = converged,
     iterations = vapply(runs, `[[`, integer(1), "iterations"),
-    stage = ifelse(is_completed | (converged & !degenerate), "completed", "screened"),
+    stage = ifelse(is_completed, "completed", "screened"),
     degenerate = degenerate,
     selected = seq_along(runs) == selected, stringsAsFactors = FALSE)
   best <- runs[[selected]]
@@ -878,20 +1288,41 @@
   }
   if (!best$converged) {
     warning(warningCondition(sprintf(paste(
-      "The selected start did not converge in %d iterations; raise `max_iter`",
-      "or loosen `tol`."), max_iter), class = "latents_unconverged", call = NULL))
+      "The selected start did not converge: after %d EM iterations, %s.",
+      "Raise `max_iter` or give more starts; a likelihood that keeps rising",
+      "slowly can also mean a class or a coefficient running off."),
+      best$iterations,
+      if (isTRUE(best$stopped)) sprintf(paste(
+        "the largest score per row in standardized coordinates is %.2g,",
+        "above %.0e"), best$score, .survmix_score_tolerance) else
+        "the quasi-Newton search was still improving the likelihood at its bound"),
+      class = "latents_unconverged", call = NULL))
   }
-  evaluation <- .survmix_evaluate(spec, layout, best$params, "gradient")
-  structural <- seq_len(layout$n_structural)
-  list(spec = spec, layout = layout, params = best$params,
+  params <- .survmix_order_classes(
+    spec, best$params, .survmix_evaluate(spec, layout, best$params)$posterior)
+  evaluation <- .survmix_evaluate(spec, layout, params, "gradient")
+  boundary <- .survmix_boundary(spec, layout, params, evaluation)
+  if (length(boundary) > 0L) {
+    warning(warningCondition(sprintf(paste(
+      "%s at a boundary: a class has no event of its own, or a coefficient",
+      "runs off with a flat likelihood (separation; in the Cox model, every",
+      "event at one end of a predictor). The estimates shown are where the",
+      "search stopped, not a maximum; they have no standard error, interval",
+      "or test."),
+      paste(paste(sprintf("`%s`", layout$names[boundary]), collapse = ", "),
+            if (length(boundary) > 1L) "are" else "is")),
+      class = "latents_boundary_fit", call = NULL))
+  }
+  replicated <- .survmix_replicated(value, selected, is_completed, spec$n)
+  list(spec = raw, layout = layout, params = .survmix_raw_params(spec, params),
+       working = list(spec = spec, params = params, map = .survmix_raw_map(spec, layout)),
        log_likelihood = sum(evaluation$log_likelihood),
        n_parameters = layout$n_structural,
        posterior = evaluation$posterior, prior = evaluation$prior,
        converged = best$converged, iterations = best$iterations,
-       score_norm = max(abs(evaluation$gradient[structural]), 0),
-       starts = starts,
-       n_best_replicated = sum(starts$stage == "completed" & value >= value[[selected]] -
-                                 1e-6 * max(1, abs(value[[selected]]))))
+       score_norm = max(abs(evaluation$gradient), 0),
+       boundary = layout$names[boundary], starts = starts,
+       n_best_replicated = sum(replicated))
 }
 
 #' Covariance of the estimates of a survival mixture
@@ -901,40 +1332,72 @@
 #' jumps (on the log scale) are parameters too, so the covariance of the
 #' coefficients is the corresponding block of the inverse of the full
 #' information (for one class this is the inverse information of the partial
-#' likelihood). The robust covariance is the sandwich with the rows' scores,
-#' the OPG the inverse cross-product of the scores (refused for the Cox
-#' model).
+#' likelihood). It is differenced and inverted in the standardized
+#' coordinates of the fit, where a step is a fraction of a predictor's
+#' spread whatever its origin, and carried to the caller's coordinates by
+#' the exact linear map between the two. The robust covariance is the
+#' sandwich with the rows' scores, the OPG the inverse cross-product of the
+#' scores (refused for the Cox model). Coordinates at a boundary
+#' (`fit$boundary`) are held: the others' covariance is that of the model
+#' with them fixed, and theirs, with that of every reported parameter that
+#' depends on them, is `NA`.
+#'
+#' The robust covariance needs more rows than parameters. The baseline jumps
+#' are not counted: the structural block of the sandwich is the sum over the
+#' rows of the outer products of their scores for the structural parameters
+#' after projecting out the baseline's (the efficient scores), one vector of
+#' the structural dimension per row, so its rank is limited by that
+#' dimension and not by the number of event times; with one class it is the
+#' robust covariance of the partial likelihood.
 #' @param fit The fit.
 #' @param vcov_type `"observed"`, `"robust"` or `"opg"`.
 #' @return A list: `theta` and `vcov` (the structural parameters), `full_theta`
-#'   and `full_vcov` (with the baseline), `vcov_type` and `score_norm`.
+#'   and `full_vcov` (with the baseline), `working` (the estimates and their
+#'   covariance in standardized coordinates, with the `map` to the caller's),
+#'   `vcov_type` and `score_norm`.
 #' @noRd
 .survmix_inference <- function(fit, vcov_type = c("observed", "robust", "opg")) {
   vcov_type <- match.arg(vcov_type)
-  spec <- fit$spec
+  spec <- fit$working$spec
   layout <- fit$layout
   .survmix_refuse_opg(spec$family, vcov_type)
+  working <- .survmix_pack(layout, fit$working$params)
   theta <- .survmix_pack(layout, fit$params)
   total <- function(point) {
     .survmix_evaluate(spec, layout, .survmix_unpack(layout, point), "gradient")$gradient
   }
   structural <- seq_len(layout$n_structural)
-  scores <- if (!identical(vcov_type, "observed")) {
-    .survmix_evaluate(spec, layout, fit$params, "scores")$scores
-  }
+  free <- which(!layout$names %in% fit$boundary)
   if (identical(vcov_type, "robust")) {
-    .multilpa_require_clusters(spec$n, length(theta), "A robust covariance",
-                               unit = "rows")
+    .multilpa_require_clusters(spec$n, length(intersect(free, structural)),
+                               "A robust covariance", unit = "rows")
+  }
+  scores <- if (!identical(vcov_type, "observed")) {
+    .survmix_evaluate(spec, layout, fit$working$params, "scores")$scores[, free,
+                                                                         drop = FALSE]
   }
   information <- if (identical(vcov_type, "opg")) crossprod(scores) else
-    .inference_score_information(total, theta, 1e-5, scheme = "central",
-                                 h_rule = "plus1")
-  full_vcov <- .mixture_invert(information)
-  if (identical(vcov_type, "robust") && !anyNA(full_vcov)) {
-    full_vcov <- .inference_sandwich(full_vcov, crossprod(scores), spec$n)
+    .inference_score_information(function(point) {
+      at <- working
+      at[free] <- point
+      total(at)[free]
+    }, working[free], 1e-5, scheme = "central", h_rule = "plus1")
+  inverse <- .mixture_invert(information)
+  if (identical(vcov_type, "robust") && !anyNA(inverse)) {
+    inverse <- .inference_sandwich(inverse, crossprod(scores), spec$n)
   }
+  # raw = map %*% working + constant: the covariance of the free coordinates
+  # is carried over, and a raw parameter that involves a held one has none.
+  map <- fit$working$map
+  full_vcov <- map[, free, drop = FALSE] %*% inverse %*% t(map[, free, drop = FALSE])
+  held <- rowSums(abs(map[, -free, drop = FALSE])) > 0
+  full_vcov[held, ] <- NA_real_
+  full_vcov[, held] <- NA_real_
   dimnames(full_vcov) <- list(names(theta), names(theta))
+  working_vcov <- matrix(NA_real_, length(working), length(working))
+  working_vcov[free, free] <- inverse
   list(theta = theta[structural], vcov = full_vcov[structural, structural, drop = FALSE],
        full_theta = theta, full_vcov = full_vcov, vcov_type = vcov_type,
-       score_norm = max(abs(total(theta)), 0))
+       working = list(theta = working, vcov = working_vcov, map = map),
+       score_norm = max(abs(total(working)), 0))
 }

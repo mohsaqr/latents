@@ -544,7 +544,9 @@ mixture_regression <- function(formula, data, n_classes,
   }
   .mvr_single_outcome_only(residual_covariance, random_cross_covariance)
   # Survival families (R/survival-mixture.R) are fitted by their own engine.
-  family <- .latents_match_formal(family)
+  # An abbreviation is matched among the families of the earlier releases
+  # first, so one that was unique there (`"c"`, censored normal) still is.
+  family <- .survmix_match_family(family, eval(formals()$family))
   if (family %in% .survmix_families()) {
     return(.survmix_entry(
       formula, data, n_classes, family,
