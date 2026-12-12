@@ -1399,17 +1399,21 @@
   attempts <- starts$attempts
   valid <- starts$valid
   # A start whose integral did not settle to the accuracy the starts are
-  # compared with has no log likelihood to compare: on too coarse a rule the
-  # sum can exceed the maximum of the likelihood. Such a start is chosen
-  # only when no start settled. When all did, this is the shared selection.
+  # compared with has a log likelihood known only to within its integration
+  # error: on too coarse a rule the sum can exceed the maximum of the
+  # likelihood. Beside a start that settled it is compared by the least its
+  # log likelihood can be, so it wins only when it is ahead by more than that
+  # error. When all settled, or none did, this is the shared selection.
   scale <- max(1, context$n_observed)
-  settled <- valid & vapply(attempts, function(attempt) {
-    isTRUE(attempt$quadrature_error <= .lta_ri_search_accuracy() * scale)
-  }, logical(1))
-  if (any(settled)) {
+  errors <- vapply(attempts, function(attempt) {
+    as.numeric(attempt$quadrature_error %||% NA_real_)
+  }, numeric(1))
+  settled <- valid & !is.na(errors) & errors <= .lta_ri_search_accuracy() * scale
+  if (any(settled) && !all(settled[valid])) {
+    least <- ifelse(settled, starts$scores,
+                    ifelse(is.finite(errors), starts$scores - errors, -Inf))
     starts$best_start <- .multilpa_select_start(
-      ifelse(settled, starts$scores, -Inf), starts$converged, context$select_start,
-      tie = context$tol * scale)
+      least, starts$converged, context$select_start, tie = context$tol * scale)
   }
   best <- attempts[[starts$best_start]]
   blocks <- .lta_ri_blocks(n_profiles, design$spec)
