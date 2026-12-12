@@ -224,8 +224,8 @@ test_that("requests the integrated growth mixture does not cover are refused by 
   expect_error(integrated_fit(data, residual_correlation = "ar"),
                class = "latents_bad_argument")
   expect_error(integrated_fit(data, integration_points = 0), class = "latents_bad_argument")
-  # One node (Laplace) and two are refused: with the nodes held fixed in a round
-  # they leave the random-effect scale unsettled.
+  # One node (Laplace) and two are refused: the score at so few nodes is no
+  # gradient for the search.
   expect_error(integrated_fit(data, integration_points = 1), class = "latents_bad_argument")
   expect_error(integrated_fit(data, integration_points = 2), class = "latents_bad_argument")
   expect_error(integrated_fit(data, variance = "occasion"), class = "latents_bad_argument")
