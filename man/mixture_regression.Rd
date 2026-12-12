@@ -11,8 +11,8 @@ mixture_regression(
   n_classes,
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
     "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal",
-    "censored_normal", "nominal", "exponential", "weibull", "lognormal", "loglogistic",
-    "cox", "discrete_survival"),
+    "censored_normal", "nominal", "two_part", "exponential", "weibull", "lognormal",
+    "loglogistic", "cox", "discrete_survival"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -48,7 +48,9 @@ mixture_regression(
   constraints = NULL,
   integration_points = NULL,
   residual_covariance = c("none", "equal", "varying"),
-  random_cross_covariance = FALSE
+  random_cross_covariance = FALSE,
+  positive = c("lognormal", "normal"),
+  binary_random = NULL
 )
 }
 \arguments{
@@ -67,7 +69,8 @@ Poisson), \code{"zero_inflated_poisson"} and
 \code{"zero_inflated_negative_binomial"} for such counts with more zeros,
 \code{"ordinal"} for ordered categories, \code{"censored_normal"} for a continuous
 outcome with a floor or ceiling (Tobit; see \code{censoring}), \code{"nominal"} for
-unordered categories; or a survival family of \link{survival-mixtures}.
+unordered categories, \code{"two_part"} for an amount with zeros
+(\link{growth-two-part}); or a survival family of \link{survival-mixtures}.
 \emph{Families} gives each link and the accepted outcome codings.}
 
 \item{id}{\code{NULL} (default), or the column identifying the units (persons,
@@ -261,16 +264,14 @@ EM either way.}
 
 \item{censoring}{Where a \code{"censored_normal"} outcome is censored: at
 its observed minimum (\code{"below"}, the default: a floor), its observed
-maximum (\code{"above"}: a ceiling) or both. A value at a censoring point
-says only that the outcome lies at or beyond it. Refused with any other
-family.}
+maximum (\code{"above"}: a ceiling) or both. A value at a censoring point says
+only that the outcome lies at or beyond it. Refused with other families.}
 
-\item{link}{The link of a \code{"binomial"} or \code{"ordinal"} outcome: \code{"logit"}
-(the default) or \code{"probit"}, under which the response probability is
-the standard normal distribution function of the linear predictor (a
-probit regression, or an ordered probit with thresholds). \code{"probit"} is
-refused with any other family. Probit coefficients have no ratio scale,
-so their coefficient table has no \code{exp_estimate} column.}
+\item{link}{The link of a \code{"binomial"} or \code{"ordinal"} outcome, or of the
+binary part of a \code{"two_part"} one: \code{"logit"} (the default) or \code{"probit"}
+(the response probability is the standard normal distribution function
+of the linear predictor), refused with any other family. Probit
+coefficients have no ratio scale, so their table has no \code{exp_estimate}.}
 
 \item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
 observed grouping of the units of \code{id} (Mplus \code{KNOWNCLASS}), the same at
@@ -287,10 +288,11 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{common} term), \code{term} (a design column, e.g. \code{"(Intercept)"}), and
 \code{value} or \code{equal}. See \link{latents-constraints}.}
 
-\item{integration_points}{With \code{random} and a family other than
-\code{"gaussian"}: quadrature points per random effect, \code{NULL} (default) for
-15, 11 or 7 with one, two or three random effects; from 3 to 50. See
-\link{growth-integration}.}
+\item{integration_points}{Quadrature points per random effect of a growth
+mixture of a family other than \code{"gaussian"}; see \link{growth-integration}.}
+
+\item{positive, binary_random}{The two parts of a \code{family = "two_part"}
+outcome (an error with the others); see \link{growth-two-part}.}
 
 \item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
 }
@@ -388,20 +390,12 @@ in class \code{k},
 with \code{Z} the design of \code{random}. Random effects need \code{id},
 \code{class_level = "group"} and, for a random intercept, repeated rows in at
 least some units; with another family they enter its linear predictor and
-are integrated numerically (\link{growth-integration}). With one row per
-person a random intercept is refused (\code{latents_not_identified}) where it
-cannot be told from the rest of the model: with a Gaussian or censored
-normal outcome its variance adds to the residual variance, and with a
-binary or ordinal one it only rescales the link (exactly under the probit
-link, \eqn{\Phi(\eta / \sqrt{1 + \sigma^2})}{pnorm(eta / sqrt(1 +
-sigma^2))}; to within the difference between a logistic and a
-logistic-normal curve under the logit). A count is different: one Poisson
-or negative binomial count per person with a random intercept is the
-Poisson log-normal model, whose variance exceeds its mean by \eqn{\mu^2
-(e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the variance is
-identified and the model is fitted, as is a binomial count of more than
-one trial. With \code{residual_correlation}, \code{e_i} also carries the
-autoregressive or Brownian process over \code{residual_time}.
+are integrated numerically (\link{growth-integration}, which also says when
+one row per person identifies a random intercept there). With one row per
+person a Gaussian random intercept is refused (\code{latents_not_identified}):
+its variance adds to the residual variance. With \code{residual_correlation},
+\code{e_i} also carries the autoregressive or Brownian process over
+\code{residual_time}.
 
 With \code{variance = "occasion"}, \verb{e_i ~ N(0, diag(sigma^2_t))}: each
 occasion \code{t} has its own residual variance, shared by the classes, as
@@ -413,8 +407,7 @@ only the occasions they have. Each occasion must be observed on at least
 a tenth of the persons, and on two (Mplus's default minimum coverage):
 a time measured almost continuously is refused (\code{latents_bad_data}).
 Occasion variances are not combined with \code{residual_correlation}
-(\code{latents_bad_argument}). The variances are in
-\code{get_results(fit, "residual_variances")}.
+(\code{latents_bad_argument}); see \code{get_results(fit, "residual_variances")}.
 
 With \code{cluster}, persons are nested in clusters and each cluster belongs
 to a group class \code{h} that sets the trajectory-class logits of its
@@ -423,10 +416,9 @@ persons (a class-specific intercept with shared covariate slopes):
 \deqn{L = \prod_j \sum_h \omega_h \prod_{i \in j} \sum_k \pi_{k|h}
   f_k(y_i)}{L = prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)}
 
-\code{group_membership} names
-cluster-level covariates of the group class; the group classes are in
-\code{get_results(fit, "group_classes")} and \code{"clusters"}. With
-\code{n_group_classes = 1} the fit is comparable by BIC with fits that add
+\code{group_membership} names cluster-level covariates of the group class; the
+group classes are in \code{get_results(fit, "group_classes")} and \code{"clusters"}.
+With \code{n_group_classes = 1} the fit is comparable by BIC with fits that add
 group classes.
 }
 

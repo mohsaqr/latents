@@ -29,7 +29,8 @@
 #'   `"zero_inflated_negative_binomial"` for such counts with more zeros,
 #'   `"ordinal"` for ordered categories, `"censored_normal"` for a continuous
 #'   outcome with a floor or ceiling (Tobit; see `censoring`), `"nominal"` for
-#'   unordered categories; or a survival family of [survival-mixtures].
+#'   unordered categories, `"two_part"` for an amount with zeros
+#'   ([growth-two-part]); or a survival family of [survival-mixtures].
 #'   *Families* gives each link and the accepted outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
 #'   schools) the rows belong to.
@@ -195,15 +196,13 @@
 #'   EM either way.
 #' @param censoring Where a `"censored_normal"` outcome is censored: at
 #'   its observed minimum (`"below"`, the default: a floor), its observed
-#'   maximum (`"above"`: a ceiling) or both. A value at a censoring point
-#'   says only that the outcome lies at or beyond it. Refused with any other
-#'   family.
-#' @param link The link of a `"binomial"` or `"ordinal"` outcome: `"logit"`
-#'   (the default) or `"probit"`, under which the response probability is
-#'   the standard normal distribution function of the linear predictor (a
-#'   probit regression, or an ordered probit with thresholds). `"probit"` is
-#'   refused with any other family. Probit coefficients have no ratio scale,
-#'   so their coefficient table has no `exp_estimate` column.
+#'   maximum (`"above"`: a ceiling) or both. A value at a censoring point says
+#'   only that the outcome lies at or beyond it. Refused with other families.
+#' @param link The link of a `"binomial"` or `"ordinal"` outcome, or of the
+#'   binary part of a `"two_part"` one: `"logit"` (the default) or `"probit"`
+#'   (the response probability is the standard normal distribution function
+#'   of the linear predictor), refused with any other family. Probit
+#'   coefficients have no ratio scale, so their table has no `exp_estimate`.
 #' @param known_class `NULL` (default), or a column of `data` holding an
 #'   observed grouping of the units of `id` (Mplus `KNOWNCLASS`), the same at
 #'   every occasion of a unit. Needs `id` and `class_level = "group"`; the
@@ -216,10 +215,10 @@
 #'   regression coefficients, one row per coefficient: `class` (`NA` for a
 #'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
 #'   `value` or `equal`. See [latents-constraints].
-#' @param integration_points With `random` and a family other than
-#'   `"gaussian"`: quadrature points per random effect, `NULL` (default) for
-#'   15, 11 or 7 with one, two or three random effects; from 3 to 50. See
-#'   [growth-integration].
+#' @param integration_points Quadrature points per random effect of a growth
+#'   mixture of a family other than `"gaussian"`; see [growth-integration].
+#' @param positive,binary_random The two parts of a `family = "two_part"`
+#'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
@@ -294,20 +293,12 @@
 #' with `Z` the design of `random`. Random effects need `id`,
 #' `class_level = "group"` and, for a random intercept, repeated rows in at
 #' least some units; with another family they enter its linear predictor and
-#' are integrated numerically ([growth-integration]). With one row per
-#' person a random intercept is refused (`latents_not_identified`) where it
-#' cannot be told from the rest of the model: with a Gaussian or censored
-#' normal outcome its variance adds to the residual variance, and with a
-#' binary or ordinal one it only rescales the link (exactly under the probit
-#' link, \eqn{\Phi(\eta / \sqrt{1 + \sigma^2})}{pnorm(eta / sqrt(1 +
-#' sigma^2))}; to within the difference between a logistic and a
-#' logistic-normal curve under the logit). A count is different: one Poisson
-#' or negative binomial count per person with a random intercept is the
-#' Poisson log-normal model, whose variance exceeds its mean by \eqn{\mu^2
-#' (e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the variance is
-#' identified and the model is fitted, as is a binomial count of more than
-#' one trial. With `residual_correlation`, `e_i` also carries the
-#' autoregressive or Brownian process over `residual_time`.
+#' are integrated numerically ([growth-integration], which also says when
+#' one row per person identifies a random intercept there). With one row per
+#' person a Gaussian random intercept is refused (`latents_not_identified`):
+#' its variance adds to the residual variance. With `residual_correlation`,
+#' `e_i` also carries the autoregressive or Brownian process over
+#' `residual_time`.
 #'
 #' With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
 #' occasion `t` has its own residual variance, shared by the classes, as
@@ -319,8 +310,7 @@
 #' a tenth of the persons, and on two (Mplus's default minimum coverage):
 #' a time measured almost continuously is refused (`latents_bad_data`).
 #' Occasion variances are not combined with `residual_correlation`
-#' (`latents_bad_argument`). The variances are in
-#' `get_results(fit, "residual_variances")`.
+#' (`latents_bad_argument`); see `get_results(fit, "residual_variances")`.
 #'
 #' With `cluster`, persons are nested in clusters and each cluster belongs
 #' to a group class `h` that sets the trajectory-class logits of its
@@ -329,10 +319,9 @@
 #' \deqn{L = \prod_j \sum_h \omega_h \prod_{i \in j} \sum_k \pi_{k|h}
 #'   f_k(y_i)}{L = prod_j sum_h omega_h prod_(i in j) sum_k pi_(k|h) f_k(y_i)}
 #'
-#' `group_membership` names
-#' cluster-level covariates of the group class; the group classes are in
-#' `get_results(fit, "group_classes")` and `"clusters"`. With
-#' `n_group_classes = 1` the fit is comparable by BIC with fits that add
+#' `group_membership` names cluster-level covariates of the group class; the
+#' group classes are in `get_results(fit, "group_classes")` and `"clusters"`.
+#' With `n_group_classes = 1` the fit is comparable by BIC with fits that add
 #' group classes.
 #'
 #' @section Families:
@@ -507,8 +496,9 @@ mixture_regression <- function(formula, data, n_classes,
                    family = c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson",
                               "zero_inflated_negative_binomial", "ordinal",
-                              "censored_normal", "nominal", "exponential", "weibull",
-                              "lognormal", "loglogistic", "cox", "discrete_survival"),
+                              "censored_normal", "nominal", "two_part", "exponential",
+                              "weibull", "lognormal", "loglogistic", "cox",
+                              "discrete_survival"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -533,7 +523,8 @@ mixture_regression <- function(formula, data, n_classes,
                    invariance = c("measurement", "full", "variances", "none"),
                    constraints = NULL, integration_points = NULL,
                    residual_covariance = c("none", "equal", "varying"),
-                   random_cross_covariance = FALSE) {
+                   random_cross_covariance = FALSE,
+                   positive = c("lognormal", "normal"), binary_random = NULL) {
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
@@ -554,6 +545,7 @@ mixture_regression <- function(formula, data, n_classes,
       given = names(match.call())[-1L], call = match.call()))
   }
   vcov_defaulted <- missing(vcov_type)
+  positive_given <- !missing(positive)
   invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)
   # A preset fills in the arguments the caller left out, before any of them is
@@ -567,7 +559,7 @@ mixture_regression <- function(formula, data, n_classes,
   preset <- .latents_preset_resolve(
     defaults, "growth",
     c(names(match.call())[-1L],
-      if (!(.mixture_normal(family) || .mixture_overdispersed(family))) "variance"))
+      if (!(.gi_normal(family) || .mixture_overdispersed(family))) "variance"))
   list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
   inflation <- .latents_match_formal(inflation)
@@ -575,6 +567,7 @@ mixture_regression <- function(formula, data, n_classes,
   acceleration <- .latents_match_formal(acceleration)
   censoring <- .latents_match_formal(censoring)
   link <- .latents_match_formal(link)
+  positive <- .latents_match_formal(positive)
   random_covariance <- .latents_match_formal(random_covariance)
   residual_correlation <- .latents_match_formal(residual_correlation)
   # Variable names may stand in for a one-sided formula, so no `~` is needed.
@@ -584,6 +577,7 @@ mixture_regression <- function(formula, data, n_classes,
   random <- .mixture_as_formula(random, "random")
   inflation_covariates <- .mixture_as_formula(inflation_covariates,
                                               "inflation_covariates")
+  binary_random <- .mixture_as_formula(binary_random, "binary_random")
   class_level <- .latents_match_formal(class_level)
   variance <- .latents_match_formal(variance)
   missing <- .latents_match_formal(missing)
@@ -647,6 +641,10 @@ mixture_regression <- function(formula, data, n_classes,
   }
   # Random effects of a non-Gaussian outcome are integrated numerically
   # (R/growth-integrated.R), with what that engine covers.
+  # A semicontinuous outcome (R/growth-two-part.R) is specified as its
+  # amounts and then stacked into its binary and continuous rows.
+  two_part <- identical(family, "two_part")
+  .tp_check_arguments(family, random, positive_given, binary_random, formula, common)
   integrated <- !is.null(random) && !identical(family, "gaussian")
   if (integrated) {
     .gi_check_arguments(family, random_covariance, cluster, weights, known_class,
@@ -665,8 +663,10 @@ mixture_regression <- function(formula, data, n_classes,
   if (variance %in% c("occasion", "occasion_by_class")) {
     # The residual variance belongs to the occasions of a time column; the
     # column is named as for a residual process (growth-mixture-occasion.R).
-    occasion_time <- .growth_occasion_time(variance, residual_correlation, residual_time,
-                                           random, formula, data)
+    occasion_time <- .growth_occasion_time(
+      variance, residual_correlation, residual_time,
+      # A two-part outcome's time may be in either part's random effects.
+      if (two_part) .tp_time_formula(random, binary_random) else random, formula, data)
     residual_time <- NULL
   } else if (!identical(residual_correlation, "none")) {
     residual_time <- .growth_residual_time(residual_correlation, residual_time, random,
@@ -680,7 +680,8 @@ mixture_regression <- function(formula, data, n_classes,
   if (!is.null(cluster) && !is.null(weights)) {
     .latents_refuse_weights("a multilevel growth mixture (`cluster`)")
   }
-  spec <- .mixture_spec(formula, data, n_classes, family, id, class_level,
+  spec <- .mixture_spec(formula, data, n_classes,
+                       if (two_part) "gaussian" else family, id, class_level,
                        n_group_classes, common, membership, group_membership,
                        variance, min_variance, missing, random, cluster,
                        support = .mixture_row_support(data, weights),
@@ -688,7 +689,8 @@ mixture_regression <- function(formula, data, n_classes,
                        inflation_covariates = inflation_covariates,
                        censoring = if (identical(family, "censored_normal")) censoring else
                          if (censoring_given) "given",
-                       link = link)
+                       link = if (two_part) "logit" else link,
+                       also_used = if (two_part) all.vars(binary_random %||% ~1))
   if (!is.null(weights)) {
     spec <- .mixture_weight_spec(spec, data, weights, min_variance)
     if (!identical(vcov_type, "none")) {
@@ -725,6 +727,10 @@ mixture_regression <- function(formula, data, n_classes,
     spec$random_covariance <- random_covariance
     spec$random_diagonal <- random_diagonal
     if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
+    if (two_part) {
+      spec <- .tp_spec(spec, data, binary_random, positive, min_variance)
+      if (identical(link, "probit")) spec$link <- "probit"
+    }
     if (integrated) {
       spec <- .gi_spec(spec, random_covariance, random_diagonal, integration_points)
       .gi_check_covariance_design(spec)
@@ -736,7 +742,7 @@ mixture_regression <- function(formula, data, n_classes,
                            max_iter = as.integer(max_iter), tol = tol,
                            min_variance = min_variance, seed = seed,
                            select_start = select_start, search = search)
-      class(fit) <- "latents_growth_integrated"
+      class(fit) <- c(if (two_part) "latents_growth_two_part", "latents_growth_integrated")
       if (!identical(vcov_type, "none")) fit$inference <- .gi_inference(fit, vcov_type)
       return(fit)
     }
@@ -953,6 +959,9 @@ mixture_regression <- function(formula, data, n_classes,
 #'   is the one it has always been.
 #' @param joint Whether the outcome is one of several of a joint model, which
 #'   counts the units itself.
+#' @param also_used Names of further variables the model uses (those of a
+#'   two-part outcome's `binary_random`): they join the complete-case pass
+#'   and `model_data`.
 #' @return A list consumed by the engine; see the fields assigned below.
 #' @noRd
 .mixture_spec <- function(formula, data, n_classes, family, id, class_level,
@@ -961,7 +970,7 @@ mixture_regression <- function(formula, data, n_classes,
                          random = NULL, cluster = NULL, support = NULL,
                          thresholds = "varying", inflation = "varying",
                          inflation_covariates = NULL, censoring = NULL,
-                         link = "logit", joint = FALSE) {
+                         link = "logit", joint = FALSE, also_used = NULL) {
   bad_argument <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
@@ -1025,7 +1034,7 @@ mixture_regression <- function(formula, data, n_classes,
   used <- unique(c(all.vars(formula), all.vars(common %||% ~1),
                    all.vars(membership), all.vars(group_membership),
                    all.vars(random %||% ~1),
-                   all.vars(inflation_covariates %||% ~1), id, cluster))
+                   all.vars(inflation_covariates %||% ~1), id, cluster, also_used))
   absent <- setdiff(used, names(data))
   if (length(absent) > 0L) {
     stop(errorCondition(sprintf("`data` has no column%s %s.",

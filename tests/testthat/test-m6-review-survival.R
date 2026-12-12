@@ -448,7 +448,7 @@ test_that("every abbreviation of an earlier family still names it (finding 20)",
   earlier <- setdiff(choices, .survmix_families())
   expect_identical(earlier, c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson", "zero_inflated_negative_binomial",
-                              "ordinal", "censored_normal", "nominal"))
+                              "ordinal", "censored_normal", "nominal", "two_part"))
   prefixes <- unique(unlist(lapply(earlier, function(family) {
     substring(family, 1L, seq_len(nchar(family)))
   })))
