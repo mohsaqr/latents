@@ -605,8 +605,14 @@
 #' `mu_k = nu_k + Lambda_k alpha_k` and the covariance is
 #' `Lambda_k Phi_k Lambda_k' + Psi_k`, with `nu_k` the intercepts.
 #'
+#' With `categorical`, `ordinal` or `count` indicators, `fmm()` fits the same
+#' family for categorical responses, with one factor integrated out
+#' numerically: mixture IRT, the mixed Rasch model and the random-effect
+#' latent class model (see *Categorical indicators*).
+#'
 #' @param data A data frame with one row per observation.
-#' @param vars Names of the indicator columns, all numeric.
+#' @param vars Names of the indicator columns: numeric, or categorical ones
+#'   named in `categorical`, `ordinal` or `count`.
 #' @param n_profiles Number of profiles; a positive integer.
 #' @param n_factors Number of factors within each profile; a positive integer
 #'   below the number of indicators small enough for the factor model to be
@@ -618,7 +624,8 @@
 #'   (`list(cognition = c("a", "b", "c"), motivation = c("d", "e", "f"))`);
 #'   an indicator may load on more than one factor. See *Rotation*.
 #' @param loadings `"equal"` (default), the same loadings in every profile, or
-#'   `"varying"`, each profile its own.
+#'   `"varying"`, each profile its own. With categorical indicators also
+#'   `"rasch"`: every loading one, a Rasch model in each profile.
 #' @param variance_model `"equal"` (default), the same unique variances in
 #'   every profile, or `"varying"`, each profile its own.
 #' @param intercepts `"varying"` (default), each profile its own indicator
@@ -643,6 +650,12 @@
 #'   best regular maximum in most but not all comparisons with Latent GOLD, so
 #'   refit a model that will be reported with `n_starts = 100` and check that
 #'   the best log likelihood is replicated (`get_results(fit, "starts")`).
+#'   With categorical indicators the controls are those *Categorical
+#'   indicators* lists.
+#' @param categorical,ordinal,count Indicators that are binary (two
+#'   categories, any type), ordinal (an ordered factor or whole numbers) or
+#'   counts. Giving any of them fits a factor mixture model of categorical
+#'   indicators, and every indicator must then be in one of them.
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -761,6 +774,59 @@
 #'   and [sensitivity()] refit the model by `fmm()` with its own arguments.
 #'   [plot()] draws the profile means and the loadings; [enumerate_fmm()]
 #'   compares numbers of profiles and factor structures.
+#' @section Categorical indicators:
+#'   Within profile `k` one factor `f` is normal with mean `alpha_k` and
+#'   variance `psi_k`, and an indicator responds to `lambda_kj f` through its
+#'   thresholds `tau_kjc`: a binary one with `logit P(u = 2) = lambda f -
+#'   tau`, an ordinal one with `logit P(u > c) = lambda f - tau_c` under
+#'   `ordinal_model = "cumulative"` (the graded response model, Mplus's
+#'   thresholds) or `log P(u = c + 1) / P(u = c) = lambda f - tau_c` under
+#'   the default `"adjacent"` (the generalized partial credit model), a count
+#'   as Poisson with log mean `nu + lambda f`. The arguments set:
+#'
+#'   | Argument | Value | Model |
+#'   |---|---|---|
+#'   | `intercepts` | `"varying"` | thresholds in every profile, factor means zero |
+#'   | | `"equal"` | thresholds shared, factor means free (the first zero) |
+#'   | `loadings` | `"equal"`, `"varying"` | loadings shared, or in every profile |
+#'   | | `"rasch"` | every loading one |
+#'   | `factor_variances` | `"equal"` | variance one (Rasch: one free variance) |
+#'   | | `"varying"` | a variance in every profile; the first indicator's loading one |
+#'
+#'   Mixture IRT as in Mplus (User's Guide ex7.27) is `loadings = "varying",
+#'   factor_variances = "varying"`; the mixed Rasch model (Rost, 1990) by
+#'   marginal likelihood is `loadings = "rasch"`; the random-effect latent
+#'   class model of Qu, Tan and Kutner (1996) is `loadings = "equal"` (and
+#'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
+#'   `loadings = "rasch"`). `n_factors` must be one, and `variance_model`
+#'   and `factor_variances = "zero"` are refused.
+#'
+#'   The factor is integrated out of each response pattern in each profile by
+#'   adaptive quadrature, equally spaced nodes at the pattern's posterior
+#'   mean and spread (Naylor & Smith, 1982), doubled until the log likelihood
+#'   is settled. Estimation is EM over the profiles and the factor (Bock &
+#'   Aitkin, 1981), then Newton steps on the marginal likelihood, whose
+#'   observed information gives the standard errors (`vcov_type = "robust"`
+#'   for the sandwich). The controls in `...` are `n_starts` (default 4)
+#'   and `n_screen` (default `5 * n_starts`) random starts screened by
+#'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
+#'   `STITERATIONS = 10` (raise them for a model that will be reported, and
+#'   check that the best log likelihood is replicated in
+#'   `get_results(fit, "starts")`); `seed`, `max_iter` (default 1000), `tol` (the largest
+#'   score per observed value at a maximum, default `1e-8`), `min_variance`
+#'   (the factor variance's lower bound, default `1e-4`), `missing`
+#'   (`"fiml"` integrates missing responses out), `ordinal_model` and
+#'   `select_start`. The fit, of class `latents_fmm_categorical`, has
+#'   [print()], [summary()], [coef()], [vcov()], [logLik()], [plot()] (the
+#'   loadings) and [as.data.frame()]; [get_results()] returns the tables
+#'   `"coefficients"` (the primary table: every free parameter with its
+#'   standard error, interval and test), `"thresholds"`, `"intercepts"`
+#'   (counts), `"loadings"`, `"factor_means"`, `"factor_covariances"`,
+#'   `"profile_probabilities"`, `"responses"`, `"ordinal"` and
+#'   `"count_means"` (each profile's response distribution averaged over its
+#'   factor), `"assignments"`, `"posteriors"`, `"factor_scores"` (the
+#'   factor's posterior mean and standard deviation per row), `"entropy"`,
+#'   `"information_criteria"`, `"fit"` and `"starts"`.
 #' @section Conditions:
 #'   Errors: `latents_bad_argument` for an argument outside its range, a
 #'   non-numeric indicator, `n_factors` not below the number of indicators,
@@ -773,8 +839,20 @@
 #'   one factor twice. Warnings: `latents_collinear_references` when the
 #'   reference indicators of an exploratory model of Clark et al. define
 #'   factors that correlate beyond 0.95. The fitting conditions are those of
-#'   [lpa()].
+#'   [lpa()]. With categorical indicators: `latents_bad_argument` for a
+#'   switch or control the model does not take; `latents_bad_data` for an
+#'   indicator in `categorical` with more than two categories;
+#'   `latents_unidentified` for more parameters than response patterns;
+#'   `latents_failed_starts` when every start fails (an error) or some do (a
+#'   warning); warnings `latents_unconverged` (a score not zero, or an
+#'   integral not settled) and `latents_boundary` (an empty profile, a factor
+#'   variance at its bound or a singular information, which withhold the
+#'   standard errors).
 #' @references
+#' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
+#' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
+#' 443-459.
+#'
 #' Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 #' R. J. (2013). Models and strategies for factor mixture analysis: An example
 #' concerning the structure underlying psychological disorders. *Structural
@@ -797,6 +875,22 @@
 #'
 #' Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
 #' ECM algorithm: A general framework. *Biometrika, 80*, 267-278.
+#'
+#' Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
+#' different subjects employ different solution strategies. *Psychometrika,
+#' 55*, 195-215.
+#'
+#' Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
+#' efficient computation of posterior distributions. *Applied Statistics,
+#' 31*, 214-225.
+#'
+#' Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
+#' class analysis for evaluating accuracy of diagnostic tests. *Biometrics,
+#' 52*, 797-810.
+#'
+#' Rost, J. (1990). Rasch models in latent classes: An integration of two
+#' approaches to item analysis. *Applied Psychological Measurement, 14*,
+#' 271-282.
 #' @seealso [lpa()] for profiles without factors; [enumerate_fmm()] to
 #'   compare numbers of profiles and factor structures.
 #' @examples
@@ -818,16 +912,40 @@
 #' get_results(fmm2, "factor_means")
 #' get_results(fmm2, "factor_covariances")
 #' if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
+#'
+#' # Random-effect latent class model (Qu, Tan and Kutner, 1996) of six binary
+#' # answers: thresholds in each profile, one factor with shared loadings
+#' set.seed(1)
+#' n <- 600
+#' profile <- rbinom(n, 1, 0.4)
+#' ability <- rnorm(n)
+#' answers <- data.frame(
+#'   q1 = rbinom(n, 1, plogis(1.2 * ability - 1 + 2.5 * profile)),
+#'   q2 = rbinom(n, 1, plogis(1.0 * ability - 0.5 + 2 * profile)),
+#'   q3 = rbinom(n, 1, plogis(0.8 * ability + 1 - 2.5 * profile)),
+#'   q4 = rbinom(n, 1, plogis(1.4 * ability + 0.5 - 2 * profile)),
+#'   q5 = rbinom(n, 1, plogis(1.0 * ability - 1.5 + 2 * profile)),
+#'   q6 = rbinom(n, 1, plogis(0.9 * ability + 1.5 - 2 * profile)))
+#' questions <- names(answers)
+#' irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
+#'            categorical = questions, seed = 1)
+#' irt
+#' get_results(irt, "loadings")
+#' get_results(irt, "responses")
 #' }
 #' @export
 fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
-                loadings = c("equal", "varying"),
+                loadings = c("equal", "varying", "rasch"),
                 variance_model = c("equal", "varying"),
                 intercepts = c("varying", "equal"),
-                factor_variances = c("equal", "varying", "zero"), ...) {
+                factor_variances = c("equal", "varying", "zero"), ...,
+                categorical = character(), ordinal = character(),
+                count = character()) {
   call <- match.call()
+  # Read before `variance_model` is matched, which makes it supplied.
+  variance_given <- !missing(variance_model)
   .latents_check_data_frame(data, substitute(data))
-  loadings <- .latents_match_arg(loadings, c("equal", "varying"), "loadings")
+  loadings <- .latents_match_arg(loadings, c("equal", "varying", "rasch"), "loadings")
   variance_model <- .latents_match_arg(variance_model, c("equal", "varying"),
                                        "variance_model")
   intercepts <- .latents_match_arg(intercepts, c("varying", "equal"), "intercepts")
@@ -838,12 +956,25 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     "`vars` must be a character vector of column names" =
       is.character(vars) && length(vars) >= 1L && !anyNA(vars),
     "Every column in `vars` must be in `data`" = all(vars %in% names(data)),
-    "`vars` must name numeric columns: fmm() fits continuous indicators" =
+    "`vars` must name numeric columns, or name categorical ones in `categorical`, `ordinal` or `count`" =
+      length(c(categorical, ordinal, count)) > 0L ||
       all(vapply(data[vars], is.numeric, logical(1))),
     "`n_profiles` must be a positive integer" =
       is.numeric(n_profiles) && length(n_profiles) == 1L && is.finite(n_profiles) &&
       n_profiles >= 1 && n_profiles == floor(n_profiles))
   controls <- list(...)
+  if (length(c(categorical, ordinal, count)) > 0L) {
+    return(.fmc_entry(data, vars, n_profiles, n_factors,
+                      list(loadings = loadings, intercepts = intercepts,
+                           factor_variances = factor_variances),
+                      variance_given, categorical, ordinal, count,
+                      controls, call))
+  }
+  if (identical(loadings, "rasch")) {
+    stop(errorCondition(paste(
+      "`loadings = \"rasch\"` is a model of categorical indicators; name them",
+      "in `categorical` or `ordinal`."), class = "latents_bad_argument", call = NULL))
+  }
   allowed <- .latents_factor_controls()
   if (length(controls) > 0L &&
       (is.null(names(controls)) || any(!nzchar(names(controls))))) {

@@ -10,17 +10,21 @@ fmm(
   vars,
   n_profiles = 2,
   n_factors = 1,
-  loadings = c("equal", "varying"),
+  loadings = c("equal", "varying", "rasch"),
   variance_model = c("equal", "varying"),
   intercepts = c("varying", "equal"),
   factor_variances = c("equal", "varying", "zero"),
-  ...
+  ...,
+  categorical = character(),
+  ordinal = character(),
+  count = character()
 )
 }
 \arguments{
 \item{data}{A data frame with one row per observation.}
 
-\item{vars}{Names of the indicator columns, all numeric.}
+\item{vars}{Names of the indicator columns: numeric, or categorical ones
+named in \code{categorical}, \code{ordinal} or \code{count}.}
 
 \item{n_profiles}{Number of profiles; a positive integer.}
 
@@ -35,7 +39,8 @@ factor, the names of its indicators, named by the factor
 an indicator may load on more than one factor. See \emph{Rotation}.}
 
 \item{loadings}{\code{"equal"} (default), the same loadings in every profile, or
-\code{"varying"}, each profile its own.}
+\code{"varying"}, each profile its own. With categorical indicators also
+\code{"rasch"}: every loading one, a Rasch model in each profile.}
 
 \item{variance_model}{\code{"equal"} (default), the same unique variances in
 every profile, or \code{"varying"}, each profile its own.}
@@ -63,7 +68,14 @@ rows), which random starts reach and which are not estimates. Factor
 mixture likelihoods have many local maxima; the default search found the
 best regular maximum in most but not all comparisons with Latent GOLD, so
 refit a model that will be reported with \code{n_starts = 100} and check that
-the best log likelihood is replicated (\code{get_results(fit, "starts")}).}
+the best log likelihood is replicated (\code{get_results(fit, "starts")}).
+With categorical indicators the controls are those \emph{Categorical
+indicators} lists.}
+
+\item{categorical, ordinal, count}{Indicators that are binary (two
+categories, any type), ordinal (an ordered factor or whole numbers) or
+counts. Giving any of them fits a factor mixture model of categorical
+indicators, and every indicator must then be in one of them.}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
@@ -130,6 +142,11 @@ likelihood factor analysis of \code{\link[stats:factanal]{stats::factanal()}}. I
 et al. the factors have mean \code{alpha_k} and covariance \code{Phi_k}, so that
 \verb{mu_k = nu_k + Lambda_k alpha_k} and the covariance is
 \verb{Lambda_k Phi_k Lambda_k' + Psi_k}, with \code{nu_k} the intercepts.
+
+With \code{categorical}, \code{ordinal} or \code{count} indicators, \code{fmm()} fits the same
+family for categorical responses, with one factor integrated out
+numerically: mixture IRT, the mixed Rasch model and the random-effect
+latent class model (see \emph{Categorical indicators}).
 }
 \section{Models}{
 
@@ -221,6 +238,60 @@ and \code{\link[=sensitivity]{sensitivity()}} refit the model by \code{fmm()} wi
 compares numbers of profiles and factor structures.
 }
 
+\section{Categorical indicators}{
+
+Within profile \code{k} one factor \code{f} is normal with mean \code{alpha_k} and
+variance \code{psi_k}, and an indicator responds to \code{lambda_kj f} through its
+thresholds \code{tau_kjc}: a binary one with \verb{logit P(u = 2) = lambda f - tau}, an ordinal one with \verb{logit P(u > c) = lambda f - tau_c} under
+\code{ordinal_model = "cumulative"} (the graded response model, Mplus's
+thresholds) or \verb{log P(u = c + 1) / P(u = c) = lambda f - tau_c} under
+the default \code{"adjacent"} (the generalized partial credit model), a count
+as Poisson with log mean \verb{nu + lambda f}. The arguments set:\tabular{lll}{
+   Argument \tab Value \tab Model \cr
+   \code{intercepts} \tab \code{"varying"} \tab thresholds in every profile, factor means zero \cr
+    \tab \code{"equal"} \tab thresholds shared, factor means free (the first zero) \cr
+   \code{loadings} \tab \code{"equal"}, \code{"varying"} \tab loadings shared, or in every profile \cr
+    \tab \code{"rasch"} \tab every loading one \cr
+   \code{factor_variances} \tab \code{"equal"} \tab variance one (Rasch: one free variance) \cr
+    \tab \code{"varying"} \tab a variance in every profile; the first indicator's loading one \cr
+}
+
+
+Mixture IRT as in Mplus (User's Guide ex7.27) is \verb{loadings = "varying", factor_variances = "varying"}; the mixed Rasch model (Rost, 1990) by
+marginal likelihood is \code{loadings = "rasch"}; the random-effect latent
+class model of Qu, Tan and Kutner (1996) is \code{loadings = "equal"} (and
+\code{"varying"} for randomLCA's \code{byclass = TRUE}; its \code{constload = TRUE} is
+\code{loadings = "rasch"}). \code{n_factors} must be one, and \code{variance_model}
+and \code{factor_variances = "zero"} are refused.
+
+The factor is integrated out of each response pattern in each profile by
+adaptive quadrature, equally spaced nodes at the pattern's posterior
+mean and spread (Naylor & Smith, 1982), doubled until the log likelihood
+is settled. Estimation is EM over the profiles and the factor (Bock &
+Aitkin, 1981), then Newton steps on the marginal likelihood, whose
+observed information gives the standard errors (\code{vcov_type = "robust"}
+for the sandwich). The controls in \code{...} are \code{n_starts} (default 4)
+and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
+\code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
+\verb{STITERATIONS = 10} (raise them for a model that will be reported, and
+check that the best log likelihood is replicated in
+\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (default 1000), \code{tol} (the largest
+score per observed value at a maximum, default \code{1e-8}), \code{min_variance}
+(the factor variance's lower bound, default \code{1e-4}), \code{missing}
+(\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
+\code{select_start}. The fit, of class \code{latents_fmm_categorical}, has
+\code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=plot]{plot()}} (the
+loadings) and \code{\link[=as.data.frame]{as.data.frame()}}; \code{\link[=get_results]{get_results()}} returns the tables
+\code{"coefficients"} (the primary table: every free parameter with its
+standard error, interval and test), \code{"thresholds"}, \code{"intercepts"}
+(counts), \code{"loadings"}, \code{"factor_means"}, \code{"factor_covariances"},
+\code{"profile_probabilities"}, \code{"responses"}, \code{"ordinal"} and
+\code{"count_means"} (each profile's response distribution averaged over its
+factor), \code{"assignments"}, \code{"posteriors"}, \code{"factor_scores"} (the
+factor's posterior mean and standard deviation per row), \code{"entropy"},
+\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+}
+
 \section{Conditions}{
 
 Errors: \code{latents_bad_argument} for an argument outside its range, a
@@ -234,7 +305,15 @@ latent class factor analysis with too few profiles, or a list in
 one factor twice. Warnings: \code{latents_collinear_references} when the
 reference indicators of an exploratory model of Clark et al. define
 factors that correlate beyond 0.95. The fitting conditions are those of
-\code{\link[=lpa]{lpa()}}.
+\code{\link[=lpa]{lpa()}}. With categorical indicators: \code{latents_bad_argument} for a
+switch or control the model does not take; \code{latents_bad_data} for an
+indicator in \code{categorical} with more than two categories;
+\code{latents_unidentified} for more parameters than response patterns;
+\code{latents_failed_starts} when every start fails (an error) or some do (a
+warning); warnings \code{latents_unconverged} (a score not zero, or an
+integral not settled) and \code{latents_boundary} (an empty profile, a factor
+variance at its bound or a singular information, which withhold the
+standard errors).
 }
 
 \examples{
@@ -256,9 +335,33 @@ fmm2
 get_results(fmm2, "factor_means")
 get_results(fmm2, "factor_covariances")
 if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
+
+# Random-effect latent class model (Qu, Tan and Kutner, 1996) of six binary
+# answers: thresholds in each profile, one factor with shared loadings
+set.seed(1)
+n <- 600
+profile <- rbinom(n, 1, 0.4)
+ability <- rnorm(n)
+answers <- data.frame(
+  q1 = rbinom(n, 1, plogis(1.2 * ability - 1 + 2.5 * profile)),
+  q2 = rbinom(n, 1, plogis(1.0 * ability - 0.5 + 2 * profile)),
+  q3 = rbinom(n, 1, plogis(0.8 * ability + 1 - 2.5 * profile)),
+  q4 = rbinom(n, 1, plogis(1.4 * ability + 0.5 - 2 * profile)),
+  q5 = rbinom(n, 1, plogis(1.0 * ability - 1.5 + 2 * profile)),
+  q6 = rbinom(n, 1, plogis(0.9 * ability + 1.5 - 2 * profile)))
+questions <- names(answers)
+irt <- fmm(answers, questions, n_profiles = 2, loadings = "equal",
+           categorical = questions, seed = 1)
+irt
+get_results(irt, "loadings")
+get_results(irt, "responses")
 }
 }
 \references{
+Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
+of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
+443-459.
+
 Clark, S. L., Muthen, B., Kaprio, J., D'Onofrio, B. M., Viken, R., & Rose,
 R. J. (2013). Models and strategies for factor mixture analysis: An example
 concerning the structure underlying psychological disorders. \emph{Structural
@@ -281,6 +384,22 @@ models. \emph{Statistics and Computing, 18}, 285-296.
 
 Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
 ECM algorithm: A general framework. \emph{Biometrika, 80}, 267-278.
+
+Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
+different subjects employ different solution strategies. \emph{Psychometrika,
+55}, 195-215.
+
+Naylor, J. C., & Smith, A. F. M. (1982). Applications of a method for the
+efficient computation of posterior distributions. \emph{Applied Statistics,
+31}, 214-225.
+
+Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
+class analysis for evaluating accuracy of diagnostic tests. \emph{Biometrics,
+52}, 797-810.
+
+Rost, J. (1990). Rasch models in latent classes: An integration of two
+approaches to item analysis. \emph{Applied Psychological Measurement, 14},
+271-282.
 }
 \seealso{
 \code{\link[=lpa]{lpa()}} for profiles without factors; \code{\link[=enumerate_fmm]{enumerate_fmm()}} to
