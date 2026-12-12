@@ -1,6 +1,181 @@
 # Tables and methods of a cluster random-effect mixture
 # (`latents_multilevel_random`, R/multilevel-random.R).
 
+#' Mixtures with normal random effects of the clusters
+#'
+#' A two-level mixture in which the clusters differ by a normally distributed
+#' random effect rather than, or besides, by latent group classes: the
+#' parametric multilevel latent class model (Vermunt, 2003; Mplus User's Guide
+#' example 10.6; Latent GOLD's group-level continuous factor) and the
+#' two-level regression mixture with a random intercept (Muthen & Asparouhov,
+#' 2009; User's Guide example 10.1). The units (rows) of a cluster are
+#' classified one by one; the random effects belong to the cluster.
+#'
+#' * [multilpa()] and [multilca()] with `random_membership = TRUE`: the
+#'   logits of the profiles have a random effect of the groups of `id`.
+#' * [mixture_regression()] with `id`, `class_level = "observation"` and
+#'   `random = "intercept"` (a random intercept of the outcome among the
+#'   units of `id`), `random_membership = TRUE` (a random effect on the class
+#'   logits), or both. `family = "gaussian"`.
+#'
+#' @details
+#' Unit \eqn{i} of cluster \eqn{j} is in class \eqn{k} with probability
+#' \deqn{P(c_{ij} = k \mid u_j) = \frac{\exp(\eta_{ijk})}{\sum_l \exp(\eta_{ijl})},
+#'   \quad \eta_{ijk} = \gamma_k + z_{ij}'a_k + \lambda_k (u_j + w_j'b),
+#'   \quad u_j \sim N(0, 1),}{P(c_ij = k | u_j) = exp(eta_ijk) / sum_l exp(eta_ijl),
+#'   eta_ijk = gamma_k + z_ij' a_k + lambda_k (u_j + w_j' b), u_j ~ N(0, 1),}
+#' with the reference class's \eqn{\eta} zero (the last profile in
+#' [multilpa()], the first class in [mixture_regression()]), \eqn{z} the
+#' membership covariates (`profile_covariates`, `membership`) and \eqn{w} the
+#' cluster-level covariates of the random effect (`group_covariates`,
+#' `group_membership`). One random effect serves every logit through its
+#' loading \eqn{\lambda_k}: the logit of class \eqn{k} against the reference
+#' has between-cluster variance \eqn{\lambda_k^2}, and two logits correlate
+#' perfectly (Mplus's `f BY c#1 c#2`, Latent GOLD's `Class <- 1 + GCFactor`).
+#' With two classes this is a random intercept of the logit with variance
+#' \eqn{\lambda^2}. With `n_group_classes` above one the intercepts
+#' \eqn{\gamma_{gk}} depend on the cluster's group class as well.
+#'
+#' In a regression, the outcome of a unit in class \eqn{k} is
+#' \deqn{y_{ij} = x_{ij}'\beta_k + c_{ij}'\beta_c + \tau v_j + e_{ij}, \quad
+#'   v_j \sim N(0, 1), \quad e_{ij} \sim N(0, \sigma_k^2),}{y_ij = x_ij' beta_k +
+#'   c_ij' beta_c + tau v_j + e_ij, v_j ~ N(0, 1), e_ij ~ N(0, sigma_k^2),}
+#' a random intercept with variance \eqn{\tau^2} shared by the classes,
+#' independent of \eqn{u_j}. The likelihood of a cluster is the integral over
+#' its random effects of the product of its units' mixture densities (summed
+#' over the group classes), so the units of a cluster are dependent and the
+#' clusters are the independent units.
+#'
+#' @section Estimation:
+#' The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
+#' 1994; Pinheiro & Bates, 1995): each cluster's rule of `integration_points`
+#' nodes per random effect (default 15 for one effect and 11 for two) is
+#' centred at the mode of the cluster's integrand and spread by its curvature
+#' there, placed afresh at every evaluation. The model without random
+#' effects is fitted first, by the entry point's own search with `n_starts`
+#' starts; it is the model at a variance of zero, and its log likelihood is
+#' kept (`baseline_log_likelihood` in `"fit"`). From it the adaptive log
+#' likelihood is maximized by quasi-Newton steps with analytic scores, from
+#' that point and from `n_starts` perturbed ones (random-effect standard
+#' deviations of either sign; screened for 20 iterations, the best quarter
+#' finished). A start has converged when a Newton step with the differenced
+#' gradient and curvature of the adaptive log likelihood would gain no more
+#' than `tol` per unit (at least 1e-4). The accuracy of the integration is
+#' reported as `quadrature_change`, the change of the log likelihood under
+#' four more points per random effect.
+#'
+#' Standard errors are from the observed information (central differences of
+#' the score, the nodes following the point); `vcov_type = "robust"` in
+#' `get_results()` and `type = "robust"` in `vcov()` give the sandwich with
+#' the clusters' scores and the factor \eqn{G / (G - 1)}, `"opg"` the outer
+#' product. The sign of each random effect is not identified: the largest
+#' loading and \eqn{\tau} are reported non-negative.
+#'
+#' A random effect whose standard deviations are all estimated at zero is on
+#' the boundary of its variance: the fit warns, those parameters have no
+#' standard error, and the model is the one without the effect. `"fit"`
+#' gives the likelihood-ratio statistic against that model; its p-value is
+#' the 50:50 mixture of zero and a chi-square with one degree of freedom
+#' (Self & Liang, 1987) when one variance is added, and not given otherwise.
+#'
+#' @section Tables:
+#' `get_results()` (`as.data.frame()` gives `"coefficients"`) returns one
+#' tidy data frame per name; the class column is `profile` for [multilpa()]
+#' and `class` for [mixture_regression()].
+#' * `"coefficients"`: one row per free parameter (`parameter`, `block`,
+#'   class, `group_class`, `term`) with `estimate`, `standard_error`,
+#'   `statistic`, `p_value`, `conf_low`, `conf_high`. Standard deviations of
+#'   the outcome are on the log scale (`log_sd`), category probabilities as
+#'   logits against the first category.
+#' * `"random_effects"`: one row per loading \eqn{\lambda_k} and for
+#'   \eqn{\tau}: `standard_deviation`, its error, the `variance` and its
+#'   standard error and interval (on the log scale).
+#' * `"membership"`: the class logits' intercepts and slopes, and the slopes
+#'   \eqn{b} of the random effect on cluster covariates.
+#' * `"classes"`: the model-implied class proportions (averaged over the
+#'   units, group classes and random effect) with delta-method errors, the
+#'   expected sizes and the modal counts.
+#' * `"responses"` (categorical indicators), `"profiles"` (continuous ones:
+#'   means and standard deviations), `"residual_variances"` (a regression)
+#'   and `"group_classes"` (with group classes).
+#' * `"clusters"`: one row per cluster: its units, the posterior mean and
+#'   standard deviation of each random effect (`membership_effect` in
+#'   standard units, `intercept_effect` in the outcome's units), the group
+#'   class posterior and the cluster's log likelihood.
+#' * `"assignments"` (one row per unit, with the data), `"posteriors"`,
+#'   `"entropy"`, `"information_criteria"`, `"fit"`, `"starts"` and `"data"`.
+#'
+#' `print()`, `summary()`, `plot()` (each cluster's random effects with their
+#' posterior intervals), `coef()`, `vcov()`, `logLik()` and `nobs()` apply.
+#' BIC counts the clusters; `bic_individual` counts the units, as Mplus does.
+#'
+#' @section Conditions:
+#' Errors: `latents_bad_argument` for an option this model does not take
+#' (it names the options it takes), `integration_points` outside 3 to 100, a
+#' `random` other than the intercept, a family other than `"gaussian"`, or
+#' `class_level = "group"`; `latents_bad_data` for a covariate of the random
+#' effect that varies within clusters; `latents_too_few_groups` for a robust
+#' covariance with no more clusters than parameters; `latents_no_converge`
+#' from `vcov()` of a fit that did not converge. Warnings:
+#' `latents_no_converge` when the reported start did not converge;
+#' `latents_random_boundary` for a random effect without spread or a
+#' variance on its floor; `latents_quadrature_inaccurate` when four more
+#' points change the log likelihood by more than 0.01;
+#' `latents_singular_information` when the information matrix is singular.
+#'
+#' @return The fitting functions return an object of class
+#'   `latents_multilevel_random`: a list with the estimates (`theta`), the log
+#'   likelihood, the units' class posteriors, the clusters' random-effect
+#'   posteriors and scores, and the tables above through `get_results()`.
+#'
+#' @references
+#' Asparouhov, T., & Muthen, B. (2008). Multilevel mixture models. In G. R.
+#' Hancock & K. M. Samuelsen (Eds.), Advances in latent variable mixture
+#' models (pp. 27-51). Information Age.
+#'
+#' Liu, Q., & Pierce, D. A. (1994). A note on Gauss-Hermite quadrature.
+#' Biometrika, 81(3), 624-629.
+#'
+#' Muthen, B., & Asparouhov, T. (2009). Multilevel regression mixture
+#' analysis. Journal of the Royal Statistical Society: Series A, 172(3),
+#' 639-657.
+#'
+#' Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the
+#' log-likelihood function in the nonlinear mixed-effects model. Journal of
+#' Computational and Graphical Statistics, 4(1), 12-35.
+#'
+#' Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of maximum
+#' likelihood estimators and likelihood ratio tests under nonstandard
+#' conditions. Journal of the American Statistical Association, 82(398),
+#' 605-610.
+#'
+#' Vermunt, J. K. (2003). Multilevel latent class models. Sociological
+#' Methodology, 33(1), 213-239.
+#'
+#' @seealso [multilca()] and [multilpa()] for group classes, the
+#'   nonparametric alternative; [mixture_regression()] with
+#'   `class_level = "group"` and `random` for a growth mixture, where the
+#'   units themselves are classified.
+#' @examples
+#' \donttest{
+#' activities <- c("time_with_friends", "on_social_media", "tv_video_games")
+#' fit <- multilca(subset(student_esm, day <= 2), vars = activities,
+#'                 id = "student", n_profiles = 2, random_membership = TRUE,
+#'                 n_starts = 2, seed = 1)
+#' fit
+#' get_results(fit, "random_effects")
+#' get_results(fit, "responses")
+#'
+#' schools <- mixture_regression(score ~ wave, data = growth_schools,
+#'                               n_classes = 2, id = "school",
+#'                               random = "intercept", n_starts = 2, seed = 1)
+#' get_results(schools, "random_effects")
+#' get_results(schools, "coefficients")
+#' }
+#' @name multilevel-random
+#' @aliases latents_multilevel_random
+NULL
+
 utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
                          "effect_kind"))
 

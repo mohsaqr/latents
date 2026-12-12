@@ -50,7 +50,8 @@ mixture_regression(
   residual_covariance = c("none", "equal", "varying"),
   random_cross_covariance = FALSE,
   positive = c("lognormal", "normal"),
-  binary_random = NULL
+  binary_random = NULL,
+  random_membership = FALSE
 )
 }
 \arguments{
@@ -161,9 +162,9 @@ posterior. \code{NULL} (default) weights every unit equally.}
 
 \item{random}{\code{NULL} (default), or the random effects within classes:
 names such as \code{"time"} (a random intercept and a random slope on time)
-or \code{"intercept"}, or a one-sided formula such as \code{~ 1 + time} (\code{~ 0 + time} for a slope alone). Giving \code{random} fits a growth mixture model;
-it needs \code{id} and \code{class_level = "group"}. See \emph{Growth mixture models},
-and \link{growth-integration} for families other than Gaussian.}
+or \code{"intercept"}, or a one-sided formula such as \code{~ 1 + time} (\code{~ 0 + time} for a slope alone). With \code{id} and \code{class_level = "group"} it fits a growth mixture model (\emph{Growth mixture models}; \link{growth-integration} for families other than Gaussian); with \code{class_level = "observation"},
+\code{"intercept"} is a random intercept of the units of \code{id}, whose rows
+are classified one by one (\link{multilevel-random}).}
 
 \item{random_covariance}{With \code{random}, the covariance matrix of the
 random effects: one per class (\code{"varying"}, default), one shared
@@ -289,17 +290,19 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{value} or \code{equal}. See \link{latents-constraints}.}
 
 \item{integration_points}{Quadrature points per random effect of a growth
-mixture of a family other than \code{"gaussian"}; see \link{growth-integration}.}
+mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
 
 \item{positive, binary_random}{The two parts of a \code{family = "two_part"}
 outcome (an error with the others); see \link{growth-two-part}.}
 
 \item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
+
+\item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
 \code{latents_growth_mixture} when \code{random} is given (\code{latents_growth_integrated}
-for other families, \link{growth-integration}). Printing it shows the
+for other families, \link{growth-integration}; \code{latents_multilevel_random} for random effects of units whose rows are classified, \link{multilevel-random}). Printing it shows the
 fit, the classes and the coefficients. \code{\link[=get_results]{get_results()}} returns its
 tables by name. \code{"coefficients"} (also \code{as.data.frame(fit)}) has one row
 per class and term (and category, for a nominal outcome) with the

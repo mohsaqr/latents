@@ -60,7 +60,9 @@ multilpa(
   constraints = NULL,
   screen_iter = NULL,
   strata = NULL,
-  fpc = NULL
+  fpc = NULL,
+  random_membership = FALSE,
+  integration_points = NULL
 )
 }
 \arguments{
@@ -344,9 +346,7 @@ for models without continuous indicators.}
 (default five times \code{n_starts}, at least \code{n_starts}). It is refused when
 the search is \code{"kmeans"}, whether requested or resolved from the default.}
 
-\item{boundary}{Whether a start with a variance at \code{min_variance} may be
-reported. \code{"allow"} (default) reports it, as Mplus does, with a
-\code{latents_boundary} warning. \code{"exclude"} chooses among the starts with no
+\item{boundary}{Whether a start with a variance at \code{min_variance} may be reported. \code{"allow"} (default) reports it, as Mplus does, with a \code{latents_boundary} warning. \code{"exclude"} chooses among the starts with no
 variance at the bound; when every start is at the bound the best is
 reported with a \code{latents_all_starts_boundary} warning.}
 
@@ -357,9 +357,7 @@ documents the argument), means, variances and class proportions (see
 
 \item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 
-\item{strata}{Column of each unit's stratum (constant within an \code{id} group).
-Estimates are unchanged; standard errors become design-based, unit scores
-centred within strata (Mplus \verb{TYPE = COMPLEX}, \code{STRATIFICATION}).}
+\item{strata}{Column of each unit's stratum (constant within an \code{id} group). Estimates are unchanged; standard errors become design-based, unit scores centred within strata (Mplus \verb{TYPE = COMPLEX}, \code{STRATIFICATION}).}
 
 \item{fpc}{Column of each stratum's finite population correction, read as
 \code{survey::svydesign()} does: sampling fractions \code{f} when all are at most 1,
@@ -368,6 +366,8 @@ else population sizes; each stratum's sandwich part is multiplied by \code{1 - f
 the only \code{vcov_type} is \code{"robust"} and a fit has at most one group class;
 covariates, \code{family}, \code{centering}, \code{scaling}, \code{prior}, \code{noise}, \code{time}, the
 bootstrap, the VLMR test and \code{three_step()} are refused (\code{latents_bad_argument}).}
+
+\item{random_membership, integration_points}{\code{random_membership = TRUE} gives the groups of \code{id} a normal random effect on the profile logits, the parametric multilevel model of \link{multilevel-random}, which lists the arguments it takes: \code{n_group_classes} then defaults to 1 and \code{group_covariates} are covariates of the random effect. \code{integration_points} is its number of adaptive quadrature points (default 15).}
 }
 \value{
 A fitted model. Its class depends on the model:

@@ -105,9 +105,9 @@
 #' @param random `NULL` (default), or the random effects within classes:
 #'   names such as `"time"` (a random intercept and a random slope on time)
 #'   or `"intercept"`, or a one-sided formula such as `~ 1 + time` (`~ 0 +
-#'   time` for a slope alone). Giving `random` fits a growth mixture model;
-#'   it needs `id` and `class_level = "group"`. See *Growth mixture models*,
-#'   and [growth-integration] for families other than Gaussian.
+#'   time` for a slope alone). With `id` and `class_level = "group"` it fits a growth mixture model (*Growth mixture models*; [growth-integration] for families other than Gaussian); with `class_level = "observation"`,
+#'   `"intercept"` is a random intercept of the units of `id`, whose rows
+#'   are classified one by one ([multilevel-random]).
 #' @param random_covariance With `random`, the covariance matrix of the
 #'   random effects: one per class (`"varying"`, default), one shared
 #'   (`"equal"`, `lcmm::hlme(nwg = FALSE)`), or a shared matrix times a
@@ -216,14 +216,15 @@
 #'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
 #'   `value` or `equal`. See [latents-constraints].
 #' @param integration_points Quadrature points per random effect of a growth
-#'   mixture of a family other than `"gaussian"`; see [growth-integration].
+#'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
+#' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given (`latents_growth_integrated`
-#'   for other families, [growth-integration]). Printing it shows the
+#'   for other families, [growth-integration]; `latents_multilevel_random` for random effects of units whose rows are classified, [multilevel-random]). Printing it shows the
 #'   fit, the classes and the coefficients. [get_results()] returns its
 #'   tables by name. `"coefficients"` (also `as.data.frame(fit)`) has one row
 #'   per class and term (and category, for a nominal outcome) with the

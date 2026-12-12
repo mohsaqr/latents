@@ -1176,18 +1176,14 @@
 #'   (default five times `n_starts`, at least `n_starts`). It is refused when
 #'   the search is `"kmeans"`, whether requested or resolved from the default.
 #' @param screen_iter For `search = "emEM"` only, the EM iterations each screened start runs before the best `n_starts` are kept (default 20, at most `max_iter`). With `n_screen` and `n_starts` it corresponds to Mplus `STARTS = n_screen n_starts; STITERATIONS = screen_iter`, except that a start stops at the end of the accelerated EM cycle that reaches `screen_iter`, at most two iterations later; Latent GOLD's `sets` and `iterations` are close, but add a second stage for the best tenth.
-#' @param boundary Whether a start with a variance at `min_variance` may be
-#'   reported. `"allow"` (default) reports it, as Mplus does, with a
-#'   `latents_boundary` warning. `"exclude"` chooses among the starts with no
+#' @param boundary Whether a start with a variance at `min_variance` may be reported. `"allow"` (default) reports it, as Mplus does, with a `latents_boundary` warning. `"exclude"` chooses among the starts with no
 #'   variance at the bound; when every start is at the bound the best is
 #'   reported with a `latents_all_starts_boundary` warning.
 #' @param constraints `NULL` (default), or fixed and equal parameters of a
 #'   single-level model: response probabilities (see [lca()], which
 #'   documents the argument), means, variances and class proportions (see
 #'   [lpa()]).
-#' @param strata Column of each unit's stratum (constant within an `id` group).
-#'   Estimates are unchanged; standard errors become design-based, unit scores
-#'   centred within strata (Mplus `TYPE = COMPLEX`, `STRATIFICATION`).
+#' @param strata Column of each unit's stratum (constant within an `id` group). Estimates are unchanged; standard errors become design-based, unit scores centred within strata (Mplus `TYPE = COMPLEX`, `STRATIFICATION`).
 #' @param fpc Column of each stratum's finite population correction, read as
 #'   `survey::svydesign()` does: sampling fractions `f` when all are at most 1,
 #'   else population sizes; each stratum's sandwich part is multiplied by `1 - f`
@@ -1195,6 +1191,7 @@
 #'   the only `vcov_type` is `"robust"` and a fit has at most one group class;
 #'   covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, the
 #'   bootstrap, the VLMR test and `three_step()` are refused (`latents_bad_argument`).
+#' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without
