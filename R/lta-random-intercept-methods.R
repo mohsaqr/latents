@@ -147,8 +147,11 @@
   derived <- .lta_ri_derived(fit)
   theta <- fit$coefficients
   values <- derived$transform(theta)
+  # The type is checked whether or not the fit has a covariance: a type a
+  # weighted fit does not offer is refused, not answered with `NA`.
+  vcov_type <- .latents_weighted_vcov(.latents_is_weighted(fit), vcov_type, defaulted)
   available <- !isTRUE(fit$boundary) && !is.null(fit$information)
-  covariance <- if (available) .lta_ri_vcov(fit, vcov_type, defaulted)
+  covariance <- if (available) .lta_ri_vcov(fit, vcov_type)
   standard_error <- if (available) sqrt(diag(covariance)) else rep(NA_real_, length(theta))
   derived_error <- if (available) {
     .inference_delta_se(
