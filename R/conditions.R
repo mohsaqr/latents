@@ -23,8 +23,7 @@
 #'     of the data given to [three_step()], [r3step()] or [descriptives()];
 #'     when `newdata` given to `predict()` cannot be used
 #'     ([latents-predict]); and when `imputed` given to [pool_imputations()]
-#'     is not a list of at least two data frames with the same columns and
-#'     rows.}
+#'     is not a list of two or more data frames of the same shape.}
 #'   \item{`latents_unweightable_level`}{The stored sampling weights cannot be
 #'     aligned with a classification level, for example in an older cross-level
 #'     fit without a row-to-group mapping. [diagnostics()] handles this condition
@@ -41,8 +40,7 @@
 #'     name; an enumerated option such as `missing`, `boundary`,
 #'     `select_start`, `acceleration`, `centering`, `scaling`,
 #'     `variance_model`, `covariance_model`, `vcov_type` or `adjust` given a
-#'     value that is not one of its choices; or an argument the function or table
-#'     does not use.}
+#'     value outside its choices; or an argument the function or table ignores.}
 #'   \item{`latents_bad_time`}{`time` is missing or repeats within a group.}
 #'   \item{`latents_bad_categorical`}{A categorical indicator cannot be
 #'     encoded, or `min_probability` is too large for its categories.}
@@ -180,11 +178,9 @@
 #'     or `verbose = FALSE`.}
 #'   \item{`latents_candidate_failed`}{A candidate of an enumeration that was
 #'     fitted as one worker task lost that worker twice. It is recorded as the
-#'     candidate's error, in its row of the grid, and the other candidates are
-#'     returned.}
+#'     candidate's error in its grid row; the other candidates are returned.}
 #'   \item{`latents_reversed_likelihood`}{The larger nested model has a lower
-#'     likelihood, indicating that at least one fit has not reached its global
-#'     maximum.}
+#'     likelihood, so at least one fit has not reached its global maximum.}
 #'   \item{`latents_bad_outcome`}{A distal outcome given to [three_step()] is
 #'     a measurement indicator, varies within a group when a group-level
 #'     outcome is requested (within a person, for a trajectory model), or
@@ -199,8 +195,7 @@
 #'   \item{`multilpa_indicator_reused`}{A measurement indicator was given as
 #'     an outcome to [three_step()] or as a predictor to [r3step()]. Raised
 #'     together with `latents_bad_outcome` or `latents_bad_covariate`.}
-#'   \item{`latents_bad_scores`}{Score contributions for the robust sandwich
-#'     could not be formed.}
+#'   \item{`latents_bad_scores`}{Robust sandwich scores could not be formed.}
 #' }
 #'
 #' @section Unsupported requests:
