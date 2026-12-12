@@ -448,7 +448,8 @@
   # give one (a covariate changing within a unit) is not the fit's data.
   designs$group <- tryCatch(
     .lta_group_design(data, a$group_covariates %||% character(), groups),
-    latents_bad_data = function(condition) refuse())
+    latents_bad_data = function(condition) refuse(),
+    latents_bad_covariate = function(condition) refuse())
   # The covariates of the direct effects, row by row in their own units.
   direct_same <- all(vapply(names(direct), function(carrier) {
     columns <- data[colnames(direct[[carrier]])]
