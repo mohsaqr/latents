@@ -264,9 +264,12 @@
   } else {
     .fmc_adjacent_density(code, linear, thresholds, order)
   }
-  # A missing response contributes nothing: its rows are zeroed by the
-  # observed mask, recycled down the columns.
-  mask <- function(block) block * observed
+  # A missing response contributes nothing: its rows are set to zero (not
+  # multiplied by it, which an infinite value at a node would survive as NaN).
+  mask <- function(block) {
+    block[!observed, ] <- 0
+    block
+  }
   result$log_density <- mask(result$log_density)
   if (order >= 1L) result$first <- lapply(result$first, mask)
   if (order >= 2L) result$second <- lapply(result$second, function(row) lapply(row, mask))
@@ -313,52 +316,67 @@
 #'
 #' A response in category `c` lies between the cut points `a = lambda f -
 #' tau_(c-1)` (infinite for the first category) and `b = lambda f - tau_c`
-#' (minus infinity for the last): `P = F(a) - F(b)`, written as
-#' `-a + log(expm1(a - b)) - log(1 + exp(-a)) - log(1 + exp(-b))` so that it
-#' keeps its relative precision far in either tail. With `g_a = f(a) / P` and
-#' `g_b = -f(b) / P`, the second derivatives in the cut points are
-#' `g (1 - 2 F) - g^2` and `-g_a g_b`.
+#' (minus infinity for the last), `d = a - b` the gap between the two
+#' thresholds: `P = F(a) - F(b) = F(a) (1 - F(b)) (1 - exp(-d))`, so
+#'
+#'   log P = log F(a) + log(1 - F(b)) + log(1 - exp(-d)),
+#'
+#' three terms with no cancellation between them, whatever the gap and
+#' however far out the cut points are (`.ordinal_log1mexp()`). The
+#' derivatives follow term by term, with `v(x) = F(x) (1 - F(x))`,
+#' `r = 1 / expm1(d)` and `g = exp(-d) / (1 - exp(-d))^2`:
+#'
+#'   d/d(lambda f) = (1 - F(a)) - F(b)
+#'   d/d tau_(c-1) = -(1 - F(a)) - r         d/d tau_c = F(b) + r
+#'   second: (lambda f)^2: -v(a) - v(b); with tau_(c-1): v(a); with tau_c: v(b)
+#'           tau_(c-1)^2: -v(a) - g; tau_c^2: -v(b) - g; mixed: g.
+#'
+#' Thresholds out of order (a gap that is not positive) give a log density
+#' of minus infinity where a response lies between them.
 #' @inheritParams .fmc_binary_density
 #' @noRd
 .fmc_cumulative_density <- function(code, linear, thresholds, order) {
   n_cuts <- length(thresholds)
   shape <- function(value) matrix(value, nrow(linear), ncol(linear))
-  # As matrices, so that `ifelse()` keeps the shape of `linear`.
-  first <- shape(code == 1L)
-  last <- shape(code == n_cuts + 1L)
+  # The response has a cut point above (`a`) unless it is the first category
+  # and one below (`b`) unless it is the last; recycled down the columns.
+  has_a <- code > 1L
+  has_b <- code <= n_cuts
+  inside <- has_a & has_b
   upper_tau <- c(0, thresholds)[code]
   lower_tau <- c(thresholds, 0)[code]
   a <- linear - upper_tau
   b <- linear - lower_tau
-  # log(1 + exp(-a)) and log(1 + exp(-b)) once; log(1 + exp(x)) is
-  # x + log(1 + exp(-x)), and the logistic density's log is
-  # -x - 2 log(1 + exp(-x)).
-  soft_a <- .fmc_log1pexp(-a)
-  soft_b <- .fmc_log1pexp(-b)
-  interior <- -a + log(expm1(pmax(lower_tau - upper_tau, 0))) - soft_a - soft_b
-  log_density <- ifelse(first, -(b + soft_b), ifelse(last, -soft_a, interior))
+  gap <- ifelse(inside, lower_tau - upper_tau, 1)
+  log_density <- shape(-.fmc_log1pexp(-a) * has_a - .fmc_log1pexp(b) * has_b +
+                         inside * .ordinal_log1mexp(gap))
   if (order < 1L) return(list(log_density = log_density))
-  at_a <- ifelse(first, 0, exp(-a - 2 * soft_a - log_density))
-  at_b <- ifelse(last, 0, -exp(-b - 2 * soft_b - log_density))
+  above_a <- shape(stats::plogis(a, lower.tail = FALSE) * has_a)
+  below_b <- shape(stats::plogis(b) * has_b)
+  # 1 / expm1(gap), without the overflow of a wide gap.
+  decay <- exp(-gap)
+  ratio <- inside * decay / -expm1(-gap)
   below <- lapply(seq_len(n_cuts), function(cut) code - 1L == cut)
   above <- lapply(seq_len(n_cuts), function(cut) code == cut)
+  at_lower <- -above_a - ratio
+  at_upper <- below_b + ratio
   result <- list(log_density = log_density,
-                 first = c(list(at_a + at_b), lapply(seq_len(n_cuts), function(cut) {
-                   -at_a * below[[cut]] - at_b * above[[cut]]
+                 first = c(list(above_a - below_b), lapply(seq_len(n_cuts), function(cut) {
+                   at_lower * below[[cut]] + at_upper * above[[cut]]
                  })))
   if (order < 2L) return(result)
-  aa <- ifelse(first, 0, at_a * (1 - 2 * stats::plogis(a)) - at_a^2)
-  bb <- ifelse(last, 0, at_b * (1 - 2 * stats::plogis(b)) - at_b^2)
-  ab <- -at_a * at_b
-  # Local parameter 1 is the linear predictor; 1 + m is threshold m, which
-  # enters `a` (as -1) where the response is m + 1 and `b` where it is m.
+  spread_a <- shape(stats::dlogis(a) * has_a)
+  spread_b <- shape(stats::dlogis(b) * has_b)
+  curve <- inside * decay / expm1(-gap)^2
+  # Local parameter 1 is the linear predictor; 1 + m is threshold m, the
+  # lower threshold of a response m + 1 and the upper one of a response m.
   result$second <- .fmc_symmetric(n_cuts + 1L, function(i, j) {
-    if (i == 1L && j == 1L) return(aa + 2 * ab + bb)
-    if (i == 1L) return(-(aa + ab) * below[[j - 1L]] - (ab + bb) * above[[j - 1L]])
+    if (i == 1L && j == 1L) return(-spread_a - spread_b)
+    if (i == 1L) return(spread_a * below[[j - 1L]] + spread_b * above[[j - 1L]])
     m <- i - 1L
     n <- j - 1L
-    if (m == n) return(aa * below[[m]] + bb * above[[m]])
-    if (n == m + 1L) return(ab * above[[n]])
+    if (m == n) return((-spread_a - curve) * below[[m]] + (-spread_b - curve) * above[[m]])
+    if (n == m + 1L) return(shape(curve * above[[n]]))
     shape(0)
   })
   result
@@ -409,14 +427,28 @@
 }
 
 #' The Poisson model of a count: `log E u = nu + lambda f`
+#'
+#' The log density is `stats::dpois(log = TRUE)`, which keeps its precision
+#' for counts and means of any size (`u nu - exp(nu) - lgamma(u + 1)` loses
+#' every digit near `u = 1e15`). Where the mean overflows the density is
+#' zero, a log of minus infinity, and the derivatives (which only ever meet
+#' a posterior weight of zero there) are those at a mean of 1e150;
+#' where the mean underflows to zero the log density is `u (nu + lambda f) -
+#' lgamma(u + 1)`.
 #' @inheritParams .fmc_binary_density
 #' @param code The counts.
 #' @noRd
 .fmc_count_density <- function(code, linear, thresholds, order) {
   predictor <- linear + thresholds[1L]
   mean <- exp(predictor)
-  log_density <- code * predictor - mean - lgamma(code + 1)
+  log_density <- matrix(stats::dpois(rep(code, times = ncol(linear)), mean, log = TRUE),
+                        nrow(linear), ncol(linear))
+  vanished <- mean <= 0
+  if (any(vanished)) {
+    log_density[vanished] <- (code * predictor - lgamma(code + 1))[vanished]
+  }
   if (order < 1L) return(list(log_density = log_density))
+  mean <- pmin(mean, 1e150)
   residual <- code - mean
   result <- list(log_density = log_density, first = list(residual, residual))
   if (order < 2L) return(result)
