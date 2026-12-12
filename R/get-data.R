@@ -929,7 +929,23 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
       unique_variances = .multilpa_table(
         function(x, data = NULL, vcov_type = NULL)
           .latents_unique_variance_frame(x, data = data, vcov_type = vcov_type),
-        c("data", "vcov_type"))),
+        c("data", "vcov_type")),
+      # Factor scores and standardized estimates (R/factor-mixture-structural-methods.R);
+      # built when asked for, so `what = "all"` and summary() are what they were.
+      factor_scores = .multilpa_table(
+        function(x, data = NULL) .fms_view_table(x, "factor_scores", data),
+        "data", in_all = FALSE),
+      class_factor_scores = .multilpa_table(
+        function(x, data = NULL) .fms_view_table(x, "class_factor_scores", data),
+        "data", in_all = FALSE),
+      standardized = .multilpa_table(
+        function(x, data = NULL, level = 0.95, vcov_type = NULL)
+          .fms_view_table(x, "standardized", data, level, vcov_type),
+        c("data", "level", "vcov_type"), in_all = FALSE),
+      r_squared = .multilpa_table(
+        function(x, data = NULL, level = 0.95, vcov_type = NULL)
+          .fms_view_table(x, "r_squared", data, level, vcov_type),
+        c("data", "level", "vcov_type"), in_all = FALSE)),
     # Clark et al.'s factor mixture models also have factor means and
     # (co)variances, and intercepts apart from the profile means.
     if (.latents_is_clark_structure(x$covariance_structure)) list(

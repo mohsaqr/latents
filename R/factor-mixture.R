@@ -610,6 +610,11 @@
 #' numerically: mixture IRT, the mixed Rasch model and the random-effect
 #' latent class model (see *Categorical indicators*).
 #'
+#' `profile_covariates`, `factor_regressions` and `direct_effects` add
+#' membership covariates, regressions of the factors (MIMIC and structural
+#' equation mixtures) and direct effects on indicators (see *Covariates and
+#' structural regressions*).
+#'
 #' @param data A data frame with one row per observation.
 #' @param vars Names of the indicator columns: numeric, or categorical ones
 #'   named in `categorical`, `ordinal` or `count`.
@@ -656,6 +661,21 @@
 #'   categories, any type), ordinal (an ordered factor or whole numbers) or
 #'   counts. Giving any of them fits a factor mixture model of categorical
 #'   indicators, and every indicator must then be in one of them.
+#' @param profile_covariates Names of complete numeric columns that predict
+#'   profile membership by a multinomial logit estimated jointly with the
+#'   factor mixture (Mplus's `c ON x`), the last profile the reference, as in
+#'   [lpa()]. For continuous indicators.
+#' @param factor_regressions Regressions of the factors, each term written
+#'   `"factor ~ predictor + predictor"`. A predictor is a complete numeric
+#'   column of `data` (a MIMIC model, Mplus's `f ON x`) or another factor (a
+#'   structural equation mixture, `f2 ON f1`). A character vector gives
+#'   effects equal across profiles; a list named by the terms, with values
+#'   `"equal"` or `"varying"`, frees the `"varying"` ones in each profile
+#'   (`list("f2 ~ f1" = "varying")`). Factors have the names given in
+#'   `n_factors`, or `factor_1`, `factor_2`, ... for a count.
+#' @param direct_effects Direct effects of covariates on indicators, each
+#'   term `"indicator ~ covariate"` (Mplus's `y ON x`), equal across profiles
+#'   or, in a list, `"varying"`, as `factor_regressions`.
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -674,8 +694,34 @@
 #'     `standard_error`), a variance where `factor` and `with` are the same;
 #'   * `"profiles"` and `"covariances"`: the profile means and the covariances
 #'     the model implies;
+#'   * `"factor_scores"`: one row per row of the data and factor (`row`,
+#'     `factor`, `score`, `standard_deviation`, `profile`, `profile_score`);
+#'     `"class_factor_scores"`: one row per row, profile and factor (`row`,
+#'     `profile`, `factor`, `posterior`, `score`, `standard_error`);
+#'   * `"standardized"`: one row per profile, parameter and standardization
+#'     (`profile`, `parameter`, `outcome`, `term`, `standardization`,
+#'     `unstandardized`, `estimate`, `standard_error`, `statistic`,
+#'     `p_value`, `conf_low`, `conf_high`); `"r_squared"`: one row per
+#'     profile and variable (`profile`, `variable`, `kind`, `r_squared`,
+#'     `standard_error`, `conf_low`, `conf_high`); both take `level` and
+#'     `vcov_type` (see *Factor scores and standardized estimates*);
 #'   * `"profile_probabilities"`, `"assignments"`, `"classification"`,
 #'     `"information_criteria"` and `"starts"`, as for [lpa()].
+#'
+#'   With `profile_covariates`, `factor_regressions` or `direct_effects` the
+#'   fit has class `latents_fmm_structural`, with [print()], [summary()],
+#'   [coef()], [vcov()], [logLik()], [nobs()], [plot()] (the loadings) and
+#'   [as.data.frame()]. Its [get_results()] tables are `"coefficients"` (the
+#'   primary one: every free parameter by `level`, `outcome`, `term` and
+#'   `parameter`, with `estimate`, `standard_error`, `statistic`, `p_value`,
+#'   `conf_low`, `conf_high`; the membership logits have `parameter =
+#'   "logit"`, labelled as for [lpa()]), the factor tables above,
+#'   `"factor_regressions"` (`profile`, `factor`, `predictor`, `estimate`)
+#'   and `"direct_effects"` (`profile`, `indicator`, `covariate`,
+#'   `estimate`), each with `standard_error`, `conf_low` and `conf_high`,
+#'   `"profile_probabilities"`, `"assignments"`, `"posteriors"`, `"entropy"`,
+#'   `"information_criteria"`, `"fit"` and `"starts"`; they take `level` and
+#'   `vcov_type` (`"observed"`, the default, or `"robust"`, Mplus's MLR).
 #'
 #'   The factor tables take `vcov_type`, `"observed"` or `"robust"` for
 #'   sandwich (MLR) standard errors; omitted, it is [parameter_inference()]'s
@@ -774,6 +820,62 @@
 #'   and [sensitivity()] refit the model by `fmm()` with its own arguments.
 #'   [plot()] draws the profile means and the loadings; [enumerate_fmm()]
 #'   compares numbers of profiles and factor structures.
+#' @section Covariates and structural regressions:
+#'   Within profile `k` the factors follow `eta = alpha_k + B_k eta + Gamma_k
+#'   x + zeta` and the indicators `y = nu_k + Lambda_k eta + K_k x + epsilon`,
+#'   and the profile is drawn with probability `exp(a_k + b_k' z) / sum_j
+#'   exp(a_j + b_j' z)`: `Gamma` holds the regressions of factors on
+#'   covariates and `B` those among factors (`factor_regressions`), `K` the
+#'   direct effects (`direct_effects`) and `b` the membership slopes
+#'   (`profile_covariates`). The measurement part is the model the switches
+#'   name: `loadings`, `intercepts`, `variance_model` and `factor_variances`
+#'   mean what they mean without covariates, and `alpha_k` are the factor
+#'   means of *Models* (intercepts, once a factor is regressed). A factor
+#'   regressed on another factor has a residual variance, uncorrelated with
+#'   the other factors; the other factors covary. Mplus's default factor
+#'   mixture with covariates is `intercepts = "equal"`; User's Guide example
+#'   7.20 is that with `n_factors = list(f1 = ..., f2 = ...)` and
+#'   `factor_regressions = list("f2 ~ f1" = "varying")`.
+#'
+#'   Regressions among factors need factors named by their indicators
+#'   (`n_factors` a list) and must be recursive. A covariate's effect on a
+#'   factor is not identified beside its direct effects on every indicator of
+#'   that factor. Covariates are used in their units and must be complete;
+#'   `missing = "fiml"` integrates missing indicators out. `weights` are not
+#'   taken.
+#'
+#'   The factor mixture without the structural part is searched first, as
+#'   `fmm()` searches it (`n_starts`, default 30); the log likelihood of the
+#'   full model is then maximized from that solution and from
+#'   `ceiling(n_starts / 3) - 1` random perturbations of it by a bounded
+#'   quasi-Newton search with analytic gradients, and the best start is
+#'   finished by Newton steps. `tol` (default `1e-8`) is the largest score
+#'   per observed value at a maximum, `max_iter` (default 2000) the
+#'   quasi-Newton iterations of a start. A variance on `min_variance` or an
+#'   observed information that is not positive definite is a
+#'   `latents_boundary` warning and gives no standard errors; a fit short of
+#'   a maximum warns `latents_unconverged`. Standard errors are from the
+#'   observed information or, with `vcov_type = "robust"`, the sandwich with
+#'   the rows as units (Mplus's MLR). The verbs that refit or compare [lpa()]
+#'   fits do not take a fit of this class.
+#' @section Factor scores and standardized estimates:
+#'   Factor scores are the regression method's within each profile (Thomson,
+#'   1951): the mean of the factors given the row's indicators and
+#'   covariates, with its conditional standard deviation. `"factor_scores"`
+#'   weights them by the row's posterior probabilities (`score`, Mplus's
+#'   saved `F`, with the standard deviation of that mixture) and gives the
+#'   score in the most likely profile (`profile_score`, Mplus's `C_F`). A
+#'   factor's origin is its mean in the reference profile.
+#'
+#'   `"standardized"` gives Mplus's three standardizations by profile:
+#'   `"stdyx"` (by the model's standard deviations of factors, indicators and
+#'   covariates), `"stdy"` (not the covariates') and `"std"` (the factors'
+#'   only); a variance becomes its share of the variable's variance, a
+#'   covariance of factors their correlation. `"r_squared"` is the explained
+#'   share of each indicator and regressed factor. Standard errors are the
+#'   delta method's; the covariates' covariance within a profile is the
+#'   posterior-weighted one, and its sampling variability enters as that of
+#'   a normal sample covariance of all rows, as in Mplus.
 #' @section Categorical indicators:
 #'   Within profile `k` one factor `f` is normal with mean `alpha_k` and
 #'   variance `psi_k`, and an indicator responds to `lambda_kj f` through its
@@ -854,7 +956,18 @@
 #'   one factor twice. Warnings: `latents_collinear_references` when the
 #'   reference indicators of an exploratory model of Clark et al. define
 #'   factors that correlate beyond 0.95. The fitting conditions are those of
-#'   [lpa()]. With categorical indicators: `latents_bad_argument` for a
+#'   [lpa()]. With covariates or structural regressions:
+#'   `latents_bad_argument` for a term that is not `"outcome ~ predictor"`,
+#'   names an unknown factor or indicator or an effect twice, a control the
+#'   model does not take, or covariates with categorical indicators;
+#'   `latents_bad_data` for a covariate that is absent, not numeric,
+#'   incomplete or constant, or a row without an observed indicator;
+#'   `latents_unidentified` for regressions among factors that are not named
+#'   by their indicators or not recursive, or an effect on a factor beside
+#'   direct effects on all its indicators; `latents_all_starts_failed`;
+#'   warnings `latents_boundary` and `latents_unconverged`; [vcov()] raises
+#'   `latents_boundary_fit` and `latents_no_converge`. With categorical
+#'   indicators: `latents_bad_argument` for a
 #'   switch or control the model does not take, or a control given twice;
 #'   `latents_bad_data` for an indicator in `categorical` with more than two
 #'   categories; `latents_unidentified` for more parameters than response
@@ -872,6 +985,9 @@
 #'   `latents_boundary_fit` for a fit at a boundary and `latents_no_converge`
 #'   for one that has not converged.
 #' @references
+#' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
+#' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
+#'
 #' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 #' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
 #' 443-459.
@@ -883,6 +999,14 @@
 #'
 #' Ghahramani, Z., & Hinton, G. E. (1997). *The EM algorithm for mixtures of
 #' factor analyzers* (Technical Report CRG-TR-96-1). University of Toronto.
+#'
+#' Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
+#' structural equation models for response-based segmentation and unobserved
+#' heterogeneity. *Marketing Science, 16*, 39-59.
+#'
+#' Joreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
+#' multiple indicators and multiple causes of a single latent variable.
+#' *Journal of the American Statistical Association, 70*, 631-639.
 #'
 #' Lubke, G. H., & Muthen, B. (2005). Investigating population heterogeneity
 #' with factor mixture models. *Psychological Methods, 10*, 21-39.
@@ -915,6 +1039,9 @@
 #' approaches to item analysis. *Applied Psychological Measurement, 14*,
 #' 271-282.
 #'
+#' Thomson, G. H. (1951). *The factorial analysis of human ability* (5th
+#' ed.). University of London Press.
+#'
 #' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
 #' convergent trapezoidal rule. *SIAM Review, 56*, 385-458.
 #' @seealso [lpa()] for profiles without factors; [enumerate_fmm()] to
@@ -937,7 +1064,27 @@
 #' fmm2
 #' get_results(fmm2, "factor_means")
 #' get_results(fmm2, "factor_covariances")
+#' get_results(fmm2, "standardized")
+#' head(get_results(fmm2, "factor_scores"))
 #' if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
+#'
+#' # Membership predicted by a covariate, the factor regressed on another
+#' set.seed(2)
+#' rows <- 500
+#' age <- rnorm(rows)
+#' support <- rnorm(rows)
+#' high <- rbinom(rows, 1, plogis(0.8 * age))
+#' ability <- 2 * high + 0.5 * support + rnorm(rows)
+#' scales <- data.frame(
+#'   s1 = ability + rnorm(rows, sd = 0.7), s2 = 0.8 * ability + rnorm(rows, sd = 0.7),
+#'   s3 = 0.7 * ability + rnorm(rows, sd = 0.7), s4 = 0.9 * ability + rnorm(rows, sd = 0.7),
+#'   age = age, support = support)
+#' mimic <- fmm(scales, c("s1", "s2", "s3", "s4"), n_profiles = 2,
+#'              intercepts = "equal", profile_covariates = "age",
+#'              factor_regressions = "factor_1 ~ support", n_starts = 6, seed = 1)
+#' mimic
+#' get_results(mimic, "coefficients")
+#' get_results(mimic, "factor_regressions")
 #'
 #' # Random-effect latent class model (Qu, Tan and Kutner, 1996) of six binary
 #' # answers: thresholds in each profile, one factor with shared loadings
@@ -966,7 +1113,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 intercepts = c("varying", "equal"),
                 factor_variances = c("equal", "varying", "zero"), ...,
                 categorical = character(), ordinal = character(),
-                count = character()) {
+                count = character(), profile_covariates = character(),
+                factor_regressions = character(), direct_effects = character()) {
   call <- match.call()
   # Read before `variance_model` is matched, which makes it supplied.
   variance_given <- !missing(variance_model)
@@ -990,6 +1138,15 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
       is.numeric(n_profiles) && length(n_profiles) == 1L && is.finite(n_profiles) &&
       n_profiles >= 1 && n_profiles == floor(n_profiles))
   controls <- list(...)
+  structural <- length(profile_covariates) > 0L || length(factor_regressions) > 0L ||
+    length(direct_effects) > 0L
+  if (structural && length(c(categorical, ordinal, count)) > 0L) {
+    stop(errorCondition(paste(
+      "`profile_covariates`, `factor_regressions` and `direct_effects` belong to",
+      "a factor mixture of continuous indicators; with `categorical`, `ordinal`",
+      "or `count` indicators they are not fitted."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (length(c(categorical, ordinal, count)) > 0L) {
     return(.fmc_entry(data, vars, n_profiles, n_factors,
                       list(loadings = loadings, intercepts = intercepts,
@@ -1001,6 +1158,13 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     stop(errorCondition(paste(
       "`loadings = \"rasch\"` is a model of categorical indicators; name them",
       "in `categorical` or `ordinal`."), class = "latents_bad_argument", call = NULL))
+  }
+  if (structural) {
+    return(.fms_entry(data, vars, n_profiles, n_factors,
+                      list(loadings = loadings, variance_model = variance_model,
+                           intercepts = intercepts, factor_variances = factor_variances),
+                      profile_covariates, factor_regressions, direct_effects,
+                      controls, call))
   }
   allowed <- .latents_factor_controls()
   if (length(controls) > 0L &&

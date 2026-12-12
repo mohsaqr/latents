@@ -17,7 +17,10 @@ fmm(
   ...,
   categorical = character(),
   ordinal = character(),
-  count = character()
+  count = character(),
+  profile_covariates = character(),
+  factor_regressions = character(),
+  direct_effects = character()
 )
 }
 \arguments{
@@ -76,6 +79,24 @@ indicators} lists.}
 categories, any type), ordinal (an ordered factor or whole numbers) or
 counts. Giving any of them fits a factor mixture model of categorical
 indicators, and every indicator must then be in one of them.}
+
+\item{profile_covariates}{Names of complete numeric columns that predict
+profile membership by a multinomial logit estimated jointly with the
+factor mixture (Mplus's \verb{c ON x}), the last profile the reference, as in
+\code{\link[=lpa]{lpa()}}. For continuous indicators.}
+
+\item{factor_regressions}{Regressions of the factors, each term written
+\code{"factor ~ predictor + predictor"}. A predictor is a complete numeric
+column of \code{data} (a MIMIC model, Mplus's \verb{f ON x}) or another factor (a
+structural equation mixture, \verb{f2 ON f1}). A character vector gives
+effects equal across profiles; a list named by the terms, with values
+\code{"equal"} or \code{"varying"}, frees the \code{"varying"} ones in each profile
+(\code{list("f2 ~ f1" = "varying")}). Factors have the names given in
+\code{n_factors}, or \code{factor_1}, \code{factor_2}, ... for a count.}
+
+\item{direct_effects}{Direct effects of covariates on indicators, each
+term \code{"indicator ~ covariate"} (Mplus's \verb{y ON x}), equal across profiles
+or, in a list, \code{"varying"}, as \code{factor_regressions}.}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
@@ -97,9 +118,34 @@ profile and pair of factors (\code{profile}, \code{factor}, \code{with}, \code{c
 \code{standard_error}), a variance where \code{factor} and \code{with} are the same;
 \item \code{"profiles"} and \code{"covariances"}: the profile means and the covariances
 the model implies;
+\item \code{"factor_scores"}: one row per row of the data and factor (\code{row},
+\code{factor}, \code{score}, \code{standard_deviation}, \code{profile}, \code{profile_score});
+\code{"class_factor_scores"}: one row per row, profile and factor (\code{row},
+\code{profile}, \code{factor}, \code{posterior}, \code{score}, \code{standard_error});
+\item \code{"standardized"}: one row per profile, parameter and standardization
+(\code{profile}, \code{parameter}, \code{outcome}, \code{term}, \code{standardization},
+\code{unstandardized}, \code{estimate}, \code{standard_error}, \code{statistic},
+\code{p_value}, \code{conf_low}, \code{conf_high}); \code{"r_squared"}: one row per
+profile and variable (\code{profile}, \code{variable}, \code{kind}, \code{r_squared},
+\code{standard_error}, \code{conf_low}, \code{conf_high}); both take \code{level} and
+\code{vcov_type} (see \emph{Factor scores and standardized estimates});
 \item \code{"profile_probabilities"}, \code{"assignments"}, \code{"classification"},
 \code{"information_criteria"} and \code{"starts"}, as for \code{\link[=lpa]{lpa()}}.
 }
+
+With \code{profile_covariates}, \code{factor_regressions} or \code{direct_effects} the
+fit has class \code{latents_fmm_structural}, with \code{\link[=print]{print()}}, \code{\link[=summary]{summary()}},
+\code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=nobs]{nobs()}}, \code{\link[=plot]{plot()}} (the loadings) and
+\code{\link[=as.data.frame]{as.data.frame()}}. Its \code{\link[=get_results]{get_results()}} tables are \code{"coefficients"} (the
+primary one: every free parameter by \code{level}, \code{outcome}, \code{term} and
+\code{parameter}, with \code{estimate}, \code{standard_error}, \code{statistic}, \code{p_value},
+\code{conf_low}, \code{conf_high}; the membership logits have \code{parameter = "logit"}, labelled as for \code{\link[=lpa]{lpa()}}), the factor tables above,
+\code{"factor_regressions"} (\code{profile}, \code{factor}, \code{predictor}, \code{estimate})
+and \code{"direct_effects"} (\code{profile}, \code{indicator}, \code{covariate},
+\code{estimate}), each with \code{standard_error}, \code{conf_low} and \code{conf_high},
+\code{"profile_probabilities"}, \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},
+\code{"information_criteria"}, \code{"fit"} and \code{"starts"}; they take \code{level} and
+\code{vcov_type} (\code{"observed"}, the default, or \code{"robust"}, Mplus's MLR).
 
 The factor tables take \code{vcov_type}, \code{"observed"} or \code{"robust"} for
 sandwich (MLR) standard errors; omitted, it is \code{\link[=parameter_inference]{parameter_inference()}}'s
@@ -147,6 +193,11 @@ With \code{categorical}, \code{ordinal} or \code{count} indicators, \code{fmm()}
 family for categorical responses, with one factor integrated out
 numerically: mixture IRT, the mixed Rasch model and the random-effect
 latent class model (see \emph{Categorical indicators}).
+
+\code{profile_covariates}, \code{factor_regressions} and \code{direct_effects} add
+membership covariates, regressions of the factors (MIMIC and structural
+equation mixtures) and direct effects on indicators (see \emph{Covariates and
+structural regressions}).
 }
 \section{Models}{
 
@@ -238,6 +289,66 @@ and \code{\link[=sensitivity]{sensitivity()}} refit the model by \code{fmm()} wi
 compares numbers of profiles and factor structures.
 }
 
+\section{Covariates and structural regressions}{
+
+Within profile \code{k} the factors follow \verb{eta = alpha_k + B_k eta + Gamma_k x + zeta} and the indicators \verb{y = nu_k + Lambda_k eta + K_k x + epsilon},
+and the profile is drawn with probability \verb{exp(a_k + b_k' z) / sum_j exp(a_j + b_j' z)}: \code{Gamma} holds the regressions of factors on
+covariates and \code{B} those among factors (\code{factor_regressions}), \code{K} the
+direct effects (\code{direct_effects}) and \code{b} the membership slopes
+(\code{profile_covariates}). The measurement part is the model the switches
+name: \code{loadings}, \code{intercepts}, \code{variance_model} and \code{factor_variances}
+mean what they mean without covariates, and \code{alpha_k} are the factor
+means of \emph{Models} (intercepts, once a factor is regressed). A factor
+regressed on another factor has a residual variance, uncorrelated with
+the other factors; the other factors covary. Mplus's default factor
+mixture with covariates is \code{intercepts = "equal"}; User's Guide example
+7.20 is that with \code{n_factors = list(f1 = ..., f2 = ...)} and
+\code{factor_regressions = list("f2 ~ f1" = "varying")}.
+
+Regressions among factors need factors named by their indicators
+(\code{n_factors} a list) and must be recursive. A covariate's effect on a
+factor is not identified beside its direct effects on every indicator of
+that factor. Covariates are used in their units and must be complete;
+\code{missing = "fiml"} integrates missing indicators out. \code{weights} are not
+taken.
+
+The factor mixture without the structural part is searched first, as
+\code{fmm()} searches it (\code{n_starts}, default 30); the log likelihood of the
+full model is then maximized from that solution and from
+\code{ceiling(n_starts / 3) - 1} random perturbations of it by a bounded
+quasi-Newton search with analytic gradients, and the best start is
+finished by Newton steps. \code{tol} (default \code{1e-8}) is the largest score
+per observed value at a maximum, \code{max_iter} (default 2000) the
+quasi-Newton iterations of a start. A variance on \code{min_variance} or an
+observed information that is not positive definite is a
+\code{latents_boundary} warning and gives no standard errors; a fit short of
+a maximum warns \code{latents_unconverged}. Standard errors are from the
+observed information or, with \code{vcov_type = "robust"}, the sandwich with
+the rows as units (Mplus's MLR). The verbs that refit or compare \code{\link[=lpa]{lpa()}}
+fits do not take a fit of this class.
+}
+
+\section{Factor scores and standardized estimates}{
+
+Factor scores are the regression method's within each profile (Thomson,
+1951): the mean of the factors given the row's indicators and
+covariates, with its conditional standard deviation. \code{"factor_scores"}
+weights them by the row's posterior probabilities (\code{score}, Mplus's
+saved \code{F}, with the standard deviation of that mixture) and gives the
+score in the most likely profile (\code{profile_score}, Mplus's \code{C_F}). A
+factor's origin is its mean in the reference profile.
+
+\code{"standardized"} gives Mplus's three standardizations by profile:
+\code{"stdyx"} (by the model's standard deviations of factors, indicators and
+covariates), \code{"stdy"} (not the covariates') and \code{"std"} (the factors'
+only); a variance becomes its share of the variable's variance, a
+covariance of factors their correlation. \code{"r_squared"} is the explained
+share of each indicator and regressed factor. Standard errors are the
+delta method's; the covariates' covariance within a profile is the
+posterior-weighted one, and its sampling variability enters as that of
+a normal sample covariance of all rows, as in Mplus.
+}
+
 \section{Categorical indicators}{
 
 Within profile \code{k} one factor \code{f} is normal with mean \code{alpha_k} and
@@ -320,7 +431,18 @@ latent class factor analysis with too few profiles, or a list in
 one factor twice. Warnings: \code{latents_collinear_references} when the
 reference indicators of an exploratory model of Clark et al. define
 factors that correlate beyond 0.95. The fitting conditions are those of
-\code{\link[=lpa]{lpa()}}. With categorical indicators: \code{latents_bad_argument} for a
+\code{\link[=lpa]{lpa()}}. With covariates or structural regressions:
+\code{latents_bad_argument} for a term that is not \code{"outcome ~ predictor"},
+names an unknown factor or indicator or an effect twice, a control the
+model does not take, or covariates with categorical indicators;
+\code{latents_bad_data} for a covariate that is absent, not numeric,
+incomplete or constant, or a row without an observed indicator;
+\code{latents_unidentified} for regressions among factors that are not named
+by their indicators or not recursive, or an effect on a factor beside
+direct effects on all its indicators; \code{latents_all_starts_failed};
+warnings \code{latents_boundary} and \code{latents_unconverged}; \code{\link[=vcov]{vcov()}} raises
+\code{latents_boundary_fit} and \code{latents_no_converge}. With categorical
+indicators: \code{latents_bad_argument} for a
 switch or control the model does not take, or a control given twice;
 \code{latents_bad_data} for an indicator in \code{categorical} with more than two
 categories; \code{latents_unidentified} for more parameters than response
@@ -357,7 +479,27 @@ fmm2 <- fmm(srl, srl_vars, n_profiles = 2, n_factors = 1,
 fmm2
 get_results(fmm2, "factor_means")
 get_results(fmm2, "factor_covariances")
+get_results(fmm2, "standardized")
+head(get_results(fmm2, "factor_scores"))
 if (requireNamespace("ggplot2", quietly = TRUE)) plot(fmm2)
+
+# Membership predicted by a covariate, the factor regressed on another
+set.seed(2)
+rows <- 500
+age <- rnorm(rows)
+support <- rnorm(rows)
+high <- rbinom(rows, 1, plogis(0.8 * age))
+ability <- 2 * high + 0.5 * support + rnorm(rows)
+scales <- data.frame(
+  s1 = ability + rnorm(rows, sd = 0.7), s2 = 0.8 * ability + rnorm(rows, sd = 0.7),
+  s3 = 0.7 * ability + rnorm(rows, sd = 0.7), s4 = 0.9 * ability + rnorm(rows, sd = 0.7),
+  age = age, support = support)
+mimic <- fmm(scales, c("s1", "s2", "s3", "s4"), n_profiles = 2,
+             intercepts = "equal", profile_covariates = "age",
+             factor_regressions = "factor_1 ~ support", n_starts = 6, seed = 1)
+mimic
+get_results(mimic, "coefficients")
+get_results(mimic, "factor_regressions")
 
 # Random-effect latent class model (Qu, Tan and Kutner, 1996) of six binary
 # answers: thresholds in each profile, one factor with shared loadings
@@ -381,6 +523,9 @@ get_results(irt, "responses")
 }
 }
 \references{
+Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
+mean- and covariance-structure models. \emph{Psychometrika, 64}, 475-494.
+
 Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},
 443-459.
@@ -392,6 +537,14 @@ Equation Modeling, 20}, 681-703.
 
 Ghahramani, Z., & Hinton, G. E. (1997). \emph{The EM algorithm for mixtures of
 factor analyzers} (Technical Report CRG-TR-96-1). University of Toronto.
+
+Jedidi, K., Jagpal, H. S., & DeSarbo, W. S. (1997). Finite-mixture
+structural equation models for response-based segmentation and unobserved
+heterogeneity. \emph{Marketing Science, 16}, 39-59.
+
+Joreskog, K. G., & Goldberger, A. S. (1975). Estimation of a model with
+multiple indicators and multiple causes of a single latent variable.
+\emph{Journal of the American Statistical Association, 70}, 631-639.
 
 Lubke, G. H., & Muthen, B. (2005). Investigating population heterogeneity
 with factor mixture models. \emph{Psychological Methods, 10}, 21-39.
@@ -423,6 +576,9 @@ class analysis for evaluating accuracy of diagnostic tests. \emph{Biometrics,
 Rost, J. (1990). Rasch models in latent classes: An integration of two
 approaches to item analysis. \emph{Applied Psychological Measurement, 14},
 271-282.
+
+Thomson, G. H. (1951). \emph{The factorial analysis of human ability} (5th
+ed.). University of London Press.
 
 Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
 convergent trapezoidal rule. \emph{SIAM Review, 56}, 385-458.
