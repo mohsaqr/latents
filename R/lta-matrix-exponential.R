@@ -3,66 +3,37 @@
 # A continuous-time Markov chain with intensity matrix Q (off-diagonal
 # entries the rates of the moves, rows summing to zero) has transition
 # probabilities P(t) = exp(Q t) over an interval of length t. They are
-# computed from the eigendecomposition Q = A diag(lambda) A^-1, which gives
-# every interval at once,
+# computed by uniformisation (Jensen 1953; Grassmann 1977): with L the
+# largest rate of leaving a profile and S = I + Q / L, a transition matrix,
 #
-#   P(t) = A diag(exp(lambda t)) A^-1,
-#   dP(t) / d theta = A (G o Psi(t)) A^-1,  G = A^-1 (dQ / d theta) A,
-#   Psi_ij(t) = (exp(lambda_i t) - exp(lambda_j t)) / (lambda_i - lambda_j),
-#   Psi_ii(t) = t exp(lambda_i t)
+#   P(t) = sum_n Poisson(n; L t) S^n,
 #
-# (Kalbfleisch and Lawless 1985, section 3; Jennrich and Bright 1976). An
-# intensity matrix need not be diagonalisable, and one that nearly is not has
-# an ill-conditioned A. Then the exponential is computed by scaling and
-# squaring with the degree-13 Pade approximant (Higham 2005), and the
-# derivative as the upper right block of the exponential of
-# [[Q t, (dQ / d theta) t], [0, Q t]] (Van Loan 1978).
+# a sum of non-negative terms, so no entry is lost to cancellation: a
+# probability of 1e-21 over a tiny interval and one of 1e-12 in a chain with
+# rates twelve orders of magnitude apart are both found to relative accuracy.
+# The derivative with respect to a log intensity is the same sum with the
+# derivative of S^n in place of S^n. The sum has about L t terms; where L t
+# is above 32 it is taken at t / 2^s and doubled s times,
 #
-# Higham, N. J. (2005). The scaling and squaring method for the matrix
-# exponential revisited. SIAM Journal on Matrix Analysis and Applications,
-# 26, 1179-1193.
-# Jennrich, R. I., & Bright, P. B. (1976). Fitting systems of linear
-# differential equations using computer generated exact derivatives.
-# Technometrics, 18, 385-392.
-# Kalbfleisch, J. D., & Lawless, J. F. (1985). The analysis of panel data
-# under a Markov assumption. Journal of the American Statistical Association,
-# 80, 863-871.
-# Van Loan, C. F. (1978). Computing integrals involving the matrix
-# exponential. IEEE Transactions on Automatic Control, 23, 395-404.
-
-#' Matrix exponential by scaling and squaring with the degree-13 Pade approximant
-#'
-#' @param matrix A square numeric matrix.
-#' @return `exp(matrix)`.
-#' @noRd
-.lta_ct_pade <- function(matrix) {
-  stopifnot("`matrix` must be a finite square numeric matrix" =
-              is.matrix(matrix) && is.numeric(matrix) &&
-              nrow(matrix) == ncol(matrix) && all(is.finite(matrix)))
-  size <- nrow(matrix)
-  identity <- diag(size)
-  norm_one <- max(colSums(abs(matrix)))
-  # Higham (2005), table 2.3: the degree-13 approximant is accurate to unit
-  # roundoff for a one-norm up to 5.37.
-  squarings <- if (norm_one > 5.371920351148152) {
-    as.integer(ceiling(log2(norm_one / 5.371920351148152)))
-  } else 0L
-  scaled <- matrix / 2^squarings
-  b <- c(64764752532480000, 32382376266240000, 7771770303897600,
-         1187353796428800, 129060195264000, 10559470521600, 670442572800,
-         33522128640, 1323241920, 40840800, 960960, 16380, 182, 1)
-  second <- scaled %*% scaled
-  fourth <- second %*% second
-  sixth <- fourth %*% second
-  odd <- scaled %*% (sixth %*% (b[14L] * sixth + b[12L] * fourth + b[10L] * second) +
-                       b[8L] * sixth + b[6L] * fourth + b[4L] * second +
-                       b[2L] * identity)
-  even <- sixth %*% (b[13L] * sixth + b[11L] * fourth + b[9L] * second) +
-    b[7L] * sixth + b[5L] * fourth + b[3L] * second + b[1L] * identity
-  result <- solve(even - odd, even + odd)
-  # Squaring undoes the scaling: each product is the square of the last.
-  Reduce(function(power, step) power %*% power, seq_len(squarings), result)
-}
+#   P(2 t) = P(t) P(t),  dP(2 t) = dP(t) P(t) + P(t) dP(t)
+#
+# (scaling and squaring; Moler and Van Loan 2003). Squaring doubles an error
+# in the rows' sums at every step (after fifty steps one of 1e-16 is of
+# order one), so after each step the rows of P are divided by their sums and
+# those of dP are brought back to a sum of zero: the two facts that hold of
+# every transition matrix and its derivative. Everything is formed from the
+# logs of the intensities and of the interval, so L t = exp(log L + log t)
+# is the only place a unit of time enters and no rate is formed on its own:
+# the result does not depend on the unit, and rates or intervals that are
+# not representable alone but have a representable product are computed.
+# Every result is checked before it is returned.
+#
+# Grassmann, W. K. (1977). Transient solutions in Markovian queueing
+# systems. Computers and Operations Research, 4, 47-53.
+# Jensen, A. (1953). Markoff chains as an aid in the study of Markoff
+# processes. Skandinavisk Aktuarietidskrift, 36, 87-91.
+# Moler, C., & Van Loan, C. (2003). Nineteen dubious ways to compute the
+# exponential of a matrix, twenty-five years later. SIAM Review, 45, 3-49.
 
 #' The moves of a chain: every ordered pair of distinct profiles
 #' @param n_profiles Number of profiles.
@@ -90,135 +61,186 @@
   generator
 }
 
-#' The eigendecomposition of an intensity matrix, when it can be used
-#'
-#' @param generator An intensity matrix.
-#' @return `NULL` when the matrix is not diagonalisable to working accuracy
-#'   (the eigenvector matrix is singular or reproduces the matrix with a
-#'   relative error above 1e-9); otherwise a list with `values`, `vectors`
-#'   and `inverse`.
+#' The largest load the uniformisation series is summed at
+#' @return `32`: the series then has at most about 130 terms; a larger load
+#'   is halved until it is below, and the result squared as often.
 #' @noRd
-.lta_ct_spectral <- function(generator) {
-  decomposition <- eigen(generator, symmetric = FALSE)
-  vectors <- decomposition$vectors
-  if (rcond(vectors) < 1e-12) return(NULL)
-  inverse <- solve(vectors)
-  rebuilt <- vectors %*% (decomposition$values * inverse)
-  error <- max(Mod(rebuilt - generator)) / max(1, max(abs(generator)))
-  if (!is.finite(error) || error > 1e-9) return(NULL)
-  list(values = decomposition$values, vectors = vectors, inverse = inverse)
+.lta_ct_series_load <- function() 32
+
+#' Refuse a matrix exponential that is not one
+#' @param ok Whether the check passed.
+#' @param what What failed, for the message.
+#' @return `NULL`, invisibly; raises `latents_bad_transition` otherwise.
+#' @noRd
+.lta_ct_require <- function(ok, what) {
+  if (isTRUE(ok)) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "The transition probabilities of an intensity matrix could not be",
+    "computed to working accuracy: %s."), what),
+    class = "latents_bad_transition", call = NULL))
 }
 
-#' The divided differences of the exponential at pairs of eigenvalues
-#'
-#' @param values Eigenvalues.
-#' @param times Interval lengths.
-#' @return A `length(times)` by `K^2` matrix; column `i + (j - 1) K` holds
-#'   `(exp(lambda_i t) - exp(lambda_j t)) / (lambda_i - lambda_j)`, with its
-#'   limit `t exp(lambda_i t)` where the two eigenvalues coincide.
+#' Products of matching pairs of small matrices, all pairs at once
+#' @param left,right Matrices with one row per pair, each row a `size` by
+#'   `size` matrix column by column.
+#' @param size Number of profiles.
+#' @return The products, laid out the same way.
 #' @noRd
-.lta_ct_divided_differences <- function(values, times) {
-  size <- length(values)
-  first <- rep(values, times = size)
-  second <- rep(values, each = size)
-  if (!is.complex(values)) {
-    # The larger eigenvalue of each pair is factored out, so the remaining
-    # exponent is never positive and nothing overflows:
-    # t exp(t max) (1 - exp(-t |d|)) / (t |d|).
-    exponent <- -outer(times, abs(first - second))
-    ratio <- ifelse(abs(exponent) < 1e-8, 1 + exponent / 2,
-                    expm1(exponent) / exponent)
-    return(times * exp(outer(times, pmax(first, second))) * ratio)
-  }
-  gap <- outer(times, first - second)
-  close <- Mod(gap) < 1e-5
-  series <- times * exp(outer(times, second)) * (1 + gap / 2 + gap^2 / 6)
-  quotient <- (exp(outer(times, first)) - exp(outer(times, second))) /
-    matrix(first - second, length(times), size^2, byrow = TRUE)
-  quotient[close] <- series[close]
-  quotient
+.lta_ct_products <- function(left, right, size) {
+  row <- rep(seq_len(size), times = size)
+  column <- rep(seq_len(size), each = size)
+  Reduce(`+`, lapply(seq_len(size), function(middle) {
+    left[, row + (middle - 1L) * size, drop = FALSE] *
+      right[, middle + (column - 1L) * size, drop = FALSE]
+  }))
+}
+
+#' The sums of the rows of small matrices, all matrices at once
+#' @param cells One row per matrix, column by column.
+#' @param size Number of profiles.
+#' @return One row per matrix, one column per row of it.
+#' @noRd
+.lta_ct_row_sums <- function(cells, size) {
+  Reduce(`+`, lapply(seq_len(size), function(column) {
+    cells[, (column - 1L) * size + seq_len(size), drop = FALSE]
+  }))
 }
 
 #' Transition probabilities of an intensity matrix over a set of intervals
 #'
 #' @param log_intensity One log intensity per move, in the order of
-#'   `.lta_ct_moves()`.
+#'   `.lta_ct_moves()`; `-Inf` is a move that is not made.
 #' @param n_profiles Number of profiles.
-#' @param times Positive interval lengths.
+#' @param times Non-negative interval lengths; `Inf` gives the limit.
 #' @param derivatives Whether to return the derivatives.
-#' @param method `"auto"` (the eigendecomposition where it is usable, the
-#'   Pade approximant otherwise), `"eigen"` or `"pade"`.
 #' @return A list with `probabilities` (`length(times)` by `K^2`; row `t`
 #'   holds `exp(Q t)` column by column, so column `from + (to - 1) K` is the
 #'   probability of `to` after `t` given `from`), `derivatives` (an array,
 #'   intervals by `K^2` by moves: the derivative with respect to each log
-#'   intensity; `NULL` unless asked for) and `method` (the one used).
+#'   intensity; `NULL` unless asked for) and `squarings` (the largest number
+#'   of doublings an interval needed). Raises `latents_bad_transition` when a
+#'   result is not a transition matrix, or a derivative's rows do not sum to
+#'   zero, to working accuracy.
 #' @noRd
 .lta_ct_transition_probabilities <- function(log_intensity, n_profiles, times,
-                                             derivatives = TRUE,
-                                             method = "auto") {
-  stopifnot("`method` must be \"auto\", \"eigen\" or \"pade\"" =
-              method %in% c("auto", "eigen", "pade"))
+                                             derivatives = TRUE) {
   moves <- .lta_ct_moves(n_profiles)
-  generator <- .lta_ct_generator(log_intensity, n_profiles)
-  spectral <- if (!identical(method, "pade") && all(is.finite(generator))) {
-    .lta_ct_spectral(generator)
-  }
-  if (identical(method, "eigen") && is.null(spectral)) {
-    stop(errorCondition(
-      "The intensity matrix is not diagonalisable to working accuracy.",
-      class = "latents_bad_transition", call = NULL))
-  }
+  n_moves <- nrow(moves)
+  stopifnot(
+    "`log_intensity` must hold one log intensity per move, none `NA` or `Inf`" =
+      is.numeric(log_intensity) && length(log_intensity) == n_moves &&
+      !anyNA(log_intensity) && all(log_intensity < Inf),
+    "`times` must be non-negative interval lengths" =
+      is.numeric(times) && !anyNA(times) && all(times >= 0))
+  size <- n_profiles
+  cells <- size^2
   n_times <- length(times)
-  cells <- n_profiles^2
-  if (is.null(spectral)) {
-    zero <- matrix(0, n_profiles, n_profiles)
-    by_time <- lapply(times, function(t) {
-      probabilities <- .lta_ct_pade(generator * t)
-      slopes <- if (derivatives) {
-        vapply(seq_len(nrow(moves)), function(u) {
-          direction <- zero
-          direction[moves[u, 1L], moves[u, 2L]] <- generator[moves[u, 1L], moves[u, 2L]]
-          direction[moves[u, 1L], moves[u, 1L]] <- -generator[moves[u, 1L], moves[u, 2L]]
-          block <- .lta_ct_pade(rbind(cbind(generator * t, direction * t),
-                                      cbind(zero, generator * t)))
-          as.vector(block[seq_len(n_profiles), n_profiles + seq_len(n_profiles)])
-        }, numeric(cells))
-      }
-      list(probabilities = as.vector(probabilities), slopes = slopes)
-    })
-    probabilities <- t(matrix(vapply(by_time, `[[`, numeric(cells), "probabilities"),
-                              cells, n_times))
-    slopes <- if (derivatives) {
-      aperm(array(vapply(by_time, `[[`, numeric(cells * nrow(moves)), "slopes"),
-                  c(cells, nrow(moves), n_times)), c(3L, 1L, 2L))
+  identity <- diag(size)
+  # The uniformisation rate, in logs: the largest rate of leaving a profile.
+  log_leaving <- vapply(seq_len(size), function(origin) {
+    values <- log_intensity[moves[, 1L] == origin]
+    top <- max(values)
+    if (top == -Inf) -Inf else top + log(sum(exp(values - top)))
+  }, numeric(1))
+  log_rate <- max(log_leaving)
+  if (log_rate == -Inf || n_times == 0L) {
+    # No move is ever made: every interval leaves the chain where it was.
+    return(list(
+      probabilities = matrix(as.vector(identity), n_times, cells, byrow = TRUE),
+      derivatives = if (derivatives) array(0, c(n_times, cells, n_moves)),
+      squarings = 0L))
+  }
+  relative <- exp(log_intensity - log_rate)
+  jump <- matrix(0, size, size)
+  jump[moves] <- relative
+  diag(jump) <- pmax(1 - rowSums(jump), 0)
+  load <- exp(log_rate + log(times))
+  cap <- .lta_ct_series_load()
+  # An interval beyond every representable load is taken at the largest:
+  # 1100 doublings of the series' load exceed the largest double.
+  squarings <- ifelse(load > cap, pmin(ceiling(log2(load / cap)), 1100), 0)
+  base <- ifelse(is.finite(load), load / 2^squarings, cap)
+  n_terms <- as.integer(stats::qpois(1e-18, max(base), lower.tail = FALSE)) + 2L
+  # Row u: the derivative of the jump matrix's row `from` with respect to
+  # the log intensity of move u, q (e_to - e_from).
+  direction <- matrix(0, n_moves, size)
+  direction[cbind(seq_len(n_moves), moves[, 2L])] <- relative
+  direction[cbind(seq_len(n_moves), moves[, 1L])] <- -relative
+  spread <- direction[rep(seq_len(n_moves), each = size), , drop = FALSE]
+  # The powers of the jump matrix and their derivatives, one after another:
+  # d S^n = d S^(n-1) S + S^(n-1) dS, the derivatives of the moves stacked
+  # in the rows.
+  terms <- Reduce(function(previous, term) {
+    list(power = previous$power %*% jump,
+         slope = if (derivatives) {
+           previous$slope %*% jump + as.vector(previous$power[, moves[, 1L]]) * spread
+         })
+  }, seq_len(n_terms), accumulate = TRUE,
+  init = list(power = identity,
+              slope = if (derivatives) matrix(0, size * n_moves, size)))
+  # The Poisson weights, each from the last: w_n = w_(n-1) m / n. The load is
+  # at most 32, so the first, exp(-m), is far from underflow.
+  weights <- matrix(unlist(Reduce(function(weight, term) weight * base / term,
+                                  seq_len(n_terms), accumulate = TRUE,
+                                  init = exp(-base))), n_times, n_terms + 1L)
+  probabilities <- weights %*% t(vapply(terms, function(term) as.vector(term$power),
+                                        numeric(cells)))
+  slopes <- if (derivatives) {
+    stacked <- weights %*% t(vapply(terms, function(term) as.vector(term$slope),
+                                    numeric(cells * n_moves)))
+    # A stacked derivative is (from, move) by to; the result is laid out
+    # intervals by (from, to) by move.
+    aperm(array(stacked, c(n_times, size, n_moves, size)), c(1L, 2L, 4L, 3L))
+  }
+  slopes <- if (derivatives) array(slopes, c(n_times, cells, n_moves))
+  tolerance <- 1e-9
+  # Doubling is a recursion on the last interval; each round doubles the
+  # intervals that still have doublings to make.
+  doubled <- Reduce(function(state, round) {
+    active <- which(squarings >= round)
+    current <- state$probabilities[active, , drop = FALSE]
+    if (derivatives) {
+      # Rows (interval, move): the two products of the product rule.
+      repeated <- current[rep(seq_along(active), times = n_moves), , drop = FALSE]
+      slope <- matrix(aperm(state$slopes[active, , , drop = FALSE], c(1L, 3L, 2L)),
+                      length(active) * n_moves, cells)
+      slope <- .lta_ct_products(slope, repeated, size) +
+        .lta_ct_products(repeated, slope, size)
     }
-    return(list(probabilities = pmax(probabilities, 0), derivatives = slopes,
-                method = "pade"))
-  }
-  vectors <- spectral$vectors
-  inverse <- spectral$inverse
-  # Row i + (j - 1) K: the rank-one matrix a_i b_j' as a vector, with a_i a
-  # column of the eigenvectors and b_j' a row of their inverse.
-  pairs <- kronecker(inverse, t(vectors))
-  diagonal <- (seq_len(n_profiles) - 1L) * n_profiles + seq_len(n_profiles)
-  probabilities <- Re(exp(outer(times, spectral$values)) %*%
-                        pairs[diagonal, , drop = FALSE])
-  slopes <- NULL
+    current <- .lta_ct_products(current, current, size)
+    sums <- .lta_ct_row_sums(current, size)
+    .lta_ct_require(all(is.finite(sums)) && max(abs(sums - 1)) <= tolerance,
+                    "the rows of a squared transition matrix do not sum to one")
+    current <- current / sums[, rep(seq_len(size), times = size), drop = FALSE]
+    state$probabilities[active, ] <- current
+    if (derivatives) {
+      # The rows of a derivative sum to zero; what rounding adds is taken
+      # out along the row of the transition matrix, the direction it grows in.
+      drift <- .lta_ct_row_sums(slope, size)
+      scale <- max(1, max(abs(slope)))
+      .lta_ct_require(all(is.finite(drift)) && max(abs(drift)) <= tolerance * scale,
+                      "the rows of a squared derivative do not sum to zero")
+      slope <- slope - drift[, rep(seq_len(size), times = size), drop = FALSE] *
+        current[rep(seq_along(active), times = n_moves), , drop = FALSE]
+      state$slopes[active, , ] <- aperm(array(slope, c(length(active), n_moves, cells)),
+                                        c(1L, 3L, 2L))
+    }
+    state
+  }, seq_len(max(squarings)), list(probabilities = probabilities, slopes = slopes))
+  probabilities <- doubled$probabilities
+  slopes <- doubled$slopes
+  sums <- .lta_ct_row_sums(probabilities, size)
+  .lta_ct_require(all(is.finite(probabilities)) && min(probabilities) >= 0 &&
+                    max(abs(sums - 1)) <= tolerance,
+                  "the result is not a matrix of probabilities whose rows sum to one")
   if (derivatives) {
-    divided <- .lta_ct_divided_differences(spectral$values, times)
-    n_moves <- nrow(moves)
-    # Column u: G_u = A^-1 (dQ / d log q_u) A as a vector, where dQ has
-    # q_u in the move's cell and -q_u on its origin's diagonal.
-    difference <- vectors[moves[, 2L], , drop = FALSE] -
-      vectors[moves[, 1L], , drop = FALSE]
-    rotated <- inverse[rep(seq_len(n_profiles), times = n_profiles), moves[, 1L],
-                       drop = FALSE] *
-      t(difference)[rep(seq_len(n_profiles), each = n_profiles), , drop = FALSE]
-    rotated <- rotated * rep(generator[moves], each = cells)
-    weighted <- pairs[, rep(seq_len(cells), times = n_moves), drop = FALSE] *
-      rotated[, rep(seq_len(n_moves), each = cells), drop = FALSE]
-    slopes <- array(Re(divided %*% weighted), c(n_times, cells, n_moves))
+    drift <- vapply(seq_len(n_moves), function(move) {
+      max(abs(.lta_ct_row_sums(matrix(slopes[, , move], n_times, cells), size)))
+    }, numeric(1))
+    .lta_ct_require(all(is.finite(slopes)) &&
+                      max(drift) <= tolerance * max(1, max(abs(slopes))),
+                    "the rows of a derivative do not sum to zero")
   }
-  list(probabilities = pmax(probabilities, 0), derivatives = slopes, method = "eigen")
+  list(probabilities = probabilities, derivatives = slopes,
+       squarings = as.integer(max(squarings)))
 }

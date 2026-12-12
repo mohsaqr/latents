@@ -212,10 +212,15 @@
 
 #' The marginal modal profile of every row
 #' @param fit A transition fit.
-#' @return One integer per data row.
+#' @return One integer per row of the fit's chain: per data row, or, for a
+#'   continuous-time fit, per row of a unit that was fitted.
 #' @noRd
 .lta_local_profiles <- function(fit) {
-  max.col(as.matrix(fit$subject_posteriors), ties.method = "first")
+  posteriors <- as.matrix(fit$subject_posteriors)
+  if (inherits(fit, "multilpa_ct_lta")) {
+    posteriors <- posteriors[fit$design$rows, , drop = FALSE]
+  }
+  max.col(posteriors, ties.method = "first")
 }
 
 #' Rename the group-class column of a decoding table for known classes

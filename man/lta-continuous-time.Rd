@@ -32,13 +32,16 @@ unit. The initial distribution is that of each unit's first observation.
 With \code{transition_covariates}, \eqn{\log q_{rs}(z) = \beta_{0,rs} + z^\top
 \beta_{rs}}: each covariate multiplies each intensity by a hazard ratio
 \eqn{\exp(\beta_{rs})}. The covariates are read at the observation that
-starts a gap and held until the next one, and are centred at their means
-over those observations, so \eqn{\beta_{0,rs}} is the log intensity at
-the mean of the covariates. The measurement model is that of \code{\link[=lta]{lta()}} with
+starts a gap and held until the next one (a unit's last observation may
+miss them), and are centred at their means over those observations, so
+\eqn{\beta_{0,rs}} is the log intensity at the mean of the covariates.
+The measurement model is that of \code{\link[=lta]{lta()}} with
 continuous indicators (normal within a profile, \code{variance_model} equal or
 varying) and \code{categorical} indicators, the same at every time. Under
 \code{missing = "fiml"} an indicator that is not observed is left out of its
-row; the times are always needed.
+row; the times are always needed. A unit none of whose rows observes an
+indicator is left out of the fit: it is not counted (\code{nobs()}, the BIC),
+its gaps are not among the gaps, and it is not classified.
 }
 
 \section{Estimation}{
@@ -46,19 +49,25 @@ row; the times are always needed.
 The likelihood is the forward recursion of the hidden Markov model with
 each step's transition matrix taken at the step's own gap (Jackson et al.
 2003). The matrix exponential and its derivative with respect to the
-intensities come from the eigendecomposition of \eqn{Q} (Kalbfleisch and
-Lawless 1985), and from scaling and squaring with a Pade approximant where
-\eqn{Q} is not diagonalisable (Higham 2005); \code{get_results(fit, "fit")}
-reports which was used in \code{exponential}. Each of the \code{n_starts} starts
-runs EM; the best is finished by quasi-Newton and Newton steps on the
-likelihood with its exact score, and \code{max_score} reports the largest
-derivative left. Standard errors come from the observed information (the
-differenced score) or, with \code{vcov_type = "robust"} or \code{"opg"}, the
-sandwich or the outer product of the units' scores; those of
-probabilities, intensities and sojourn times by the delta method, with
-intervals formed on the logit or log scale. Intensities with many
-distinct covariate values need one decomposition each at every step, so
-a continuous covariate is slower than a categorical one.
+intensities are computed by uniformisation (Jensen 1953; Grassmann 1977),
+a sum of non-negative terms that loses no probability to cancellation,
+with scaling and squaring over long gaps (Moler and Van Loan 2003). It
+is formed from the logs of the intensities and gaps, so the fit does not
+depend on the unit of time, and every result is checked to be a
+transition matrix. Each of the \code{n_starts} starts runs EM (not
+accelerated: \code{acceleration = "squarem"} is refused); the best is finished
+by quasi-Newton and Newton steps on the likelihood with its exact score,
+on standardised covariates, so neither does it depend on a covariate's
+unit. \code{max_score} reports the largest derivative left (on a bound, the
+part that points inside). An initial or response probability is at least
+\code{min_probability}, in EM and in the finish. Standard errors come from
+the observed information (the differenced score) or, with \code{vcov_type =
+"robust"} or \code{"opg"}, the sandwich or the outer product of the units'
+scores; those of probabilities, intensities and sojourn times by the
+delta method, with intervals formed on the logit or log scale.
+Intensities with many distinct covariate values need one exponential
+each at every step, so a continuous covariate is slower than a
+categorical one.
 }
 
 \section{The fit and its tables}{
@@ -77,7 +86,8 @@ expected number of observed gaps that start in \code{from} and end in \code{to};
 intensity, with its hazard ratio;
 \item \code{"coefficients"}: every parameter on its estimation scale (means, log
 variances, response logits against the first category, initial logits
-against the first profile, log intensities);
+against the first profile, both of the probabilities' parts above
+\code{min_probability}, and log intensities);
 \item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"information_criteria"},
 \code{"fit"} and \code{"starts"}.
 }
@@ -109,15 +119,19 @@ the continuous-time model, and an intensity then stops at a bound.
 occasions, occasion-specific transitions or measurement, initial or
 group covariates, direct effects, a second-order chain, stayers, weights,
 full covariances, ordinal, count or censored indicators, the emEM
-search); \code{latents_bad_time} for a \code{time} that is not numeric, a \code{Date} or
-a \code{POSIXct}; \code{latents_bad_covariate} for covariates that are constant or
-collinear over the observations that start a gap. A fit warns with
-\code{latents_boundary} when an intensity is at a numerical bound (a move the
-data show no sign of, or one too fast for the gaps to time), a
-probability or a variance is at its bound, or the information is not
+search, SQUAREM); \code{latents_bad_time} for a \code{time} that is not numeric, a
+\code{Date} or a \code{POSIXct}, or two times whose difference is not finite;
+\code{latents_bad_covariate} for covariates that are constant or collinear
+over the observations that start a gap, and \code{latents_bad_data} for one
+missing there. A fit warns with \code{latents_boundary} when an intensity is
+at a numerical bound (a move the data show no sign of, or one too fast
+for the gaps to time), a probability is at \code{min_probability}, a variance
+or a covariate effect is at its bound, or the information is not
 positive definite: Wald inference is then withheld (standard errors are
 \code{NA}, and \code{vcov()} raises \code{latents_boundary_fit}). \code{latents_unconverged}
-reports a score that is not zero at the estimates.
+reports a score that is not zero at the estimates, or a search that
+stopped on an error. \code{latents_bad_transition} reports a matrix
+exponential that could not be computed to working accuracy.
 }
 
 \examples{
@@ -142,18 +156,19 @@ Bockenholt, U. (2005). A latent Markov model for the analysis of
 longitudinal data collected in continuous time: states, durations, and
 transitions. \emph{Psychological Methods}, 10, 65-83.
 
-Higham, N. J. (2005). The scaling and squaring method for the matrix
-exponential revisited. \emph{SIAM Journal on Matrix Analysis and
-Applications}, 26, 1179-1193.
+Grassmann, W. K. (1977). Transient solutions in Markovian queueing
+systems. \emph{Computers and Operations Research}, 4, 47-53.
 
 Jackson, C. H., Sharples, L. D., Thompson, S. G., Duffy, S. W., & Couto,
 E. (2003). Multistate Markov models for disease progression with
 classification error. \emph{Journal of the Royal Statistical Society: Series
 D}, 52, 193-209.
 
-Kalbfleisch, J. D., & Lawless, J. F. (1985). The analysis of panel data
-under a Markov assumption. \emph{Journal of the American Statistical
-Association}, 80, 863-871.
+Jensen, A. (1953). Markoff chains as an aid in the study of Markoff
+processes. \emph{Skandinavisk Aktuarietidskrift}, 36, 87-91.
+
+Moler, C., & Van Loan, C. (2003). Nineteen dubious ways to compute the
+exponential of a matrix, twenty-five years later. \emph{SIAM Review}, 45, 3-49.
 }
 \seealso{
 \code{\link[=lta]{lta()}}; \code{\link[=get_viterbi]{get_viterbi()}} and \code{\link[=get_filtered]{get_filtered()}} for decoding.

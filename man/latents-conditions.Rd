@@ -50,7 +50,7 @@ name; an enumerated option such as \code{missing}, \code{boundary},
 \code{select_start}, \code{acceleration}, \code{centering}, \code{scaling},
 \code{variance_model}, \code{covariance_model}, \code{vcov_type} or \code{adjust} given a
 value outside its choices; or an argument the function or table ignores.}
-\item{\code{latents_bad_time}}{\code{time} is missing or repeats within a group.}
+\item{\code{latents_bad_time}}{\code{time} is missing, repeats in a group, or overflows.}
 \item{\code{latents_bad_categorical}}{A categorical indicator cannot be
  encoded, or \code{min_probability} is too large for its categories.}
 \item{\code{latents_bad_start}}{Supplied starting values lack a block the
@@ -68,8 +68,8 @@ no parameters satisfy.}
 already has more than one group class; was fitted to different
 indicators, profiles or measurement options than the stage requests; or
 was fitted with \code{weights}, \code{centering}, or ordinal or count indicators.}
-\item{\code{latents_bad_transition}}{A transition model was requested with
-fewer than two profiles, or with no group observed at two occasions.}
+\item{\code{latents_bad_transition}}{A transition model with fewer than two
+profiles or no group at two occasions; a matrix exponential that failed.}
 \item{\code{latents_bad_inference_data}}{Data supplied with a fitted model
 differ from the fitting data in row count, values or group ordering.}
 \item{\code{latents_no_indicator_data}}{A fit carries no stored indicators, so

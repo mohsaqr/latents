@@ -251,7 +251,8 @@
       row.names = NULL),
     initial = data.frame(
       derived("initial", "probability")[c("profile", "probability", measured)],
-      prevalence = unname(colMeans(fit$subject_posteriors)), row.names = NULL),
+      prevalence = unname(colMeans(
+        fit$subject_posteriors[fit$informative, , drop = FALSE])), row.names = NULL),
     responses = {
       table <- derived("response", "probability")
       table <- table[order(table$item, table$category, table$profile), ]
@@ -304,7 +305,8 @@
       modal = rep(fit$subject_profiles, times = n_profiles) ==
         rep(profiles, each = fit$n_observations)),
     entropy = {
-      classified <- fit$subject_posteriors
+      # The rows that observe an indicator, as the fit counts them.
+      classified <- fit$subject_posteriors[fit$informative, , drop = FALSE]
       entropy_sum <- -sum(ifelse(classified > 0, classified * log(classified), 0))
       data.frame(level = "individuals", n_classes = n_profiles,
                  n_units = nrow(classified), entropy_sum = entropy_sum,
@@ -316,11 +318,11 @@
     fit = data.frame(
       n_profiles = n_profiles, log_likelihood = fit$log_likelihood,
       n_parameters = fit$n_parameters, aic = fit$aic, bic = fit$bic,
-      bic_individual = fit$bic_individual, n_groups = fit$n_groups,
-      n_observations = fit$n_observations, n_occasions = fit$n_occasions,
+      bic_individual = fit$bic_individual, n_groups = fit$group_sample_size,
+      n_observations = fit$n_informative, n_occasions = fit$n_occasions,
       median_gap = fit$median_gap, converged = fit$converged,
       boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
-      max_score = fit$max_score, exponential = fit$exponential),
+      max_score = fit$max_score),
     starts = fit$starts,
     data = .latents_unmark_data(.latents_fit_data(fit)))
 }
@@ -375,7 +377,7 @@ print.multilpa_ct_lta <- function(x, ...) {
     "converged: %s\n"),
     x$n_profiles,
     if (length(x$spec$covariates) > 0L) " (intensities on covariates)" else "",
-    x$n_groups, x$n_observations, min(gaps, na.rm = TRUE), max(gaps, na.rm = TRUE),
+    x$group_sample_size, x$n_informative, min(gaps, na.rm = TRUE), max(gaps, na.rm = TRUE),
     x$median_gap, x$log_likelihood, x$n_parameters, x$bic,
     if (x$converged) "yes" else "no"))
   cat(paste("Tables: get_results(x, what = ), e.g. \"transitions\" (with",
@@ -401,8 +403,8 @@ summary.multilpa_ct_lta <- function(object, ...) {
     "summary()", paste("A continuous-time transition fit's summary takes `level`,",
                        "`vcov_type`, `interval` and `covariates`."))
   structure(list(
-    n_profiles = object$n_profiles, n_groups = object$n_groups,
-    n_observations = object$n_observations, n_occasions = object$n_occasions,
+    n_profiles = object$n_profiles, n_groups = object$group_sample_size,
+    n_observations = object$n_informative, n_occasions = object$n_occasions,
     n_parameters = object$n_parameters, log_likelihood = object$log_likelihood,
     aic = object$aic, bic = object$bic, bic_individual = object$bic_individual,
     converged = object$converged, boundary = object$boundary,

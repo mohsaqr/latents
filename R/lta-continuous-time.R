@@ -56,31 +56,40 @@
 #' With `transition_covariates`, \eqn{\log q_{rs}(z) = \beta_{0,rs} + z^\top
 #' \beta_{rs}}: each covariate multiplies each intensity by a hazard ratio
 #' \eqn{\exp(\beta_{rs})}. The covariates are read at the observation that
-#' starts a gap and held until the next one, and are centred at their means
-#' over those observations, so \eqn{\beta_{0,rs}} is the log intensity at
-#' the mean of the covariates. The measurement model is that of [lta()] with
+#' starts a gap and held until the next one (a unit's last observation may
+#' miss them), and are centred at their means over those observations, so
+#' \eqn{\beta_{0,rs}} is the log intensity at the mean of the covariates.
+#' The measurement model is that of [lta()] with
 #' continuous indicators (normal within a profile, `variance_model` equal or
 #' varying) and `categorical` indicators, the same at every time. Under
 #' `missing = "fiml"` an indicator that is not observed is left out of its
-#' row; the times are always needed.
+#' row; the times are always needed. A unit none of whose rows observes an
+#' indicator is left out of the fit: it is not counted (`nobs()`, the BIC),
+#' its gaps are not among the gaps, and it is not classified.
 #'
 #' @section Estimation:
 #' The likelihood is the forward recursion of the hidden Markov model with
 #' each step's transition matrix taken at the step's own gap (Jackson et al.
 #' 2003). The matrix exponential and its derivative with respect to the
-#' intensities come from the eigendecomposition of \eqn{Q} (Kalbfleisch and
-#' Lawless 1985), and from scaling and squaring with a Pade approximant where
-#' \eqn{Q} is not diagonalisable (Higham 2005); `get_results(fit, "fit")`
-#' reports which was used in `exponential`. Each of the `n_starts` starts
-#' runs EM; the best is finished by quasi-Newton and Newton steps on the
-#' likelihood with its exact score, and `max_score` reports the largest
-#' derivative left. Standard errors come from the observed information (the
-#' differenced score) or, with `vcov_type = "robust"` or `"opg"`, the
-#' sandwich or the outer product of the units' scores; those of
-#' probabilities, intensities and sojourn times by the delta method, with
-#' intervals formed on the logit or log scale. Intensities with many
-#' distinct covariate values need one decomposition each at every step, so
-#' a continuous covariate is slower than a categorical one.
+#' intensities are computed by uniformisation (Jensen 1953; Grassmann 1977),
+#' a sum of non-negative terms that loses no probability to cancellation,
+#' with scaling and squaring over long gaps (Moler and Van Loan 2003). It
+#' is formed from the logs of the intensities and gaps, so the fit does not
+#' depend on the unit of time, and every result is checked to be a
+#' transition matrix. Each of the `n_starts` starts runs EM (not
+#' accelerated: `acceleration = "squarem"` is refused); the best is finished
+#' by quasi-Newton and Newton steps on the likelihood with its exact score,
+#' on standardised covariates, so neither does it depend on a covariate's
+#' unit. `max_score` reports the largest derivative left (on a bound, the
+#' part that points inside). An initial or response probability is at least
+#' `min_probability`, in EM and in the finish. Standard errors come from
+#' the observed information (the differenced score) or, with `vcov_type =
+#' "robust"` or `"opg"`, the sandwich or the outer product of the units'
+#' scores; those of probabilities, intensities and sojourn times by the
+#' delta method, with intervals formed on the logit or log scale.
+#' Intensities with many distinct covariate values need one exponential
+#' each at every step, so a continuous covariate is slower than a
+#' categorical one.
 #'
 #' @section The fit and its tables:
 #' The fit has class `multilpa_ct_lta`. [get_results()] returns:
@@ -96,7 +105,8 @@
 #'   intensity, with its hazard ratio;
 #' * `"coefficients"`: every parameter on its estimation scale (means, log
 #'   variances, response logits against the first category, initial logits
-#'   against the first profile, log intensities);
+#'   against the first profile, both of the probabilities' parts above
+#'   `min_probability`, and log intensities);
 #' * `"assignments"`, `"posteriors"`, `"entropy"`, `"information_criteria"`,
 #'   `"fit"` and `"starts"`.
 #'
@@ -123,15 +133,19 @@
 #' occasions, occasion-specific transitions or measurement, initial or
 #' group covariates, direct effects, a second-order chain, stayers, weights,
 #' full covariances, ordinal, count or censored indicators, the emEM
-#' search); `latents_bad_time` for a `time` that is not numeric, a `Date` or
-#' a `POSIXct`; `latents_bad_covariate` for covariates that are constant or
-#' collinear over the observations that start a gap. A fit warns with
-#' `latents_boundary` when an intensity is at a numerical bound (a move the
-#' data show no sign of, or one too fast for the gaps to time), a
-#' probability or a variance is at its bound, or the information is not
+#' search, SQUAREM); `latents_bad_time` for a `time` that is not numeric, a
+#' `Date` or a `POSIXct`, or two times whose difference is not finite;
+#' `latents_bad_covariate` for covariates that are constant or collinear
+#' over the observations that start a gap, and `latents_bad_data` for one
+#' missing there. A fit warns with `latents_boundary` when an intensity is
+#' at a numerical bound (a move the data show no sign of, or one too fast
+#' for the gaps to time), a probability is at `min_probability`, a variance
+#' or a covariate effect is at its bound, or the information is not
 #' positive definite: Wald inference is then withheld (standard errors are
 #' `NA`, and `vcov()` raises `latents_boundary_fit`). `latents_unconverged`
-#' reports a score that is not zero at the estimates.
+#' reports a score that is not zero at the estimates, or a search that
+#' stopped on an error. `latents_bad_transition` reports a matrix
+#' exponential that could not be computed to working accuracy.
 #'
 #' @return Nothing; this page documents `lta(time_model = "continuous")`.
 #' @references
@@ -139,18 +153,19 @@
 #' longitudinal data collected in continuous time: states, durations, and
 #' transitions. *Psychological Methods*, 10, 65-83.
 #'
-#' Higham, N. J. (2005). The scaling and squaring method for the matrix
-#' exponential revisited. *SIAM Journal on Matrix Analysis and
-#' Applications*, 26, 1179-1193.
+#' Grassmann, W. K. (1977). Transient solutions in Markovian queueing
+#' systems. *Computers and Operations Research*, 4, 47-53.
 #'
 #' Jackson, C. H., Sharples, L. D., Thompson, S. G., Duffy, S. W., & Couto,
 #' E. (2003). Multistate Markov models for disease progression with
 #' classification error. *Journal of the Royal Statistical Society: Series
 #' D*, 52, 193-209.
 #'
-#' Kalbfleisch, J. D., & Lawless, J. F. (1985). The analysis of panel data
-#' under a Markov assumption. *Journal of the American Statistical
-#' Association*, 80, 863-871.
+#' Jensen, A. (1953). Markoff chains as an aid in the study of Markoff
+#' processes. *Skandinavisk Aktuarietidskrift*, 36, 87-91.
+#'
+#' Moler, C., & Van Loan, C. (2003). Nineteen dubious ways to compute the
+#' exponential of a matrix, twenty-five years later. *SIAM Review*, 45, 3-49.
 #' @seealso [lta()]; [get_viterbi()] and [get_filtered()] for decoding.
 #' @examples
 #' # Experience sampling: up to five beeps a day, many of them skipped, so
@@ -287,14 +302,18 @@ NULL
 #' @return A list with `means` and `variances` (profiles by indicators),
 #'   `response_probabilities` (a list of profiles-by-categories matrices),
 #'   `initial` (probabilities) and `intensity` (moves by one plus covariates).
+#'   A probability is `min_probability` plus its share of what the bounds of
+#'   its row leave, the shares a softmax of the logits: no value of the
+#'   logits gives a probability below the bound, in EM or after it.
 #' @noRd
 .lta_ct_unpack <- function(theta, spec) {
   blocks <- .lta_ct_blocks(spec)
   n_profiles <- spec$n_profiles
   d <- length(spec$continuous)
+  floor <- spec$min_probability
   softmax <- function(logits) {
     shifted <- logits - .multilpa_row_max(logits)
-    exp(shifted) / rowSums(exp(shifted))
+    floor + (1 - ncol(logits) * floor) * exp(shifted) / rowSums(exp(shifted))
   }
   variances <- exp(theta[blocks$variances])
   list(means = matrix(theta[blocks$means], n_profiles, d),
@@ -311,18 +330,47 @@ NULL
 #' Pack natural parameters into one vector
 #' @param parameters A list as `.lta_ct_unpack()` returns.
 #' @param spec From `.lta_ct_spec()`.
-#' @return The packed vector, unnamed.
+#' @return The packed vector, unnamed. A probability on its bound has a
+#'   share of zero, packed as the smallest share the logits' bounds allow.
 #' @noRd
 .lta_ct_pack <- function(parameters, spec) {
   variances <- if (identical(spec$variance_model, "equal")) {
     parameters$variances[1L, ]
   } else as.vector(parameters$variances)
+  floor <- spec$min_probability
+  # Logits, against the first column, of the shares above the bound.
+  logits <- function(probabilities) {
+    share <- pmax(probabilities - floor, exp(-2 * .lta_ct_logit_bound()))
+    as.vector(log(share[, -1L, drop = FALSE]) - log(share[, 1L]))
+  }
   unname(c(as.vector(parameters$means), log(variances),
-           unlist(lapply(parameters$response_probabilities, function(probabilities) {
-             as.vector(log(probabilities[, -1L, drop = FALSE]) - log(probabilities[, 1L]))
-           })),
-           log(parameters$initial[-1L]) - log(parameters$initial[1L]),
+           unlist(lapply(parameters$response_probabilities, logits)),
+           logits(matrix(parameters$initial, 1L)),
            as.vector(parameters$intensity)))
+}
+
+#' The bound of a logit of a probability's share above `min_probability`
+#' @return `25`: a share of exp(-25) is a probability on its bound.
+#' @noRd
+.lta_ct_logit_bound <- function() 25
+
+#' The bound of a standardised covariate effect on a log intensity
+#' @return `log(1e12)`: an intensity that changes by twelve orders of
+#'   magnitude per standard deviation of a covariate, the range the
+#'   intensities themselves are kept in.
+#' @noRd
+.lta_ct_slope_bound <- function() log(1e12)
+
+#' How far each probability is above its bound, and its share of the room
+#' @param probabilities A matrix of probabilities, a distribution per row.
+#' @param floor `min_probability`.
+#' @return A list with `share` (the softmax of the logits) and `ratio`
+#'   (the part of the probability that is above the bound, `1 - floor / p`:
+#'   the factor by which the bound flattens the score of a logit).
+#' @noRd
+.lta_ct_shares <- function(probabilities, floor) {
+  list(share = (probabilities - floor) / (1 - ncol(probabilities) * floor),
+       ratio = (probabilities - floor) / probabilities)
 }
 
 #' The data of a continuous-time fit laid out for the recursions
@@ -332,14 +380,18 @@ NULL
 #' @param layout Sequence layout (`occasions = "observed"`).
 #' @param group_index The unit of each row.
 #' @param times Observation time of each row.
-#' @param covariate_rows Rows by covariates, or `NULL`.
+#' @param covariate_rows Rows by covariates, or `NULL`; read only at the rows
+#'   that start a gap, and `NA` is allowed elsewhere.
 #' @return A list with the data; `gaps` (units by steps: the time from each
 #'   occasion to the next, `NA` past a unit's last); `patterns` (the distinct
 #'   pairs of covariate values and gap: `z`, an index into the rows of
 #'   `covariates`, and `time`); `interval_pattern` (units by steps: the
 #'   pattern of each step); `covariates` (the distinct covariate rows,
 #'   centred at `centres`, their mean over the observations that start a
-#'   gap); and `median_gap`.
+#'   gap); `scales` (their standard deviations over those observations);
+#'   and `median_gap`. Raises `latents_bad_time` for a gap that is not a
+#'   finite positive number (two times whose difference overflows) and
+#'   `latents_bad_data` for a covariate missing where a gap starts.
 #' @noRd
 .lta_ct_design <- function(x, codes, layout, group_index, times, covariate_rows = NULL) {
   slot <- layout$slot
@@ -348,31 +400,54 @@ NULL
   origin <- slot[, steps, drop = FALSE]
   destination <- slot[, steps + 1L, drop = FALSE]
   gaps <- matrix(times[destination] - times[origin], n_units)
-  inside <- !is.na(gaps)
+  inside <- !is.na(origin) & !is.na(destination)
+  if (any(!is.finite(gaps[inside]))) {
+    stop(errorCondition(paste(
+      "The gap between two consecutive observation times of a unit is not a",
+      "finite number: the times are too far apart for their difference."),
+      class = c("latents_bad_time", "latents_bad_data"), call = NULL))
+  }
   stopifnot("consecutive observations of a unit are ordered in time" =
               all(gaps[inside] > 0))
   n_covariates <- ncol(covariate_rows) %||% 0L
-  centres <- if (n_covariates > 0L) {
-    colMeans(covariate_rows[origin[inside], , drop = FALSE])
-  } else numeric(0)
-  centred <- if (n_covariates > 0L) sweep(covariate_rows, 2L, centres, "-") else
-    matrix(0, length(times), 0L)
-  row_key <- if (n_covariates > 0L) do.call(paste, c(as.data.frame(centred), sep = "\r")) else
-    rep("", length(times))
-  z_keys <- unique(row_key[origin[inside]])
+  started <- if (n_covariates > 0L) covariate_rows[origin[inside], , drop = FALSE] else
+    matrix(0, sum(inside), 0L)
+  if (anyNA(started)) {
+    stop(errorCondition(paste(
+      "Transition covariates must be complete at every observation that starts",
+      "a gap (a unit's last observation may miss them)."),
+      class = "latents_bad_data", call = NULL))
+  }
+  centres <- colMeans(started)
+  scales <- vapply(seq_len(n_covariates), function(column) {
+    spread <- sqrt(mean((started[, column] - centres[column])^2))
+    if (is.finite(spread) && spread > 0) spread else 1
+  }, numeric(1))
+  centred <- sweep(started, 2L, centres, "-")
+  # Distinct covariate rows, gaps and pairs of the two are matched on their
+  # values, column by column: no arithmetic on the codes, and no text of a
+  # number, can make two of them one.
+  z_of_step <- .lta_distinct_rows(as.data.frame(centred), n = sum(inside))
   distinct_gaps <- sort(unique(gaps[inside]))
-  key <- (match(row_key[origin[inside]], z_keys) - 1L) * length(distinct_gaps) +
-    match(gaps[inside], distinct_gaps)
-  distinct <- sort(unique(key))
+  gap_of_step <- match(gaps[inside], distinct_gaps)
+  pattern_of_step <- .lta_distinct_rows(list(z_of_step, gap_of_step))
+  # The patterns by covariate row and then gap.
+  first <- match(seq_len(max(pattern_of_step)), pattern_of_step)
+  sorted <- first[order(z_of_step[first], gap_of_step[first])]
   interval_pattern <- matrix(NA_integer_, n_units, length(steps))
-  interval_pattern[inside] <- match(key, distinct)
+  interval_pattern[inside] <- match(pattern_of_step, pattern_of_step[sorted])
+  stopifnot("every step inside a unit's span has its own pattern" =
+              !anyNA(interval_pattern[inside]) &&
+              all(distinct_gaps[gap_of_step[sorted]][interval_pattern[inside]] ==
+                    gaps[inside]))
   list(x = x, codes = codes, layout = layout, group_index = group_index,
        times = times, n_units = n_units, gaps = gaps,
-       patterns = data.frame(z = (distinct - 1L) %/% length(distinct_gaps) + 1L,
-                             time = distinct_gaps[(distinct - 1L) %% length(distinct_gaps) + 1L]),
+       patterns = data.frame(z = z_of_step[sorted],
+                             time = distinct_gaps[gap_of_step[sorted]]),
        interval_pattern = interval_pattern,
-       covariates = centred[match(z_keys, row_key), , drop = FALSE],
-       centres = centres, median_gap = stats::median(gaps[inside]))
+       covariates = centred[match(seq_len(max(z_of_step)), z_of_step), , drop = FALSE],
+       centres = centres, scales = scales,
+       median_gap = stats::median(gaps[inside]))
 }
 
 #' Transition probabilities of every pattern of covariates and gap
@@ -380,10 +455,9 @@ NULL
 #' @param design From `.lta_ct_design()`.
 #' @param n_profiles Number of profiles.
 #' @param derivatives Whether to return the derivatives.
-#' @return A list with `probabilities` (patterns by `K^2`), `derivatives`
+#' @return A list with `probabilities` (patterns by `K^2`) and `derivatives`
 #'   (patterns by `K^2` by moves, with respect to the log intensity of the
-#'   pattern's own covariate values) and `pade` (whether any intensity matrix
-#'   needed the Pade approximant).
+#'   pattern's own covariate values).
 #' @noRd
 .lta_ct_transitions <- function(intensity, design, n_profiles, derivatives = TRUE) {
   patterns <- design$patterns
@@ -392,6 +466,8 @@ NULL
   slopes <- if (derivatives) array(0, c(nrow(patterns), n_profiles^2, n_moves))
   by_z <- lapply(seq_len(nrow(design$covariates)), function(z) {
     rows <- which(patterns$z == z)
+    # The intensities stay in logs: the exponential forms their products
+    # with the gaps, so neither a rate nor a covariate effect overflows.
     log_intensity <- intensity[, 1L] +
       drop(intensity[, -1L, drop = FALSE] %*% design$covariates[z, ])
     c(list(rows = rows), .lta_ct_transition_probabilities(
@@ -402,9 +478,22 @@ NULL
     probabilities[part$rows, ] <- part$probabilities
     if (derivatives) slopes[part$rows, , ] <- part$derivatives
   }
-  list(probabilities = probabilities, derivatives = slopes,
-       pade = any(vapply(by_z, function(part) identical(part$method, "pade"),
-                         logical(1))))
+  list(probabilities = probabilities, derivatives = slopes)
+}
+
+#' The log of a transition probability, and the weight of its derivative
+#'
+#' A probability below 1e-300 is taken as 1e-300, in the likelihood and in
+#' its score alike: the log is then constant, and its derivative zero.
+#'
+#' @param probabilities Transition probabilities.
+#' @return A list with `log` and `inverse` (the derivative of the log with
+#'   respect to the probability), in the shape of `probabilities`.
+#' @noRd
+.lta_ct_log_probabilities <- function(probabilities) {
+  floored <- probabilities < 1e-300
+  list(log = log(ifelse(floored, 1e-300, probabilities)),
+       inverse = ifelse(floored, 0, 1 / probabilities))
 }
 
 #' Measurement log densities of every row under every profile
@@ -447,8 +536,8 @@ NULL
 #'   of its unit's data); `first` (units by profiles, at the first occasion);
 #'   `pattern_moves` (patterns by `K^2`: the expected number of steps of each
 #'   pattern from each profile to each profile); `moves` (their sum, origins
-#'   in rows); `probabilities` (patterns by `K^2`); `pade`; and, with
-#'   `scores`, `unit_scores` (units by parameters) and `score` (their sum).
+#'   in rows); `probabilities` (patterns by `K^2`); and, with `scores`,
+#'   `unit_scores` (units by parameters) and `score` (their sum).
 #' @noRd
 .lta_ct_evaluate <- function(theta, design, spec, scores = TRUE) {
   n_profiles <- spec$n_profiles
@@ -460,8 +549,13 @@ NULL
   log_density <- .lta_ct_log_density(parameters, design)
   emission <- .multilpa_sequence_emission(log_density, layout, validate = FALSE)
   transition <- .lta_ct_transitions(parameters$intensity, design, n_profiles, scores)
-  log_probabilities <- log(pmax(transition$probabilities, 1e-300))
+  logged <- .lta_ct_log_probabilities(transition$probabilities)
+  log_probabilities <- logged$log
   later <- seq_len(layout$n_occasions)[-1L]
+  # A step past a unit's last occasion is not made: the recursion holds the
+  # unit there and its pair of profiles is given no weight below, so the
+  # pattern it is handed is only a placeholder. Every step inside a span has
+  # its own pattern (`.lta_ct_design()` checks it).
   step_pattern <- function(t) {
     pattern <- design$interval_pattern[, t - 1L]
     pattern[is.na(pattern)] <- 1L
@@ -507,7 +601,7 @@ NULL
     unit_log_likelihood = unit_log_likelihood, posterior = posterior,
     first = occasion_posterior[[1L]], pattern_moves = pattern_moves,
     moves = matrix(colSums(pattern_moves), n_profiles, n_profiles),
-    probabilities = transition$probabilities, pade = transition$pade)
+    probabilities = transition$probabilities)
   if (!scores) return(result)
   x <- design$x
   d <- ncol(x)
@@ -536,20 +630,26 @@ NULL
     list(matrix(0, nrow(x), 0L)),
     lapply(seq_along(spec$categorical), function(item) {
       code <- design$codes[, item]
-      probabilities <- parameters$response_probabilities[[item]]
+      parts <- .lta_ct_shares(parameters$response_probabilities[[item]],
+                              spec$min_probability)
+      seen <- !is.na(code)
+      # The observed category's part above the bound, by row and profile.
+      above <- matrix(0, nrow(x), n_profiles)
+      above[seen, ] <- t(parts$ratio)[code[seen], , drop = FALSE]
       do.call(cbind, lapply(seq_len(spec$n_categories[item])[-1L], function(category) {
-        hit <- as.numeric(!is.na(code) & code == category)
-        seen <- as.numeric(!is.na(code))
-        posterior * (hit - seen * matrix(probabilities[, category], nrow(x),
-                                         n_profiles, byrow = TRUE))
+        hit <- as.numeric(seen & code == category)
+        posterior * above * (hit - seen * matrix(parts$share[, category], nrow(x),
+                                                 n_profiles, byrow = TRUE))
       }))
     })))
-  initial_scores <- sweep(result$first, 2L, parameters$initial, "-")[, -1L, drop = FALSE]
+  parts <- .lta_ct_shares(matrix(parameters$initial, 1L), spec$min_probability)
+  above <- sweep(result$first, 2L, as.vector(parts$ratio), "*")
+  initial_scores <- (above - outer(rowSums(above), as.vector(parts$share)))[, -1L, drop = FALSE]
   n_moves <- nrow(spec$moves)
   pattern_covariates <- design$covariates[design$patterns$z, , drop = FALSE]
   intensity_scores <- Reduce(`+`, lapply(seq_along(later), function(step) {
     pattern <- step_pattern(later[step])
-    weight <- pair[[step]] / pmax(transition$probabilities[pattern, , drop = FALSE], 1e-300)
+    weight <- pair[[step]] * logged$inverse[pattern, , drop = FALSE]
     base <- vapply(seq_len(n_moves), function(u) {
       rowSums(weight * matrix(transition$derivatives[pattern, , u], n_units, cells))
     }, numeric(n_units))
@@ -569,24 +669,30 @@ NULL
 #' Bounds of the packed parameters
 #'
 #' @param spec From `.lta_ct_spec()`.
-#' @param design From `.lta_ct_design()`.
+#' @param design From `.lta_ct_design()`, its covariates standardised.
 #' @return A list with `lower` and `upper`: log variances from the log of
-#'   `min_variance`; logits within the log odds of `min_probability`; log
-#'   intensities at the covariates' means between 1e-8 and 1e4 moves per
-#'   median gap.
+#'   `min_variance`; the logits of the probabilities' shares within
+#'   `.lta_ct_logit_bound()` (the probabilities themselves are never below
+#'   `min_probability`); log intensities at the covariates' means between
+#'   1e-8 and 1e4 moves per median gap; the effects of the standardised
+#'   covariates within `.lta_ct_slope_bound()`.
 #' @noRd
 .lta_ct_bounds <- function(spec, design) {
   blocks <- .lta_ct_blocks(spec)
   lower <- rep(-Inf, blocks$n)
   upper <- rep(Inf, blocks$n)
   if (spec$min_variance > 0) lower[blocks$variances] <- log(spec$min_variance)
-  logit <- -log(spec$min_probability)
   bounded <- c(unlist(blocks$responses), blocks$initial)
-  lower[bounded] <- -logit
-  upper[bounded] <- logit
-  baseline <- blocks$intensity[seq_len(nrow(spec$moves))]
-  lower[baseline] <- log(1e-8 / design$median_gap)
-  upper[baseline] <- log(1e4 / design$median_gap)
+  lower[bounded] <- -.lta_ct_logit_bound()
+  upper[bounded] <- .lta_ct_logit_bound()
+  n_moves <- nrow(spec$moves)
+  baseline <- blocks$intensity[seq_len(n_moves)]
+  # In logs: a median gap need not have a representable reciprocal.
+  lower[baseline] <- log(1e-8) - log(design$median_gap)
+  upper[baseline] <- log(1e4) - log(design$median_gap)
+  slopes <- blocks$intensity[-seq_len(n_moves)]
+  lower[slopes] <- -.lta_ct_slope_bound()
+  upper[slopes] <- .lta_ct_slope_bound()
   list(lower = lower, upper = upper)
 }
 
@@ -640,9 +746,9 @@ NULL
   objective <- function(point, derivatives) {
     transition <- .lta_ct_transitions(matrix(point, shape[1L]), design, n_profiles,
                                       derivatives)
-    probabilities <- pmax(transition$probabilities, 1e-300)
-    if (!derivatives) return(-sum(weight * log(probabilities)))
-    ratio <- weight / probabilities
+    logged <- .lta_ct_log_probabilities(transition$probabilities)
+    if (!derivatives) return(-sum(weight * logged$log))
+    ratio <- weight * logged$inverse
     base <- vapply(seq_len(shape[1L]), function(u) {
       sum(ratio * matrix(transition$derivatives[, , u], nrow(ratio)))
     }, numeric(1))
@@ -730,8 +836,11 @@ NULL
 #' @return A list with `theta`, `at` (the evaluation there), `information`
 #'   (`NULL` when a parameter is on a bound or it is not positive definite),
 #'   `on_bound` (which parameters are on a bound), `iterations`, `steps`,
-#'   `search_converged` (the search did not stop at its iteration limit) and
-#'   `max_score` (over the parameters off the bounds).
+#'   `status` (the search's own: 0 for a normal end, 1 for its iteration
+#'   limit, 51 and 52 for a warning and an error of L-BFGS-B) and
+#'   `max_score`, the largest absolute element of the projected score: the
+#'   score itself off the bounds, and on a bound the part of it that points
+#'   into the feasible region, which is zero at a constrained maximum.
 #' @noRd
 .lta_ct_finish <- function(theta, design, spec, max_iter, max_steps = 8L) {
   bounds <- .lta_ct_bounds(spec, design)
@@ -755,7 +864,9 @@ NULL
     control = list(maxit = max_iter, factr = 10, pgtol = 0))
   theta <- searched$par
   at <- .lta_ct_evaluate(theta, design, spec)
-  on_bound <- theta <= bounds$lower + 1e-8 | theta >= bounds$upper - 1e-8
+  at_lower <- theta <= bounds$lower + 1e-8
+  at_upper <- theta >= bounds$upper - 1e-8
+  on_bound <- at_lower | at_upper
   information <- if (!any(on_bound)) .lta_ct_information(theta, design, spec)
   steps <- 0L
   improving <- TRUE
@@ -782,8 +893,33 @@ NULL
   }
   list(theta = theta, at = at, information = information, on_bound = on_bound,
        iterations = as.integer(searched$counts[["gradient"]]), steps = steps,
-       search_converged = searched$convergence != 1L,
-       max_score = max(abs(at$score[!on_bound]), 0))
+       status = as.integer(searched$convergence),
+       max_score = max(abs(.lta_ct_projected_score(at$score, at_lower, at_upper))))
+}
+
+#' The score projected onto the bounds
+#' @param score The score.
+#' @param at_lower,at_upper Which parameters are on their lower and upper
+#'   bounds.
+#' @return The score off the bounds; on a bound, the part of it that points
+#'   into the feasible region (a positive derivative on a lower bound, a
+#'   negative one on an upper bound), zero at a constrained maximum.
+#' @noRd
+.lta_ct_projected_score <- function(score, at_lower, at_upper) {
+  ifelse(at_lower, pmax(score, 0), ifelse(at_upper, pmin(score, 0), score))
+}
+
+#' Whether a finished search has converged
+#'
+#' @param status The status of L-BFGS-B: 0 for a normal end, 1 for its
+#'   iteration limit, 51 and 52 for a warning and an error.
+#' @param max_score The largest absolute element of the projected score.
+#' @return `TRUE` when the projected score is zero to 1e-3 and the search
+#'   ended of its own accord; after any other end only when the Newton steps
+#'   that followed left a score that is zero to their own accuracy, 1e-6.
+#' @noRd
+.lta_ct_converged <- function(status, max_score) {
+  isTRUE(max_score <= 1e-3) && (identical(status, 0L) || max_score <= 1e-6)
 }
 
 #' Starting values of a continuous-time model
@@ -800,7 +936,7 @@ NULL
   n_profiles <- spec$n_profiles
   d <- length(spec$continuous)
   transition <- matrix(start$transition_probabilities[, , 1L], n_profiles)
-  intensity <- cbind(log(pmax(transition[spec$moves], 1e-6) / design$median_gap),
+  intensity <- cbind(log(pmax(transition[spec$moves], 1e-6)) - log(design$median_gap),
                      matrix(0, nrow(spec$moves), length(spec$covariates)))
   .lta_ct_pack(list(
     means = matrix(start$means, n_profiles, d),
@@ -831,11 +967,25 @@ NULL
   categorical <- intersect(vars, categorical)
   measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing,
                                               min_probability)
-  x <- measurement$x
-  codes <- measurement$codes
-  min_variance <- .latents_resolve_min_variance(min_variance, x)
+  if (min_probability * n_profiles >= 1) {
+    stop(errorCondition(sprintf(
+      "`min_probability` of %g leaves no room for %d profiles.", min_probability,
+      n_profiles), class = "latents_bad_argument", call = NULL))
+  }
   groups <- .multilpa_prepare_groups(data[[id]])
-  layout <- .multilpa_sequence_layout(groups$index, times, groups$n, "observed")
+  # A unit none of whose rows observes an indicator says nothing about any
+  # parameter. It is left out of the fit, as `drop_empty = TRUE` leaves it
+  # out of the other transition models: its gaps do not enter the median
+  # gap or the patterns, and it is not counted or classified.
+  informative <- .lta_observed_rows(measurement$x, measurement$codes)
+  informative_group <- seq_len(groups$n) %in% groups$index[informative]
+  rows <- which(informative_group[groups$index])
+  units <- which(informative_group)
+  x <- measurement$x[rows, , drop = FALSE]
+  codes <- if (!is.null(measurement$codes)) measurement$codes[rows, , drop = FALSE]
+  unit_of_row <- match(groups$index[rows], units)
+  min_variance <- .latents_resolve_min_variance(min_variance, x)
+  layout <- .multilpa_sequence_layout(unit_of_row, times[rows], length(units), "observed")
   if (layout$n_occasions < 2L) {
     stop(errorCondition(
       "No group is observed at two occasions, so no transition can be estimated.",
@@ -846,10 +996,23 @@ NULL
       "No occasion after the first has an observed indicator, so no transition",
       "can be estimated."), class = "latents_bad_transition", call = NULL))
   }
-  covariate_rows <- .lta_covariate_matrix(data, transition_covariates)
-  design <- .lta_ct_design(x, codes, layout, groups$index, times, covariate_rows)
+  # The covariates are read where a gap starts; a unit's last observation
+  # starts none and may miss them.
+  steps <- seq_len(layout$n_occasions - 1L)
+  starting <- layout$slot[, steps][!is.na(layout$slot[, steps + 1L])]
+  covariate_rows <- NULL
+  if (length(transition_covariates) > 0L) {
+    started <- .lta_covariate_matrix(data[rows[starting], , drop = FALSE],
+                                     transition_covariates)
+    covariate_rows <- matrix(NA_real_, length(rows), ncol(started),
+                             dimnames = list(NULL, colnames(started)))
+    covariate_rows[starting, ] <- started
+  }
+  reported <- .lta_ct_design(x, codes, layout, unit_of_row, times[rows], covariate_rows)
+  reported$rows <- rows
+  reported$units <- units
   if (!is.null(covariate_rows)) {
-    started <- design$covariates[design$patterns$z, , drop = FALSE]
+    started <- reported$covariates[reported$patterns$z, , drop = FALSE]
     if (qr(cbind(1, started))$rank < ncol(started) + 1L) {
       stop(errorCondition(paste(
         "The transition covariates are constant or collinear over the",
@@ -857,6 +1020,11 @@ NULL
         "are not identified."), class = "latents_bad_covariate", call = NULL))
     }
   }
+  # The search runs on standardised covariates, so that its steps and its
+  # bounds do not depend on a covariate's unit; the estimates are put back
+  # on the covariates' own scale when the fit is assembled.
+  design <- reported
+  design$covariates <- sweep(reported$covariates, 2L, reported$scales, "/")
   spec <- .lta_ct_spec(measurement$continuous, categorical,
                        measurement$n_categories %||% integer(0), n_profiles,
                        variance_model, colnames(covariate_rows) %||% character(0),
@@ -869,22 +1037,32 @@ NULL
   .latents_local_seed(seed)
   initial <- .latents_prepare_starts(n_starts, function(start_index) {
     start <- .multilpa_transition_initialize(
-      x, groups$index, n_profiles, 1L, variance_model, min_variance, start_index,
+      x, unit_of_row, n_profiles, 1L, variance_model, min_variance, start_index,
       "diagonal", codes, measurement$n_categories, min_probability)
     .lta_ct_start(start, spec, design)
   })
   n_observed <- .latents_observed_values(x, codes)
   context <- list(
-    design = design, spec = spec, max_iter = max_iter,
+    design = design, reported_design = reported, spec = spec, max_iter = max_iter,
     tol = max(tol, .lta_ct_search_tolerance()), requested_tol = tol,
     n_observed = n_observed, n_starts = n_starts, screen = NULL,
     select_start = select_start, structure = NULL, call = call, vars = vars,
     id = id, time = time, time_values = time_values, groups = groups,
-    layout = layout, missing = missing, levels = measurement$encoded$levels,
+    informative = informative, missing = missing,
+    levels = measurement$encoded$levels,
     transition_covariates = transition_covariates, row_names = rownames(data))
   .lta_plan(context, initial, .lta_ct_run_start, .lta_ct_finalise,
             c("design", "spec", "max_iter", "tol", "n_observed"),
             n_observed = n_observed)
+}
+
+#' Which rows observe at least one indicator
+#' @param x Rows by continuous indicators.
+#' @param codes Rows by categorical indicators, or `NULL`.
+#' @return One logical per row.
+#' @noRd
+.lta_observed_rows <- function(x, codes) {
+  rowSums(!is.na(x)) + (if (is.null(codes)) 0L else rowSums(!is.na(codes))) > 0L
 }
 
 #' The EM stopping step, per observed value, while starts are compared
@@ -921,8 +1099,9 @@ NULL
 #' @noRd
 .lta_ct_finalise <- function(starts, context) {
   design <- context$design
+  reported <- context$reported_design
   spec <- context$spec
-  layout <- context$layout
+  layout <- design$layout
   groups <- context$groups
   n_profiles <- spec$n_profiles
   attempts <- starts$attempts
@@ -934,10 +1113,21 @@ NULL
   } else {
     list(theta = best$theta, at = .lta_ct_evaluate(best$theta, design, spec),
          information = NULL, on_bound = rep(FALSE, length(best$theta)),
-         iterations = 0L, steps = 0L, search_converged = FALSE, max_score = NA_real_)
+         iterations = 0L, steps = 0L, status = NA_integer_, max_score = NA_real_)
   }
-  theta <- stats::setNames(finished$theta, .lta_ct_names(spec, context$levels))
+  blocks <- .lta_ct_blocks(spec)
+  n_moves <- nrow(spec$moves)
+  # From the standardised covariates to their own scale: an effect per unit
+  # of a covariate is the effect per standard deviation over the deviation.
+  # The scores and the information change with it by the chain rule.
+  unit <- rep(1, blocks$n)
+  unit[blocks$intensity[-seq_len(n_moves)]] <- rep(1 / reported$scales, each = n_moves)
+  theta <- stats::setNames(finished$theta * unit, .lta_ct_names(spec, context$levels))
   at <- finished$at
+  information <- if (!is.null(finished$information)) {
+    finished$information / outer(unit, unit)
+  }
+  unit_scores <- sweep(at$unit_scores, 2L, unit, "/")
   parameters <- .lta_ct_unpack(theta, spec)
   profile_names <- paste0("profile_", seq_len(n_profiles))
   dimnames(parameters$means) <- dimnames(parameters$variances) <-
@@ -949,19 +1139,33 @@ NULL
     }), spec$categorical)
   generator <- .lta_ct_baseline_generator(theta, spec)
   dimnames(generator) <- list(profile_names, profile_names)
-  subject_posteriors <- at$posterior
-  dimnames(subject_posteriors) <- list(context$row_names, profile_names)
+  # The units that were fitted are classified; a unit with no observed
+  # indicator is not.
+  n_rows <- length(groups$index)
+  subject_posteriors <- matrix(NA_real_, n_rows, n_profiles,
+                               dimnames = list(context$row_names, profile_names))
+  subject_posteriors[reported$rows, ] <- at$posterior
+  subject_profiles <- rep(NA_integer_, n_rows)
+  subject_profiles[reported$rows] <- max.col(at$posterior, ties.method = "first")
+  informative <- context$informative
+  n_informative <- sum(informative)
+  group_sample_size <- length(reported$units)
   log_likelihood <- at$log_likelihood
   n_parameters <- length(theta)
-  rate <- generator[spec$moves]
+  log_rate <- parameters$intensity[, 1L]
   # A move that the data give no sign of has an intensity at its lower
   # bound; one too fast to be timed by these gaps is at its upper bound.
-  intensity_boundary <- any(rate <= 1e-6 / design$median_gap |
-                              rate >= 1e3 / design$median_gap)
-  probability_boundary <- any(c(parameters$initial,
-                                unlist(parameters$response_probabilities)) <= 1e-6)
+  intensity_boundary <- any(log_rate <= log(1e-6) - log(design$median_gap) |
+                              log_rate >= log(1e3) - log(design$median_gap))
+  # A probability whose share of the room above `min_probability` is gone.
+  shares <- unlist(lapply(c(list(matrix(parameters$initial, 1L)),
+                            parameters$response_probabilities), function(probabilities) {
+    .lta_ct_shares(probabilities, spec$min_probability)$share
+  }))
+  probability_boundary <- any(shares <= 1e-6)
   variance_boundary <- spec$min_variance > 0 && length(spec$continuous) > 0L &&
     any(parameters$variances <= 2 * spec$min_variance)
+  slope_boundary <- any(finished$on_bound[blocks$intensity[-seq_len(n_moves)]])
   # Starting values that were not estimated are on no boundary of a fit.
   intensity_boundary <- estimated && intensity_boundary
   probability_boundary <- estimated && probability_boundary
@@ -969,10 +1173,11 @@ NULL
   at_bound <- intensity_boundary || probability_boundary || variance_boundary ||
     any(finished$on_bound)
   singular <- estimated && !at_bound && is.null(finished$information)
-  # The search ended before its iteration limit, at a zero score in every
-  # parameter that is not on a bound.
-  converged <- estimated && isTRUE(finished$search_converged) &&
-    finished$max_score <= 1e-3
+  # The projected score is zero at the estimates, and the search ended of
+  # its own accord. A search that L-BFGS-B abandoned (its statuses 51 and
+  # 52) or that ran out of iterations has converged only where the Newton
+  # steps that followed left a score that is zero to their own accuracy.
+  converged <- estimated && .lta_ct_converged(finished$status, finished$max_score)
   start_table <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
     attempt <- attempts[[start_index]]
     ok <- valid[start_index]
@@ -984,17 +1189,20 @@ NULL
   }))
   replication_tolerance <- .latents_replication_tolerance(context$n_observed)
   result <- structure(list(
-    call = context$call, vars = context$vars, spec = spec, design = design,
+    call = context$call, vars = context$vars, spec = spec, design = reported,
     categorical = spec$categorical, categorical_levels = stats::setNames(
       context$levels %||% list(), spec$categorical),
     continuous = spec$continuous, id = context$id, time = context$time,
     time_model = "continuous", time_values = context$time_values,
     transition_covariates = context$transition_covariates,
-    covariate_means = stats::setNames(design$centres, spec$covariates),
+    covariate_means = stats::setNames(reported$centres, spec$covariates),
+    covariate_scales = stats::setNames(reported$scales, spec$covariates),
     group_ids = groups$ids, group_values = groups$values,
     group_index = groups$index, n_groups = groups$n,
-    n_observations = layout$n_observations, n_occasions = layout$n_occasions,
-    sequence_lengths = stats::setNames(layout$span, groups$ids),
+    n_observations = n_rows, n_informative = n_informative,
+    informative = informative, n_informative_groups = group_sample_size,
+    drop_empty = TRUE, n_occasions = layout$n_occasions,
+    sequence_lengths = stats::setNames(groups$sizes, groups$ids),
     median_gap = design$median_gap, missing = context$missing,
     n_profiles = n_profiles, coefficients = theta, means = parameters$means,
     variances = parameters$variances,
@@ -1003,18 +1211,17 @@ NULL
     intensities = generator,
     transition_counts = structure(at$moves,
                                   dimnames = list(profile_names, profile_names)),
-    subject_posteriors = subject_posteriors,
-    subject_profiles = max.col(subject_posteriors, ties.method = "first"),
-    information = finished$information, unit_scores = at$unit_scores,
+    subject_posteriors = subject_posteriors, subject_profiles = subject_profiles,
+    information = information, unit_scores = unit_scores,
     log_likelihood = log_likelihood, n_parameters = n_parameters,
     aic = -2 * log_likelihood + 2 * n_parameters,
-    bic = -2 * log_likelihood + log(groups$n) * n_parameters,
-    bic_individual = -2 * log_likelihood + log(layout$n_observations) * n_parameters,
-    group_sample_size = groups$n, converged = converged,
+    bic = -2 * log_likelihood + log(group_sample_size) * n_parameters,
+    bic_individual = -2 * log_likelihood + log(n_informative) * n_parameters,
+    group_sample_size = group_sample_size, converged = converged,
     iterations = best$iterations + finished$iterations,
     log_likelihood_history = c(best$history, log_likelihood),
     newton_steps = finished$steps, max_score = finished$max_score,
-    exponential = if (isTRUE(at$pade)) "pade" else "eigen",
+    search_status = finished$status,
     starts = start_table, best_start = starts$best_start,
     n_failed_starts = sum(!valid),
     boundary = at_bound || singular, intensity_boundary = intensity_boundary,
@@ -1035,8 +1242,12 @@ NULL
   if (estimated && !converged) {
     warning(warningCondition(sprintf(paste(
       "The fit did not converge: the largest derivative of the log likelihood",
-      "at the reported estimates is %.2g. Increase max_iter and inspect",
-      "get_results(fit, \"starts\")."), finished$max_score),
+      "at the reported estimates is %.2g%s. Increase max_iter and inspect",
+      "get_results(fit, \"starts\")."), finished$max_score,
+      if (finished$status %in% c(51L, 52L)) {
+        sprintf(", and the search stopped on an error (L-BFGS-B status %d)",
+                finished$status)
+      } else ""),
       class = "latents_unconverged", call = NULL))
   }
   if (intensity_boundary) {
@@ -1046,14 +1257,24 @@ NULL
       "time. Wald inference is withheld."),
       class = "latents_boundary", call = NULL))
   } else if (probability_boundary) {
-    warning(warningCondition(paste(
-      "An initial or response probability is at its numerical boundary;",
-      "Wald inference is withheld."), class = "latents_boundary", call = NULL))
+    warning(warningCondition(sprintf(paste(
+      "An initial or response probability is at its lower bound",
+      "`min_probability` (%g); Wald inference is withheld."),
+      spec$min_probability), class = "latents_boundary", call = NULL))
   } else if (variance_boundary) {
     warning(warningCondition(paste(
       "A variance is at its lower bound `min_variance`: a profile sits on one",
       "value of an indicator. Wald inference is withheld;",
       "`variance_model = \"equal\"` gives the profiles one variance."),
+      class = "latents_boundary", call = NULL))
+  } else if (estimated && slope_boundary) {
+    warning(warningCondition(paste(
+      "The effect of a covariate on an intensity is at its numerical bound: an",
+      "intensity that is zero or unbounded at some values of the covariate.",
+      "Wald inference is withheld."), class = "latents_boundary", call = NULL))
+  } else if (estimated && any(finished$on_bound)) {
+    warning(warningCondition(paste(
+      "A parameter is at a bound of the search; Wald inference is withheld."),
       class = "latents_boundary", call = NULL))
   } else if (singular) {
     warning(warningCondition(paste(
@@ -1066,8 +1287,10 @@ NULL
 
 #' The hidden Markov chain of a continuous-time fit, by unit and occasion
 #' @param fit A `multilpa_ct_lta` fit.
-#' @return The chain in the layout of `.lta_chain()`: each step's transition
-#'   matrix is the exponential of the intensity matrix over the step's gap.
+#' @return The chain in the layout of `.lta_chain()`, of the units that were
+#'   fitted (a unit with no observed indicator is in no chain): each step's
+#'   transition matrix is the exponential of the intensity matrix over the
+#'   step's gap.
 #' @noRd
 .lta_ct_chain <- function(fit) {
   design <- fit$design
@@ -1078,19 +1301,23 @@ NULL
   parameters <- .lta_ct_unpack(unname(fit$coefficients), spec)
   emission <- .multilpa_sequence_emission(.lta_ct_log_density(parameters, design),
                                           layout, validate = FALSE)
-  log_probabilities <- log(pmax(.lta_ct_transitions(
-    parameters$intensity, design, n_profiles, derivatives = FALSE)$probabilities, 1e-300))
+  log_probabilities <- .lta_ct_log_probabilities(.lta_ct_transitions(
+    parameters$intensity, design, n_profiles, derivatives = FALSE)$probabilities)$log
   log_transition <- lapply(seq_len(layout$n_occasions - 1L), function(step) {
+    # Past a unit's last occasion the pattern is a placeholder: the
+    # recursions hold the unit where it was.
     pattern <- design$interval_pattern[, step]
     pattern[is.na(pattern)] <- 1L
     array(log_probabilities[pattern, ], c(n_units, n_profiles, n_profiles))
   })
+  # The chain is that of the units that were fitted, and its rows theirs.
   list(layout = layout, emission = emission$log_density, offset = emission$offset,
        log_initial = list(matrix(log(parameters$initial), n_units, n_profiles,
                                  byrow = TRUE)),
        log_transition = list(log_transition),
        log_prior = matrix(0, n_units, 1L),
        profile_of_state = seq_len(n_profiles), n_profiles = n_profiles,
-       group_values = fit$group_values, group_index = fit$group_index,
-       time_values = fit$time_values, known = FALSE)
+       group_values = fit$group_values[design$units],
+       group_index = design$group_index,
+       time_values = fit$time_values[design$rows], known = FALSE)
 }

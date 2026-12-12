@@ -1045,6 +1045,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             time_model = c("discrete", "continuous"), call = NULL) {
   cores <- .latents_check_cores(cores)
   time_model <- .latents_match_formal(time_model)
+  # Whether the caller chose an acceleration or left the default.
+  acceleration_chosen <- length(acceleration) == 1L
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
   count_dispersion <- .latents_match_formal(count_dispersion)
@@ -1163,7 +1165,9 @@ lta <- function(data, vars, id, n_profiles, time,
         length(ordinal) + length(count) + length(censored) > 0L,
       "`search = \"emEM\"`, `n_screen` or `screen_iter`" =
         !identical(search, "kmeans") || !is.null(n_screen) || !is.null(screen_iter),
-      "`acceleration = \"none\"`" = identical(acceleration, "none"),
+      # Its EM is not accelerated: that is what the default and "none" run.
+      "`acceleration = \"squarem\"` (its EM is not accelerated)" =
+        acceleration_chosen && identical(acceleration, "squarem"),
       "`drop_empty = FALSE`" = !isTRUE(drop_empty)))
     return(.lta_ct_setup(data, vars, id, time, n_profiles, n_starts, max_iter, tol,
                          seed, missing, categorical, min_probability, select_start,

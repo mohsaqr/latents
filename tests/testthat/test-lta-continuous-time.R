@@ -19,7 +19,7 @@ ct_two_state <- function(a, b, t) {
 # A panel from a continuous-time hidden Markov chain: `n` units, `n_obs`
 # occasions at gaps drawn by `gap`, Gaussian indicators with unit variance
 # at `means` (profiles by indicators). The chain is drawn exactly, from
-# exp(Q d) by the Pade approximant.
+# exp(Q d).
 ct_simulate <- function(n, n_obs, rates, initial, means, seed,
                         gap = function(k) round(stats::rexp(k) + 0.2, 3),
                         slope = 0) {
@@ -32,8 +32,10 @@ ct_simulate <- function(n, n_obs, rates, initial, means, seed,
     diag(generator) <- 0
     diag(generator) <- -rowSums(generator)
     state <- Reduce(function(previous, step) {
-      moved <- .lta_ct_pade(generator * (time[step + 1L] - time[step]))
-      sample.int(n_profiles, 1L, prob = pmax(moved[previous, ], 0))
+      moved <- matrix(.lta_ct_transition_probabilities(
+        log(generator[.lta_ct_moves(n_profiles)]), n_profiles,
+        time[step + 1L] - time[step], derivatives = FALSE)$probabilities, n_profiles)
+      sample.int(n_profiles, 1L, prob = moved[previous, ])
     }, seq_len(n_obs - 1L), accumulate = TRUE,
     init = sample.int(n_profiles, 1L, prob = initial))
     values <- matrix(stats::rnorm(n_obs * ncol(means), means[state, ]), n_obs,
@@ -51,47 +53,40 @@ ct_fit <- lta(ct_data, c("y1", "y2"), id = "id", time = "time", n_profiles = 2,
 
 test_that("the matrix exponential equals the two-profile closed form", {
   times <- c(0.01, 0.7, 3, 25)
-  both <- lapply(c("eigen", "pade"), function(method) {
-    .lta_ct_transition_probabilities(log(c(0.5, 0.3)), 2L, times, method = method)
-  })
+  result <- .lta_ct_transition_probabilities(log(c(0.5, 0.3)), 2L, times)
   expected <- t(vapply(times, function(t) as.vector(ct_two_state(0.5, 0.3, t)),
                        numeric(4)))
-  expect_equal(both[[1L]]$probabilities, expected, tolerance = 1e-13)
-  expect_equal(both[[2L]]$probabilities, expected, tolerance = 1e-13)
+  expect_equal(result$probabilities, expected, tolerance = 1e-13)
   # d p12 / d log a = a d p12 / d a, in closed form.
   slope <- function(t) {
     total <- 0.8
     0.5 * (0.3 / total^2 * (1 - exp(-total * t)) + 0.5 / total * t * exp(-total * t))
   }
-  expect_equal(both[[1L]]$derivatives[, 3L, 1L], vapply(times, slope, numeric(1)),
+  expect_equal(result$derivatives[, 3L, 1L], vapply(times, slope, numeric(1)),
                tolerance = 1e-12)
-  expect_equal(both[[2L]]$derivatives, both[[1L]]$derivatives, tolerance = 1e-10)
 })
 
-test_that("an intensity matrix that is not diagonalisable takes the Pade route", {
+test_that("an intensity matrix that is not diagonalisable is exponentiated", {
   # A chain that only moves 1 -> 2 -> 3 at one rate has the eigenvalue -1
   # twice with one eigenvector: P11 = exp(-t), P12 = t exp(-t).
   log_intensity <- c(0, -700, -700, 0, -700, -700)
   result <- .lta_ct_transition_probabilities(log_intensity, 3L, c(0.5, 2))
-  expect_identical(result$method, "pade")
   cells <- matrix(result$probabilities[2L, ], 3L)
   expect_equal(cells[1L, ], c(exp(-2), 2 * exp(-2), 1 - 3 * exp(-2)), tolerance = 1e-12)
-  expect_error(.lta_ct_transition_probabilities(log_intensity, 3L, 1, method = "eigen"),
-               class = "latents_bad_transition")
 })
 
-test_that("eigen and Pade agree, rows sum to one and derivatives match differences", {
+test_that("the exponential equals expm's, rows sum to one, derivatives match differences", {
+  skip_if_not_installed("expm")
   .latents_local_seed(3L)
   log_intensity <- stats::rnorm(12L)
   times <- c(0.05, 1, 6)
-  eigen_route <- .lta_ct_transition_probabilities(log_intensity, 4L, times,
-                                                  method = "eigen")
-  pade_route <- .lta_ct_transition_probabilities(log_intensity, 4L, times,
-                                                 method = "pade")
-  expect_equal(eigen_route$probabilities, pade_route$probabilities, tolerance = 1e-12)
-  expect_equal(eigen_route$derivatives, pade_route$derivatives, tolerance = 1e-9)
+  result <- .lta_ct_transition_probabilities(log_intensity, 4L, times)
+  generator <- .lta_ct_generator(log_intensity, 4L)
+  reference <- t(vapply(times, function(t) as.vector(expm::expm(generator * t)),
+                        numeric(16)))
+  expect_equal(result$probabilities, reference, tolerance = 1e-12)
   row_sums <- vapply(seq_along(times), function(t) {
-    rowSums(matrix(eigen_route$probabilities[t, ], 4L))
+    rowSums(matrix(result$probabilities[t, ], 4L))
   }, numeric(4))
   expect_equal(as.vector(row_sums), rep(1, 12L), tolerance = 1e-12)
   step <- 1e-6
@@ -102,7 +97,7 @@ test_that("eigen and Pade agree, rows sum to one and derivatives match differenc
        .lta_ct_transition_probabilities(log_intensity - shift, 4L, times,
                                         derivatives = FALSE)$probabilities) / (2 * step)
   }, matrix(0, 3L, 16L))
-  expect_equal(as.vector(eigen_route$derivatives), as.vector(numeric_slope),
+  expect_equal(as.vector(result$derivatives), as.vector(numeric_slope),
                tolerance = 1e-7)
 })
 
