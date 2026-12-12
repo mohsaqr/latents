@@ -34,9 +34,11 @@ test_that("0.9.21 formal positions are retained", {
     expect_identical(current[seq_along(released[[name]])], released[[name]], info = name)
   }))
   # Later formals are appended: `constraints` (1.4.16) after `boundary`,
-  # `screen_iter` after `constraints`, then `strata` and `fpc`.
-  expect_identical(tail(names(formals(multilpa)), 5L),
-                   c("boundary", "constraints", "screen_iter", "strata", "fpc"))
+  # `screen_iter` after `constraints`, then `strata` and `fpc`, then
+  # `random_membership` and `integration_points`.
+  expect_identical(tail(names(formals(multilpa)), 7L),
+                   c("boundary", "constraints", "screen_iter", "strata", "fpc",
+                     "random_membership", "integration_points"))
   expect_identical(eval(formals(plot.multilpa_enumeration)$what),
                    c("enumeration", "tree"))
   expect_identical(eval(formals(plot.multilpa_enumeration)$criterion),

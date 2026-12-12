@@ -536,8 +536,8 @@
 #'     covariance is degenerate in a class (a variance at its floor, or
 #'     perfectly correlated random effects), or, with `residual_correlation`,
 #'     the residual variance, process variance or process rate is on its
-#'     bound; the standard errors of those parameters are not reported.}
-#'   \item{`latents_quadrature_inaccurate`}{[growth-integration]: four more
+#'     bound, or a cluster random effect of [multilevel-random] has no spread; the standard errors of those parameters are not reported.}
+#'   \item{`latents_quadrature_inaccurate`}{[growth-integration], [multilevel-random]: four more
 #'     quadrature points per random effect change the log likelihood at the
 #'     estimates by more than 0.01; raise `integration_points`.}
 #'   \item{`latents_singular_covariance`}{A growth mixture with correlated
