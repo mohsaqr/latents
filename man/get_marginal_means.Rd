@@ -35,9 +35,11 @@ The attribute \code{vcov_type} records the covariance used. Errors as for
 \description{
 Each class's expected outcome with every row set to one level of a
 factor of the regression, averaged over the rows with their posterior
-class probabilities as weights: Latent GOLD's \emph{Marginal Estimated
-Values}, whose differences from the reference level are the factor's
-average marginal effects (\code{\link[=get_marginal_effects]{get_marginal_effects()}}).
+class probabilities (times their sampling weights) as weights: Latent
+GOLD's \emph{Marginal Estimated Values}, whose differences from the reference
+level are the factor's average marginal effects
+(\code{\link[=get_marginal_effects]{get_marginal_effects()}}). A factor is a factor, character or logical
+column, or a variable the formula makes one (\code{factor(x)}).
 }
 \examples{
 set.seed(3)

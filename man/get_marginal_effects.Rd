@@ -25,24 +25,38 @@ class (not a nominal outcome).}
 \code{"opg"} as in \code{summary()}.}
 }
 \value{
-A base \code{data.frame}, one row per class and effect: \code{class},
-\code{predictor} (a variable of the regression formula), \code{level} (\code{NA} for a
-numeric predictor; the level compared with the reference level for a
-factor), \code{estimate} (the average marginal effect), \code{standard_error}
-(delta method), \code{statistic}, \code{p_value}, \code{conf_low} and \code{conf_high}.
-The attribute \code{vcov_type} records the covariance used.
+A base \code{data.frame}, one row per class and effect: \code{class} (the
+class, under the name \code{\link[=label_profiles]{label_profiles()}} gave it), \code{predictor} (a
+variable of the regression formula), \code{level} (\code{NA} for a derivative;
+the level compared with the reference level for a discrete predictor),
+\code{estimate} (the average marginal effect), \code{standard_error} (delta
+method), \code{statistic}, \code{p_value}, \code{conf_low} and \code{conf_high}. An effect
+that no estimated parameter moves (its coefficient is fixed by
+\code{constraints}) has no standard error, test or interval (\code{NA}). The
+attribute \code{vcov_type} records the covariance used.
 
 A row's contribution to class \code{k} is weighted by its posterior
 probability of the class, held fixed in the standard error, as Latent
-GOLD does. A numeric predictor's effect is the derivative of the class
-mean, taken through every term the predictor enters (a polynomial or an
-interaction included). Effects on class membership, and the effects of
-covariates of a zero-inflation probability that are not in the
-regression, are not reported.
+GOLD does, times its sampling weight in a fit with \code{weights}: a row of
+weight zero moves no average.
+
+How a predictor is treated follows the fitted formula. One that is a
+factor, a character or a logical column, or that the formula makes a
+factor (\code{factor(x)}), is discrete: its effect is the change from its
+reference level. A numeric predictor taking the values 0 and 1 only is
+a binary indicator, and its effect is the change from 0 to 1 (\code{level}
+\code{"1"}), the convention of \code{marginaleffects::avg_slopes()}. Any other
+numeric predictor has the derivative of the class mean, taken through
+every term it enters (a polynomial, an interaction or an \code{offset()}
+included) and computed inside the terms' domain (\code{log(x)} near zero).
+Effects on class membership, and the effects of covariates of a
+zero-inflation probability that are not in the regression, are not
+reported.
 
 Errors: \code{latents_bad_argument} for an object other than a
 \code{\link[=mixture_regression]{mixture_regression()}} fit, a nominal outcome, a two-level fit or an
-invalid argument.
+invalid argument; \code{latents_bad_data} when a numeric predictor's terms
+cannot be evaluated on either side of an observed value.
 }
 \description{
 The average change in each class's expected outcome per unit of each
