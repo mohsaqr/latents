@@ -373,7 +373,8 @@ test_that("a trial point without a likelihood is refused to the search, not to t
   # its reason, and the fit goes on from the others.
   overflow <- coef(fms_fit)
   overflow[grepl("^log_uniqueness", names(overflow))] <- 800
-  found <- .fms_search(overflow, fms_fit$spec, fms_fit$frame, max_iter = 5L)
+  problem <- .fms_problem(fms_fit$spec, fms_fit$frame)
+  found <- .fms_search(.fms_phi(overflow, problem), problem, max_iter = 5L)
   expect_identical(found$log_likelihood, -Inf)
   expect_false(found$converged)
   expect_match(found$error, "no finite log likelihood")
