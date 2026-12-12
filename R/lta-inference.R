@@ -720,7 +720,25 @@
              profiles[(pair - 1L) %% fit$n_profiles + 1L])
     }, function(pair) (pair - 1L) %% fit$n_profiles + 1L))
   names_all <- .lta_names(fit)
-  names_all[Reduce(`|`, lapply(stems, startsWith, x = names_all), logical(length(names_all)))]
+  # The occasion intercepts of single moves out of an origin that is empty
+  # before that move alone (`.lta_empty_move_cells()`); a fit saved before
+  # they were recorded has none.
+  moves <- fit$empty_transition_moves
+  terms <- colnames(fit$designs$transition[[1L]])
+  classes <- names(fit$group_probabilities)
+  move_names <- unlist(lapply(seq_len(NROW(moves)), function(i) {
+    origin <- moves$origin[[i]]
+    second <- identical(moves$block[[i]], "transition2")
+    current <- if (second) (origin - 1L) %% fit$n_profiles + 1L else origin
+    label <- if (second) paste0(profiles[(origin - 1L) %/% fit$n_profiles + 1L], "->",
+                                profiles[current]) else profiles[origin]
+    sprintf("%s.%s.%s->%s.%s", moves$block[[i]], classes[moves$class[[i]]], label,
+            profiles[-current], terms[moves$column[[i]]])
+  }))
+  stopifnot("the logits of an empty move must be coefficients of the fit" =
+              all(move_names %in% names_all))
+  whole <- Reduce(`|`, lapply(stems, startsWith, x = names_all), logical(length(names_all)))
+  names_all[whole | names_all %in% move_names]
 }
 
 #' A fit's estimates in the engine's coordinates

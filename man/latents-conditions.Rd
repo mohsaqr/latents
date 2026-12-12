@@ -530,7 +530,9 @@ indicators} in \code{\link[=lca]{lca()}}); Wald inference is then refused with
 \item{\code{latents_empty_transition_row}}{A profile is never occupied before
 a final occasion, so its transition row is uniform by construction
 rather than estimated; \code{get_results(fit, "transitions", estimated = FALSE)} lists such rows. The general \code{\link[=lta]{lta()}} engine raises it too, for
-an origin profile (or pair, under \code{order = 2}) that no move leaves: its
+an origin profile (or pair, under \code{order = 2}) that no move leaves,
+and under \code{transitions = "occasion"} for an origin nobody occupies
+before one of the moves (that move's intercepts): its
 logits are fixed at zero and marked \code{estimated = FALSE} in
 \code{get_results(fit, "transitions")} and \code{\link[=parameter_inference]{parameter_inference()}}. In both
 engines such a row is not counted in \code{n_parameters}, AIC or BIC. The

@@ -1299,9 +1299,13 @@
     # not counted (TRANS-1). The likelihood does not move, but the expectation
     # is recomputed so every table reads the parameters reported.
     empty_origins <- .lta_empty_origins(best$expectation, best$parameters$stayer,
-                                        n_profiles)
-    if (any(empty_origins$first) || any(empty_origins$second)) {
-      best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins)
+                                        n_profiles, transitions)
+    empty_moves <- .lta_empty_move_cells(empty_origins,
+                                         colnames(designs$transition[[1L]]),
+                                         layout$n_occasions)
+    if (any(empty_origins$first) || any(empty_origins$second) || nrow(empty_moves) > 0L) {
+      best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins,
+                                                 empty_moves, chart$transition)
       best$expectation <- .lta_expectation(x, codes, layout, designs, best$parameters,
                                            occasion_of_row, sampling_weights, extra,
                                            perfect)
@@ -1328,6 +1332,11 @@
     }
     extra <- reported_extra
     best$parameters <- .lta_map_coefficients(best$parameters, chart, "to_raw")
+    # Exactly zero in the supplied units, where the map leaves rounding.
+    if (nrow(empty_moves) > 0L) {
+      best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins,
+                                                 empty_moves)
+    }
     designs <- raw_designs
     result <- .lta_result(best, attempts, scores, valid, converged, best_start, centers,
                           data, vars, id, time, groups, layout, designs, x, codes,
@@ -1338,7 +1347,8 @@
                           covariance_model, structure,
                           final_stage = .latents_final_stage(found),
                           sampling_weights = sampling_weights, occupied = occupied, used = used,
-                          empty_origins = empty_origins, extra = extra,
+                          empty_origins = empty_origins, empty_moves = empty_moves,
+                          extra = extra,
                           origin_support = origin_support, weak_origins = weak_origins,
                           warn_unconverged = max_iter > 0L,
                           boundary_parameters = boundary_parameters,
@@ -1564,17 +1574,68 @@
 #' order the same holds for an origin pair of profiles. Read from the final
 #' weighted expectation, so a unit of weight zero informs no origin.
 #'
+#' With `transitions = "occasion"` each move has its own intercepts, so an
+#' origin that is occupied at some occasions and empty before one move (a
+#' state nobody is in at occasion 1, under perfect measurement) has flat
+#' intercepts for that move alone: `first_moves` and `second_moves` mark
+#' them, one matrix per move, for the origins that are not empty throughout.
+#'
 #' @param expectation The weighted expectation of the fit's parameters.
 #' @param stayer One logical per group class; a stayer class has no free
 #'   transition logits, so none of its origins is reported.
 #' @param n_profiles Number of profiles.
+#' @param transitions `"homogeneous"` or `"occasion"`.
 #' @return A list with `first` (profiles by group classes) and `second`
-#'   (profile pairs by group classes, `NULL` without second order), logical.
+#'   (profile pairs by group classes, `NULL` without second order), logical;
+#'   under `"occasion"` also `first_moves` and `second_moves`, lists over the
+#'   moves of each block of matrices of the same shapes (`NULL` otherwise).
 #' @noRd
-.lta_empty_origins <- function(expectation, stayer, n_profiles) {
+.lta_empty_origins <- function(expectation, stayer, n_profiles,
+                               transitions = "homogeneous") {
   support <- .lta_origin_support(expectation, stayer, n_profiles)
-  list(first = support$first <= 0,
-       second = if (!is.null(support$second)) support$second <= 0 else NULL)
+  first <- support$first <= 0
+  second <- if (!is.null(support$second)) support$second <= 0 else NULL
+  by_move <- function(moves, throughout) {
+    if (!identical(transitions, "occasion") || is.null(moves)) return(NULL)
+    lapply(moves, function(counts) counts <= 0 & !throughout)
+  }
+  list(first = first, second = second,
+       first_moves = by_move(support$first_by_occasion, first),
+       second_moves = by_move(support$second_by_occasion, second))
+}
+
+#' The occasion intercepts of the moves no expected unit makes from an origin
+#'
+#' @param empty The list from `.lta_empty_origins()`.
+#' @param terms Transition design column names.
+#' @param n_occasions Occasions of the layout.
+#' @return A data frame, one row per flat block of intercept logits: `block`
+#'   (`"transition"` or `"transition2"`), `origin` (profile, or pair under
+#'   second order), `class` and `column` (the design column of the move's
+#'   occasion intercept). No rows when no origin is empty before one move.
+#' @noRd
+.lta_empty_move_cells <- function(empty, terms, n_occasions) {
+  cells <- function(moves, block, first_move) {
+    do.call(rbind, lapply(seq_along(moves), function(index) {
+      at <- which(moves[[index]], arr.ind = TRUE)
+      if (nrow(at) == 0L) return(NULL)
+      # Move m is the move into occasion m + 1, whose intercept is named so.
+      data.frame(block = block, origin = unname(at[, 1L]), class = unname(at[, 2L]),
+                 column = match(paste0("occasion_", first_move + index), terms),
+                 stringsAsFactors = FALSE)
+    }))
+  }
+  second_order <- !is.null(empty$second)
+  found <- rbind(
+    cells(if (second_order) empty$first_moves[1L] else empty$first_moves, "transition", 1L),
+    cells(empty$second_moves, "transition2", 2L))
+  if (is.null(found)) {
+    return(data.frame(block = character(), origin = integer(), class = integer(),
+                      column = integer(), stringsAsFactors = FALSE))
+  }
+  stopifnot("an occasion intercept must be a column of the transition design" =
+              !anyNA(found$column), n_occasions >= 2L)
+  found
 }
 
 #' Fix the logits of empty transition origins at zero
@@ -1584,11 +1645,40 @@
 #' an empty origin equal probabilities, the homogeneous engine's uniform row,
 #' whatever the start.
 #'
+#' The intercepts of one move out of an origin that is empty before that move
+#' alone (`.lta_empty_move_cells()`) are flat in the same way and fixed at
+#' zero in the covariates' own units: on the fitting chart, whose covariates
+#' are centred and scaled, that is the value `sum(centre / scale * slope)`.
+#'
 #' @param parameters Parameters on the engine's chart.
 #' @param empty The list from `.lta_empty_origins()`.
+#' @param cells From `.lta_empty_move_cells()`, or `NULL`.
+#' @param chart The transition part of `.lta_design_chart()` when
+#'   `parameters` are on the fitting chart; `NULL` in the supplied units.
 #' @return The parameters with those logits set to zero.
 #' @noRd
-.lta_zero_empty_origins <- function(parameters, empty) {
+.lta_zero_empty_origins <- function(parameters, empty, cells = NULL, chart = NULL) {
+  zero_moves <- function(coefficients, rows) {
+    if (is.null(coefficients) || nrow(rows) == 0L) return(coefficients)
+    offset <- if (is.null(chart) || length(chart$centre) == 0L) NULL else
+      chart$centre / chart$scale
+    covariates <- chart$n_intercepts + seq_along(offset)
+    # Disjoint cells of one array, filled in place.
+    invisible(lapply(seq_len(nrow(rows)), function(i) {
+      origin <- rows$origin[[i]]
+      class <- rows$class[[i]]
+      coefficients[rows$column[[i]], , origin, class] <<- if (is.null(offset)) 0 else
+        colSums(offset * matrix(coefficients[covariates, , origin, class],
+                                length(covariates)))
+    }))
+    coefficients
+  }
+  if (!is.null(cells)) {
+    parameters$transition <- zero_moves(parameters$transition,
+                                        cells[cells$block == "transition", , drop = FALSE])
+    parameters$transition2 <- zero_moves(parameters$transition2,
+                                         cells[cells$block == "transition2", , drop = FALSE])
+  }
   zero <- function(coefficients, origins) {
     if (is.null(origins) || !any(origins)) return(coefficients)
     # `origins` is origin x group class, the last two dimensions of the
@@ -1654,7 +1744,7 @@
                         empty_origins = NULL, extra = NULL, origin_support = NULL,
                         weak_origins = NULL, warn_unconverged = TRUE,
                         boundary_parameters = NULL, boundary_designs = NULL,
-                        perfect = FALSE) {
+                        perfect = FALSE, empty_moves = NULL) {
   occupied <- occupied %||% rep(TRUE, layout$n_occasions)
   # The observed values of the EM stopping rule (`.lta_em()`).
   replication_tolerance <- .latents_replication_tolerance(.latents_observed_values(
@@ -1692,6 +1782,13 @@
   n_parameters <- as.integer(n_parameters -
     (n_profiles - 1L) * (sum(empty_origins$first) * length(free$first) +
                            sum(empty_origins$second) * length(free$second)))
+  # Nor are the intercepts of one move out of an origin that is empty before
+  # that move alone (`transitions = "occasion"`), where the move is counted.
+  empty_moves <- empty_moves %||% .lta_empty_move_cells(list(), character(), 2L)
+  counted_move <- ifelse(empty_moves$block == "transition",
+                         empty_moves$column %in% free$first,
+                         empty_moves$column %in% free$second)
+  n_parameters <- as.integer(n_parameters - (n_profiles - 1L) * sum(counted_move))
   log_likelihood <- expectation$log_likelihood
   subject_posteriors <- expectation$subject_posteriors
   group_posteriors <- expectation$group_posteriors
@@ -1804,6 +1901,9 @@
     empty_second_order_rows = if (is.null(empty_origins$second)) NULL else
       matrix(empty_origins$second, n_profiles^2, n_group_classes,
              dimnames = list(NULL, class_names)),
+    # The occasion intercepts of single moves out of an origin that is empty
+    # before that move only (.lta_empty_move_cells()): flat, fixed at zero.
+    empty_transition_moves = empty_moves,
     starts = data.frame(start = seq_along(attempts),
                         log_likelihood = ifelse(valid, scores, NA_real_),
                         converged = converged,
@@ -1848,10 +1948,16 @@
             "censored value inside the censoring bounds; this is a bound-active fit."),
       class = "latents_boundary", call = NULL))
   }
-  if (any(result$empty_transition_rows) || any(result$empty_second_order_rows)) {
+  if (any(result$empty_transition_rows) || any(result$empty_second_order_rows) ||
+      nrow(empty_moves) > 0L) {
     warning(warningCondition(paste(
-      "A profile is never occupied before a later occasion, so no move leaves",
-      "it and its outgoing logits are not identified. They are fixed at zero",
+      if (nrow(empty_moves) > 0L) paste(
+        "A profile is not occupied before one of the occasion-specific moves,",
+        "so no unit makes that move out of it and its logits for that move are",
+        "not identified.") else paste(
+        "A profile is never occupied before a later occasion, so no move leaves",
+        "it and its outgoing logits are not identified."),
+      "They are fixed at zero",
       "(equal probabilities), are not counted in n_parameters, AIC or BIC, and",
       "are flagged estimated = FALSE in get_results(fit, \"transitions\") and",
       "parameter_inference(fit)."),

@@ -112,3 +112,67 @@ test_that("direct effects keep dotted indicator and covariate names (16)", {
   expect_identical(effects$profile, "shared")
   expect_equal(effects$estimate, 0.6, tolerance = 0.2)
 })
+
+test_that("a state absent before one occasion-specific move has uncounted logits (6)", {
+  # nobody starts in state 3, so the first move has no origin 3
+  panel <- review_states(200L, 3L, c(0.5, 0.5, 0), sticky3, seed = 2)
+  expect_warning(
+    fit <- quietly(lta(panel, "state", "id", n_profiles = 3, time = "time",
+                       measurement = "perfect", transitions = "occasion", n_starts = 1,
+                       seed = 1), setdiff(.multilpa_expected_warnings,
+                                          "latents_empty_transition_row")),
+    class = "latents_empty_transition_row")
+  # 2 initial logits, 2 moves x 3 origins x 2 destinations, less origin 3 at move 1
+  expect_identical(fit$n_parameters, 12L)
+  expect_false(any(fit$empty_transition_rows))
+  moves <- get_results(fit, "transitions")
+  flat <- moves$from == "profile_3" & moves$occasion == 2L
+  expect_identical(moves$estimated, !flat)
+  expect_equal(moves$probability[flat], rep(1 / 3, 3L), tolerance = 1e-12)
+  expect_identical(moves$origin_expected_count[flat], rep(0, 3L))
+  # the observed proportions of the supported rows
+  observed <- prop.table(table(panel$state[panel$time == 2L],
+                               panel$state[panel$time == 3L]), 1L)
+  later <- moves[moves$occasion == 3L, ]
+  expect_equal(later$probability, as.vector(t(observed)), tolerance = 1e-6)
+  # the flat intercepts are zero and not estimated
+  coefficients <- coef(fit)
+  flat_names <- grep("^transition\\..*profile_3->.*occasion_2$", names(coefficients),
+                     value = TRUE)
+  expect_length(flat_names, 2L)
+  expect_identical(unname(coefficients[flat_names]), c(0, 0))
+  identified <- stats::setNames(.lta_identified_coordinates(fit), .lta_names(fit))
+  expect_identical(names(identified)[!identified], flat_names)
+  # the likelihood-ratio test against homogeneous transitions has 12 - 8 df
+  homogeneous <- quietly(lta(panel, "state", "id", n_profiles = 3, time = "time",
+                             measurement = "perfect", n_starts = 1, seed = 1))
+  compared <- as.data.frame(quietly(compare_models(homogeneous, fit, test = "lrt")))
+  expect_identical(compared$lr_df, c(NA, 4L))
+})
+
+test_that("the uncounted move holds with a covariate and under second order (6)", {
+  panel <- review_states(300L, 4L, c(0.5, 0.5, 0), sticky3, seed = 3)
+  panel$x <- review_seed(4, stats::rnorm(nrow(panel), 5))
+  with_covariate <- quietly(lta(panel, "state", "id", n_profiles = 3, time = "time",
+                                measurement = "perfect", transitions = "occasion",
+                                transition_covariates = "x", n_starts = 1, seed = 1))
+  # 2 + 3 moves x 6 + 6 slopes - 2
+  expect_identical(with_covariate$n_parameters, 24L)
+  coefficients <- coef(with_covariate)
+  flat <- grep("^transition\\..*profile_3->.*occasion_2$", names(coefficients))
+  expect_identical(unname(coefficients[flat]), c(0, 0))
+  # zeroing the flat intercepts leaves the likelihood where it was
+  chain <- .lta_chain(with_covariate)
+  expect_equal(sum(.lta_forward_terms(chain)$log_likelihood + chain$offset),
+               as.numeric(logLik(with_covariate)), tolerance = 1e-8)
+  second <- quietly(lta(panel, "state", "id", n_profiles = 3, time = "time",
+                        measurement = "perfect", transitions = "occasion", order = 2,
+                        n_starts = 1, seed = 1))
+  # The first-order logits govern the first move alone, so origin 3 is empty
+  # throughout that block; the pairs (3, .) are empty at the second move only.
+  expect_identical(unname(second$empty_transition_rows[, 1L]), c(FALSE, FALSE, TRUE))
+  expect_identical(second$empty_transition_moves$block, rep("transition2", 3L))
+  expect_false(any(second$empty_second_order_rows))
+  # 2 initial, 6 first-order and 2 x 18 second-order logits, less 2 per flat row
+  expect_identical(second$n_parameters, 2L + 6L + 36L - 2L - 2L * 3L)
+})

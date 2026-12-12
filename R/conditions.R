@@ -513,7 +513,9 @@
 #'     a final occasion, so its transition row is uniform by construction
 #'     rather than estimated; `get_results(fit, "transitions", estimated =
 #'     FALSE)` lists such rows. The general [lta()] engine raises it too, for
-#'     an origin profile (or pair, under `order = 2`) that no move leaves: its
+#'     an origin profile (or pair, under `order = 2`) that no move leaves,
+#'     and under `transitions = "occasion"` for an origin nobody occupies
+#'     before one of the moves (that move's intercepts): its
 #'     logits are fixed at zero and marked `estimated = FALSE` in
 #'     `get_results(fit, "transitions")` and [parameter_inference()]. In both
 #'     engines such a row is not counted in `n_parameters`, AIC or BIC. The
