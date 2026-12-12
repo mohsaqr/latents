@@ -19,8 +19,9 @@
 #'
 #' This reporting predicate also checks discrete measurement parameters. It
 #' leaves the stored variance-bound flag unchanged, since bootstrap acceptance
-#' uses that field for a different purpose. Held response probabilities and
-#' structural one-category probabilities are constants, not boundary estimates.
+#' uses that field for a different purpose. Held response probabilities,
+#' structural one-category probabilities and the identity emissions of perfect
+#' measurement are constants, not boundary estimates.
 #' @param x A fitted model.
 #' @return One logical value.
 #' @noRd
@@ -32,7 +33,10 @@
   measurement <- if (is.list(x$measurement)) x$measurement else list()
   probabilities <- c(x$response_probabilities %||% list(),
     unlist(lapply(measurement, function(block) block$response_probabilities), recursive = FALSE))
-  response <- if ("response_probabilities" %in% (x$fixed %||% character())) NULL else
+  # Perfect measurement (`lta(measurement = "perfect")`) has no measurement
+  # parameter: the zeros of its identity emission matrix define the states.
+  response <- if (isTRUE(x$perfect) ||
+                  "response_probabilities" %in% (x$fixed %||% character())) NULL else
     if (!is.null(x$constraints)) .latents_estimated_responses(x) else
     unlist(Filter(function(probability) is.matrix(probability) && ncol(probability) > 1L,
                   probabilities), use.names = FALSE)
