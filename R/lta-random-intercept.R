@@ -92,6 +92,7 @@
 #'   missing.
 #' @param layout Sequence layout from `.multilpa_sequence_layout()`.
 #' @param spec Result of `.lta_ri_spec()`; binary indicators when `NULL`.
+#' @param unit_weights `NULL`, or one sampling weight per person.
 #' @return A list with one entry per occasion, patterns by items, in `scored`
 #'   (the statistic the linear predictor multiplies: the code less one, or
 #'   the value; 0 where missing), `observed` (1 where the item is observed)
@@ -100,10 +101,11 @@
 #'   `constant` (per pattern, the part of the log likelihood that involves no
 #'   parameter); `complete` (per occasion, whether every pattern observes
 #'   every tabled item); `within` (patterns by occasions); `weights` (persons
-#'   per pattern); `pattern_of_group`; `spec`; and the counts `n_units`,
+#'   per pattern, or the sum of their sampling weights); `square_weights`
+#'   (the sum of their squared weights, which the sandwich needs); `pattern_of_group`; `spec`; and the counts `n_units`,
 #'   `n_occasions`, `n_items`.
 #' @noRd
-.lta_ri_design <- function(values, layout, spec = NULL) {
+.lta_ri_design <- function(values, layout, spec = NULL, unit_weights = NULL) {
   spec <- .lta_ri_as_spec(spec %||% ncol(values))
   coded <- spec$family %in% c("binary", "ordinal")
   stopifnot(
@@ -113,7 +115,9 @@
       all(vapply(which(coded), function(item) {
         all(values[, item] %in% c(seq_len(spec$n_categories[item]), NA))
       }, logical(1))),
-    "`layout` must be a sequence layout" = is.list(layout) && is.matrix(layout$slot))
+    "`layout` must be a sequence layout" = is.list(layout) && is.matrix(layout$slot),
+    "`unit_weights` must give one weight per person" = is.null(unit_weights) ||
+      (is.numeric(unit_weights) && length(unit_weights) == nrow(layout$slot)))
   occasions <- seq_len(layout$n_occasions)
   cells <- lapply(occasions, function(occasion) {
     values[layout$slot[, occasion], , drop = FALSE]
@@ -131,6 +135,11 @@
     ifelse(is.na(block), 0, block - shift)
   })
   counted <- spec$family == "count"
+  # Persons with the same pattern share its likelihood whatever their
+  # weights: the pattern carries the sum of the weights, and of their squares.
+  summed <- function(weights) {
+    as.vector(rowsum(weights, pattern_of_group, reorder = TRUE))
+  }
   list(scored = scored, observed = observed,
        squared = lapply(scored, function(block) {
          sweep(block^2, 2L, as.numeric(spec$family == "continuous"), "*")
@@ -146,7 +155,8 @@
          all(block[, spec$tabled] == 1)
        }, logical(1)),
        within = layout$within[first, , drop = FALSE],
-       weights = tabulate(pattern_of_group, nbins = length(first)),
+       weights = summed(unit_weights %||% rep(1, length(pattern_of_group))),
+       square_weights = summed((unit_weights %||% rep(1, length(pattern_of_group)))^2),
        pattern_of_group = pattern_of_group, spec = spec, n_units = length(first),
        n_occasions = layout$n_occasions, n_items = spec$n_items)
 }
@@ -625,6 +635,7 @@
   design$constant <- design$constant[units]
   design$within <- design$within[units, , drop = FALSE]
   design$weights <- design$weights[units]
+  design$square_weights <- design$square_weights[units]
   design$n_units <- length(units)
   design
 }
@@ -1021,7 +1032,7 @@
   stop(errorCondition(sprintf(paste(
     "`random_intercept = TRUE` fits the basic model (one group class,",
     "homogeneous first-order transitions, invariant measurement, no",
-    "covariates, stayers or weights); it does not combine with %s."),
+    "covariates or stayers); it does not combine with %s."),
     paste(names(unsupported)[unsupported], collapse = ", ")),
     class = "latents_bad_argument", call = NULL))
 }
@@ -1202,7 +1213,8 @@
                           tol, seed, missing, categorical, min_probability,
                           occasions, select_start, drop_empty, time_values, call,
                           ordinal = character(), count = character(),
-                          variance_model = "varying", min_variance = NULL) {
+                          variance_model = "varying", min_variance = NULL,
+                          weights = NULL) {
   if (n_profiles < 2L) {
     stop(errorCondition(
       "`n_profiles` must be at least two; a single profile has nothing to move between.",
@@ -1272,7 +1284,10 @@
       class = "latents_unidentified", call = NULL))
   }
   .latents_local_seed(seed)
-  design <- .lta_ri_design(values, layout, spec)
+  # One weight per person, scaled to sum to the number of persons with a
+  # positive weight: the pseudo log likelihood stays on the sample's scale.
+  sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
+  design <- .lta_ri_design(values, layout, spec, sampling_weights)
   # The model without the intercept gives the first start and the fit the
   # intercept is compared with. Its warnings describe that auxiliary fit, not
   # the one reported, and its estimates only start the search.
@@ -1282,7 +1297,7 @@
       min_variance = min_variance, n_starts = n_starts, max_iter = max_iter, tol = tol, missing = missing,
       categorical = categorical, min_probability = min_probability,
       occasions = occasions, select_start = select_start, ordinal = ordinal,
-      count = count, drop_empty = drop_empty, call = call), 1L),
+      count = count, drop_empty = drop_empty, weights = weights, call = call), 1L),
     warning = function(condition) {
       if (any(grepl("^latents_", class(condition)))) invokeRestart("muffleWarning")
     })
@@ -1303,6 +1318,7 @@
     values = values, spec = spec, levels = levels,
     min_probability = min_probability, drop_empty = drop_empty,
     n_parameters = n_parameters, row_names = rownames(data),
+    weights = weights, sampling_weights = sampling_weights,
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
                     converged = baseline$converged))
@@ -1400,6 +1416,11 @@
   counted_rows <- if (isTRUE(context$drop_empty)) informative else
     rep(TRUE, layout$n_observations)
   group_sample_size <- if (isTRUE(context$drop_empty)) n_informative_groups else groups$n
+  # A person of weight zero is not part of a weighted sample.
+  if (!is.null(context$sampling_weights)) {
+    group_sample_size <- sum(context$sampling_weights > 0 &
+                               (informative_group | !isTRUE(context$drop_empty)))
+  }
   start_table <- do.call(rbind, lapply(seq_along(attempts), function(start_index) {
     attempt <- attempts[[start_index]]
     ok <- valid[start_index]
@@ -1449,6 +1470,8 @@
                                   intercept_sd[design$pattern_of_group], NA_real_)),
     information = if (estimated) finished$information,
     unit_scores = at$evaluation$unit_scores, pattern_weights = design$weights,
+    pattern_square_weights = design$square_weights,
+    weights = context$weights, sampling_weights = context$sampling_weights,
     log_likelihood = log_likelihood, n_parameters = n_parameters,
     aic = -2 * log_likelihood + 2 * n_parameters,
     bic = -2 * log_likelihood + log(group_sample_size) * n_parameters,

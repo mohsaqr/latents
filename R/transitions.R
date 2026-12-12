@@ -863,8 +863,8 @@
 #' fit's own.
 #'
 #' The model is the basic one: one group class, homogeneous first-order
-#' transitions, invariant measurement, no covariates, stayer class or
-#' weights, and `drop_empty` and `min_probability` at their defaults. An
+#' transitions, invariant measurement, no covariates or stayer class
+#' (`weights` are taken), `drop_empty` and `min_probability` at defaults. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.
@@ -1180,7 +1180,6 @@ lta <- function(data, vars, id, n_profiles, time,
       "`group_covariates`" = length(group_covariates) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
       "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
-      "`weights`" = !is.null(weights),
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
       "a `count_model` other than \"poisson\"" = !identical(count_model, "poisson"),
@@ -1198,7 +1197,7 @@ lta <- function(data, vars, id, n_profiles, time,
                          select_start, drop_empty, time_values, call,
                          ordinal = ordinal, count = count,
                          variance_model = variance_model,
-                         min_variance = min_variance))
+                         min_variance = min_variance, weights = weights))
   }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate

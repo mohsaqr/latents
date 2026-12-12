@@ -22,12 +22,18 @@
 #' @param fit A `multilpa_ri_lta` fit.
 #' @param type `"observed"` (inverse observed information), `"robust"` (the
 #'   sandwich with the persons as clusters) or `"opg"` (inverse outer product
-#'   of the persons' scores).
+#'   of the persons' scores). A fit with sampling weights is a pseudo
+#'   likelihood fit: it has the sandwich only.
+#' @param defaulted Whether the caller left the type at its default; a
+#'   weighted fit then takes the sandwich.
 #' @return A named covariance matrix. Raises `latents_boundary_fit` when the
-#'   fit is at a boundary or its information is not positive definite.
+#'   fit is at a boundary or its information is not positive definite, and
+#'   `latents_unsupported_weights` for another type than the sandwich asked
+#'   of a weighted fit.
 #' @noRd
-.lta_ri_vcov <- function(fit, type = c("observed", "robust", "opg")) {
-  type <- match.arg(type)
+.lta_ri_vcov <- function(fit, type = c("observed", "robust", "opg"),
+                         defaulted = FALSE) {
+  type <- .latents_weighted_vcov(.latents_is_weighted(fit), match.arg(type), defaulted)
   if (identical(fit$max_iter, 0L)) {
     stop(errorCondition(paste(
       "This fit was not estimated (`max_iter = 0`), so it has no covariance",
@@ -40,7 +46,10 @@
       class = "latents_boundary_fit", call = NULL))
   }
   bread <- .inference_invert(fit$information)
-  meat <- crossprod(sqrt(fit$pattern_weights) * fit$unit_scores)
+  # The persons' weighted scores: a pattern's score, once per person, times
+  # the person's weight, so the squares of the weights add up.
+  meat <- crossprod(sqrt(fit$pattern_square_weights %||% fit$pattern_weights) *
+                      fit$unit_scores)
   if (!identical(type, "observed")) {
     .inference_require_rank(fit$unit_scores, paste(
       "%d distinct response patterns give scores of rank %d for %d parameters;",
@@ -134,12 +143,12 @@
 #'   `statistic`, `p_value`, `conf_low` and `conf_high`. Standard errors are
 #'   `NA` when the fit has no Wald covariance.
 #' @noRd
-.lta_ri_inference <- function(fit, level, vcov_type) {
+.lta_ri_inference <- function(fit, level, vcov_type, defaulted = FALSE) {
   derived <- .lta_ri_derived(fit)
   theta <- fit$coefficients
   values <- derived$transform(theta)
   available <- !isTRUE(fit$boundary) && !is.null(fit$information)
-  covariance <- if (available) .lta_ri_vcov(fit, vcov_type)
+  covariance <- if (available) .lta_ri_vcov(fit, vcov_type, defaulted)
   standard_error <- if (available) sqrt(diag(covariance)) else rep(NA_real_, length(theta))
   derived_error <- if (available) {
     .inference_delta_se(
@@ -166,7 +175,8 @@
 #'   that carry standard errors.
 #' @return A data frame.
 #' @noRd
-.lta_ri_table <- function(fit, what, level = 0.95, vcov_type = "observed") {
+.lta_ri_table <- function(fit, what, level = 0.95, vcov_type = "observed",
+                          defaulted = FALSE) {
   n_profiles <- fit$n_profiles
   profiles <- seq_len(n_profiles)
   items <- fit$vars
@@ -174,7 +184,7 @@
   inference <- if (what %in% c("transitions", "initial", "responses", "ordinal",
                                "count_means", "profiles", "loadings",
                                "coefficients")) {
-    .lta_ri_inference(fit, level, vcov_type)
+    .lta_ri_inference(fit, level, vcov_type, defaulted)
   }
   interval <- c("estimate", "standard_error", "conf_low", "conf_high")
   # The rows of one kind of derived quantity, the estimate under its name.
@@ -305,13 +315,14 @@ get_results.multilpa_ri_lta <- function(x, what = "transitions", level = 0.95,
     is.numeric(level) && length(level) == 1L && is.finite(level) && level > 0 && level < 1)
   what <- .multilpa_match_table(what, .lta_ri_tables(x))
   .multilpa_check_table_arguments(what, character(), list(...))
+  defaulted <- missing(vcov_type)
   vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type")
   if (identical(what, "all")) {
     return(stats::setNames(lapply(.lta_ri_tables(x), function(name) {
-      .lta_ri_table(x, name, level, vcov_type)
+      .lta_ri_table(x, name, level, vcov_type, defaulted)
     }), .lta_ri_tables(x)))
   }
-  .lta_ri_table(x, what, level, vcov_type)
+  .lta_ri_table(x, what, level, vcov_type, defaulted)
 }
 
 #' @noRd
@@ -343,6 +354,7 @@ print.multilpa_ri_lta <- function(x, ...) {
     x$n_profiles, x$n_groups, x$n_observations, x$n_occasions, x$log_likelihood,
     x$n_parameters, x$bic, x$baseline$log_likelihood, x$baseline$n_parameters,
     if (x$converged) "yes" else "no", x$n_nodes))
+  .latents_print_weights(x)
   cat(sprintf(paste("Tables: get_results(x, what = ), e.g. \"transitions\",",
                     "\"loadings\", \"%s\"; summary(x).\n"), .lta_ri_tables(x)[3L]))
   invisible(x)
@@ -423,7 +435,8 @@ coef.multilpa_ri_lta <- function(object, ...) object$coefficients
 vcov.multilpa_ri_lta <- function(object, type = c("observed", "robust", "opg"), ...) {
   .latents_warn_unused_arguments(list(...), "vcov()",
                                  "Choose the covariance with `type =`.")
-  .lta_ri_vcov(object, .latents_match_formal(type))
+  defaulted <- missing(type)
+  .lta_ri_vcov(object, .latents_match_formal(type), defaulted)
 }
 
 #' @noRd
