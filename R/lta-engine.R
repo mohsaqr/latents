@@ -1567,7 +1567,9 @@
     }, logical(1)))
   result <- list(
     call = call, vars = vars, continuous = measurement$continuous,
-    categorical = setdiff(vars, c(measurement$continuous, measurement$other)),
+    # In the order of the measurement blocks, the codes and the levels (the
+    # caller's `categorical`), which the readers index by position.
+    categorical = names(measurement$encoded$levels) %||% character(),
     categorical_levels = measurement$encoded$levels,
     id = id, time = time, group_ids = groups$ids, group_index = groups$index,
     # The identifiers as supplied (typed), for the assignments' data columns.
