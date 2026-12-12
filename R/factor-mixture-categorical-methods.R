@@ -493,6 +493,10 @@ plot.latents_fmm_categorical <- function(x, main = NULL, subtitle = NULL, ...) {
     ggplot2::geom_line() +
     ggplot2::geom_point(size = 2.5) +
     ggplot2::scale_colour_manual(values = rep_len(.gg_class_palette, nlevels(frame$profile))) +
+    # Nine shapes against eight colours: no two profiles share both until
+    # the seventy-third.
+    ggplot2::scale_shape_manual(values = rep_len(c(16L, 17L, 15L, 18L, 8L, 3L, 4L, 7L, 9L),
+                                                 nlevels(frame$profile))) +
     .gg_theme() +
     ggplot2::labs(x = "Indicator", y = "Loading", colour = "Profile", shape = "Profile") +
     .gg_titles(main, subtitle, "Factor loadings by profile",
