@@ -534,8 +534,13 @@
 #'   fit the correction does not cover (see `x`); `latents_bad_outcome`
 #'   for an outcome that is an indicator of `x` (also of class
 #'   `multilpa_indicator_reused`), that varies within a group or person
-#'   where one value is needed, or that takes a single category (under
-#'   `"ml"`, a single value);
+#'   where one value is needed, that takes a single category (under
+#'   `"ml"`, a single value), or that `missing = "exclude"` leaves on fewer
+#'   than two units; `latents_bad_covariate` for `covariates` that are
+#'   collinear, or constant on the units analysed; `latents_boundary_fit`
+#'   and `latents_singular_information` for a regression or count model
+#'   that is not at an interior maximum (see *Class regressions and count
+#'   outcomes*);
 #'   `latents_bad_data` when `data` has no column named by `outcome`;
 #'   `latents_bad_inference_data` when `data` is not the fit's data;
 #'   `latents_bad_argument` for any other invalid argument;
@@ -577,6 +582,32 @@
 #' group-clustered variance accounting for the repeated occasions. It is a
 #' marginal profile-outcome analysis, not a model of outcome effects on
 #' transitions.
+#'
+#' @section Class regressions and count outcomes:
+#' With `covariates`, or a count `family` under `"ml"`, step three is a
+#' generalized linear model in each class. The ML model is searched from the
+#' proportional and the modal fit, and from the BCH fit when the error
+#' matrix can be inverted; a start that does not exist (BCH weights with a
+#' negative residual variance, a class whose modal units do not vary in a
+#' covariate) is left out. Its result is reported only at an interior
+#' maximum of the likelihood. A stationary point whose information is not
+#' positive definite (a saddle, or coefficients the units do not identify)
+#' raises `latents_singular_information`. A boundary raises
+#' `latents_boundary_fit`: a normal class with no residual variance left, a
+#' negative-binomial dispersion at zero (the Poisson limit; use
+#' `family = "poisson"`), or a count class whose fitted mean is zero for
+#' every unit (a class of zero counts), under any method.
+#'
+#' BCH weights can be negative, so the weighted mean of a count without
+#' covariates can be negative too; it is then reported without a standard
+#' error, an interval or a test, with a `latents_bch_out_of_range` warning.
+#' With `confounders`, the BCH means of a normal outcome need no variance,
+#' so a negative weighted variance does not stop them.
+#'
+#' A sandwich variance sums the scores of each independent unit. A term
+#' whose scores sum to zero within every unit (a covariate that varies in
+#' one group only) has no estimable variance: its standard error, and its
+#' tests, are `NA`, with a `latents_small_classes` warning.
 #'
 #' @section Standard errors:
 #' The variance is a sandwich over the `G` independent units (the groups,
@@ -879,7 +910,15 @@ three_step <- function(x, data, outcome,
     }
     pieces <- .multilpa_subset_pieces(pieces, observed)
     values <- values[observed]
-    if (!is.null(design)) design <- design[observed, , drop = FALSE]
+    if (sum(observed) < 2L) {
+      stop(errorCondition(sprintf(paste(
+        "`%s` is observed for %d of the units entering step three; its",
+        "distribution by class needs at least two."), outcome, sum(observed)),
+        class = "latents_bad_outcome", call = NULL))
+    }
+    # The covariates were checked on every unit; the units left must still
+    # tell them apart.
+    if (!is.null(design)) design <- .multilpa_r3step_check_rank(design[observed, , drop = FALSE])
     if (!is.null(unit_weights)) unit_weights <- unit_weights[observed, , drop = FALSE]
   }
   if (categorical) {
@@ -899,7 +938,8 @@ three_step <- function(x, data, outcome,
   }
   estimate <- function(pieces, values, categories) {
     .multilpa_three_step_estimate(pieces, values, categories, level, method, ci_level,
-                                  contrast, adjust, vcov_type, variance, correction)
+                                  contrast, adjust, vcov_type, variance, correction,
+                                  family)
   }
   if (known) {
     return(finish(.latents_known_three_step(x, pieces, values, categories, method,
@@ -945,11 +985,13 @@ three_step <- function(x, data, outcome,
 #' @param level,method,ci_level,contrast,adjust,vcov_type,variance As in
 #'   [three_step()], matched.
 #' @param correction `NULL`, or the step-one covariance correction.
+#' @param family `NULL`, or the family of a numeric outcome; a count family
+#'   has no negative mean.
 #' @return The table [three_step()] returns, before the class names go in.
 #' @noRd
 .multilpa_three_step_estimate <- function(pieces, values, categories, level, method,
                                           ci_level, contrast, adjust, vcov_type,
-                                          variance, correction) {
+                                          variance, correction, family = NULL) {
   if (!is.null(categories)) {
     if (identical(vcov_type, "observed")) {
       stop(errorCondition(paste(
@@ -994,6 +1036,21 @@ three_step <- function(x, data, outcome,
   # of zero in that unit by the definition of its mean, so its sandwich is 0
   # by construction, not an estimate; the ML path already says so (INF-1).
   clustered <- .multilpa_step_thin_classes(clustered, weights, pieces, vcov_type)
+  # BCH weights can be negative, and a count's weighted mean with them can be
+  # too: no Poisson or negative-binomial class has that mean, so it is shown
+  # as computed, without an error, an interval or a test.
+  negative <- isTRUE(family %in% c("poisson", "negative_binomial")) & estimates < 0
+  if (any(negative)) {
+    warning(warningCondition(sprintf(paste(
+      "The BCH weights give class %s a negative mean count, which no count",
+      "distribution has: the classes are too poorly separated for this",
+      "correction. %s reported without a standard error, an interval or a",
+      "test; `method = \"ml\"` keeps the means positive."),
+      paste(which(negative), collapse = ", "),
+      if (sum(negative) > 1L) "They are" else "It is"),
+      class = "latents_bch_out_of_range", call = NULL))
+    clustered[, negative] <- NA_real_
+  }
   if (!is.null(correction)) {
     clustered <- correction(clustered, function(updated) {
       weights <- .multilpa_step_weights(updated, method)

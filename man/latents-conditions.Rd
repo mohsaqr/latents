@@ -129,7 +129,9 @@ raises \code{latents_all_starts_failed}.}
 \item{\code{latents_boundary_fit}}{A variance or response probability is at
 its bound, a mixing probability is zero, or a membership logit
 coefficient diverges (separation), including pooled and transition
-three-step membership regressions. The usual normal approximation for
+three-step membership regressions, and the class regressions and count
+models of \code{\link[=three_step]{three_step()}} (no residual variance, a dispersion at the
+Poisson limit, a class of zero counts). The usual normal approximation for
 Wald inference does not apply at the parameter boundary, so standard
 errors are unavailable under the requested inference method.}
 \item{\code{latents_singular_information}}{The observed information is not
@@ -264,7 +266,8 @@ when the fitted model has a noise component, because its stored
 hypervolume does not define the required marginal noise density.}
 \item{\code{latents_bch_out_of_range}}{Warning from \code{\link[=three_step]{three_step()}} when the
 BCH weights give a categorical outcome a class probability outside
-\verb{[0, 1]}; the probability is reported without an interval or test.}
+\verb{[0, 1]}, or a count outcome a negative class mean; it is reported
+without an interval or test.}
 \item{\code{latents_bad_weights}}{\code{weights} does not name a column, or its
 values are missing, negative, non-finite, vary within a unit, or are
 positive for fewer than two units.}
@@ -434,8 +437,9 @@ the data badly; that row's scaled statistic and p-value are \code{NA}.}
 \item{\code{latents_small_classes}}{A profile or group class has an effective
 membership below one observation; or, in \code{\link[=three_step]{three_step()}} with any
 \code{method}, a class is carried by a single unit (fewer than 1.5 effective
-carrying units, by Kish's formula), so its standard error is reported
-as \code{NA}.}
+carrying units, by Kish's formula), or a term of its class regressions
+has scores that sum to zero within every independent unit, so the
+standard error is reported as \code{NA}.}
 \item{\code{latents_cross_level_criteria}}{A cross-level fit has group
 classes. Its likelihood counts the ratings twice, so its criteria do
 not choose the number of group classes or the form.}

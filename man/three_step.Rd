@@ -301,8 +301,13 @@ Errors: \code{latents_unsupported_three_step},
 fit the correction does not cover (see \code{x}); \code{latents_bad_outcome}
 for an outcome that is an indicator of \code{x} (also of class
 \code{multilpa_indicator_reused}), that varies within a group or person
-where one value is needed, or that takes a single category (under
-\code{"ml"}, a single value);
+where one value is needed, that takes a single category (under
+\code{"ml"}, a single value), or that \code{missing = "exclude"} leaves on fewer
+than two units; \code{latents_bad_covariate} for \code{covariates} that are
+collinear, or constant on the units analysed; \code{latents_boundary_fit}
+and \code{latents_singular_information} for a regression or count model
+that is not at an interior maximum (see \emph{Class regressions and count
+outcomes});
 \code{latents_bad_data} when \code{data} has no column named by \code{outcome};
 \code{latents_bad_inference_data} when \code{data} is not the fit's data;
 \code{latents_bad_argument} for any other invalid argument;
@@ -363,6 +368,34 @@ relates the outcome to the profile at that occasion, with the
 group-clustered variance accounting for the repeated occasions. It is a
 marginal profile-outcome analysis, not a model of outcome effects on
 transitions.
+}
+
+\section{Class regressions and count outcomes}{
+
+With \code{covariates}, or a count \code{family} under \code{"ml"}, step three is a
+generalized linear model in each class. The ML model is searched from the
+proportional and the modal fit, and from the BCH fit when the error
+matrix can be inverted; a start that does not exist (BCH weights with a
+negative residual variance, a class whose modal units do not vary in a
+covariate) is left out. Its result is reported only at an interior
+maximum of the likelihood. A stationary point whose information is not
+positive definite (a saddle, or coefficients the units do not identify)
+raises \code{latents_singular_information}. A boundary raises
+\code{latents_boundary_fit}: a normal class with no residual variance left, a
+negative-binomial dispersion at zero (the Poisson limit; use
+\code{family = "poisson"}), or a count class whose fitted mean is zero for
+every unit (a class of zero counts), under any method.
+
+BCH weights can be negative, so the weighted mean of a count without
+covariates can be negative too; it is then reported without a standard
+error, an interval or a test, with a \code{latents_bch_out_of_range} warning.
+With \code{confounders}, the BCH means of a normal outcome need no variance,
+so a negative weighted variance does not stop them.
+
+A sandwich variance sums the scores of each independent unit. A term
+whose scores sum to zero within every unit (a covariate that varies in
+one group only) has no estimable variance: its standard error, and its
+tests, are \code{NA}, with a \code{latents_small_classes} warning.
 }
 
 \section{Standard errors}{

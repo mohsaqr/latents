@@ -118,7 +118,9 @@
 #'   \item{`latents_boundary_fit`}{A variance or response probability is at
 #'     its bound, a mixing probability is zero, or a membership logit
 #'     coefficient diverges (separation), including pooled and transition
-#'     three-step membership regressions. The usual normal approximation for
+#'     three-step membership regressions, and the class regressions and count
+#'     models of [three_step()] (no residual variance, a dispersion at the
+#'     Poisson limit, a class of zero counts). The usual normal approximation for
 #'     Wald inference does not apply at the parameter boundary, so standard
 #'     errors are unavailable under the requested inference method.}
 #'   \item{`latents_singular_information`}{The observed information is not
@@ -249,7 +251,8 @@
 #'     hypervolume does not define the required marginal noise density.}
 #'   \item{`latents_bch_out_of_range`}{Warning from [three_step()] when the
 #'     BCH weights give a categorical outcome a class probability outside
-#'     `[0, 1]`; the probability is reported without an interval or test.}
+#'     `[0, 1]`, or a count outcome a negative class mean; it is reported
+#'     without an interval or test.}
 #'   \item{`latents_bad_weights`}{`weights` does not name a column, or its
 #'     values are missing, negative, non-finite, vary within a unit, or are
 #'     positive for fewer than two units.}
@@ -416,8 +419,9 @@
 #'   \item{`latents_small_classes`}{A profile or group class has an effective
 #'     membership below one observation; or, in [three_step()] with any
 #'     `method`, a class is carried by a single unit (fewer than 1.5 effective
-#'     carrying units, by Kish's formula), so its standard error is reported
-#'     as `NA`.}
+#'     carrying units, by Kish's formula), or a term of its class regressions
+#'     has scores that sum to zero within every independent unit, so the
+#'     standard error is reported as `NA`.}
 #'   \item{`latents_cross_level_criteria`}{A cross-level fit has group
 #'     classes. Its likelihood counts the ratings twice, so its criteria do
 #'     not choose the number of group classes or the form.}

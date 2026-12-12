@@ -26,42 +26,63 @@
 # linearly, so neither the units nor the origin of a variable matter.
 
 #' The distributions a step-three regression offers
-#' @param family `"gaussian"`, `"poisson"` or `"negative_binomial"`.
-#' @return A list: `has_phi`, `log_density(y, eta, phi)` (rows by classes,
+#' @param family `"gaussian"`, `"gaussian_means"` (the means alone, no
+#'   variance), `"poisson"` or `"negative_binomial"`.
+#' @return A list: `has_phi`, `phi_floor` (the lowest `phi` the density
+#'   moves with; `NA` without one), `log_density(y, eta, phi)` (rows by classes,
 #'   `eta` a matrix, `phi` one value per class) and `score(y, eta, phi)` (a
 #'   list of rows-by-classes matrices `eta` and `phi`, the derivatives of the
 #'   log density by the linear predictor and by `phi`).
 #' @noRd
 .step3_family <- function(family) {
   expand <- function(phi, eta) matrix(phi, nrow(eta), ncol(eta), byrow = TRUE)
+  # `phi` is held at or above the family's floor: below it the density and
+  # its scores are those at the floor, so a search cannot run to a class
+  # without spread (a normal likelihood is unbounded there) or beyond the
+  # Poisson limit of a negative binomial (flat there). A fit that ends on
+  # the floor is on a boundary, which `.step3_regression_fit()` refuses.
+  floors <- c(gaussian = 0.5 * log(1e-10), negative_binomial = log(.latents_min_dispersion))
   switch(family,
     gaussian = list(
-      has_phi = TRUE,
+      has_phi = TRUE, phi_floor = floors[["gaussian"]],
       log_density = function(y, eta, phi) {
-        sd <- exp(expand(phi, eta))
+        sd <- exp(expand(pmax(phi, floors[["gaussian"]]), eta))
         matrix(stats::dnorm(y, eta, sd, log = TRUE), nrow(eta))
       },
       score = function(y, eta, phi) {
-        variance <- exp(2 * expand(phi, eta))
+        free <- expand(as.numeric(phi > floors[["gaussian"]]), eta)
+        variance <- exp(2 * expand(pmax(phi, floors[["gaussian"]]), eta))
         residual <- y - eta
-        list(eta = residual / variance, phi = residual^2 / variance - 1)
+        list(eta = residual / variance, phi = free * (residual^2 / variance - 1))
       }),
+    # The class means alone, by estimating equations that do not involve a
+    # variance: the weighted means of a normal outcome without covariates.
+    gaussian_means = list(
+      has_phi = FALSE, phi_floor = NA_real_,
+      log_density = function(y, eta, phi) {
+        matrix(stats::dnorm(y, eta, 1, log = TRUE), nrow(eta))
+      },
+      score = function(y, eta, phi) list(eta = y - eta, phi = NULL)),
     poisson = list(
-      has_phi = FALSE,
+      has_phi = FALSE, phi_floor = NA_real_,
       log_density = function(y, eta, phi) {
         matrix(stats::dpois(y, exp(eta), log = TRUE), nrow(eta))
       },
       score = function(y, eta, phi) list(eta = y - exp(eta), phi = NULL)),
     negative_binomial = list(
-      has_phi = TRUE,
+      has_phi = TRUE, phi_floor = floors[["negative_binomial"]],
       log_density = function(y, eta, phi) {
-        .mixture_negative_binomial_log_density(y, exp(eta), exp(expand(phi, eta)))
+        alpha <- exp(expand(pmax(phi, floors[["negative_binomial"]]), eta))
+        .mixture_negative_binomial_log_density(y, exp(eta), alpha)
       },
       score = function(y, eta, phi) {
         mu <- exp(eta)
-        alpha <- exp(expand(phi, eta))
+        held <- pmax(phi, floors[["negative_binomial"]])
+        alpha <- exp(expand(held, eta))
+        free <- expand(as.numeric(phi > floors[["negative_binomial"]]), eta)
         list(eta = (y - mu) / (1 + alpha * mu),
-             phi = .latents_negative_binomial_dispersion_derivatives(y, mu, exp(phi))$score)
+             phi = free *
+               .latents_negative_binomial_dispersion_derivatives(y, mu, exp(held))$score)
       }))
 }
 
@@ -217,22 +238,22 @@
 .step3_fit_weighted <- function(model, scaled, weights, family_name, start = NULL) {
   objective <- function(theta) -sum(weights * model$log_density(theta))
   gradient <- function(theta) -colSums(model$scores(theta, weights))
-  start <- start %||% .step3_start(model, scaled, weights, family_name)
-  fitted <- if (identical(family_name, "gaussian")) {
+  begin <- function() start %||% .step3_start(model, scaled, weights, family_name)
+  fitted <- if (family_name %in% c("gaussian", "gaussian_means")) {
     # Weighted least squares in each class solves the equations exactly,
     # whatever the signs of the weights.
-    theta <- .step3_weighted_least_squares(scaled, weights)
+    theta <- .step3_weighted_least_squares(scaled, weights, model$n_phi > 0L)
     list(par = theta, converged = all(is.finite(theta)),
          hessian = .multilpa_step_ml_hessian(gradient, theta, rep(1, length(theta))))
   } else if (all(weights >= 0)) {
-    .step3_optimize(objective, gradient, start)
+    .step3_optimize(objective, gradient, begin())
   } else {
     # BCH weights can be negative, and a weighted log-linear likelihood with a
     # negative weight is unbounded: its maximum is at infinity, but the
     # estimating equations have the root BCH means. The root is found by
     # Newton steps on the equations from the caller's start, the
     # proportional fit.
-    .step3_solve(gradient, start)
+    .step3_solve(gradient, begin())
   }
   list(theta = fitted$par, log_likelihood = -objective(fitted$par),
        converged = fitted$converged, information = fitted$hessian,
@@ -242,18 +263,35 @@
 #' Weighted least squares in each class, with the weighted residual variance
 #' @param scaled From `.step3_standardize()`.
 #' @param weights Units by classes.
+#' @param with_variance Whether the log standard deviations follow the
+#'   coefficients (a model with a `phi` for each class).
 #' @return The parameters on the search coordinates: the coefficients class by
-#'   class, then the log standard deviations; `latents_bch_out_of_range` when
-#'   a class's weighted residual variance is not positive.
+#'   class, then the log standard deviations. `latents_singular_information`
+#'   when a class's weighted design is singular, `latents_inseparable_classes`
+#'   when a class's weighted residual variance is not positive.
 #' @noRd
-.step3_weighted_least_squares <- function(scaled, weights) {
+.step3_weighted_least_squares <- function(scaled, weights, with_variance = TRUE) {
+  crosses <- lapply(seq_len(ncol(weights)), function(k) {
+    crossprod(scaled$design, scaled$design * weights[, k])
+  })
+  singular <- vapply(crosses, function(cross) {
+    any(!is.finite(cross)) || rcond(cross) < 1e-12
+  }, logical(1))
+  if (any(singular)) {
+    stop(errorCondition(sprintf(paste(
+      "The weighted design of class %s is singular: its units do not identify",
+      "every coefficient of the regression."),
+      paste(which(singular), collapse = ", ")),
+      class = "latents_singular_information", call = NULL))
+  }
   fits <- lapply(seq_len(ncol(weights)), function(k) {
     w <- weights[, k]
-    cross <- crossprod(scaled$design, scaled$design * w)
-    beta <- solve(cross, crossprod(scaled$design, w * scaled$y))
+    beta <- solve(crosses[[k]], crossprod(scaled$design, w * scaled$y))
     residual <- as.vector(scaled$y - scaled$design %*% beta)
     list(beta = as.vector(beta), variance = sum(w * residual^2) / sum(w))
   })
+  beta <- unlist(lapply(fits, `[[`, "beta"))
+  if (!with_variance) return(beta)
   variances <- vapply(fits, `[[`, numeric(1), "variance")
   if (any(!(variances > 0))) {
     stop(errorCondition(sprintf(paste(
@@ -263,7 +301,7 @@
       paste(which(!(variances > 0)), collapse = ", ")),
       class = "latents_inseparable_classes", call = NULL))
   }
-  c(unlist(lapply(fits, `[[`, "beta")), 0.5 * log(variances))
+  c(beta, 0.5 * log(variances))
 }
 
 #' Solve estimating equations by Newton steps
@@ -348,10 +386,12 @@
 #'   design; otherwise the fixed class shares.
 #' @param starts Candidate starting values of the regression parameters.
 #' @param shares The average posteriors, where the membership logits start.
-#' @return A list as `.step3_fit_weighted()`'s, with `responsibilities` and
-#'   `n_gamma`.
+#' @param family From `.step3_family()`, with its `name`.
+#' @return A list as `.step3_fit_weighted()`'s, with `responsibilities`,
+#'   `n_gamma`, `at_floor` (a `phi` on its floor) and `maximum` (whether the
+#'   information is positive definite).
 #' @noRd
-.step3_fit_ml <- function(model, scaled, by_assigned, sizes, starts, shares) {
+.step3_fit_ml <- function(model, scaled, by_assigned, sizes, starts, shares, family) {
   k <- model$n_classes
   q <- ncol(scaled$design)
   n_gamma <- if (is.null(sizes)) q * (k - 1L) else 0L
@@ -400,6 +440,24 @@
       "class regressions are not identified."),
       class = "latents_singular_information", call = NULL))
   }
+  # Where each search ended: on the floor of `phi` (a class without spread,
+  # or the Poisson limit of a negative binomial, where the search stops a
+  # little short of the floor because the likelihood is flat), and whether
+  # the stationary point is a maximum (a positive definite information).
+  near <- if (identical(family$name, "negative_binomial")) log(100) else 0
+  attempts <- lapply(attempts, function(attempt) {
+    phi <- model$unpack(attempt$par[n_gamma + seq_len(length(attempt$par) - n_gamma)])$phi
+    attempt$at_floor <- length(phi) > 0L && any(phi <= family$phi_floor + near)
+    attempt$maximum <- .step3_positive_definite(attempt$hessian)
+    attempt
+  })
+  # A normal class without spread has an unbounded likelihood, and a saddle
+  # is not an estimate: neither is kept while another start ended elsewhere.
+  # The Poisson limit is the maximum when the counts are not overdispersed.
+  usable <- vapply(attempts, function(attempt) {
+    if (attempt$at_floor) identical(family$name, "negative_binomial") else attempt$maximum
+  }, logical(1))
+  if (any(usable)) attempts <- attempts[usable]
   values <- vapply(attempts, `[[`, numeric(1), "value")
   # A later start replaces the first (the proportional fit, Latent GOLD's
   # start) only when it is clearly better.
@@ -409,7 +467,21 @@
   list(theta = fitted$par, log_likelihood = at$log_likelihood,
        converged = fitted$converged, information = fitted$hessian,
        scores = scores(fitted$par), responsibilities = at$responsibilities,
-       n_gamma = n_gamma)
+       n_gamma = n_gamma, at_floor = fitted$at_floor, maximum = fitted$maximum)
+}
+
+#' Whether a symmetric matrix is positive definite
+#'
+#' Judged on the matrix scaled to a unit diagonal, so the units of the
+#' parameters do not decide it.
+#' @param matrix A symmetric matrix (an information).
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.step3_positive_definite <- function(matrix) {
+  scale <- diag(matrix)
+  if (any(!is.finite(matrix)) || any(scale <= 0)) return(FALSE)
+  conditioned <- matrix / sqrt(tcrossprod(scale))
+  min(eigen(conditioned, symmetric = TRUE, only.values = TRUE)$values) > 1e-10
 }
 
 #' Step three with class regressions: estimates and their covariance factor
@@ -433,43 +505,76 @@
 .step3_regression_fit <- function(pieces, values, design, family, method, variance,
                                   vcov_type, unit_weights = NULL, by_assigned = NULL) {
   k <- pieces$n_classes
-  if (identical(family, "gaussian") && stats::var(values) <= 0) {
+  gaussian <- identical(family, "gaussian")
+  if (gaussian && !isTRUE(stats::var(values) > 0)) {
     stop(errorCondition(
       "The outcome takes one value, so it has no distribution to estimate by class.",
       class = "latents_bad_outcome", call = NULL))
   }
+  ml <- identical(method, "ml")
   scaled <- .step3_standardize(design, values, family)
-  model <- .step3_regression_model(scaled$y, scaled$design, .step3_family(family), k,
-                                   shared = identical(variance, "equal"))
-  weighted <- function(how, start = NULL) {
+  # The weighted means of a normal outcome without covariates solve equations
+  # that hold no variance, and none is reported: none is estimated, so a
+  # class whose BCH-weighted variance is negative still has its mean.
+  shape <- if (gaussian && !ml && ncol(design) == 1L) "gaussian_means" else family
+  distribution <- c(.step3_family(shape), list(name = shape))
+  shared <- identical(variance, "equal")
+  model <- .step3_regression_model(scaled$y, scaled$design, distribution, k, shared)
+  weights_of <- function(how) {
     weights <- .multilpa_step_weights(pieces, how)
     if (!is.null(unit_weights)) weights <- weights * unit_weights
     if (any(colSums(weights) <= 0)) {
       stop(errorCondition("A class has no positive total outcome weight.",
                           class = "latents_inseparable_classes", call = NULL))
     }
-    c(.step3_fit_weighted(model, scaled, weights, family, start), list(carrying = weights))
+    weights
+  }
+  weighted <- function(how, start = NULL, model) {
+    weights <- weights_of(how)
+    c(.step3_fit_weighted(model, scaled, weights, shape, start), list(carrying = weights))
   }
   # The BCH equations are solved from the proportional fit, which maximises a
   # weighted likelihood with positive weights.
-  corrected <- function() weighted("bch", weighted("proportional")$theta)
-  if (identical(method, "ml")) {
+  corrected <- function(model) {
+    weighted("bch", weighted("proportional", model = model)$theta, model)
+  }
+  if (ml) {
     errors <- .multilpa_error_matrix(pieces)
     by_assigned <- by_assigned %||% t(errors)[pieces$modal, , drop = FALSE]
     covariates <- ncol(design) > 1L
-    proportional <- weighted("proportional")
-    starts <- list(proportional$theta, weighted("modal")$theta)
-    # BCH weights exist when the error matrix can be inverted; they give a
-    # third start near the corrected solution.
-    if (rcond(errors) > 1e-8) starts <- c(starts, list(corrected()$theta))
+    # The search starts from the proportional and the modal fit, and from
+    # the BCH fit when the error matrix can be inverted. A start is optional:
+    # one that does not exist (a class without modal units or with a singular
+    # weighted design, BCH weights with a negative residual variance) is left
+    # out, and the model is refused only when none is left.
+    free <- if (gaussian && shared) {
+      .step3_regression_model(scaled$y, scaled$design, distribution, k, shared = FALSE)
+    } else model
+    start_from <- function(how) {
+      tryCatch({
+        fit <- if (identical(how, "bch")) corrected(free) else weighted(how, model = free)
+        .step3_pool_phi(fit$theta, free, model, colSums(fit$carrying))
+      }, latents_inseparable_classes = function(condition) NULL,
+      latents_singular_information = function(condition) NULL)
+    }
+    starts <- lapply(c("proportional", "modal", if (rcond(errors) > 1e-8) "bch"), start_from)
+    starts <- Filter(function(start) !is.null(start) && all(is.finite(start)), starts)
+    if (length(starts) == 0L) {
+      stop(errorCondition(paste(
+        "No weighted fit gives the step-three regression a start: every class",
+        "needs units that identify its coefficients."),
+        class = "latents_singular_information", call = NULL))
+    }
     fit <- .step3_fit_ml(model, scaled, by_assigned,
                          sizes = if (covariates) NULL else .multilpa_step_sizes(pieces),
-                         starts = starts, shares = .multilpa_step_sizes(pieces))
+                         starts = starts, shares = .multilpa_step_sizes(pieces),
+                         family = distribution)
     fit$carrying <- fit$responsibilities
   } else {
-    fit <- if (identical(method, "bch")) corrected() else weighted(method)
+    fit <- if (identical(method, "bch")) corrected(model) else weighted(method, model = model)
     fit$n_gamma <- 0L
   }
+  .step3_require_interior(fit, model, scaled, family, ml)
   if (!fit$converged) {
     warning(warningCondition(paste(
       "The step-three regression did not reach a stationary point, so its",
@@ -481,6 +586,15 @@
     stop(errorCondition(paste(
       "The information of the step-three regression is singular; its",
       "coefficients are not identified."),
+      class = "latents_singular_information", call = NULL))
+  }
+  if (ml && !fit$maximum) {
+    stop(errorCondition(paste(
+      "The step-three regression ended at a stationary point that is not a",
+      "maximum of its likelihood (the information is not positive definite): a",
+      "saddle between classes the outcome does not tell apart, or coefficients",
+      "the units do not identify. Its estimates and standard errors are not",
+      "reported."),
       class = "latents_singular_information", call = NULL))
   }
   inverse <- solve(information)
@@ -506,6 +620,24 @@
     }))
     factor[, columns] <- NA_real_
   }
+  if (!identical(vcov_type, "observed")) {
+    unsupported <- .step3_unsupported_terms(fit$scores %*% solve(map$jacobian), pieces,
+                                            vcov_type) & !is.na(colSums(factor))
+    if (any(unsupported)) {
+      labels <- .step3_parameter_labels(colnames(design), k, fit$n_gamma, model$n_phi)
+      warning(warningCondition(sprintf(paste(
+        "The scores of %s sum to zero within every %s: fewer than two of them",
+        "carry %s, so %s standard error%s cannot be estimated and %s reported",
+        "as NA."), paste(labels[unsupported], collapse = ", "),
+        if (identical(vcov_type, "cluster")) "group" else "observation",
+        if (sum(unsupported) > 1L) "these terms" else "this term",
+        if (sum(unsupported) > 1L) "their" else "its",
+        if (sum(unsupported) > 1L) "s" else "",
+        if (sum(unsupported) > 1L) "are" else "is"),
+        class = "latents_small_classes", call = NULL))
+      factor[, unsupported] <- NA_real_
+    }
+  }
   list(estimates = as.vector(map$jacobian %*% fit$theta + map$shift), factor = factor,
        n_gamma = fit$n_gamma, n_beta = model$n_beta, n_phi = model$n_phi,
        terms = colnames(design), carrying = fit$carrying,
@@ -513,6 +645,103 @@
        # per standard deviation, so the log likelihood moves by n log(sd).
        log_likelihood = fit$log_likelihood - length(values) * scaled$phi_shift,
        converged = fit$converged)
+}
+
+#' Starting values of a shared `phi` from a fit with one for each class
+#'
+#' @param theta The parameters of the fit with a `phi` for each class.
+#' @param free The model that fit used.
+#' @param model The model to start.
+#' @param totals The classes' total weights.
+#' @return `theta` for `model`: unchanged when the two models are one, else
+#'   the coefficients with the log standard deviation of the pooled variance,
+#'   the classes' variances averaged by their weights; `NULL` when the pooled
+#'   variance is not positive.
+#' @noRd
+.step3_pool_phi <- function(theta, free, model, totals) {
+  if (free$n_phi == model$n_phi) return(theta)
+  phi <- theta[free$n_beta + seq_len(free$n_phi)]
+  pooled <- sum(totals * exp(2 * phi)) / sum(totals)
+  if (!isTRUE(pooled > 0)) return(NULL)
+  c(theta[seq_len(free$n_beta)], 0.5 * log(pooled))
+}
+
+#' Refuse a step-three regression on a boundary of its parameters
+#'
+#' An ML fit with a `phi` on its floor (a normal class without spread; a
+#' negative binomial at its Poisson limit), and a count regression with a
+#' class whose fitted mean is zero for every unit (a class of zero counts,
+#' whose log mean runs to minus infinity), are on a boundary, where the
+#' normal approximation behind a Wald standard error does not hold.
+#' @param fit The fit, with `theta`, `n_gamma` and (ML) `at_floor`.
+#' @param model From `.step3_regression_model()`.
+#' @param scaled From `.step3_standardize()`.
+#' @param family The family's name.
+#' @param ml Whether the fit is the ML one.
+#' @return `NULL`, invisibly, or `latents_boundary_fit`.
+#' @noRd
+.step3_require_interior <- function(fit, model, scaled, family, ml) {
+  boundary <- function(...) {
+    stop(errorCondition(paste(...), class = "latents_boundary_fit", call = NULL))
+  }
+  if (ml && isTRUE(fit$at_floor)) {
+    if (identical(family, "gaussian")) {
+      boundary("A class of the step-three regression has no residual variance left:",
+               "its likelihood is unbounded there, so the class is not estimated",
+               "and Wald inference is unavailable. The classes may be too many for",
+               "the outcome, or `variance = \"equal\"` may identify the model.")
+    }
+    boundary("A negative-binomial dispersion of the step-three model is at zero, the",
+             "Poisson limit: the counts are not overdispersed in that class, and Wald",
+             "inference is unavailable on this boundary. Use `family = \"poisson\"`.")
+  }
+  if (family %in% c("poisson", "negative_binomial")) {
+    regression <- fit$theta[fit$n_gamma + seq_len(length(fit$theta) - fit$n_gamma)]
+    means <- exp(scaled$design %*% model$unpack(regression)$beta)
+    empty <- apply(means, 2L, max) < 1e-6
+    if (any(empty)) {
+      boundary(sprintf("Class %s has a fitted count of zero for every unit:",
+                       paste(which(empty), collapse = ", ")),
+               "its log mean is at minus infinity, a boundary where Wald",
+               "inference is unavailable. The class holds zero counts only.")
+    }
+  }
+  invisible(NULL)
+}
+
+#' Which parameters have scores that vanish within every independent unit
+#'
+#' A sandwich sums each independent unit's scores. When a term varies in one
+#' cluster only, that cluster's summed score is the whole estimating
+#' equation, zero at the estimate, and every other cluster's is zero too:
+#' the term's variance is then zero by construction (or borrowed from the
+#' other terms), not estimated.
+#' @param scores Units by parameters, the scores of the natural parameters.
+#' @param pieces The analysed units.
+#' @param vcov_type `"cluster"` or `"independent"`.
+#' @return One logical per parameter.
+#' @noRd
+.step3_unsupported_terms <- function(scores, pieces, vcov_type) {
+  units <- if (identical(vcov_type, "cluster")) pieces$group_index else seq_len(nrow(scores))
+  summed <- abs(rowsum(scores, units, reorder = FALSE))
+  mass <- colSums(abs(scores))
+  mass > 0 & apply(summed, 2L, max) <= 1e-6 * mass
+}
+
+#' Names of the natural parameters of a step-three regression
+#' @param terms The design's column names.
+#' @param n_classes Number of classes.
+#' @param n_gamma,n_phi Numbers of membership logits and of `phi`.
+#' @return One label per parameter, in the order of the estimates.
+#' @noRd
+.step3_parameter_labels <- function(terms, n_classes, n_gamma, n_phi) {
+  logits <- n_gamma %/% length(terms)
+  c(sprintf("the membership logit of class %d on %s",
+            rep(seq_len(logits), each = length(terms)), rep(terms, times = logits)),
+    sprintf("`%s` in class %d", rep(terms, times = n_classes),
+            rep(seq_len(n_classes), each = length(terms))),
+    if (n_phi == 1L) "the shared variance or dispersion" else
+      sprintf("the variance or dispersion of class %d", seq_len(n_phi)))
 }
 
 #' The step-three table of class regressions
@@ -745,6 +974,7 @@
           "has a probability for each category instead.")
     }
     observed <- data[[outcome]][!is.na(data[[outcome]])]
+    .latents_require("`outcome` must be finite" = all(is.finite(observed)))
     if (family %in% counts &&
         (any(observed < 0) || any(abs(observed - round(observed)) > sqrt(.Machine$double.eps)))) {
       stop(errorCondition(sprintf(
