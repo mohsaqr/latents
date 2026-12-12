@@ -439,8 +439,16 @@
 .fmc_design <- function(values, row_weights = NULL) {
   stopifnot("`values` must be a numeric matrix" = is.matrix(values) && is.numeric(values))
   row_weights <- row_weights %||% rep(1, nrow(values))
-  key <- do.call(paste, c(as.data.frame(values), sep = "\r"))
-  pattern_of_row <- match(key, unique(key))
+  # Each column is coded by the position of its values among its distinct
+  # ones (`match()` compares numbers exactly, and `NA` with `NA`), and the
+  # columns are folded in one at a time, the pattern so far and the next
+  # code renumbered together: no value is ever written out as text, and no
+  # code exceeds the number of rows.
+  pattern_of_row <- Reduce(function(pattern, column) {
+    code <- match(values[, column], unique(values[, column]))
+    combined <- (pattern - 1) * max(code, 1L) + code
+    match(combined, unique(combined))
+  }, seq_len(ncol(values)), rep(1L, nrow(values)))
   first <- match(seq_len(max(pattern_of_row)), pattern_of_row)
   list(values = values[first, , drop = FALSE],
        weights = as.vector(rowsum(row_weights, pattern_of_row, reorder = TRUE)),
