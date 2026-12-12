@@ -1,0 +1,16 @@
+{
+  "provenance": {
+    "program": "randomLCA",
+    "version": "1.1.5",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-categorical.R",
+    "generated_at": "2026-12-12T01:56:45+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-categorical-dentistry.dat",
+        "sha256": "e43c515f5bf2a84c56ad144e6b6a7af8864f89dfe361cd99453a8dbc7ccb2d22"
+      }
+    ],
+    "source": "randomLCA(dentistry patterns, freq, nclass = 2, random = TRUE, constload = FALSE, quadpoints = 61, penalty = 0)"
+  },
+  "log_likelihood": -7408.64414
+}

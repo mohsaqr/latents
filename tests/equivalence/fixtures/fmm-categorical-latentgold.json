@@ -1,0 +1,30 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-categorical.R",
+    "generated_at": "2026-12-12T01:56:45+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-categorical-ex727.dat",
+        "sha256": "6b1a0b7ab59efb8c58d1af6393f1cd85e5e46d6ff4e6306565ca9c9cad6af494"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-categorical-dentistry.dat",
+        "sha256": "e43c515f5bf2a84c56ad144e6b6a7af8864f89dfe361cd99453a8dbc7ccb2d22"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-categorical-mixed.dat",
+        "sha256": "4dceb2040cca4bfb6f307d85d8014e1f21b1820b7ff4850e461eefd6fcc29f35"
+      }
+    ],
+    "source": "equivalence/fmm-categorical/latentgold/returned/<case>_write.txt"
+  },
+  "log_likelihood": {
+    "ex727_irt": -8193.98797944707,
+    "ex727_rasch": -8226.22873280352,
+    "ex727_equal": -8627.30285771695,
+    "dentistry": -7408.64412094754,
+    "mixed_adjacent": -6750.05508674049
+  }
+}

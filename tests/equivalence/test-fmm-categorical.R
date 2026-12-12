@@ -1,0 +1,220 @@
+# The edition of DESCRIPTION (Config/testthat/edition: 3), stated here because a re-run
+# of this file outside the package finds no DESCRIPTION and would fall back to edition 2.
+testthat::local_edition(3)
+
+# fmm() with categorical, ordinal and count indicators (factor mixture models
+# by numerical integration over one factor: mixture IRT, the mixed Rasch
+# model, the random-effect latent class model) against stored references
+# from the kit equivalence/fmm-categorical/ (2026-12-12), written to fixtures/
+# by fixtures/make-fmm-categorical.R. Nothing here runs a reference program.
+#
+# * Mplus 9.1.1 (full licence), INTEGRATION = 100, MLR, SAVEDATA: RESULTS:
+#   ex7.27 mixture IRT (the User's Guide data), mixed Rasch and equal
+#   thresholds on the same data, the dentistry random-effect latent class
+#   model, and the seeded mixed data with cumulative-logit ordinal, binary
+#   and Poisson indicators.
+# * Latent GOLD 6.1, 100 nodes: the same three ex7.27 models, dentistry, and
+#   the mixed data with adjacent-category ordinal indicators.
+# * randomLCA 1.1.5 (constload = FALSE, 61 nodes, no penalty): dentistry.
+# * JStats f45cb6099 (read, not run): ex7.27's converged-integral maximum.
+# * The posted User's Guide outputs of ex7.27 (15-point rule), recorded as
+#   known differences.
+#
+# Tolerances, fixed with the kit before this file was written:
+# * Latent GOLD integrates with 100 nodes and stops at 1e-12; latents settles
+#   its integral to 1e-9 per observed value. Log likelihood 1e-4.
+# * randomLCA uses 61 adaptive nodes: 1e-3. JStats: 1e-5 (it states
+#   -8193.987979 to six decimals; its 41- and 81-node integrals agree to 1e-6).
+# * Mplus maximizes its own 100-point rectangular rule, whose error at these
+#   models is up to 0.004 (ex7.27) and 0.08 (dentistry, a loading of 3.6):
+#   its log likelihood is a known difference. The check that the two
+#   programs reach the same maximum is latents' integral at Mplus's
+#   estimates (641 nodes), equal to latents' maximum to 1e-4 (ex7.27, mixed)
+#   and 1e-3 (dentistry); estimates 0.01 on fmm()'s scale (logits,
+#   thresholds, loadings, log factor variances; Mplus's rule moves them),
+#   MLR standard errors 2% relative, Mplus's MLR errors carrying no
+#   n / (n - 1) factor (latents' robust errors are CR1).
+
+latentgold <- reference_fixture("fixtures/fmm-categorical-latentgold.json")
+mplus <- reference_fixture("fixtures/fmm-categorical-mplus.json")
+randomlca <- reference_fixture("fixtures/fmm-categorical-randomlca.json")
+
+ex727 <- utils::read.table(reference_data("data/fmm-categorical-ex727.dat"), header = TRUE)
+dentistry <- utils::read.table(reference_data("data/fmm-categorical-dentistry.dat"), header = TRUE)
+mixed <- utils::read.table(reference_data("data/fmm-categorical-mixed.dat"), header = TRUE)
+items <- paste0("u", 1:8)
+teeth <- paste0("V", 1:5)
+search <- list(n_starts = 4, n_screen = 20, seed = 1)
+
+fit_cat <- function(data, vars, ...) {
+  quietly(do.call(fmm, c(list(data = data, vars = vars, n_profiles = 2), list(...), search)))
+}
+fits <- list(
+  ex727_irt = fit_cat(ex727, items, loadings = "varying", factor_variances = "varying",
+                      categorical = items),
+  ex727_rasch = fit_cat(ex727, items, loadings = "rasch", factor_variances = "varying",
+                        categorical = items),
+  ex727_equal = fit_cat(ex727, items, intercepts = "equal", factor_variances = "varying",
+                        categorical = items),
+  dentistry = fit_cat(dentistry, teeth, categorical = teeth),
+  mixed = fit_cat(mixed, c("o1", "o2", "o3", "b1", "b2", "c1"), categorical = c("b1", "b2"),
+                  ordinal = c("o1", "o2", "o3"), count = "c1", ordinal_model = "cumulative"),
+  mixed_adjacent = fit_cat(mixed, c("o1", "o2", "o3", "b1", "b2", "c1"),
+                           categorical = c("b1", "b2"), ordinal = c("o1", "o2", "o3"),
+                           count = "c1"))
+log_likelihoods <- function(cases) {
+  data.frame(case = cases,
+             log_likelihood = vapply(cases, function(case) as.numeric(logLik(fits[[case]])),
+                                     numeric(1)))
+}
+# The fit's values in the profile order of a reference vector: the order
+# nearer the reference, with each value's standard error moving with it.
+aligned <- function(fit, reference, vcov_type = "observed") {
+  table <- get_results(fit, "coefficients", vcov_type = vcov_type)
+  theta <- stats::setNames(table$estimate, table$parameter)
+  errors <- stats::setNames(table$standard_error, table$parameter)
+  parameters <- latents:::.fmc_unpack(theta, fit$spec)
+  # With shared thresholds the second profile's factor becomes the reference
+  # (mean zero): f' = f - alpha_2, so every threshold moves by its loading
+  # times alpha_2 (a count's intercept the other way).
+  shift <- parameters$means[2]
+  swapped <- latents:::.fmc_pack(fit$spec, list(
+    pi = rev(exp(parameters$log_pi)),
+    thresholds = lapply(seq_along(parameters$thresholds), function(item) {
+      block <- parameters$thresholds[[item]]
+      if (identical(fit$spec$intercepts, "equal")) {
+        sign <- if (identical(fit$spec$family[item], "count")) 1 else -1
+        return(block + sign * parameters$loadings[1, item] * shift)
+      }
+      block[2:1, , drop = FALSE]
+    }),
+    loadings = parameters$loadings[2:1, , drop = FALSE],
+    means = rev(parameters$means) - parameters$means[2], variances = rev(parameters$variances)))
+  if (sum((swapped - reference)^2) < sum((theta - reference)^2)) {
+    counterpart <- gsub("profile_0", "profile_2", gsub("profile_2", "profile_1",
+                                                         gsub("profile_1", "profile_0", names(theta))))
+    counterpart[names(theta) == "logit.profile_2"] <- "logit.profile_2"
+    errors <- stats::setNames(errors[counterpart], names(theta))
+    theta <- swapped
+  }
+  data.frame(parameter = names(theta), estimate = unname(theta), standard_error = unname(errors))
+}
+
+test_that("fmm() reaches Latent GOLD's maximum on every categorical factor mixture", {
+  cases <- c("ex727_irt", "ex727_rasch", "ex727_equal", "dentistry", "mixed_adjacent")
+  expected <- data.frame(case = cases,
+                         log_likelihood = unlist(latentgold$log_likelihood[cases]))
+  expect_reference(log_likelihoods(cases), expected, reference = latentgold,
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                   quantity = "log likelihood, five categorical factor mixtures", tolerance = 1e-4,
+                   key = "case")
+})
+
+test_that("the random-effect latent class model reaches randomLCA's maximum", {
+  expect_reference(log_likelihoods("dentistry"),
+                   data.frame(case = "dentistry", log_likelihood = randomlca$log_likelihood),
+                   reference = randomlca,
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                   quantity = "log likelihood, dentistry, randomLCA(random = TRUE, constload = FALSE)",
+                   tolerance = 1e-3, key = "case")
+})
+
+test_that("ex7.27 reaches the converged-integral maximum JStats states", {
+  expect_reference(log_likelihoods("ex727_irt"),
+                   data.frame(case = "ex727_irt", log_likelihood = -8193.987979),
+                   reference = "independent:JStats f45cb6099",
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                   quantity = "log likelihood, Mplus UG ex7.27 mixture IRT", tolerance = 1e-5,
+                   key = "case",
+                   note = "tests/stats/latent/latent-kernel-factor-numerical-equivalence.test.ts, lines 62-66")
+})
+
+# latents' integral (641 nodes) at Mplus's estimates.
+at_mplus <- function(cases) {
+  data.frame(case = cases, log_likelihood = vapply(cases, function(case) {
+    reference <- unlist(mplus$cases[[case]]$estimates)
+    latents:::.fmc_at(reference, fits[[case]]$spec, fits[[case]]$design,
+                      latents:::.quadrature_rule(641), scores = FALSE)$log_likelihood
+  }, numeric(1)))
+}
+# Dentistry's steepest loading (3.6, item V4) is not resolved by Mplus's
+# 100-point rectangular rule: Mplus maximizes a likelihood 0.08 away from the
+# integral, and its estimates move by up to 0.077 (Latent GOLD's agree with
+# latents' to 1.2e-5). It is compared as a known difference.
+close_cases <- c("ex727_irt", "ex727_rasch", "ex727_equal", "mixed")
+
+test_that("fmm() and Mplus reach the same maxima; Mplus's log likelihood carries its rule's error", {
+  cases <- names(mplus$cases)
+  expect_reference(log_likelihoods(close_cases), at_mplus(close_cases), reference = mplus,
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                   quantity = "log likelihood at the maximum against latents' integral at Mplus's estimates",
+                   tolerance = 1e-4, key = "case",
+                   note = "both sides are latents' integral (641 nodes); the points are latents' and Mplus's estimates")
+  expect_known_difference(log_likelihoods("dentistry"), at_mplus("dentistry"), reference = mplus,
+                          covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                          quantity = "log likelihood at the maximum against latents' integral at Mplus's estimates, dentistry",
+                          tolerance = 1e-4, key = "case",
+                          reason = paste("Mplus's 100-point rectangular rule does not resolve the loading",
+                                         "of 3.6; its maximum is 0.003 below the integral's (Latent GOLD",
+                                         "and randomLCA reach latents' maximum)."))
+  expect_reference(data.frame(case = cases, n_parameters = vapply(cases, function(case) {
+    fits[[case]]$n_parameters
+  }, numeric(1))), data.frame(case = cases, n_parameters = vapply(cases, function(case) {
+    as.numeric(mplus$cases[[case]]$n_parameters)
+  }, numeric(1))), reference = mplus, covers = "fmm()",
+  quantity = "number of free parameters", tolerance = 0, key = "case")
+  expect_known_difference(log_likelihoods(cases),
+                          data.frame(case = cases, log_likelihood = vapply(cases, function(case) {
+                            mplus$cases[[case]]$log_likelihood
+                          }, numeric(1))), reference = mplus,
+                          covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                          quantity = "log likelihood printed by Mplus (INTEGRATION = 100)",
+                          tolerance = 1e-4, key = "case",
+                          reason = paste("Mplus maximizes its 100-point rectangular rule, whose error",
+                                         "here reaches 0.08 (dentistry); latents settles the integral."))
+})
+
+test_that("fmm()'s estimates and robust errors agree with Mplus", {
+  compared <- lapply(close_cases, function(case) {
+    reference <- unlist(mplus$cases[[case]]$estimates)
+    ours <- aligned(fits[[case]], reference, "robust")
+    n <- fits[[case]]$n_observations
+    list(estimates = data.frame(key = paste(case, ours$parameter), estimate = ours$estimate),
+         expected = data.frame(key = paste(case, names(reference)), estimate = unname(reference)),
+         errors = if (!is.null(mplus$cases[[case]]$standard_errors)) {
+           data.frame(key = paste(case, ours$parameter),
+                      se = ours$standard_error * sqrt((n - 1) / n))
+         },
+         expected_errors = if (!is.null(mplus$cases[[case]]$standard_errors)) {
+           se <- unlist(mplus$cases[[case]]$standard_errors)
+           data.frame(key = paste(case, names(se)), se = unname(se))
+         })
+  })
+  bind <- function(part) do.call(rbind, lapply(compared, `[[`, part))
+  expect_reference(bind("estimates"), bind("expected"), reference = mplus,
+                   covers = c("fmm()", "get_results.latents_fmm_categorical()",
+                              "coef.latents_fmm_categorical()",
+                              "as.data.frame.latents_fmm_categorical()"),
+                   quantity = "estimates on fmm()'s scale", tolerance = 0.01, key = "key")
+  expect_reference(bind("errors"), bind("expected_errors"), reference = mplus,
+                   covers = c("get_results.latents_fmm_categorical()",
+                              "vcov.latents_fmm_categorical()"),
+                   quantity = "robust (MLR) standard errors", tolerance = 0.02,
+                   measure = "relative", key = "key",
+                   note = "latents' robust errors times sqrt((n - 1) / n): Mplus's MLR has no CR1 factor")
+})
+
+test_that("Mplus's posted ex7.27 log likelihoods are those of its 15-point rule", {
+  expect_known_difference(
+    data.frame(output = c("Mplus 8, STARTS = 50 5", "Mplus 9.1.1, STARTS = 400 100"),
+               log_likelihood = as.numeric(logLik(fits$ex727_irt))),
+    data.frame(output = c("Mplus 8, STARTS = 50 5", "Mplus 9.1.1, STARTS = 400 100"),
+               log_likelihood = c(mplus$posted$mplus8, mplus$posted$mplus911)),
+    reference = "published:Mplus User's Guide ex7.27",
+    covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood, posted User's Guide outputs", tolerance = 1e-4, key = "output",
+    reason = paste("Both outputs integrate with Mplus's default 15-point rule. Mplus 8's maximum is",
+                   "the rule's error (0.001) below the integral's; Mplus 9.1.1's search found a",
+                   "point where the rule overstates the integral by 1.45 (latents' integral there",
+                   "is -8194.2504, below the maximum)."))
+})
