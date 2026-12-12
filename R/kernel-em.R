@@ -30,10 +30,11 @@
 #' @param stop_on_nonfinite Whether a non-finite likelihood after a step ends
 #'   the run, keeping the step's parameters but the previous E-step.
 #' @param accelerate `NULL` for plain EM, or a list of `flatten`, `restore` and
-#'   `valid` functions over the parameter list for SQUAREM. `valid` accepts a
-#'   point only inside the parameter space the M-step maps into, its floors
-#'   (`min_variance`, `min_probability`) included: an extrapolation below a
-#'   floor is pulled back towards the plain step before any E-step sees it.
+#'   `valid` functions over the parameter list for SQUAREM. An extrapolated
+#'   point below a floor of the M-step (`min_variance`, `min_probability`) is
+#'   still a parameter point and is evaluated; the EM step taken from it
+#'   restores the floor. Refusing such points changed the path, and in places
+#'   the maximum, of fits made before, so they are accepted as they were.
 #' @param max_stalled With a maximization that reports `solved`, how many
 #'   steps in a row may settle the likelihood without settling the inner solve
 #'   before the run stops unconverged; `Inf` when the maximization has no inner

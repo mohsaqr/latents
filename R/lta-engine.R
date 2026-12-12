@@ -878,8 +878,6 @@
       decrease_tolerance = 1e-8,
       accelerate = .lta_accelerator(acceleration, x, parameters,
                                     general = TRUE, row_weights = row_weights,
-                                    min_variance = min_variance,
-                                    min_probability = min_probability,
                                     extra = extra,
                                     group_shares = if (!is.null(designs$group))
                                       function(coefficients) .lta_group_shares(

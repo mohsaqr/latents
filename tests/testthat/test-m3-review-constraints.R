@@ -318,31 +318,16 @@ test_that("a shared direct effect is nested in the same effect varying by class"
 
 # Finding 11 ---------------------------------------------------------------
 
-test_that("a SQUAREM proposal below the variance floor is never evaluated", {
+test_that("SQUAREM keeps the path of fits made before (no floor check on proposals)", {
+  # The review proposed refusing an extrapolated point below a floor. That
+  # changed the path of accelerated fits and, for the four-class model of the
+  # latent class workflow, the maximum reached; the point is a valid parameter
+  # point and the EM step from it restores the floor, so it is evaluated.
   parameters <- list(means = matrix(0, 1L, 1L), variances = matrix(0.2, 1L, 1L),
                      profile_probabilities = matrix(1, 1L, 1L))
-  accelerator <- .multilpa_accelerator(matrix(stats::qnorm(ppoints(20)), 20L, 1L), parameters,
-                                       min_variance = 0.1)
-  path <- c("0.2" = 0.15, "0.15" = 0.12)
-  evaluated <- numeric()
-  evaluate <- function(point) {
-    evaluated <<- c(evaluated, point$variances[[1L]])
-    list(log_likelihood = -1)
-  }
-  step <- function(state, expectation) {
-    force(expectation)
-    current <- state$variances[[1L]]
-    following <- path[as.character(current)]
-    state$variances[] <- if (is.na(following)) max(current, 0.1) else following
-    list(state = state, expectation = list(log_likelihood = -1))
-  }
-  # 0.20 -> 0.15 -> 0.12 extrapolates to 0.075 at the first steplength.
-  invisible(.latents_squarem_cycle(step, parameters, list(log_likelihood = -1), evaluate,
-                                   accelerator))
-  expect_true(length(evaluated) > 0L)
-  expect_true(all(evaluated >= 0.1))
-  expect_false(accelerator$valid(within(parameters, variances[] <- 0.075)))
-  expect_true(accelerator$valid(within(parameters, variances[] <- 0.1)))
+  accelerator <- .multilpa_accelerator(matrix(stats::qnorm(ppoints(20)), 20L, 1L), parameters)
+  expect_true(accelerator$valid(within(parameters, variances[] <- 0.075)))
+  expect_false(accelerator$valid(within(parameters, variances[] <- -0.075)))
 })
 
 # E1 -----------------------------------------------------------------------

@@ -40,71 +40,18 @@
 #' @param parameters A parameter list defining the block shapes.
 #' @param row_weights Optional sampling weights in row order.
 #' @param extra Optional extra-indicator and direct-effect carrier.
-#' @param min_variance,min_probability The M-step's floors on the variances
-#'   and the response probabilities; an extrapolated point below one is not
-#'   valid (`.multilpa_acceleration_floors()`). Zero for none.
 #' @return The flatten, restore and valid functions for the EM kernel.
 #' @noRd
-.multilpa_accelerator <- function(x, parameters, row_weights = NULL, extra = NULL,
-                                  min_variance = 0, min_probability = 0) {
+.multilpa_accelerator <- function(x, parameters, row_weights = NULL, extra = NULL) {
   scales <- .latents_reference_scales(x, row_weights, parameters$variances)
   chart <- .multilpa_restore_parameters(
     parameters, rep(1, length(.multilpa_flatten_parameters(parameters))))
   units <- .multilpa_flatten_parameters(.latents_scale_chart(chart, scales, extra))
-  floors <- .multilpa_acceleration_floors(parameters, extra, min_variance, min_probability)
   list(flatten = function(point) .multilpa_flatten_parameters(point) / units,
        restore = function(point, values) {
          .multilpa_restore_parameters(point, values * units)
        },
-       valid = function(point) {
-         .multilpa_valid_parameters(point) && .multilpa_above_floors(point, floors)
-       })
-}
-
-#' The floors an extrapolated point must keep
-#'
-#' The M-step never returns a variance below `min_variance` (diagonal models)
-#' or a response probability below `min_probability`, so a SQUAREM proposal
-#' below one is outside the space EM moves in, and the E-step is not taken
-#' there. A value the start holds below its floor (a held block is returned
-#' as supplied) keeps its own value as floor; the probabilities of an item
-#' with direct effects come from logits and have none.
-#' @param parameters The starting parameters, defining the block shapes.
-#' @param extra Optional extra-indicator and direct-effect carrier.
-#' @param min_variance,min_probability The floors; zero for none.
-#' @return A list of `variances` (a matrix, or `NULL`) and
-#'   `response_probabilities` (a list of matrices, or `NULL`).
-#' @noRd
-.multilpa_acceleration_floors <- function(parameters, extra, min_variance, min_probability) {
-  # The relative slack lets a point exactly on the floor through rounding.
-  slack <- 1 - 1e-12
-  variances <- if (min_variance > 0 && is.null(parameters$covariances) &&
-                   length(parameters$variances) > 0L) {
-    pmin(min_variance, parameters$variances) * slack
-  }
-  blocks <- parameters$response_probabilities
-  responses <- if (min_probability > 0 && length(blocks) > 0L) {
-    direct <- .latents_categorical_direct_columns(extra)
-    lapply(seq_along(blocks), function(item) {
-      if (item %in% direct) return(blocks[[item]] * 0)
-      pmin(min_probability, blocks[[item]]) * slack
-    })
-  }
-  list(variances = variances, response_probabilities = responses)
-}
-
-#' Does a point keep the floors of `.multilpa_acceleration_floors()`?
-#' @param point A parameter list.
-#' @param floors From `.multilpa_acceleration_floors()`.
-#' @return A single logical.
-#' @noRd
-.multilpa_above_floors <- function(point, floors) {
-  variances <- is.null(floors$variances) || all(point$variances >= floors$variances)
-  responses <- is.null(floors$response_probabilities) ||
-    all(vapply(seq_along(floors$response_probabilities), function(item) {
-      all(point$response_probabilities[[item]] >= floors$response_probabilities[[item]])
-    }, logical(1)))
-  variances && responses
+       valid = .multilpa_valid_parameters)
 }
 
 #' Reference standard deviations of the continuous indicators
@@ -280,8 +227,6 @@
 #' @param parameters The starting state, defining the block shapes.
 #' @param general Whether the state uses logits and nested measurement blocks.
 #' @param row_weights Optional sampling weights in row order.
-#' @param min_variance,min_probability The M-step's floors, which an
-#'   extrapolated point must keep (`.multilpa_acceleration_floors()`).
 #' @param extra The extra carrier of the general engine (its direct effects
 #'   are scaled by their covariates), or `NULL`.
 #' @param group_shares `NULL`, or with group-class covariates the function
@@ -293,15 +238,11 @@
 #' @return NULL or the flatten, restore and valid functions for the EM kernel.
 #' @noRd
 .lta_accelerator <- function(acceleration, x, parameters, general = FALSE,
-                             row_weights = NULL, min_variance = 0, min_probability = 0,
-                             extra = NULL, group_shares = NULL) {
+                             row_weights = NULL, extra = NULL, group_shares = NULL) {
   if (identical(acceleration, "none")) return(NULL)
   # The reference spread is over rows of positive weight in both branches; the
   # homogeneous branch dropped `row_weights` (audit 2026-11-01).
-  if (!general) {
-    return(.multilpa_accelerator(x, parameters, row_weights, min_variance = min_variance,
-                                 min_probability = min_probability))
-  }
+  if (!general) return(.multilpa_accelerator(x, parameters, row_weights))
   stopifnot("`group_shares` must be NULL or a function" =
               is.null(group_shares) || is.function(group_shares))
   derived <- !is.null(group_shares) && !is.null(parameters$group_coefficients)
@@ -316,8 +257,6 @@
   chart$measurement <- lapply(chart$measurement, .latents_scale_chart, scales = scales,
                               extra = extra)
   units <- flatten(chart)
-  floors <- lapply(parameters$measurement, .multilpa_acceleration_floors, extra = extra,
-                   min_variance = min_variance, min_probability = min_probability)
   list(flatten = function(point) flatten(point) / units,
        restore = function(point, values) {
          restored <- .multilpa_restore_parameters(point, values * units, blocks)
@@ -329,9 +268,6 @@
        valid = function(point) {
          all(is.finite(flatten(point))) &&
            .multilpa_valid_parameters(list(group_probabilities = point$group_probabilities)) &&
-           all(vapply(point$measurement, .multilpa_valid_parameters, logical(1))) &&
-           all(vapply(seq_along(floors), function(block) {
-             .multilpa_above_floors(point$measurement[[block]], floors[[block]])
-           }, logical(1)))
+           all(vapply(point$measurement, .multilpa_valid_parameters, logical(1)))
        })
 }
