@@ -21,15 +21,20 @@
 # covariates. The measurement part (nu, Lambda, Theta, Psi, alpha) is that of
 # fmm()'s structure code (R/factor-mixture.R, R/factor-mixture-clark.R).
 #
-# The log likelihood of the rows is maximized directly: from the factor
-# mixture without the structural parts (fmm()'s own search) and from
-# perturbations of it, by a bounded quasi-Newton search (L-BFGS-B) with the
-# analytic gradient, then by Newton steps on the best start with the
-# differenced gradient as curvature. Unique variances and factor (residual)
-# variances are searched as logarithms, a free factor covariance through its
-# Cholesky factor with a logarithmic diagonal, each bounded below by
-# `min_variance`. The observed information is the differenced gradient at the
-# maximum; the sandwich uses the row scores.
+# The log likelihood of the rows is maximized directly, in coordinates that
+# do not depend on the units of a covariate, nor on its origin where the
+# model does not (`.fms_problem()`): the same specification on centred and
+# scaled covariates and an orthonormal membership design. The starts are the factor mixture without the structural parts
+# (fmm()'s own search) with slopes at zero, the same with the slopes its
+# factor scores give, a partition of the rows by a mixture of regressions of
+# the pooled factor scores, random slopes of either sign, and perturbations;
+# each is searched by a bounded quasi-Newton method (L-BFGS-B) with the
+# analytic gradient, and the best candidates are finished by Newton steps
+# with the differenced gradient as curvature. Unique variances and factor
+# (residual) variances are searched as logarithms, a free factor covariance
+# through its Cholesky factor with a logarithmic diagonal, each bounded below
+# by `min_variance`. The observed information is the differenced gradient at
+# the maximum; the sandwich uses the row scores.
 #
 # Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 # mean- and covariance-structure models. Psychometrika, 64, 475-494.
@@ -72,16 +77,20 @@
   valid_mode <- vapply(modes, function(mode) {
     is.character(mode) && length(mode) == 1L && mode %in% c("equal", "varying")
   }, logical(1))
+  # A name on a value does not change it.
+  modes <- lapply(modes, unname)
   if (!all(valid_mode)) {
     bad("Each value of a list in `%s` must be \"equal\" or \"varying\".")
   }
-  pieces <- strsplit(formulas, "~", fixed = TRUE)
+  # strsplit() drops an empty last piece, which would read "f ~ x~" and
+  # "f ~ x+" as "f ~ x": a trailing blank keeps it.
+  pieces <- strsplit(paste0(formulas, " "), "~", fixed = TRUE)
   if (any(lengths(pieces) != 2L)) {
     bad("Each term of `%s` must be written \"outcome ~ predictor\", with one `~`.")
   }
   rows <- do.call(rbind, Map(function(piece, mode) {
     outcome <- trimws(piece[1L])
-    predictors <- trimws(strsplit(piece[2L], "+", fixed = TRUE)[[1L]])
+    predictors <- trimws(strsplit(paste0(piece[2L], " "), "+", fixed = TRUE)[[1L]])
     if (!nzchar(outcome) || length(predictors) == 0L || any(!nzchar(predictors))) {
       bad("Each term of `%s` must name an outcome and at least one predictor.")
     }
@@ -143,10 +152,11 @@
   nu <- per_profile(factor$intercepts_shared, d,
                     function(tag) sprintf("intercept[%s,%s]", tag, vars))
   alpha <- matrix(0L, k, q)
-  if (factor$intercepts_shared && k > 1L) {
-    alpha[-1L, ] <- matrix(unlist(lapply(seq_len(k)[-1L], function(profile) {
+  with_mean <- if (factor$intercepts_shared) seq_len(k)[-1L]
+  if (length(with_mean) > 0L) {
+    alpha[with_mean, ] <- matrix(unlist(lapply(with_mean, function(profile) {
       take(q, sprintf("factor_mean[profile_%d,%s]", profile, factor_names))
-    }), use.names = FALSE), k - 1L, q, byrow = TRUE)
+    }), use.names = FALSE), length(with_mean), q, byrow = TRUE)
   }
   layout <- .latents_factor_layout(factor, d) %||%
     list(free = lower.tri(matrix(0, d, q), diag = TRUE), fixed = matrix(0, d, q))
@@ -319,6 +329,91 @@
   out
 }
 
+#' The scores of the rows of one profile and pattern
+#'
+#' `.fms_chain()` applied to every row at once. A row with standardized
+#' residual `v = Sigma^-1 (y - E y)` and posterior weight `p` has `gmu = p v`,
+#' `gc = p v x'` and `gs = (p v v' - p Sigma^-1) / 2`, each of rank one beside
+#' a constant, so every coordinate's column is a product of two columns of
+#' `v`, `v G`, `x` and `alpha + Gamma x + Psi G' v`: the scores take the
+#' memory of their own matrix (rows by coordinates) and of rows by indicators,
+#' and no matrix in the squared number of indicators per row.
+#' @param part One profile of `.fms_unpack()`.
+#' @param spec,profile The specification and the profile.
+#' @param v The standardized residuals, rows by indicators, zero where an
+#'   indicator is missing.
+#' @param x The rows' covariates.
+#' @param weight The rows' posterior probabilities of the profile.
+#' @param precision The inverse covariance, zero in the rows and columns of a
+#'   missing indicator.
+#' @return A matrix, rows by packed coordinates.
+#' @noRd
+.fms_row_chain <- function(part, spec, profile, v, x, weight, precision) {
+  out <- matrix(0, nrow(v), spec$n)
+  # `value(cells)` gives one column per free cell of an index matrix.
+  add <- function(out, index, value) {
+    cells <- which(index > 0L, arr.ind = TRUE)
+    if (nrow(cells) == 0L) return(out)
+    at <- index[cells]
+    out[, at] <- out[, at] + value(cells)
+    out
+  }
+  constant <- function(values) tcrossprod(weight, values)
+  g <- part$g
+  w <- v * weight
+  wg <- w %*% g
+  vg <- v %*% g
+  # alpha + Gamma x + Psi G' v, then carried through (I - B)^-1.
+  through <- (matrix(part$alpha, nrow(v), spec$q, byrow = TRUE) + x %*% t(part$gamma) +
+                vg %*% part$psi) %*% t(part$a)
+  weighted_loading <- precision %*% g %*% part$psi %*% t(part$a)
+  weighted_path <- crossprod(g, weighted_loading)
+  row_index <- function(index) matrix(index, 1L)
+  out <- add(out, row_index(spec$nu[profile, ]), function(cells) w[, cells[, 2L], drop = FALSE])
+  out <- add(out, row_index(spec$alpha[profile, ]),
+             function(cells) wg[, cells[, 2L], drop = FALSE])
+  out <- add(out, spec$kappa[[profile]], function(cells) {
+    w[, cells[, 1L], drop = FALSE] * x[, cells[, 2L], drop = FALSE]
+  })
+  out <- add(out, spec$gamma[[profile]], function(cells) {
+    wg[, cells[, 1L], drop = FALSE] * x[, cells[, 2L], drop = FALSE]
+  })
+  out <- add(out, spec$lambda[[profile]], function(cells) {
+    w[, cells[, 1L], drop = FALSE] * through[, cells[, 2L], drop = FALSE] -
+      constant(weighted_loading[cells])
+  })
+  out <- add(out, spec$beta[[profile]], function(cells) {
+    wg[, cells[, 1L], drop = FALSE] * through[, cells[, 2L], drop = FALSE] -
+      constant(weighted_path[cells])
+  })
+  out <- add(out, row_index(spec$theta[profile, ]), function(cells) {
+    at <- cells[, 2L]
+    sweep(w[, at, drop = FALSE] * v[, at, drop = FALSE] - constant(diag(precision)[at]),
+          2L, part$theta[at] / 2, "*")
+  })
+  if (identical(spec$psi, "free")) {
+    factor_precision <- crossprod(g, precision %*% g)
+    exogenous <- spec$exogenous
+    endogenous <- spec$endogenous
+    if (length(exogenous) > 0L) {
+      vg_root <- vg[, exogenous, drop = FALSE] %*% part$chol
+      precision_root <- factor_precision[exogenous, exogenous, drop = FALSE] %*% part$chol
+      out <- add(out, spec$chol[[profile]], function(cells) {
+        columns <- wg[, exogenous[cells[, 1L]], drop = FALSE] *
+          vg_root[, cells[, 2L], drop = FALSE] - constant(precision_root[cells])
+        on_diagonal <- cells[, 1L] == cells[, 2L]
+        sweep(columns, 2L, ifelse(on_diagonal, diag(part$chol)[cells[, 1L]], 1), "*")
+      })
+    }
+    out <- add(out, row_index(spec$residual[profile, ]), function(cells) {
+      at <- endogenous[cells[, 2L]]
+      sweep(wg[, at, drop = FALSE] * vg[, at, drop = FALSE] -
+              constant(diag(factor_precision)[at]), 2L, diag(part$psi)[at] / 2, "*")
+    })
+  }
+  out
+}
+
 #' The data of a structural factor mixture, by missing-data pattern
 #' @param y The indicators, rows by indicators, `NA` where missing.
 #' @param x,z The structural and membership covariates (complete matrices).
@@ -416,42 +511,19 @@
     result$gradient <- measured
   }
   if (scores) {
-    width <- d + d * px + d * d
-    basis <- diag(width)
     rows_score <- matrix(0, data$n, spec$n)
-    # The chain rule is linear in the derivatives of the moments, so its
-    # matrix is the chain applied to each unit derivative; a derivative in
-    # one entry of Sigma is symmetrized.
-    jacobians <- lapply(seq_len(k), function(profile) {
-      vapply(seq_len(width), function(column) {
-        unit <- basis[, column]
-        gs <- matrix(unit[d + d * px + seq_len(d * d)], d, d)
-        .fms_chain(parts$profiles[[profile]], spec, profile, unit[seq_len(d)],
-                   matrix(unit[d + seq_len(d * px)], d, px), (gs + t(gs)) / 2)
-      }, numeric(spec$n))
-    })
     pieces <- lapply(seq_along(data$patterns), function(at) {
       pattern <- data$patterns[[at]]
       observed <- pattern$observed
       covariates <- data$x[pattern$rows, , drop = FALSE]
       Reduce(`+`, lapply(seq_len(k), function(profile) {
         cell <- cells[[at]][[profile]]
-        weight <- posterior[pattern$rows, profile]
-        embed <- function(block) {
-          full <- matrix(0, length(pattern$rows), d)
-          full[, observed] <- block
-          full
-        }
+        embedded <- matrix(0, length(pattern$rows), d)
+        embedded[, observed] <- cell$weighted
         precision <- matrix(0, d, d)
         precision[observed, observed] <- cell$precision
-        v <- embed(cell$weighted)
-        w <- v * weight
-        on_slopes <- do.call(cbind, c(list(matrix(0, nrow(w), 0L)),
-                                      lapply(seq_len(px), function(column) w * covariates[, column])))
-        on_sigma <- do.call(cbind, lapply(seq_len(d), function(column) {
-          0.5 * (w * v[, column] - tcrossprod(weight, precision[, column]))
-        }))
-        cbind(w, on_slopes, on_sigma) %*% t(jacobians[[profile]])
+        .fms_row_chain(parts$profiles[[profile]], spec, profile, embedded, covariates,
+                       posterior[pattern$rows, profile], precision)
       }))
     })
     rows_score[unlist(lapply(data$patterns, `[[`, "rows")), ] <- do.call(rbind, pieces)
@@ -562,8 +634,12 @@
       total <- part$psi
       solved <- lapply(spec$endogenous, function(outcome) {
         predictors <- which(spec$beta[[profile]][outcome, ] > 0L)
-        slopes <- solve(total[predictors, predictors, drop = FALSE],
-                        total[predictors, outcome])
+        # The factor covariance of a fitted factor mixture is positive
+        # definite; one that is not gives a start without this regression.
+        slopes <- tryCatch(
+          drop(chol2inv(chol(total[predictors, predictors, drop = FALSE])) %*%
+                 total[predictors, outcome]),
+          error = function(condition) numeric(length(predictors)))
         list(outcome = outcome, predictors = predictors, slopes = slopes,
              residual = total[outcome, outcome] - sum(slopes * total[predictors, outcome]))
       })
@@ -581,17 +657,202 @@
   })
 }
 
-#' Perturb a packed start
+#' Solve the intercepts and factor means for the profiles' means
+#'
+#' The mean of profile `k` at covariate zero is `nu_k + G_k alpha_k`, linear
+#' in the free intercepts and factor means given the loadings and the
+#' regressions among factors: they are solved by least squares for the given
+#' means, exactly where the model can have those means.
+#' @param theta The packed vector, whose other coordinates are kept.
+#' @param spec From `.fms_spec()`.
+#' @param targets One mean vector per profile.
+#' @return The packed vector with its intercepts and factor means solved; a
+#'   coordinate the system does not determine keeps its value.
+#' @noRd
+.fms_intercepts <- function(theta, spec, targets) {
+  parts <- .fms_unpack(theta, spec)$profiles
+  free <- sort(unique(c(spec$nu[spec$nu > 0L], spec$alpha[spec$alpha > 0L])))
+  if (length(free) == 0L) return(theta)
+  blocks <- lapply(seq_len(spec$k), function(profile) {
+    block <- matrix(0, spec$d, length(free))
+    block[cbind(seq_len(spec$d), match(spec$nu[profile, ], free))] <- 1
+    with_mean <- which(spec$alpha[profile, ] > 0L)
+    block[, match(spec$alpha[profile, with_mean], free)] <-
+      parts[[profile]]$g[, with_mean, drop = FALSE]
+    block
+  })
+  found <- qr.coef(qr(do.call(rbind, blocks)), unlist(targets, use.names = FALSE))
+  theta[free] <- ifelse(is.finite(found), found, theta[free])
+  theta
+}
+
+#' The same model after an affine change of its covariates
+#'
+#' With `x = centre + scale * u` the model of `y` given `x` is the model of
+#' `y` given `u` whose slopes are `K scale` and `Gamma scale` and whose
+#' profile means at `u = 0` are those at `x = centre`,
+#' `nu_k + G_k alpha_k + (K_k + G_k Gamma_k) centre`; the intercepts and factor
+#' means are solved for them (`.fms_intercepts()`). The membership
+#' coefficients are carried by `logit_map`. The change is exact where the
+#' model can hold the moved means (`.fms_origin_free()`), and always for
+#' `centre = 0`.
+#' @param theta The packed vector.
+#' @param spec From `.fms_spec()`.
+#' @param centre,scale One value per structural covariate.
+#' @param logit_map The matrix that carries a profile's membership
+#'   coefficients.
+#' @return The packed vector of the model in `u`.
+#' @noRd
+.fms_move <- function(theta, spec, centre, scale, logit_map) {
+  parts <- .fms_unpack(theta, spec)$profiles
+  moved <- theta
+  scaled <- function(moved, blocks) {
+    index <- unlist(blocks, use.names = FALSE)
+    column <- unlist(lapply(blocks, col), use.names = FALSE)
+    keep <- index > 0L & !duplicated(index)
+    moved[index[keep]] <- theta[index[keep]] * scale[column[keep]]
+    moved
+  }
+  moved <- scaled(scaled(moved, spec$kappa), spec$gamma)
+  moved <- Reduce(function(moved, profile) {
+    at <- spec$logit[profile, ]
+    moved[at] <- drop(logit_map %*% theta[at])
+    moved
+  }, seq_len(spec$k - 1L), moved)
+  if (any(centre != 0)) {
+    moved <- .fms_intercepts(moved, spec, lapply(parts, function(part) {
+      part$mu + drop(part$slopes %*% centre)
+    }))
+  }
+  moved
+}
+
+#' A fixed point of the parameter space with unequal values in every block
+#' @param spec From `.fms_spec()`.
+#' @param at A number that sets the point.
+#' @return A packed vector.
+#' @noRd
+.fms_generic_point <- function(spec, at = 1.3) {
+  0.35 * sin(at * seq_len(spec$n)) + 0.1 * cos(seq_len(spec$n))
+}
+
+#' Which covariates' origins the model does not depend on
+#'
+#' Moving the origin of a covariate changes the profiles' means at covariate
+#' zero by its slopes. Where the intercepts and factor means can take the
+#' moved means in every profile the model is the same for any origin; they
+#' cannot when the intercepts are equal across profiles and the covariate's
+#' direct effect, or its effect on a factor whose loadings differ, is not: the
+#' equality then holds at covariate zero and nowhere else. Decided at a
+#' generic point (`.fms_generic_point()`), one covariate at a time.
+#' @param spec From `.fms_spec()`.
+#' @return One logical per structural covariate.
+#' @noRd
+.fms_origin_free <- function(spec) {
+  theta <- .fms_generic_point(spec)
+  before <- .fms_unpack(theta, spec)$profiles
+  vapply(seq_len(spec$px), function(covariate) {
+    centre <- as.numeric(seq_len(spec$px) == covariate)
+    after <- .fms_unpack(.fms_move(theta, spec, centre, rep(1, spec$px), diag(ncol(spec$logit))),
+                         spec)$profiles
+    gap <- unlist(Map(function(old, new) new$mu - old$mu - old$slopes[, covariate],
+                      before, after), use.names = FALSE)
+    max(abs(gap)) <= 1e-8
+  }, logical(1))
+}
+
+#' The search coordinates of a structural factor mixture
+#'
+#' The likelihood is the same function of the model whatever the units and
+#' the origin of a covariate, but its packed coordinates are not: a slope is
+#' per unit of the covariate, and an intercept, a factor mean and a membership
+#' intercept are values at covariate zero. A covariate in units of 1e-8, or
+#' with a mean of 1e10, then leaves scores and curvatures that differ by many
+#' orders of magnitude between coordinates, which stops a search early and
+#' makes the information numerically singular.
+#'
+#' The model is therefore searched as the same specification on standardized
+#' data (`.fms_move()`): each structural covariate divided by its standard
+#' deviation and, where the model does not depend on its origin
+#' (`.fms_origin_free()`), centred at its mean; and the membership design made
+#' orthonormal (`.multilpa_design_basis()`), so that a membership coefficient
+#' is a logit at the covariates' means or its change per standard deviation,
+#' as [lpa()] measures it. A membership coordinate is held within `limit`: a
+#' search that reaches it is at a separated or empty profile. A covariate
+#' whose origin the model depends on is scaled and not centred; such a model
+#' is in the units of that covariate's distance from zero by its own
+#' definition.
+#' @param spec From `.fms_spec()`.
+#' @param frame From `.fms_data()`.
+#' @param limit The bound of a membership coordinate.
+#' @return A list: `spec`, `frame` (the standardized data), `centre`, `scale`
+#'   and `basis` (the change of the covariates and of the membership design),
+#'   `lower`, `upper`, `variance` (the coordinates bounded below by
+#'   `min_variance`) and `logit` (the membership coordinates).
+#' @noRd
+.fms_problem <- function(spec, frame, limit = 25) {
+  mean <- colMeans(frame$x)
+  scale <- sqrt(colMeans(sweep(frame$x, 2L, mean)^2))
+  basis <- .multilpa_design_basis(frame$z1)
+  stopifnot("the covariates vary and the membership design has full rank" =
+              all(scale > 0) && !is.null(basis))
+  centre <- ifelse(.fms_origin_free(spec), mean, 0)
+  logit <- sort(unique(spec$logit[spec$logit > 0L]))
+  lower <- spec$lower
+  upper <- rep(Inf, spec$n)
+  lower[logit] <- -limit
+  upper[logit] <- limit
+  frame$x <- sweep(sweep(frame$x, 2L, centre), 2L, scale, "/")
+  frame$z1 <- t(backsolve(basis, t(frame$z1), transpose = TRUE))
+  list(spec = spec, frame = frame, centre = centre, scale = scale, basis = basis,
+       lower = lower, upper = upper, variance = which(is.finite(spec$lower)), logit = logit)
+}
+
+#' The packed vector of a point in the search coordinates
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @return The packed vector in the covariates' own units, named.
+#' @noRd
+.fms_theta <- function(phi, problem) {
+  stats::setNames(.fms_move(unname(phi), problem$spec, -problem$centre / problem$scale,
+                            1 / problem$scale,
+                            backsolve(problem$basis, diag(ncol(problem$basis)))),
+                  problem$spec$names)
+}
+
+#' The search coordinates of a packed vector
+#' @param theta The packed vector.
+#' @param problem From `.fms_problem()`.
+#' @return The search coordinates, named as the packed vector.
+#' @noRd
+.fms_phi <- function(theta, problem) {
+  stats::setNames(.fms_move(unname(theta), problem$spec, problem$centre, problem$scale,
+                            problem$basis), problem$spec$names)
+}
+
+#' Log likelihood, gradient and row scores in the search coordinates
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @param gradient,scores As in `.fms_evaluate()`.
+#' @return `.fms_evaluate()`'s list, the gradient and the scores with respect
+#'   to `phi`.
+#' @noRd
+.fms_at <- function(phi, problem, gradient = TRUE, scores = FALSE) {
+  .fms_evaluate(phi, problem$spec, problem$frame, gradient = gradient, scores = scores)
+}
+
+#' Perturb a start
 #'
 #' Locations move by a fraction of the indicators' standard deviations, the
-#' membership intercepts by a standard normal, scales by a factor between
+#' membership coordinates by a standard normal, scales by a factor between
 #' `exp(-0.5)` and `exp(0.5)`, and the slopes by a small normal draw.
-#' @param theta A packed start.
-#' @param spec From `.fms_spec()`.
+#' @param phi A start, in the search coordinates.
+#' @param problem From `.fms_problem()`.
 #' @param spread The indicators' standard deviations.
-#' @return A packed vector inside the bounds.
+#' @return A vector inside the bounds.
 #' @noRd
-.fms_perturb <- function(theta, spec, spread) {
+.fms_perturb <- function(phi, problem, spread) {
+  spec <- problem$spec
   block <- sub("\\[.*$", "", spec$names)
   location <- block %in% c("intercept", "factor_mean")
   scale <- startsWith(block, "log_")
@@ -599,7 +860,252 @@
                                             ifelse(block == "logit", 1, 0.2)))
   noise[scale] <- stats::runif(sum(scale), -0.5, 0.5)
   noise[block == "loading"] <- noise[block == "loading"] * 0.5
-  pmax(theta + noise, spec$lower)
+  pmin(pmax(phi + noise, problem$lower), problem$upper)
+}
+
+#' A weighted regression for a start
+#' @param outcome,design,weight The outcome, its predictors (without the
+#'   constant) and the rows' weights; rows with a missing outcome are left
+#'   out.
+#' @return A list with `intercept`, `slopes` (zero where the regression has
+#'   no value) and `sigma`, the residual standard deviation.
+#' @noRd
+.fms_start_regression <- function(outcome, design, weight) {
+  rows <- which(is.finite(outcome) & weight > 0)
+  none <- list(intercept = 0, slopes = numeric(ncol(design)), sigma = 1)
+  if (length(rows) <= ncol(design) + 1L) return(none)
+  found <- stats::lm.wfit(cbind(1, design[rows, , drop = FALSE]), outcome[rows], weight[rows])
+  value <- unname(found$coefficients)
+  value[!is.finite(value)] <- 0
+  sigma <- sqrt(sum(weight[rows] * found$residuals^2) / sum(weight[rows]))
+  list(intercept = value[1L], slopes = value[-1L],
+       sigma = if (is.finite(sigma) && sigma > 0) sigma else 1)
+}
+
+#' The regressions a start of the structural parts estimates
+#'
+#' One target per factor regressed on covariates (its score) and per
+#' indicator with a direct effect (its residual from the factors), with the
+#' covariates of its terms.
+#' @param spec From `.fms_spec()`.
+#' @param part One profile's matrices, of which `nu` and `lambda` define the
+#'   indicators' residuals.
+#' @param scores The factor scores, rows by factors.
+#' @param frame The searched data.
+#' @return A list of targets: `kind` (`"factor"` or `"indicator"`), `at` (its
+#'   number), `columns` (the covariates) and `values`.
+#' @noRd
+.fms_start_targets <- function(spec, part, scores, frame) {
+  used <- function(blocks, row) {
+    which(Reduce(`+`, lapply(blocks, function(block) block[row, ] > 0L)) > 0L)
+  }
+  with_terms <- function(targets) Filter(function(target) length(target$columns) > 0L, targets)
+  fitted <- sweep(scores %*% t(part$lambda), 2L, part$nu, "+")
+  c(with_terms(lapply(seq_len(spec$q), function(at) {
+    list(kind = "factor", at = at, columns = used(spec$gamma, at), values = scores[, at])
+  })), with_terms(lapply(seq_len(spec$d), function(at) {
+    list(kind = "indicator", at = at, columns = used(spec$kappa, at),
+         values = frame$y[, at] - fitted[, at])
+  })))
+}
+
+#' Give one profile's start the slopes of its targets' regressions
+#'
+#' The slopes become the profile's effects, and its factor means and
+#' intercepts move by `shift` (a function of a target and its regression).
+#' @param part One profile's start.
+#' @param targets From `.fms_start_targets()`.
+#' @param fits One regression per target (`.fms_start_regression()`), or
+#'   random slopes in the same form.
+#' @param shift A function of a target and its fit: the change of the
+#'   target's location.
+#' @return The profile's start.
+#' @noRd
+.fms_start_apply <- function(part, targets, fits, shift) {
+  Reduce(function(part, at) {
+    target <- targets[[at]]
+    fit <- fits[[at]]
+    if (identical(target$kind, "factor")) {
+      part$gamma[target$at, target$columns] <- fit$slopes
+      part$alpha[target$at] <- part$alpha[target$at] + shift(target, fit)
+    } else {
+      part$kappa[target$at, target$columns] <- fit$slopes
+      part$nu[target$at] <- part$nu[target$at] + shift(target, fit)
+    }
+    part
+  }, seq_along(targets), part)
+}
+
+#' A partition of the rows by a mixture of regressions
+#'
+#' A `k`-component mixture of the targets' regressions on their covariates
+#' (independent normal targets), from random slopes of either sign in the
+#' targets' own units, by a bounded number of EM iterations: the
+#' heterogeneity in effects that a factor mixture without covariates cannot
+#' show.
+#' @param targets From `.fms_start_targets()`.
+#' @param x The scaled covariates.
+#' @param k The number of profiles.
+#' @param iterations The EM iterations.
+#' @return A list with `fits` (per profile, one regression per target) and
+#'   `shares`.
+#' @noRd
+.fms_start_partition <- function(targets, x, k, iterations = 40L) {
+  n <- nrow(x)
+  spread <- vapply(targets, function(target) stats::sd(target$values, na.rm = TRUE), numeric(1))
+  spread[!is.finite(spread) | spread <= 0] <- 1
+  centre <- vapply(targets, function(target) mean(target$values, na.rm = TRUE), numeric(1))
+  fits <- lapply(seq_len(k), function(profile) {
+    lapply(seq_along(targets), function(at) {
+      list(intercept = centre[at], sigma = spread[at],
+           slopes = stats::rnorm(length(targets[[at]]$columns), sd = spread[at]))
+    })
+  })
+  state <- list(fits = fits, shares = rep(1 / k, k))
+  responsibilities <- function(state) {
+    log_joint <- vapply(seq_len(k), function(profile) {
+      log(state$shares[profile]) + Reduce(`+`, lapply(seq_along(targets), function(at) {
+        fit <- state$fits[[profile]][[at]]
+        target <- targets[[at]]
+        density <- stats::dnorm(target$values, fit$intercept +
+                                  drop(x[, target$columns, drop = FALSE] %*% fit$slopes),
+                                fit$sigma, log = TRUE)
+        # A missing indicator says nothing of the row's profile.
+        ifelse(is.na(target$values), 0, density)
+      }))
+    }, numeric(n))
+    log_joint <- matrix(log_joint, n, k)
+    weight <- exp(log_joint - apply(log_joint, 1L, max))
+    weight / rowSums(weight)
+  }
+  # Each EM iteration starts from the last; bounded by `iterations`.
+  for (iteration in seq_len(iterations)) {
+    weight <- responsibilities(state)
+    state$shares <- pmax(colMeans(weight), 1e-6)
+    state$fits <- lapply(seq_len(k), function(profile) {
+      lapply(targets, function(target) {
+        .fms_start_regression(target$values, x[, target$columns, drop = FALSE],
+                              weight[, profile])
+      })
+    })
+  }
+  state
+}
+
+#' The starts of the structural search
+#'
+#' In the search coordinates (`.fms_problem()`):
+#'
+#' * `"fmm"`: the factor mixture without the structural parts, slopes zero;
+#' * `"posterior"`: that solution with, in each profile, the slopes of the
+#'   regressions of its factor scores (and of the indicators' residuals) on
+#'   the covariates, weighted by the rows' posterior probabilities;
+#' * `"partition"`: the pooled measurement model in every profile, and the
+#'   profiles a mixture of regressions of the pooled factor scores finds from
+#'   random slopes (`.fms_start_partition()`);
+#' * `"draws"`: the factor mixture's solution with random slopes of either
+#'   sign, in the units of the factor scores;
+#' * `"perturbed"`: a random perturbation of the first (`.fms_perturb()`).
+#'
+#' A model without an effect of a covariate on a factor or an indicator has
+#' the first and perturbations of it. A start's profile means are given
+#' profile by profile, and the model's intercepts and factor means are
+#' solved for them (`.fms_intercepts()`).
+#' @param base_parts,shares The factor mixture's matrices and proportions.
+#' @param problem From `.fms_problem()`.
+#' @param n_starts How many.
+#' @param spread The indicators' standard deviations.
+#' @return A list with `starts` (search coordinates) and `kinds`.
+#' @noRd
+.fms_starts <- function(base_parts, shares, problem, n_starts, spread) {
+  spec <- problem$spec
+  frame <- problem$frame
+  k <- spec$k
+  shares <- pmax(shares, 1e-8)
+  inside <- function(phi) {
+    pmin(pmax(stats::setNames(phi, spec$names), problem$lower), problem$upper)
+  }
+  # Membership coordinates of proportions without covariates: the intercept
+  # alone, in the orthonormal design's coordinates.
+  logit_of <- function(shares) {
+    intercepts <- log(shares) - log(shares[k])
+    matrix(vapply(intercepts, function(value) {
+      drop(problem$basis %*% c(value, numeric(ncol(problem$basis) - 1L)))
+    }, numeric(ncol(problem$basis))), k, byrow = TRUE)
+  }
+  path <- function(part) {
+    if (any(part$beta != 0)) solve(diag(spec$q) - part$beta) else diag(spec$q)
+  }
+  # Profiles given by their own intercepts and factor means: the model's are
+  # solved for the profiles' means.
+  pack <- function(parts, shares) {
+    packed <- .fms_pack(parts, logit_of(shares), spec)
+    inside(.fms_intercepts(packed, spec, lapply(parts, function(part) {
+      part$nu + drop(part$lambda %*% path(part) %*% part$alpha)
+    })))
+  }
+  parts <- .fms_start_parts(base_parts, spec)
+  first <- inside(.fms_pack(parts, logit_of(shares), spec))
+  with_slopes <- any(unlist(spec$gamma) > 0L) || any(unlist(spec$kappa) > 0L)
+  cycle <- if (!with_slopes) "perturbed" else if (k > 1L) {
+    c("partition", "draws", "perturbed")
+  } else c("draws", "perturbed")
+  kinds <- c("fmm", if (with_slopes) "posterior", rep_len(cycle, n_starts))[seq_len(n_starts)]
+  if (n_starts == 1L) return(list(starts = list(first), kinds = kinds))
+  found <- .fms_factor_scores(first, spec, frame)
+  weighted_mean <- function(target, weight) {
+    colSums(frame$x[, target$columns, drop = FALSE] * weight) / sum(weight)
+  }
+  # A profile of the factor mixture with slopes from `slopes_of(target,
+  # weight)`, its location kept at its own mean of the covariates.
+  sloped <- function(slopes_of) {
+    pack(lapply(seq_len(k), function(profile) {
+      targets <- .fms_start_targets(spec, parts[[profile]],
+                                    matrix(found$scores[, , profile], frame$n), frame)
+      weight <- found$posterior[, profile]
+      fits <- lapply(targets, slopes_of, weight = weight)
+      .fms_start_apply(parts[[profile]], targets, fits, function(target, fit) {
+        -sum(fit$slopes * weighted_mean(target, weight))
+      })
+    }), shares)
+  }
+  regressed <- function(target, weight) {
+    .fms_start_regression(target$values, frame$x[, target$columns, drop = FALSE], weight)
+  }
+  drawn <- function(target, weight) {
+    scale <- stats::sd(target$values, na.rm = TRUE)
+    list(slopes = stats::rnorm(length(target$columns),
+                               sd = if (is.finite(scale) && scale > 0) scale else 1))
+  }
+  # The measurement model of all rows as one profile: the profiles' matrices
+  # averaged by their proportions, at the mean of the profiles' means.
+  pooled <- local({
+    mix <- function(name) {
+      Reduce(`+`, Map(function(part, share) part[[name]] * share, parts, shares))
+    }
+    centre <- Reduce(`+`, Map(function(part, share) {
+      (part$nu + drop(part$lambda %*% path(part) %*% part$alpha)) * share
+    }, parts, shares))
+    list(nu = centre, alpha = numeric(spec$q), lambda = mix("lambda"),
+         gamma = matrix(0, spec$q, spec$px), beta = mix("beta"),
+         kappa = matrix(0, spec$d, spec$px), psi = mix("psi"), theta = mix("theta"))
+  })
+  pooled_targets <- if ("partition" %in% kinds) {
+    one <- .fms_factor_scores(pack(rep(list(pooled), k), rep(1 / k, k)), spec, frame)
+    .fms_start_targets(spec, pooled, matrix(one$scores[, , 1L], frame$n), frame)
+  }
+  partitioned <- function() {
+    partition <- .fms_start_partition(pooled_targets, frame$x, k)
+    pack(lapply(seq_len(k), function(profile) {
+      .fms_start_apply(pooled, pooled_targets, partition$fits[[profile]],
+                       function(target, fit) fit$intercept)
+    }), partition$shares)
+  }
+  starts <- c(list(first), lapply(kinds[-1L], function(kind) {
+    switch(kind, posterior = sloped(regressed), draws = sloped(drawn),
+           partition = partitioned(), perturbed = .fms_perturb(first, problem, spread))
+  }))
+  list(starts = starts, kinds = kinds)
 }
 
 #' The Cholesky factor of a profile's covariance, or a classed refusal
@@ -623,120 +1129,186 @@
 
 #' Maximize the log likelihood from one start
 #'
-#' @param start A packed start.
-#' @param spec,data The specification and data.
+#' @param start A start, in the search coordinates.
+#' @param problem From `.fms_problem()`.
 #' @param max_iter The quasi-Newton iterations allowed.
-#' @return A list with `theta`, `log_likelihood`, `converged` (the search
-#'   stopped by its own criterion), `iterations`, `boundary` and `error`.
+#' @return A list with `phi`, `log_likelihood`, `converged` (the search
+#'   stopped by its own criterion), `iterations`, `boundary` (a variance on
+#'   its bound), `extreme` (a membership coefficient beyond the limit of
+#'   `.fms_extreme()`) and `error`.
 #' @noRd
-.fms_search <- function(start, spec, data, max_iter) {
+.fms_search <- function(start, problem, max_iter) {
+  n <- problem$spec$n
+  failed <- function(iterations, error) {
+    list(phi = start, log_likelihood = -Inf, converged = FALSE, iterations = iterations,
+         boundary = FALSE, extreme = FALSE, error = error)
+  }
   # optim() asks for the value and the gradient of a point separately; one
   # evaluation serves both.
   last <- new.env(parent = emptyenv())
-  at <- function(theta) {
-    if (!identical(last$theta, theta)) {
-      last$theta <- theta
-      last$value <- tryCatch(.fms_evaluate(theta, spec, data),
+  at <- function(phi) {
+    if (!identical(last$phi, phi)) {
+      last$phi <- phi
+      last$value <- tryCatch(.fms_at(phi, problem),
                              fms_no_likelihood = function(condition) NULL)
     }
     last$value
   }
-  objective <- function(theta) {
-    value <- at(theta)$log_likelihood
+  objective <- function(phi) {
+    value <- at(phi)$log_likelihood
     # A point with no likelihood (a covariance without a Cholesky factor) is
     # refused to the line search as a large finite value.
     if (length(value) == 1L && is.finite(value)) -value else 1e300
   }
-  slope <- function(theta) -(at(theta)$gradient %||% numeric(spec$n))
+  slope <- function(phi) {
+    gradient <- at(phi)$gradient
+    if (is.null(gradient) || !all(is.finite(gradient))) numeric(n) else -gradient
+  }
   found <- tryCatch(
-    stats::optim(start, objective, slope, method = "L-BFGS-B", lower = spec$lower,
+    stats::optim(start, objective, slope, method = "L-BFGS-B", lower = problem$lower,
+                 upper = problem$upper,
                  control = list(maxit = max_iter, factr = 10, pgtol = 0, lmm = 17)),
     error = function(condition) condition)
-  if (inherits(found, "condition")) {
-    return(list(theta = start, log_likelihood = -Inf, converged = FALSE, iterations = 0L,
-                boundary = FALSE, error = conditionMessage(found)))
-  }
+  if (inherits(found, "condition")) return(failed(0L, conditionMessage(found)))
   # A search that never left a point without a likelihood has found nothing.
   if (is.null(at(found$par)) || !is.finite(at(found$par)$log_likelihood)) {
-    return(list(theta = start, log_likelihood = -Inf, converged = FALSE,
-                iterations = unname(found$counts[["function"]]), boundary = FALSE,
-                error = "no finite log likelihood at the end of the search"))
+    return(failed(unname(found$counts[["function"]]),
+                  "no finite log likelihood at the end of the search"))
   }
-  list(theta = stats::setNames(found$par, spec$names), log_likelihood = -found$value,
+  list(phi = stats::setNames(found$par, problem$spec$names), log_likelihood = -found$value,
        converged = found$convergence == 0L, iterations = unname(found$counts[["function"]]),
-       boundary = .fms_at_bound(found$par, spec), error = NA_character_)
+       boundary = .fms_at_bound(found$par, problem), extreme = .fms_extreme(found$par, problem),
+       error = NA_character_)
 }
 
-#' Whether a packed vector has a variance on its lower bound
-#' @param theta The packed vector.
-#' @param spec From `.fms_spec()`.
+#' Whether a search point has a variance on its lower bound
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
 #' @return A single logical.
 #' @noRd
-.fms_at_bound <- function(theta, spec) {
-  bounded <- is.finite(spec$lower)
-  any(theta[bounded] <= spec$lower[bounded] + 1e-8)
+.fms_at_bound <- function(phi, problem) {
+  bounded <- problem$variance
+  any(phi[bounded] <= problem$lower[bounded] + 1e-8)
+}
+
+#' Whether a membership coefficient is heading to infinity
+#'
+#' The rule of [lpa()]'s covariates (`.multilpa_cov_extreme()`): in the
+#' coordinates in which the membership design is orthonormal, a logit beyond
+#' `limit` at the covariates' means, or changing by more than `limit` over
+#' one standard deviation, is a profile separated by the covariate or empty.
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @param limit The largest unit-free coefficient treated as finite.
+#' @return A single logical.
+#' @noRd
+.fms_extreme <- function(phi, problem, limit = 20) {
+  any(abs(phi[problem$logit]) > limit)
 }
 
 #' The differenced gradient: minus the observed information
-#' @param theta The packed vector.
-#' @param spec,data The specification and data.
-#' @return The symmetrized Hessian of the log likelihood.
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @return The symmetrized Hessian of the log likelihood in `phi`.
 #' @noRd
-.fms_hessian <- function(theta, spec, data) {
+.fms_hessian <- function(phi, problem) {
   hessian <- .inference_numeric_jacobian(
-    function(point) .fms_evaluate(point, spec, data)$gradient, theta, step = 1e-5)
+    function(point) .fms_at(point, problem)$gradient, phi, step = 1e-5)
   (hessian + t(hessian)) / 2
+}
+
+#' Whether an observed information identifies its parameters, and its inverse
+#'
+#' The information is scaled to a unit diagonal, which makes the verdict the
+#' same in any units of the coordinates. The parameters are locally
+#' identified at the estimate when the smallest eigenvalue of that matrix is
+#' above `tolerance`: an eigenvalue of zero is a direction along which the
+#' likelihood does not change, and the differenced gradient leaves such an
+#' eigenvalue within about 1e-7 of zero.
+#' @param information Minus the Hessian of the log likelihood.
+#' @param tolerance The smallest eigenvalue of the scaled information of an
+#'   identified model.
+#' @return A list with `identified`, `smallest` (that eigenvalue, `NA`
+#'   without a positive finite diagonal), `scale` (the square roots of the
+#'   diagonal) and `inverse` (of the information, `NULL` when not
+#'   identified).
+#' @noRd
+.fms_information_state <- function(information, tolerance = 1e-6) {
+  none <- list(identified = FALSE, smallest = NA_real_, scale = NULL, inverse = NULL)
+  if (length(information) == 0L) {
+    return(list(identified = TRUE, smallest = 1, scale = numeric(), inverse = information))
+  }
+  if (!all(is.finite(information)) || any(diag(information) <= 0)) return(none)
+  scale <- sqrt(diag(information))
+  scaled <- information / tcrossprod(scale)
+  smallest <- min(eigen(scaled, symmetric = TRUE, only.values = TRUE)$values)
+  if (!is.finite(smallest) || smallest <= tolerance) {
+    return(list(identified = FALSE, smallest = smallest, scale = scale, inverse = NULL))
+  }
+  list(identified = TRUE, smallest = smallest, scale = scale,
+       inverse = chol2inv(chol(scaled)) / tcrossprod(scale))
 }
 
 #' Newton steps from the end of the quasi-Newton search
 #'
 #' Each step solves the differenced Hessian and is halved until the log
-#' likelihood does not fall. The search has converged when the largest score
-#' per observed value is below `tol` at a point whose Hessian is negative
-#' definite.
-#' @param theta The packed vector.
-#' @param spec,data The specification and data.
-#' @param tol The largest score per observed value at a maximum.
+#' likelihood does not fall. The search has converged when the scaled score,
+#' `sqrt(g' I^-1 g / N)` for the gradient `g`, the observed information `I`
+#' and `N` observed values (the Newton decrement), is at most `tol`: the
+#' score in the metric of its own curvature, which has no units, and with a
+#' curvature that grows as `N` is of the size of the score per observed
+#' value. Where the information does not identify the parameters
+#' (`.fms_information_state()`) no step is taken, and the score is scaled by
+#' the information's diagonal alone.
+#' @param phi The search coordinates.
+#' @param problem From `.fms_problem()`.
+#' @param tol The largest scaled score at a maximum.
 #' @param max_steps The Newton steps allowed.
-#' @return A list with `theta`, `log_likelihood`, `gradient`, `hessian`
-#'   (`NULL` when it is not negative definite), `converged` and `steps`.
+#' @return A list with `phi`, `log_likelihood`, `gradient`, `information`
+#'   (`NULL` when it does not identify the parameters), `identified`,
+#'   `smallest` (the smallest eigenvalue of the scaled information), `score`,
+#'   `converged` and `steps`.
 #' @noRd
-.fms_newton <- function(theta, spec, data, tol, max_steps = 30L) {
-  state <- list(theta = theta, steps = 0L, done = FALSE)
-  definite <- function(hessian) {
-    all(is.finite(hessian)) &&
-      max(eigen(hessian, symmetric = TRUE, only.values = TRUE)$values) < 0
+.fms_newton <- function(phi, problem, tol, max_steps = 30L) {
+  n_values <- problem$frame$n_values
+  inside <- function(point) all(point >= problem$lower) && all(point <= problem$upper)
+  look <- function(phi) {
+    current <- .fms_at(phi, problem)
+    information <- -.fms_hessian(phi, problem)
+    state <- .fms_information_state(information)
+    gradient <- current$gradient
+    direction <- if (state$identified) drop(state$inverse %*% gradient)
+    curvature <- if (is.null(state$scale)) rep(1, length(gradient)) else state$scale^2
+    score <- if (state$identified) sqrt(max(sum(gradient * direction), 0) / n_values) else
+      sqrt(sum(gradient^2 / curvature) / n_values)
+    list(phi = phi, log_likelihood = current$log_likelihood, gradient = gradient,
+         information = if (state$identified) information, identified = state$identified,
+         smallest = state$smallest, direction = direction, score = score)
   }
+  here <- look(phi)
+  steps <- 0L
   # A fixed-point iteration, each step from the last; bounded by `max_steps`.
   for (step in seq_len(max_steps)) {
-    current <- .fms_evaluate(state$theta, spec, data)
-    if (max(abs(current$gradient)) / data$n_values <= tol) break
-    hessian <- .fms_hessian(state$theta, spec, data)
-    if (!definite(hessian)) break
-    direction <- -solve(hessian, current$gradient)
-    lengths <- 2^-(0:20)
+    if (!here$identified || !is.finite(here$score) || here$score <= tol) break
     accepted <- NA_real_
     # Halving: the first length whose log likelihood does not fall.
-    for (length in lengths) {
-      candidate <- state$theta + length * direction
-      value <- if (any(candidate < spec$lower)) NA_real_ else
-        tryCatch(.fms_evaluate(candidate, spec, data, gradient = FALSE)$log_likelihood,
+    for (length in 2^-(0:20)) {
+      candidate <- here$phi + length * here$direction
+      value <- if (!inside(candidate)) NA_real_ else
+        tryCatch(.fms_at(candidate, problem, gradient = FALSE)$log_likelihood,
                  fms_no_likelihood = function(condition) NA_real_)
-      if (is.finite(value) && value >= current$log_likelihood - 1e-10) {
+      if (is.finite(value) && value >= here$log_likelihood - 1e-10) {
         accepted <- length
         break
       }
     }
     if (is.na(accepted)) break
-    state$theta <- state$theta + accepted * direction
-    state$steps <- step
+    here <- look(here$phi + accepted * here$direction)
+    steps <- step
   }
-  final <- .fms_evaluate(state$theta, spec, data)
-  hessian <- .fms_hessian(state$theta, spec, data)
-  list(theta = state$theta, log_likelihood = final$log_likelihood,
-       gradient = final$gradient, hessian = if (definite(hessian)) hessian,
-       converged = max(abs(final$gradient)) / data$n_values <= tol && definite(hessian),
-       steps = state$steps)
+  c(here[c("phi", "log_likelihood", "gradient", "information", "identified", "smallest",
+           "score")],
+    list(converged = is.finite(here$score) && here$score <= tol, steps = steps))
 }
 
 # ---------------------------------------------------------------------------
@@ -751,12 +1323,16 @@
 }
 
 #' Check the covariates of a structural factor mixture
+#'
+#' A covariate is constant when its range is within rounding of its own
+#' size, whatever its units and origin; the covariates of one design are
+#' collinear when their centred and scaled columns have less than full rank.
 #' @param data The data.
 #' @param columns The covariate columns.
 #' @param vars The indicators.
 #' @param argument The argument that names them.
-#' @return `NULL`, invisibly; raises `latents_bad_argument` or
-#'   `latents_bad_data`.
+#' @return `NULL`, invisibly; raises `latents_bad_argument`,
+#'   `latents_bad_data` or `latents_bad_covariate`.
 #' @noRd
 .fms_check_covariates <- function(data, columns, vars, argument) {
   if (length(columns) == 0L) return(invisible(NULL))
@@ -787,11 +1363,20 @@
       "values: %s."), columns[incomplete])
   }
   constant <- vapply(data[columns], function(column) {
-    isTRUE(all.equal(min(column), max(column)))
+    max(column) - min(column) <= 8 * .Machine$double.eps * max(abs(column))
   }, logical(1))
   if (any(constant)) {
     stop_with("latents_bad_data", "`%s` names covariates that do not vary: %s.",
               columns[constant])
+  }
+  values <- as.matrix(data[columns])
+  storage.mode(values) <- "double"
+  centred <- sweep(values, 2L, colMeans(values))
+  scaled <- sweep(centred, 2L, sqrt(colSums(centred^2)), "/")
+  if (nrow(scaled) <= ncol(scaled) || qr(scaled, tol = 1e-8)$rank < ncol(scaled)) {
+    stop_with("latents_bad_covariate", paste(
+      "The covariates of `%s` are collinear (or as many as the rows), so their",
+      "effects are not separately identified: remove one of %s."), columns)
   }
   invisible(NULL)
 }
@@ -847,24 +1432,72 @@
                 "directly or through others, on itself."), "latents_unidentified")
     }
   }
-  # A covariate's effect on a factor and its direct effects on every
-  # indicator of that factor move the same means.
-  layout <- .latents_factor_layout(factor, length(vars))
-  loads <- if (is.null(layout)) matrix(TRUE, length(vars), length(factor_names)) else
-    layout$free | layout$fixed != 0
-  on_covariate <- regressions[!regressions$predictor %in% factor_names, , drop = FALSE]
-  confounded <- vapply(seq_len(nrow(on_covariate)), function(row) {
-    indicators <- vars[loads[, match(on_covariate$outcome[row], factor_names)]]
-    all(indicators %in% direct$outcome[direct$predictor == on_covariate$predictor[row]])
-  }, logical(1))
-  if (any(confounded)) {
-    bad(sprintf(paste(
-      "The effect of `%s` on `%s` is not identified beside its direct effects on",
-      "every indicator of that factor: leave at least one indicator without a",
-      "direct effect."), on_covariate$predictor[which(confounded)[1L]],
-      on_covariate$outcome[which(confounded)[1L]]), "latents_unidentified")
-  }
   invisible(NULL)
+}
+
+#' The profiles' moments as a function of the packed vector
+#' @param theta The packed vector.
+#' @param spec From `.fms_spec()`.
+#' @return The means, the slopes on the covariates and the distinct
+#'   covariances of every profile, then the membership coefficients.
+#' @noRd
+.fms_moments <- function(theta, spec) {
+  parts <- .fms_unpack(theta, spec)
+  lower <- lower.tri(diag(spec$d), diag = TRUE)
+  c(unlist(lapply(parts$profiles, function(part) {
+    c(part$mu, part$slopes, part$sigma[lower])
+  }), use.names = FALSE), parts$logit[spec$logit > 0L])
+}
+
+#' Refuse a structural factor mixture that no data identify
+#'
+#' The likelihood depends on the parameters only through each profile's mean,
+#' slopes on the covariates and covariance, and the membership coefficients.
+#' Where the Jacobian of those moments has less than full column rank there
+#' are directions of the parameters that change no moment, hence no
+#' likelihood, whatever the data; and its rank at a generic point is its
+#' rank almost everywhere (as for categorical indicators,
+#' `.fmc_check_identified()`). It is computed at two fixed points with
+#' unequal values in every block, from the differenced moments with their
+#' columns scaled to unit length, a singular value below `1e-6` of the
+#' largest counting as zero.
+#'
+#' This is the rule of the direct effects: a covariate's effects on a factor
+#' and on every indicator that measures it, directly or through the factors
+#' the factor is regressed on, move the same slopes. It also refuses a
+#' regression among factors that the factor means absorb.
+#' @param spec From `.fms_spec()`.
+#' @return `NULL`, invisibly; raises `latents_unidentified`.
+#' @noRd
+.fms_check_identified <- function(spec) {
+  if (spec$n == 0L) return(invisible(NULL))
+  rank_at <- function(point) {
+    theta <- 0.35 * sin(point * seq_len(spec$n)) + 0.1 * cos(seq_len(spec$n))
+    jacobian <- .inference_numeric_jacobian(function(value) .fms_moments(value, spec), theta)
+    length <- sqrt(colSums(jacobian^2))
+    # A coordinate that moves no moment adds nothing to the rank.
+    moving <- length > 0
+    if (!any(moving)) return(0)
+    values <- svd(sweep(jacobian[, moving, drop = FALSE], 2L, length[moving], "/"),
+                  nu = 0L, nv = 0L)$d
+    sum(values > 1e-6 * max(values))
+  }
+  rank <- max(vapply(c(1.3, 2.9), rank_at, numeric(1)))
+  if (rank >= spec$n) return(invisible(NULL))
+  # The commonest cause, named.
+  on_covariate <- spec$regressions[!spec$regressions$predictor %in% spec$factor_names, ,
+                                   drop = FALSE]
+  both <- intersect(on_covariate$predictor, spec$direct$predictor)
+  stop(errorCondition(sprintf(paste(
+    "This model is not identified by any data: its %d parameters move the",
+    "profiles' means, slopes, covariances and membership logits in only %d",
+    "directions, so different values give the same likelihood.%s"), spec$n, rank,
+    if (length(both) > 0L) sprintf(paste(
+      " The effect of `%s` on a factor is not identified beside its direct effects",
+      "on the indicators that measure the factor: leave an indicator without a",
+      "direct effect."), both[1L]) else
+        " Remove a regression, or restrict the factor means or variances."),
+    class = "latents_unidentified", call = NULL))
 }
 
 #' Fit a structural factor mixture
@@ -880,27 +1513,34 @@
 .fms_entry <- function(data, vars, n_profiles, n_factors, switches, profile_covariates,
                        factor_regressions, direct_effects, controls, call) {
   allowed <- .fms_controls()
+  refuse <- function(text) {
+    stop(errorCondition(text, class = "latents_bad_argument", call = NULL))
+  }
   if (length(controls) > 0L &&
       (is.null(names(controls)) || any(!nzchar(names(controls))))) {
-    stop(errorCondition("Every argument in `...` must be named.",
-                        class = "latents_bad_argument", call = NULL))
+    refuse("Every argument in `...` must be named.")
   }
   refused <- setdiff(names(controls), allowed)
   if (length(refused) > 0L) {
-    stop(errorCondition(sprintf(paste(
+    refuse(sprintf(paste(
       "`fmm()` with `profile_covariates`, `factor_regressions` or",
       "`direct_effects` does not take %s. Its controls are %s."),
       paste(sprintf("`%s`", refused), collapse = ", "),
-      paste(sprintf("`%s`", allowed), collapse = ", ")),
-      class = "latents_bad_argument", call = NULL))
+      paste(sprintf("`%s`", allowed), collapse = ", ")))
+  }
+  twice <- unique(names(controls)[duplicated(names(controls))])
+  if (length(twice) > 0L) {
+    refuse(sprintf("An argument in `...` is given twice: %s.",
+                   paste(sprintf("`%s`", twice), collapse = ", ")))
   }
   .latents_require(
     "`profile_covariates` must be a character vector of column names" =
       is.character(profile_covariates) && !anyNA(profile_covariates),
-    "`profile_covariates` must name each column once" = !anyDuplicated(profile_covariates))
+    "`profile_covariates` must name each column once" = !anyDuplicated(profile_covariates),
+    "`profile_covariates` cannot name a column `(Intercept)`, the name of the constant" =
+      !"(Intercept)" %in% profile_covariates)
   if (n_profiles == 1L && length(profile_covariates) > 0L) {
-    stop(errorCondition("`profile_covariates` need at least two profiles.",
-                        class = "latents_bad_argument", call = NULL))
+    refuse("`profile_covariates` need at least two profiles.")
   }
   tol <- controls$tol %||% 1e-8
   max_iter <- controls$max_iter %||% 2000L
@@ -914,6 +1554,12 @@
     "`n_starts` must be a single positive whole number" =
       is.numeric(n_starts) && length(n_starts) == 1L && is.finite(n_starts) &&
       n_starts >= 1 && n_starts == floor(n_starts))
+  # The values the factor mixture's own search takes them as, so that an
+  # abbreviation means here what it means there.
+  select_start <- .latents_match_arg(controls$select_start %||% "converged",
+                                     c("converged", "likelihood"), "select_start")
+  boundary <- .latents_match_arg(controls$boundary %||% "exclude", c("exclude", "allow"),
+                                 "boundary")
   model <- .latents_fmm_structure(data, vars, n_profiles, n_factors, switches)
   factor <- .latents_factor_structure(model$structure)
   regressions <- .fms_parse_terms(factor_regressions, "factor_regressions")
@@ -949,33 +1595,74 @@
   frame <- .fms_data(y, as.matrix(data[covariates]), as.matrix(data[profile_covariates]))
   spec <- .fms_spec(factor, vars, model$names, n_profiles, covariates, profile_covariates,
                     regressions, direct, base$min_variance)
+  .fms_check_identified(spec)
+  problem <- .fms_problem(spec, frame)
   shares <- colMeans(matrix(base$profile_probabilities, ncol = spec$k))
-  logit <- matrix(0, spec$k, 1L + length(profile_covariates))
-  logit[, 1L] <- log(pmax(shares, 1e-8)) - log(max(shares[spec$k], 1e-8))
-  first <- .fms_pack(.fms_start_parts(.fms_base_parts(base), spec), logit, spec)
   n_structural <- as.integer(ceiling(n_starts / 3))
   spread <- apply(y, 2L, stats::sd, na.rm = TRUE)
-  starts <- c(list(first), lapply(seq_len(n_structural - 1L), function(start) {
-    .fms_perturb(first, spec, spread)
-  }))
-  attempts <- lapply(starts, .fms_search, spec = spec, data = frame, max_iter = max_iter)
-  .fms_assemble(attempts, spec, frame, data, base, call, list(
+  begun <- .fms_starts(.fms_base_parts(base), shares, problem, n_structural, spread)
+  attempts <- lapply(begun$starts, .fms_search, problem = problem, max_iter = max_iter)
+  .fms_assemble(attempts, begun$kinds, problem, frame, data, base, call, list(
     tol = tol, max_iter = as.integer(max_iter), n_starts = as.integer(n_starts),
-    select_start = controls$select_start %||% "converged",
-    boundary = controls$boundary %||% "exclude", missing = controls$missing %||% "error",
-    switches = switches, n_factors = n_factors))
+    select_start = select_start, boundary = boundary,
+    missing = controls$missing %||% "error", switches = switches, n_factors = n_factors))
+}
+
+#' Finish one candidate of the search
+#'
+#' A candidate inside the parameter space is oriented (`.fms_orient()`) and
+#' finished by Newton steps, so that its information is the curvature at the
+#' reported estimate; one with a variance on its bound or a membership
+#' coefficient heading to infinity has no interior maximum to finish at.
+#' @param attempt One search (`.fms_search()`).
+#' @param problem From `.fms_problem()`.
+#' @param tol The largest scaled score at a maximum.
+#' @return `.fms_newton()`'s list, with `edge` (whether the candidate is at
+#'   the edge of the parameter space).
+#' @noRd
+.fms_polish <- function(attempt, problem, tol) {
+  if (attempt$boundary || attempt$extreme) {
+    final <- .fms_at(attempt$phi, problem)
+    return(list(phi = attempt$phi, log_likelihood = final$log_likelihood,
+                gradient = final$gradient, information = NULL, identified = TRUE,
+                smallest = NA_real_, score = NA_real_, converged = FALSE, steps = 0L,
+                edge = TRUE))
+  }
+  oriented <- .fms_phi(.fms_orient(.fms_theta(attempt$phi, problem), problem$spec), problem)
+  polished <- .fms_newton(oriented, problem, tol)
+  polished$edge <- .fms_at_bound(polished$phi, problem) || .fms_extreme(polished$phi, problem)
+  polished
 }
 
 #' Choose the reported start and build the fit
+#'
+#' The candidates are the starts with a likelihood that the `boundary` policy
+#' admits (every start with a likelihood when it admits none), in the order
+#' of their log likelihoods. Whether one is at a maximum is decided by
+#' finishing it (`.fms_polish()`), not by the quasi-Newton search's own stop,
+#' which ends at the limit of its line search as often as by its criterion.
+#' Under `select_start = "converged"` each distinct candidate is finished in
+#' turn until one is at a maximum or at the edge of the parameter space,
+#' which is reported; when none of the first `n_polish` is, or under
+#' `select_start = "likelihood"`, the finished candidate with the highest
+#' log likelihood is reported, converged or not. `n_best_replicated` counts
+#' the admitted candidates whose search ended within the tie of the reported
+#' one.
 #' @param attempts The searches, one per start (`.fms_search()`).
-#' @param spec,frame The specification and the model's data.
+#' @param kinds The starts' kinds.
+#' @param problem From `.fms_problem()`.
+#' @param raw The model's data in the covariates' own units (`.fms_data()`).
 #' @param data The caller's data.
 #' @param base The factor mixture without the structural parts.
 #' @param call The caller's call.
 #' @param settings The controls to record.
+#' @param n_polish The most candidates finished.
 #' @return A `latents_fmm_structural` fit.
 #' @noRd
-.fms_assemble <- function(attempts, spec, frame, data, base, call, settings) {
+.fms_assemble <- function(attempts, kinds, problem, raw, data, base, call, settings,
+                          n_polish = 5L) {
+  spec <- problem$spec
+  frame <- problem$frame
   scores <- vapply(attempts, `[[`, numeric(1), "log_likelihood")
   if (!any(is.finite(scores))) {
     stop(errorCondition(sprintf("Every start failed: %s", paste(unique(
@@ -983,22 +1670,33 @@
       collapse = "; ")), class = "latents_all_starts_failed", call = NULL))
   }
   converged <- vapply(attempts, `[[`, logical(1), "converged")
-  at_bound <- vapply(attempts, `[[`, logical(1), "boundary")
-  # The reported start: the highest log likelihood among the starts the
-  # policy admits (converged, and inside the bounds), else among all.
-  admitted <- is.finite(scores) &
-    (!identical(settings$select_start, "converged") | converged) &
-    (!identical(settings$boundary, "exclude") | !at_bound)
+  at_bound <- vapply(attempts, `[[`, logical(1), "boundary") |
+    vapply(attempts, `[[`, logical(1), "extreme")
+  admitted <- is.finite(scores) & (!identical(settings$boundary, "exclude") | !at_bound)
   pool <- if (any(admitted)) admitted else is.finite(scores)
-  best <- which(pool)[which.max(scores[pool])]
+  first_only <- identical(settings$select_start, "likelihood")
+  ranked <- which(pool)[order(-scores[pool], which(pool))]
   tie <- settings$tol * max(1, frame$n_values)
-  polished <- if (at_bound[best]) {
-    final <- .fms_evaluate(attempts[[best]]$theta, spec, frame)
-    list(theta = attempts[[best]]$theta, log_likelihood = final$log_likelihood,
-         gradient = final$gradient, hessian = NULL, converged = FALSE, steps = 0L)
-  } else .fms_newton(attempts[[best]]$theta, spec, frame, settings$tol)
-  theta <- .fms_orient(polished$theta, spec)
-  evaluated <- .fms_evaluate(theta, spec, frame, scores = TRUE)
+  finished <- list()
+  # In the order of the log likelihoods, until one is a maximum; bounded by
+  # `n_polish` distinct candidates.
+  for (candidate in ranked) {
+    seen <- vapply(finished, function(item) item$start, integer(1))
+    if (any(abs(scores[candidate] - scores[seen]) <= tie)) next
+    polished <- .fms_polish(attempts[[candidate]], problem, settings$tol)
+    finished <- c(finished, list(c(polished, list(start = candidate))))
+    if (first_only || polished$converged || polished$edge || length(finished) >= n_polish) {
+      break
+    }
+  }
+  accepted <- vapply(finished, function(item) item$converged || item$edge, logical(1))
+  values <- vapply(finished, `[[`, numeric(1), "log_likelihood")
+  among <- if (any(accepted)) which(accepted) else seq_along(finished)
+  polished <- finished[[among[which.max(values[among])]]]
+  best <- polished$start
+  phi <- polished$phi
+  theta <- .fms_theta(phi, problem)
+  evaluated <- .fms_at(phi, problem)
   posterior <- evaluated$posterior
   k <- spec$k
   n <- frame$n
@@ -1010,29 +1708,33 @@
     start = seq_along(attempts), log_likelihood = scores, converged = converged,
     boundary = at_bound,
     iterations = vapply(attempts, `[[`, numeric(1), "iterations"),
-    kind = c("fmm", rep("perturbed", length(attempts) - 1L)),
+    kind = kinds,
     error = vapply(attempts, function(attempt) attempt$error %||% NA_character_,
                    character(1)), stringsAsFactors = FALSE)
-  boundary <- at_bound[best] || .fms_at_bound(theta, spec)
+  extreme <- .fms_extreme(phi, problem)
+  boundary <- .fms_at_bound(phi, problem) || extreme
+  identified <- boundary || isTRUE(polished$identified)
   fit <- structure(list(
-    call = call, spec = spec, coefficients = theta, log_likelihood = log_likelihood,
+    call = call, spec = spec, coefficients = theta, phi = phi,
+    log_likelihood = log_likelihood,
     n_parameters = spec$n, n_observations = n, n_informative = n,
     aic = deviance + 2 * spec$n, bic = deviance + spec$n * log(n),
     sabic = deviance + spec$n * log((n + 2) / 24),
-    converged = isTRUE(polished$converged), boundary = boundary,
-    score = max(abs(evaluated$gradient)) / frame$n_values,
-    information = if (!is.null(polished$hessian) && !boundary) -polished$hessian,
-    row_scores = evaluated$scores, posteriors = posterior,
+    converged = isTRUE(polished$converged) && !boundary, boundary = boundary,
+    identified = identified, extreme_logits = extreme,
+    score = polished$score, smallest_eigenvalue = polished$smallest,
+    information = if (identified && !boundary) polished$information,
+    posteriors = posterior,
     profiles = max.col(posterior, ties.method = "first"),
     profile_probabilities = colMeans(posterior),
     entropy_sum = entropy_sum,
     relative_entropy = if (k > 1L) 1 - entropy_sum / (n * log(k)) else NA_real_,
     starts = start_table, best_start = best,
-    n_best_replicated = sum(is.finite(scores) & scores >= max(scores[pool]) - tie),
+    n_best_replicated = sum(pool & scores >= scores[best] - tie),
     n_profiles = k, vars = spec$vars, factor_names = spec$factor_names,
     profile_covariates = spec$membership, covariates = spec$covariates,
-    covariance_structure = base$covariance_structure, frame = frame,
-    covariate_moments = .fms_covariate_moments(frame, posterior),
+    covariance_structure = base$covariance_structure, frame = raw,
+    covariate_moments = .fms_covariate_moments(raw, posterior),
     base_log_likelihood = base$log_likelihood, min_variance = spec$min_variance,
     tol = settings$tol, max_iter = settings$max_iter, n_starts = settings$n_starts,
     select_start = settings$select_start, boundary_policy = settings$boundary,
@@ -1089,25 +1791,34 @@
 
 #' Report a structural fit that is not a regular maximum
 #' @param fit A `latents_fmm_structural` fit.
-#' @return `NULL`, invisibly; raises `latents_boundary` and
-#'   `latents_unconverged` warnings.
+#' @return `NULL`, invisibly; raises `latents_extreme_coefficients`,
+#'   `latents_boundary`, `latents_unidentified` and `latents_unconverged`
+#'   warnings.
 #' @noRd
 .fms_warn <- function(fit) {
-  if (isTRUE(fit$boundary)) {
+  if (isTRUE(fit$extreme_logits)) {
+    warning(warningCondition(paste(
+      "A membership logit coefficient is heading to infinity (a profile separated",
+      "by a covariate, or empty): the estimate is at the edge of the parameter",
+      "space and has no Wald standard errors. Inspect the covariate's scaling and",
+      "the profile sizes."), class = "latents_extreme_coefficients", call = NULL))
+  } else if (isTRUE(fit$boundary)) {
     warning(warningCondition(paste(
       "A unique variance or a factor variance is on its lower bound",
       "(`min_variance`): the estimate is at the edge of the parameter space and",
       "has no Wald standard errors."), class = "latents_boundary", call = NULL))
-  } else if (is.null(fit$information)) {
-    warning(warningCondition(paste(
-      "The observed information is not positive definite at the estimate: the",
-      "model is not identified there, or the search stopped at a saddle. No",
-      "standard errors are given."), class = "latents_boundary", call = NULL))
+  } else if (isFALSE(fit$identified)) {
+    warning(warningCondition(sprintf(paste(
+      "The observed information does not identify the parameters at the estimate",
+      "(the smallest eigenvalue of the scaled information is %.3g): some values",
+      "can change together at the same likelihood, or the search stopped at a",
+      "saddle. No standard errors are given."), fit$smallest_eigenvalue),
+      class = "latents_unidentified", call = NULL))
   }
   if (!isTRUE(fit$converged) && !isTRUE(fit$boundary)) {
     warning(warningCondition(sprintf(paste(
-      "The fit did not converge: the largest score per observed value is %.3g,",
-      "above `tol`. Raise `max_iter` or `n_starts`."), fit$score),
+      "The fit did not converge: the scaled score is %.3g, above `tol` (%.3g).",
+      "Raise `max_iter` or `n_starts`."), fit$score, fit$tol),
       class = "latents_unconverged", call = NULL))
   }
   invisible(NULL)
@@ -1122,8 +1833,9 @@
 #' profile's factor means `alpha_k - (I - B_k) shift` and the logits their
 #' differences from the new last profile's, which leaves every profile's
 #' mean, slopes, covariance and membership probability as they were. The
-#' information and the row scores follow by the Jacobian of that map.
-#' @param fit A `latents_fmm_structural` fit.
+#' renumbered estimate is a maximum of the same likelihood, and the
+#' information is its curvature there.
+#' @param fit A `latents_fmm_structural` fit, or a view.
 #' @param order The current number of each new profile: `order[1]` becomes
 #'   profile 1.
 #' @return The fit, renumbered.
@@ -1132,33 +1844,28 @@
   spec <- fit$spec
   stopifnot("`order` must be a permutation of the profiles" =
               identical(sort(as.integer(order)), seq_len(spec$k)))
-  map <- function(theta) {
-    parts <- .fms_unpack(theta, spec)
-    reference <- parts$profiles[[order[1L]]]
-    shift <- drop(reference$a %*% reference$alpha)
-    moved <- lapply(order, function(profile) {
-      part <- parts$profiles[[profile]]
-      part$nu <- part$nu + drop(part$lambda %*% shift)
-      part$alpha <- part$alpha - drop((diag(spec$q) - part$beta) %*% shift)
-      part
-    })
-    logit <- parts$logit[order, , drop = FALSE]
-    .fms_pack(moved, sweep(logit, 2L, logit[spec$k, ]), spec, clip = FALSE)
-  }
-  jacobian <- .inference_numeric_jacobian(map, fit$coefficients)
-  inverse <- solve(jacobian)
-  fit$coefficients <- map(fit$coefficients)
+  parts <- .fms_unpack(fit$coefficients, spec)
+  reference <- parts$profiles[[order[1L]]]
+  shift <- drop(reference$a %*% reference$alpha)
+  moved <- lapply(order, function(profile) {
+    part <- parts$profiles[[profile]]
+    part$nu <- part$nu + drop(part$lambda %*% shift)
+    part$alpha <- part$alpha - drop((diag(spec$q) - part$beta) %*% shift)
+    part
+  })
+  logit <- parts$logit[order, , drop = FALSE]
+  fit$coefficients <- .fms_pack(moved, sweep(logit, 2L, logit[spec$k, ]), spec, clip = FALSE)
+  problem <- .fms_problem(spec, fit$frame)
+  fit$phi <- .fms_phi(fit$coefficients, problem)
   if (!is.null(fit$information)) {
-    information <- crossprod(inverse, fit$information %*% inverse)
-    fit$information <- (information + t(information)) / 2
+    information <- -.fms_hessian(fit$phi, problem)
+    fit$information <- if (.fms_information_state(information)$identified) information
   }
-  if (!is.null(fit$row_scores)) fit$row_scores <- fit$row_scores %*% inverse
-  # A view of a factor mixture (`.fms_view()`) holds no classification.
   if (!is.null(fit$posteriors)) {
     fit$posteriors <- fit$posteriors[, order, drop = FALSE]
-    fit$profiles <- match(fit$profiles, order)
     fit$profile_probabilities <- fit$profile_probabilities[order]
   }
+  if (!is.null(fit$profiles)) fit$profiles <- match(fit$profiles, order)
   fit$covariate_moments$profiles <- fit$covariate_moments$profiles[order]
   fit
 }
