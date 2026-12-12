@@ -81,7 +81,8 @@
 #' @param spread Starting standard deviations of the random effects.
 #' @param settings A list with `n_starts`, `max_iter`, `tol` and `seed`.
 #' @param baseline A list with the `log_likelihood` and `n_parameters` of the
-#'   model without random effects.
+#'   model without random effects and `theta`, its estimates in this model's
+#'   coordinates (the random effects' standard deviations zero).
 #' @param fields Further fields of the fit.
 #' @return A `latents_multilevel_random` fit.
 #' @noRd
@@ -204,7 +205,8 @@
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
                     tol = tol, seed = seed, integration_points = points),
     baseline = list(log_likelihood = baseline$log_likelihood,
-                    n_parameters = baseline$n_parameters),
+                    n_parameters = baseline$n_parameters,
+                    theta = stats::setNames(base, spec$names)),
     fields = list(
       kind = "profiles", class_noun = "profile", call = call, id = id,
       vars = vars, categorical = baseline$categorical, continuous = baseline$continuous,
@@ -299,7 +301,10 @@
   n_units <- base_spec$n
   block <- .mlr_block_regression(base_spec$y, base_spec$x, base_spec$z, base_spec$offset,
                                  n_classes, variance, base_spec$min_variance)
-  covariates <- base_spec$w[, -1L, drop = FALSE]
+  # The membership design carries its intercept column except in the
+  # two-level engine, where the group classes' indicators replace it.
+  two_level <- !is.null(params$class_logits)
+  covariates <- if (two_level) base_spec$w else base_spec$w[, -1L, drop = FALSE]
   kept <- data[base_spec$kept_rows, , drop = FALSE]
   spec <- .mlr_spec(
     list(block), cluster, n_classes, n_group_classes,
@@ -310,7 +315,7 @@
     integration_points = points, reference = 1L)
   # The baseline's coefficients in this model's coordinates.
   logits <- params$class_logits %||% params$gamma
-  n_intercepts <- if (is.null(params$class_logits)) 1L else n_group_classes
+  n_intercepts <- if (two_level) n_group_classes else 1L
   base <- rep(0, length(spec$names))
   if (n_group_classes > 1L) base[spec$index$group] <- drop(params$delta)[-1L]
   base[spec$index$intercepts] <-
@@ -331,7 +336,8 @@
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
                     tol = tol, seed = seed, integration_points = points),
     baseline = list(log_likelihood = baseline$log_likelihood,
-                    n_parameters = baseline$n_parameters),
+                    n_parameters = baseline$n_parameters,
+                    theta = stats::setNames(base, spec$names)),
     fields = list(
       kind = "regression", class_noun = "class", call = call, id = id,
       formula = formula, response = base_spec$response_name,
