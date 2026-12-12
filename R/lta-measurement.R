@@ -406,13 +406,19 @@ NULL
 #' @param result The fit from `.lta_result()`.
 #' @param perfect Whether measurement is perfect.
 #' @param partial_map `NULL`, or the map of expanded occasion-specific columns.
-#' @param original_vars The indicators as supplied.
+#' @param original `NULL`, or under partial invariance what the caller
+#'   supplied: `vars`, `categorical`, `missing`, `x` (the continuous
+#'   indicators, rows by indicators) and `labels` (the categorical ones as
+#'   labels, or `NULL`).
 #' @param group_covariates,direct_effects,occasion_items The arguments.
 #' @return `result`, with the arguments a refit needs and, under perfect
 #'   measurement, the identity response probabilities that define the
-#'   profiles.
+#'   profiles. A partial-invariance fit is fitted on expanded columns, which
+#'   stay in `continuous`, `categorical`, `x` and `codes`; everything a
+#'   caller's data is held against (`vars`, `arguments` and
+#'   `partial_original`) is in the indicators as supplied.
 #' @noRd
-.lta_record_options <- function(result, perfect, partial_map, original_vars,
+.lta_record_options <- function(result, perfect, partial_map, original,
                                 group_covariates, direct_effects, occasion_items) {
   result$group_covariates <- group_covariates
   result$arguments$group_covariates <- group_covariates
@@ -430,8 +436,11 @@ NULL
   }
   if (!is.null(partial_map)) {
     result$partial_map <- partial_map
-    result$vars <- original_vars
-    result$arguments$vars <- original_vars
+    result$partial_original <- original
+    result$vars <- original$vars
+    result$arguments$vars <- original$vars
+    result$arguments$categorical <- original$categorical
+    result$arguments$missing <- original$missing
     result$arguments$measurement <- list(occasion = occasion_items)
     result$measurement_model <- "partial"
   }

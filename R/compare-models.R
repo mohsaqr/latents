@@ -809,8 +809,13 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
 #' Original observations, their coding and the transformation the model used
 #' @noRd
 .latents_comparison_signature <- function(fit) {
-  general <- inherits(fit, "multilpa_lta")
-  raw <- if (general) sweep(fit$x, 2L, fit$centers, "+") else
+  # A partial-invariance fit is fitted on one copy per occasion of the
+  # indicators it measures afresh; its data are the indicators as supplied,
+  # which it keeps exactly (`.lta_record_options()`).
+  partial <- fit$partial_original
+  general <- inherits(fit, "multilpa_lta") && is.null(partial)
+  raw <- if (!is.null(partial)) partial$x else
+    if (general) sweep(fit$x, 2L, fit$centers, "+") else
     .multilpa_uncentered_indicators(fit)
   # Engines use different storage types for an absent Gaussian block.
   if (!is.null(raw) && ncol(raw) == 0L) raw <- NULL
@@ -853,7 +858,8 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
 #'   none.
 #' @noRd
 .latents_comparison_responses <- function(fit) {
-  categorical <- .latents_categorical_labels(fit)
+  categorical <- if (!is.null(fit$partial_original)) fit$partial_original$labels else
+    .latents_categorical_labels(fit)
   nominal <- if (is.null(categorical)) list() else
     stats::setNames(lapply(seq_len(ncol(categorical)), function(column) {
       unname(as.character(categorical[, column]))

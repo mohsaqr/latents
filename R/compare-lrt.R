@@ -201,8 +201,8 @@
     } else if (!.lta_nested(null, alternative)) {
       "every option of the first must be at most as free as in the second"
     } else if (!.lta_lrt_designs_nested(null, alternative)) {
-      paste("a transition or initial-state covariate of the first has values",
-            "the second's covariates do not reproduce")
+      paste("a transition, initial-state, group-class or direct-effect covariate",
+            "of the first has values the second's covariates do not reproduce")
     }
   } else if (!inherits(null, transition) && !inherits(alternative, transition)) {
     .multilpa_lrt_nesting(null, alternative)
@@ -541,6 +541,8 @@
 
 #' Do the covariate designs of one transition model restrict another's
 #'
+#' The group-class design and the covariates of the direct effects are judged
+#' first (`.lta_lrt_membership_nested()`).
 #' The initial-state logits are fitted on one design and the transition
 #' logits on the designs of each move, stacked; with second-order
 #' transitions, the move into occasion 2 and the later moves have
@@ -552,6 +554,7 @@
 #'   alternative carries).
 #' @noRd
 .lta_lrt_designs_nested <- function(null, alternative) {
+  if (!.lta_lrt_membership_nested(null, alternative)) return(FALSE)
   if (is.null(null$designs) || is.null(alternative$designs)) return(TRUE)
   second_order <- identical(as.integer(.lta_arguments(alternative)$order), 2L)
   blocks <- function(designs) {
@@ -564,6 +567,37 @@
   all(vapply(seq_along(inner), function(block) {
     .latents_lrt_spans(inner[[block]], outer[[block]])
   }, logical(1)))
+}
+
+#' Do the group-class and direct-effect covariates of one transition model
+#' restrict another's
+#'
+#' The rule of the profile models (`.multilpa_lrt_predictors_nested()`):
+#' the names of the covariates nest by inclusion, but setting the
+#' alternative's added coefficients to zero gives the null back only when the
+#' null's group-class design lies in the column space of the alternative's,
+#' and each indicator's direct-effect covariates, with a constant (which the
+#' profile means or intercepts absorb), in the space of the alternative's for
+#' that indicator. A shared name with other values does not.
+#' @param null,alternative Transition fits already nested by `.lta_nested()`.
+#' @return One logical value.
+#' @noRd
+.lta_lrt_membership_nested <- function(null, alternative) {
+  group <- is.null(null$designs$group) ||
+    .latents_lrt_spans(null$designs$group, alternative$designs$group)
+  direct <- all(vapply(c("direct", "item_direct", "location_direct"), function(carrier) {
+    inner <- null$extra_data[[carrier]]
+    outer <- alternative$extra_data[[carrier]]
+    if (is.null(inner)) return(TRUE)
+    columns <- function(part, indicator) {
+      rows <- part$effects$indicator == indicator
+      part$covariates[, unique(part$effects$covariate_column[rows]), drop = FALSE]
+    }
+    all(vapply(unique(inner$effects$indicator), function(indicator) {
+      .latents_lrt_spans(columns(inner, indicator), cbind(1, columns(outer, indicator)))
+    }, logical(1)))
+  }, logical(1)))
+  group && direct
 }
 
 #' A fit's Gaussian covariance structure, as the comparison names it

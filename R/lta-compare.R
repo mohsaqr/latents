@@ -284,7 +284,7 @@
       rank(b$transitions, c("homogeneous", "occasion")) &&
     .lta_measurement_nested(a$measurement, b$measurement) &&
     all(a$group_covariates %in% b$group_covariates) &&
-    (length(a$direct_effects) == 0L || identical(a$direct_effects, b$direct_effects)) &&
+    .lta_direct_nested(null, alternative) &&
     a$order <= b$order &&
     isTRUE(a$mover_stayer) <= isTRUE(b$mover_stayer) &&
     all(a$transition_covariates %in% b$transition_covariates) &&
@@ -298,9 +298,69 @@
     identical(a$link %||% "logit", b$link %||% "logit") &&
     rank(a$count_dispersion %||% "varying", c("equal", "varying")) <=
       rank(b$count_dispersion %||% "varying", c("equal", "varying")) &&
-    identical(null$extra_data$ordinal_levels, alternative$extra_data$ordinal_levels) &&
+    identical(.lta_ordinal_levels(null), .lta_ordinal_levels(alternative)) &&
     .lta_constraints_nested(a$constraints, b$constraints,
                             if (isTRUE(a$n_profiles == b$n_profiles)) a$n_profiles)
+}
+
+#' The ordinal categories of a transition fit, `NULL` when it has none
+#'
+#' A fit without ordinal, count or censored indicators has no extra carrier
+#' (`NULL`), and one that carries only direct effects an empty list: the same
+#' absence, which comparisons must not read as a difference.
+#' @param fit A transition fit.
+#' @return A named list of category labels, or `NULL`.
+#' @noRd
+.lta_ordinal_levels <- function(fit) {
+  levels <- fit$extra_data$ordinal_levels
+  if (length(levels) == 0L) NULL else levels
+}
+
+#' Are one transition fit's direct effects among another's?
+#'
+#' The rule of the profile models (`.latents_lrt_effects_nested()`), on each
+#' carrier: an effect is nested in the same effect, shared or varying by
+#' profile, among more effects of the alternative (`y ~ z` in `y ~ z + w`, in
+#' `list("y ~ z" = "varying")`, and no effect in any).
+#' @param null,alternative Transition fits.
+#' @return A single logical.
+#' @noRd
+.lta_direct_nested <- function(null, alternative) {
+  all(vapply(c("direct", "item_direct", "location_direct"), function(carrier) {
+    .latents_lrt_effects_nested(null$extra_data[[carrier]]$effects,
+                                alternative$extra_data[[carrier]]$effects,
+                                .lta_arguments(alternative)$n_profiles)
+  }, logical(1)))
+}
+
+#' The covariates of a transition fit's direct effects, by carrier
+#' @param fit A transition fit.
+#' @return A list of rows-by-covariates matrices in the covariates' own
+#'   units, named by carrier; empty without direct effects.
+#' @noRd
+.lta_direct_covariates <- function(fit) {
+  carriers <- c("direct", "item_direct", "location_direct")
+  Filter(Negate(is.null), stats::setNames(lapply(carriers, function(carrier) {
+    fit$extra_data[[carrier]]$covariates
+  }), carriers))
+}
+
+#' A caller's data with the columns a partial-invariance fit was fitted on
+#'
+#' The fit holds one copy per occasion of each indicator measured afresh
+#' (`.lta_expand_partial()`); the caller's data holds the indicators. The
+#' copies are made again, at the fit's occasions.
+#' @param fit A `multilpa_lta` fit.
+#' @param data A data frame with the fit's rows and its supplied indicators.
+#' @return `data`, with the expanded columns of a partial-invariance fit;
+#'   unchanged for any other fit.
+#' @noRd
+.lta_fitted_columns <- function(fit, data) {
+  if (is.null(fit$partial_map)) return(data)
+  a <- .lta_arguments(fit)
+  .lta_expand_partial(data, a$vars, a$categorical %||% character(),
+                      a$measurement$occasion, fit$occasion_of_row, character(),
+                      .multilpa_contributing_rows(data, fit$weights))$data
 }
 
 #' Refit a transition model's specification to (simulated) data
@@ -328,6 +388,8 @@
       categorical = a$categorical %||% character(), occasions = a$occasions,
       transitions = a$transitions, transition_covariates = a$transition_covariates,
       initial_covariates = a$initial_covariates, measurement = a$measurement,
+      group_covariates = a$group_covariates %||% character(),
+      direct_effects = a$direct_effects %||% character(),
       order = a$order, mover_stayer = isTRUE(a$mover_stayer), model = a$model,
       missing = a$missing %||% "error", covariance_model = a$covariance_model %||% "diagonal",
       ordinal = a$ordinal %||% character(), count = a$count %||% character(),
@@ -352,8 +414,9 @@
 #' @noRd
 .lta_check_data <- function(fit, data) {
   a <- .lta_arguments(fit)
+  direct <- .lta_direct_covariates(fit)
   required <- c(a$vars, a$id, a$time, a$transition_covariates, a$initial_covariates,
-                fit$weights)
+                a$group_covariates, unlist(lapply(direct, colnames)), fit$weights)
   refuse <- function() stop(errorCondition(
     "`data` must reproduce the indicators, groups, occasions and covariates of the fit.",
     class = "latents_bad_inference_data", call = NULL))
@@ -381,6 +444,23 @@
   layout <- .multilpa_sequence_layout(groups$index, time_values, groups$n, a$occasions)
   designs <- .lta_designs(layout, .lta_covariate_matrix(data, a$transition_covariates),
                          .lta_covariate_matrix(data, a$initial_covariates), a$transitions)
+  # The group-class design is part of the fit's designs; data that cannot
+  # give one (a covariate changing within a unit) is not the fit's data.
+  designs$group <- tryCatch(
+    .lta_group_design(data, a$group_covariates %||% character(), groups),
+    latents_bad_data = function(condition) refuse())
+  # The covariates of the direct effects, row by row in their own units.
+  direct_same <- all(vapply(names(direct), function(carrier) {
+    columns <- data[colnames(direct[[carrier]])]
+    all(vapply(columns, is.numeric, logical(1))) &&
+      isTRUE(all.equal(as.matrix(columns), direct[[carrier]], check.attributes = FALSE,
+                       tolerance = 0))
+  }, logical(1)))
+  if (!direct_same) refuse()
+  # A partial-invariance fit is held against the columns it was fitted on.
+  data <- tryCatch(.lta_fitted_columns(fit, data),
+                   latents_bad_data = function(condition) refuse(),
+                   latents_bad_categorical = function(condition) refuse())
   x <- sweep(as.matrix(data[fit$continuous]), 2L, fit$centers, "-")
   encoded <- if (!length(fit$categorical)) NULL else
     .multilpa_encode_categorical(data[fit$categorical], contributing)
@@ -395,7 +475,8 @@
       !identical(time_values, fit$time_values) || !identical(layout, fit$layout) ||
       !identical(encoded$levels, fit$categorical_levels) || !same(designs, fit$designs) ||
       !same(x, fit$x) || !same(codes, fit$codes) ||
-      !identical(extra$ordinal_levels, fit$extra_data$ordinal_levels) ||
+      !identical(if (length(extra$ordinal_levels) > 0L) extra$ordinal_levels,
+                 .lta_ordinal_levels(fit)) ||
       !same(extra$ordinal, fit$extra_data$ordinal) ||
       !same(extra$count, fit$extra_data$count) ||
       !same(extra$censored, fit$extra_data$censored)) refuse()

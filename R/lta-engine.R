@@ -1033,7 +1033,7 @@
       "`direct_effects`" = length(direct_effects) > 0L))
     categorical <- vars
   }
-  original_vars <- vars
+  partial_original <- NULL
   partial_map <- NULL
   if (!is.null(occasion_items)) {
     if (!identical(covariance_model, "diagonal") ||
@@ -1061,8 +1061,27 @@
     partial_occasion <- integer(nrow(data))
     placed <- !is.na(partial_layout$slot)
     partial_occasion[partial_layout$slot[placed]] <- col(partial_layout$slot)[placed]
+    contributing_rows <- .multilpa_contributing_rows(data, weights)
     expanded <- .lta_expand_partial(data, vars, categorical, occasion_items,
-                                    partial_occasion, c(ordinal, count, censored))
+                                    partial_occasion, c(ordinal, count, censored),
+                                    contributing_rows)
+    # The indicators as supplied: what compare_models(), a refit and the data
+    # check of parameter_inference() hold the caller's data against, and the
+    # spread the default variance floor is taken from (as for an invariant or
+    # occasion-specific fit of the same indicators).
+    supplied_continuous <- setdiff(vars, c(categorical, ordinal, count, censored))
+    supplied_categorical <- setdiff(categorical, c(ordinal, count, censored))
+    partial_original <- list(
+      vars = vars, categorical = categorical, missing = missing,
+      x = matrix(as.matrix(data[, supplied_continuous, drop = FALSE]), nrow(data),
+                 length(supplied_continuous), dimnames = list(NULL, supplied_continuous)),
+      labels = if (length(supplied_categorical) > 0L) {
+        encoded <- .multilpa_encode_categorical(
+          data[, supplied_categorical, drop = FALSE], contributing_rows)
+        vapply(supplied_categorical, function(item) {
+          encoded$levels[[item]][encoded$codes[, item]]
+        }, character(nrow(data)))
+      })
     data <- expanded$data
     vars <- expanded$vars
     categorical <- expanded$categorical
@@ -1356,7 +1375,7 @@
                           boundary_parameters = boundary_parameters,
                           boundary_designs = boundary_designs, perfect = perfect)
     result$starts <- .latents_search_columns(result$starts, found, n_starts)
-    result <- .lta_record_options(result, perfect, partial_map, original_vars,
+    result <- .lta_record_options(result, perfect, partial_map, partial_original,
                                   group_covariates, direct_effects, occasion_items)
     record <- .latents_search_record(search, n_starts, screen, select_start, "allow")
     result[names(record)] <- record
