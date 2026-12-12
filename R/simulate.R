@@ -32,7 +32,8 @@
 #' and the group means computed from those same ratings as if they were
 #' separate observations: it is not the distribution of any data, so there is
 #' nothing to draw from. A fit with a noise component has a uniform class over
-#' a region the fit does not record.
+#' a region the fit does not record. A fit of person-centred or person-scaled
+#' indicators models deviations that no independent draw reproduces.
 #' @param object A fitted model.
 #' @return `NULL`, invisibly; raises `latents_unsupported_simulation`.
 #' @noRd
@@ -45,6 +46,16 @@
   } else if (isTRUE(object$noise)) {
     paste("a noise component is uniform over a region the fit does not",
           "record. Refit without `noise` to simulate")
+  } else if ("person" %in% c(object$centering, object$scaling)) {
+    # A model of person-centred (or person-scaled) indicators describes each
+    # unit's deviations from its own mean, which sum to zero within the unit:
+    # independent draws from it are not such deviations, and adding the
+    # fitted unit means back does not give data whose centring returns them.
+    paste("the indicators were centred or scaled within persons",
+          "(`centering = \"person\"` or `scaling = \"person\"`), and a draw",
+          "from the model of those deviations cannot be put back on the scale",
+          "of the data. Centre the data yourself and fit with",
+          "`centering = \"none\"` to simulate")
   }
   if (is.null(reason)) return(invisible(NULL))
   stop(errorCondition(sprintf("simulate() cannot draw from this fit: %s.", reason),
@@ -89,16 +100,32 @@
     covariates = .multilpa_cov_simulate_truth(object, design),
     profile = .multilpa_simulate_truth(object))
   data <- design
-  # Joined items are split back into the caller's columns.
-  values <- drawn$data
-  if (!is.null(object$local_dependence)) {
-    values <- .latents_split_simulated_pairs(values, object$local_dependence)
-  }
-  replaced <- intersect(setdiff(names(values), c(object$id, object$time)), names(data))
-  replaced <- intersect(replaced, .latents_simulate_indicators(object))
-  data[replaced] <- lapply(replaced, function(name) {
+  # The model was fitted to centred and scaled indicators; the draw goes back
+  # to the scale of the data, so that the same centring and scaling of the
+  # draw give the model's own scale again.
+  values <- .latents_simulate_input_scale(object, drawn$data)
+  # Joined items are split back into the caller's columns. A design rebuilt
+  # from the fit holds the joined column instead: it takes the drawn pairs.
+  pairs <- object$local_dependence
+  joined <- if (is.null(pairs)) character() else
+    intersect(pairs$name, intersect(names(values), names(data)))
+  joint_values <- values[joined]
+  if (!is.null(pairs)) values <- .latents_split_simulated_pairs(values, pairs)
+  indicators <- .latents_simulate_indicators(object)
+  replaced <- intersect(setdiff(names(values), c(object$id, object$time)), indicators)
+  absent <- setdiff(replaced, names(data))
+  present <- intersect(replaced, names(data))
+  data[present] <- lapply(present, function(name) {
     .latents_simulated_column(values[[name]], data[[name]])
   })
+  # The two items of a pair the design holds only joined are added as drawn.
+  data[absent] <- lapply(values[absent], as.character)
+  data[joined] <- Map(function(value, column) {
+    value <- if (is.factor(column)) factor(value, levels = levels(column)) else value
+    attr(value, "latents_pair") <- attr(column, "latents_pair", exact = TRUE)
+    attr(value, "latents_independent") <- attr(column, "latents_independent", exact = TRUE)
+    value
+  }, lapply(joint_values, as.character), data[joined])
   n_group_classes <- object$n_group_classes %||% length(object$group_probabilities)
   group_class <- if (identical(kind, "additive") ||
                      (!identical(kind, "known") && isTRUE(n_group_classes > 1L))) {
@@ -107,6 +134,33 @@
   list(data = data,
        class = if (!identical(kind, "additive")) as.integer(drawn$profile),
        group_class = group_class)
+}
+
+#' A draw on the scale of the data the model was fitted to
+#'
+#' A fit with `centering = "grand"` or `scaling = "grand"` holds its means
+#' and variances on the transformed scale, and so does a draw from them. The
+#' draw is multiplied by the fitted scales and the fitted offsets are added,
+#' the transform undone in reverse order (as `.multilpa_uncentered_indicators()`
+#' undoes it for the fitted data).
+#' @param object A fitted model.
+#' @param values The drawn data.
+#' @return `values`, its continuous indicators on the input scale.
+#' @noRd
+.latents_simulate_input_scale <- function(object, values) {
+  scales <- object$scaling_factors
+  offsets <- object$centering_offsets
+  if (is.null(scales) && is.null(offsets)) return(values)
+  stopifnot("a draw is put back from grand centring and scaling only" =
+              (is.null(scales) || nrow(scales) == 1L) &&
+              (is.null(offsets) || nrow(offsets) == 1L))
+  transformed <- intersect(colnames(scales %||% offsets), names(values))
+  values[transformed] <- lapply(transformed, function(name) {
+    scale <- if (is.null(scales)) 1 else scales[1L, name]
+    offset <- if (is.null(offsets)) 0 else offsets[1L, name]
+    values[[name]] * scale + offset
+  })
+  values
 }
 
 #' The indicator columns of a fit, as the caller's data name them
@@ -127,7 +181,8 @@
 #'
 #' Categorical draws come back in the stored values' type; a draw of an
 #' ordinal indicator is a factor of its labels, put back into the data's type.
-#' A column the caller stored as text stays text.
+#' A column the caller stored as text stays text, a logical one logical, and
+#' an integer one integer unless a drawn count exceeds the integer range.
 #' @param drawn The drawn values.
 #' @param column The data's column.
 #' @return The drawn values, typed as `column`.
@@ -137,13 +192,17 @@
   if (is.character(column)) return(as.character(drawn))
   # A joined item's draw is split into text labels of its two items.
   if (is.character(drawn) && is.numeric(column)) drawn <- as.numeric(drawn)
-  if (is.character(drawn) && is.logical(column)) drawn <- as.logical(drawn)
+  if ((is.character(drawn) || is.factor(drawn)) && is.logical(column)) {
+    return(as.logical(as.character(drawn)))
+  }
   if (is.factor(column) && !is.factor(drawn)) {
     return(factor(as.character(drawn), levels = levels(column),
                   ordered = is.ordered(column)))
   }
+  # A whole number beyond the integer range (a large count) stays a double.
   if (is.integer(column) && is.numeric(drawn) &&
-      isTRUE(all(drawn == round(drawn), na.rm = TRUE))) {
+      isTRUE(all(drawn == round(drawn), na.rm = TRUE)) &&
+      isTRUE(all(abs(drawn) <= .Machine$integer.max, na.rm = TRUE))) {
     return(as.integer(round(drawn)))
   }
   attributes(drawn) <- attributes(drawn)[intersect(names(attributes(drawn)),
@@ -166,9 +225,10 @@
     at <- match(name, pairs$name)
     # A drawn joint category is a complete response "first:second"; the
     # items' own categories hold no colon (the join refuses them).
-    parts <- strsplit(as.character(values[[name]]), ":", fixed = TRUE)
-    values[[pairs$item_1[at]]] <<- vapply(parts, `[`, character(1), 1L)
-    values[[pairs$item_2[at]]] <<- vapply(parts, `[`, character(1), 2L)
+    # Read around the one colon: strsplit() drops a trailing empty category.
+    label <- as.character(values[[name]])
+    values[[pairs$item_1[at]]] <<- sub(":.*$", "", label)
+    values[[pairs$item_2[at]]] <<- sub("^[^:]*:", "", label)
   }))
   values
 }
@@ -198,21 +258,26 @@
   chosen <- sort(sample.int(copies * n_units, n))
   copy_of <- (chosen - 1L) %/% n_units + 1L
   unit_of <- (chosen - 1L) %% n_units + 1L
-  pieces <- Map(function(copy, own, number) {
-    rows <- which(unit == own)
-    list(data = draws[[copy]]$data[rows, , drop = FALSE],
-         class = draws[[copy]]$class[rows],
-         group_class = draws[[copy]]$group_class[rows],
-         number = rep(number, length(rows)))
-  }, copy_of, unit_of, seq_along(chosen))
-  data <- do.call(rbind, lapply(pieces, `[[`, "data"))
-  row.names(data) <- NULL
-  if (!is.null(unit_column)) {
-    data[[unit_column]] <- unlist(lapply(pieces, `[[`, "number"), use.names = FALSE)
+  # The rows of every unit, found once; each chosen unit then takes its rows
+  # of its own copy, in the order chosen.
+  rows_of <- split(seq_len(nrow(design)), factor(unit, levels = seq_len(n_units)))
+  sizes <- lengths(rows_of)[unit_of]
+  rows <- unlist(rows_of[unit_of], use.names = FALSE)
+  copy_of_row <- rep(copy_of, sizes)
+  pieces <- lapply(seq_len(copies), function(copy) which(copy_of_row == copy))
+  position <- order(unlist(pieces, use.names = FALSE))
+  take <- function(field) {
+    if (is.null(draws[[1L]][[field]])) return(NULL)
+    unlist(lapply(seq_len(copies), function(copy) {
+      draws[[copy]][[field]][rows[pieces[[copy]]]]
+    }), use.names = FALSE)[position]
   }
-  list(data = data,
-       class = unlist(lapply(pieces, `[[`, "class"), use.names = FALSE),
-       group_class = unlist(lapply(pieces, `[[`, "group_class"), use.names = FALSE))
+  data <- do.call(rbind, lapply(seq_len(copies), function(copy) {
+    draws[[copy]]$data[rows[pieces[[copy]]], , drop = FALSE]
+  }))[position, , drop = FALSE]
+  row.names(data) <- NULL
+  if (!is.null(unit_column)) data[[unit_column]] <- rep(seq_along(chosen), sizes)
+  list(data = data, class = take("class"), group_class = take("group_class"))
 }
 
 #' The column naming a fit's independent units, `NULL` when they are rows
@@ -225,6 +290,21 @@
   if (identical(object$n_groups, object$n_observations) &&
       identical(object$id, ".observation")) return(NULL)
   object$id
+}
+
+#' Refuse data whose columns the draw's own columns would overwrite
+#' @param design The fitted data.
+#' @return `NULL`, invisibly; raises `latents_bad_data`.
+#' @noRd
+.latents_simulate_check_names <- function(design) {
+  taken <- intersect(c("sim", "true_class", "true_group_class"), names(design))
+  if (length(taken) == 0L) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "simulate() adds the columns `sim`, `true_class` and `true_group_class`,",
+    "and the fitted data already have %s. Rename %s and refit."),
+    paste(sprintf("`%s`", taken), collapse = ", "),
+    if (length(taken) > 1L) "them" else "it"),
+    class = "latents_bad_data", call = NULL))
 }
 
 #' simulate() for every profile, class and transition model
@@ -243,6 +323,7 @@
   .multilpa_check_seed(seed)
   .latents_simulate_refuse(object)
   design <- .latents_simulate_design(object)
+  .latents_simulate_check_names(design)
   if (is.null(seed)) {
     if (!exists(".Random.seed", envir = globalenv(), inherits = FALSE)) stats::runif(1L)
     state <- get(".Random.seed", envir = globalenv())
@@ -283,6 +364,13 @@
 #' [fmm()] draws from each profile's implied covariance. A random-intercept
 #' transition model draws each person's intercept from the standard normal.
 #'
+#' The draws are on the scale of the data the model was fitted to: a fit with
+#' `centering = "grand"` or `scaling = "grand"` is drawn on its transformed
+#' scale and put back with the fitted offsets and scales, so that fitting the
+#' same model to a draw centres and scales it as the fit did. A fit of
+#' person-centred or person-scaled indicators is refused: it models each
+#' unit's deviations from its own mean, which independent draws are not.
+#'
 #' @param object A fitted model from [lpa()], [lca()], [multilpa()],
 #'   [multilca()], [fmm()] or [lta()].
 #' @param nsim Number of data sets to draw.
@@ -307,10 +395,14 @@
 #'   * `true_group_class`: the group class, for a model with more than one.
 #'
 #'   The attribute `"seed"` records the random state, as [stats::simulate()]
-#'   does. Errors: `latents_bad_argument` for `nsim`, `n` or `seed`;
-#'   `latents_unsupported_simulation` for a cross-level family and a fit with
-#'   a noise component; `latents_incomplete_fit` for a fit that stores no
-#'   data.
+#'   does. A drawn column has the type of the data's column; a count beyond
+#'   the integer range is returned as a double. Errors:
+#'   `latents_bad_argument` for `nsim`, `n` or `seed`;
+#'   `latents_unsupported_simulation` for a cross-level family, a fit with a
+#'   noise component and a fit of person-centred or person-scaled
+#'   indicators; `latents_bad_data` when the fitted data already have a
+#'   column named `sim`, `true_class` or `true_group_class`;
+#'   `latents_incomplete_fit` for a fit that stores no data.
 #' @seealso [monte_carlo()] simulates and refits many data sets;
 #'   [bootstrap_lrt()] simulates from a fitted null model.
 #' @examples
@@ -374,7 +466,7 @@ simulate.multilpa_cross_level <- simulate.multilpa
   invisible(lapply(seq_along(object$views), function(class) {
     rows <- which(index == class)
     drawn <- .multilpa_simulate_truth(object$views[[class]])
-    values <- drawn$data
+    values <- .latents_simulate_input_scale(object$views[[class]], drawn$data)
     view_pairs <- object$views[[class]]$local_dependence
     if (!is.null(view_pairs)) values <- .latents_split_simulated_pairs(values, view_pairs)
     lapply(vars, function(name) {

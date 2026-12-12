@@ -61,10 +61,14 @@ row was drawn from; absent for a model with group classes only
 }
 
 The attribute \code{"seed"} records the random state, as \code{\link[stats:simulate]{stats::simulate()}}
-does. Errors: \code{latents_bad_argument} for \code{nsim}, \code{n} or \code{seed};
-\code{latents_unsupported_simulation} for a cross-level family and a fit with
-a noise component; \code{latents_incomplete_fit} for a fit that stores no
-data.
+does. A drawn column has the type of the data's column; a count beyond
+the integer range is returned as a double. Errors:
+\code{latents_bad_argument} for \code{nsim}, \code{n} or \code{seed};
+\code{latents_unsupported_simulation} for a cross-level family, a fit with a
+noise component and a fit of person-centred or person-scaled
+indicators; \code{latents_bad_data} when the fitted data already have a
+column named \code{sim}, \code{true_class} or \code{true_group_class};
+\code{latents_incomplete_fit} for a fit that stores no data.
 }
 \description{
 \code{simulate()} draws new data sets from a fitted model: the classes from
@@ -85,6 +89,13 @@ normal; two items with a local dependence are drawn jointly. A fit with
 constraints draws from its constrained estimates. A factor mixture from
 \code{\link[=fmm]{fmm()}} draws from each profile's implied covariance. A random-intercept
 transition model draws each person's intercept from the standard normal.
+
+The draws are on the scale of the data the model was fitted to: a fit with
+\code{centering = "grand"} or \code{scaling = "grand"} is drawn on its transformed
+scale and put back with the fitted offsets and scales, so that fitting the
+same model to a draw centres and scales it as the fit did. A fit of
+person-centred or person-scaled indicators is refused: it models each
+unit's deviations from its own mean, which independent draws are not.
 }
 \examples{
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
