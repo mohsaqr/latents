@@ -134,9 +134,10 @@ test_that("censored fits refuse what they cannot estimate", {
   expect_error(mixture_regression(y ~ x, transform(data, y = as.numeric(y > 1)), n_classes = 1,
                                   family = "censored_normal", censoring = "both"),
                class = "latents_not_identified")
-  # Random effects are the gaussian family's only.
+  # Random effects were the gaussian family's only before the integrated
+  # growth mixture; more than three are still refused.
   expect_error(mixture_regression(score ~ wave, censored_panel(persons = 20), n_classes = 2,
                                   family = "censored_normal", id = "id", class_level = "group",
-                                  random = ~ 1),
+                                  random = ~ wave + I(wave^2) + I(wave^3)),
                class = "latents_bad_argument")
 })

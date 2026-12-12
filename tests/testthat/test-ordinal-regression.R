@@ -144,10 +144,15 @@ test_that("unusable ordinal requests are refused with classed conditions", {
   expect_error(fit_ordinal(formula = y ~ 1, n_classes = 2),
                class = "latents_not_identified")
   persons <- ordinal_persons(persons = 60)
-  expect_error(mixture_regression(y ~ wave, persons, n_classes = 2, family = "ordinal",
-                                  id = "person", class_level = "group",
-                                  random = "wave", n_starts = 1),
-               class = "latents_bad_argument")
+  # Random effects with an ordinal outcome were refused before the integrated
+  # growth mixture; they are now fitted (tested in test-growth-integrated.R).
+  # With 60 persons the slope's standard deviation ends on its lower bound.
+  expect_warning(integrated <- mixture_regression(y ~ wave, persons, n_classes = 2,
+                                                  family = "ordinal", id = "person",
+                                                  class_level = "group", random = "wave",
+                                                  n_starts = 1),
+                 class = "latents_random_boundary")
+  expect_s3_class(integrated, "latents_growth_integrated")
   fit <- fit_ordinal(formula = y ~ x, n_classes = 1)
   expect_error(predict(fit, data.frame(x = 0, y = "sometimes"), type = "posterior"),
                class = "latents_bad_data")
