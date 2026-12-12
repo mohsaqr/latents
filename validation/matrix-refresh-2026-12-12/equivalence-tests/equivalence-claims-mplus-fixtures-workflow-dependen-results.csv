@@ -1,0 +1,110 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-claims.R","claims","the registry has its columns and no duplicate claims",3,0,FALSE,FALSE,0,0.014,0,0.0139999999999999,3
+"test-claims.R","claims","every registered behavior retains its documentation anchor",102,0,FALSE,FALSE,0,0.088,0.015,0.104,102
+"test-claims.R","claims","every backed claim names a test that exists",100,0,FALSE,FALSE,0,0.0640000000000001,0.002,0.0669999999999999,100
+"test-claims.R","claims","unbacked claims are explained and do not grow unnoticed",2,0,FALSE,FALSE,0,0.001,0.001,0.002,2
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture complex-lpa agrees with Mplus",3,0,FALSE,FALSE,0,0.00300000000004275,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture complex-lca agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture complex-weights agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture complex-three-step agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture lta-two-occasions agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture mixture-regression agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture lta-three-occasions agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture lta-three-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture twolevel-mixture agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture twolevel-mixture-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture covariates agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture covariates-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture lta-large agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture lta-large-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture knownclass-lca agrees with Mplus",1,0,TRUE,FALSE,0,0.000999999999976353,0,0.000999999999976353,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture knownclass-lca-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture enumeration agrees with Mplus",1,0,TRUE,FALSE,0,0.00299999999992906,0,0.00300000000004275,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture enumeration-small agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture fmm-clark agrees with Mplus",1,0,TRUE,FALSE,0,0,0,0.00100000000009004,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture fmm-clark-small agrees with Mplus",1,0,TRUE,FALSE,0,0,0,0.000999999999976353,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture fmm-mfa agrees with Mplus",1,0,TRUE,FALSE,0,0,0,0.000999999999976353,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture fmm-mfa-small agrees with Mplus",1,0,TRUE,FALSE,0,0,0,0.000999999999976353,0
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture censored-regression agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture probit-nominal agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture indicator-families agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture regression-families-wide agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture known-growth agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture known-lta agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture known-lta-continuous agrees with Mplus",3,0,FALSE,FALSE,0,0.00599999999997181,0,0.00599999999997181,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture known-growth-demo agrees with Mplus",3,0,FALSE,FALSE,0,0.00100000000009004,0.001,0.00299999999992906,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus fixture known-lta-demo agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eei-a agrees with Mplus",3,0,FALSE,FALSE,0,0.0040000000000191,0,0.00499999999999545,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvi-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eee-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00799999999992451,0,0.00700000000006185,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvv-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00300000000004275,0,0.00299999999992906,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-binary-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0.001,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-poly-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-poisson-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-negbin-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-fiml-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-fiml-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-weights-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00299999999992906,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lpa-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lca-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-gaussian-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-poisson-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00299999999992906,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-binary-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture gmm-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lcga-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-bch-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-du3step-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-de3step-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture r3step-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00299999999992906,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-homogeneous-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-occasion-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eei-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eei-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvi-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvi-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eee-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvv-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00300000000004275,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-binary-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-binary-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00599999999997181,0,0.00599999999997181,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-poly-b agrees with Mplus",5,0,FALSE,FALSE,0,0.0040000000000191,0,0.0040000000000191,5
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-poisson-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-negbin-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-fiml-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-fiml-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-weights-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lpa-b agrees with Mplus",3,0,FALSE,FALSE,0,0.000999999999976353,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lca-b agrees with Mplus",3,0,FALSE,FALSE,0,0.000999999999976353,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-gaussian-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-poisson-b agrees with Mplus",3,0,FALSE,FALSE,0,0,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture gmm-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0.001,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lcga-b agrees with Mplus",3,0,FALSE,FALSE,0,0.000999999999976353,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-homogeneous-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-occasion-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-eee-c agrees with Mplus",3,0,FALSE,FALSE,0,0.000999999999976353,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-vvv-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0.001,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-poly-c agrees with Mplus",3,0,FALSE,FALSE,0,0.000999999999976353,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-poisson-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-negbin-c agrees with Mplus",5,0,FALSE,FALSE,0,0.00299999999992906,0,0.00300000000004275,5
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-fiml-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lca-fiml-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lpa-weights-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lpa-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture cov-lca-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0.001,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-gaussian-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-poisson-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00300000000004275,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture mreg-binary-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture gmm-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00600000000008549,0,0.00600000000008549,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lcga-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-bch-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-du3step-b agrees with Mplus",5,0,FALSE,FALSE,0,0.00299999999992906,0,0.00299999999992906,5
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture 3step-de3step-b agrees with Mplus",5,0,FALSE,FALSE,0,0.00199999999995271,0.001,0.00299999999992906,5
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture r3step-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-homogeneous-c agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-binary-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture lta-binary-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture knownclass-lpa-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture knownclass-lpa-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture twolevel-lpa-a agrees with Mplus",3,0,FALSE,FALSE,0,0.00200000000006639,0,0.00200000000006639,3
+"test-mplus-fixtures.R","mplus-fixtures","Mplus factory fixture twolevel-lpa-b agrees with Mplus",3,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,3
+"test-workflow-dependencies.R","workflow-dependencies","the equivalence job installs every package tests/equivalence calls",3,0,FALSE,FALSE,0,0.0750000000000455,0.002,0.0769999999999982,3
+"test-workflow-dependencies.R","workflow-dependencies","the job reader finds a package that is missing",3,0,FALSE,FALSE,0,0.00699999999994816,0,0.00599999999997181,3

@@ -1,0 +1,5 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-simulab-recovery-m2.R","simulab-recovery-m2","simulab-recovery-m2 compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,1676.149,1.169,1677.832,3
+"test-simulab-recovery-m2.R","simulab-recovery-m2","simulab-recovery-m2 recovers simulab's generating parameters",2,0,FALSE,FALSE,0,0.00399999999990541,0,0.00400000000013279,2
+"test-simulab-recovery.R","simulab-recovery","simulab-recovery compares every case, and its register explains only what occurs",3,0,FALSE,FALSE,0,1962.804,2.043,1966.527,3
+"test-simulab-recovery.R","simulab-recovery","simulab-recovery recovers simulab's generating parameters",2,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,2
