@@ -83,6 +83,11 @@ jobs:
             any::mitools
             any::mixtools
             any::Rmixmod
+            any::AER
+            any::censReg
+            any::fpc
+            any::pscl
+            any::survival
 
       - name: Install current package for worker processes
         run: R CMD INSTALL .
