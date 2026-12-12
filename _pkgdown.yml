@@ -162,6 +162,7 @@ reference:
   - latents-conditions
   - latents-constraints
   - lta-options
+  - lta-continuous-time
 
 articles:
 - title: Vignettes

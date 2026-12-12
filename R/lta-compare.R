@@ -625,6 +625,12 @@
       "number of profiles with `lta(random_intercept = TRUE)`."),
       class = "latents_bad_argument", call = NULL))
   }
+  if (!identical(extra$time_model %||% "discrete", "discrete")) {
+    stop(errorCondition(paste(
+      "`enumerate_classes()` does not take `time_model` yet; fit each number",
+      "of profiles with `lta(time_model = \"continuous\")`."),
+      class = "latents_bad_argument", call = NULL))
+  }
   whole_numbers <- function(value) is.numeric(value) && length(value) > 0L &&
     all(is.finite(value)) && all(value == floor(value))
   .latents_require(

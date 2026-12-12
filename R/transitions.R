@@ -727,6 +727,10 @@
 #' @param direct_effects Direct effects of covariates on indicators within
 #'   every profile, `"y ~ z"` terms as under [multilpa()], read at each row.
 #'   See [lta-options].
+#' @param time_model `"discrete"` (default): `time` orders the occasions.
+#'   `"continuous"`: `time` holds the times of observation, and transition
+#'   intensities are estimated for unequal gaps; the fit is a
+#'   `multilpa_ct_lta`. See [lta-continuous-time].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -985,7 +989,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             random_intercept = FALSE, screen_iter = NULL,
                             known_class = NULL, constraints = NULL,
                             group_covariates = character(),
-                            direct_effects = character()) {
+                            direct_effects = character(),
+                            time_model = c("discrete", "continuous")) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1036,8 +1041,10 @@ lta <- function(data, vars, id, n_profiles, time,
                             acceleration = c("squarem", "none"), cores = 1L,
                             random_intercept = FALSE, known_class = NULL,
                             constraints = NULL, group_covariates = character(),
-                            direct_effects = character(), call = NULL) {
+                            direct_effects = character(),
+                            time_model = c("discrete", "continuous"), call = NULL) {
   cores <- .latents_check_cores(cores)
+  time_model <- .latents_match_formal(time_model)
   acceleration <- .latents_match_formal(acceleration)
   count_model <- .latents_match_formal(count_model)
   count_dispersion <- .latents_match_formal(count_dispersion)
@@ -1134,6 +1141,35 @@ lta <- function(data, vars, id, n_profiles, time,
     "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `group_covariates` or `direct_effects`" = general))
   .latents_require("`random_intercept` must be TRUE or FALSE" =
                      isTRUE(random_intercept) || isFALSE(random_intercept))
+  if (identical(time_model, "continuous")) {
+    # The profile moves in continuous time between observations made at the
+    # units' own times (R/lta-continuous-time.R).
+    .lta_ct_check_options(c(
+      "`n_group_classes` above 1" = n_group_classes > 1L,
+      "`known_class`" = !is.null(known_class),
+      "`constraints`" = !is.null(constraints),
+      "`random_intercept`" = isTRUE(random_intercept),
+      "`occasions = \"grid\"`" = !identical(occasions, "observed"),
+      "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
+      "`initial_covariates`" = length(initial_covariates) > 0L,
+      "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
+      "`group_covariates`" = length(group_covariates) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
+      "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
+      "`weights`" = !is.null(weights),
+      "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
+      "`model`" = !is.null(structure),
+      "`ordinal`, `count` or `censored`" =
+        length(ordinal) + length(count) + length(censored) > 0L,
+      "`search = \"emEM\"`, `n_screen` or `screen_iter`" =
+        !identical(search, "kmeans") || !is.null(n_screen) || !is.null(screen_iter),
+      "`acceleration = \"none\"`" = identical(acceleration, "none"),
+      "`drop_empty = FALSE`" = !isTRUE(drop_empty)))
+    return(.lta_ct_setup(data, vars, id, time, n_profiles, n_starts, max_iter, tol,
+                         seed, missing, categorical, min_probability, select_start,
+                         variance_model, min_variance, transition_covariates,
+                         time_values, call))
+  }
   if (random_intercept) {
     .lta_ri_check_options(c(
       "`n_group_classes` above 1" = n_group_classes > 1L,

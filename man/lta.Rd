@@ -51,7 +51,8 @@ lta(
   known_class = NULL,
   constraints = NULL,
   group_covariates = character(),
-  direct_effects = character()
+  direct_effects = character(),
+  time_model = c("discrete", "continuous")
 )
 }
 \arguments{
@@ -328,6 +329,11 @@ reference); needs two or more group classes. See \link{lta-options}.}
 \item{direct_effects}{Direct effects of covariates on indicators within
 every profile, \code{"y ~ z"} terms as under \code{\link[=multilpa]{multilpa()}}, read at each row.
 See \link{lta-options}.}
+
+\item{time_model}{\code{"discrete"} (default): \code{time} orders the occasions.
+\code{"continuous"}: \code{time} holds the times of observation, and transition
+intensities are estimated for unequal gaps; the fit is a
+\code{multilpa_ct_lta}. See \link{lta-continuous-time}.}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).

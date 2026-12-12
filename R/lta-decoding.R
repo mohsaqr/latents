@@ -29,8 +29,8 @@
 
 #' The hidden Markov chain of a transition fit, by unit and occasion
 #'
-#' @param fit A `multilpa_transitions` (including known-class) or
-#'   `multilpa_lta` fit.
+#' @param fit A `multilpa_transitions` (including known-class),
+#'   `multilpa_lta` or `multilpa_ct_lta` (continuous-time) fit.
 #' @return A list with `layout`; `emission` (a list over occasions of units by
 #'   states log densities, offset removed) and `offset` (one per unit);
 #'   `log_initial` (a list over group classes of units by states) and
@@ -41,6 +41,7 @@
 #'   `time_values` and `known` (whether the classes are observed).
 #' @noRd
 .lta_chain <- function(fit) {
+  if (inherits(fit, "multilpa_ct_lta")) return(.lta_ct_chain(fit))
   if (inherits(fit, "multilpa_lta")) {
     expectation <- .lta_expectation(fit$x, fit$codes, fit$layout, fit$designs,
                                     .lta_parameters(fit), fit$occasion_of_row,
@@ -290,7 +291,7 @@
       "\"posteriors\") for the marginal probabilities."), verb),
       class = c("latents_unsupported_decoding", "latents_bad_argument"), call = NULL))
   }
-  if (!inherits(x, c("multilpa_transitions", "multilpa_lta"))) {
+  if (!inherits(x, c("multilpa_transitions", "multilpa_lta", "multilpa_ct_lta"))) {
     stop(errorCondition(sprintf(paste(
       "`%s()` takes a latent transition fit from lta(); this object is of",
       "class %s."), verb, paste(sprintf("\"%s\"", class(x)), collapse = ", ")),
