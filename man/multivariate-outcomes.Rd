@@ -13,12 +13,25 @@ limits and p-value; \code{"classes"}; \code{"residual"} (residual standard
 deviations, dispersions, and residual covariances and correlations);
 \code{"random"} (variances, covariances and correlations of the random
 effects, by outcome and term); \code{"inflation"}; \code{"membership"}; \code{"fit"};
-\code{"assignments"} (one row per unit); \code{"trajectories"} (each class's mean
-of every outcome along the time variable, other numeric predictors at
-their means and factors at their first level); and \code{"starts"}.
+\code{"assignments"} (one row per unit); \code{"trajectories"}; and \code{"starts"}.
+The trajectories are each class's \code{linear_predictor} (offset included,
+with its interval) and \code{response} along the time variable, other
+numeric predictors at their means and factors at their first level:
+\code{response} is the mean of the outcome (for a censored outcome that of
+the observed, censored values; for a zero-inflated count with its zero
+inflation and inflation covariates, the count part's mean in
+\code{count_mean}; for an ordinal outcome the expected category, 1 to C; a
+nominal outcome has a row per \code{category} with its probability).
 \code{print()}, \code{summary()}, \code{plot()}, \code{\link[=plot_trajectories]{plot_trajectories()}} (one panel per
 outcome), \code{\link[=plot_coefficients]{plot_coefficients()}}, \code{coef()}, \code{vcov()}, \code{confint()},
-\code{logLik()} and \code{nobs()} apply.
+\code{logLik()}, \code{nobs()} and \code{predict()} apply. \code{predict(fit, newdata, type)} returns a
+data frame: \code{type = "response"} the mean of every outcome on every row
+over the classes' prior probabilities (\code{outcome}, \code{row}, \code{fitted}),
+\code{"class_response"} the same per class with the \code{prior}, \code{"posterior"}
+each unit's class, its probability and every class's posterior, and
+\code{"class"} each unit's most likely class. For \code{"posterior"} and \code{"class"}
+\code{newdata} holds the outcomes; one that is absent or missing is left out,
+as in the fit.
 }
 \description{
 \code{mixture_regression()} with a list of formulas, one per outcome, fits one
@@ -41,7 +54,11 @@ the regression of class \eqn{k}, of any family of \code{\link[=mixture_regressio
 A row that lacks an outcome (or one of its predictors) is left out of
 that outcome only (\code{missing = "omit"}), so outcomes may be measured on
 different occasions, and an outcome measured once per person (a distal
-outcome) is given on one of the person's rows.
+outcome) is given on one of the person's rows. An outcome may be on few
+rows, as long as they can carry its own coefficients. A unit without any
+informative response (every outcome missing; a binomial outcome with zero
+trials is no response) is left out of the fit: of \code{nobs()}, the
+information criteria and the assignments.
 
 The Gaussian outcomes can be related beyond that:
 \describe{
@@ -74,14 +91,21 @@ with several outcomes.
 \code{formula} is a list of two-sided formulas; its names (by default the
 response variables) name the outcomes in every table. \code{family},
 \code{variance}, \code{thresholds}, \code{inflation}, \code{censoring} and \code{link} take one
-value, for every outcome they apply to, or one per outcome (in order, or
-named). \code{common}, \code{random} and \code{inflation_covariates} take names or a
-formula, applied to every outcome, or a list named by outcome, as in
-\code{common = list(maths = ~ age)}. \code{membership}, \code{id}, \code{class_level},
-\code{n_starts}, \code{seed}, \code{missing}, \code{select_start} and \code{vcov_type} are as for
-one outcome. Sampling weights, group classes, known classes, coefficient
-constraints, correlated residuals over time and occasion-specific
-variances are not available with several outcomes
+value, for every outcome they apply to, one per outcome in order, or
+values named by outcome, as in \code{family = c(questions = "poisson")} (the
+other outcomes keep the default). \code{common}, \code{random} and
+\code{inflation_covariates} take names or a formula, applied to every outcome
+(\code{random} to the Gaussian ones, \code{inflation_covariates} to the
+zero-inflated ones), a list with one entry per outcome in order, or a
+list named by outcome, as in \code{common = list(maths = ~ age)}. Names are
+all given or none, and each is an outcome, once; a value given for an
+outcome it does not apply to is refused. \code{membership}, \code{id},
+\code{class_level}, \code{n_starts}, \code{seed}, \code{missing}, \code{select_start} and
+\code{vcov_type} are as for one outcome; with a class per row, \code{id} names the
+groups the robust standard errors sum the scores within. Sampling
+weights, group classes, known classes (\code{invariance}), coefficient
+constraints, correlated residuals over time, occasion-specific variances
+and \code{acceleration} are not available with several outcomes
 (\code{latents_bad_argument}, \code{latents_unsupported_weights}).
 }
 
@@ -93,15 +117,43 @@ Every start is a partition of the units: random ones and, under
 conditional independence with the M-steps of the single-outcome models;
 with a residual covariance or random effects, each continued start is
 then finished on the full likelihood by quasi-Newton with analytic
-gradients. Standard errors come from the observed information (the
-Jacobian of the analytic score), its sandwich over the units
-(\code{"robust"}) or the outer product of the scores (\code{"opg"}). A random
-effect's variance on its floor, or a singular random-effects covariance
-matrix, is a boundary estimate: it is warned about
-(\code{latents_random_boundary}) and has no standard error. The
-single-outcome identification checks do not apply to an outcome that is
-one of several; a model the data do not identify shows as a singular
-information matrix (\code{latents_singular_information}).
+gradients, each coordinate in the units of its outcome, so the fit does
+not depend on those units. The reported start is taken to a stationary
+point by Newton steps and its curvature examined: from a saddle the
+search restarts along the direction of ascent, and a saddle it cannot
+leave is reported as not converged (\code{latents_unconverged}). Starts in
+which a class empties, a variance collapses or the residual covariance
+matrix becomes singular are set aside (\code{latents_degenerate_start}).
+Standard errors come from the observed information (the Jacobian of the
+analytic score), its sandwich over the independent units (\code{"robust"}) or
+the outer product of the scores (\code{"opg"}). Classes are numbered by
+decreasing size and, at equal size, by their coefficients. A \code{seed}
+leaves the caller's \code{.Random.seed} as it was; a normal draw that the
+Box-Muller generator holds in reserve is not kept (base R does not expose
+it), as for every seeded verb of the package.
+}
+
+\section{Identification and boundary estimates}{
+
+A covariance structure the design cannot identify is refused before the
+fit (\code{latents_not_identified}): a residual covariance of two outcomes
+never observed on the same row, random effects of an outcome observed too
+few times per person to separate them from the residual, a covariance of
+the random effects of outcomes observed on different persons. So is a
+model of categorical outcomes without predictors that has more
+parameters than their joint table has free cells. The single-outcome
+checks that count one outcome's parameters do not apply to an outcome
+that is one of several. Other models are examined at the estimate: when
+the information matrix is singular and no unit's likelihood changes along
+some direction of the parameters, the fit warns (\code{latents_unidentified}),
+\code{identified} in the \code{"fit"} table is \code{FALSE} and no standard error is
+reported. A random effect's variance on its floor or a singular
+random-effects covariance matrix (\code{latents_random_boundary}), a
+dispersion or zero-inflation probability on its bound, and the
+coefficients of a class in which a binary, count or categorical outcome
+takes one value only (separation, \code{latents_separation}) are boundary
+estimates: \code{boundary} is \code{TRUE} and they have no standard error or Wald
+test, the others' being conditional on them.
 }
 
 \examples{
