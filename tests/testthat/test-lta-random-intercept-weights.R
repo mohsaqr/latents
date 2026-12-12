@@ -105,6 +105,14 @@ test_that("a person of weight zero is not in the sample", {
   expect_equal(with_zero$bic, without$bic, tolerance = 1e-8)
 })
 
+test_that("the weights follow their persons when the rows are reordered", {
+  reordered <- riw_data[order(-riw_data$time, riw_data$u1, riw_data$id), ]
+  refit <- riw_fit(reordered, weights = "w")
+  expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(riw_weighted)),
+               tolerance = 1e-8)
+  expect_equal(sort(refit$intercepts), sort(riw_weighted$intercepts), tolerance = 1e-5)
+})
+
 test_that("refusals of a weighted fit are classed", {
   expect_error(vcov(riw_weighted, type = "observed"),
                class = "latents_unsupported_weights")
