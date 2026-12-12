@@ -56,7 +56,7 @@
 #' @noRd
 .gi_families <- function() {
   c("binomial", "poisson", "negative_binomial", "zero_inflated_poisson",
-    "zero_inflated_negative_binomial", "ordinal", "censored_normal")
+    "zero_inflated_negative_binomial", "ordinal", "censored_normal", "two_part")
 }
 
 #' Default number of quadrature points per random effect
@@ -136,7 +136,7 @@
       class = "latents_bad_argument", call = NULL))
   }
   if (.growth_is_occasion(spec) &&
-      !(.mixture_normal(spec$family) || .mixture_overdispersed(spec$family))) {
+      !(.gi_normal(spec$family) || .mixture_overdispersed(spec$family))) {
     stop(errorCondition(paste(
       "Occasion-specific variances need a family with a variance or a dispersion:",
       "the censored normal or negative binomial families."),
@@ -181,7 +181,8 @@
 #' @return `NULL`, invisibly; raises `latents_not_identified`.
 #' @noRd
 .gi_check_covariance_design <- function(spec) {
-  .growth_check_covariance_design(spec, residual = .mixture_normal(spec$family))
+  if (.tp_is(spec)) return(.tp_check_covariance_design(spec))
+  .growth_check_covariance_design(spec, residual = .gi_normal(spec$family))
 }
 
 #' The specification with every row repeated once per quadrature node
@@ -201,6 +202,9 @@
   out$log_normalizer <- by_row(spec$log_normalizer)
   if (!is.null(spec$inflation_x)) out$inflation_x <- spec$inflation_x[rows, , drop = FALSE]
   if (!is.null(spec$occasion_index)) out$occasion_index <- spec$occasion_index[rows]
+  # A two-part outcome's rows: which part, and the Jacobian of the log.
+  if (!is.null(spec$part_binary)) out$part_binary <- spec$part_binary[rows]
+  if (!is.null(spec$jacobian)) out$jacobian <- spec$jacobian[rows]
   out$n <- length(rows)
   out
 }
@@ -212,6 +216,8 @@
 #' @noRd
 .gi_pack_spec <- function(spec) {
   if (.growth_is_occasion(spec)) spec$variance <- "equal"
+  # A two-part outcome packs its residual variance as the censored normal's.
+  if (.tp_is(spec)) spec$family <- "censored_normal"
   spec
 }
 
@@ -354,7 +360,8 @@
     zero_inflated_poisson = ,
     zero_inflated_negative_binomial = .gi_zero_inflated(spec, params, eta)$log_density,
     ordinal = .gi_ordinal_log_density(spec, params, eta),
-    censored_normal = .gi_censored(spec, params, eta, derivatives = FALSE)$log_density)
+    censored_normal = .gi_censored(spec, params, eta, derivatives = FALSE)$log_density,
+    two_part = .tp_log_density(spec, params, eta))
 }
 
 #' Mean and variance of a standard normal truncated to a short interval
@@ -505,7 +512,8 @@
     zero_inflated_negative_binomial = inflated_count(
       (inflated %||% .gi_zero_inflated(spec, params, eta))$count_state),
     ordinal = .gi_ordinal_eta(spec, params, eta),
-    censored_normal = .gi_censored(spec, params, eta)[c("gradient", "weight")])
+    censored_normal = .gi_censored(spec, params, eta)[c("gradient", "weight")],
+    two_part = .tp_eta_derivatives(spec, params, eta))
 }
 
 #' The latent structure of an integrated growth mixture: classes of persons
@@ -545,7 +553,7 @@
   dropped <- if (occasion) {
     which(base_names %in% c("log_sigma.all", "log_dispersion.all"))
   } else 0L
-  prefix <- if (.mixture_normal(spec$family)) "log_sigma" else "log_dispersion"
+  prefix <- if (.gi_normal(spec$family)) "log_sigma" else "log_dispersion"
   occasion_names <- if (!occasion) character() else {
     labels <- sprintf("occasion_%d", seq_along(spec$occasion_levels))
     if (identical(spec$variance, "occasion")) sprintf("%s.%s", prefix, labels) else
@@ -574,7 +582,7 @@
   occasion <- if (length(layout$occasion_names) == 0L) numeric() else {
     values <- if (identical(spec$variance, "occasion")) params$occasion_variance[, 1L] else
       as.vector(params$occasion_variance)
-    if (.mixture_normal(spec$family)) 0.5 * log(values) else log(values)
+    if (.gi_normal(spec$family)) 0.5 * log(values) else log(values)
   }
   # One factor when the covariance is shared, one per class otherwise.
   random <- unlist(lapply(params$random_factor, function(factor) {
@@ -597,7 +605,7 @@
   params <- .mixture_unpack(.gi_pack_spec(spec), unname(base), template)
   if (n_occasion > 0L) {
     values <- theta[n_base + seq_len(n_occasion)]
-    values <- if (.mixture_normal(spec$family)) exp(2 * values) else exp(values)
+    values <- if (.gi_normal(spec$family)) exp(2 * values) else exp(values)
     params$occasion_variance[] <- if (identical(spec$variance, "occasion")) {
       rep(values, spec$n_classes)
     } else values
@@ -1207,7 +1215,8 @@
 #'   variances, `occasion_variance`.
 #' @noRd
 .gi_start_params <- function(spec, params) {
-  normal <- .mixture_normal(spec$family)
+  if (.tp_is(spec)) return(.tp_start_params(spec, params))
+  normal <- .gi_normal(spec$family)
   level <- if (normal) mean(params$sigma2) / 2 else 0.5
   if (normal) params$sigma2 <- params$sigma2 / 2
   spread <- apply(spec$random_design, 2L, stats::var)
@@ -1245,6 +1254,77 @@
   out
 }
 
+#' Starts of a censored growth mixture from the Gaussian growth mixture
+#'
+#' Without random effects the classes split the persons by their level,
+#' which a random intercept absorbs, so every maximum of that model can lie
+#' in one basin of this one. The Gaussian growth mixture of the same
+#' outcomes, the censored values taken as observed, has the random effects
+#' and a closed-form likelihood: its EM is run from every start of the model
+#' without random effects and from the persons' own trajectories (the starts
+#' of the Gaussian growth mixture, `.growth_fit()`), and its distinct end
+#' points are starts here. In the recovery design of the censored outcome
+#' (400 persons, four occasions, a random intercept and slope) they reached
+#' a higher maximum than the starts without random effects in 5 of 50
+#' samples.
+#' @param spec The integrated specification of a censored normal outcome.
+#' @param seeds The starts of the model without random effects
+#'   (`.mixture_run_starts()`).
+#' @param max_iter Maximum EM iterations.
+#' @return A list of starting parameter lists, the highest Gaussian log
+#'   likelihood first; empty when no start could be built.
+#' @noRd
+.gi_gaussian_starts <- function(spec, seeds, max_iter) {
+  gaussian <- spec
+  gaussian$family <- "gaussian"
+  gaussian$integrated <- NULL
+  stats <- .growth_statistics(gaussian)
+  seed_spec <- .growth_seed_spec(gaussian)
+  usable <- Filter(function(seed) is.finite(seed$expectation$log_likelihood), seeds)
+  candidates <- c(usable, list(.growth_trajectory_seed(seed_spec)))
+  ends <- lapply(seq_along(candidates), function(index) {
+    # A start that cannot be built or run is one start fewer and is reported
+    # below: the start without random effects is refined in any case.
+    tryCatch(.growth_em(gaussian, stats,
+                        .growth_start(gaussian, stats, candidates[[index]], first = FALSE),
+                        min(max_iter, 300L), 1e-6),
+             error = function(condition) list(failed = conditionMessage(condition)))
+  })
+  failed <- vapply(ends, function(end) !is.null(end$failed), logical(1))
+  if (any(failed)) {
+    warning(warningCondition(sprintf(paste(
+      "%d of %d starts from the Gaussian growth mixture failed and were left",
+      "out (the first: %s)."), sum(failed), length(ends), ends[[which(failed)[1L]]]$failed),
+      class = "latents_failed_starts", call = NULL))
+  }
+  value <- vapply(ends, function(end) {
+    if (!is.null(end$failed) || isTRUE(end$degenerate)) -Inf else
+      end$expectation$log_likelihood
+  }, numeric(1))
+  ranked <- which(is.finite(value))
+  ranked <- ranked[order(-value[ranked])]
+  if (length(ranked) == 0L) return(list())
+  tolerance <- .latents_replication_tolerance(spec$n)
+  distinct <- Reduce(function(kept, i) {
+    if (any(abs(value[kept] - value[i]) <= tolerance)) kept else c(kept, i)
+  }, ranked[-1L], ranked[1L])
+  template <- .gi_start_params(spec, .mixture_null_params(.gi_seed_spec(spec)))
+  lapply(distinct, function(i) {
+    end <- ends[[i]]$params
+    start <- template
+    start$beta[] <- end$beta
+    start$common[] <- end$common
+    start$gamma[] <- end$gamma
+    variances <- end$occasion_variance %||% end$sigma2
+    if (.growth_is_occasion(spec)) {
+      start$occasion_variance[] <- variances
+      start$sigma2[] <- colMeans(start$occasion_variance)
+    } else start$sigma2[] <- variances
+    start$random_factor <- lapply(end$random_covariance, .growth_factor)
+    start
+  })
+}
+
 #' Fit an integrated growth mixture: seeds, refinement, selection
 #'
 #' @param spec The integrated specification.
@@ -1279,8 +1359,9 @@
 }
 
 .gi_fit <- function(spec, n_starts, max_iter, tol, select_start, search) {
-  seed_spec <- .gi_seed_spec(spec)
-  seeds <- .mixture_run_starts(seed_spec, n_starts, max_iter, tol, search)
+  # A two-part outcome has its own model without random effects.
+  seeds <- if (.tp_is(spec)) .tp_seeds(spec, n_starts, max_iter, tol) else
+    .mixture_run_starts(.gi_seed_spec(spec), n_starts, max_iter, tol, search)
   seed_ll <- vapply(seeds, function(r) r$expectation$log_likelihood, numeric(1))
   usable <- which(is.finite(seed_ll) &
                     !vapply(seeds, `[[`, logical(1), "degenerate"))
@@ -1298,19 +1379,47 @@
     if (any(abs(seed_ll[kept] - seed_ll[i]) <= tolerance)) kept else c(kept, i)
   }, ranked[-1L], ranked[1L])
   n_refined <- .gi_n_refined(spec, n_starts)
-  refined_at <- utils::head(distinct, n_refined)
-  # The latent class growth maxima are often one: the remaining refinements
-  # start from random perturbations of them, in turn (Mplus's random starts).
-  perturbed_of <- rep_len(refined_at, n_refined - length(refined_at))
-  starts_params <- c(
-    lapply(refined_at, function(i) .gi_start_params(spec, seeds[[i]]$params)),
-    lapply(perturbed_of, function(i) {
-      .gi_perturb(spec, .gi_start_params(spec, seeds[[i]]$params))
-    }))
-  refined <- lapply(starts_params, function(start) {
+  refine <- function(start) {
     tryCatch(.gi_maximize(spec, start, tol, max_iter = max_iter),
              latents_vanished_density = function(condition) NULL)
-  })
+  }
+  if (identical(spec$family, "censored_normal")) {
+    # A censored outcome (R/growth-integrated.R, `.gi_gaussian_starts()`):
+    # the best maximum without random effects, the end points of the
+    # Gaussian growth mixture's EM, then perturbations of the best of those.
+    gaussian <- utils::head(.gi_gaussian_starts(spec, seeds, max_iter),
+                            max(n_refined - 2L, min(n_refined - 1L, 1L)))
+    refined_at <- distinct[1L]
+    refined <- lapply(c(list(.gi_start_params(spec, seeds[[refined_at]]$params)),
+                        gaussian), refine)
+    extra_kind <- rep("gaussian", length(gaussian))
+    extra_from <- rep(NA_integer_, length(gaussian))
+    n_perturbed <- n_refined - length(refined)
+    first_ll <- vapply(refined, function(r) {
+      if (is.null(r) || .gi_degenerate(spec, r)) -Inf else r$log_likelihood
+    }, numeric(1))
+    if (n_perturbed > 0L && any(is.finite(first_ll))) {
+      incumbent <- which.max(first_ll)
+      refined <- c(refined, lapply(seq_len(n_perturbed), function(i) {
+        refine(.gi_perturb(spec, refined[[incumbent]]$params))
+      }))
+      extra_kind <- c(extra_kind, rep("perturbed", n_perturbed))
+      # The incumbent's row of the starts table: its seed, or its own row.
+      extra_from <- c(extra_from, rep(if (incumbent == 1L) refined_at else
+        length(seeds) + incumbent - 1L, n_perturbed))
+    }
+  } else {
+    refined_at <- utils::head(distinct, n_refined)
+    # The latent class growth maxima are often one: the remaining refinements
+    # start from random perturbations of them, in turn (Mplus's random starts).
+    extra_from <- rep_len(refined_at, n_refined - length(refined_at))
+    extra_kind <- rep("perturbed", length(extra_from))
+    refined <- lapply(c(
+      lapply(refined_at, function(i) .gi_start_params(spec, seeds[[i]]$params)),
+      lapply(extra_from, function(i) {
+        .gi_perturb(spec, .gi_start_params(spec, seeds[[i]]$params))
+      })), refine)
+  }
   final_ll <- vapply(refined, function(r) if (is.null(r)) -Inf else r$log_likelihood,
                      numeric(1))
   if (!any(is.finite(final_ll))) {
@@ -1342,14 +1451,14 @@
                                  select_start)
   chosen <- refined[[best]]
   # One row per seed of the model without random effects, then one per
-  # perturbed start (`perturbed_from` names its seed).
-  rows <- c(refined_at, seq_along(perturbed_of) + length(seeds))
+  # Gaussian end point (censored outcomes) and per perturbed start
+  # (`perturbed_from` names the row it was perturbed from).
+  rows <- c(refined_at, seq_along(extra_kind) + length(seeds))
   starts <- data.frame(
-    start = seq_len(length(seeds) + length(perturbed_of)),
-    kind = c(vapply(seeds, `[[`, character(1), "kind"),
-             rep("perturbed", length(perturbed_of))),
-    perturbed_from = c(rep(NA_integer_, length(seeds)), as.integer(perturbed_of)),
-    seed_log_likelihood = c(seed_ll, rep(NA_real_, length(perturbed_of))),
+    start = seq_len(length(seeds) + length(extra_kind)),
+    kind = c(vapply(seeds, `[[`, character(1), "kind"), extra_kind),
+    perturbed_from = c(rep(NA_integer_, length(seeds)), as.integer(extra_from)),
+    seed_log_likelihood = c(seed_ll, rep(NA_real_, length(extra_kind))),
     refined = FALSE, log_likelihood = NA_real_, converged = NA, degenerate = NA,
     rounds = NA_integer_, selected = FALSE)
   starts$refined[rows] <- TRUE
@@ -1382,13 +1491,17 @@
 #' likelihood has more local maxima for the perturbed starts to find: in a
 #' recovery design (600 persons, eight occasions, a random intercept and
 #' slope, two classes) two refinements stopped below the maximum in 2 of 25
-#' samples, by 0.6 and 2.3, and four in none.
+#' samples, by 0.6 and 2.3, and four in none. Half also for a censored
+#' outcome (400 persons, four occasions, a random intercept and slope: two
+#' refinements stopped below the highest maximum found in 7 of 50 samples,
+#' by 1.4 on average) and for a two-part one.
 #' @param spec The integrated specification.
 #' @param n_starts The number of starts asked for.
 #' @return A positive integer.
 #' @noRd
 .gi_n_refined <- function(spec, n_starts) {
-  share <- if (identical(spec$family, "binomial")) 1 / 2 else 1 / 4
+  share <- if (spec$family %in% c("binomial", "two_part", "censored_normal")) 1 / 2 else
+    1 / 4
   max(1L, as.integer(ceiling(n_starts * share)))
 }
 
@@ -1563,7 +1676,7 @@
 #' slopes (zero-inflated).
 #' @noRd
 .gi_family_natural <- function(spec, params) {
-  dispersion <- .mixture_normal(spec$family) || .mixture_overdispersed(spec$family)
+  dispersion <- .gi_normal(spec$family) || .mixture_overdispersed(spec$family)
   c(if (identical(spec$family, "ordinal")) as.vector(params$thresholds),
     if (dispersion) {
       log(if (.growth_is_occasion(spec)) as.vector(params$occasion_variance) else
@@ -1606,7 +1719,7 @@
       }, numeric(n)))
     }))
   }
-  if (.mixture_normal(spec$family) || .mixture_overdispersed(spec$family)) {
+  if (.gi_normal(spec$family) || .mixture_overdispersed(spec$family)) {
     row_score <- .gi_log_dispersion_scores(expanded, params, eta)
     occasion <- .growth_is_occasion(spec)
     n_slots <- if (occasion) length(spec$occasion_levels) else 1L
@@ -1636,8 +1749,9 @@
 #' @return A rows-by-classes matrix.
 #' @noRd
 .gi_log_dispersion_scores <- function(spec, params, eta) {
+  if (.tp_is(spec)) return(.tp_log_variance_scores(spec, params, eta))
   dispersion <- .gi_dispersion(spec, params, eta)
-  if (.mixture_normal(spec$family)) {
+  if (.gi_normal(spec$family)) {
     # d / d log sigma^2 = (z^2 - 1) / 2 inside the bounds and -a lambda / 2
     # at a bound (a the standardized bound, lambda its inverse Mills ratio).
     sigma <- sqrt(dispersion)
