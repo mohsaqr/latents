@@ -35,9 +35,23 @@ testthat::local_edition(3)
 #   place and Mplus's convergence), 5e-4 on the log likelihood, 5e-5 on the
 #   rotation criterion (five decimals; Mplus's estimates stop at its EM
 #   criteria).
-# * Latent GOLD's written estimates: 1e-6 (2.2e-8 seen).
-# * GPArotation at eps = 1e-10 on the same unrotated loadings: 1e-8.
-# * lavaan's estimates stop at its optimizer's tolerance: 1e-6.
+# * Latent GOLD's written estimates, one class: 1e-7 on loadings and the
+#   factor correlation (2.2e-8 and 2.6e-8 seen: Latent GOLD's own convergence,
+#   fixed in the stored files, so the margin of four covers only latents'
+#   arithmetic on another platform); two classes: 1e-6 (3.1e-7 seen).
+# * GPArotation on the same unrotated loadings, stopped at eps = 1e-10 on its
+#   projected gradient: 1e-9 on the loadings (6.0e-12 seen; the bound is what
+#   its stopping rule guarantees, since it runs here and its iterations may
+#   differ with the BLAS) and 1e-12 on the criterion (2.3e-15 seen; its error
+#   is of second order in the gradient, leaving rounding).
+# * lavaan runs here and stops at its optimizer's tolerance: 1e-6 on the
+#   estimates (3.0e-7 seen), 2e-7 on the standard errors (1.6e-8 seen; a
+#   margin of twelve for another version's or platform's optimizer path).
+# * A known difference is declared with expect_known_difference(), which
+#   requires only that it is still there. Each is also bounded from above, at
+#   about one and a half times its recorded size: the two sides are
+#   reproducible to 5e-6, so a change of the errors beyond the bound is a
+#   regression, not the convention.
 #
 # Conventions stated where they are applied: Mplus's MLR errors carry no
 # n / (n - 1) factor and latents' robust errors do, so latents' are multiplied
@@ -208,6 +222,11 @@ test_that("one class: rotated loadings, factor correlations and errors are Mplus
                           reference = mplus, covers = rotation_covers,
                           quantity = "standard error of the factor correlation, Kaiser rows",
                           tolerance = 5e-6, key = "key", reason = kaiser_reason)
+  # The size of the known difference: 6.9e-4 on the loading errors and 1.2e-3
+  # on the error of the correlation when recorded (errors of 0.03 to 0.09).
+  expect_lt(max(abs(ours$standard_error[kaiser] - theirs$standard_error[kaiser])), 1e-3)
+  expect_lt(max(abs(correlation$standard_error[kaiser_correlation] -
+                      their_correlation$standard_error[kaiser_correlation])), 1.8e-3)
 })
 
 # A two-class mixture EFA against a printed Mplus output: Mplus's class with
@@ -394,10 +413,10 @@ test_that("one class: rotated loadings and factor correlations are Latent GOLD's
   expect_reference(bind("loading"), bind("their_loading"), reference = latentgold,
                    covers = rotation_covers,
                    quantity = "rotated loadings, rows not standardized (geomin, oblimin, varimax)",
-                   tolerance = 1e-6, key = "key")
+                   tolerance = 1e-7, key = "key")
   expect_reference(bind("correlation"), bind("their_correlation"), reference = latentgold,
                    covers = rotation_covers, quantity = "factor correlation, one class",
-                   tolerance = 1e-6, key = "key")
+                   tolerance = 1e-7, key = "key")
   expect_reference(bind("expected_error"), bind("their_error"), reference = latentgold,
                    covers = "fmm()",
                    quantity = "delta-method errors of rotated loadings from the expected information",
@@ -418,6 +437,8 @@ test_that("one class: rotated loadings and factor correlations are Latent GOLD's
       "latents' from the observed; with standarderrors=numerical Latent GOLD returns",
       "no errors for a rotated model (1000, not identified)."),
     agrees_with = "the delta method with the expected information (the comparison above)")
+  # The size of the known difference: 3.7e-4 when recorded.
+  expect_lt(max(abs(bind("observed_error")$value - bind("their_error")$value)), 5.5e-4)
 })
 
 test_that("two classes: rotated loadings and factor correlations are Latent GOLD's", {
@@ -512,10 +533,10 @@ test_that("criterion values and rotated loadings are GPArotation's", {
   bind <- function(part) do.call(rbind, lapply(compared, `[[`, part))
   expect_reference(bind("criterion"), bind("their_criterion"), reference = "GPArotation", covers = rotation_covers,
                    quantity = "minimum of the rotation criterion (geomin, oblimin, varimax, target)",
-                   tolerance = 1e-8, key = "key")
+                   tolerance = 1e-12, key = "key")
   expect_reference(bind("loading"), bind("their_loading"), reference = "GPArotation", covers = rotation_covers,
                    quantity = "rotated loadings from the same unrotated loadings",
-                   tolerance = 1e-8, key = "key")
+                   tolerance = 1e-9, key = "key")
 })
 
 test_that("Kaiser-normalized varimax is that of stats::varimax() on factanal()'s loadings", {
@@ -553,8 +574,10 @@ test_that("rotated loadings, factor correlations and delta-method errors are lav
     # the observed information; its random starts under a seed of this test.
     withr::local_seed(1)
     settings <- c(cases[[case]]$args, list(std.ov = TRUE, rstarts = 30, tol = 1e-10))
-    # lavaan 0.7 takes the settings in `rotation` itself; before it, in
-    # `rotation.args` (run here with lavaan 0.7.3).
+    # lavaan 0.7 takes the settings in `rotation` itself and deprecates
+    # `rotation.args`, which earlier versions need. Run here with lavaan
+    # 0.7.3, where the two forms give the same solution; the earlier branch
+    # has not been run.
     how <- if (utils::packageVersion("lavaan") >= "0.7") {
       list(rotation = c(list(cases[[case]]$lavaan), settings))
     } else {
@@ -595,14 +618,14 @@ test_that("rotated loadings, factor correlations and delta-method errors are lav
   expect_reference(bind("error", !kaiser), bind("their_error", !kaiser), reference = "lavaan",
                    authority = "open-source", covers = rotation_covers,
                    quantity = "standard errors of standardized rotated loadings",
-                   tolerance = 1e-6, key = "key")
+                   tolerance = 2e-7, key = "key")
   expect_reference(bind("correlation"), bind("their_correlation"), reference = "lavaan",
                    authority = "open-source", covers = rotation_covers,
                    quantity = "factor correlation", tolerance = 1e-6, key = "key")
   expect_reference(bind("correlation_error", !kaiser_correlation),
                    bind("their_correlation_error", !kaiser_correlation), reference = "lavaan",
                    authority = "open-source", covers = rotation_covers,
-                   quantity = "standard error of the factor correlation", tolerance = 1e-6,
+                   quantity = "standard error of the factor correlation", tolerance = 2e-7,
                    key = "key")
   # lavaan computes the Kaiser weights of its rotation constraints from the
   # rotated loadings (lav_model_efa_rotate_border_x(): the weights of `a`, the
@@ -616,4 +639,6 @@ test_that("rotated loadings, factor correlations and delta-method errors are lav
       "lavaan's rotation constraints take the Kaiser weights from the rotated loadings'",
       "row lengths, where its rotation scaled by the communalities; with correlated",
       "factors the two differ. latents' Jacobian is that of the rotation computed."))
+  # The size of the known difference: 7.0e-4 when recorded.
+  expect_lt(max(abs(bind("error", kaiser)$value - bind("their_error", kaiser)$value)), 1e-3)
 })
