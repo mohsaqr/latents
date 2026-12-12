@@ -276,8 +276,9 @@ information gives the standard errors (\code{vcov_type = "robust"} for the
 sandwich). Cumulative thresholds are searched as the first one and the
 logs of the gaps between them, so they stay in order. A gap that closes
 or a response probability below \code{1e-6} (a category with no probability
-in a profile) and a factor variance on \code{min_variance} are boundaries: the fit says so (\code{latents_boundary}) and
-gives no Wald inference there, and none when it has not converged. A
+in a profile) and a factor variance on \code{min_variance} are boundaries:
+the fit says so (\code{latents_boundary}) and gives no Wald inference there,
+and none when it has not converged. A
 model of categorical and ordinal indicators whose parameters the
 response table cannot tell apart is refused (\code{latents_not_identified};
 tables of up to 4096 cells are judged, by the rank of the Jacobian of
