@@ -524,7 +524,8 @@ mixture_regression <- function(formula, data, n_classes,
                    constraints = NULL, integration_points = NULL,
                    residual_covariance = c("none", "equal", "varying"),
                    random_cross_covariance = FALSE,
-                   positive = c("lognormal", "normal"), binary_random = NULL) {
+                   positive = c("lognormal", "normal"), binary_random = NULL,
+                   random_membership = FALSE) {
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
@@ -624,6 +625,16 @@ mixture_regression <- function(formula, data, n_classes,
   n_classes <- as.integer(n_classes)
   n_group_classes <- as.integer(n_group_classes)
   fitting_call <- match.call()
+  # Rows classified within the units of `id`, the units with normal random
+  # effects (R/multilevel-random.R): a random intercept of the outcome
+  # (`random`) or a random effect on the class logits (`random_membership`).
+  if (.mlr_regression_requested(random, class_level, random_membership, cluster)) {
+    return(.mlr_regression_fit(
+      formula, data, n_classes, family, id, class_level, n_group_classes, common,
+      membership, group_membership, variance, as.integer(n_starts),
+      as.integer(max_iter), tol, min_variance, seed, missing, random,
+      random_membership, integration_points, names(fitting_call)[-1L], fitting_call))
+  }
   # Known classes (R/known-class-regression.R): the specification is built on
   # every known class at once; "none" then fits it on each known class's
   # persons, the other levels cross it below.

@@ -1424,7 +1424,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        direct_effects = character(),
                        search = NULL, n_screen = NULL,
                        boundary = c("allow", "exclude"), constraints = NULL,
-                       screen_iter = NULL, strata = NULL, fpc = NULL) {
+                       screen_iter = NULL, strata = NULL, fpc = NULL,
+                       random_membership = FALSE, integration_points = NULL) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1506,8 +1507,30 @@ multilpa <- function(data, vars, id, n_profiles,
                        search = NULL, n_screen = NULL, screen_iter = NULL,
                        .call = NULL,
                        .known_index = NULL, constraints = NULL,
-                       .factor_structure = NULL) {
+                       .factor_structure = NULL,
+                       random_membership = FALSE, integration_points = NULL) {
   .call <- .call %||% match.call()
+  # A normal random effect of the groups on the class logits
+  # (R/multilevel-random.R) is fitted by its own engine, with the options
+  # that engine takes.
+  .latents_require("`random_membership` must be TRUE or FALSE" =
+                     isTRUE(random_membership) || isFALSE(random_membership))
+  if (random_membership) {
+    if (missing(id)) .multilpa_missing_id("multilpa", "`lpa()`")
+    .mlr_check_supplied(names(.call)[-1L], .mlr_profile_arguments(),
+                        "A random effect on the class logits (`random_membership = TRUE`)")
+    .latents_check_data_frame(data, .call[["data"]])
+    return(.mlr_profiles_fit(
+      data, vars, id, n_profiles, if (missing(n_group_classes)) 1L else n_group_classes,
+      profile_covariates, group_covariates, .latents_match_formal(variance_model),
+      n_starts, max_iter, tol, min_variance, seed, .latents_match_formal(missing),
+      categorical, integration_points, .call))
+  }
+  if (!is.null(integration_points)) {
+    stop(errorCondition(paste(
+      "`integration_points` sets the quadrature of a random effect: it needs",
+      "`random_membership = TRUE`."), class = "latents_bad_argument", call = NULL))
+  }
   # Fixed and equal parameters (R/constraints.R, R/parameter-constraints.R)
   # belong to a single-level profile or latent class model; the options that
   # change that model or fit it by another engine are refused before any of
