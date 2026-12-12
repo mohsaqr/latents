@@ -1,0 +1,40 @@
+{
+  "provenance": {
+    "program": "Mplus Demo",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-weights.R",
+    "generated_at": "2026-12-12",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-weights-e.dat",
+        "sha256": "1cd9e621ac1c1f6717838aa72b567fc200dadff78527468849f5dd2999a5b92c"
+      }
+    ],
+    "source": "equivalence/ri-lta-weights/mplus-demo/e_ri_weighted.res: TYPE = MIXTURE, ESTIMATOR = MLR, WEIGHT = w, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(30), STARTS = 400 100"
+  },
+  "estimate": {
+    "loading_u1": 0.60690214,
+    "loading_u2": 1.0332695,
+    "threshold_c1_u1": -1.4888579,
+    "threshold_c1_u2": -1.1419135,
+    "threshold_c2_u1": 1.6099764,
+    "threshold_c2_u2": 1.8849932,
+    "c1_mean": 0.47887983,
+    "c2_mean": -1.3478552,
+    "c2_on_c1": 3.1989438
+  },
+  "standard_error": {
+    "loading_u1": 0.19645036,
+    "loading_u2": 0.14590881,
+    "threshold_c1_u1": 0.10396576,
+    "threshold_c1_u2": 0.11249319,
+    "threshold_c2_u1": 0.17370127,
+    "threshold_c2_u2": 0.13568514,
+    "c1_mean": 0.13308207,
+    "c2_mean": 0.15624554,
+    "c2_on_c1": 0.1954072
+  },
+  "n_parameters": 9,
+  "log_likelihood": -25201.807,
+  "scaling_correction": 1.1548832
+}
