@@ -464,18 +464,29 @@
 #'   effect of class membership, taken as the exposure, on the outcome.
 #'   The propensity of each class is its probability given the
 #'   confounders in [r3step()]'s bias-adjusted model, and the BCH class
-#'   means are weighted by the inverse propensities, which estimates the
-#'   mean outcome had every unit been in each class (Le, Clouth and Vermunt
-#'   2025). The propensities are held fixed in the standard errors, as in
-#'   Latent GOLD. Only with `method = "bch"` and a numeric outcome. Default:
-#'   none.
+#'   means are weighted by the inverse propensities (see `ipw`). The
+#'   propensities are held fixed in the standard errors, as in Latent GOLD.
+#'   Only with `method = "bch"` and a numeric outcome. Default: none.
 #' @param ipw The inverse propensity weights, with `confounders`:
 #'   * `"class"` (default): a unit's weight for class `k` is
 #'     `1 / e_k(z)`, the inverse of its propensity for that class (Le,
-#'     Clouth and Vermunt 2025; Latent GOLD's default);
-#'   * `"bray"`: one weight for every class, the inverse of the unit's
-#'     propensity averaged over its posterior class probabilities (Bray et
-#'     al. 2019; Latent GOLD's `step3 bray`).
+#'     Clouth and Vermunt 2025; Latent GOLD's default). The weighted class
+#'     means estimate the mean outcome had every unit been in each class,
+#'     provided the confounders are all measured, every unit has a positive
+#'     propensity for every class and the propensity model holds;
+#'   * `"bray"`: one weight for every class,
+#'     `1 / sum_k p_ik e_k(z_i)`, the inverse of the unit's propensities
+#'     averaged over its posterior class probabilities `p_ik`: the weights
+#'     of Latent GOLD's `bray` option, named for Bray et al. (2019), whose
+#'     class means this reproduces. With certain classification it is the
+#'     inverse propensity of the unit's own class. With uncertain
+#'     classification the one weight mixes the classes' propensities and
+#'     does not balance the confounders between the classes, so the means
+#'     are not those had every unit been in each class: with two equally
+#'     frequent values of a confounder, propensities 0.1 and 0.5, four in
+#'     five units classified correctly and an outcome equal to the
+#'     confounder in both classes, they are 0.634 and 0.505 where `"class"`
+#'     gives 0.5 and 0.5.
 #'
 #' @return A data frame of class `latents_table` (a `data.frame` that
 #'   prints as a formatted table). Its rows depend on `contrast`:
