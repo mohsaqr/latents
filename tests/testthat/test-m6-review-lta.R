@@ -208,3 +208,49 @@ test_that("a covariate that separates the group classes is a boundary (4)", {
   wald <- as.data.frame(parameter_inference(free))
   expect_true(all(is.finite(wald$standard_error[wald$block == "group"])))
 })
+
+test_that("weighted group-class shares are the weighted average of the logits' (12)", {
+  # two chains told apart by five occasions; the weight grows with x, which
+  # also predicts the chain
+  stable <- matrix(c(0.9, 0.1, 0.1, 0.9), 2L, byrow = TRUE)
+  switching <- matrix(c(0.2, 0.8, 0.8, 0.2), 2L, byrow = TRUE)
+  panel <- review_seed(21, do.call(rbind, lapply(seq_len(200), function(i) {
+    x <- stats::rnorm(1L)
+    chain <- if (stats::runif(1L) < stats::plogis(1.2 * x)) stable else switching
+    data.frame(id = i, time = 1:5, x = x, wt = if (x > 0) 4 else 1,
+               state = review_chain(5L, c(0.5, 0.5), chain))
+  })))
+  fit <- quietly(lta(panel, "state", "id", n_profiles = 2, time = "time",
+                     measurement = "perfect", n_group_classes = 2,
+                     group_covariates = "x", weights = "wt", n_starts = 3, seed = 1))
+  unit <- exp(.lta_log_prior(fit$designs$group,
+                             list(group_coefficients = fit$group_coefficients),
+                             fit$n_groups))
+  weights <- unname(fit$sampling_weights)
+  weighted <- unname(colSums(unit * weights) / sum(weights))
+  expect_equal(unname(fit$group_probabilities), weighted, tolerance = 1e-10)
+  # the unweighted average is another number here
+  expect_gt(max(abs(colMeans(unit) - weighted)), 0.01)
+  expect_equal(get_results(fit, "group_classes")$weight, weighted, tolerance = 1e-10)
+})
+
+test_that("acceleration derives the group-class shares from the logits (12)", {
+  design <- cbind(`(Intercept)` = 1, x = c(-1, 0, 2, 3))
+  point <- list(measurement = list(list(means = matrix(0, 2L, 0L),
+                                        variances = matrix(1, 2L, 0L))),
+                initial = array(0, c(1L, 1L, 2L)),
+                transition = array(0, c(1L, 1L, 2L, 2L)),
+                group_probabilities = c(0.5, 0.5),
+                group_coefficients = matrix(c(0.2, 0.4), 2L, 1L))
+  shares <- function(coefficients) .lta_group_shares(design, coefficients, c(1, 1, 2, 4))
+  accelerator <- .lta_accelerator("squarem", matrix(0, 4L, 0L), point, general = TRUE,
+                                  group_shares = shares)
+  flat <- accelerator$flatten(point)
+  # the shares are not a coordinate of their own
+  expect_length(flat, 2L + 4L + 2L)
+  moved <- accelerator$restore(point, replace(flat, length(flat), 1.5))
+  expect_identical(moved$group_coefficients[2L, 1L], 1.5)
+  expect_equal(moved$group_probabilities, shares(moved$group_coefficients),
+               tolerance = 1e-14)
+  expect_equal(sum(moved$group_probabilities), 1, tolerance = 1e-14)
+})

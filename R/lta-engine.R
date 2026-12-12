@@ -819,12 +819,9 @@
     .lta_update_group(designs$group, expectation$group_posteriors,
                       parameters$group_coefficients)
   group_probabilities <- if (!is.null(group_coefficients)) {
-    prior <- exp(.lta_log_prior(designs$group,
-                                list(group_coefficients = group_coefficients),
-                                nrow(designs$group)))
-    unit_weights <- if (isTRUE(expectation$weighted)) rowSums(expectation$group_posteriors) else
-      rep(1, nrow(prior))
-    colSums(prior * unit_weights) / sum(unit_weights)
+    # The weighted posteriors of a unit sum to its sampling weight.
+    .lta_group_shares(designs$group, group_coefficients,
+                      if (isTRUE(expectation$weighted)) rowSums(expectation$group_posteriors))
   } else if (isTRUE(expectation$weighted)) {
     colSums(expectation$group_posteriors) / sum(expectation$group_posteriors)
   } else colMeans(expectation$group_posteriors)
@@ -883,7 +880,10 @@
                                     general = TRUE, row_weights = row_weights,
                                     min_variance = min_variance,
                                     min_probability = min_probability,
-                                    extra = extra),
+                                    extra = extra,
+                                    group_shares = if (!is.null(designs$group))
+                                      function(coefficients) .lta_group_shares(
+                                        designs$group, coefficients, sampling_weights)),
       # A unit-free stop (review 2026-10-26 round 2, K2-6): the observed values
       # of the rows whose sequence has positive weight.
       stop_scale = .latents_observed_values(

@@ -254,9 +254,10 @@
   logits <- if (is.null(group_design)) c(0, take(n_classes - 1L)) else {
     group_coefficients <- matrix(take(ncol(group_design) * (n_classes - 1L)),
                                  ncol(group_design), n_classes - 1L)
-    log(colMeans(exp(.lta_log_prior(group_design,
-                                    list(group_coefficients = group_coefficients),
-                                    nrow(group_design)))))
+    # The shares reported: the average over the units, each with its
+    # sampling weight (`colMeans()` here gave unweighted shares at the finish).
+    log(.lta_group_shares(group_design, group_coefficients,
+                          if (!is.null(fit$sampling_weights)) unname(fit$sampling_weights)))
   }
   initial <- array(take(p0 * (n_states - 1L) * n_classes), c(p0, n_states - 1L, n_classes))
   stayer <- fit$stayer %||% rep(FALSE, n_classes)

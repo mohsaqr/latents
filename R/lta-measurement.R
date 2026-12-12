@@ -292,6 +292,26 @@ NULL
   cbind(log_p[, ncol(log_p)], log_p[, -ncol(log_p), drop = FALSE])
 }
 
+#' Group-class shares implied by the group-class logits
+#'
+#' With `group_covariates` every unit has its own class probabilities; the
+#' shares reported are their average over the units, each with its sampling
+#' weight. They are a function of the logits, never a parameter of their own:
+#' EM, its acceleration and the quasi-Newton finish all derive them here.
+#' @param design The group design.
+#' @param coefficients Design columns by classes 2..H.
+#' @param unit_weights One weight per unit, or `NULL` for equal weights.
+#' @return The shares, one per group class.
+#' @noRd
+.lta_group_shares <- function(design, coefficients, unit_weights = NULL) {
+  prior <- exp(.lta_log_prior(design, list(group_coefficients = coefficients),
+                              nrow(design)))
+  unit_weights <- unit_weights %||% rep(1, nrow(prior))
+  stopifnot("`unit_weights` must hold one weight per unit" =
+              length(unit_weights) == nrow(prior) && sum(unit_weights) > 0)
+  colSums(prior * unit_weights) / sum(unit_weights)
+}
+
 #' M-step of the group-class logits
 #' @param design The group design (fitting chart).
 #' @param posteriors Units by classes posteriors (weighted counts).

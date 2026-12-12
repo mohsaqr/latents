@@ -284,11 +284,16 @@
 #'   extrapolated point must keep (`.multilpa_acceleration_floors()`).
 #' @param extra The extra carrier of the general engine (its direct effects
 #'   are scaled by their covariates), or `NULL`.
+#' @param group_shares `NULL`, or with group-class covariates the function
+#'   giving the group-class shares of a matrix of group-class logits. The
+#'   shares are then a function of the logits: they are left out of the
+#'   extrapolated vector and derived from the extrapolated logits, where
+#'   extrapolating both as independent fields gave shares no logit implies.
 #' @return NULL or the flatten, restore and valid functions for the EM kernel.
 #' @noRd
 .lta_accelerator <- function(acceleration, x, parameters, general = FALSE,
                              row_weights = NULL, min_variance = 0, min_probability = 0,
-                             extra = NULL) {
+                             extra = NULL, group_shares = NULL) {
   if (identical(acceleration, "none")) return(NULL)
   # The reference spread is over rows of positive weight in both branches; the
   # homogeneous branch dropped `row_weights` (audit 2026-11-01).
@@ -296,8 +301,11 @@
     return(.multilpa_accelerator(x, parameters, row_weights, min_variance = min_variance,
                                  min_probability = min_probability))
   }
+  stopifnot("`group_shares` must be NULL or a function" =
+              is.null(group_shares) || is.function(group_shares))
+  derived <- !is.null(group_shares) && !is.null(parameters$group_coefficients)
   blocks <- c("measurement", "initial", "transition", "transition2",
-              "group_probabilities", "group_coefficients")
+              if (!derived) "group_probabilities", "group_coefficients")
   flatten <- function(point) .multilpa_flatten_parameters(point, blocks)
   scales <- .latents_reference_scales(x, row_weights,
                                       parameters$measurement[[1L]]$variances)
@@ -311,7 +319,11 @@
                    min_variance = min_variance, min_probability = min_probability)
   list(flatten = function(point) flatten(point) / units,
        restore = function(point, values) {
-         .multilpa_restore_parameters(point, values * units, blocks)
+         restored <- .multilpa_restore_parameters(point, values * units, blocks)
+         if (derived) {
+           restored$group_probabilities <- group_shares(restored$group_coefficients)
+         }
+         restored
        },
        valid = function(point) {
          all(is.finite(flatten(point))) &&
