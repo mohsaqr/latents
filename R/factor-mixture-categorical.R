@@ -1,0 +1,1456 @@
+# Factor mixture models of categorical indicators: mixture IRT, the mixed
+# Rasch model and the random-effect latent class model.
+#
+# Within profile k a continuous factor f has a normal distribution with mean
+# alpha_k and variance psi_k, and indicator j responds to the linear predictor
+# lambda_kj f:
+#
+#   binary and ordinal, cumulative:  P(u > c | f) = F(lambda_kj f - tau_kjc)
+#   ordinal, adjacent categories:    log P(u = c + 1 | f) / P(u = c | f)
+#                                      = lambda_kj f - tau_kjc
+#   count:                           u | f ~ Poisson(exp(nu_kj + lambda_kj f))
+#
+# with F the logistic distribution function: Mplus's threshold
+# parameterization (a binary item has logit P(u = 2) = lambda f - tau), the
+# graded response model and the generalized partial credit model within each
+# profile. The indicators are independent given the profile and the factor.
+# The factor is integrated out of every response pattern by the adaptive
+# quadrature of R/quadrature.R, separately in each profile, and the profiles
+# are summed:
+#
+#   L_i = sum_k pi_k integral N(f; alpha_k, psi_k) prod_j p(u_ij | f, k) df.
+#
+# One engine fits the restrictions that name the models:
+#
+# * mixture IRT (Mplus UG ex7.27; Mislevy & Verhelst, 1990): thresholds,
+#   loadings and factor variance in every profile, factor means zero;
+# * the mixed Rasch model (Rost, 1990), by marginal maximum likelihood with a
+#   normal factor in each profile: every loading one;
+# * the random-effect latent class model (Qu, Tan & Kutner, 1996; randomLCA
+#   with `random = TRUE`): thresholds in every profile, loadings the same in
+#   every profile (or not: randomLCA's `constload = FALSE`) and a standard
+#   normal factor;
+# * with thresholds equal across the profiles and factor means free, a
+#   mixture of normal distributions of one IRT trait.
+#
+# Estimation: EM over the profiles and the factor together (Bock & Aitkin,
+# 1981, with the profiles added): the E-step gives each pattern a posterior
+# over (profile, node) pairs; the M-step is closed form for the profile
+# proportions and the factor's mean and variance, and a Newton step on each
+# indicator's own expected log likelihood for its thresholds and loadings (a
+# generalized EM step). The nodes are placed again for each pattern and
+# profile at the start of every iteration. The start that wins is finished by
+# Newton steps on the marginal likelihood, whose score is Fisher's identity on
+# the nodes, and whose information (a difference quotient of the score) gives
+# the standard errors.
+#
+# Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation of
+# item parameters: Application of an EM algorithm. Psychometrika, 46, 443-459.
+# Mislevy, R. J., & Verhelst, N. (1990). Modeling item responses when
+# different subjects employ different solution strategies. Psychometrika, 55,
+# 195-215.
+# Qu, Y., Tan, M., & Kutner, M. H. (1996). Random effects models in latent
+# class analysis for evaluating accuracy of diagnostic tests. Biometrics, 52,
+# 797-810.
+# Rost, J. (1990). Rasch models in latent classes: An integration of two
+# approaches to item analysis. Applied Psychological Measurement, 14, 271-282.
+
+# ---------------------------------------------------------------------------
+# The parameters.
+
+#' The parameters of a categorical factor mixture model and where they sit
+#'
+#' The packed vector holds, in order: the profile logits against the first
+#' profile; each indicator's thresholds (a count's log-mean intercept), by
+#' indicator, then profile, then threshold; the free loadings, by indicator
+#' and then profile; the free factor means; the free log factor variances.
+#'
+#' Which are free follows from the switches:
+#' * `intercepts`: `"varying"` gives each profile its own thresholds and fixes
+#'   every factor mean at zero; `"equal"` shares the thresholds and frees the
+#'   factor means of every profile but the first.
+#' * `loadings`: `"equal"` (one loading per indicator), `"varying"` (one per
+#'   indicator and profile) or `"rasch"` (every loading one).
+#' * `factor_variances`: with free loadings, `"equal"` fixes the variance at
+#'   one in every profile, and `"varying"` frees it in every profile and fixes
+#'   the first indicator's loading at one instead (Mplus's parameterization);
+#'   with Rasch loadings, `"equal"` is one free variance and `"varying"` one
+#'   per profile.
+#'
+#' @param items Indicator names.
+#' @param family `"binary"`, `"ordinal"` or `"count"` per indicator.
+#' @param n_categories Categories per indicator (`NA` for a count).
+#' @param n_profiles Number of profiles.
+#' @param loadings,intercepts,factor_variances The switches, matched.
+#' @param ordinal_model `"adjacent"` or `"cumulative"`.
+#' @return A list with the arguments, `n` (the number of parameters),
+#'   `names`, `logit_index` (one per profile, `NA` for the first),
+#'   `threshold_index` (per indicator, profiles by thresholds),
+#'   `loading_index` (profiles by indicators, `NA` where fixed),
+#'   `mean_index` and `variance_index` (one per profile, `NA` where fixed),
+#'   `block` (the block of each parameter) and `n_thresholds`.
+#' @noRd
+.fmc_spec <- function(items, family, n_categories, n_profiles,
+                      loadings = "equal", intercepts = "varying",
+                      factor_variances = "equal", ordinal_model = "adjacent") {
+  stopifnot(
+    "`items` must name the indicators" = is.character(items) && length(items) >= 1L,
+    "`family` must give a known family per indicator" =
+      length(family) == length(items) && all(family %in% c("binary", "ordinal", "count")),
+    "`n_categories` must give at least two categories per categorical indicator" =
+      length(n_categories) == length(items) &&
+      all(n_categories[family != "count"] >= 2L),
+    "`n_profiles` must be a positive whole number" =
+      length(n_profiles) == 1L && n_profiles >= 1 && n_profiles == round(n_profiles),
+    "`loadings` must be \"equal\", \"varying\" or \"rasch\"" =
+      loadings %in% c("equal", "varying", "rasch"),
+    "`intercepts` must be \"varying\" or \"equal\"" = intercepts %in% c("varying", "equal"),
+    "`factor_variances` must be \"equal\" or \"varying\"" =
+      factor_variances %in% c("equal", "varying"),
+    "`ordinal_model` must be \"adjacent\" or \"cumulative\"" =
+      ordinal_model %in% c("adjacent", "cumulative"))
+  n_profiles <- as.integer(n_profiles)
+  n_items <- length(items)
+  profiles <- paste0("profile_", seq_len(n_profiles))
+  n_thresholds <- as.integer(ifelse(family == "count", 1L, n_categories - 1L))
+  shared_thresholds <- identical(intercepts, "equal")
+  rasch <- identical(loadings, "rasch")
+  reference <- !rasch && identical(factor_variances, "varying")
+  owner <- function(shared) if (shared) rep("shared", n_profiles) else profiles
+  # Each block is a profiles-by-cells layout of labels: the same label in
+  # every row is a shared parameter, `NA` a fixed one.
+  logit_labels <- c(NA, sprintf("logit.%s", profiles[-1L]))
+  threshold_labels <- lapply(seq_len(n_items), function(item) {
+    who <- owner(shared_thresholds)
+    if (family[item] == "count") {
+      return(matrix(sprintf("intercept.%s.%s", who, items[item]), n_profiles, 1L))
+    }
+    outer(who, seq_len(n_thresholds[item]), function(holder, cut) {
+      sprintf("threshold.%s.%s.%d", holder, items[item], cut)
+    })
+  })
+  loading_labels <- if (rasch) {
+    matrix(NA_character_, n_profiles, n_items)
+  } else {
+    labels <- outer(owner(identical(loadings, "equal")), items,
+                    function(who, item) sprintf("loading.%s.%s", who, item))
+    if (reference) labels[, 1L] <- NA_character_
+    labels
+  }
+  mean_labels <- if (shared_thresholds) c(NA, sprintf("factor_mean.%s", profiles[-1L])) else
+    rep(NA_character_, n_profiles)
+  variance_labels <- if (rasch || reference) {
+    sprintf("log_factor_variance.%s",
+            owner(rasch && identical(factor_variances, "equal")))
+  } else rep(NA_character_, n_profiles)
+  # The packed order: logits, thresholds by indicator, loadings by indicator,
+  # means, variances. Within a block, labels in first-appearance order.
+  ordered <- c(logit_labels,
+               unlist(lapply(threshold_labels, function(block) as.vector(t(block)))),
+               as.vector(loading_labels), mean_labels, variance_labels)
+  names <- unique(ordered[!is.na(ordered)])
+  position <- function(labels) {
+    index <- match(labels, names)
+    if (is.matrix(labels)) matrix(index, nrow(labels), ncol(labels)) else index
+  }
+  prefix <- sub("\\..*$", "", names)
+  block <- c(logit = "logit", threshold = "threshold", intercept = "threshold",
+             loading = "loading", factor_mean = "factor_mean",
+             log_factor_variance = "factor_variance")[prefix]
+  stopifnot("every parameter belongs to one block" = !anyNA(block))
+  list(items = items, family = family, n_categories = as.integer(n_categories),
+       n_profiles = n_profiles, n_items = n_items, n_thresholds = n_thresholds,
+       loadings = loadings, intercepts = intercepts,
+       factor_variances = factor_variances, ordinal_model = ordinal_model,
+       reference = reference, rasch = rasch, names = names, n = length(names),
+       block = unname(block),
+       logit_index = position(logit_labels),
+       threshold_index = lapply(threshold_labels, position),
+       loading_index = position(loading_labels),
+       mean_index = position(mean_labels),
+       variance_index = position(variance_labels))
+}
+
+#' Unpack a parameter vector
+#' @param theta The packed parameters.
+#' @param spec Result of `.fmc_spec()`.
+#' @return A list with `log_pi` (one per profile), `thresholds` (per
+#'   indicator, profiles by thresholds), `loadings` (profiles by indicators),
+#'   `means` and `variances` (one per profile).
+#' @noRd
+.fmc_unpack <- function(theta, spec) {
+  stopifnot("`theta` must hold one value per parameter" =
+              is.numeric(theta) && length(theta) == spec$n)
+  theta <- unname(theta)
+  take <- function(index, fixed) {
+    values <- theta[index]
+    values[is.na(index)] <- fixed
+    if (is.matrix(index)) matrix(values, nrow(index), ncol(index)) else values
+  }
+  logits <- take(spec$logit_index, 0)
+  list(log_pi = logits - .fmc_log_sum(logits),
+       thresholds = lapply(spec$threshold_index, take, fixed = 0),
+       loadings = take(spec$loading_index, 1),
+       means = take(spec$mean_index, 0),
+       variances = exp(take(spec$variance_index, 0)))
+}
+
+#' Pack parameter blocks into one named vector
+#' @param spec Result of `.fmc_spec()`.
+#' @param parameters A list as `.fmc_unpack()` returns, with `pi` (profile
+#'   proportions) in place of `log_pi`.
+#' @return The named packed vector; a shared parameter takes the first
+#'   profile's value.
+#' @noRd
+.fmc_pack <- function(spec, parameters) {
+  cells <- rbind(
+    data.frame(index = spec$logit_index, value = log(parameters$pi / parameters$pi[1L])),
+    do.call(rbind, Map(function(index, values) {
+      data.frame(index = as.vector(index), value = as.vector(values))
+    }, spec$threshold_index, parameters$thresholds)),
+    data.frame(index = as.vector(spec$loading_index), value = as.vector(parameters$loadings)),
+    data.frame(index = spec$mean_index, value = parameters$means),
+    data.frame(index = spec$variance_index, value = log(parameters$variances)))
+  cells <- cells[!is.na(cells$index) & !duplicated(cells$index), , drop = FALSE]
+  stopifnot("every parameter must be given a value" =
+              setequal(cells$index, seq_len(spec$n)) && !anyNA(cells$value))
+  theta <- numeric(spec$n)
+  theta[cells$index] <- cells$value
+  stats::setNames(theta, spec$names)
+}
+
+#' Log of a sum of exponentials, of a vector
+#' @param values A numeric vector.
+#' @return A single number.
+#' @noRd
+.fmc_log_sum <- function(values) {
+  top <- max(values)
+  if (!is.finite(top)) return(top)
+  top + log(sum(exp(values - top)))
+}
+
+# ---------------------------------------------------------------------------
+# The indicators' densities.
+
+#' The log density of one indicator along its linear predictor, with derivatives
+#'
+#' The derivatives are taken in the indicator's local parameters: the linear
+#' predictor `lambda f` first, then its thresholds (a count's intercept).
+#'
+#' @param family `"binary"`, `"ordinal"` or `"count"`.
+#' @param ordinal_model `"adjacent"` or `"cumulative"`; a binary indicator is
+#'   the same under both.
+#' @param response One response per pattern: a category code from 1, a
+#'   count, or `NA`.
+#' @param linear Patterns-by-nodes matrix of `lambda f`.
+#' @param thresholds The indicator's thresholds in the profile (a count's
+#'   intercept).
+#' @param order `0` for the log density only, `1` with the first derivatives,
+#'   `2` with the second as well.
+#' @return A list with `log_density` (patterns by nodes, zero where the
+#'   response is missing) and, by `order`, `first` (a list of matrices, one
+#'   per local parameter) and `second` (a list of lists: `second[[a]][[b]]`).
+#' @noRd
+.fmc_density <- function(family, ordinal_model, response, linear, thresholds,
+                         order = 0L) {
+  observed <- !is.na(response)
+  code <- ifelse(observed, response, 1)
+  result <- if (identical(family, "count")) {
+    .fmc_count_density(code, linear, thresholds, order)
+  } else if (identical(family, "binary")) {
+    .fmc_binary_density(code, linear, thresholds, order)
+  } else if (identical(ordinal_model, "cumulative")) {
+    .fmc_cumulative_density(code, linear, thresholds, order)
+  } else {
+    .fmc_adjacent_density(code, linear, thresholds, order)
+  }
+  # A missing response contributes nothing: its rows are zeroed by the
+  # observed mask, recycled down the columns.
+  mask <- function(block) block * observed
+  result$log_density <- mask(result$log_density)
+  if (order >= 1L) result$first <- lapply(result$first, mask)
+  if (order >= 2L) result$second <- lapply(result$second, function(row) lapply(row, mask))
+  result
+}
+
+#' `log(1 + exp(x))` without overflow
+#' @noRd
+.fmc_log1pexp <- function(x) pmax(x, 0) + log1p(exp(-abs(x)))
+
+#' A symmetric list of lists from its upper triangle
+#' @param size Number of local parameters.
+#' @param entry A function of two positions `a <= b` returning a matrix.
+#' @return `second[[a]][[b]]`, the same matrix at `[[b]][[a]]`.
+#' @noRd
+.fmc_symmetric <- function(size, entry) {
+  upper <- lapply(seq_len(size), function(a) {
+    lapply(seq_len(size), function(b) if (a <= b) entry(a, b))
+  })
+  lapply(seq_len(size), function(a) {
+    lapply(seq_len(size), function(b) if (a <= b) upper[[a]][[b]] else upper[[b]][[a]])
+  })
+}
+
+#' The logit model of a binary indicator: `logit P(u = 2) = lambda f - tau`
+#' @inheritParams .fmc_density
+#' @param code Category codes, one per pattern.
+#' @noRd
+.fmc_binary_density <- function(code, linear, thresholds, order) {
+  x <- linear - thresholds[1L]
+  y <- code - 1
+  log_density <- y * x - .fmc_log1pexp(x)
+  if (order < 1L) return(list(log_density = log_density))
+  probability <- stats::plogis(x)
+  residual <- y - probability
+  result <- list(log_density = log_density, first = list(residual, -residual))
+  if (order < 2L) return(result)
+  spread <- probability * (1 - probability)
+  result$second <- list(list(-spread, spread), list(spread, -spread))
+  result
+}
+
+#' The cumulative logit model of an ordinal indicator
+#'
+#' A response in category `c` lies between the cut points `a = lambda f -
+#' tau_(c-1)` (infinite for the first category) and `b = lambda f - tau_c`
+#' (minus infinity for the last): `P = F(a) - F(b)`, written as
+#' `-a + log(expm1(a - b)) - log(1 + exp(-a)) - log(1 + exp(-b))` so that it
+#' keeps its relative precision far in either tail. With `g_a = f(a) / P` and
+#' `g_b = -f(b) / P`, the second derivatives in the cut points are
+#' `g (1 - 2 F) - g^2` and `-g_a g_b`.
+#' @inheritParams .fmc_binary_density
+#' @noRd
+.fmc_cumulative_density <- function(code, linear, thresholds, order) {
+  n_cuts <- length(thresholds)
+  shape <- function(value) matrix(value, nrow(linear), ncol(linear))
+  # As matrices, so that `ifelse()` keeps the shape of `linear`.
+  first <- shape(code == 1L)
+  last <- shape(code == n_cuts + 1L)
+  upper_tau <- c(0, thresholds)[code]
+  lower_tau <- c(thresholds, 0)[code]
+  a <- linear - upper_tau
+  b <- linear - lower_tau
+  # log(1 + exp(-a)) and log(1 + exp(-b)) once; log(1 + exp(x)) is
+  # x + log(1 + exp(-x)), and the logistic density's log is
+  # -x - 2 log(1 + exp(-x)).
+  soft_a <- .fmc_log1pexp(-a)
+  soft_b <- .fmc_log1pexp(-b)
+  interior <- -a + log(expm1(pmax(lower_tau - upper_tau, 0))) - soft_a - soft_b
+  log_density <- ifelse(first, -(b + soft_b), ifelse(last, -soft_a, interior))
+  if (order < 1L) return(list(log_density = log_density))
+  at_a <- ifelse(first, 0, exp(-a - 2 * soft_a - log_density))
+  at_b <- ifelse(last, 0, -exp(-b - 2 * soft_b - log_density))
+  below <- lapply(seq_len(n_cuts), function(cut) code - 1L == cut)
+  above <- lapply(seq_len(n_cuts), function(cut) code == cut)
+  result <- list(log_density = log_density,
+                 first = c(list(at_a + at_b), lapply(seq_len(n_cuts), function(cut) {
+                   -at_a * below[[cut]] - at_b * above[[cut]]
+                 })))
+  if (order < 2L) return(result)
+  aa <- ifelse(first, 0, at_a * (1 - 2 * stats::plogis(a)) - at_a^2)
+  bb <- ifelse(last, 0, at_b * (1 - 2 * stats::plogis(b)) - at_b^2)
+  ab <- -at_a * at_b
+  # Local parameter 1 is the linear predictor; 1 + m is threshold m, which
+  # enters `a` (as -1) where the response is m + 1 and `b` where it is m.
+  result$second <- .fmc_symmetric(n_cuts + 1L, function(i, j) {
+    if (i == 1L && j == 1L) return(aa + 2 * ab + bb)
+    if (i == 1L) return(-(aa + ab) * below[[j - 1L]] - (ab + bb) * above[[j - 1L]])
+    m <- i - 1L
+    n <- j - 1L
+    if (m == n) return(aa * below[[m]] + bb * above[[m]])
+    if (n == m + 1L) return(ab * above[[n]])
+    shape(0)
+  })
+  result
+}
+
+#' The adjacent-category logit model of an ordinal indicator
+#'
+#' `log P(c) = (c - 1) lambda f - sum_(m < c) tau_m - log normaliser`: the
+#' generalized partial credit model, an exponential family in the statistics
+#' `T = (c - 1, -1(c > 1), ..., -1(c > C - 1))`, so the gradient is `T - E T`
+#' and the Hessian `-Cov T`.
+#' @inheritParams .fmc_binary_density
+#' @noRd
+.fmc_adjacent_density <- function(code, linear, thresholds, order) {
+  scores <- seq_len(length(thresholds) + 1L) - 1L
+  offsets <- c(0, -cumsum(thresholds))
+  logits <- lapply(seq_along(scores), function(category) {
+    scores[category] * linear + offsets[category]
+  })
+  top <- Reduce(pmax, logits)
+  normaliser <- top + log(Reduce(`+`, lapply(logits, function(value) exp(value - top))))
+  log_density <- scores[code] * linear + offsets[code] - normaliser
+  if (order < 1L) return(list(log_density = log_density))
+  probabilities <- lapply(logits, function(value) exp(value - normaliser))
+  n_stats <- length(scores)
+  # The statistics of each category: its score, then -1(c > m) per cut.
+  statistic <- function(index, category) {
+    if (index == 1L) scores[category] else -(category > index - 1L)
+  }
+  moment <- function(index) {
+    Reduce(`+`, lapply(seq_along(scores), function(category) {
+      statistic(index, category) * probabilities[[category]]
+    }))
+  }
+  means <- lapply(seq_len(n_stats), moment)
+  result <- list(log_density = log_density,
+                 first = lapply(seq_len(n_stats), function(index) {
+                   statistic(index, code) - means[[index]]
+                 }))
+  if (order < 2L) return(result)
+  result$second <- .fmc_symmetric(n_stats, function(i, j) {
+    product <- Reduce(`+`, lapply(seq_along(scores), function(category) {
+      statistic(i, category) * statistic(j, category) * probabilities[[category]]
+    }))
+    -(product - means[[i]] * means[[j]])
+  })
+  result
+}
+
+#' The Poisson model of a count: `log E u = nu + lambda f`
+#' @inheritParams .fmc_binary_density
+#' @param code The counts.
+#' @noRd
+.fmc_count_density <- function(code, linear, thresholds, order) {
+  predictor <- linear + thresholds[1L]
+  mean <- exp(predictor)
+  log_density <- code * predictor - mean - lgamma(code + 1)
+  if (order < 1L) return(list(log_density = log_density))
+  residual <- code - mean
+  result <- list(log_density = log_density, first = list(residual, residual))
+  if (order < 2L) return(result)
+  result$second <- list(list(-mean, -mean), list(-mean, -mean))
+  result
+}
+
+# ---------------------------------------------------------------------------
+# The response patterns and the integration.
+
+#' Reduce the rows to their distinct response patterns
+#' @param values Rows-by-indicators matrix: category codes from 1, counts,
+#'   or `NA`.
+#' @param row_weights `NULL`, or one sampling weight per row.
+#' @return A list with `values` (patterns by indicators), `weights` (rows,
+#'   or summed sampling weights, per pattern), `squared_weights` (the sum of
+#'   the squared weights per pattern, for the sandwich), `pattern_of_row`,
+#'   `n_patterns` and `n_rows`.
+#' @noRd
+.fmc_design <- function(values, row_weights = NULL) {
+  stopifnot("`values` must be a numeric matrix" = is.matrix(values) && is.numeric(values))
+  row_weights <- row_weights %||% rep(1, nrow(values))
+  key <- do.call(paste, c(as.data.frame(values), sep = "\r"))
+  pattern_of_row <- match(key, unique(key))
+  first <- match(seq_len(max(pattern_of_row)), pattern_of_row)
+  list(values = values[first, , drop = FALSE],
+       weights = as.vector(rowsum(row_weights, pattern_of_row, reorder = TRUE)),
+       squared_weights = as.vector(rowsum(row_weights^2, pattern_of_row, reorder = TRUE)),
+       pattern_of_row = pattern_of_row, n_patterns = length(first),
+       n_rows = nrow(values))
+}
+
+#' The log likelihood of every pattern in one profile at given factor values
+#' @param profile The profile.
+#' @param parameters Unpacked parameters.
+#' @param spec Result of `.fmc_spec()`.
+#' @param design Result of `.fmc_design()`.
+#' @param f Patterns-by-nodes matrix of factor values.
+#' @return The patterns-by-nodes matrix of `sum_j log p(u_ij | f)`.
+#' @noRd
+.fmc_conditional <- function(profile, parameters, spec, design, f) {
+  Reduce(`+`, lapply(seq_len(spec$n_items), function(item) {
+    .fmc_density(spec$family[item], spec$ordinal_model, design$values[, item],
+                 parameters$loadings[profile, item] * f,
+                 parameters$thresholds[[item]][profile, ])$log_density
+  }))
+}
+
+#' Place each pattern's nodes in each profile
+#'
+#' The factor is standardized in each profile, `f = alpha_k + sqrt(psi_k)
+#' eta`, and the nodes of every (pattern, profile) pair are placed on `eta`
+#' at its own posterior mean and spread (`.quadrature_locate()`). The nodes
+#' are then fixed in the units of `f`: the score and the M-step treat them
+#' as given points carrying the weight `h N(f; alpha_k, psi_k)`, `h` their
+#' spacing in those units.
+#'
+#' @param theta,spec,design As for `.fmc_evaluate()`.
+#' @param rule Result of `.quadrature_rule()`.
+#' @param start An earlier location on `eta`, or `NULL`.
+#' @return A list with `location` (on `eta`, patterns stacked by profile),
+#'   `f` (per profile, patterns by nodes) and `log_spacing` (per profile, one
+#'   value per pattern).
+#' @noRd
+.fmc_place <- function(theta, spec, design, rule, start = NULL) {
+  parameters <- .fmc_unpack(theta, spec)
+  n_patterns <- design$n_patterns
+  profiles <- seq_len(spec$n_profiles)
+  spread <- sqrt(parameters$variances)
+  rows_of <- function(profile) (profile - 1L) * n_patterns + seq_len(n_patterns)
+  log_conditional <- function(eta) {
+    do.call(rbind, lapply(profiles, function(profile) {
+      f <- parameters$means[profile] + spread[profile] * eta[rows_of(profile), , drop = FALSE]
+      .fmc_conditional(profile, parameters, spec, design, f)
+    }))
+  }
+  usable <- !is.null(start) && length(start$centre) == n_patterns * spec$n_profiles
+  location <- .quadrature_locate(log_conditional, n_patterns * spec$n_profiles, rule,
+                                 start = if (usable) start)
+  eta <- .quadrature_grid(location, rule)$eta
+  list(location = location,
+       f = lapply(profiles, function(profile) {
+         parameters$means[profile] + spread[profile] * eta[rows_of(profile), , drop = FALSE]
+       }),
+       log_spacing = lapply(profiles, function(profile) {
+         log(spread[profile] * location$scale[rows_of(profile)] * rule$spacing)
+       }),
+       n_nodes = length(rule$nodes))
+}
+
+#' The marginal likelihood on placed nodes, with its posterior and scores
+#'
+#' @param theta The packed parameters.
+#' @param spec Result of `.fmc_spec()`.
+#' @param design Result of `.fmc_design()`.
+#' @param grid Result of `.fmc_place()`.
+#' @param scores Whether to compute the patterns' scores.
+#' @return A list with `log_likelihood` (per pattern), `posterior` (per
+#'   profile, patterns by nodes: the joint posterior of the profile and the
+#'   node), `profile_posterior` (patterns by profiles) and, with `scores`,
+#'   `scores` (patterns by parameters).
+#' @noRd
+.fmc_evaluate <- function(theta, spec, design, grid, scores = TRUE) {
+  parameters <- .fmc_unpack(theta, spec)
+  profiles <- seq_len(spec$n_profiles)
+  items <- seq_len(spec$n_items)
+  pieces <- lapply(profiles, function(profile) {
+    f <- grid$f[[profile]]
+    densities <- lapply(items, function(item) {
+      .fmc_density(spec$family[item], spec$ordinal_model, design$values[, item],
+                   parameters$loadings[profile, item] * f,
+                   parameters$thresholds[[item]][profile, ], order = as.integer(scores))
+    })
+    prior <- stats::dnorm(f, parameters$means[profile],
+                          sqrt(parameters$variances[profile]), log = TRUE) +
+      grid$log_spacing[[profile]]
+    joint <- parameters$log_pi[profile] + prior +
+      Reduce(`+`, lapply(densities, `[[`, "log_density"))
+    list(joint = joint, densities = densities)
+  })
+  joint <- lapply(pieces, `[[`, "joint")
+  if (any(!is.finite(unlist(joint)))) {
+    stop(errorCondition(
+      "The conditional likelihood is not finite at a quadrature point.",
+      class = "latents_vanished_density", call = NULL))
+  }
+  log_likelihood <- .latents_log_sum_exp(do.call(cbind, joint))
+  posterior <- lapply(joint, function(block) exp(block - log_likelihood))
+  profile_posterior <- vapply(posterior, rowSums, numeric(design$n_patterns))
+  profile_posterior <- matrix(profile_posterior, design$n_patterns, spec$n_profiles)
+  result <- list(log_likelihood = log_likelihood, posterior = posterior,
+                 profile_posterior = profile_posterior)
+  if (!scores) return(result)
+  pi <- exp(parameters$log_pi)
+  # Fisher's identity: each pattern's score is the posterior mean of the
+  # complete-data score over its (profile, node) pairs. Each contribution is
+  # one column with the position of the parameter it belongs to; shared
+  # parameters collect the contributions of every profile.
+  contributions <- unlist(lapply(profiles, function(profile) {
+    weight <- posterior[[profile]]
+    f <- grid$f[[profile]]
+    centred <- f - parameters$means[profile]
+    variance <- parameters$variances[profile]
+    factor_part <- list(
+      list(index = spec$logit_index[profile],
+           value = profile_posterior[, profile] - pi[profile]),
+      list(index = spec$mean_index[profile],
+           value = rowSums(weight * centred) / variance),
+      list(index = spec$variance_index[profile],
+           value = rowSums(weight * (centred^2 / (2 * variance) - 0.5))))
+    item_part <- unlist(lapply(items, function(item) {
+      density <- pieces[[profile]]$densities[[item]]
+      c(list(list(index = spec$loading_index[profile, item],
+                  value = rowSums(weight * f * density$first[[1L]]))),
+        Map(function(index, slope) list(index = index, value = rowSums(weight * slope)),
+            spec$threshold_index[[item]][profile, ], density$first[-1L]))
+    }), recursive = FALSE)
+    c(factor_part, item_part)
+  }), recursive = FALSE)
+  contributions <- Filter(function(piece) !is.na(piece$index), contributions)
+  index <- vapply(contributions, `[[`, integer(1), "index")
+  values <- vapply(contributions, `[[`, numeric(design$n_patterns), "value")
+  values <- matrix(values, design$n_patterns, length(contributions))
+  mapping <- outer(index, seq_len(spec$n), `==`) + 0
+  result$scores <- values %*% mapping
+  colnames(result$scores) <- spec$names
+  result
+}
+
+#' The log likelihood and score with the nodes placed for `theta`
+#' @param theta,spec,design As for `.fmc_evaluate()`.
+#' @param rule Result of `.quadrature_rule()`.
+#' @param start An earlier location, or `NULL`.
+#' @param scores Whether to compute the scores.
+#' @return A list with `log_likelihood` (total), `score` (total, named, with
+#'   `scores`), `evaluation` and `grid`.
+#' @noRd
+.fmc_at <- function(theta, spec, design, rule, start = NULL, scores = TRUE) {
+  grid <- .fmc_place(theta, spec, design, rule, start)
+  evaluation <- .fmc_evaluate(theta, spec, design, grid, scores = scores)
+  list(log_likelihood = sum(design$weights * evaluation$log_likelihood),
+       score = if (scores) colSums(design$weights * evaluation$scores),
+       evaluation = evaluation, grid = grid)
+}
+
+#' The integration error of a rule at a point
+#'
+#' The same placement with twice the nodes: the patterns' absolute
+#' differences, weighted and added, bound the error of the total (as
+#' `.lta_ri_rule_difference()` does for the transition model).
+#' @param at Result of `.fmc_at()`.
+#' @param theta,spec,design As for `.fmc_evaluate()`.
+#' @param rule The rule `at` was evaluated on.
+#' @return A single non-negative number.
+#' @noRd
+.fmc_quadrature_error <- function(at, theta, spec, design, rule) {
+  finer <- .fmc_place_at(theta, spec, design, at$grid$location, .quadrature_double(rule))
+  compared <- .fmc_evaluate(theta, spec, design, finer, scores = FALSE)
+  sum(design$weights * abs(compared$log_likelihood - at$evaluation$log_likelihood))
+}
+
+#' Nodes of a rule at a given location, without placing them again
+#' @param theta,spec,design As for `.fmc_place()`.
+#' @param location A location on `eta`.
+#' @param rule A quadrature rule.
+#' @return As `.fmc_place()`.
+#' @noRd
+.fmc_place_at <- function(theta, spec, design, location, rule) {
+  parameters <- .fmc_unpack(theta, spec)
+  n_patterns <- design$n_patterns
+  spread <- sqrt(parameters$variances)
+  eta <- .quadrature_grid(location, rule)$eta
+  rows_of <- function(profile) (profile - 1L) * n_patterns + seq_len(n_patterns)
+  profiles <- seq_len(spec$n_profiles)
+  list(location = location,
+       f = lapply(profiles, function(profile) {
+         parameters$means[profile] + spread[profile] * eta[rows_of(profile), , drop = FALSE]
+       }),
+       log_spacing = lapply(profiles, function(profile) {
+         log(spread[profile] * location$scale[rows_of(profile)] * rule$spacing)
+       }),
+       n_nodes = length(rule$nodes))
+}
+
+# ---------------------------------------------------------------------------
+# EM.
+
+#' One indicator's expected complete-data log likelihood, gradient and Hessian
+#'
+#' The M-step objective of the indicator's thresholds and loadings, with the
+#' posterior and the nodes held: `sum_i w_i sum_(k,q) r_ikq log p(u_ij |
+#' lambda_kj f_ikq; tau_kj)`. In profile `k` the local parameters are the
+#' loading (which multiplies `f` into the linear predictor) and the
+#' thresholds; each maps to a position of the packed vector, or to none when
+#' it is fixed.
+#' @param values The values of the indicator's free parameters.
+#' @param positions Their positions in the packed vector.
+#' @param theta The packed vector the others are read from.
+#' @param item The indicator.
+#' @param spec,design,grid As for `.fmc_evaluate()`.
+#' @param posterior From `.fmc_evaluate()`.
+#' @param order `0` for the value, `2` with the gradient and Hessian.
+#' @return A list with `value` and, by `order`, `gradient` and `hessian` (in
+#'   the order of `positions`).
+#' @noRd
+.fmc_item_objective <- function(values, positions, theta, item, spec, design, grid,
+                                posterior, order = 2L) {
+  theta[positions] <- values
+  parameters <- .fmc_unpack(theta, spec)
+  parts <- lapply(seq_len(spec$n_profiles), function(profile) {
+    f <- grid$f[[profile]]
+    density <- .fmc_density(spec$family[item], spec$ordinal_model, design$values[, item],
+                            parameters$loadings[profile, item] * f,
+                            parameters$thresholds[[item]][profile, ], order = order)
+    weight <- design$weights * posterior[[profile]]
+    value <- sum(weight * density$log_density)
+    if (order < 1L) return(list(value = value))
+    # The loading's derivatives carry a factor f per order; the local
+    # parameters map to positions, a fixed one (position `NA`) to none.
+    multiplier <- c(list(f), rep(list(1), length(density$first) - 1L))
+    gradient <- vapply(seq_along(density$first), function(a) {
+      sum(weight * multiplier[[a]] * density$first[[a]])
+    }, numeric(1))
+    local <- length(density$first)
+    hessian <- matrix(vapply(seq_len(local * local), function(cell) {
+      a <- (cell - 1L) %% local + 1L
+      b <- (cell - 1L) %/% local + 1L
+      sum(weight * multiplier[[a]] * multiplier[[b]] * density$second[[a]][[b]])
+    }, numeric(1)), local, local)
+    index <- c(spec$loading_index[profile, item], spec$threshold_index[[item]][profile, ])
+    mapping <- outer(positions, index, function(at, to) !is.na(to) & at == to) + 0
+    list(value = value, gradient = as.vector(mapping %*% gradient),
+         hessian = mapping %*% hessian %*% t(mapping))
+  })
+  result <- list(value = sum(vapply(parts, `[[`, numeric(1), "value")))
+  if (order < 1L) return(result)
+  c(result, list(gradient = Reduce(`+`, lapply(parts, `[[`, "gradient")),
+                 hessian = Reduce(`+`, lapply(parts, `[[`, "hessian"))))
+}
+
+#' A Newton step that raises the objective
+#'
+#' Where the Hessian is not negative definite it is shifted until it is (a
+#' Levenberg step); the step is halved until the objective rises.
+#' @param objective A function of the values and an order, returning
+#'   `value` and, at order 2, `gradient` and `hessian`.
+#' @param values Current values.
+#' @return The new values (the old ones if no step raised the objective).
+#' @noRd
+.fmc_newton_step <- function(objective, values) {
+  current <- objective(values, 2L)
+  if (!is.finite(current$value) || any(!is.finite(current$hessian))) return(values)
+  curvature <- -(current$hessian + t(current$hessian)) / 2
+  smallest <- min(eigen(curvature, symmetric = TRUE, only.values = TRUE)$values)
+  size <- max(1, abs(diag(curvature)))
+  if (smallest <= 1e-8 * size) {
+    curvature <- curvature + diag(abs(smallest) + 1e-4 * size, length(values))
+  }
+  move <- solve(curvature, current$gradient)
+  # Step halving: each trial halves the last move; bounded at ten.
+  halvings <- 0L
+  repeat {
+    proposal <- values + move
+    trial <- objective(proposal, 0L)
+    if (is.finite(trial$value) && trial$value >= current$value) return(proposal)
+    halvings <- halvings + 1L
+    if (halvings > 10L) return(values)
+    move <- move / 2
+  }
+}
+
+#' One M-step
+#'
+#' The profile proportions and the factor's means and variances in closed
+#' form (the weighted moments of the nodes), then one Newton step for each
+#' indicator's thresholds and loadings.
+#' @param theta,spec,design,grid As for `.fmc_evaluate()`.
+#' @param evaluation From `.fmc_evaluate()`.
+#' @param min_factor_variance Lower bound of a free factor variance.
+#' @return The new packed vector.
+#' @noRd
+.fmc_mstep <- function(theta, spec, design, grid, evaluation, min_factor_variance) {
+  profiles <- seq_len(spec$n_profiles)
+  weights <- design$weights
+  sizes <- colSums(weights * evaluation$profile_posterior)
+  theta[spec$logit_index[-1L]] <- log(sizes[-1L] / sizes[1L])
+  moment <- function(profile, power, centre = 0) {
+    sum(weights * evaluation$posterior[[profile]] * (grid$f[[profile]] - centre)^power)
+  }
+  means <- vapply(profiles, function(profile) {
+    if (is.na(spec$mean_index[profile])) 0 else moment(profile, 1) / sizes[profile]
+  }, numeric(1))
+  free_means <- !is.na(spec$mean_index)
+  theta[spec$mean_index[free_means]] <- means[free_means]
+  free_variances <- !is.na(spec$variance_index)
+  if (any(free_variances)) {
+    spread <- vapply(profiles, function(profile) moment(profile, 2, means[profile]),
+                     numeric(1))
+    # A shared variance pools its profiles' second moments.
+    pooled <- rowsum(cbind(spread, sizes)[free_variances, , drop = FALSE],
+                     spec$variance_index[free_variances])
+    theta[as.integer(rownames(pooled))] <-
+      log(pmax(pooled[, 1L] / pooled[, 2L], min_factor_variance))
+  }
+  Reduce(function(current, item) {
+    positions <- sort(unique(stats::na.omit(c(as.vector(spec$threshold_index[[item]]),
+                                              spec$loading_index[, item]))))
+    objective <- function(values, order) {
+      .fmc_item_objective(values, positions, current, item, spec, design, grid,
+                          evaluation$posterior, order)
+    }
+    current[positions] <- .fmc_newton_step(objective, unname(current[positions]))
+    current
+  }, seq_len(spec$n_items), theta)
+}
+
+#' Run EM from one start
+#' @param theta Starting values (named).
+#' @param spec,design As for `.fmc_evaluate()`.
+#' @param rule Result of `.quadrature_rule()`.
+#' @param max_iter Maximum number of iterations.
+#' @param tolerance Change of the log likelihood below which EM has converged.
+#' @param min_factor_variance Lower bound of a free factor variance.
+#' @param location An earlier location of the nodes, or `NULL`.
+#' @return A list with `theta`, `log_likelihood`, `converged`, `iterations`,
+#'   `history` and `location`.
+#' @noRd
+.fmc_em <- function(theta, spec, design, rule, max_iter, tolerance,
+                    min_factor_variance, location = NULL) {
+  state <- list(theta = theta, log_likelihood = -Inf, converged = FALSE,
+                iterations = 0L, history = numeric(), location = location)
+  # EM is a recursion on the last iterate; bounded by `max_iter`.
+  while (!state$converged && state$iterations < max_iter) {
+    grid <- .fmc_place(state$theta, spec, design, rule, state$location)
+    evaluation <- .fmc_evaluate(state$theta, spec, design, grid, scores = FALSE)
+    log_likelihood <- sum(design$weights * evaluation$log_likelihood)
+    state$converged <- abs(log_likelihood - state$log_likelihood) < tolerance
+    state$log_likelihood <- log_likelihood
+    state$history <- c(state$history, log_likelihood)
+    state$location <- grid$location
+    if (!state$converged) {
+      state$theta <- .fmc_mstep(state$theta, spec, design, grid, evaluation,
+                                min_factor_variance)
+      state$iterations <- state$iterations + 1L
+    }
+  }
+  state
+}
+
+# ---------------------------------------------------------------------------
+# Starts, the Newton finish and the search.
+
+#' Starting values for one start
+#'
+#' A random soft partition of the patterns (each pattern's shares drawn from
+#' a flat Dirichlet distribution and squared, so the profiles differ), from
+#' which each profile's thresholds are read off its weighted response
+#' proportions (a half added to every category); free loadings between 0.5
+#' and 1.5, free factor variances between 0.5 and 2 and free factor means
+#' standard normal.
+#' @param spec,design As for `.fmc_evaluate()`.
+#' @return A named packed vector.
+#' @noRd
+.fmc_start <- function(spec, design) {
+  n_profiles <- spec$n_profiles
+  shares <- matrix(stats::rexp(design$n_patterns * n_profiles)^2,
+                   design$n_patterns, n_profiles)
+  shares <- shares / rowSums(shares)
+  weighted <- design$weights * shares
+  pooled <- identical(spec$intercepts, "equal")
+  thresholds <- lapply(seq_len(spec$n_items), function(item) {
+    response <- design$values[, item]
+    observed <- !is.na(response)
+    profile_values <- function(weight) {
+      if (identical(spec$family[item], "count")) {
+        return(log(max(sum(weight[observed] * response[observed]) /
+                         sum(weight[observed]), 0.05)))
+      }
+      counts <- vapply(seq_len(spec$n_categories[item]), function(category) {
+        sum(weight[observed & response == category])
+      }, numeric(1)) + 0.5
+      if (identical(spec$family[item], "ordinal") &&
+          identical(spec$ordinal_model, "adjacent")) {
+        return(log(counts[-length(counts)] / counts[-1L]))
+      }
+      cumulative <- cumsum(counts) / sum(counts)
+      stats::qlogis(cumulative[-length(cumulative)])
+    }
+    rows <- lapply(seq_len(n_profiles), function(profile) {
+      profile_values(if (pooled) design$weights else weighted[, profile])
+    })
+    matrix(unlist(rows), n_profiles, spec$n_thresholds[item], byrow = TRUE)
+  })
+  sizes <- colSums(weighted)
+  list(pi = sizes / sum(sizes), thresholds = thresholds,
+       loadings = matrix(stats::runif(n_profiles * spec$n_items, 0.5, 1.5),
+                         n_profiles, spec$n_items),
+       means = c(0, stats::rnorm(n_profiles - 1L)),
+       variances = stats::runif(n_profiles, 0.5, 2)) |>
+    .fmc_pack(spec = spec)
+}
+
+#' Newton steps on the marginal likelihood
+#'
+#' The information is the central difference of the total score with the
+#' nodes held where they are (`.inference_score_information()`); where it is
+#' not positive definite it is shifted until it is. A step is halved until
+#' the log likelihood, with the nodes placed again, does not fall by more
+#' than the rule's own noise.
+#' @param theta Starting values (named).
+#' @param spec,design As for `.fmc_evaluate()`.
+#' @param rule Result of `.quadrature_rule()`.
+#' @param location An earlier location, or `NULL`.
+#' @param max_steps Maximum number of steps.
+#' @param score_tolerance The steps stop once every score is below it.
+#' @return A list with `theta`, `at` (from `.fmc_at()`), `steps`,
+#'   `max_score` and `information` (at the last point, `NULL` when it is not
+#'   finite and positive definite).
+#' @noRd
+.fmc_newton <- function(theta, spec, design, rule, location, max_steps,
+                        score_tolerance = 1e-7, scheme = c("central", "forward")) {
+  scheme <- match.arg(scheme)
+  total_score <- function(candidate, grid) {
+    evaluation <- .fmc_evaluate(candidate, spec, design, grid)
+    stats::setNames(colSums(design$weights * evaluation$scores), names(candidate))
+  }
+  # The information by differences of the score: central differences for
+  # the reported fit; forward ones, half the evaluations, for the steps of
+  # the search, where only the direction is needed. Where a difference step
+  # leaves the parameter space (two cumulative thresholds of a profile that
+  # has emptied a category, closer than the step) there is none: Newton's
+  # method stops there and the fit reports its score and boundary.
+  information_at <- function(point, at) {
+    information <- tryCatch(if (identical(scheme, "central")) {
+      .inference_score_information(function(candidate) total_score(candidate, at$grid),
+                                   point, step = 1e-4, scheme = "central", h_rule = "plus1")
+    } else {
+      base <- total_score(point, at$grid)
+      columns <- vapply(seq_along(point), function(j) {
+        h <- 1e-5 * (1 + abs(point[[j]]))
+        moved <- point
+        moved[j] <- moved[j] + h
+        (total_score(moved, at$grid) - base) / h
+      }, numeric(length(point)))
+      -(columns + t(columns)) / 2
+    }, latents_vanished_density = function(condition) NULL)
+    if (is.null(information) || any(!is.finite(information))) return(NULL)
+    information
+  }
+  positive <- function(information) {
+    if (is.null(information)) return(FALSE)
+    values <- eigen(information, symmetric = TRUE, only.values = TRUE)$values
+    min(values) > 1e-10 * max(values)
+  }
+  at <- .fmc_at(theta, spec, design, rule, start = location)
+  information <- information_at(theta, at)
+  steps <- 0L
+  improving <- TRUE
+  # Newton's method is a recursion on the current point; bounded by
+  # `max_steps`.
+  while (!is.null(information) && improving && steps < max_steps &&
+         max(abs(at$score)) > score_tolerance) {
+    curvature <- information
+    if (!positive(curvature)) {
+      smallest <- min(eigen(curvature, symmetric = TRUE, only.values = TRUE)$values)
+      curvature <- curvature + diag(abs(smallest) + 1e-3 * max(1, abs(diag(curvature))),
+                                    length(theta))
+    }
+    move <- solve(curvature, at$score)
+    proposal <- tryCatch(.fmc_at(theta + move, spec, design, rule, start = at$grid$location),
+                         latents_vanished_density = function(condition) list(log_likelihood = -Inf))
+    halvings <- 0L
+    # Step halving: each trial halves the last move.
+    while (proposal$log_likelihood < at$log_likelihood - 1e-9 && halvings < 10L) {
+      halvings <- halvings + 1L
+      move <- move / 2
+      proposal <- tryCatch(.fmc_at(theta + move, spec, design, rule,
+                                   start = at$grid$location),
+                           latents_vanished_density = function(condition) {
+                             list(log_likelihood = -Inf)
+                           })
+    }
+    improving <- proposal$log_likelihood >= at$log_likelihood - 1e-9
+    if (improving) {
+      theta <- theta + move
+      at <- proposal
+      steps <- steps + 1L
+      information <- information_at(theta, at)
+    }
+  }
+  list(theta = theta, at = at, steps = steps, max_score = max(abs(at$score)),
+       information = if (positive(information)) information)
+}
+
+#' Fit one start: EM, then Newton steps
+#' @param theta Starting values.
+#' @param context The fit's settings (`spec`, `design`, `rule`, `max_iter`,
+#'   `em_tolerance`, `min_factor_variance`).
+#' @param iterations EM iterations allowed (fewer while screening).
+#' @param finish Whether to take the Newton steps.
+#' @param location An earlier location, or `NULL`.
+#' @return A list with `theta`, `log_likelihood`, `converged`, `iterations`,
+#'   `newton_steps`, `max_score`, `location` and `history`.
+#' @noRd
+.fmc_run_start <- function(theta, context, iterations, finish, location = NULL) {
+  em <- .fmc_em(theta, context$spec, context$design, context$rule, iterations,
+                context$em_tolerance, context$min_factor_variance, location)
+  if (!finish) {
+    return(c(em[c("theta", "log_likelihood", "iterations", "location", "history")],
+             list(converged = FALSE, newton_steps = 0L, max_score = NA_real_)))
+  }
+  # On too coarse a rule the quadrature sum can be raised by sharpening the
+  # response curves between the nodes, an error of integration rather than a
+  # better fit: while doubling the nodes moves the log likelihood by more
+  # than the search's accuracy, EM and the Newton steps go on with twice the
+  # nodes, up to `search_nodes`. A start still unsettled there is not counted
+  # as converged.
+  state <- list(rule = context$rule, theta = em$theta, location = em$location,
+                iterations = em$iterations, history = em$history, steps = 0L)
+  repeat {
+    newton <- .fmc_newton(state$theta, context$spec, context$design, state$rule,
+                          state$location, max_steps = 30L, scheme = "forward")
+    error <- .fmc_quadrature_error(newton$at, newton$theta, context$spec,
+                                   context$design, state$rule)
+    state$theta <- newton$theta
+    state$location <- newton$at$grid$location
+    state$steps <- state$steps + newton$steps
+    state$history <- c(state$history, newton$at$log_likelihood)
+    finer <- 2L * length(state$rule$nodes) - 1L
+    if (error <= context$search_accuracy || finer > context$search_nodes) break
+    state$rule <- .quadrature_double(state$rule)
+    more <- .fmc_em(state$theta, context$spec, context$design, state$rule,
+                    max(0L, iterations - state$iterations), context$em_tolerance,
+                    context$min_factor_variance, state$location)
+    state$theta <- more$theta
+    state$location <- more$location
+    state$iterations <- state$iterations + more$iterations
+    state$history <- c(state$history, more$history)
+  }
+  list(theta = state$theta, log_likelihood = newton$at$log_likelihood,
+       quadrature_error = error, n_nodes = length(state$rule$nodes),
+       converged = newton$max_score <= context$score_tolerance &&
+         error <= context$search_accuracy,
+       iterations = state$iterations, newton_steps = state$steps,
+       max_score = newton$max_score, location = state$location,
+       history = state$history)
+}
+
+#' The emEM search over random starts
+#'
+#' `n_screen` random starts run `screen_iter` EM iterations each; the
+#' `n_starts` with the highest log likelihoods continue EM until an iteration
+#' gains less than `em_tolerance`, and are finished by Newton steps (Mplus's
+#' `STARTS = n_screen n_starts; STITERATIONS = screen_iter`, with Newton steps
+#' in place of Mplus's quasi-Newton). A start that fails (a likelihood that
+#' vanishes at a node) is recorded with its message.
+#' @param context The fit's settings.
+#' @return A list with `attempts` (the finished starts), `table` (one row per
+#'   screened start) and `best` (the position of the selected attempt).
+#' @noRd
+.fmc_search <- function(context) {
+  attempt <- function(run) {
+    tryCatch(run(), latents_vanished_density = function(condition) {
+      list(error = conditionMessage(condition))
+    })
+  }
+  screened <- lapply(seq_len(context$n_screen), function(start) {
+    attempt(function() {
+      .fmc_run_start(.fmc_start(context$spec, context$design), context,
+                     min(context$screen_iter, context$max_iter), finish = FALSE)
+    })
+  })
+  screen_value <- vapply(screened, function(entry) {
+    entry$log_likelihood %||% NA_real_
+  }, numeric(1))
+  ranked <- order(-screen_value, seq_along(screen_value), na.last = NA)
+  kept <- utils::head(ranked, context$n_starts)
+  finished <- lapply(kept, function(start) {
+    entry <- screened[[start]]
+    attempt(function() {
+      .fmc_run_start(entry$theta, context,
+                     max(0L, context$max_iter - entry$iterations), finish = TRUE,
+                     location = entry$location)
+    })
+  })
+  value <- vapply(finished, function(entry) entry$log_likelihood %||% NA_real_, numeric(1))
+  converged <- vapply(finished, function(entry) isTRUE(entry$converged), logical(1))
+  settled <- vapply(finished, function(entry) {
+    isTRUE(entry$quadrature_error <= context$search_accuracy)
+  }, logical(1))
+  # Converged starts first; else those whose integral is settled; else any.
+  eligible <- if (identical(context$select_start, "converged") && any(converged)) {
+    converged
+  } else if (any(settled & !is.na(value))) settled & !is.na(value) else !is.na(value)
+  if (!any(eligible)) {
+    stop(errorCondition(sprintf(paste(
+      "Every start failed: %s"), finished[[1L]]$error %||% "no start finished."),
+      class = "latents_failed_starts", call = NULL))
+  }
+  best <- which(eligible)[which.max(value[eligible])]
+  table <- data.frame(
+    start = seq_along(screened), screen_log_likelihood = screen_value,
+    log_likelihood = NA_real_, converged = FALSE, iterations = NA_integer_,
+    newton_steps = NA_integer_, quadrature_error = NA_real_,
+    error = vapply(screened, function(entry) {
+      entry$error %||% NA_character_
+    }, character(1)), selected = FALSE)
+  table$log_likelihood[kept] <- value
+  table$converged[kept] <- converged
+  table$iterations[kept] <- vapply(finished, function(entry) {
+    as.integer(entry$iterations %||% NA_integer_)
+  }, integer(1))
+  table$newton_steps[kept] <- vapply(finished, function(entry) {
+    as.integer(entry$newton_steps %||% NA_integer_)
+  }, integer(1))
+  table$quadrature_error[kept] <- vapply(finished, function(entry) {
+    entry$quadrature_error %||% NA_real_
+  }, numeric(1))
+  table$error[kept] <- vapply(finished, function(entry) entry$error %||% NA_character_,
+                              character(1))
+  table$selected[kept[best]] <- TRUE
+  list(attempts = finished, table = table, best = best)
+}
+
+#' Settle the integration of the selected start and finish it
+#'
+#' The rule is doubled, from the placement at hand, until doubling it again
+#' moves the log likelihood by less than `accuracy`; on a finer rule the
+#' Newton steps are taken again, so that the reported maximum and its
+#' information are those of the settled integral.
+#' @param attempt The selected attempt.
+#' @param context The fit's settings.
+#' @return A list with `theta`, `at`, `information`, `max_score`,
+#'   `newton_steps`, `n_nodes` and `quadrature_error`.
+#' @noRd
+.fmc_settle <- function(attempt, context) {
+  spec <- context$spec
+  design <- context$design
+  rule <- if (is.null(attempt$n_nodes)) context$rule else .quadrature_rule(attempt$n_nodes)
+  theta <- attempt$theta
+  at <- .fmc_at(theta, spec, design, rule, start = attempt$location, scores = FALSE)
+  error <- .fmc_quadrature_error(at, theta, spec, design, rule)
+  # Each doubling starts from the last placement; bounded by `max_nodes`.
+  while (error > context$accuracy && 2L * length(rule$nodes) - 1L <= context$max_nodes) {
+    rule <- .quadrature_double(rule)
+    at <- .fmc_at(theta, spec, design, rule, start = at$grid$location, scores = FALSE)
+    error <- .fmc_quadrature_error(at, theta, spec, design, rule)
+  }
+  newton <- .fmc_newton(theta, spec, design, rule, at$grid$location,
+                        max_steps = if (context$max_iter > 0L) 30L else 0L)
+  list(theta = newton$theta, at = newton$at, information = newton$information,
+       max_score = newton$max_score, newton_steps = newton$steps,
+       n_nodes = length(rule$nodes),
+       quadrature_error = .fmc_quadrature_error(newton$at, newton$theta, spec, design,
+                                                rule))
+}
+
+#' Turn a free loading's sign so that the loadings sum to a positive number
+#'
+#' With the factor's variance fixed at one and its means at zero, the
+#' likelihood is the same when a profile's loadings all change sign (and the
+#' factor with them); with shared loadings and free factor means, when every
+#' loading and every factor mean does. A reference loading or Rasch loadings
+#' leave no sign free.
+#' @param theta The packed vector.
+#' @param spec Result of `.fmc_spec()`.
+#' @return `theta`, with each free sign turned positive.
+#' @noRd
+.fmc_canonical_sign <- function(theta, spec) {
+  if (spec$rasch || spec$reference) return(theta)
+  groups <- if (identical(spec$loadings, "varying")) {
+    lapply(seq_len(spec$n_profiles), function(profile) {
+      stats::na.omit(spec$loading_index[profile, ])
+    })
+  } else list(c(stats::na.omit(spec$loading_index[1L, ]), stats::na.omit(spec$mean_index)))
+  Reduce(function(current, positions) {
+    loadings <- intersect(positions, which(spec$block == "loading"))
+    if (sum(current[loadings]) < 0) current[positions] <- -current[positions]
+    current
+  }, groups, theta)
+}
+
+#' Fit a factor mixture model of categorical indicators
+#'
+#' @param data,vars,n_profiles As for [fmm()].
+#' @param switches `loadings`, `intercepts` and `factor_variances`, matched.
+#' @param categorical,ordinal,count The indicators of each kind.
+#' @param controls The fitting controls, checked.
+#' @param call The public call.
+#' @return A `latents_fmm_categorical` fit.
+#' @noRd
+.fmc_fit <- function(data, vars, n_profiles, switches, categorical, ordinal, count,
+                     controls, call) {
+  categorical <- intersect(vars, categorical)
+  ordinal <- intersect(vars, ordinal)
+  count <- intersect(vars, count)
+  continuous <- setdiff(vars, c(categorical, ordinal, count))
+  if (length(continuous) > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "A factor mixture model of categorical indicators takes every indicator",
+      "in `categorical`, `ordinal` or `count`; %s %s in none. Continuous",
+      "indicators are fitted by fmm() without those arguments."),
+      .latents_name_list(continuous), if (length(continuous) == 1L) "is" else "are"),
+      class = "latents_bad_argument", call = NULL))
+  }
+  missing <- controls$missing
+  measurement <- .multilpa_prepare_indicators(data, vars, categorical, missing, 1e-10,
+                                              other = c(ordinal, count))
+  wide <- measurement$n_categories != 2L
+  if (any(wide)) {
+    stop(errorCondition(sprintf(paste(
+      "An indicator in `categorical` must have two categories here; %s %s more.",
+      "Name an ordered one in `ordinal`."),
+      .latents_name_list(names(measurement$n_categories)[wide]),
+      if (sum(wide) == 1L) "has" else "have"),
+      class = "latents_bad_data", call = NULL))
+  }
+  extra <- .latents_prepare_extra(data, ordinal, count, missing)
+  family <- ifelse(vars %in% categorical, "binary",
+                   ifelse(vars %in% ordinal, "ordinal", "count"))
+  n_categories <- rep(NA_integer_, length(vars))
+  n_categories[family == "binary"] <- 2L
+  n_categories[family == "ordinal"] <- lengths(extra$ordinal_levels)[vars[family == "ordinal"]]
+  values <- matrix(vapply(seq_along(vars), function(item) {
+    name <- vars[item]
+    as.numeric(switch(family[item], binary = measurement$codes[, name],
+                      ordinal = extra$ordinal[, name], count = extra$count[, name]))
+  }, numeric(nrow(data))), nrow(data), length(vars), dimnames = list(NULL, vars))
+  levels <- stats::setNames(lapply(seq_along(vars), function(item) {
+    switch(family[item], binary = measurement$encoded$levels[[vars[item]]],
+           ordinal = extra$ordinal_levels[[vars[item]]], count = NULL)
+  }), vars)
+  informative <- rowSums(!is.na(values)) > 0L
+  if (sum(informative) < 2L) {
+    stop(errorCondition("Fewer than two rows observe an indicator.",
+                        class = "latents_bad_data", call = NULL))
+  }
+  spec <- .fmc_spec(vars, family, n_categories, n_profiles,
+                    loadings = switches$loadings, intercepts = switches$intercepts,
+                    factor_variances = switches$factor_variances,
+                    ordinal_model = controls$ordinal_model)
+  # Categorical indicators have a finite number of response patterns, one
+  # fixed by the others; no more parameters than that can be told apart.
+  if (!any(family == "count") && log2(spec$n + 1) > sum(log2(n_categories))) {
+    stop(errorCondition(sprintf(paste(
+      "These indicators have %.0f free response patterns, fewer than the %d",
+      "parameters of this model."), prod(n_categories) - 1, spec$n),
+      class = "latents_unidentified", call = NULL))
+  }
+  design <- .fmc_design(values[informative, , drop = FALSE])
+  n_observed <- sum(!is.na(values))
+  context <- list(
+    spec = spec, design = design, rule = .quadrature_rule(controls$n_nodes),
+    max_iter = controls$max_iter, n_starts = controls$n_starts,
+    n_screen = controls$n_screen, screen_iter = controls$screen_iter,
+    select_start = controls$select_start,
+    em_tolerance = 0.05, score_tolerance = controls$tol * max(1, n_observed),
+    min_factor_variance = controls$min_variance,
+    accuracy = 1e-9 * max(1, n_observed), search_accuracy = 1e-7 * max(1, n_observed),
+    search_nodes = 161L, max_nodes = 321L)
+  .latents_local_seed(controls$seed)
+  search <- .fmc_search(context)
+  selected <- search$attempts[[search$best]]
+  # A sign turned is a reflection of the factor: the nodes are placed afresh.
+  turned <- .fmc_canonical_sign(selected$theta, spec)
+  if (!identical(turned, selected$theta)) {
+    selected$theta <- turned
+    selected$location <- NULL
+  }
+  settled <- .fmc_settle(selected, context)
+  .fmc_assemble(settled, search, context, list(
+    call = call, data = data, vars = vars, values = values, levels = levels,
+    informative = informative, n_observed = n_observed, controls = controls))
+}
+
+#' Assemble the fitted model
+#' @param settled From `.fmc_settle()`.
+#' @param search From `.fmc_search()`.
+#' @param context The fit's settings.
+#' @param inputs The call, data, indicators, coded values, category labels,
+#'   informative rows, number of observed values and controls.
+#' @return A `latents_fmm_categorical` fit.
+#' @noRd
+.fmc_assemble <- function(settled, search, context, inputs) {
+  spec <- context$spec
+  design <- context$design
+  theta <- settled$theta
+  parameters <- .fmc_unpack(theta, spec)
+  n_profiles <- spec$n_profiles
+  profile_names <- paste0("profile_", seq_len(n_profiles))
+  evaluation <- settled$at$evaluation
+  grid <- settled$at$grid
+  n_rows <- nrow(inputs$values)
+  rows <- which(inputs$informative)
+  pattern <- design$pattern_of_row
+  posteriors <- matrix(NA_real_, n_rows, n_profiles,
+                       dimnames = list(NULL, profile_names))
+  posteriors[rows, ] <- evaluation$profile_posterior[pattern, , drop = FALSE]
+  # The factor's posterior mean and spread, over the profiles and the nodes.
+  factor_mean <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f),
+                                 evaluation$posterior, grid$f))
+  factor_square <- Reduce(`+`, Map(function(weight, f) rowSums(weight * f^2),
+                                   evaluation$posterior, grid$f))
+  factor_scores <- data.frame(
+    estimate = rep(NA_real_, n_rows), standard_deviation = rep(NA_real_, n_rows))
+  factor_scores$estimate[rows] <- factor_mean[pattern]
+  factor_scores$standard_deviation[rows] <- sqrt(pmax(factor_square - factor_mean^2, 0))[pattern]
+  modal <- rep(NA_integer_, n_rows)
+  modal[rows] <- max.col(posteriors[rows, , drop = FALSE], ties.method = "first")
+  log_likelihood <- settled$at$log_likelihood
+  n_parameters <- spec$n
+  n <- length(rows)
+  classified <- posteriors[rows, , drop = FALSE]
+  entropy_sum <- -sum(ifelse(classified > 0, classified * log(classified), 0))
+  pi <- exp(parameters$log_pi)
+  replication_tolerance <- .latents_replication_tolerance(inputs$n_observed)
+  values <- search$table$log_likelihood
+  probability_boundary <- any(pi <= 1e-6)
+  variance_boundary <- any(!is.na(spec$variance_index) &
+                             parameters$variances <= 1.01 * context$min_factor_variance)
+  estimated <- context$max_iter > 0L
+  singular <- estimated && is.null(settled$information)
+  settled_rule <- settled$quadrature_error <= context$accuracy
+  stationary <- settled$max_score <= context$score_tolerance
+  converged <- estimated && stationary && settled_rule
+  fit <- structure(list(
+    call = inputs$call, vars = inputs$vars, spec = spec, family = spec$family,
+    categorical = inputs$vars[spec$family == "binary"],
+    ordinal = inputs$vars[spec$family == "ordinal"],
+    count = inputs$vars[spec$family == "count"],
+    ordinal_model = spec$ordinal_model, categorical_levels = inputs$levels,
+    loadings_model = spec$loadings, intercepts = spec$intercepts,
+    factor_variances = spec$factor_variances,
+    n_profiles = n_profiles, n_observations = n_rows, n_informative = n,
+    informative = inputs$informative, missing = inputs$controls$missing,
+    coefficients = theta, parameters = parameters,
+    profile_probabilities = stats::setNames(pi, profile_names),
+    posteriors = posteriors, profiles = modal, factor_scores = factor_scores,
+    information = settled$information, pattern_scores = evaluation$scores,
+    pattern_weights = design$weights, pattern_squared_weights = design$squared_weights,
+    design = design,
+    log_likelihood = log_likelihood, n_parameters = n_parameters,
+    aic = -2 * log_likelihood + 2 * n_parameters,
+    bic = -2 * log_likelihood + log(n) * n_parameters,
+    sabic = -2 * log_likelihood + log((n + 2) / 24) * n_parameters,
+    entropy_sum = entropy_sum,
+    relative_entropy = if (n_profiles > 1L) 1 - entropy_sum / (n * log(n_profiles)) else NA_real_,
+    converged = converged, max_score = settled$max_score,
+    newton_steps = settled$newton_steps, n_nodes = settled$n_nodes,
+    quadrature_error = settled$quadrature_error, quadrature_accuracy = context$accuracy,
+    starts = search$table, n_failed_starts = sum(!is.na(search$table$error)),
+    n_best_replicated = sum(!is.na(values) & abs(values - max(values, na.rm = TRUE)) <=
+                              replication_tolerance),
+    replication_tolerance = replication_tolerance,
+    boundary = probability_boundary || variance_boundary || singular,
+    probability_boundary = probability_boundary, variance_boundary = variance_boundary,
+    singular_information = singular,
+    n_starts = context$n_starts, n_screen = context$n_screen,
+    screen_iter = context$screen_iter, max_iter = context$max_iter,
+    tol = inputs$controls$tol, min_variance = context$min_factor_variance,
+    select_start = context$select_start, seed = inputs$controls$seed),
+    class = "latents_fmm_categorical")
+  .fmc_warn(fit, context)
+  .latents_keep_data(fit, inputs$data)
+}
+
+#' Raise the warnings a categorical factor mixture fit calls for
+#' @param fit The assembled fit.
+#' @param context The fit's settings.
+#' @return `NULL`, invisibly.
+#' @noRd
+.fmc_warn <- function(fit, context) {
+  if (fit$n_failed_starts > 0L) {
+    warning(warningCondition(sprintf(paste(
+      "%d of %d starts failed; read their messages with",
+      "get_results(fit, \"starts\")."), fit$n_failed_starts, nrow(fit$starts)),
+      class = "latents_failed_starts", call = NULL))
+  }
+  if (context$max_iter > 0L && fit$max_score > context$score_tolerance) {
+    warning(warningCondition(sprintf(paste(
+      "The largest derivative of the log likelihood at the reported estimates",
+      "is %.2g, not zero: they are not at a maximum. Increase max_iter or",
+      "n_starts."), fit$max_score), class = "latents_unconverged", call = NULL))
+  }
+  if (fit$quadrature_error > fit$quadrature_accuracy) {
+    warning(warningCondition(sprintf(paste(
+      "The log likelihood still moves by %.2g when the %d quadrature nodes are",
+      "doubled; the integral over the factor is not settled."),
+      fit$quadrature_error, fit$n_nodes), class = "latents_unconverged", call = NULL))
+  }
+  if (fit$probability_boundary) {
+    warning(warningCondition(paste(
+      "A profile proportion is at its numerical boundary (a profile is empty);",
+      "Wald inference is withheld. Fit fewer profiles."),
+      class = "latents_boundary", call = NULL))
+  } else if (fit$variance_boundary) {
+    warning(warningCondition(paste(
+      "A factor variance is at its lower bound `min_variance`: the factor has",
+      "no spread in a profile. Wald inference is withheld."),
+      class = "latents_boundary", call = NULL))
+  } else if (fit$singular_information) {
+    warning(warningCondition(paste(
+      "The observed information is not positive definite: a parameter is not",
+      "determined by these data, and standard errors are withheld."),
+      class = "latents_boundary", call = NULL))
+  }
+  invisible(NULL)
+}
+
+# ---------------------------------------------------------------------------
+# The entry from fmm().
+
+#' The fitting controls of a factor mixture model of categorical indicators
+#' @return A character vector of argument names.
+#' @noRd
+.fmc_controls <- function() {
+  c("n_starts", "n_screen", "screen_iter", "seed", "max_iter", "tol",
+    "min_variance", "missing", "ordinal_model", "select_start")
+}
+
+#' Check the arguments of a categorical factor mixture model and fit it
+#'
+#' Called by [fmm()] when `categorical`, `ordinal` or `count` is given.
+#' @param data,vars,n_profiles,n_factors As for [fmm()].
+#' @param switches `loadings`, `intercepts` and `factor_variances`, matched.
+#' @param variance_given Whether the caller gave `variance_model`, which has
+#'   no meaning without unique variances.
+#' @param categorical,ordinal,count The indicators of each kind.
+#' @param controls The arguments in `...`.
+#' @param call The public call.
+#' @return A `latents_fmm_categorical` fit.
+#' @noRd
+.fmc_entry <- function(data, vars, n_profiles, n_factors, switches, variance_given,
+                       categorical, ordinal, count, controls, call) {
+  kinds <- list(categorical = categorical, ordinal = ordinal, count = count)
+  .latents_require(
+    "`categorical`, `ordinal` and `count` must be character vectors of names in `vars`" =
+      all(vapply(kinds, function(names) {
+        is.character(names) && !anyNA(names) && all(names %in% vars)
+      }, logical(1))),
+    "An indicator can be named in only one of `categorical`, `ordinal` and `count`" =
+      !anyDuplicated(unlist(kinds, use.names = FALSE)),
+    "A factor mixture model of categorical indicators has one factor: `n_factors = 1`" =
+      is.numeric(n_factors) && length(n_factors) == 1L && isTRUE(n_factors == 1),
+    "`variance_model` sets unique variances, which categorical indicators do not have" =
+      !variance_given,
+    "`factor_variances = \"zero\"` leaves no factor; a latent class model of these indicators is lca()" =
+      !identical(switches$factor_variances, "zero"),
+    "Equal intercepts need loadings that are equal (or Rasch) in every profile: the factor means would not be on one scale" =
+      !(identical(switches$intercepts, "equal") && identical(switches$loadings, "varying")))
+  if (length(controls) > 0L &&
+      (is.null(names(controls)) || any(!nzchar(names(controls))))) {
+    stop(errorCondition("Every argument in `...` must be named.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  refused <- setdiff(names(controls), .fmc_controls())
+  if (length(refused) > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "`fmm()` with categorical indicators does not take %s. It takes the",
+      "controls %s."), paste(sprintf("`%s`", refused), collapse = ", "),
+      paste(sprintf("`%s`", .fmc_controls()), collapse = ", ")),
+      class = "latents_bad_argument", call = NULL))
+  }
+  whole <- function(value, lowest) {
+    is.numeric(value) && length(value) == 1L && is.finite(value) &&
+      value == round(value) && value >= lowest
+  }
+  controls$n_starts <- controls$n_starts %||% 4L
+  controls$n_screen <- controls$n_screen %||% (5L * controls$n_starts)
+  controls$screen_iter <- controls$screen_iter %||% 10L
+  controls$max_iter <- controls$max_iter %||% 1000L
+  controls$tol <- controls$tol %||% 1e-8
+  controls$min_variance <- controls$min_variance %||% 1e-4
+  controls$missing <- .latents_match_arg(controls$missing, c("error", "fiml"), "missing")
+  controls$ordinal_model <- .latents_match_arg(controls$ordinal_model,
+                                               c("adjacent", "cumulative"), "ordinal_model")
+  controls$select_start <- .latents_match_arg(controls$select_start,
+                                              c("converged", "likelihood"), "select_start")
+  .latents_require(
+    "`n_starts` must be a single whole number of at least 1" = whole(controls$n_starts, 1),
+    "`n_screen` must be a single whole number no smaller than `n_starts`" =
+      whole(controls$n_screen, controls$n_starts),
+    "`screen_iter` must be a single whole number of at least 1" =
+      whole(controls$screen_iter, 1),
+    "`max_iter` must be a single whole number, zero or above" = whole(controls$max_iter, 0),
+    "`tol` must be a single positive number" =
+      is.numeric(controls$tol) && length(controls$tol) == 1L &&
+      is.finite(controls$tol) && controls$tol > 0,
+    "`min_variance` must be a single positive number" =
+      is.numeric(controls$min_variance) && length(controls$min_variance) == 1L &&
+      is.finite(controls$min_variance) && controls$min_variance > 0)
+  .multilpa_check_seed(controls$seed)
+  controls[c("n_starts", "n_screen", "screen_iter", "max_iter")] <-
+    lapply(controls[c("n_starts", "n_screen", "screen_iter", "max_iter")], as.integer)
+  controls$n_nodes <- 41L
+  .fmc_fit(data, vars, n_profiles, switches, categorical, ordinal, count, controls, call)
+}

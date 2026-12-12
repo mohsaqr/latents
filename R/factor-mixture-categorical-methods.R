@@ -1,0 +1,492 @@
+# Tables and methods of a factor mixture model of categorical indicators.
+
+utils::globalVariables(c("indicator", "loading", "profile"))
+
+#' Names of the tables a categorical factor mixture fit offers
+#' @param fit A `latents_fmm_categorical` fit, or `NULL` for the tables of
+#'   any fit.
+#' @return A character vector; the first is the primary table. A fit has the
+#'   measurement tables of the kinds of indicator it holds.
+#' @noRd
+.fmc_tables <- function(fit = NULL) {
+  family <- if (is.null(fit)) c("binary", "ordinal", "count") else fit$family
+  has <- function(kind) any(family %in% kind)
+  c("coefficients",
+    if (has(c("binary", "ordinal"))) "thresholds", if (has("count")) "intercepts",
+    "loadings", "factor_means", "factor_covariances", "profile_probabilities",
+    if (has("binary")) "responses", if (has("ordinal")) "ordinal",
+    if (has("count")) "count_means",
+    "assignments", "posteriors", "factor_scores", "entropy", "information_criteria",
+    "fit", "starts", if (!is.null(fit[["data"]])) "data")
+}
+
+#' Covariance of the packed parameters
+#'
+#' @param fit A `latents_fmm_categorical` fit.
+#' @param type `"observed"` (inverse observed information) or `"robust"` (the
+#'   sandwich, the rows as units; Mplus's MLR without its `n / (n - 1)`).
+#' @return A named covariance matrix. Raises `latents_boundary_fit` when the
+#'   fit is at a boundary or has no positive definite information.
+#' @noRd
+.fmc_vcov <- function(fit, type = c("observed", "robust")) {
+  type <- match.arg(type)
+  if (identical(fit$max_iter, 0L)) {
+    stop(errorCondition(paste(
+      "This fit was not estimated (`max_iter = 0`), so it has no covariance",
+      "of its parameters."), class = "latents_boundary_fit", call = NULL))
+  }
+  if (isTRUE(fit$boundary) || is.null(fit$information)) {
+    stop(errorCondition(paste(
+      "This fit is at a boundary, or its observed information is not positive",
+      "definite, so it has no Wald covariance."),
+      class = "latents_boundary_fit", call = NULL))
+  }
+  bread <- .inference_invert(fit$information)
+  covariance <- if (identical(type, "observed")) bread else {
+    .inference_require_rank(fit$pattern_scores, paste(
+      "%d distinct response patterns give scores of rank %d for %d parameters;",
+      "the robust covariance needs at least as many patterns as parameters.",
+      "Use the observed information."), formatted = TRUE)
+    meat <- crossprod(sqrt(fit$pattern_squared_weights) * fit$pattern_scores)
+    .inference_sandwich(bread, meat, fit$n_informative)
+  }
+  dimnames(covariance) <- list(names(fit$coefficients), names(fit$coefficients))
+  covariance
+}
+
+#' The marginal response distribution of each indicator in each profile
+#'
+#' Category probabilities (and a count's mean) averaged over the factor's
+#' normal distribution in the profile, summed on 1601 equally spaced points
+#' from -8 to 8 standard deviations; a count's mean is
+#' `exp(nu + lambda alpha + lambda^2 psi / 2)`.
+#' @param fit A `latents_fmm_categorical` fit.
+#' @return A list with `layout` (one row per quantity: `kind`, `profile`,
+#'   `item`, `category`, `scale`) and `transform`, a function of a packed
+#'   vector returning the quantities in that order.
+#' @noRd
+.fmc_derived <- function(fit) {
+  spec <- fit$spec
+  profiles <- seq_len(spec$n_profiles)
+  points <- seq(-8, 8, length.out = 1601L)
+  weight <- stats::dnorm(points) * (points[2L] - points[1L])
+  categorical <- which(spec$family != "count")
+  counted <- which(spec$family == "count")
+  layout <- do.call(rbind, c(
+    list(data.frame(kind = character(), profile = integer(), item = integer(),
+                    category = integer(), scale = character())),
+    lapply(categorical, function(item) {
+      categories <- seq_len(spec$n_categories[item])
+      data.frame(kind = if (spec$family[item] == "binary") "response" else "ordinal",
+                 profile = rep(profiles, each = length(categories)), item = item,
+                 category = rep(categories, times = length(profiles)),
+                 scale = "probability")
+    }),
+    lapply(counted, function(item) {
+      data.frame(kind = "count_mean", profile = profiles, item = item,
+                 category = NA_integer_, scale = "positive")
+    })))
+  transform <- function(theta) {
+    parameters <- .fmc_unpack(theta, spec)
+    probabilities <- unlist(lapply(categorical, function(item) {
+      lapply(profiles, function(profile) {
+        f <- parameters$means[profile] + sqrt(parameters$variances[profile]) * points
+        cuts <- parameters$thresholds[[item]][profile, ]
+        density <- vapply(seq_len(spec$n_categories[item]), function(category) {
+          exp(.fmc_density(spec$family[item], spec$ordinal_model, rep(category, length(f)),
+                           matrix(parameters$loadings[profile, item] * f), cuts)$log_density)
+        }, numeric(length(f)))
+        drop(weight %*% density)
+      })
+    }))
+    means <- unlist(lapply(counted, function(item) {
+      loading <- parameters$loadings[, item]
+      exp(parameters$thresholds[[item]][, 1L] + loading * parameters$means +
+            loading^2 * parameters$variances / 2)
+    }))
+    c(probabilities, means)
+  }
+  list(layout = layout, transform = transform)
+}
+
+#' Estimates, standard errors and intervals of the parameters and derived
+#' quantities
+#' @param fit A `latents_fmm_categorical` fit.
+#' @param level Confidence level.
+#' @param vcov_type `"observed"` or `"robust"`.
+#' @return A list with `coefficients` (one row per packed parameter) and
+#'   `derived` (the quantities of `.fmc_derived()` beside their layout and
+#'   the profile proportions), each with `estimate`, `standard_error`,
+#'   `statistic`, `p_value`, `conf_low` and `conf_high`; standard errors are
+#'   `NA` when the fit has no Wald covariance.
+#' @noRd
+.fmc_inference <- function(fit, level, vcov_type) {
+  theta <- fit$coefficients
+  available <- !isTRUE(fit$boundary) && !is.null(fit$information) && fit$max_iter > 0L
+  covariance <- if (available) .fmc_vcov(fit, vcov_type)
+  standard_error <- if (available) sqrt(diag(covariance)) else rep(NA_real_, length(theta))
+  derived <- .fmc_derived(fit)
+  spec <- fit$spec
+  # The profile proportions are derived from the logits.
+  proportion <- function(point) exp(.fmc_unpack(point, spec)$log_pi)
+  transform <- function(point) c(derived$transform(point), proportion(point))
+  layout <- rbind(derived$layout, data.frame(
+    kind = "proportion", profile = seq_len(spec$n_profiles), item = NA_integer_,
+    category = NA_integer_, scale = "probability"))
+  values <- transform(theta)
+  derived_error <- if (available) {
+    .inference_delta_se(
+      .inference_numeric_jacobian(transform, theta, scale = standard_error), covariance)
+  } else rep(NA_real_, length(values))
+  wald <- function(estimate, error, kind) {
+    table <- .inference_wald(unname(estimate), unname(error), level)
+    bounds <- .multilpa_wald_bounds(table$estimate, table$std_error, kind,
+                                    .inference_critical(level))
+    data.frame(estimate = table$estimate, standard_error = table$std_error,
+               statistic = table$statistic, p_value = table$p_value,
+               conf_low = bounds$low, conf_high = bounds$high)
+  }
+  list(coefficients = wald(theta, standard_error, rep("real", length(theta))),
+       derived = cbind(layout, wald(values, derived_error, layout$scale)))
+}
+
+#' Where each packed parameter sits: its block, profile, indicator and cut
+#' @param spec Result of `.fmc_spec()`.
+#' @return A data frame with one row per parameter: `parameter`, `block`,
+#'   `profile` (a number, `NA` for a shared parameter), `indicator` and `cut`.
+#' @noRd
+.fmc_parameter_layout <- function(spec) {
+  cells <- rbind(
+    data.frame(index = spec$logit_index, profile = seq_len(spec$n_profiles),
+               item = NA_integer_, cut = NA_integer_),
+    do.call(rbind, lapply(seq_len(spec$n_items), function(item) {
+      index <- spec$threshold_index[[item]]
+      data.frame(index = as.vector(index), profile = as.vector(row(index)),
+                 item = item, cut = as.vector(col(index)))
+    })),
+    data.frame(index = as.vector(spec$loading_index),
+               profile = as.vector(row(spec$loading_index)),
+               item = as.vector(col(spec$loading_index)), cut = NA_integer_),
+    data.frame(index = spec$mean_index, profile = seq_len(spec$n_profiles),
+               item = NA_integer_, cut = NA_integer_),
+    data.frame(index = spec$variance_index, profile = seq_len(spec$n_profiles),
+               item = NA_integer_, cut = NA_integer_))
+  cells <- cells[!is.na(cells$index), , drop = FALSE]
+  shared <- tapply(cells$profile, cells$index, function(values) length(unique(values)) > 1L)
+  first <- cells[!duplicated(cells$index), , drop = FALSE]
+  first <- first[match(seq_len(spec$n), first$index), , drop = FALSE]
+  data.frame(parameter = spec$names, block = spec$block,
+             profile = ifelse(shared[as.character(first$index)], NA_integer_, first$profile),
+             indicator = spec$items[first$item], cut = first$cut, row.names = NULL)
+}
+
+#' One table of a categorical factor mixture fit
+#' @param fit A `latents_fmm_categorical` fit.
+#' @param what Table name.
+#' @param level,vcov_type Confidence level and covariance type.
+#' @return A data frame.
+#' @noRd
+.fmc_table <- function(fit, what, level = 0.95, vcov_type = "observed") {
+  spec <- fit$spec
+  n_profiles <- spec$n_profiles
+  profiles <- seq_len(n_profiles)
+  items <- fit$vars
+  needs_inference <- c("coefficients", "thresholds", "intercepts", "loadings",
+                       "factor_means", "factor_covariances", "profile_probabilities",
+                       "responses", "ordinal", "count_means")
+  inference <- if (what %in% needs_inference) .fmc_inference(fit, level, vcov_type)
+  measured <- c("standard_error", "conf_low", "conf_high")
+  parameters <- fit$parameters
+  layout <- .fmc_parameter_layout(spec)
+  coefficients <- if (!is.null(inference)) cbind(layout, inference$coefficients)
+  # One row per profile and cell of a block, fixed values included with no
+  # standard error; a shared parameter repeats its row in every profile.
+  per_profile <- function(index, value, name, extra) {
+    rows <- coefficients[match(index, seq_len(spec$n)), measured, drop = FALSE]
+    frame <- data.frame(extra, value, rows, row.names = NULL)
+    names(frame)[ncol(extra) + 1L] <- name
+    frame
+  }
+  derived <- function(kind, name) {
+    cells <- inference$derived[inference$derived$kind == kind, , drop = FALSE]
+    data.frame(profile = cells$profile, indicator = items[cells$item],
+               category = vapply(seq_len(nrow(cells)), function(row) {
+                 fit$categorical_levels[[cells$item[row]]][cells$category[row]] %||%
+                   NA_character_
+               }, character(1)),
+               stats::setNames(cells["estimate"], name), cells[measured],
+               row.names = NULL)
+  }
+  switch(what,
+    coefficients = data.frame(coefficients, row.names = NULL),
+    thresholds = {
+      categorical <- which(spec$family != "count")
+      do.call(rbind, lapply(categorical, function(item) {
+        index <- spec$threshold_index[[item]]
+        per_profile(as.vector(t(index)), as.vector(t(parameters$thresholds[[item]])),
+                    "threshold",
+                    data.frame(profile = rep(profiles, each = ncol(index)),
+                               indicator = items[item],
+                               cut = rep(seq_len(ncol(index)), times = n_profiles)))
+      }))
+    },
+    intercepts = do.call(rbind, lapply(which(spec$family == "count"), function(item) {
+      per_profile(spec$threshold_index[[item]][, 1L], parameters$thresholds[[item]][, 1L],
+                  "intercept", data.frame(profile = profiles, indicator = items[item]))
+    })),
+    loadings = per_profile(as.vector(t(spec$loading_index)), as.vector(t(parameters$loadings)),
+                           "loading",
+                           data.frame(profile = rep(profiles, each = spec$n_items),
+                                      indicator = rep(items, times = n_profiles),
+                                      factor = "factor_1")),
+    factor_means = per_profile(spec$mean_index, parameters$means, "mean",
+                               data.frame(profile = profiles, factor = "factor_1")),
+    factor_covariances = {
+      # The variance's error by the delta method from its log.
+      frame <- per_profile(spec$variance_index, parameters$variances, "covariance",
+                           data.frame(profile = profiles, factor = "factor_1",
+                                      with = "factor_1"))
+      scale <- ifelse(is.na(spec$variance_index), NA_real_, parameters$variances)
+      frame$standard_error <- frame$standard_error * scale
+      frame[c("conf_low", "conf_high")] <- lapply(
+        coefficients[match(spec$variance_index, seq_len(spec$n)), c("conf_low", "conf_high")],
+        exp)
+      frame
+    },
+    profile_probabilities = {
+      cells <- inference$derived[inference$derived$kind == "proportion", , drop = FALSE]
+      data.frame(profile = profiles, probability = cells$estimate, cells[measured],
+                 expected_size = colSums(fit$posteriors[fit$informative, , drop = FALSE]),
+                 row.names = NULL)
+    },
+    responses = derived("response", "probability"),
+    ordinal = derived("ordinal", "probability"),
+    count_means = {
+      table <- derived("count_mean", "mean")
+      table[setdiff(names(table), "category")]
+    },
+    assignments = {
+      modal <- cbind(seq_len(fit$n_observations), fit$profiles)
+      uncertainty <- rep(NA_real_, fit$n_observations)
+      classified <- !is.na(fit$profiles)
+      uncertainty[classified] <- 1 - fit$posteriors[modal[classified, , drop = FALSE]]
+      added <- stats::setNames(
+        data.frame(fit$profiles, uncertainty, unname(fit$posteriors),
+                   fit$factor_scores$estimate, row.names = NULL),
+        c("profile", "uncertainty", paste0("posterior_profile_", profiles),
+          "factor_score"))
+      frame <- .latents_joinable_data(fit, names(added)) %||%
+        data.frame(row = seq_len(fit$n_observations))
+      .latents_unmark_data(cbind(frame, added))
+    },
+    posteriors = data.frame(
+      row = rep(seq_len(fit$n_observations), times = n_profiles),
+      profile = rep(profiles, each = fit$n_observations),
+      posterior = as.vector(fit$posteriors),
+      modal = rep(fit$profiles, times = n_profiles) ==
+        rep(profiles, each = fit$n_observations)),
+    factor_scores = data.frame(row = seq_len(fit$n_observations), profile = fit$profiles,
+                               fit$factor_scores, row.names = NULL),
+    entropy = data.frame(n_classes = n_profiles, n_units = fit$n_informative,
+                         entropy_sum = fit$entropy_sum,
+                         relative_entropy = fit$relative_entropy),
+    information_criteria = .fmc_criteria(fit),
+    fit = data.frame(
+      n_profiles = n_profiles, loadings = spec$loadings, intercepts = spec$intercepts,
+      factor_variances = spec$factor_variances, log_likelihood = fit$log_likelihood,
+      n_parameters = fit$n_parameters, aic = fit$aic, bic = fit$bic, sabic = fit$sabic,
+      n_observations = fit$n_observations, converged = fit$converged,
+      boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
+      n_nodes = fit$n_nodes, quadrature_error = fit$quadrature_error,
+      max_score = fit$max_score),
+    starts = fit$starts,
+    data = .latents_unmark_data(.latents_fit_data(fit)))
+}
+
+#' The information criteria of a categorical factor mixture fit
+#'
+#' The criteria of the other fits, in their wide layout: a single-level fit
+#' has one sample size, the rows that observe an indicator, so each
+#' `_groups` column equals its `_individuals` one.
+#' @param fit A `latents_fmm_categorical` fit.
+#' @return A one-row data frame.
+#' @noRd
+.fmc_criteria <- function(fit) {
+  q <- fit$n_parameters
+  n <- fit$n_informative
+  deviance <- -2 * fit$log_likelihood
+  entropy <- if (fit$n_profiles > 1L) fit$entropy_sum else 0
+  scaled <- c(bic = q * log(n), sabic = q * log((n + 2) / 24), caic = q * (log(n) + 1),
+              awe = 2 * q * (1.5 + log(n)) + 2 * entropy, icl = q * log(n) + 2 * entropy,
+              clc = 2 * entropy)
+  wide <- unlist(lapply(names(scaled), function(name) {
+    stats::setNames(rep(deviance + scaled[[name]], 2L),
+                    paste0(name, c("_groups", "_individual")))
+  }))
+  data.frame(log_likelihood = fit$log_likelihood, n_parameters = q,
+             aic = deviance + 2 * q, kic = deviance + 3 * (q + 1), aic3 = deviance + 3 * q,
+             as.list(wide[.multilpa_enumeration_criteria()[-(1:3)]]))
+}
+
+#' @noRd
+#' @export
+get_results.latents_fmm_categorical <- function(x, what = "coefficients", level = 0.95,
+                                                vcov_type = c("observed", "robust"), ...) {
+  .latents_require("`level` must be a single finite number in (0, 1)" =
+    is.numeric(level) && length(level) == 1L && is.finite(level) && level > 0 && level < 1)
+  what <- .multilpa_match_table(what, .fmc_tables(x))
+  .multilpa_check_table_arguments(what, character(), list(...))
+  vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type")
+  if (identical(what, "all")) {
+    return(stats::setNames(lapply(.fmc_tables(x), function(name) {
+      .fmc_table(x, name, level, vcov_type)
+    }), .fmc_tables(x)))
+  }
+  .fmc_table(x, what, level, vcov_type)
+}
+
+#' @noRd
+#' @param row.names The row names of the result, as in the generic.
+#' @param optional Unused; part of the generic.
+#' @export
+as.data.frame.latents_fmm_categorical <- function(x, row.names = NULL, optional = FALSE,
+                                                  what = "coefficients", ...) {
+  if (identical(what, "all")) {
+    stop(errorCondition(paste(
+      "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
+      "returns them all."), class = "latents_bad_argument", call = NULL))
+  }
+  result <- get_results.latents_fmm_categorical(x, what = what, ...)
+  row.names(result) <- row.names
+  result
+}
+
+#' A model's name in words
+#' @param x A `latents_fmm_categorical` fit or its summary.
+#' @return A single string.
+#' @noRd
+.fmc_model_name <- function(x) {
+  kind <- if (identical(x$loadings_model, "rasch")) "Mixed Rasch model" else
+    if (identical(x$intercepts, "equal")) "Factor mixture model (equal thresholds)" else
+      "Mixture IRT model"
+  sprintf("%s: %d profile%s, one factor, %s indicators", kind, x$n_profiles,
+          if (x$n_profiles == 1L) "" else "s",
+          paste(unique(c(binary = "binary", ordinal = "ordinal", count = "count")[
+            x$family]), collapse = ", "))
+}
+
+#' @noRd
+#' @export
+print.latents_fmm_categorical <- function(x, ...) {
+  cat(.fmc_model_name(x), "\n", sep = "")
+  cat(sprintf(paste0(
+    "%d observations; log-likelihood %.3f, %d parameters, BIC %.3f\n",
+    "loadings %s, thresholds %s, factor variances %s; converged: %s; %d quadrature nodes\n"),
+    x$n_observations, x$log_likelihood, x$n_parameters, x$bic, x$loadings_model,
+    x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes))
+  cat("Profile proportions:",
+      paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
+  cat("Tables: get_results(x, \"loadings\"), \"thresholds\", \"factor_covariances\",",
+      "\"responses\", ...; summary(x).\n")
+  invisible(x)
+}
+
+#' @noRd
+#' @export
+summary.latents_fmm_categorical <- function(object, ...) {
+  extra <- list(...)
+  supplied <- names(extra) %||% rep("", length(extra))
+  .multilpa_reject_extra_arguments(
+    extra[is.na(match(supplied, c("level", "vcov_type")))], "summary()",
+    "A factor mixture fit's summary takes `level` and `vcov_type`.")
+  structure(list(
+    n_profiles = object$n_profiles, family = object$family,
+    loadings_model = object$loadings_model, intercepts = object$intercepts,
+    factor_variances = object$factor_variances,
+    n_observations = object$n_observations, n_parameters = object$n_parameters,
+    log_likelihood = object$log_likelihood, aic = object$aic, bic = object$bic,
+    sabic = object$sabic, converged = object$converged, boundary = object$boundary,
+    n_nodes = object$n_nodes, n_best_replicated = object$n_best_replicated,
+    tables = do.call(get_results.latents_fmm_categorical, c(list(object, "all"), extra))),
+    class = "summary_latents_fmm_categorical")
+}
+
+#' @noRd
+#' @export
+print.summary_latents_fmm_categorical <- function(x, digits = 4L, rows = 10L, ...) {
+  .multilpa_check_print_arguments(digits, rows)
+  cat(.fmc_model_name(x), "\n", sep = "")
+  cat(sprintf("Observations: %d; parameters: %d; converged: %s; quadrature nodes: %d\n",
+              x$n_observations, x$n_parameters, x$converged, x$n_nodes))
+  cat(sprintf("Log likelihood: %.6f; AIC: %.3f; BIC: %.3f; SABIC: %.3f\n",
+              x$log_likelihood, x$aic, x$bic, x$sabic))
+  cat(sprintf("Starts reaching the best log likelihood: %d\n", x$n_best_replicated))
+  if (!isTRUE(x$converged)) cat("WARNING: the fit did not converge.\n")
+  if (isTRUE(x$boundary)) cat("WARNING: the fit is at a boundary.\n")
+  .multilpa_print_tables(x$tables, rows = rows, digits = digits)
+  .multilpa_print_table_footer(x$tables)
+  invisible(x)
+}
+
+#' @noRd
+#' @export
+get_results.summary_latents_fmm_categorical <- function(x, what = NULL, ...) {
+  what <- .multilpa_match_table(what, names(x$tables))
+  .multilpa_check_table_arguments(what, character(), list(...))
+  if (identical(what, "all")) return(x$tables)
+  x$tables[[what]]
+}
+
+#' @noRd
+#' @param row.names,optional Unused; part of the generic.
+#' @export
+as.data.frame.summary_latents_fmm_categorical <- function(x, row.names = NULL,
+                                                          optional = FALSE, ...) {
+  .multilpa_coerce(x, row.names, list(...))
+}
+
+#' @noRd
+#' @export
+coef.latents_fmm_categorical <- function(object, ...) object$coefficients
+
+#' @noRd
+#' @param type Covariance type, as `vcov_type`.
+#' @export
+vcov.latents_fmm_categorical <- function(object, type = c("observed", "robust"), ...) {
+  .latents_warn_unused_arguments(list(...), "vcov()",
+                                 "Choose the covariance with `type =`.")
+  .fmc_vcov(object, .latents_match_formal(type))
+}
+
+#' @noRd
+#' @export
+logLik.latents_fmm_categorical <- function(object, ...) {
+  structure(object$log_likelihood, df = object$n_parameters,
+            nobs = object$n_informative, class = "logLik")
+}
+
+#' @noRd
+#' @export
+nobs.latents_fmm_categorical <- function(object, ...) object$n_informative
+
+#' @noRd
+#' @export
+plot.latents_fmm_categorical <- function(x, main = NULL, subtitle = NULL, ...) {
+  .latents_warn_unused_arguments(
+    list(...), "plot()",
+    "Style the returned plot with ggplot2, for example `+ ggplot2::theme()`.")
+  .gg_require()
+  frame <- .fmc_table(x, "loadings")
+  frame$profile <- factor(frame$profile)
+  frame$indicator <- factor(frame$indicator, levels = x$vars)
+  ggplot2::ggplot(frame, ggplot2::aes(x = indicator, y = loading, colour = profile,
+                                      shape = profile, group = profile)) +
+    ggplot2::geom_hline(yintercept = 0, colour = "#999999") +
+    ggplot2::geom_line() +
+    ggplot2::geom_point(size = 2.5) +
+    ggplot2::scale_colour_manual(values = rep_len(.gg_class_palette, nlevels(frame$profile))) +
+    .gg_theme() +
+    ggplot2::labs(x = "Indicator", y = "Loading", colour = "Profile", shape = "Profile") +
+    .gg_titles(main, subtitle, "Factor loadings by profile",
+               "Categorical factor mixture model", NULL)
+}
