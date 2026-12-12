@@ -390,7 +390,9 @@
 #'     exceeding the distinguishable response-pattern capacity; or a growth
 #'     specification whose random/residual covariance decomposition is rank
 #'     deficient on the observed occasions; or `direct_effects` whose covariates
-#'     are collinear with each other and a constant on an indicator's rows.}
+#'     are collinear with each other and a constant on an indicator's rows
+#'     (in [lta()] with `measurement = "occasion"`, on the rows of each
+#'     occasion, where a covariate constant at one occasion is refused too).}
 #'   \item{`latents_missing_data`}{[mixture_regression()] with
 #'     `missing = "error"` met a missing value in a variable the model uses.}
 #'   \item{`latents_rows_dropped`}{[mixture_regression()] with

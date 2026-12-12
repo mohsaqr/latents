@@ -49,6 +49,12 @@
 #' categorical; the covariances diagonal (`model = "EEI"` or `"VVI"` too).
 #' `"profiles"` and `"responses"` give an occasion-specific indicator one
 #' row per occasion, with its `occasion`; `coef()` names it `y1.occasion_2`.
+#' A categorical indicator keeps its categories at every occasion: one
+#' nobody takes at an occasion has a response probability at its floor there
+#' (a boundary, as under `measurement = "occasion"`). The fit is compared,
+#' refitted and checked against data in the indicators as supplied, and
+#' `plot(fit, what = "profiles")` draws each indicator once, one panel per
+#' occasion.
 #' Refused (`latents_bad_argument`) for an indicator not in `vars`, an
 #' ordinal, count or censored listed indicator, full covariances or
 #' `direct_effects`; (`latents_bad_data`) when no row observes a listed
@@ -65,7 +71,11 @@
 #' an observation (under `missing = "fiml"`). There is no measurement
 #' parameter: `"responses"` shows each profile's own category with
 #' probability one. Covariates, second order, stayers, weights and decoding
-#' apply as for any `multilpa_lta` fit. Refused (`latents_bad_argument`)
+#' apply as for any `multilpa_lta` fit; a bootstrap refit keeps the fit's
+#' states when a resampled or simulated panel misses one. Under
+#' `transitions = "occasion"` the logits of a move out of a state nobody is in
+#' before that move are not identified: they are fixed at zero and not counted
+#' (`latents_empty_transition_row`). Refused (`latents_bad_argument`)
 #' with more than one indicator, an ordinal, count or censored one,
 #' `n_profiles` other than its number of categories, full covariances or
 #' `direct_effects`.
@@ -79,10 +89,17 @@
 #' `transition_covariates`. With `mover_stayer = TRUE` the stayers are one of
 #' the classes predicted. `"group_coefficients"` holds the logits, one row
 #' per group class but the first and design term, with Wald standard errors
-#' (`parameter_inference()` block `"group"`); `"group_classes"` the average
-#' class probabilities. Refused (`latents_bad_argument`) with one group class;
-#' (`latents_bad_data`) for a covariate that changes within a unit;
-#' (`latents_bad_covariate`) for a constant or collinear one.
+#' (`parameter_inference()` block `"group"`, reported by the case bootstrap
+#' too); `"group_classes"` the average class probabilities, weighted by
+#' `weights`. A covariate that separates the classes sends a logit to infinity:
+#' the fit is a boundary fit (`latents_boundary`) and Wald inference is refused
+#' (`latents_boundary_fit`). On a panel too short to identify the group classes
+#' by itself (two occasions, say) the membership model can identify them, when
+#' the covariates take at least as many distinct value combinations as there
+#' are group classes and design columns together; with fewer the fit is
+#' refused (`latents_unidentified`). Refused (`latents_bad_argument`) with one
+#' group class; (`latents_bad_data`) for a covariate that changes within a
+#' unit; (`latents_bad_covariate`) for a constant or collinear one.
 #'
 #' @section Direct effects:
 #' `direct_effects` moves an indicator with a covariate in every profile, as
@@ -97,7 +114,10 @@
 #' estimates with Wald standard errors. Refused (`latents_bad_argument`)
 #' with full covariances or a `model` other than EEI or VVI, perfect
 #' measurement or partial invariance; (`latents_bad_data`) for a covariate
-#' that is constant where its indicator is observed.
+#' that is constant where its indicator is observed; (`latents_not_identified`)
+#' for covariates of one indicator that are collinear there, and under
+#' `measurement = "occasion"` for a covariate that is constant, or covariates
+#' that are collinear, in the rows of one occasion.
 #'
 #' @section Known classes:
 #' With `known_class`, a unit of known class `h` has the likelihood

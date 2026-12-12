@@ -26,6 +26,12 @@ the data's own gaps). The listed indicators are continuous or
 categorical; the covariances diagonal (\code{model = "EEI"} or \code{"VVI"} too).
 \code{"profiles"} and \code{"responses"} give an occasion-specific indicator one
 row per occasion, with its \code{occasion}; \code{coef()} names it \code{y1.occasion_2}.
+A categorical indicator keeps its categories at every occasion: one
+nobody takes at an occasion has a response probability at its floor there
+(a boundary, as under \code{measurement = "occasion"}). The fit is compared,
+refitted and checked against data in the indicators as supplied, and
+\code{plot(fit, what = "profiles")} draws each indicator once, one panel per
+occasion.
 Refused (\code{latents_bad_argument}) for an indicator not in \code{vars}, an
 ordinal, count or censored listed indicator, full covariances or
 \code{direct_effects}; (\code{latents_bad_data}) when no row observes a listed
@@ -44,7 +50,11 @@ transition proportions. A missing state is a step of the chain without
 an observation (under \code{missing = "fiml"}). There is no measurement
 parameter: \code{"responses"} shows each profile's own category with
 probability one. Covariates, second order, stayers, weights and decoding
-apply as for any \code{multilpa_lta} fit. Refused (\code{latents_bad_argument})
+apply as for any \code{multilpa_lta} fit; a bootstrap refit keeps the fit's
+states when a resampled or simulated panel misses one. Under
+\code{transitions = "occasion"} the logits of a move out of a state nobody is in
+before that move are not identified: they are fixed at zero and not counted
+(\code{latents_empty_transition_row}). Refused (\code{latents_bad_argument})
 with more than one indicator, an ordinal, count or censored one,
 \code{n_profiles} other than its number of categories, full covariances or
 \code{direct_effects}.
@@ -60,10 +70,17 @@ row and must be the same at all its rows; factors are expanded as for
 \code{transition_covariates}. With \code{mover_stayer = TRUE} the stayers are one of
 the classes predicted. \code{"group_coefficients"} holds the logits, one row
 per group class but the first and design term, with Wald standard errors
-(\code{parameter_inference()} block \code{"group"}); \code{"group_classes"} the average
-class probabilities. Refused (\code{latents_bad_argument}) with one group class;
-(\code{latents_bad_data}) for a covariate that changes within a unit;
-(\code{latents_bad_covariate}) for a constant or collinear one.
+(\code{parameter_inference()} block \code{"group"}, reported by the case bootstrap
+too); \code{"group_classes"} the average class probabilities, weighted by
+\code{weights}. A covariate that separates the classes sends a logit to infinity:
+the fit is a boundary fit (\code{latents_boundary}) and Wald inference is refused
+(\code{latents_boundary_fit}). On a panel too short to identify the group classes
+by itself (two occasions, say) the membership model can identify them, when
+the covariates take at least as many distinct value combinations as there
+are group classes and design columns together; with fewer the fit is
+refused (\code{latents_unidentified}). Refused (\code{latents_bad_argument}) with one
+group class; (\code{latents_bad_data}) for a covariate that changes within a
+unit; (\code{latents_bad_covariate}) for a constant or collinear one.
 }
 
 \section{Direct effects}{
@@ -80,7 +97,10 @@ are reported at a covariate value of zero. \code{"direct_effects"} holds the
 estimates with Wald standard errors. Refused (\code{latents_bad_argument})
 with full covariances or a \code{model} other than EEI or VVI, perfect
 measurement or partial invariance; (\code{latents_bad_data}) for a covariate
-that is constant where its indicator is observed.
+that is constant where its indicator is observed; (\code{latents_not_identified})
+for covariates of one indicator that are collinear there, and under
+\code{measurement = "occasion"} for a covariate that is constant, or covariates
+that are collinear, in the rows of one occasion.
 }
 
 \section{Known classes}{
