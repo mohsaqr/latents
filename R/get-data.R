@@ -940,9 +940,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
         "data", in_all = FALSE),
       standardized = .multilpa_table(
         function(x, data = NULL, level = 0.95, vcov_type = NULL) {
-          table <- .fms_view_table(x, "standardized", data, level, vcov_type)
-          if (is.null(x$rotation)) table else
-            .latents_rotated_standardized(x, table, data, level, vcov_type)
+          if (is.null(x$rotation)) .fms_view_table(x, "standardized", data, level, vcov_type) else
+            .latents_rotated_standardized(x, data, level, vcov_type)
         },
         c("data", "level", "vcov_type"), in_all = FALSE),
       r_squared = .multilpa_table(
