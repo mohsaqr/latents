@@ -20,7 +20,8 @@ fmm(
   count = character(),
   profile_covariates = character(),
   factor_regressions = character(),
-  direct_effects = character()
+  direct_effects = character(),
+  rotation = "none"
 )
 }
 \arguments{
@@ -97,6 +98,13 @@ effects equal across profiles; a list named by the terms, with values
 \item{direct_effects}{Direct effects of covariates on indicators, each
 term \code{"indicator ~ covariate"} (Mplus's \verb{y ON x}), equal across profiles
 or, in a list, \code{"varying"}, as \code{factor_regressions}.}
+
+\item{rotation}{The rotation of an exploratory solution with two or more
+factors: \code{"none"} (default, the form the model is estimated in),
+\code{"geomin"}, \code{"oblimin"}, \code{"varimax"} or \code{"target"}, or a list of \code{method}
+and its settings. The loadings are then reported rotated, with
+delta-method standard errors, and the fit has the tables
+\code{"factor_correlations"} and \code{"rotation"}. See \link{fmm-rotation}.}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
@@ -229,33 +237,15 @@ analysis needs at least one more profile than factors.
 
 \section{Rotation}{
 
-Loadings are identified only up to a rotation of the factors. A mixture
-of factor analysers (intercepts varying, factor variances equal) has
-factors of variance one, and its loadings are reported, and their
-standard errors computed, in one canonical form: the first indicator
-loads on the first factor only, the second on the first two, and so on
-(zeros above the diagonal), and each factor's sign makes its loadings sum
-to a positive number. Equal loadings share one canonical form. The models
-of Clark et al. are reported in theirs and Mplus's: the first loading of
-each factor is one and the factor variances are estimated; with two or
-more factors, indicator \code{j} loads one on factor \code{j} and zero on the other
-first \code{n_factors} factors, an exploratory solution with correlated
-factors. The order of \code{vars} therefore decides the rotation when there
-are two or more factors. The implied covariances, the likelihood and the
-profiles do not depend on it, but convergence does: put a good indicator
-of each factor first, since reference indicators of one factor make the
-factors nearly collinear and the EM algorithm very slow; \code{fmm()} warns
-when they are.
-
-A confirmatory model (\code{n_factors} a list) has no rotation: every loading
-outside the list is zero. A mixture of factor analysers then has
-uncorrelated factors of variance one, every listed loading free and each
-factor's sign making its loadings sum to a positive number. A model of
-Clark et al. has correlated factors, each identified by its first listed
-indicator, its reference, which loads one on its factor and on no other.
-Each factor needs two indicators, the references must differ, and with
-two or more factors each factor needs at least \code{n_factors - 1} indicators
-that do not load on it.
+Loadings are identified only up to a rotation of the factors. An
+exploratory model is estimated, and by default reported, in one
+identified form: zeros above the diagonal of the loadings for a mixture
+of factor analysers, reference indicators for the models of Clark et
+al., so that the order of \code{vars} decides the form. \code{rotation} reports a
+mixture of factor analysers with two or more factors under a geomin,
+oblimin, varimax or target rotation instead, with standard errors. A
+confirmatory model (\code{n_factors} a list) has no rotation. The forms, the
+criteria, their settings and the conventions are in \link{fmm-rotation}.
 }
 
 \section{Estimation}{
@@ -438,7 +428,9 @@ a control \code{fmm()} does not take, or a combination of \code{intercepts},
 latent class factor analysis with too few profiles, or a list in
 \code{n_factors} that identifies no model (see \emph{Rotation});
 \code{latents_bad_argument} also for a list naming a column not in \code{vars} or
-one factor twice. Warnings: \code{latents_collinear_references} when the
+one factor twice, or a \code{rotation} the model does not have or whose
+settings are invalid (\link{fmm-rotation}). Warnings:
+\code{latents_collinear_references} when the
 reference indicators of an exploratory model of Clark et al. define
 factors that correlate beyond 0.95. The fitting conditions are those of
 \code{\link[=lpa]{lpa()}}. With covariates or structural regressions:

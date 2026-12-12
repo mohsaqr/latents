@@ -285,16 +285,22 @@
 #' Cov(eta, y) Sigma^-1 Cov(y, eta)` (a row's missing indicators left out).
 #' @param theta The packed vector.
 #' @param spec,frame The specification and the model's data.
+#' @param transforms `NULL`, or one q by q matrix per profile: the factors
+#'   scored are `transform %*% eta`, the rotated factors of
+#'   `fmm(rotation = )` (R/factor-rotation.R).
 #' @return A list with `scores` and `variances` (rows by factors by profiles)
 #'   and `posterior`.
 #' @noRd
-.fms_factor_scores <- function(theta, spec, frame) {
+.fms_factor_scores <- function(theta, spec, frame, transforms = NULL) {
   parts <- .fms_unpack(theta, spec)
   q <- spec$q
   n <- frame$n
   posterior <- .fms_evaluate(theta, spec, frame, gradient = FALSE)$posterior
   rows <- unlist(lapply(frame$patterns, `[[`, "rows"))
-  per_profile <- lapply(parts$profiles, function(part) {
+  per_profile <- lapply(seq_along(parts$profiles), function(profile) {
+    part <- parts$profiles[[profile]]
+    # The factors' own combinations, or the rotated ones.
+    part$a <- (transforms[[profile]] %||% diag(q)) %*% part$a
     total <- part$a %*% part$psi %*% t(part$a)
     cross <- part$a %*% part$psi %*% t(part$g)
     pieces <- lapply(frame$patterns, function(pattern) {
@@ -345,7 +351,7 @@
 #' @noRd
 .fms_score_table <- function(fit, combined) {
   spec <- fit$spec
-  found <- .fms_factor_scores(fit$coefficients, spec, fit$frame)
+  found <- .fms_factor_scores(fit$coefficients, spec, fit$frame, fit$score_transforms)
   q <- spec$q
   k <- spec$k
   scored <- fit$frame$row %||% seq_len(fit$frame$n)
@@ -872,6 +878,8 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
                covariate_moments = list(profiles = rep(list(matrix(0, 0L, 0L)), spec$k)),
                converged = isTRUE(x$converged), boundary = isTRUE(x$boundary),
                profiles = if (length(assigned) == nrow(y)) as.integer(assigned[kept]),
+               score_transforms = if (!is.null(x$rotation))
+                 lapply(.latents_rotated(x), `[[`, "transform"),
                finite_sample = TRUE)
   if (!inference) return(view)
   view$no_inference <- if (!is.null(x$weights)) {

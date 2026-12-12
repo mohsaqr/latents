@@ -939,13 +939,24 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
         function(x, data = NULL) .fms_view_table(x, "class_factor_scores", data),
         "data", in_all = FALSE),
       standardized = .multilpa_table(
-        function(x, data = NULL, level = 0.95, vcov_type = NULL)
-          .fms_view_table(x, "standardized", data, level, vcov_type),
+        function(x, data = NULL, level = 0.95, vcov_type = NULL) {
+          table <- .fms_view_table(x, "standardized", data, level, vcov_type)
+          if (is.null(x$rotation)) table else
+            .latents_rotated_standardized(x, table, data, level, vcov_type)
+        },
         c("data", "level", "vcov_type"), in_all = FALSE),
       r_squared = .multilpa_table(
         function(x, data = NULL, level = 0.95, vcov_type = NULL)
           .fms_view_table(x, "r_squared", data, level, vcov_type),
         c("data", "level", "vcov_type"), in_all = FALSE)),
+    # A rotated exploratory fit (fmm(rotation = )) has the correlations of its
+    # rotated factors and the record of the rotation; no other fit lists them.
+    if (!is.null(x$rotation)) list(
+      factor_correlations = .multilpa_table(
+        function(x, data = NULL, vcov_type = NULL)
+          .latents_factor_correlation_frame(x, data = data, vcov_type = vcov_type),
+        c("data", "vcov_type")),
+      rotation = .multilpa_table(.latents_rotation_frame)),
     # Clark et al.'s factor mixture models also have factor means and
     # (co)variances, and intercepts apart from the profile means.
     if (.latents_is_clark_structure(x$covariance_structure)) list(

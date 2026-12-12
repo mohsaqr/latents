@@ -676,6 +676,12 @@
 #' @param direct_effects Direct effects of covariates on indicators, each
 #'   term `"indicator ~ covariate"` (Mplus's `y ON x`), equal across profiles
 #'   or, in a list, `"varying"`, as `factor_regressions`.
+#' @param rotation The rotation of an exploratory solution with two or more
+#'   factors: `"none"` (default, the form the model is estimated in),
+#'   `"geomin"`, `"oblimin"`, `"varimax"` or `"target"`, or a list of `method`
+#'   and its settings. The loadings are then reported rotated, with
+#'   delta-method standard errors, and the fit has the tables
+#'   `"factor_correlations"` and `"rotation"`. See [fmm-rotation].
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -765,33 +771,15 @@
 #'   factors would explain nothing; that is [lpa()]). Latent class factor
 #'   analysis needs at least one more profile than factors.
 #' @section Rotation:
-#'   Loadings are identified only up to a rotation of the factors. A mixture
-#'   of factor analysers (intercepts varying, factor variances equal) has
-#'   factors of variance one, and its loadings are reported, and their
-#'   standard errors computed, in one canonical form: the first indicator
-#'   loads on the first factor only, the second on the first two, and so on
-#'   (zeros above the diagonal), and each factor's sign makes its loadings sum
-#'   to a positive number. Equal loadings share one canonical form. The models
-#'   of Clark et al. are reported in theirs and Mplus's: the first loading of
-#'   each factor is one and the factor variances are estimated; with two or
-#'   more factors, indicator `j` loads one on factor `j` and zero on the other
-#'   first `n_factors` factors, an exploratory solution with correlated
-#'   factors. The order of `vars` therefore decides the rotation when there
-#'   are two or more factors. The implied covariances, the likelihood and the
-#'   profiles do not depend on it, but convergence does: put a good indicator
-#'   of each factor first, since reference indicators of one factor make the
-#'   factors nearly collinear and the EM algorithm very slow; `fmm()` warns
-#'   when they are.
-#'
-#'   A confirmatory model (`n_factors` a list) has no rotation: every loading
-#'   outside the list is zero. A mixture of factor analysers then has
-#'   uncorrelated factors of variance one, every listed loading free and each
-#'   factor's sign making its loadings sum to a positive number. A model of
-#'   Clark et al. has correlated factors, each identified by its first listed
-#'   indicator, its reference, which loads one on its factor and on no other.
-#'   Each factor needs two indicators, the references must differ, and with
-#'   two or more factors each factor needs at least `n_factors - 1` indicators
-#'   that do not load on it.
+#'   Loadings are identified only up to a rotation of the factors. An
+#'   exploratory model is estimated, and by default reported, in one
+#'   identified form: zeros above the diagonal of the loadings for a mixture
+#'   of factor analysers, reference indicators for the models of Clark et
+#'   al., so that the order of `vars` decides the form. `rotation` reports a
+#'   mixture of factor analysers with two or more factors under a geomin,
+#'   oblimin, varimax or target rotation instead, with standard errors. A
+#'   confirmatory model (`n_factors` a list) has no rotation. The forms, the
+#'   criteria, their settings and the conventions are in [fmm-rotation].
 #' @section Estimation:
 #'   The EM algorithm of the profile models, accelerated by SQUAREM. For a
 #'   mixture of factor analysers the M-step takes alternating conditional
@@ -963,7 +951,9 @@
 #'   latent class factor analysis with too few profiles, or a list in
 #'   `n_factors` that identifies no model (see *Rotation*);
 #'   `latents_bad_argument` also for a list naming a column not in `vars` or
-#'   one factor twice. Warnings: `latents_collinear_references` when the
+#'   one factor twice, or a `rotation` the model does not have or whose
+#'   settings are invalid ([fmm-rotation]). Warnings:
+#'   `latents_collinear_references` when the
 #'   reference indicators of an exploratory model of Clark et al. define
 #'   factors that correlate beyond 0.95. The fitting conditions are those of
 #'   [lpa()]. With covariates or structural regressions:
@@ -1124,7 +1114,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 factor_variances = c("equal", "varying", "zero"), ...,
                 categorical = character(), ordinal = character(),
                 count = character(), profile_covariates = character(),
-                factor_regressions = character(), direct_effects = character()) {
+                factor_regressions = character(), direct_effects = character(),
+                rotation = "none") {
   call <- match.call()
   # Read before `variance_model` is matched, which makes it supplied.
   variance_given <- !missing(variance_model)
@@ -1150,6 +1141,15 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   controls <- list(...)
   structural <- length(profile_covariates) > 0L || length(factor_regressions) > 0L ||
     length(direct_effects) > 0L
+  if (.latents_rotation_requested(rotation) &&
+      (structural || length(c(categorical, ordinal, count)) > 0L)) {
+    stop(errorCondition(paste(
+      "`rotation` belongs to an exploratory factor mixture of continuous",
+      "indicators without covariates; with `categorical`, `ordinal` or `count`",
+      "indicators, `profile_covariates`, `factor_regressions` or",
+      "`direct_effects` the loadings are reported as estimated."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (structural && length(c(categorical, ordinal, count)) > 0L) {
     stop(errorCondition(paste(
       "`profile_covariates`, `factor_regressions` and `direct_effects` belong to",
@@ -1208,12 +1208,19 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                                   list(loadings = loadings, variance_model = variance_model,
                                        intercepts = intercepts,
                                        factor_variances = factor_variances))
+  # Read once the model is known to be one: the defaults depend on the number
+  # of factors. `NULL` is no rotation.
+  rotation <- if (.latents_rotation_requested(rotation)) {
+    .latents_rotation_check_model(model$structure)
+    .latents_rotation_spec(rotation, vars, length(model$names), controls$seed)
+  }
   arguments <- c(list(data = data, vars = vars, id = NULL,
                       n_profiles = n_profiles), controls,
                  list(.call = call, .factor_structure = model$structure))
   plan <- .multilpa_quiet_single_level(do.call(.multilpa_setup, arguments, quote = TRUE))
   fit <- .latents_fmm_label(.multilpa_run_plan(plan, plan$cores), model$names)
   .latents_warn_unspanned_factors(fit)
+  fit <- .latents_rotate_fit(fit, rotation)
   fit$call <- call
   .latents_keep_data(fit, data)
 }
@@ -1408,6 +1415,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @noRd
 .latents_loadings_frame <- function(x, data = NULL, vcov_type = NULL) {
   .latents_require_factor_fit(x)
+  # A rotated fit reports its rotated loadings (R/factor-rotation.R).
+  if (!is.null(x$rotation)) return(.latents_rotated_loadings_frame(x, data, vcov_type))
   loadings <- .latents_factor_loadings(x)
   vars <- .multilpa_continuous_names(x)
   d <- length(vars)
@@ -1473,6 +1482,18 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #' @return A named numeric vector, or `NULL`.
 #' @noRd
 .latents_factor_errors <- function(x, data, vcov_type = NULL) {
+  covariance <- .latents_factor_covariance(x, data, vcov_type)
+  if (is.null(covariance)) return(NULL)
+  sqrt(pmax(diag(covariance), 0))
+}
+
+#' Covariance of the chart coordinates of a factor-analyser fit
+#' @inheritParams .latents_factor_errors
+#' @return The covariance of the fit's unconstrained coordinates, named as
+#'   [coef()] names them, or `NULL` with the notice of
+#'   `.latents_factor_errors()`.
+#' @noRd
+.latents_factor_covariance <- function(x, data, vcov_type = NULL) {
   # An omitted `vcov_type` stays omitted, so parameter_inference() chooses.
   chosen <- if (is.null(vcov_type)) list() else
     list(vcov_type = .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type"))
@@ -1490,8 +1511,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
     })
   }
   if (is.null(inference)) return(NULL)
-  covariance <- attr(inference, "covariance_unconstrained")
-  sqrt(pmax(diag(covariance), 0))
+  attr(inference, "covariance_unconstrained")
 }
 
 #' Refuse a factor table for a fit without factors

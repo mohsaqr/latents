@@ -53,9 +53,11 @@ utils::globalVariables(c("loading", "low", "high"))
     ggplot2::facet_wrap(ggplot2::vars(factor), nrow = 1L) +
     .gg_scales(key, c("colour", "fill", "shape"), legend = !factor$loadings_shared) +
     .gg_titles(main, subtitle, "Factor loadings",
-               sprintf("%s; %s%s", x$covariance_structure,
+               sprintf("%s; %s%s%s", x$covariance_structure,
                        if (factor$loadings_shared) "loadings equal across profiles" else
                          "loadings by profile",
+                       if (is.null(x$rotation)) "" else
+                         sprintf("; %s", .latents_rotation_label(x)),
                        if (isTRUE(intervals)) ", 95% Wald intervals" else ""),
                caption = if (any(fixed))
                  "Reference loadings are fixed at 1 and have no interval.") +
