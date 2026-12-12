@@ -296,9 +296,9 @@
         "predictor. Use `missing = \"omit\"` to fit the complete rows."), sum(!complete)),
         "latents_missing_data")
     }
-    message(messageCondition(sprintf(
+    .multilpa_notice(sprintf(
       "%d incomplete rows were left out; %d rows are fitted.", sum(!complete),
-      sum(complete)), class = "latents_rows_dropped", call = NULL))
+      sum(complete)), "latents_rows_dropped")
   }
   kept <- which(complete)
   time <- response$time[kept]
@@ -1282,9 +1282,9 @@
     selected = seq_along(runs) == selected, stringsAsFactors = FALSE)
   best <- runs[[selected]]
   if (any(degenerate)) {
-    message(messageCondition(sprintf(
+    .multilpa_notice(sprintf(
       "%d of %d starts degenerated (an empty class or a collapsed scale) and were set aside.",
-      sum(degenerate), length(runs)), class = "latents_degenerate_start", call = NULL))
+      sum(degenerate), length(runs)), "latents_degenerate_start")
   }
   if (!best$converged) {
     warning(warningCondition(sprintf(paste(

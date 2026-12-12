@@ -72,9 +72,9 @@
         "predictor. Use `missing = \"omit\"` to fit the complete rows."), sum(!complete)),
         "latents_missing_data")
     }
-    message(messageCondition(sprintf(
+    .multilpa_notice(sprintf(
       "%d incomplete rows were left out; %d persons are fitted.", sum(!complete),
-      sum(complete)), class = "latents_rows_dropped", call = NULL))
+      sum(complete)), "latents_rows_dropped")
   }
   kept <- which(complete)
   period <- response$time[kept]
