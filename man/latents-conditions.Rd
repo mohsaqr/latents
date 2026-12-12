@@ -52,11 +52,9 @@ name; an enumerated option such as \code{missing}, \code{boundary},
 \code{variance_model}, \code{covariance_model}, \code{vcov_type} or \code{adjust} given a
 value that is not one of its choices; or an argument the function or table
 does not use.}
-\item{\code{latents_bad_time}}{\code{time} is missing, or repeats a position within
-a group.}
+\item{\code{latents_bad_time}}{\code{time} is missing or repeats within a group.}
 \item{\code{latents_bad_categorical}}{A categorical indicator cannot be
-encoded, or \code{min_probability} is too large for its number of
-categories.}
+ encoded, or \code{min_probability} is too large for its categories.}
 \item{\code{latents_bad_start}}{Supplied starting values lack a block the
 model needs, have the wrong shape, or carry labels naming an indicator
 or category the fit does not have.}
@@ -120,8 +118,7 @@ workers than \code{cores} asks for; the fit uses the number that fits (fields
 \item{\code{latents_unknown_cores}}{\code{cores} is above one but the platform does
 not report its processor count (for example R in WebAssembly); the fit
 uses one core.}
-\item{\code{latents_no_converge}}{A fit required by the request did not
-converge.}
+\item{\code{latents_no_converge}}{A required fit did not converge.}
 \item{\code{latents_vanished_density}}{Every component density is zero, or one
 overflowed, at a point EM reached: the start is recorded as failed
 (\code{get_results(x, "starts")}), and a fit whose every start fails
@@ -552,9 +549,8 @@ after the last observed one are not counted and do not warn.}
 little fitted information to verify row order (for example only a
 repeated group identifier). The result assumes the rows are in fitting
 order.}
-\item{\code{latents_pooled_errors}}{\code{\link[=three_step]{three_step()}} was given a fit with
-direct effects of a covariate on its indicators: its classification
-errors differ with the covariate, and the correction pools them.}
+\item{\code{latents_pooled_errors}}{\code{\link[=three_step]{three_step()}} on a fit with direct
+ effects: classification errors vary with the covariate but are pooled.}
 \item{\code{latents_random_boundary}}{A growth mixture's random-effect
 covariance is degenerate in a class (a variance at its floor, or
 perfectly correlated random effects), or, with \code{residual_correlation},

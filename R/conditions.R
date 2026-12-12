@@ -43,11 +43,9 @@
 #'     `variance_model`, `covariance_model`, `vcov_type` or `adjust` given a
 #'     value that is not one of its choices; or an argument the function or table
 #'     does not use.}
-#'   \item{`latents_bad_time`}{`time` is missing, or repeats a position within
-#'     a group.}
+#'   \item{`latents_bad_time`}{`time` is missing or repeats within a group.}
 #'   \item{`latents_bad_categorical`}{A categorical indicator cannot be
-#'     encoded, or `min_probability` is too large for its number of
-#'     categories.}
+#'     encoded, or `min_probability` is too large for its categories.}
 #'   \item{`latents_bad_start`}{Supplied starting values lack a block the
 #'     model needs, have the wrong shape, or carry labels naming an indicator
 #'     or category the fit does not have.}
@@ -109,8 +107,7 @@
 #'   \item{`latents_unknown_cores`}{`cores` is above one but the platform does
 #'     not report its processor count (for example R in WebAssembly); the fit
 #'     uses one core.}
-#'   \item{`latents_no_converge`}{A fit required by the request did not
-#'     converge.}
+#'   \item{`latents_no_converge`}{A required fit did not converge.}
 #'   \item{`latents_vanished_density`}{Every component density is zero, or one
 #'     overflowed, at a point EM reached: the start is recorded as failed
 #'     (`get_results(x, "starts")`), and a fit whose every start fails
@@ -535,9 +532,8 @@
 #'     little fitted information to verify row order (for example only a
 #'     repeated group identifier). The result assumes the rows are in fitting
 #'     order.}
-#'   \item{`latents_pooled_errors`}{[three_step()] was given a fit with
-#'     direct effects of a covariate on its indicators: its classification
-#'     errors differ with the covariate, and the correction pools them.}
+#'   \item{`latents_pooled_errors`}{[three_step()] on a fit with direct
+#'     effects: classification errors vary with the covariate but are pooled.}
 #'   \item{`latents_random_boundary`}{A growth mixture's random-effect
 #'     covariance is degenerate in a class (a variance at its floor, or
 #'     perfectly correlated random effects), or, with `residual_correlation`,

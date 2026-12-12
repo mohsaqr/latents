@@ -276,20 +276,6 @@
   crossprod(scores) - spread + curvature
 }
 
-#' A block-diagonal matrix from square blocks
-#' @param blocks A list of square matrices.
-#' @return The block-diagonal matrix.
-#' @noRd
-.latents_block_diagonal <- function(blocks) {
-  sizes <- vapply(blocks, nrow, integer(1))
-  starts <- cumsum(sizes) - sizes
-  do.call(rbind, lapply(seq_along(blocks), function(block) {
-    rows <- matrix(0, sizes[[block]], sum(sizes))
-    rows[, starts[[block]] + seq_len(sizes[[block]])] <- blocks[[block]]
-    rows
-  }))
-}
-
 #' Per-unit influence of the categorical step-three model on its probabilities
 #'
 #' The influence of a unit on the parameters is `I^{-1} s_i`; its category
