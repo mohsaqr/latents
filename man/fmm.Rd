@@ -266,17 +266,30 @@ and \code{factor_variances = "zero"} are refused.
 
 The factor is integrated out of each response pattern in each profile by
 adaptive quadrature, equally spaced nodes at the pattern's posterior
-mean and spread (Naylor & Smith, 1982), doubled until the log likelihood
-is settled. Estimation is EM over the profiles and the factor (Bock &
-Aitkin, 1981), then Newton steps on the marginal likelihood, whose
-observed information gives the standard errors (\code{vcov_type = "robust"}
-for the sandwich). The controls in \code{...} are \code{n_starts} (default 4)
+mean and spread (Naylor & Smith, 1982), doubled until two further
+doublings no longer move the log likelihood and the nodes lie closer
+together than the steepest indicator's response curve is wide (Trefethen
+& Weideman, 2014). Estimation is EM over the profiles and the factor
+(Bock & Aitkin, 1981), each step halved where it would lower the
+likelihood, then Newton steps on the marginal likelihood, whose observed
+information gives the standard errors (\code{vcov_type = "robust"} for the
+sandwich). Cumulative thresholds are searched as the first one and the
+logs of the gaps between them, so they stay in order. A gap that closes
+or a response probability below \code{1e-6} (a category with no probability
+in a profile) and a factor variance on \code{min_variance} are boundaries: the fit says so (\code{latents_boundary}) and
+gives no Wald inference there, and none when it has not converged. A
+model of categorical and ordinal indicators whose parameters the
+response table cannot tell apart is refused (\code{latents_not_identified};
+tables of up to 4096 cells are judged, by the rank of the Jacobian of
+their probabilities). The controls in \code{...} are \code{n_starts} (default 4)
 and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
 \code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
 \verb{STITERATIONS = 10} (raise them for a model that will be reported, and
 check that the best log likelihood is replicated in
-\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (default 1000), \code{tol} (the largest
-score per observed value at a maximum, default \code{1e-8}), \code{min_variance}
+\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the EM iterations of a
+start, default 1000; \code{0} evaluates the starts and moves nothing), \code{tol}
+(the largest score per observed value at a maximum, default \code{1e-8}: the
+Newton steps stop below it), \code{min_variance}
 (the factor variance's lower bound, default \code{1e-4}), \code{missing}
 (\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
 \code{select_start}. The fit, of class \code{latents_fmm_categorical}, has
@@ -295,7 +308,8 @@ factor's posterior mean and standard deviation per row), \code{"entropy"},
 \section{Conditions}{
 
 Errors: \code{latents_bad_argument} for an argument outside its range, a
-non-numeric indicator, \code{n_factors} not below the number of indicators,
+non-numeric indicator, an indicator named twice in \code{vars}, \code{n_factors}
+not below the number of indicators,
 a control \code{fmm()} does not take, or a combination of \code{intercepts},
 \code{loadings} and \code{factor_variances} that defines no model (see \emph{Models});
 \code{latents_unidentified} for a number of factors above the Ledermann bound,
@@ -306,14 +320,22 @@ one factor twice. Warnings: \code{latents_collinear_references} when the
 reference indicators of an exploratory model of Clark et al. define
 factors that correlate beyond 0.95. The fitting conditions are those of
 \code{\link[=lpa]{lpa()}}. With categorical indicators: \code{latents_bad_argument} for a
-switch or control the model does not take; \code{latents_bad_data} for an
-indicator in \code{categorical} with more than two categories;
-\code{latents_unidentified} for more parameters than response patterns;
+switch or control the model does not take, or a control given twice;
+\code{latents_bad_data} for an indicator in \code{categorical} with more than two
+categories; \code{latents_unidentified} for more parameters than response
+patterns and \code{latents_not_identified} for a response table whose
+probabilities the parameters move in fewer directions than there are
+parameters; \code{latents_memory_required} for more distinct response
+patterns than the working memory allowed (option
+\code{latents.fmm_memory_limit}, in bytes, default 16 GiB) holds;
 \code{latents_failed_starts} when every start fails (an error) or some do (a
 warning); warnings \code{latents_unconverged} (a score not zero, or an
 integral not settled) and \code{latents_boundary} (an empty profile, a factor
-variance at its bound or a singular information, which withhold the
-standard errors).
+variance at its bound, a response probability of zero in a profile,
+ordinal thresholds that meet, or a singular
+information, which withhold the standard errors). \code{\link[=vcov]{vcov()}} raises
+\code{latents_boundary_fit} for a fit at a boundary and \code{latents_no_converge}
+for one that has not converged.
 }
 
 \examples{
@@ -400,6 +422,9 @@ class analysis for evaluating accuracy of diagnostic tests. \emph{Biometrics,
 Rost, J. (1990). Rasch models in latent classes: An integration of two
 approaches to item analysis. \emph{Applied Psychological Measurement, 14},
 271-282.
+
+Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
+convergent trapezoidal rule. \emph{SIAM Review, 56}, 385-458.
 }
 \seealso{
 \code{\link[=lpa]{lpa()}} for profiles without factors; \code{\link[=enumerate_fmm]{enumerate_fmm()}} to

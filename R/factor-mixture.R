@@ -803,17 +803,30 @@
 #'
 #'   The factor is integrated out of each response pattern in each profile by
 #'   adaptive quadrature, equally spaced nodes at the pattern's posterior
-#'   mean and spread (Naylor & Smith, 1982), doubled until the log likelihood
-#'   is settled. Estimation is EM over the profiles and the factor (Bock &
-#'   Aitkin, 1981), then Newton steps on the marginal likelihood, whose
-#'   observed information gives the standard errors (`vcov_type = "robust"`
-#'   for the sandwich). The controls in `...` are `n_starts` (default 4)
+#'   mean and spread (Naylor & Smith, 1982), doubled until two further
+#'   doublings no longer move the log likelihood and the nodes lie closer
+#'   together than the steepest indicator's response curve is wide (Trefethen
+#'   & Weideman, 2014). Estimation is EM over the profiles and the factor
+#'   (Bock & Aitkin, 1981), each step halved where it would lower the
+#'   likelihood, then Newton steps on the marginal likelihood, whose observed
+#'   information gives the standard errors (`vcov_type = "robust"` for the
+#'   sandwich). Cumulative thresholds are searched as the first one and the
+#'   logs of the gaps between them, so they stay in order. A gap that closes
+#'   or a response probability below `1e-6` (a category with no probability
+#'   in a profile) and a factor variance on `min_variance` are boundaries: the fit says so (`latents_boundary`) and
+#'   gives no Wald inference there, and none when it has not converged. A
+#'   model of categorical and ordinal indicators whose parameters the
+#'   response table cannot tell apart is refused (`latents_not_identified`;
+#'   tables of up to 4096 cells are judged, by the rank of the Jacobian of
+#'   their probabilities). The controls in `...` are `n_starts` (default 4)
 #'   and `n_screen` (default `5 * n_starts`) random starts screened by
 #'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
 #'   `STITERATIONS = 10` (raise them for a model that will be reported, and
 #'   check that the best log likelihood is replicated in
-#'   `get_results(fit, "starts")`); `seed`, `max_iter` (default 1000), `tol` (the largest
-#'   score per observed value at a maximum, default `1e-8`), `min_variance`
+#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the EM iterations of a
+#'   start, default 1000; `0` evaluates the starts and moves nothing), `tol`
+#'   (the largest score per observed value at a maximum, default `1e-8`: the
+#'   Newton steps stop below it), `min_variance`
 #'   (the factor variance's lower bound, default `1e-4`), `missing`
 #'   (`"fiml"` integrates missing responses out), `ordinal_model` and
 #'   `select_start`. The fit, of class `latents_fmm_categorical`, has
@@ -829,7 +842,8 @@
 #'   `"information_criteria"`, `"fit"` and `"starts"`.
 #' @section Conditions:
 #'   Errors: `latents_bad_argument` for an argument outside its range, a
-#'   non-numeric indicator, `n_factors` not below the number of indicators,
+#'   non-numeric indicator, an indicator named twice in `vars`, `n_factors`
+#'   not below the number of indicators,
 #'   a control `fmm()` does not take, or a combination of `intercepts`,
 #'   `loadings` and `factor_variances` that defines no model (see *Models*);
 #'   `latents_unidentified` for a number of factors above the Ledermann bound,
@@ -840,14 +854,22 @@
 #'   reference indicators of an exploratory model of Clark et al. define
 #'   factors that correlate beyond 0.95. The fitting conditions are those of
 #'   [lpa()]. With categorical indicators: `latents_bad_argument` for a
-#'   switch or control the model does not take; `latents_bad_data` for an
-#'   indicator in `categorical` with more than two categories;
-#'   `latents_unidentified` for more parameters than response patterns;
+#'   switch or control the model does not take, or a control given twice;
+#'   `latents_bad_data` for an indicator in `categorical` with more than two
+#'   categories; `latents_unidentified` for more parameters than response
+#'   patterns and `latents_not_identified` for a response table whose
+#'   probabilities the parameters move in fewer directions than there are
+#'   parameters; `latents_memory_required` for more distinct response
+#'   patterns than the working memory allowed (option
+#'   `latents.fmm_memory_limit`, in bytes, default 16 GiB) holds;
 #'   `latents_failed_starts` when every start fails (an error) or some do (a
 #'   warning); warnings `latents_unconverged` (a score not zero, or an
 #'   integral not settled) and `latents_boundary` (an empty profile, a factor
-#'   variance at its bound or a singular information, which withhold the
-#'   standard errors).
+#'   variance at its bound, a response probability of zero in a profile,
+#'   ordinal thresholds that meet, or a singular
+#'   information, which withhold the standard errors). [vcov()] raises
+#'   `latents_boundary_fit` for a fit at a boundary and `latents_no_converge`
+#'   for one that has not converged.
 #' @references
 #' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 #' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
@@ -891,6 +913,9 @@
 #' Rost, J. (1990). Rasch models in latent classes: An integration of two
 #' approaches to item analysis. *Applied Psychological Measurement, 14*,
 #' 271-282.
+#'
+#' Trefethen, L. N., & Weideman, J. A. C. (2014). The exponentially
+#' convergent trapezoidal rule. *SIAM Review, 56*, 385-458.
 #' @seealso [lpa()] for profiles without factors; [enumerate_fmm()] to
 #'   compare numbers of profiles and factor structures.
 #' @examples

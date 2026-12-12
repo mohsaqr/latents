@@ -26,7 +26,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' @param type `"observed"` (inverse observed information) or `"robust"` (the
 #'   sandwich, the rows as units; Mplus's MLR without its `n / (n - 1)`).
 #' @return A named covariance matrix. Raises `latents_boundary_fit` when the
-#'   fit is at a boundary or has no positive definite information.
+#'   fit is at a boundary, has no positive definite information or was not
+#'   estimated, and `latents_no_converge` when it did not converge.
 #' @noRd
 .fmc_vcov <- function(fit, type = c("observed", "robust")) {
   type <- match.arg(type)
@@ -34,6 +35,12 @@ utils::globalVariables(c("indicator", "loading", "profile"))
     stop(errorCondition(paste(
       "This fit was not estimated (`max_iter = 0`), so it has no covariance",
       "of its parameters."), class = "latents_boundary_fit", call = NULL))
+  }
+  if (!isTRUE(fit$converged)) {
+    stop(errorCondition(paste(
+      "This fit did not converge: its estimates are not at a maximum, so the",
+      "information there is not the covariance of an estimator. Refit with more",
+      "iterations or starts."), class = "latents_no_converge", call = NULL))
   }
   if (isTRUE(fit$boundary) || is.null(fit$information)) {
     stop(errorCondition(paste(
@@ -122,7 +129,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' @noRd
 .fmc_inference <- function(fit, level, vcov_type) {
   theta <- fit$coefficients
-  available <- !isTRUE(fit$boundary) && !is.null(fit$information) && fit$max_iter > 0L
+  available <- !isTRUE(fit$boundary) && !is.null(fit$information) && fit$max_iter > 0L &&
+    isTRUE(fit$converged)
   covariance <- if (available) .fmc_vcov(fit, vcov_type)
   standard_error <- if (available) sqrt(diag(covariance)) else rep(NA_real_, length(theta))
   derived <- .fmc_derived(fit)

@@ -104,6 +104,10 @@
 #'   \item{`latents_memory_limited`}{On Linux, the memory left allows fewer
 #'     workers than `cores` asks for; the fit uses the number that fits (fields
 #'     `requested`, `used` and `available`, in bytes). Results are unchanged.}
+#'   \item{`latents_memory_required`}{[fmm()] with categorical indicators has
+#'     more distinct response patterns than its working memory limit holds
+#'     (fields `required` and `limit`, in bytes; the limit is the option
+#'     `latents.fmm_memory_limit`). An error: nothing is fitted.}
 #'   \item{`latents_unknown_cores`}{`cores` is above one but the platform does
 #'     not report its processor count (for example R in WebAssembly); the fit
 #'     uses one core.}
@@ -386,7 +390,9 @@
 #'     deficient on the observed occasions; or `direct_effects` whose covariates
 #'     are collinear with each other and a constant on an indicator's rows
 #'     (in [lta()] with `measurement = "occasion"`, on the rows of each
-#'     occasion, where a covariate constant at one occasion is refused too).}
+#'     occasion, where a covariate constant at one occasion is refused too); or
+#'     [fmm()] with categorical indicators whose response-table Jacobian is
+#'     rank deficient.}
 #'   \item{`latents_missing_data`}{[mixture_regression()] with
 #'     `missing = "error"` met a missing value in a variable the model uses.}
 #'   \item{`latents_rows_dropped`}{[mixture_regression()] with

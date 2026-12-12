@@ -115,6 +115,10 @@ the fit uses the machine's count instead.}
 \item{\code{latents_memory_limited}}{On Linux, the memory left allows fewer
 workers than \code{cores} asks for; the fit uses the number that fits (fields
 \code{requested}, \code{used} and \code{available}, in bytes). Results are unchanged.}
+\item{\code{latents_memory_required}}{\code{\link[=fmm]{fmm()}} with categorical indicators has
+more distinct response patterns than its working memory limit holds
+(fields \code{required} and \code{limit}, in bytes; the limit is the option
+\code{latents.fmm_memory_limit}). An error: nothing is fitted.}
 \item{\code{latents_unknown_cores}}{\code{cores} is above one but the platform does
 not report its processor count (for example R in WebAssembly); the fit
 uses one core.}
@@ -405,7 +409,9 @@ specification whose random/residual covariance decomposition is rank
 deficient on the observed occasions; or \code{direct_effects} whose covariates
 are collinear with each other and a constant on an indicator's rows
 (in \code{\link[=lta]{lta()}} with \code{measurement = "occasion"}, on the rows of each
-occasion, where a covariate constant at one occasion is refused too).}
+occasion, where a covariate constant at one occasion is refused too); or
+\code{\link[=fmm]{fmm()}} with categorical indicators whose response-table Jacobian is
+rank deficient.}
 \item{\code{latents_missing_data}}{\code{\link[=mixture_regression]{mixture_regression()}} with
 \code{missing = "error"} met a missing value in a variable the model uses.}
 \item{\code{latents_rows_dropped}}{\code{\link[=mixture_regression]{mixture_regression()}} with
