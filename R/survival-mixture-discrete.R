@@ -35,8 +35,7 @@
     "error"
   }
   response <- .survmix_response(formula, data)
-  predictors <- formula
-  predictors[[2L]] <- NULL
+  predictors <- .survmix_predictors(formula, data)
   membership <- .mixture_as_formula(arguments$membership, "membership")
   .latents_require("`membership` must be variable names or a one-sided formula" =
                      inherits(membership, "formula") && length(membership) == 2L)
@@ -60,8 +59,12 @@
     refuse(sprintf("`data` has no column %s.",
                    paste(sprintf("`%s`", absent), collapse = ", ")))
   }
+  # Complete on the evaluated terms, not on the columns alone: `log(x)` of a
+  # negative `x` is missing though `x` is not.
+  frames <- lapply(list(predictors, membership), .survmix_frame, data = data,
+                   na_action = stats::na.pass)
   complete <- !is.na(response$time) & !is.na(response$status) &
-    stats::complete.cases(data[used])
+    stats::complete.cases(frames[[1L]]) & stats::complete.cases(frames[[2L]])
   if (!all(complete)) {
     if (identical(missing, "error")) {
       refuse(sprintf(paste(
@@ -84,6 +87,15 @@
       "A discrete-time survival model needs the time as the number of the",
       "period (1, 2, ...) in which the event or the censoring happened."))
   }
+  # Every period needs an event, so there cannot be more periods than events
+  # (asked before the periods are counted out: a period of 2^31 is not an
+  # integer, and one of a million would be a million columns).
+  if (max(period) > max(sum(status), 1)) {
+    refuse(sprintf(paste(
+      "The largest period is %s but only %d events are observed: the periods",
+      "must count from 1, with an event observed in each."),
+      format(max(period), scientific = FALSE), as.integer(sum(status))))
+  }
   period <- as.integer(round(period))
   n_periods <- max(period)
   events <- tabulate(period[status > 0], n_periods)
@@ -98,15 +110,27 @@
   fresh <- function(name) {
     utils::tail(make.unique(c(used, name)), 1L)
   }
-  names_built <- list(period = fresh("period"), event = fresh("event"),
-                      person = fresh("person"))
+  # One period has one hazard logit and nothing to contrast: its term is a
+  # column of ones, named as the factor's only level would be.
+  one_period <- n_periods == 1L
+  if (one_period && .mixture_is_count(n_classes) && n_classes > 1L) {
+    refuse(paste(
+      "A discrete-time survival mixture with a single period is one binary",
+      "outcome per person, whose classes are not identified; fit one class."),
+      "latents_not_identified")
+  }
+  names_built <- list(period = fresh(if (one_period) "period1" else "period"),
+                      event = fresh("event"), person = fresh("person"))
   persons <- data[kept, , drop = FALSE]
   rows <- rep(seq_along(kept), period)
   at <- sequence(period)
   expanded <- persons[rows, , drop = FALSE]
-  expanded[[names_built$period]] <- factor(at, levels = seq_len(n_periods))
+  expanded[[names_built$period]] <- if (one_period) 1 else
+    factor(at, levels = seq_len(n_periods))
   expanded[[names_built$event]] <- as.numeric(at == period[rows] & status[rows] > 0)
-  expanded[[names_built$person]] <- rows
+  # The person is identified by the row of `data`, as the row-level tables
+  # of the other families report it, so omitted rows leave gaps.
+  expanded[[names_built$person]] <- kept[rows]
   rownames(expanded) <- NULL
   labels <- attr(model_terms, "term.labels")
   hazard_formula <- stats::reformulate(c("0", names_built$period, labels),
@@ -125,7 +149,60 @@
                       at_risk = rev(cumsum(rev(tabulate(period, n_periods)))),
                       events = events))
   class(fit) <- c("latents_discrete_survival", class(fit))
+  .survmix_discrete_boundary(fit)
+}
+
+#' Flag the hazards of a discrete-time fit that sit at zero or one
+#'
+#' A period in which everyone still at risk has the event (or, in a class,
+#' no one does) has a hazard of one (zero): its logit runs off, the
+#' likelihood is flat in it, and the estimate printed is where the search
+#' stopped. A logit beyond 15 in size (a hazard within 3e-7 of the bound) is
+#' taken as such. Those coefficients are held: no standard error, interval
+#' or test, and none for the hazards and survival probabilities built on
+#' them.
+#' @param fit A `latents_discrete_survival` fit.
+#' @return `fit`, with `survival$boundary` (the coefficients' names) and the
+#'   stored inference's `held`; warns `latents_boundary_fit`.
+#' @noRd
+.survmix_discrete_boundary <- function(fit) {
+  mapped <- .survmix_discrete_map(fit)
+  estimates <- stats::coef(fit)
+  n_periods <- fit$survival$n_periods
+  extreme <- which(abs(mapped$logit) > 15)
+  period_terms <- .survmix_discrete_period_terms(fit)
+  # The logits are listed periods within classes; the coordinate held is the
+  # class's own logit of that period.
+  class_of <- (extreme - 1L) %/% n_periods + 1L
+  period_of <- (extreme - 1L) %% n_periods + 1L
+  names_held <- unique(sprintf("coefficient.class_%d.%s", class_of,
+                               period_terms[period_of]))
+  names_held <- intersect(names_held, names(estimates))
+  fit$survival$boundary <- names_held
+  if (length(names_held) == 0L) return(fit)
+  if (!is.null(fit$inference)) {
+    held <- fit$inference$held %||%
+      stats::setNames(rep(FALSE, length(fit$inference$theta)), names(fit$inference$theta))
+    held[names(held) %in% names_held] <- TRUE
+    fit$inference$held <- held
+  }
+  warning(warningCondition(sprintf(paste(
+    "%s at a boundary: the hazard of the period is estimated at zero or one in",
+    "its class (everyone still at risk has the event, or no one does), so its",
+    "logit runs off with a flat likelihood. The estimates shown are where the",
+    "search stopped; they have no standard error, interval or test."),
+    paste(paste(sprintf("`%s`", names_held), collapse = ", "),
+          if (length(names_held) > 1L) "are" else "is")),
+    class = "latents_boundary_fit", call = NULL))
   fit
+}
+
+#' The names of the period terms of a discrete-time fit, by period
+#' @noRd
+.survmix_discrete_period_terms <- function(fit) {
+  column <- fit$survival$columns$period
+  if (fit$survival$n_periods == 1L) column else
+    paste0(column, seq_len(fit$survival$n_periods))
 }
 
 #' Logit hazards of every class and period as a linear map of the estimates
@@ -146,8 +223,8 @@
   terms <- stats::delete.response(spec$terms)
   mean_design <- function(at) {
     persons <- survival$persons
-    persons[[survival$columns$period]] <- factor(rep(at, nrow(persons)),
-                                                 levels = seq_len(n_periods))
+    persons[[survival$columns$period]] <- if (n_periods == 1L) 1 else
+      factor(rep(at, nrow(persons)), levels = seq_len(n_periods))
     frame <- stats::model.frame(terms, persons, xlev = spec$xlevels,
                                 na.action = stats::na.fail)
     colMeans(stats::model.matrix(terms, frame, contrasts.arg = spec$contrasts))
@@ -177,8 +254,7 @@
 .survmix_discrete_hazards <- function(x, level, vcov_type) {
   mapped <- .survmix_discrete_map(x)
   covariance <- stats::vcov(x, type = vcov_type)
-  std_error <- if (anyNA(covariance)) rep(NA_real_, length(mapped$logit)) else
-    .inference_delta_se(mapped$map, covariance)
+  std_error <- .survmix_delta_se(mapped$map, covariance)
   critical <- stats::qnorm(1 - (1 - level) / 2)
   k <- x$spec$n_classes
   risk <- x$survival$risk
@@ -214,8 +290,7 @@
     weights %*% mapped$map[rows, , drop = FALSE]
   }))
   estimate <- log(as.vector(cumulative))
-  std_error <- if (anyNA(covariance)) rep(NA_real_, length(estimate)) else
-    .inference_delta_se(jacobian, covariance)
+  std_error <- .survmix_delta_se(jacobian, covariance)
   critical <- stats::qnorm(1 - (1 - level) / 2)
   data.frame(class = rep(paste0("class_", seq_len(k)), each = n_periods),
              period = rep(seq_len(n_periods), k), survival = exp(-exp(estimate)),
@@ -232,33 +307,83 @@
 #' @param what The table.
 #' @param level Confidence level.
 #' @param vcov_type `NULL` for the stored covariance, or its type.
+#' @param times For `"survival"` and `"hazards"`: the periods to report, whole
+#'   numbers from 1 to the number of periods; all by default. Refused
+#'   (`latents_bad_argument`) for another table.
 #' @param ... Passed to the mixture regression's tables.
 #' @return A data frame (a list of them for `"all"`).
 #' @noRd
 #' @export
 get_results.latents_discrete_survival <- function(x, what = "coefficients", level = 0.95,
-                                                  vcov_type = NULL, ...) {
+                                                  vcov_type = NULL, times = NULL, ...) {
   own <- c("hazards", "survival")
+  single <- is.character(what) && length(what) == 1L && !is.na(what)
+  n_periods <- x$survival$n_periods
+  if (!is.null(times)) {
+    periods <- is.numeric(times) && length(times) > 0L && all(is.finite(times)) &&
+      all(abs(times - round(times)) < sqrt(.Machine$double.eps)) &&
+      all(times >= 1 & times <= n_periods)
+    if (!periods || !(single && what %in% c(own, "all"))) {
+      stop(errorCondition(sprintf(paste(
+        "`times` chooses the periods of the \"survival\" and \"hazards\" tables of",
+        "a discrete-time fit: whole numbers from 1 to %d."), n_periods),
+        class = "latents_bad_argument", call = NULL))
+    }
+  }
   build <- function(table) {
     .mixture_require_level(level)
-    result <- switch(table,
-      hazards = .latents_table(
-        .survmix_discrete_hazards(x, level, vcov_type), level,
-        sprintf("Hazard of each period (%s%% CI)", format(100 * level))),
-      survival = .latents_table(
-        .survmix_discrete_survival(x, level, vcov_type), level,
-        sprintf("Survival after each period (%s%% CI)", format(100 * level))))
-    .latents_relabel(result, x)
+    rows <- switch(table,
+      hazards = .survmix_discrete_hazards(x, level, vcov_type),
+      survival = .survmix_discrete_survival(x, level, vcov_type))
+    if (!is.null(times)) {
+      rows <- rows[rows$period %in% round(times), , drop = FALSE]
+      rownames(rows) <- NULL
+    }
+    title <- if (identical(table, "hazards")) "Hazard of each period (%s%% CI)" else
+      "Survival after each period (%s%% CI)"
+    .latents_relabel(.latents_table(rows, level, sprintf(title, format(100 * level))), x)
   }
-  if (is.character(what) && length(what) == 1L && what %in% own) return(build(what))
-  if (identical(what, "all")) {
-    return(c(NextMethod(), stats::setNames(lapply(own, build), own)))
-  }
-  if (is.character(what) && length(what) == 1L && !is.na(what) &&
-      !what %in% .mixture_tables(x)) {
+  if (single && what %in% own) return(build(what))
+  if (single && !identical(what, "all") && !what %in% .mixture_tables(x)) {
     .multilpa_match_table(what, c(.mixture_tables(x), own))
   }
-  NextMethod()
+  # The person-period regression's own tables (`times` is not one of its
+  # arguments and is not passed on).
+  inherited <- get_results.latents_mixture_regression(x, what = what, level = level,
+                                                      vcov_type = vcov_type, ...)
+  held <- x$survival$boundary
+  unheld <- function(table) {
+    # A coefficient at a boundary has no Wald inference under any covariance.
+    at <- sprintf("coefficient.%s.%s", table$class, table$term) %in% held
+    table[at, intersect(c("std_error", "statistic", "p_value", "conf_low", "conf_high"),
+                        names(table))] <- NA_real_
+    table
+  }
+  if (identical(what, "all")) {
+    if (length(held) > 0L) inherited$coefficients <- unheld(inherited$coefficients)
+    return(c(inherited, stats::setNames(lapply(own, build), own)))
+  }
+  if (identical(what, "coefficients") && length(held) > 0L) unheld(inherited) else inherited
+}
+
+#' @noRd
+#' @param row.names,optional Unused; for the generic.
+#' @export
+as.data.frame.latents_discrete_survival <- function(x, row.names = NULL, optional = FALSE,
+                                                    what = "coefficients", ...) {
+  get_results.latents_discrete_survival(x, what = what, ...)
+}
+
+#' Covariance of a discrete-time fit, without that of a held coefficient
+#' @noRd
+#' @param type As `vcov_type`.
+#' @export
+vcov.latents_discrete_survival <- function(object, type = NULL, ...) {
+  covariance <- NextMethod()
+  held <- rownames(covariance) %in% object$survival$boundary
+  covariance[held, ] <- NA_real_
+  covariance[, held] <- NA_real_
+  covariance
 }
 
 #' @noRd
