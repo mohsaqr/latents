@@ -314,6 +314,13 @@
   # A Monte Carlo study refits the specification with other numbers of profiles.
   if (!is.null(n_profiles)) a$n_profiles <- n_profiles
   control <- .latents_refit_controls(fit, n_starts, max_iter, tol)
+  # The states of a perfect-measurement chain are the fit's, whether or not a
+  # simulated or resampled panel visits every one of them.
+  if (isTRUE(fit$perfect)) {
+    data[[a$vars]] <- .latents_declare_levels(
+      data[[a$vars]], fit$categorical_levels[[1L]], a$vars,
+      .multilpa_contributing_rows(data, fit$weights))
+  }
   # A known-class fit's group classes are its known classes, refitted as such.
   lta(data, a$vars, a$id, n_profiles = a$n_profiles, time = a$time,
       n_group_classes = if (is.null(a$known_class)) a$n_group_classes else 1L,

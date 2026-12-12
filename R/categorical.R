@@ -12,7 +12,9 @@
 #'   probability and is encoded as NA on the excluded rows. Declared joined-item
 #'   grids retain their full set of combinations.
 #' @return The observed categories, in their native type and declared order;
-#'   joined local-dependence items retain their full category grid.
+#'   joined local-dependence items retain their full category grid, and a
+#'   column marked by `.latents_declare_levels()` the categories it declares,
+#'   observed or not.
 #' @noRd
 .multilpa_categorical_levels <- function(value, indicator, min_categories = 2L,
                                          contributing = NULL) {
@@ -38,7 +40,13 @@
                 length(contributing) == length(value))
     carried <- value[contributing]
   }
-  levels_observed <- if (is.factor(value)) {
+  declared <- attr(value, "latents_levels", exact = TRUE)
+  if (!is.null(declared)) {
+    stopifnot("declared categories must be a factor's levels" =
+                is.factor(value) && is.character(declared) && !anyNA(declared) &&
+                !anyDuplicated(declared))
+  }
+  levels_observed <- if (!is.null(declared)) declared else if (is.factor(value)) {
     # A declared joined item keeps its full grid, including combinations
     # not observed on a particular sample; partial markers are not categories.
     if (length(attr(value, "latents_pair", exact = TRUE)) == 2L) {
@@ -65,6 +73,44 @@
       class = "latents_bad_categorical", call = NULL))
   }
   levels_observed
+}
+
+#' Give a categorical column a category set that does not depend on its rows
+#'
+#' A column's categories are otherwise the values its contributing rows take.
+#' Two uses need them fixed beforehand: the copies of an indicator measured
+#' afresh at each occasion (`lta(measurement = list(occasion = ))`), which are
+#' one item and keep its categories at every occasion, and the refit of a
+#' perfect-measurement chain to simulated or resampled data, whose states are
+#' those of the fit whether or not the new panel visits them all. A category
+#' no row takes then has a response probability at its floor and follows the
+#' package's boundary rules.
+#' @param value A categorical column.
+#' @param levels Its categories as labels, in code order.
+#' @param indicator The column's name, for the error.
+#' @param contributing `NULL`, or one logical per value, `FALSE` for a row of
+#'   sampling weight zero, whose value may lie outside the categories (it is
+#'   then missing, as an excluded-only category is everywhere).
+#' @return A factor with those levels, marked for
+#'   `.multilpa_categorical_levels()`. Raises `latents_bad_categorical` for a
+#'   contributing value outside the categories.
+#' @noRd
+.latents_declare_levels <- function(value, levels, indicator, contributing = NULL) {
+  stopifnot("`levels` must be distinct labels" = is.character(levels) &&
+              !anyNA(levels) && !anyDuplicated(levels) && length(levels) >= 1L,
+            "`contributing` must hold one logical per value" = is.null(contributing) ||
+              (is.logical(contributing) && length(contributing) == length(value)))
+  labels <- as.character(value)
+  carried <- if (is.null(contributing)) labels else labels[contributing]
+  unknown <- setdiff(carried[!is.na(carried)], levels)
+  if (length(unknown) > 0L) {
+    stop(errorCondition(sprintf(
+      "Categorical indicator `%s` takes %s, outside its categories (%s).", indicator,
+      paste(sprintf("\"%s\"", unknown), collapse = ", "),
+      paste(sprintf("\"%s\"", levels), collapse = ", ")),
+      class = "latents_bad_categorical", call = NULL))
+  }
+  structure(factor(labels, levels = levels), latents_levels = levels)
 }
 
 #' Encode categorical indicators as consecutive integer codes

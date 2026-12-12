@@ -164,11 +164,20 @@ NULL
 #' @param occasion_of_row Each row's occasion on the layout.
 #' @param other The ordinal, count and censored indicators, which cannot be
 #'   occasion-specific here.
+#' @param contributing One logical per row, `FALSE` for a row of sampling
+#'   weight zero.
+#' @details A categorical indicator is one item at every occasion: each of
+#'   its copies keeps the item's whole category set
+#'   (`.latents_declare_levels()`), so a category nobody takes at one
+#'   occasion has a response probability at its floor there (a boundary, as
+#'   under `measurement = "occasion"`) rather than a copy with fewer
+#'   categories, and an occasion at which one category is observed is fitted.
 #' @return A list with `data` (the expanded columns added), `vars`,
 #'   `categorical` and `map` (one row per expanded column: `column`,
 #'   `indicator`, `occasion`).
 #' @noRd
-.lta_expand_partial <- function(data, vars, categorical, items, occasion_of_row, other) {
+.lta_expand_partial <- function(data, vars, categorical, items, occasion_of_row, other,
+                                contributing = rep(TRUE, nrow(data))) {
   refused <- intersect(items, other)
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(paste(
@@ -189,10 +198,16 @@ NULL
       "indicators would use."), paste(sprintf("`%s`", clashes), collapse = ", ")),
       class = "latents_bad_data", call = NULL))
   }
+  item_levels <- lapply(stats::setNames(nm = intersect(items, categorical)), function(item) {
+    as.character(.multilpa_categorical_levels(data[[item]], item,
+                                              contributing = contributing))
+  })
   expanded <- lapply(seq_len(nrow(map)), function(i) {
-    values <- data[[map$indicator[[i]]]]
+    item <- map$indicator[[i]]
+    values <- data[[item]]
     values[occasion_of_row != map$occasion[[i]]] <- NA
-    values
+    if (is.null(item_levels[[item]])) return(values)
+    .latents_declare_levels(values, item_levels[[item]], item, contributing)
   })
   names(expanded) <- map$column
   # An occasion at which nobody observes an indicator leaves its column

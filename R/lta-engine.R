@@ -1130,12 +1130,14 @@
   # `NULL`: a millionth of the smallest indicator variance over the rows of
   # positive weight (review 2026-10-26 round 2, K2-2).
   min_variance <- .latents_resolve_min_variance(
-    min_variance, x,
+    min_variance, if (is.null(partial_original)) x else partial_original$x,
     if (is.null(sampling_weights)) NULL else sampling_weights[groups$index])
   # Every indicator distinguishes rows, the censored ones too.
   distinct_rows <- nrow(unique(cbind(x, codes, .latents_extra_matrix(extra))[
     carrying[groups$index], , drop = FALSE]))
-  if (n_profiles > distinct_rows || n_group_classes > sum(carrying)) {
+  # Under perfect measurement the profiles are the states, given beforehand:
+  # a refit to a panel that misses a rare state keeps them all.
+  if ((!perfect && n_profiles > distinct_rows) || n_group_classes > sum(carrying)) {
     stop(errorCondition(paste(
       "Profiles cannot exceed the distinct observed indicator rows, and group",
       "classes (including stayers) cannot exceed the number of groups, both",
