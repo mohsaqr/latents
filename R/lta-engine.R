@@ -439,8 +439,17 @@
                          n_observations) {
   n_profiles <- ncol(pass$alpha[[1L]])
   n_groups <- nrow(layout$slot)
+  # A group whose sequence this class cannot produce (a stayer class and an
+  # observed switch under perfect measurement) has likelihood zero here and
+  # class posterior zero: its moments are zero. Left alone, the scaled
+  # messages give -Inf - (-Inf) before the zero weight is applied.
+  possible <- is.finite(pass$log_scaled)
+  stopifnot("an impossible class must carry no posterior weight" =
+              all(weights[!possible] == 0))
   occupancy <- lapply(seq_len(layout$n_occasions), function(t) {
-    exp(pass$alpha[[t]] + pass$beta[[t]] - pass$log_scaled) * weights
+    share <- exp(pass$alpha[[t]] + pass$beta[[t]] - pass$log_scaled)
+    share[!possible, ] <- 0
+    share * weights
   })
   posterior <- matrix(0, n_observations, n_profiles)
   invisible(lapply(seq_len(layout$n_occasions), function(t) {
@@ -451,6 +460,7 @@
   pairs <- lapply(seq_len(layout$n_occasions)[-1L], function(t) {
     active <- weights * layout$within[, t]
     from <- pass$alpha[[t - 1L]] - pass$log_scaled
+    from[!possible, ] <- -Inf
     to <- pass$beta[[t]] + emission[[t]]
     # The pair log probability is formed whole before exponentiating, so the
     # scaled forward and backward factors cannot overflow apart.
