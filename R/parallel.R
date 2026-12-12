@@ -11,7 +11,7 @@
 #' @noRd
 .latents_check_cores <- function(cores, available = .latents_available_cores()) {
   if (!is.numeric(cores) || length(cores) != 1L || !is.finite(cores) ||
-      cores < 1 || cores != as.integer(cores)) {
+      cores < 1 || cores != trunc(cores) || cores > .Machine$integer.max) {
     stop(errorCondition("`cores` must be a single whole number of at least 1.",
                         class = "latents_bad_argument", call = NULL))
   }
