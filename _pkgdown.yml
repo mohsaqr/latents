@@ -81,6 +81,7 @@ reference:
   contents:
   - mixture_regression
   - known-classes-mixture
+  - multivariate-outcomes
   - enumerate_regressions
   - compare_models
   - latents-predict

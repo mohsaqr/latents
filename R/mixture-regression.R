@@ -17,8 +17,8 @@
 #' be Gaussian, binomial (logit or probit), Poisson, negative binomial,
 #' ordinal (logit or probit), nominal or censored normal.
 #'
-#' @param formula A model formula `outcome ~ predictors`. Factors,
-#'   interactions and `offset()` are supported.
+#' @param formula A model formula `outcome ~ predictors` (factors, interactions
+#'   and `offset()` are supported), or a list of them: [multivariate-outcomes].
 #' @param data A data frame.
 #' @param n_classes Number of regression classes; a positive integer.
 #' @param family The distribution of the outcome within a class:
@@ -123,18 +123,17 @@
 #'   independent units of the likelihood, the standard errors and the BIC.
 #'   `NULL` (default) has no cluster level. Not combined with `weights`. See
 #'   *Growth mixture models*.
-#' @param residual_correlation With `random`, how the residuals of one unit
-#'   are correlated over time. `"none"` (default) keeps them independent.
-#'   `"ar"` adds a continuous-time autoregressive process with covariance
+#' @param residual_correlation With `random`, how the residuals of one unit are
+#'   correlated over time. `"none"` (default) keeps them independent. `"ar"`
+#'   adds a continuous-time autoregressive process with covariance
 #'   `sd^2 * exp(-rate * |t - s|)` between times `t` and `s`
 #'   (`lcmm::hlme(cor = AR(time))`); `"brownian"` adds Brownian motion with
-#'   covariance `sd^2 * min(t, s)` (`cor = BM(time)`). The process is shared
-#'   by the classes. One the data cannot separate
-#'   from the residual variance or the random effects stays on its bound,
-#'   warns, and has no standard error. These fits refine one class placement
-#'   from the model without the process; `n_best_replicated` is `NA`, and
-#'   `"starts"` reports the correlated fit rather than the initialization's
-#'   replication count.
+#'   covariance `sd^2 * min(t, s)` (`cor = BM(time)`). The process is shared by
+#'   the classes. One the data cannot separate from the residual variance or the
+#'   random effects stays on its bound, warns, and has no standard error. These
+#'   fits refine one class placement from the model without the process;
+#'   `n_best_replicated` is `NA`, and `"starts"` reports the correlated fit
+#'   rather than the initialization's replication count.
 #' @param residual_time Numeric time column of the residual process, or,
 #'   with `variance = "occasion"` or `"occasion_by_class"`, the column whose
 #'   distinct values are the occasions; default the first numeric variable
@@ -170,24 +169,22 @@
 #'   errors are `vcov_type = "robust"` without the factor n/(n - 1).
 #'   `"mplus"` without `random` has no audited default and is refused.
 #' @param search The set of starting partitions. `"random"` is the residual
-#'   start and `n_starts` random partitions of the units, the search of
-#'   versions up to 1.4.19 (with `acceleration = "none"`, their fits
-#'   exactly). `"informed"` (default from 1.4.20) adds `ceiling(n_starts /
-#'   2)` informed starts, each a k-means clustering of the units on their own
-#'   data (under `class_level = "group"` a person's least-squares level and
-#'   slopes on the class-specific predictors, on the link scale; a row's
-#'   pooled-regression residual otherwise)
-#'   and the membership covariates, all standardized, plus normal noise of
-#'   standard deviation 0.5. They are screened among themselves on their own
-#'   random-number stream, so the other starts are exactly those of
-#'   `"random"`, and one is reported only where it beats the best other start
-#'   by more than the replication tolerance (1e-6 per observation, within
-#'   which two starts count as one maximum). Random
-#'   partitions ignore the covariates and start every class on one
-#'   trajectory, so they can all end at one local maximum (in a latent class
-#'   growth model with a class covariate, 300 of 300 ended 2.3 log-likelihood
-#'   units below the maximum Mplus and Latent GOLD reach).
-#'   `get_results(fit, "starts")` gives the kind of each start.
+#'   start and `n_starts` random partitions of the units, the search of versions
+#'   up to 1.4.19 (with `acceleration = "none"`, their fits exactly).
+#'   `"informed"` (default from 1.4.20) adds `ceiling(n_starts / 2)` informed
+#'   starts, each a k-means clustering of the units on their own data (under
+#'   `class_level = "group"` a person's least-squares level and slopes on the
+#'   class-specific predictors, on the link scale; a row's pooled-regression
+#'   residual otherwise) and the membership covariates, all standardized, plus
+#'   normal noise of standard deviation 0.5. They are screened among themselves
+#'   on their own random-number stream, so the other starts are exactly those of
+#'   `"random"`, and one is reported only where it beats the best other start by
+#'   more than the replication tolerance (1e-6 per observation, within which two
+#'   starts count as one maximum). Random partitions ignore the covariates and
+#'   start every class on one trajectory, so they can all end at one local
+#'   maximum (in a latent class growth model with a class covariate, 300 of 300
+#'   ended 2.3 log-likelihood units below the maximum Mplus and Latent GOLD
+#'   reach). `get_results(fit, "starts")` gives the kind of each start.
 #' @param acceleration How EM is run, as in [multilpa()]. `"squarem"`
 #'   (default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
 #'   2008) in the unconstrained coordinates, which usually needs a half to a
@@ -224,6 +221,7 @@
 #'   `"gaussian"`: quadrature points per random effect, `NULL` (default) for
 #'   15, 11 or 7 with one, two or three random effects; from 3 to 50. See
 #'   [growth-integration].
+#' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
 #'
 #' @return A fitted model of class `latents_mixture_regression`, or of class
 #'   `latents_growth_mixture` when `random` is given (`latents_growth_integrated`
@@ -533,7 +531,17 @@ mixture_regression <- function(formula, data, n_classes,
                    censoring = c("below", "above", "both"),
                    link = c("logit", "probit"), known_class = NULL,
                    invariance = c("measurement", "full", "variances", "none"),
-                   constraints = NULL, integration_points = NULL) {
+                   constraints = NULL, integration_points = NULL,
+                   residual_covariance = c("none", "equal", "varying"),
+                   random_cross_covariance = FALSE) {
+  # Several outcomes (a list of formulas) are one joint model
+  # (R/mixture-regression-multivariate.R).
+  if (.mvr_is_multivariate(formula)) {
+    .latents_check_data_frame(data, substitute(data))
+    return(.mvr_mixture_regression(as.list(environment()), names(match.call())[-1L],
+                                   match.call()))
+  }
+  .mvr_single_outcome_only(residual_covariance, random_cross_covariance)
   vcov_defaulted <- missing(vcov_type)
   invariance_given <- !missing(invariance)
   censoring_given <- !missing(censoring)

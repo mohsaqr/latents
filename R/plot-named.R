@@ -48,6 +48,7 @@
   if (.multilpa_any_fit(x)) return("profile_model")
   if (inherits(x, "latents_growth_mixture")) return("growth_mixture")
   if (inherits(x, "latents_growth_integrated")) return("growth_integrated")
+  if (inherits(x, "latents_multivariate_regression")) return("multivariate_regression")
   if (inherits(x, "latents_mixture_regression")) {
     return(if (identical(x$spec$nesting, "group")) "trajectory_regression" else
       "mixture_regression")

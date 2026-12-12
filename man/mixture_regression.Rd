@@ -45,12 +45,14 @@ mixture_regression(
   known_class = NULL,
   invariance = c("measurement", "full", "variances", "none"),
   constraints = NULL,
-  integration_points = NULL
+  integration_points = NULL,
+  residual_covariance = c("none", "equal", "varying"),
+  random_cross_covariance = FALSE
 )
 }
 \arguments{
-\item{formula}{A model formula \code{outcome ~ predictors}. Factors,
-interactions and \code{offset()} are supported.}
+\item{formula}{A model formula \code{outcome ~ predictors} (factors, interactions
+and \code{offset()} are supported), or a list of them: \link{multivariate-outcomes}.}
 
 \item{data}{A data frame.}
 
@@ -178,18 +180,17 @@ independent units of the likelihood, the standard errors and the BIC.
 \code{NULL} (default) has no cluster level. Not combined with \code{weights}. See
 \emph{Growth mixture models}.}
 
-\item{residual_correlation}{With \code{random}, how the residuals of one unit
-are correlated over time. \code{"none"} (default) keeps them independent.
-\code{"ar"} adds a continuous-time autoregressive process with covariance
+\item{residual_correlation}{With \code{random}, how the residuals of one unit are
+correlated over time. \code{"none"} (default) keeps them independent. \code{"ar"}
+adds a continuous-time autoregressive process with covariance
 \verb{sd^2 * exp(-rate * |t - s|)} between times \code{t} and \code{s}
 (\code{lcmm::hlme(cor = AR(time))}); \code{"brownian"} adds Brownian motion with
-covariance \code{sd^2 * min(t, s)} (\code{cor = BM(time)}). The process is shared
-by the classes. One the data cannot separate
-from the residual variance or the random effects stays on its bound,
-warns, and has no standard error. These fits refine one class placement
-from the model without the process; \code{n_best_replicated} is \code{NA}, and
-\code{"starts"} reports the correlated fit rather than the initialization's
-replication count.}
+covariance \code{sd^2 * min(t, s)} (\code{cor = BM(time)}). The process is shared by
+the classes. One the data cannot separate from the residual variance or the
+random effects stays on its bound, warns, and has no standard error. These
+fits refine one class placement from the model without the process;
+\code{n_best_replicated} is \code{NA}, and \code{"starts"} reports the correlated fit
+rather than the initialization's replication count.}
 
 \item{residual_time}{Numeric time column of the residual process, or,
 with \code{variance = "occasion"} or \code{"occasion_by_class"}, the column whose
@@ -229,24 +230,24 @@ Not covered: covariate effects on the growth factors, equal across the
 classes in Mplus, are stated with \code{common}, and Mplus's MLR standard
 errors are \code{vcov_type = "robust"} without the factor n/(n - 1).
 \code{"mplus"} without \code{random} has no audited default and is refused.}
+
 \item{search}{The set of starting partitions. \code{"random"} is the residual
-start and \code{n_starts} random partitions of the units, the search of
-versions up to 1.4.19 (with \code{acceleration = "none"}, their fits
-exactly). \code{"informed"} (default from 1.4.20) adds \code{ceiling(n_starts / 2)} informed starts, each a k-means clustering of the units on their own
-data (under \code{class_level = "group"} a person's least-squares level and
-slopes on the class-specific predictors, on the link scale; a row's
-pooled-regression residual otherwise)
-and the membership covariates, all standardized, plus normal noise of
-standard deviation 0.5. They are screened among themselves on their own
-random-number stream, so the other starts are exactly those of
-\code{"random"}, and one is reported only where it beats the best other start
-by more than the replication tolerance (1e-6 per observation, within
-which two starts count as one maximum). Random
-partitions ignore the covariates and start every class on one
-trajectory, so they can all end at one local maximum (in a latent class
-growth model with a class covariate, 300 of 300 ended 2.3 log-likelihood
-units below the maximum Mplus and Latent GOLD reach).
-\code{get_results(fit, "starts")} gives the kind of each start.}
+start and \code{n_starts} random partitions of the units, the search of versions
+up to 1.4.19 (with \code{acceleration = "none"}, their fits exactly).
+\code{"informed"} (default from 1.4.20) adds \code{ceiling(n_starts / 2)} informed
+starts, each a k-means clustering of the units on their own data (under
+\code{class_level = "group"} a person's least-squares level and slopes on the
+class-specific predictors, on the link scale; a row's pooled-regression
+residual otherwise) and the membership covariates, all standardized, plus
+normal noise of standard deviation 0.5. They are screened among themselves
+on their own random-number stream, so the other starts are exactly those of
+\code{"random"}, and one is reported only where it beats the best other start by
+more than the replication tolerance (1e-6 per observation, within which two
+starts count as one maximum). Random partitions ignore the covariates and
+start every class on one trajectory, so they can all end at one local
+maximum (in a latent class growth model with a class covariate, 300 of 300
+ended 2.3 log-likelihood units below the maximum Mplus and Latent GOLD
+reach). \code{get_results(fit, "starts")} gives the kind of each start.}
 
 \item{acceleration}{How EM is run, as in \code{\link[=multilpa]{multilpa()}}. \code{"squarem"}
 (default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
@@ -290,6 +291,8 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{"gaussian"}: quadrature points per random effect, \code{NULL} (default) for
 15, 11 or 7 with one, two or three random effects; from 3 to 50. See
 \link{growth-integration}.}
+
+\item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
