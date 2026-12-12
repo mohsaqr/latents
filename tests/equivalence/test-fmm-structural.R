@@ -71,6 +71,11 @@ fs_aligned <- function(model, saved = fs_models[[model]]$scores) {
   fit <- fs_fits[[model]]
   structural <- inherits(fit, "latents_fmm_structural")
   engine <- if (structural) fit else latents:::.fms_view(fit)
+  # Mplus's MLR sandwich has no finite-sample factor. The tables of a plain
+  # fmm() fit carry n / (n - 1), as its other robust errors do
+  # (parameter_inference()); the comparison with Mplus is of the sandwich
+  # without it, which is that table's error times sqrt((n - 1) / n).
+  if (!structural) engine$finite_sample <- FALSE
   posterior <- latents:::.fms_evaluate(engine$coefficients, engine$spec, engine$frame,
                                        gradient = FALSE)$posterior
   mplus <- as.matrix(saved[grep("^(CPROB|Cluster#)", names(saved))])
