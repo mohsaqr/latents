@@ -254,3 +254,235 @@ test_that("acceleration derives the group-class shares from the logits (12)", {
                tolerance = 1e-14)
   expect_equal(sum(moved$group_probabilities), 1, tolerance = 1e-14)
 })
+
+# Two chains of observed states; x, z and g describe the unit.
+review_mixture <- review_seed(31, do.call(rbind, lapply(seq_len(150), function(i) {
+  stable <- matrix(c(0.95, 0.05, 0.05, 0.95), 2L, byrow = TRUE)
+  switching <- matrix(c(0.1, 0.9, 0.9, 0.1), 2L, byrow = TRUE)
+  x <- stats::rnorm(1L)
+  chain <- if (stats::runif(1L) < stats::plogis(0.8 * x)) stable else switching
+  data.frame(id = i, time = 1:8, x = x, z = stats::rnorm(1L),
+             state = review_chain(8L, c(0.5, 0.5), chain))
+})))
+
+mixture_fit <- function(data, covariates) {
+  quietly(lta(data, "state", "id", n_profiles = 2, time = "time", measurement = "perfect",
+              n_group_classes = 2, group_covariates = covariates, n_starts = 3, seed = 1))
+}
+
+test_that("the LRT holds group-class covariates to their values (2)", {
+  null <- mixture_fit(review_mixture, "x")
+  alternative <- mixture_fit(review_mixture, c("x", "z"))
+  nested <- as.data.frame(compare_models(null, alternative, test = "lrt"))
+  expect_identical(nested$lr_df, c(NA, 1L))
+  expect_gte(nested$lr_statistic[2L], 0)
+  # the same names with other values of x: not the null's design
+  other <- transform(review_mixture,
+                     x = review_seed(32, stats::rnorm(150))[id])
+  swapped <- mixture_fit(other, c("x", "z"))
+  expect_false(.lta_lrt_designs_nested(null, swapped))
+  expect_error(compare_models(null, swapped, test = "lrt"), class = "latents_bad_nesting")
+  # a rescaled covariate spans the same space
+  rescaled <- mixture_fit(transform(review_mixture, x = 3 * x + 2), c("x", "z"))
+  expect_true(.lta_lrt_designs_nested(null, rescaled))
+})
+
+direct_fit <- function(data, direct_effects, vars = c("y1", "y2"), ...) {
+  quietly(lta(data, vars, "id", n_profiles = 2, time = "time",
+              direct_effects = direct_effects, n_starts = 2, seed = 1, ...))
+}
+
+test_that("the LRT takes direct-effect restrictions and holds their covariates (2, 8)", {
+  none <- direct_fit(review_panel, character())
+  one <- direct_fit(review_panel, "y1 ~ z")
+  two <- direct_fit(review_panel, "y1 ~ z + w")
+  varying <- direct_fit(review_panel, list("y1 ~ z" = "varying"))
+  df_of <- function(null, alternative) {
+    as.data.frame(compare_models(null, alternative, test = "lrt"))$lr_df[2L]
+  }
+  expect_identical(df_of(none, one), 1L)
+  expect_identical(df_of(one, two), 1L)
+  expect_identical(df_of(one, varying), 1L)
+  expect_identical(df_of(none, varying), 2L)
+  # not nested: another effect, or a varying effect in a shared one
+  other <- direct_fit(review_panel, "y1 ~ w")
+  expect_error(compare_models(one, other, test = "lrt"), class = "latents_bad_nesting")
+  expect_error(compare_models(varying, two, test = "lrt"), class = "latents_bad_nesting")
+  # the first direct effect on a categorical or a count indicator
+  with_item <- direct_fit(review_panel, "u ~ z", c("y1", "u"), categorical = "u")
+  without_item <- direct_fit(review_panel, character(), c("y1", "u"), categorical = "u")
+  expect_identical(df_of(without_item, with_item), 2L)
+  # the same effect on other values of z is another model
+  shuffled <- transform(review_panel, z = rev(z))
+  moved <- direct_fit(shuffled, "y1 ~ z + w")
+  expect_false(.lta_lrt_designs_nested(one, moved))
+  expect_error(compare_models(one, moved, test = "lrt"), class = "latents_bad_nesting")
+})
+
+test_that("a refit carries group covariates and direct effects (3)", {
+  direct <- direct_fit(review_panel, "c1 ~ z", c("y2", "c1"), count = "c1")
+  refit <- quietly(.lta_refit(direct, review_panel, n_starts = 1L))
+  expect_true(.lta_has_direct(refit))
+  expect_equal(get_results(refit, "direct_effects")$estimate,
+               get_results(direct, "direct_effects")$estimate, tolerance = 1e-4)
+  expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(direct)), tolerance = 1e-6)
+  # the data check reads the covariate of a count model's direct effect
+  expect_error(.lta_check_data(direct, transform(review_panel, z = rev(z))),
+               class = "latents_bad_inference_data")
+  expect_no_error(.lta_check_data(direct, review_panel))
+  mixture <- mixture_fit(review_mixture, "x")
+  again <- quietly(.lta_refit(mixture, review_mixture, n_starts = 3L))
+  expect_identical(dim(again$group_coefficients), dim(mixture$group_coefficients))
+  expect_equal(as.numeric(logLik(again)), as.numeric(logLik(mixture)), tolerance = 1e-6)
+})
+
+test_that("group-class logits are rebased when the classes are reordered (3)", {
+  estimates <- c("group.group_class_2.group_class_1.(Intercept)" = 0.4,
+                 "group.group_class_3.group_class_1.(Intercept)" = -1,
+                 "group.group_class_2.group_class_1.x.raw" = 2,
+                 "group.group_class_3.group_class_1.x.raw" = 0.5)
+  classes <- paste0("group_class_", 1:3)
+  expect_identical(.lta_rebase_group_logits(estimates, 1:3, classes)[names(estimates)],
+                   estimates)
+  # new class 1 is old class 2: every logit is taken against old class 2
+  swapped <- .lta_rebase_group_logits(estimates, c(2L, 1L, 3L), classes)
+  expect_equal(swapped[names(estimates)], c(-0.4, -1.4, -2, -1.5), ignore_attr = TRUE)
+  # the class probabilities are those of the old classes, reordered
+  probabilities <- function(logits, x) {
+    eta <- c(0, logits[1:2] + logits[3:4] * x)
+    exp(eta) / sum(exp(eta))
+  }
+  expect_equal(probabilities(swapped[names(estimates)], 0.7),
+               probabilities(estimates, 0.7)[c(2L, 1L, 3L)], tolerance = 1e-12,
+               ignore_attr = TRUE)
+})
+
+test_that("the case bootstrap reports the group-class logits (3)", {
+  fit <- mixture_fit(review_mixture, "x")
+  drawn <- quietly(parameter_inference(fit, data = review_mixture, method = "bootstrap",
+                                       iter = 6, n_starts = 2, seed = 1))
+  table <- as.data.frame(drawn)
+  group <- table[table$block == "group", ]
+  expect_identical(group$term, c("(Intercept)", "x"))
+  expect_identical(group$to, rep("group_class_2", 2L))
+  expect_equal(group$estimate, unname(fit$group_coefficients[, 1L]), tolerance = 1e-12)
+  expect_true(all(is.finite(group$standard_error) & group$standard_error > 0))
+  # every replicate lies on the original's side of the label swap: the slope
+  # keeps the sign of an effect four standard errors from zero only if the
+  # swapped replicates were rebased
+  wald <- as.data.frame(parameter_inference(fit))
+  slope <- wald[wald$block == "group" & wald$term == "x", ]
+  replicates <- attr(drawn, "replicates")
+  expect_identical(nrow(replicates), 6L)
+  expect_lt(max(abs(replicates[, ncol(replicates)] - slope$estimate)),
+            8 * slope$standard_error)
+})
+
+test_that("inference takes the training frame of every new option (9)", {
+  expect_no_error(parameter_inference(direct_fit(review_panel, "y1 ~ z"),
+                                      data = review_panel))
+  expect_no_error(parameter_inference(
+    direct_fit(review_panel, "u ~ z", c("y1", "u"), categorical = "u"),
+    data = review_panel))
+  mixture <- mixture_fit(review_mixture, "x")
+  expect_no_error(parameter_inference(mixture, data = review_mixture))
+  # and still refuses a frame with other covariate values
+  expect_error(parameter_inference(mixture, data = transform(review_mixture, x = -x)),
+               class = "latents_bad_inference_data")
+  expect_error(parameter_inference(direct_fit(review_panel, "y1 ~ z"),
+                                   data = transform(review_panel, z = rev(z))),
+               class = "latents_bad_inference_data")
+  # a group covariate that now changes within a unit is not the fit's data
+  expect_error(parameter_inference(
+    mixture, data = transform(review_mixture, x = x + time)),
+    class = "latents_bad_inference_data")
+})
+
+partial_fit <- function(data, vars, items, ...) {
+  quietly(lta(data, vars, "id", n_profiles = 2, time = "time",
+              measurement = list(occasion = items), n_starts = 2, seed = 1, ...))
+}
+
+test_that("a partial-invariance fit presents its own indicators (5)", {
+  vars <- c("y1", "y2", "y3")
+  invariant <- quietly(lta(review_panel, vars, "id", n_profiles = 2, time = "time",
+                           n_starts = 2, seed = 1))
+  partial <- partial_fit(review_panel, vars, "y2")
+  by_occasion <- quietly(lta(review_panel, vars, "id", n_profiles = 2, time = "time",
+                             measurement = "occasion", n_starts = 2, seed = 1))
+  compared <- as.data.frame(compare_models(invariant, partial, by_occasion, test = "lrt"))
+  # y2 has two means and two variances afresh at each of three occasions;
+  # y1 and y3 follow under occasion-specific measurement
+  expect_identical(compared$lr_df, c(NA, 8L, 16L))
+  expect_true(all(compared$lr_statistic[-1L] > 0))
+  expect_identical(.lta_arguments(partial)$missing, "error")
+  expect_identical(.lta_arguments(partial)$min_variance,
+                   .lta_arguments(invariant)$min_variance)
+  wald <- parameter_inference(partial, data = review_panel)
+  expect_s3_class(wald, "data.frame")
+  expect_error(parameter_inference(partial, data = transform(review_panel, y2 = y2 + 1)),
+               class = "latents_bad_inference_data")
+  # a categorical item: the saved arguments are the caller's
+  item <- partial_fit(review_panel, c("y1", "y3", "u"), "u", categorical = "u")
+  expect_identical(item$arguments$vars, c("y1", "y3", "u"))
+  expect_identical(item$arguments$categorical, "u")
+  refit <- quietly(.lta_refit(item, review_panel, n_starts = 2L))
+  expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(item)), tolerance = 1e-6)
+  expect_no_error(parameter_inference(item, data = review_panel))
+  item_invariant <- quietly(lta(review_panel, c("y1", "y3", "u"), "id", n_profiles = 2,
+                                time = "time", categorical = "u", n_starts = 2, seed = 1))
+  with_item <- as.data.frame(compare_models(item_invariant, item, test = "lrt"))
+  expect_identical(with_item$lr_df, c(NA, 8L))
+  drawn <- quietly(parameter_inference(item, data = review_panel, method = "bootstrap",
+                                       iter = 3, n_starts = 1, seed = 1))
+  expect_identical(attr(drawn, "n_valid"), 3L)
+})
+
+test_that("an occasion-specific item keeps its categories at every occasion (7)", {
+  vars <- c("y1", "y3", "u")
+  # nobody answers "c" at occasion 2
+  sparse <- transform(review_panel, u = ifelse(time == 2L & u == "c", "b", u))
+  fit <- partial_fit(sparse, vars, "u", categorical = "u")
+  expect_identical(unname(fit$n_categories), rep(3L, 3L))
+  expect_identical(unname(fit$categorical_levels), rep(list(c("a", "b", "c")), 3L))
+  whole <- partial_fit(review_panel, vars, "u", categorical = "u")
+  expect_identical(fit$n_parameters, whole$n_parameters)
+  responses <- get_results(fit, "responses")
+  absent <- responses[responses$occasion == 2L & responses$category == "c", ]
+  expect_identical(nrow(absent), 2L)
+  expect_lt(max(absent$probability), 1e-8)
+  # a probability at its floor is a boundary, as under measurement = "occasion"
+  expect_true(.latents_boundary_active(fit))
+  expect_error(parameter_inference(fit), class = "latents_boundary_fit")
+  # one category observed at an occasion is fitted, not refused
+  single <- transform(review_panel, u = ifelse(time == 2L, "b", u))
+  one <- partial_fit(single, vars, "u", categorical = "u")
+  expect_identical(unname(one$n_categories), rep(3L, 3L))
+  # a value outside declared categories is refused, not read as missing
+  expect_error(.latents_declare_levels(c("a", "d"), c("a", "b"), "u"),
+               class = "latents_bad_categorical")
+  expect_identical(
+    as.integer(.latents_declare_levels(c("a", "d"), c("a", "b"), "u", c(TRUE, FALSE))),
+    c(1L, NA))
+})
+
+test_that("a bootstrap refit keeps the states of a perfect-measurement chain (11)", {
+  panel <- review_states(40L, 3L, c(0.5, 0.5), matrix(c(0.8, 0.2, 0.2, 0.8), 2L), seed = 7)
+  # a third state, seen twice
+  panel$state[panel$id == 5 & panel$time == 2] <- 3L
+  panel$state[panel$id == 9 & panel$time == 3] <- 3L
+  fit <- function(transitions) {
+    quietly(lta(panel, "state", "id", n_profiles = 3, time = "time",
+                measurement = "perfect", transitions = transitions, n_starts = 1, seed = 1))
+  }
+  null <- fit("homogeneous")
+  # a panel without the rare state is refitted on all three
+  two_states <- transform(panel, state = ifelse(state == 3L, 1L, state))
+  refit <- quietly(.lta_refit(null, two_states, n_starts = 1L))
+  expect_identical(refit$n_profiles, 3L)
+  expect_identical(refit$categorical_levels[[1L]], c("1", "2", "3"))
+  test <- quietly(bootstrap_lrt(null, fit("occasion"), data = panel, iter = 12, seed = 1),
+                  c(.multilpa_expected_warnings, "latents_failed_replicates"))
+  expect_identical(test$n_invalid, 0L)
+  expect_true(all(is.na(test$replicates$error)))
+})
