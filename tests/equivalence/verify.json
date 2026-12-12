@@ -469,7 +469,12 @@
       "get_results.latents_growth_integrated()",
       "logLik.latents_growth_integrated()",
       "vcov.latents_growth_integrated()",
-      "simulate.latents_mixture_regression()"
+      "simulate.latents_mixture_regression()",
+      "as.data.frame.latents_multivariate_regression()",
+      "coef.latents_multivariate_regression()",
+      "get_results.latents_multivariate_regression()",
+      "logLik.latents_multivariate_regression()",
+      "vcov.latents_multivariate_regression()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -553,6 +558,9 @@
       "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "as.data.frame.summary_latents_monte_carlo()": "tested in tests/testthat/test-monte-carlo.R against the study's own replications; the study itself is compared with Mplus and Latent GOLD through as.data.frame() and get_best()",
+      "confint.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
+      "nobs.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
+      "summary.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
       "confint.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
       "nobs.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
       "summary.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet"

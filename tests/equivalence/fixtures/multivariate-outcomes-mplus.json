@@ -1,0 +1,1457 @@
+{
+  "fit": [
+    {
+      "model": "mvreg-equal",
+      "log_likelihood": -4087.688,
+      "n_parameters": 21
+    },
+    {
+      "model": "mvreg-varying",
+      "log_likelihood": -4084.648,
+      "n_parameters": 24
+    },
+    {
+      "model": "parallel-equal",
+      "log_likelihood": -3087.493,
+      "n_parameters": 21
+    },
+    {
+      "model": "parallel-varying",
+      "log_likelihood": -3113.278,
+      "n_parameters": 19
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "log_likelihood": -3101.877,
+      "n_parameters": 25
+    },
+    {
+      "model": "ex8.6-equal",
+      "log_likelihood": -3695.662,
+      "n_parameters": 14
+    }
+  ],
+  "parameters": [
+    {
+      "model": "mvreg-equal",
+      "header": "Y1.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.485,
+      "se": 0.031
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Y2.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.33,
+      "se": 0.04
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "BINARY.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 1.057,
+      "se": 0.131
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "COUNT.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.302,
+      "se": 0.041
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Y1.WITH",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.249,
+      "se": 0.025
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.989,
+      "se": 0.033
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.005,
+      "se": 0.042
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "COUNT",
+      "class": "1",
+      "estimate": 0.144,
+      "se": 0.044
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Thresholds",
+      "parameter": "BINARY$1",
+      "class": "1",
+      "estimate": 0.865,
+      "se": 0.117
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.5,
+      "se": 0.025
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.819,
+      "se": 0.042
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Y1.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.482,
+      "se": 0.037
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Y2.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 0.825,
+      "se": 0.048
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "BINARY.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.516,
+      "se": 0.127
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "COUNT.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.181,
+      "se": 0.03
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Y1.WITH",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.249,
+      "se": 0.025
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": -0.916,
+      "se": 0.04
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 2.095,
+      "se": 0.051
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "COUNT",
+      "class": "2",
+      "estimate": 1.173,
+      "se": 0.032
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Thresholds",
+      "parameter": "BINARY$1",
+      "class": "2",
+      "estimate": -0.952,
+      "se": 0.132
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.5,
+      "se": 0.025
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.819,
+      "se": 0.042
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "C#1.ON",
+      "parameter": "W",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -0.674,
+      "se": 0.085
+    },
+    {
+      "model": "mvreg-equal",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.422,
+      "se": 0.077
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y1.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.486,
+      "se": 0.032
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y2.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.33,
+      "se": 0.042
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "BINARY.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 1.052,
+      "se": 0.13
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "COUNT.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.302,
+      "se": 0.041
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y1.WITH",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.294,
+      "se": 0.035
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.988,
+      "se": 0.034
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.004,
+      "se": 0.043
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "COUNT",
+      "class": "1",
+      "estimate": 0.144,
+      "se": 0.044
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Thresholds",
+      "parameter": "BINARY$1",
+      "class": "1",
+      "estimate": 0.861,
+      "se": 0.117
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.537,
+      "se": 0.036
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.874,
+      "se": 0.057
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y1.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.483,
+      "se": 0.035
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y2.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 0.822,
+      "se": 0.045
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "BINARY.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.517,
+      "se": 0.127
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "COUNT.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": -0.182,
+      "se": 0.03
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Y1.WITH",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.182,
+      "se": 0.034
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": -0.914,
+      "se": 0.038
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 2.097,
+      "se": 0.049
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "COUNT",
+      "class": "2",
+      "estimate": 1.173,
+      "se": 0.032
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Thresholds",
+      "parameter": "BINARY$1",
+      "class": "2",
+      "estimate": -0.953,
+      "se": 0.133
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.45,
+      "se": 0.036
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.733,
+      "se": 0.059
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "C#1.ON",
+      "parameter": "W",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -0.675,
+      "se": 0.085
+    },
+    {
+      "model": "mvreg-varying",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.424,
+      "se": 0.078
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SA.WITH",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.043,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "IB.WITH",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.117,
+      "se": 0.037
+    },
+    {
+      "model": "parallel-equal",
+      "header": "IB.WITH",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.008,
+      "se": 0.018
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.025,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.031,
+      "se": 0.011
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.04,
+      "se": 0.027
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 2.087,
+      "se": 0.061
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.627,
+      "se": 0.03
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.984,
+      "se": 0.055
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "1",
+      "estimate": 0.152,
+      "se": 0.034
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.54,
+      "se": 0.06
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.041,
+      "se": 0.017
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.294,
+      "se": 0.055
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "SB",
+      "class": "1",
+      "estimate": 0.041,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "1",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "1",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "1",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "1",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "1",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "1",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SA.WITH",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.043,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "IB.WITH",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.117,
+      "se": 0.037
+    },
+    {
+      "model": "parallel-equal",
+      "header": "IB.WITH",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": 0.008,
+      "se": 0.018
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.025,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": 0.031,
+      "se": 0.011
+    },
+    {
+      "model": "parallel-equal",
+      "header": "SB.WITH",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": 0.04,
+      "se": 0.027
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 3.965,
+      "se": 0.069
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": -0.414,
+      "se": 0.034
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": -1.013,
+      "se": 0.065
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "2",
+      "estimate": 0.763,
+      "se": 0.039
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.54,
+      "se": 0.06
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": 0.041,
+      "se": 0.017
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": 0.294,
+      "se": 0.055
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Variances",
+      "parameter": "SB",
+      "class": "2",
+      "estimate": 0.041,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "2",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "2",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "2",
+      "estimate": 0.273,
+      "se": 0.019
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "2",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "2",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "2",
+      "estimate": 0.404,
+      "se": 0.029
+    },
+    {
+      "model": "parallel-equal",
+      "header": "Means",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.267,
+      "se": 0.105
+    },
+    {
+      "model": "parallel-varying",
+      "header": "IB.WITH",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.229,
+      "se": 0.05
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 2.091,
+      "se": 0.07
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.637,
+      "se": 0.028
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.977,
+      "se": 0.062
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "1",
+      "estimate": 0.164,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.752,
+      "se": 0.082
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.427,
+      "se": 0.056
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "1",
+      "estimate": 0.3,
+      "se": 0.022
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "1",
+      "estimate": 0.3,
+      "se": 0.022
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "1",
+      "estimate": 0.3,
+      "se": 0.022
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "1",
+      "estimate": 0.455,
+      "se": 0.031
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "1",
+      "estimate": 0.455,
+      "se": 0.031
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "1",
+      "estimate": 0.455,
+      "se": 0.031
+    },
+    {
+      "model": "parallel-varying",
+      "header": "IB.WITH",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.093,
+      "se": 0.048
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 3.946,
+      "se": 0.073
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": -0.419,
+      "se": 0.032
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": -0.991,
+      "se": 0.071
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "2",
+      "estimate": 0.745,
+      "se": 0.038
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.565,
+      "se": 0.076
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": 0.36,
+      "se": 0.059
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "2",
+      "estimate": 0.314,
+      "se": 0.025
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "2",
+      "estimate": 0.314,
+      "se": 0.025
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "2",
+      "estimate": 0.314,
+      "se": 0.025
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "2",
+      "estimate": 0.451,
+      "se": 0.036
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "2",
+      "estimate": 0.451,
+      "se": 0.036
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "2",
+      "estimate": 0.451,
+      "se": 0.036
+    },
+    {
+      "model": "parallel-varying",
+      "header": "Means",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.255,
+      "se": 0.108
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "SA.WITH",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.021,
+      "se": 0.034
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "SB.WITH",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.083,
+      "se": 0.035
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 2.095,
+      "se": 0.066
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.63,
+      "se": 0.031
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.975,
+      "se": 0.055
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "1",
+      "estimate": 0.16,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "1",
+      "estimate": 0.667,
+      "se": 0.09
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "SA",
+      "class": "1",
+      "estimate": 0.057,
+      "se": 0.023
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "1",
+      "estimate": 0.256,
+      "se": 0.071
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "SB",
+      "class": "1",
+      "estimate": 0.011,
+      "se": 0.031
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "1",
+      "estimate": 0.248,
+      "se": 0.024
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "1",
+      "estimate": 0.248,
+      "se": 0.024
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "1",
+      "estimate": 0.248,
+      "se": 0.024
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "1",
+      "estimate": 0.442,
+      "se": 0.042
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "1",
+      "estimate": 0.442,
+      "se": 0.042
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "1",
+      "estimate": 0.442,
+      "se": 0.042
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "SA.WITH",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.073,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "SB.WITH",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": -0.04,
+      "se": 0.046
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 3.96,
+      "se": 0.066
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": -0.421,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": -1.007,
+      "se": 0.071
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "SB",
+      "class": "2",
+      "estimate": 0.755,
+      "se": 0.042
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "IA",
+      "class": "2",
+      "estimate": 0.404,
+      "se": 0.082
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "SA",
+      "class": "2",
+      "estimate": 0.008,
+      "se": 0.025
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "IB",
+      "class": "2",
+      "estimate": 0.38,
+      "se": 0.093
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Variances",
+      "parameter": "SB",
+      "class": "2",
+      "estimate": 0.091,
+      "se": 0.036
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A0",
+      "class": "2",
+      "estimate": 0.307,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A1",
+      "class": "2",
+      "estimate": 0.307,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "A2",
+      "class": "2",
+      "estimate": 0.307,
+      "se": 0.033
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B0",
+      "class": "2",
+      "estimate": 0.354,
+      "se": 0.039
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B1",
+      "class": "2",
+      "estimate": 0.354,
+      "se": 0.039
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Residual.Variances",
+      "parameter": "B2",
+      "class": "2",
+      "estimate": 0.354,
+      "se": 0.039
+    },
+    {
+      "model": "parallel-slopes-varying",
+      "header": "Means",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.273,
+      "se": 0.109
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 1.015,
+      "se": 0.087
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.314,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": -0.016,
+      "se": 0.05
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 0.065,
+      "se": 0.127
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "1",
+      "estimate": -0.055,
+      "se": 0.064
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "1",
+      "estimate": 1.019,
+      "se": 0.167
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.248,
+      "se": 0.139
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.429,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 1.015,
+      "se": 0.087
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 0.314,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.016,
+      "se": 0.05
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 1.902,
+      "se": 0.111
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 1.046,
+      "se": 0.065
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "2",
+      "estimate": -0.985,
+      "se": 0.18
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.526,
+      "se": 0.024
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 1.248,
+      "se": 0.139
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.429,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -1.089,
+      "se": 0.187
+    },
+    {
+      "model": "ex8.6-equal",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -0.016,
+      "se": 0.157
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-multivariate-outcomes.R",
+    "generated_at": "2026-12-12T08:31:19+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-mvreg.csv",
+        "sha256": "5dc36464e889cf8f081fc399c1eb5b0452e72b102a5ff58b8eb993138a5c05a4"
+      },
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-parallel.csv",
+        "sha256": "c96ce49d0559ed722303c73f4c5d5a7f455d5dfc6052eac92f83beb037a02f72"
+      },
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-ex8.6.dat",
+        "sha256": "d614c5c0beaa43b9be9bd3e3c5e9056339b3ab60e3537d1697cb666bbb9a29ef"
+      }
+    ],
+    "source": "equivalence/multivariate-outcomes/mplus, Mplus 9.1.1 Demo, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS = 100 20, PROCESSORS = 1: mvreg-equal.out, mvreg-varying.out, parallel-equal.out, parallel-varying.out, parallel-slopes-varying.out and ex8.6-equal.out (User's Guide example 8.6 on its posted data, residual variances held equal over the occasions)"
+  }
+}

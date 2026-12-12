@@ -1,0 +1,589 @@
+{
+  "fit": [
+    {
+      "model": "mvreg-independent",
+      "log_likelihood": -3032.4108,
+      "n_parameters": 16
+    },
+    {
+      "model": "mvreg-equal",
+      "log_likelihood": -4087.6884,
+      "n_parameters": 21
+    },
+    {
+      "model": "mvreg-varying",
+      "log_likelihood": -4084.6477,
+      "n_parameters": 24
+    },
+    {
+      "model": "multitrajectory",
+      "log_likelihood": -5435.4125,
+      "n_parameters": 17
+    }
+  ],
+  "parameters": [
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.4435,
+      "se": 0.0875
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "Cluster(2) <- w",
+      "estimate": 0.6109,
+      "se": 0.0884
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(1)",
+      "estimate": 0.9763,
+      "se": 0.0377
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(2)",
+      "estimate": -0.9198,
+      "se": 0.0432
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(1)",
+      "estimate": 0.4886,
+      "se": 0.0335
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(2)",
+      "estimate": -0.4784,
+      "se": 0.037
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(1)",
+      "estimate": 0.1269,
+      "se": 0.0487
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(2)",
+      "estimate": 1.1923,
+      "se": 0.0336
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "count <- x | Cluster(1)",
+      "estimate": 0.3096,
+      "se": 0.0433
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "count <- x | Cluster(2)",
+      "estimate": -0.1851,
+      "se": 0.0308
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(1)",
+      "estimate": -0.8168,
+      "se": 0.1222
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(2)",
+      "estimate": 0.9422,
+      "se": 0.1463
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(1)",
+      "estimate": 1.0222,
+      "se": 0.1338
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(2)",
+      "estimate": -0.5117,
+      "se": 0.1337
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "variance",
+      "term": "y1 | Cluster(1)",
+      "estimate": 0.544,
+      "se": 0.0406
+    },
+    {
+      "model": "mvreg-independent",
+      "section": "variance",
+      "term": "y1 | Cluster(2)",
+      "estimate": 0.4615,
+      "se": 0.0419
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "Cluster(2) <- 1",
+      "estimate": 0.4218,
+      "se": 0.0775
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "Cluster(2) <- w",
+      "estimate": -0.6742,
+      "se": 0.0854
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(1)",
+      "estimate": -0.916,
+      "se": 0.0398
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(2)",
+      "estimate": 0.9888,
+      "se": 0.033
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(1)",
+      "estimate": -0.4816,
+      "se": 0.0373
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(2)",
+      "estimate": 0.485,
+      "se": 0.0314
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y2 <- 1 | Cluster(1)",
+      "estimate": 2.0953,
+      "se": 0.0513
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y2 <- 1 | Cluster(2)",
+      "estimate": 0.0047,
+      "se": 0.042
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y2 <- x | Cluster(1)",
+      "estimate": 0.8248,
+      "se": 0.048
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "y2 <- x | Cluster(2)",
+      "estimate": 0.3296,
+      "se": 0.0403
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(1)",
+      "estimate": 1.1725,
+      "se": 0.0315
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(2)",
+      "estimate": 0.1445,
+      "se": 0.0444
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "count <- x | Cluster(1)",
+      "estimate": -0.1807,
+      "se": 0.0302
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "count <- x | Cluster(2)",
+      "estimate": 0.3023,
+      "se": 0.0411
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(1)",
+      "estimate": 0.9523,
+      "se": 0.1323
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(2)",
+      "estimate": -0.8649,
+      "se": 0.1174
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(1)",
+      "estimate": -0.5158,
+      "se": 0.1267
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(2)",
+      "estimate": 1.0571,
+      "se": 0.1307
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "variance",
+      "term": "y1",
+      "estimate": 0.5005,
+      "se": 0.0255
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "variance",
+      "term": "y2",
+      "estimate": 0.8185,
+      "se": 0.0419
+    },
+    {
+      "model": "mvreg-equal",
+      "section": "covariance",
+      "term": "y1 <-> y2",
+      "estimate": 0.249,
+      "se": 0.0245
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "Cluster(2) <- 1",
+      "estimate": 0.4235,
+      "se": 0.0776
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "Cluster(2) <- w",
+      "estimate": -0.6746,
+      "se": 0.0854
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(1)",
+      "estimate": -0.9143,
+      "se": 0.0378
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y1 <- 1 | Cluster(2)",
+      "estimate": 0.9876,
+      "se": 0.0341
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(1)",
+      "estimate": -0.4831,
+      "se": 0.0354
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y1 <- x | Cluster(2)",
+      "estimate": 0.4864,
+      "se": 0.0325
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y2 <- 1 | Cluster(1)",
+      "estimate": 2.0975,
+      "se": 0.0487
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y2 <- 1 | Cluster(2)",
+      "estimate": 0.0041,
+      "se": 0.0434
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y2 <- x | Cluster(1)",
+      "estimate": 0.8224,
+      "se": 0.0454
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "y2 <- x | Cluster(2)",
+      "estimate": 0.33,
+      "se": 0.0415
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(1)",
+      "estimate": 1.1733,
+      "se": 0.0316
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(2)",
+      "estimate": 0.1444,
+      "se": 0.0444
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "count <- x | Cluster(1)",
+      "estimate": -0.1819,
+      "se": 0.0302
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "count <- x | Cluster(2)",
+      "estimate": 0.3022,
+      "se": 0.0411
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(1)",
+      "estimate": 0.9531,
+      "se": 0.1326
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "binary(1) <- 1 | Cluster(2)",
+      "estimate": -0.861,
+      "se": 0.1169
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(1)",
+      "estimate": -0.5171,
+      "se": 0.127
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "regression",
+      "term": "binary(1) <- x | Cluster(2)",
+      "estimate": 1.0519,
+      "se": 0.1299
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "variance",
+      "term": "y1 | Cluster(1)",
+      "estimate": 0.4498,
+      "se": 0.0357
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "variance",
+      "term": "y1 | Cluster(2)",
+      "estimate": 0.5371,
+      "se": 0.0358
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "variance",
+      "term": "y2 | Cluster(1)",
+      "estimate": 0.7327,
+      "se": 0.0595
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "variance",
+      "term": "y2 | Cluster(2)",
+      "estimate": 0.8741,
+      "se": 0.0574
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "covariance",
+      "term": "y1 <-> y2 | Cluster(1)",
+      "estimate": 0.182,
+      "se": 0.0344
+    },
+    {
+      "model": "mvreg-varying",
+      "section": "covariance",
+      "term": "y1 <-> y2 | Cluster(2)",
+      "estimate": 0.2938,
+      "se": 0.0346
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.3888,
+      "se": 0.115
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "a <- 1 | Cluster(1)",
+      "estimate": 2.1939,
+      "se": 0.0679
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "a <- 1 | Cluster(2)",
+      "estimate": 3.9442,
+      "se": 0.077
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "a <- time | Cluster(1)",
+      "estimate": 0.5497,
+      "se": 0.0505
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "a <- time | Cluster(2)",
+      "estimate": -0.3759,
+      "se": 0.0551
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "b <- 1 | Cluster(1)",
+      "estimate": 0.9334,
+      "se": 0.0615
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "b <- 1 | Cluster(2)",
+      "estimate": -1.0847,
+      "se": 0.0679
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "b <- time | Cluster(1)",
+      "estimate": 0.1976,
+      "se": 0.0441
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "b <- time | Cluster(2)",
+      "estimate": 0.7413,
+      "se": 0.0494
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(1)",
+      "estimate": 0.1161,
+      "se": 0.0578
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "count <- 1 | Cluster(2)",
+      "estimate": 1.0361,
+      "se": 0.0465
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "count <- time | Cluster(1)",
+      "estimate": 0.1922,
+      "se": 0.0414
+    },
+    {
+      "model": "multitrajectory",
+      "section": "regression",
+      "term": "count <- time | Cluster(2)",
+      "estimate": -0.2156,
+      "se": 0.0397
+    },
+    {
+      "model": "multitrajectory",
+      "section": "variance",
+      "term": "a | Cluster(1)",
+      "estimate": 1.1206,
+      "se": 0.0627
+    },
+    {
+      "model": "multitrajectory",
+      "section": "variance",
+      "term": "a | Cluster(2)",
+      "estimate": 0.8606,
+      "se": 0.068
+    },
+    {
+      "model": "multitrajectory",
+      "section": "variance",
+      "term": "b | Cluster(1)",
+      "estimate": 0.861,
+      "se": 0.0515
+    },
+    {
+      "model": "multitrajectory",
+      "section": "variance",
+      "term": "b | Cluster(2)",
+      "estimate": 0.7321,
+      "se": 0.0513
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-multivariate-outcomes.R",
+    "generated_at": "2026-12-12T08:31:19+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-mvreg.csv",
+        "sha256": "5dc36464e889cf8f081fc399c1eb5b0452e72b102a5ff58b8eb993138a5c05a4"
+      },
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-parallel.csv",
+        "sha256": "c96ce49d0559ed722303c73f4c5d5a7f455d5dfc6052eac92f83beb037a02f72"
+      }
+    ],
+    "source": "equivalence/multivariate-outcomes/latentgold, Latent GOLD 6.1 syntax under Wine, bayes constants 0, 50 start sets, tolerance 1e-12: mvreg-independent.lst, mvreg-equal.lst, mvreg-varying.lst and multitrajectory.lst in returned/"
+  }
+}
