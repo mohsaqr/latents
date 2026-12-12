@@ -76,6 +76,7 @@ jobs:
             any::GLMMadaptive
             any::glmmTMB
             any::lavaan
+            any::GPArotation
             any::LMest
             any::VGAM
             any::mice
