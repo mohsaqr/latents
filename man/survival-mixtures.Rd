@@ -13,8 +13,9 @@ a data frame: \code{"coefficients"} (one row per class and term: \code{estimate}
 per class and time: \code{survival}, \code{conf_low}, \code{conf_high},
 \code{cumulative_hazard}), \code{"baseline"} (Cox: one row per event time),
 \code{"classes"}, \code{"membership"}, \code{"fit"}, \code{"assignments"} and \code{"starts"}.
-\code{print()}, \code{summary()}, \code{plot()}, \code{as.data.frame()}, \code{coef()}, \code{vcov()},
-\code{confint()}, \code{logLik()} and \code{nobs()} apply.
+\code{print()}, \code{summary()}, \code{plot()}, \code{predict()}, \code{as.data.frame()},
+\code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()}, \code{nobs()} and
+\code{\link[=label_profiles]{label_profiles()}} apply.
 }
 \description{
 \code{mixture_regression()} with a survival \code{family} fits a latent class model
@@ -63,22 +64,40 @@ per person, so every table of that model applies; \code{"hazards"} and
 Name the predictors in \code{common} for effects shared by the classes
 (Mplus example 8.16).}
 }
-A predictor named in \code{common} has one coefficient for all classes.
+A predictor named in \code{common} has one coefficient for all classes. In
+\code{formula}, \code{.} stands for every column but those of \code{Surv()}, and
+\code{offset()} is honoured, in \code{formula} and in \code{membership} (where it is
+added to the logit of every class against the first). Classes are
+numbered by decreasing size, as in the other families.
 \code{get_results(fit, "survival", times = )} gives each class's survival
-function at the predictors' means, with an interval taken on the log
-cumulative hazard, and \code{plot(fit)} draws it.
+function at the predictors' means (and the mean offset), with an interval
+taken on the log cumulative hazard, and \code{plot(fit)} draws it, a Cox curve
+as the step function it is; \code{plot(fit, what = "coefficients")},
+\code{\link[=plot_trajectories]{plot_trajectories()}} and \code{\link[=plot_coefficients]{plot_coefficients()}} apply. \code{predict(fit, newdata, type = )} returns the most likely \code{"class"} or the \code{"posterior"}
+probabilities of rows with a time and an event indicator, or, with
+\code{times}, the \code{"survival"} probabilities of persons with the rows'
+predictors (over the classes and in each). For a discrete-time fit,
+\code{times} chooses the periods of the \code{"hazards"} and \code{"survival"} tables.
 }
 \section{Estimation}{
 
-EM from several starts (\code{n_starts} random ones and, under \code{search = "informed"}, one that splits the rows on the residuals of the one-class
-regression): every start runs 50 iterations, the three best run to
-convergence (a change of the log likelihood below \code{tol} per row) and are
-finished by a quasi-Newton search on the log likelihood with its exact
-gradient. In the Cox model the M-step maximizes the weighted partial
-likelihood and updates the baseline by the weighted Breslow estimator
-(profile-likelihood EM). A start in which a class empties, or the scale
-of a class falls under \code{sqrt(min_variance)} times the standard deviation
-of the log event times (the likelihood is unbounded there), is set aside.
+The fit is computed with every predictor centred and scaled (the estimates
+and their covariance are carried back exactly), so it does not depend on
+the origin or the unit of a predictor. EM from several starts (\code{n_starts}
+random ones and, under \code{search = "informed"}, one that splits the rows on
+the residuals of the one-class regression): every start runs 50
+iterations, the three best run on until the log likelihood changes by
+less than \code{tol} per row and are finished by a quasi-Newton search on the
+log likelihood with its exact gradient. A start has converged when that
+search stopped by its own rule and no coordinate of the score, per row and
+in the standardized coordinates, exceeds 1e-5; \code{select_start = "converged"} puts the starts whose EM had already stopped among the three,
+and completes the others when none of the three converges. In the Cox
+model the M-step maximizes the weighted partial likelihood and updates the
+baseline by the weighted Breslow estimator (profile-likelihood EM). A
+start in which a class empties, or the scale of a class falls under
+\code{sqrt(min_variance)} times the standard deviation of the log event times
+(the likelihood is unbounded there), is set aside, whether EM or the
+quasi-Newton search reached that point.
 The log likelihood of a Cox fit is that of the step-function baseline, in
 which each event contributes its jump; Mplus reports the same likelihood
 with the jump divided by the time since the previous distinct observed
@@ -93,7 +112,21 @@ negative Jacobian of the exact score. For the Cox model the information
 includes the baseline jumps, and the covariance of the coefficients is
 the corresponding block of its inverse; with one class this is the
 covariance of the partial likelihood. \code{"robust"} is the sandwich with the
-rows' scores; \code{"opg"} is available for the parametric families.
+rows' scores (it needs more rows than structural parameters; the baseline
+jumps are not counted); \code{"opg"} is available for the parametric families.
+}
+
+\section{Boundary fits}{
+
+A warning of class \code{latents_boundary_fit} names the coefficients that are
+not an interior maximum: those of a class without an event of its own
+(fewer than one, weighting the events by their posterior probabilities),
+and a slope that runs off with a flat likelihood (separation; in the Cox
+model a monotone likelihood, every event at one end of a predictor); in
+discrete time, the logit of a period whose hazard is estimated at zero or
+one. They are reported where the search stopped, without standard error,
+interval or test, and the other parameters' errors are those of the model
+with them held; \code{fit} has the column \code{boundary}.
 }
 
 \section{Identification}{
@@ -111,7 +144,11 @@ expect wide intervals where classes overlap.
 
 Sampling \code{weights}, \code{id} and \code{class_level} (several times per unit),
 \code{random}, \code{known_class}, \code{constraints}, delayed entry and interval
-censoring are refused with \code{latents_bad_argument}.
+censoring are refused with \code{latents_bad_argument}; a time that is not
+positive and finite, a Cox predictor aliased with the baseline hazard (a
+constant, or \code{0 +} with a factor) and a variable that \code{data} does not
+have with \code{latents_bad_data}. A discrete-time mixture with a single
+period is not identified beyond one class.
 }
 
 \examples{

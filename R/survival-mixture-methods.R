@@ -49,22 +49,41 @@
 #'     Name the predictors in `common` for effects shared by the classes
 #'     (Mplus example 8.16).}
 #' }
-#' A predictor named in `common` has one coefficient for all classes.
+#' A predictor named in `common` has one coefficient for all classes. In
+#' `formula`, `.` stands for every column but those of `Surv()`, and
+#' `offset()` is honoured, in `formula` and in `membership` (where it is
+#' added to the logit of every class against the first). Classes are
+#' numbered by decreasing size, as in the other families.
 #' `get_results(fit, "survival", times = )` gives each class's survival
-#' function at the predictors' means, with an interval taken on the log
-#' cumulative hazard, and `plot(fit)` draws it.
+#' function at the predictors' means (and the mean offset), with an interval
+#' taken on the log cumulative hazard, and `plot(fit)` draws it, a Cox curve
+#' as the step function it is; `plot(fit, what = "coefficients")`,
+#' [plot_trajectories()] and [plot_coefficients()] apply. `predict(fit,
+#' newdata, type = )` returns the most likely `"class"` or the `"posterior"`
+#' probabilities of rows with a time and an event indicator, or, with
+#' `times`, the `"survival"` probabilities of persons with the rows'
+#' predictors (over the classes and in each). For a discrete-time fit,
+#' `times` chooses the periods of the `"hazards"` and `"survival"` tables.
 #'
 #' @section Estimation:
-#' EM from several starts (`n_starts` random ones and, under `search =
-#' "informed"`, one that splits the rows on the residuals of the one-class
-#' regression): every start runs 50 iterations, the three best run to
-#' convergence (a change of the log likelihood below `tol` per row) and are
-#' finished by a quasi-Newton search on the log likelihood with its exact
-#' gradient. In the Cox model the M-step maximizes the weighted partial
-#' likelihood and updates the baseline by the weighted Breslow estimator
-#' (profile-likelihood EM). A start in which a class empties, or the scale
-#' of a class falls under `sqrt(min_variance)` times the standard deviation
-#' of the log event times (the likelihood is unbounded there), is set aside.
+#' The fit is computed with every predictor centred and scaled (the estimates
+#' and their covariance are carried back exactly), so it does not depend on
+#' the origin or the unit of a predictor. EM from several starts (`n_starts`
+#' random ones and, under `search = "informed"`, one that splits the rows on
+#' the residuals of the one-class regression): every start runs 50
+#' iterations, the three best run on until the log likelihood changes by
+#' less than `tol` per row and are finished by a quasi-Newton search on the
+#' log likelihood with its exact gradient. A start has converged when that
+#' search stopped by its own rule and no coordinate of the score, per row and
+#' in the standardized coordinates, exceeds 1e-5; `select_start =
+#' "converged"` puts the starts whose EM had already stopped among the three,
+#' and completes the others when none of the three converges. In the Cox
+#' model the M-step maximizes the weighted partial likelihood and updates the
+#' baseline by the weighted Breslow estimator (profile-likelihood EM). A
+#' start in which a class empties, or the scale of a class falls under
+#' `sqrt(min_variance)` times the standard deviation of the log event times
+#' (the likelihood is unbounded there), is set aside, whether EM or the
+#' quasi-Newton search reached that point.
 #' The log likelihood of a Cox fit is that of the step-function baseline, in
 #' which each event contributes its jump; Mplus reports the same likelihood
 #' with the jump divided by the time since the previous distinct observed
@@ -77,7 +96,19 @@
 #' includes the baseline jumps, and the covariance of the coefficients is
 #' the corresponding block of its inverse; with one class this is the
 #' covariance of the partial likelihood. `"robust"` is the sandwich with the
-#' rows' scores; `"opg"` is available for the parametric families.
+#' rows' scores (it needs more rows than structural parameters; the baseline
+#' jumps are not counted); `"opg"` is available for the parametric families.
+#'
+#' @section Boundary fits:
+#' A warning of class `latents_boundary_fit` names the coefficients that are
+#' not an interior maximum: those of a class without an event of its own
+#' (fewer than one, weighting the events by their posterior probabilities),
+#' and a slope that runs off with a flat likelihood (separation; in the Cox
+#' model a monotone likelihood, every event at one end of a predictor); in
+#' discrete time, the logit of a period whose hazard is estimated at zero or
+#' one. They are reported where the search stopped, without standard error,
+#' interval or test, and the other parameters' errors are those of the model
+#' with them held; `fit` has the column `boundary`.
 #'
 #' @section Identification:
 #' A mixture of survival regressions is identified through the parametric
@@ -91,7 +122,11 @@
 #' @section Not supported:
 #' Sampling `weights`, `id` and `class_level` (several times per unit),
 #' `random`, `known_class`, `constraints`, delayed entry and interval
-#' censoring are refused with `latents_bad_argument`.
+#' censoring are refused with `latents_bad_argument`; a time that is not
+#' positive and finite, a Cox predictor aliased with the baseline hazard (a
+#' constant, or `0 +` with a factor) and a variable that `data` does not
+#' have with `latents_bad_data`. A discrete-time mixture with a single
+#' period is not identified beyond one class.
 #'
 #' @return A fit of class `latents_survival_mixture` (for the discrete-time
 #'   family, `latents_discrete_survival`, which is also a
@@ -102,8 +137,9 @@
 #'   per class and time: `survival`, `conf_low`, `conf_high`,
 #'   `cumulative_hazard`), `"baseline"` (Cox: one row per event time),
 #'   `"classes"`, `"membership"`, `"fit"`, `"assignments"` and `"starts"`.
-#'   `print()`, `summary()`, `plot()`, `as.data.frame()`, `coef()`, `vcov()`,
-#'   `confint()`, `logLik()` and `nobs()` apply.
+#'   `print()`, `summary()`, `plot()`, `predict()`, `as.data.frame()`,
+#'   `coef()`, `vcov()`, `confint()`, `logLik()`, `nobs()` and
+#'   [label_profiles()] apply.
 #'
 #' @references
 #' Asparouhov, T., Masyn, K., & Muthen, B. (2006). Continuous time survival
@@ -194,9 +230,27 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 #'   where the covariance is not available.
 #' @noRd
 .survmix_wald <- function(estimate, jacobian, inference, level) {
-  std_error <- if (anyNA(inference$vcov)) rep(NA_real_, length(estimate)) else
-    .inference_delta_se(jacobian, inference$vcov)
-  .inference_wald(estimate, std_error, level)
+  .inference_wald(estimate, .survmix_delta_se(jacobian, inference$vcov), level)
+}
+
+#' Delta-method standard errors that leave out what has no covariance
+#'
+#' A parameter held at a boundary has `NA` variance; a quantity that involves
+#' it has no standard error, the others keep theirs.
+#' @param jacobian Quantities by parameters.
+#' @param covariance The parameters' covariance, `NA` rows and columns for
+#'   those without one.
+#' @return One standard error per row of `jacobian`.
+#' @noRd
+.survmix_delta_se <- function(jacobian, covariance) {
+  known <- !is.na(diag(covariance))
+  std_error <- rep(NA_real_, nrow(jacobian))
+  usable <- rowSums(abs(jacobian[, !known, drop = FALSE]) > 0) == 0
+  if (any(known) && any(usable) && !anyNA(covariance[known, known])) {
+    std_error[usable] <- .inference_delta_se(jacobian[usable, known, drop = FALSE],
+                                             covariance[known, known, drop = FALSE])
+  }
+  std_error
 }
 
 #' Coefficients: accelerated failure time scale, or log hazard ratios (Cox)
@@ -307,20 +361,31 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 #' @noRd
 .survmix_log_cumulative <- function(spec, layout, theta, times, at) {
   params <- .survmix_unpack(layout, theta)
-  eta <- as.vector(at %*% params$beta) + params$alpha
-  per_class <- lapply(seq_len(spec$n_classes), function(class) {
-    if (identical(spec$type, "cox")) {
-      cumulative <- c(0, cumsum(exp(params$log_hazard[, class])))
-      return(log(cumulative[findInterval(times, spec$event_times) + 1L]) + eta[[class]])
-    }
-    standardized <- (log(times) - eta[[class]]) / exp(params$log_scale[[class]])
-    log_survival <- switch(spec$family,
-      lognormal = stats::pnorm(standardized, lower.tail = FALSE, log.p = TRUE),
-      loglogistic = stats::plogis(-standardized, log.p = TRUE),
-      -exp(standardized))
-    log(-log_survival)
-  })
-  unlist(per_class)
+  # The offset of `formula` is part of the linear predictor; the curve is
+  # drawn at its mean, as at the predictors' means.
+  eta <- as.vector(at %*% params$beta) + params$alpha + mean(spec$offset)
+  unlist(lapply(seq_len(spec$n_classes), function(class) {
+    .survmix_class_log_cumulative(spec, params, class, times, eta[[class]])
+  }))
+}
+
+#' Log cumulative hazard of one class at a linear predictor
+#' @param class The class.
+#' @param times Times, recycled against `eta`.
+#' @param eta The class's linear predictor(s), offset and intercept included.
+#' @return `log(-log S(t))`, of the longer of `times` and `eta`.
+#' @noRd
+.survmix_class_log_cumulative <- function(spec, params, class, times, eta) {
+  if (identical(spec$type, "cox")) {
+    cumulative <- c(0, cumsum(exp(params$log_hazard[, class])))
+    return(log(cumulative[findInterval(times, spec$event_times) + 1L]) + eta)
+  }
+  standardized <- (log(times) - eta) / exp(params$log_scale[[class]])
+  log_survival <- switch(spec$family,
+    lognormal = stats::pnorm(standardized, lower.tail = FALSE, log.p = TRUE),
+    loglogistic = stats::plogis(-standardized, log.p = TRUE),
+    -exp(standardized))
+  log(-log_survival)
 }
 
 #' Survival curve of each class
@@ -330,13 +395,19 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 #' Intervals are taken on the log cumulative hazard and mapped back, so they
 #' stay within 0 and 1; a time before the first event of a Cox model, where
 #' the estimate is 1, has none.
-#' @param times `NULL` for 50 times from zero to the largest observed time.
+#' @param times `NULL` for 50 times from zero to the largest observed time
+#'   (accelerated failure time) or for zero, every event time and the largest
+#'   observed time (Cox, whose curve is constant between event times).
 #' @return A data frame: `class`, `time`, `survival`, `conf_low`,
 #'   `conf_high`, `cumulative_hazard`.
 #' @noRd
 .survmix_survival_table <- function(x, level, inference, times = NULL) {
   spec <- x$spec
-  times <- times %||% seq(0, max(spec$time), length.out = 50L)
+  times <- times %||% if (identical(spec$type, "cox")) {
+    unique(c(0, spec$event_times, max(spec$time)))
+  } else {
+    seq(0, max(spec$time), length.out = 50L)
+  }
   .latents_require("`times` must be non-negative finite numbers" =
                      is.numeric(times) && length(times) > 0L && all(is.finite(times)) &&
                      all(times >= 0))
@@ -345,10 +416,15 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
   estimate <- curve(inference$full_theta)
   defined <- is.finite(estimate)
   std_error <- rep(NA_real_, length(estimate))
-  if (!anyNA(inference$full_vcov) && any(defined)) {
-    jacobian <- .inference_numeric_jacobian(function(theta) curve(theta)[defined],
-                                            inference$full_theta)
-    std_error[defined] <- .inference_delta_se(jacobian, inference$full_vcov)
+  working <- inference$working
+  if (!all(is.na(working$vcov)) && any(defined)) {
+    # Differentiated in the standardized coordinates of the fit, whose
+    # covariance is well conditioned whatever the predictors' origin.
+    jacobian <- .inference_numeric_jacobian(function(theta) {
+      raw <- inference$full_theta + as.vector(working$map %*% (theta - working$theta))
+      curve(raw)[defined]
+    }, working$theta)
+    std_error[defined] <- .survmix_delta_se(jacobian, working$vcov)
   }
   critical <- stats::qnorm(1 - (1 - level) / 2)
   data.frame(class = rep(paste0("class_", seq_len(spec$n_classes)), each = length(times)),
@@ -390,6 +466,12 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
   position <- as.vector(layout$gamma)
   k <- x$spec$n_classes
   terms <- colnames(x$spec$z)
+  if (k == 1L) {
+    # One class has no membership model: the table has its columns and no row.
+    return(cbind(data.frame(model = character(), class = character(), term = character(),
+                            reference = character(), stringsAsFactors = FALSE),
+                 .inference_wald(numeric(), numeric(), level), odds_ratio = numeric()))
+  }
   jacobian <- diag(length(inference$theta))[position, , drop = FALSE]
   wald <- .survmix_wald(unname(inference$theta[position]), jacobian, inference, level)
   term <- rep(terms, each = k - 1L)
@@ -422,7 +504,7 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
       NA_real_,
     smallest_share = min(colMeans(posterior)), converged = x$converged,
     iterations = x$iterations, n_starts = nrow(x$starts),
-    n_best_replicated = x$n_best_replicated,
+    n_best_replicated = x$n_best_replicated, boundary = length(x$boundary) > 0L,
     vcov_type = x$inference$vcov_type %||% "none", stringsAsFactors = FALSE)
   if (identical(spec$type, "cox")) out$n_event_times <- spec$n_event_times
   out
@@ -671,38 +753,82 @@ logLik.latents_survival_mixture <- function(object, ...) {
 #' @export
 nobs.latents_survival_mixture <- function(object, ...) object$spec$n
 
-#' Survival curves of the classes of a survival mixture
+#' The rows of a step function's graph
 #'
-#' Each class's survival function at the predictors' means, with its
-#' confidence band. Classes differ in colour and in line type.
+#' A Cox survival curve is constant between event times: each value is held
+#' to the next time, where the curve drops. Every row but a class's last is
+#' repeated at the next time, so a path through the rows is the staircase.
+#' @param table A survival table: `class`, `time` and the curve's columns.
+#' @return `table` with the held rows added, in drawing order.
+#' @noRd
+.survmix_stairs <- function(table) {
+  stairs <- lapply(split(table, table$class), function(rows) {
+    rows <- rows[order(rows$time), , drop = FALSE]
+    n <- nrow(rows)
+    if (n < 2L) return(rows)
+    held <- rows[-n, , drop = FALSE]
+    held$time <- rows$time[-1L]
+    out <- rbind(rows, held)
+    out[order(c(2L * seq_len(n), 2L * seq_len(n - 1L) + 1L)), , drop = FALSE]
+  })
+  out <- do.call(rbind, stairs)
+  rownames(out) <- NULL
+  out
+}
+
+#' Plots of a survival mixture
+#'
+#' `"survival"`: each class's survival function at the predictors' means,
+#' with its confidence band; classes differ in colour and in line type. A Cox
+#' curve is drawn as the step function it is, dropping at the event times.
+#' `"coefficients"`: the estimates with their intervals.
 #' @param x A `latents_survival_mixture` fit.
-#' @param times The times to draw at; 50 from zero to the largest observed
-#'   time by default.
+#' @param what `"survival"` (default) or `"coefficients"`.
+#' @param times The times to draw at; by default 50 from zero to the largest
+#'   observed time, and for a Cox fit every event time. Given `times`, a Cox
+#'   curve still drops at the event times between the first and the last.
 #' @param level Confidence level of the bands.
 #' @param main,subtitle Titles; defaults describe the view.
 #' @param ... Unused.
 #' @return A ggplot object.
 #' @noRd
 #' @export
-plot.latents_survival_mixture <- function(x, times = NULL, level = 0.95, main = NULL,
+plot.latents_survival_mixture <- function(x, what = c("survival", "coefficients"),
+                                          times = NULL, level = 0.95, main = NULL,
                                           subtitle = NULL, ...) {
   .latents_warn_unused_arguments(
     list(...), "plot()",
     "Style the returned plot with ggplot2, for example `+ ggplot2::theme()`.")
   .gg_require()
+  what <- .latents_match_formal(what)
   .mixture_require_level(level)
   key <- .survmix_class_key(x)
+  if (identical(what, "coefficients")) {
+    table <- as.data.frame(get_results(.latents_unlabelled(x), "coefficients", level = level))
+    # An estimate at a boundary has no interval to draw.
+    return(.growth_plot_coefficients(x, key, level, main, subtitle,
+                                     table = subset(table, !is.na(std_error))))
+  }
+  cox <- identical(x$spec$type, "cox")
+  if (cox && !is.null(times)) {
+    .latents_require("`times` must be non-negative finite numbers" =
+                       is.numeric(times) && length(times) > 0L && all(is.finite(times)) &&
+                       all(times >= 0))
+    events <- x$spec$event_times
+    times <- sort(unique(c(times, events[events >= min(times) & events <= max(times)])))
+  }
   table <- as.data.frame(.survmix_survival_table(x, level, .survmix_resolve_inference(x),
                                                  times))
+  if (cox) table <- .survmix_stairs(table)
   table$class_label <- key$label[match(table$class, key$class)]
   banded <- table[!is.na(table$conf_low) & !is.na(table$conf_high), , drop = FALSE]
-  cox <- identical(x$spec$type, "cox")
   ggplot2::ggplot(table, ggplot2::aes(time, survival, colour = class_label,
                                       linetype = class_label)) +
     ggplot2::geom_ribbon(data = banded,
                          ggplot2::aes(ymin = conf_low, ymax = conf_high, fill = class_label),
                          alpha = 0.15, colour = NA) +
-    (if (cox) ggplot2::geom_step(linewidth = 0.9) else ggplot2::geom_line(linewidth = 0.9)) +
+    # The rows are in drawing order (the staircase of a Cox curve repeats times).
+    ggplot2::geom_path(linewidth = 0.9) +
     # Colour, fill and line type; the curves have no points, so no shape scale.
     utils::head(.growth_scales(key, legend = TRUE), 3L) +
     ggplot2::scale_y_continuous(limits = c(0, 1)) +
@@ -712,6 +838,134 @@ plot.latents_survival_mixture <- function(x, times = NULL, level = 0.95, main = 
                sprintf("Survival function of each class at the predictors' means, %s%% band",
                        format(100 * level))) +
     ggplot2::theme_minimal(base_size = 12)
+}
+
+#' Designs of a survival mixture for new rows
+#'
+#' @param object The fit.
+#' @param newdata A data frame with the predictors and membership covariates.
+#' @return A list: `x`, `offset`, `z`, `z_offset`, as in the specification.
+#' @noRd
+.survmix_new_design <- function(object, newdata) {
+  spec <- object$spec
+  .latents_check_data_frame(newdata)
+  build <- function(terms, xlevels, contrasts) {
+    frame <- tryCatch(
+      stats::model.frame(stats::delete.response(terms), newdata, xlev = xlevels,
+                         na.action = stats::na.pass),
+      error = function(e) {
+        stop(errorCondition(sprintf(
+          "`newdata` does not give the model's variables: %s", conditionMessage(e)),
+          class = "latents_bad_data", call = NULL))
+      })
+    design <- stats::model.matrix(stats::delete.response(terms), frame,
+                                  contrasts.arg = contrasts)
+    list(design = design, offset = stats::model.offset(frame) %||% rep(0, nrow(newdata)))
+  }
+  regression <- build(spec$terms, spec$xlevels, spec$contrasts)
+  membership <- build(spec$membership_design$terms, spec$membership_design$xlevels,
+                      spec$membership_design$contrasts)
+  complete <- stats::complete.cases(regression$design, regression$offset,
+                                    membership$design, membership$offset)
+  if (!all(complete)) {
+    stop(errorCondition(sprintf(
+      "%d rows of `newdata` have a missing predictor or membership covariate.",
+      sum(!complete)), class = "latents_missing_data", call = NULL))
+  }
+  list(x = regression$design[, colnames(spec$x), drop = FALSE],
+       offset = as.numeric(regression$offset),
+       z = membership$design[, colnames(spec$z), drop = FALSE],
+       z_offset = as.numeric(membership$offset))
+}
+
+#' Predictions of a survival mixture
+#'
+#' @param object A `latents_survival_mixture` fit.
+#' @param newdata `NULL` for the fitted rows, or a data frame with the
+#'   predictors and membership covariates; `"posterior"` and `"class"` also
+#'   need the time and the event indicator of `Surv()`.
+#' @param type `"class"` (default): the most likely class of each row given
+#'   its time and event; `"posterior"`: its posterior class probabilities;
+#'   `"survival"`: the probability of no event by each of `times`, for a
+#'   person with the row's predictors.
+#' @param times For `"survival"`: the times, positive and finite.
+#' @param ... Unused.
+#' @return A data frame. `"class"`: `row`, `class`, `posterior`.
+#'   `"posterior"`: `row` and `probability_class_1`, ... `"survival"`: one row
+#'   per row and time, with `row`, `time`, `survival` (over the classes, each
+#'   weighted by the row's membership probability, which uses the membership
+#'   covariates and not the row's own time) and `survival_class_1`, ...
+#'   `row` is the row of `data` (fitted rows) or of `newdata`.
+#'   `latents_bad_data` when `newdata` lacks a variable, `latents_missing_data`
+#'   when it has a missing value.
+#' @noRd
+#' @export
+predict.latents_survival_mixture <- function(object, newdata = NULL,
+                                             type = c("class", "posterior", "survival"),
+                                             times = NULL, ...) {
+  .multilpa_reject_extra_arguments(list(...), "predict()",
+                                   "It takes `newdata`, `type` and `times`.")
+  type <- .latents_match_formal(type)
+  spec <- object$spec
+  k <- spec$n_classes
+  fitted <- is.null(newdata)
+  rows <- if (fitted) spec$kept_rows else seq_len(nrow(newdata))
+  design <- if (fitted) spec[c("x", "offset", "z", "z_offset")] else
+    .survmix_new_design(object, newdata)
+  at <- utils::modifyList(spec, c(design, list(n = length(rows))))
+  params <- object$params
+  eta <- design$x %*% params$beta + design$offset +
+    matrix(params$alpha, length(rows), k, byrow = TRUE)
+  log_prior <- .survmix_log_prior(at, params)
+  if (identical(type, "survival")) {
+    .latents_require("`times` must be positive finite numbers (`type = \"survival\"`)" =
+                       is.numeric(times) && length(times) > 0L && all(is.finite(times)) &&
+                       all(times > 0))
+    by_class <- vapply(seq_len(k), function(class) {
+      exp(-exp(.survmix_class_log_cumulative(
+        spec, params, class, rep(times, each = length(rows)),
+        rep(eta[, class], length(times)))))
+    }, numeric(length(rows) * length(times)))
+    by_class <- matrix(by_class, ncol = k,
+                       dimnames = list(NULL, paste0("survival_class_", seq_len(k))))
+    prior <- exp(log_prior)[rep(seq_along(rows), length(times)), , drop = FALSE]
+    return(data.frame(row = rep(rows, length(times)),
+                      time = rep(times, each = length(rows)),
+                      survival = rowSums(prior * by_class), by_class,
+                      stringsAsFactors = FALSE))
+  }
+  posterior <- if (fitted) object$posterior else {
+    response <- .survmix_response(spec$formula, newdata)
+    usable <- !anyNA(response$time) && !anyNA(response$status) &&
+      all(is.finite(response$time)) && all(response$time > 0)
+    if (!usable) {
+      stop(errorCondition(paste(
+        "The times of `newdata` must be positive and finite and its event",
+        "indicator complete to classify its rows."), class = "latents_bad_data",
+        call = NULL))
+    }
+    # Class log densities up to a term the classes share: the Cox baseline's
+    # jump at the row's time is the same in every class.
+    log_density <- if (identical(spec$type, "cox")) {
+      cumulative <- c(0, cumsum(exp(params$log_hazard[, 1L])))[
+        findInterval(response$time, spec$event_times) + 1L]
+      response$status * eta - cumulative * exp(eta)
+    } else {
+      .survmix_pieces(utils::modifyList(at, list(log_time = log(response$time),
+                                                 status = response$status)),
+                      params)$log_density
+    }
+    joint <- log_prior + log_density
+    top <- apply(joint, 1L, max)
+    exp(joint - (top + log(rowSums(exp(joint - top)))))
+  }
+  if (identical(type, "posterior")) {
+    colnames(posterior) <- paste0("probability_class_", seq_len(k))
+    return(data.frame(row = rows, posterior, stringsAsFactors = FALSE))
+  }
+  class <- max.col(posterior, ties.method = "first")
+  data.frame(row = rows, class = class,
+             posterior = posterior[cbind(seq_along(rows), class)])
 }
 
 #' One row per class: share, label, colour, line type and shape

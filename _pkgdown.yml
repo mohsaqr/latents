@@ -80,6 +80,7 @@ reference:
     trajectories, with random effects within classes (growth mixture models).
   contents:
   - mixture_regression
+  - survival-mixtures
   - known-classes-mixture
   - multivariate-outcomes
   - enumerate_regressions

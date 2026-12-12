@@ -118,6 +118,8 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
     c(x$spec$n_classes, x$spec$n_cluster_classes %||% 1L)
   } else if (inherits(x, "latents_mixture_regression")) {
     c(x$spec$n_classes, x$spec$n_group_classes %||% 1L)
+  } else if (inherits(x, "latents_survival_mixture")) {
+    c(x$spec$n_classes, 1L)
   } else if (inherits(x, "multilpa_additive")) {
     c(0L, length(x$group_probabilities))
   } else if (inherits(x, "multilpa_cross_level")) {
@@ -139,7 +141,8 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
   what <- if (identical(level, "profiles")) "profile" else "group class"
   .latents_require(
     "`x` must be a fitted model of this package" =
-      inherits(x, c(.latents_model_classes, "multilpa_known_class")))
+      inherits(x, c(.latents_model_classes, "multilpa_known_class",
+                    "latents_survival_mixture")))
   if (inherits(x, "multilpa_known_class")) .latents_known_labelling(x, level)
   if (inherits(x, "multilpa_known_transitions") && identical(level, "groups")) {
     stop(errorCondition(paste(

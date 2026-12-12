@@ -40,7 +40,8 @@
 #' @param x Any object.
 #' @return One string: `"profile_model"`, `"growth_mixture"`,
 #'   `"growth_integrated"` (a growth mixture whose random effects are
-#'   integrated numerically), `"trajectory_regression"`, `"mixture_regression"`,
+#'   integrated numerically), `"survival_mixture"` (a continuous-time survival
+#'   mixture), `"trajectory_regression"`, `"mixture_regression"`,
 #'   `"group_class_family"`, `"cross_level"`, `"pooled"` or
 #'   `"general_transitions"`; `NA` for an object that is not a fitted model.
 #' @noRd
@@ -49,6 +50,7 @@
   if (inherits(x, "latents_growth_mixture")) return("growth_mixture")
   if (inherits(x, "latents_growth_integrated")) return("growth_integrated")
   if (inherits(x, "latents_multivariate_regression")) return("multivariate_regression")
+  if (inherits(x, "latents_survival_mixture")) return("survival_mixture")
   if (inherits(x, "latents_mixture_regression")) {
     return(if (identical(x$spec$nesting, "group")) "trajectory_regression" else
       "mixture_regression")
