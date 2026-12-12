@@ -10,18 +10,18 @@
 
 #' Quadrature points of a cluster random-effect mixture
 #' @param integration_points `NULL` or the caller's value.
-#' @param n_random Number of random effects.
-#' @return The points per random effect: 15 for one effect and 11 for two
-#'   unless given.
+#' @return The points per random effect: 15 unless given (with two effects
+#'   11 points leave an error of 6e-3 in the log likelihood of the kit's
+#'   regression, 15 points 5e-4).
 #' @noRd
-.mlr_points <- function(integration_points, n_random) {
+.mlr_points <- function(integration_points) {
   .latents_require(
     "`integration_points` must be NULL or a single whole number from 3 to 100" =
       is.null(integration_points) ||
       (is.numeric(integration_points) && length(integration_points) == 1L &&
          is.finite(integration_points) && integration_points == round(integration_points) &&
          integration_points >= 3 && integration_points <= 100))
-  as.integer(integration_points %||% c(15L, 11L)[n_random])
+  as.integer(integration_points %||% 15L)
 }
 
 #' Refuse the options a cluster random-effect mixture does not take
@@ -139,7 +139,7 @@
       n_profiles >= 2,
     "`group_covariates` are covariates of the clusters' random effect here and need `n_group_classes = 1`" =
       length(group_covariates) == 0L || n_group_classes == 1L)
-  points <- .mlr_points(integration_points, 1L)
+  points <- .mlr_points(integration_points)
   # The model without the random effect, by the profile engine's own search.
   baseline <- multilpa(
     data = data, vars = vars, id = id, n_profiles = n_profiles,
@@ -286,8 +286,7 @@
       variance %in% c("varying", "equal"),
     "`group_membership` holds covariates of the units' random membership effect here: it needs `random_membership = TRUE` and `n_group_classes = 1`" =
       length(group_terms) == 0L || (random_membership && n_group_classes == 1L))
-  n_random <- as.integer(random_intercept) + as.integer(random_membership)
-  points <- .mlr_points(integration_points, n_random)
+  points <- .mlr_points(integration_points)
   # The model without random effects, by the regression engine's own search.
   baseline <- mixture_regression(
     formula = formula, data = data, n_classes = n_classes, family = family, id = id,

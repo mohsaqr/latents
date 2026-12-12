@@ -49,7 +49,7 @@
 #' @section Estimation:
 #' The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
 #' 1994; Pinheiro & Bates, 1995): each cluster's rule of `integration_points`
-#' nodes per random effect (default 15 for one effect and 11 for two) is
+#' nodes per random effect (default 15) is
 #' centred at the mode of the cluster's integrand and spread by its curvature
 #' there, placed afresh at every evaluation. The model without random
 #' effects is fitted first, by the entry point's own search with `n_starts`
@@ -158,13 +158,14 @@
 #'   units themselves are classified.
 #' @examples
 #' \donttest{
-#' activities <- c("time_with_friends", "on_social_media", "tv_video_games")
-#' fit <- multilca(subset(student_esm, day <= 2), vars = activities,
-#'                 id = "student", n_profiles = 2, random_membership = TRUE,
-#'                 n_starts = 2, seed = 1)
+#' # Course sessions nested in students: two engagement profiles of
+#' # sessions, the students differing in how often they are in each.
+#' activity <- c("browse", "lectures", "forum_read", "forum_post", "attendance")
+#' fit <- multilpa(course_engagement, activity, "student", n_profiles = 2,
+#'                 random_membership = TRUE, n_starts = 2, seed = 1)
 #' fit
 #' get_results(fit, "random_effects")
-#' get_results(fit, "responses")
+#' get_results(fit, "profiles")
 #'
 #' schools <- mixture_regression(score ~ wave, data = growth_schools,
 #'                               n_classes = 2, id = "school",
@@ -604,7 +605,7 @@ as.data.frame.latents_multilevel_random <- function(x, row.names = NULL, optiona
                if (isTRUE(x$random_intercept)) "the outcome's intercept")
   sprintf("%s with a normal random effect of the clusters on %s: %d %s%s",
           if (identical(x$kind, "regression")) "Two-level mixture regression" else
-            "Multilevel latent class model",
+            "Two-level mixture",
           paste(effects, collapse = " and "), x$n_classes,
           if (identical(x$kind, "regression")) "classes" else "profiles",
           if (x$n_group_classes > 1L) sprintf(", %d group classes", x$n_group_classes) else "")

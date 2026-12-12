@@ -60,7 +60,7 @@ clusters are the independent units.
 
 The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
 1994; Pinheiro & Bates, 1995): each cluster's rule of \code{integration_points}
-nodes per random effect (default 15 for one effect and 11 for two) is
+nodes per random effect (default 15) is
 centred at the mode of the cluster's integrand and spread by its curvature
 there, placed afresh at every evaluation. The model without random
 effects is fitted first, by the entry point's own search with \code{n_starts}
@@ -143,13 +143,14 @@ points change the log likelihood by more than 0.01;
 
 \examples{
 \donttest{
-activities <- c("time_with_friends", "on_social_media", "tv_video_games")
-fit <- multilca(subset(student_esm, day <= 2), vars = activities,
-                id = "student", n_profiles = 2, random_membership = TRUE,
-                n_starts = 2, seed = 1)
+# Course sessions nested in students: two engagement profiles of
+# sessions, the students differing in how often they are in each.
+activity <- c("browse", "lectures", "forum_read", "forum_post", "attendance")
+fit <- multilpa(course_engagement, activity, "student", n_profiles = 2,
+                random_membership = TRUE, n_starts = 2, seed = 1)
 fit
 get_results(fit, "random_effects")
-get_results(fit, "responses")
+get_results(fit, "profiles")
 
 schools <- mixture_regression(score ~ wave, data = growth_schools,
                               n_classes = 2, id = "school",
