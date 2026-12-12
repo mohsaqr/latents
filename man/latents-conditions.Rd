@@ -224,13 +224,11 @@ These are raised when the package does not implement the requested
 analysis.
 \describe{
 \item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
-fit (a cross-level family, whose working likelihood is not the
-distribution of any data, a fit with a noise component, or a fit of
-person-centred or person-scaled indicators), or \code{\link[=monte_carlo]{monte_carlo()}} cannot
-refit an analysis model as it was specified (a model with known
-classes, a random-intercept transition model, an additive or
-cross-level family, a fit from \code{\link[=fit_staged]{fit_staged()}}, a fit with a sampling
-design, or \code{fixed} parameters under another number of classes).}
+ fit (cross-level family, noise component, person-centred or -scaled
+ indicators), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
+ (known classes, random-intercept transitions, additive or cross-level
+ family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
+ of classes).}
 \item{\code{latents_unsupported_inference}}{Standard errors are not available
 for this fit. Raised by \code{\link[=parameter_inference]{parameter_inference()}} for a fit made with
 \code{prior} (Wald method), for the cross-level families, for a covariate fit
@@ -333,8 +331,7 @@ movers and stayers, or ordinal, count or weighted data), which has no
 single transition matrix; its transitions are given by
 \code{get_results(x, "transitions")}.}
 \item{\code{latents_unsupported_decoding}}{\code{\link[=get_viterbi]{get_viterbi()}} or \code{\link[=get_filtered]{get_filtered()}}
-was called on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}, whose
-profile probabilities depend on the integrated-out intercept.}
+ on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}.}
 \item{\code{latents_no_plot}}{\code{plot(x, what = "all")} was called on an object
 whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a
@@ -495,14 +492,11 @@ information given the free parameters is not positive definite), so
 its statistic is \code{NA}.}
 \item{\code{latents_failed_replicates}}{Some bootstrap replicates failed
 validation, so the bootstrap p-value is \code{NA}. Also raised by
-\code{goodness_of_fit(iter = )} when replicates fail to refit, and by
-\code{\link[=monte_carlo]{monte_carlo()}} when replications fail, do not converge, have no
-standard errors or have classes that could not be matched to the
-population's (they are listed with their reasons by
-\code{\link[=get_candidates]{get_candidates()}}).}
-\item{\code{latents_no_population_values}}{\code{\link[=monte_carlo]{monte_carlo()}} could not read
-the population model's coefficients as a parameter table, so the
-population values, bias, mean squared error and coverage are \code{NA}.}
+ \code{goodness_of_fit(iter = )} when replicates fail to refit, and by
+ \code{\link[=monte_carlo]{monte_carlo()}} for replications that fail, do not converge, lack
+ standard errors or cannot be matched (\code{\link[=get_candidates]{get_candidates()}} lists them).}
+\item{\code{latents_no_population_values}}{\code{\link[=monte_carlo]{monte_carlo()}} has no parameter
+ table of the population model: population, bias, MSE, coverage \code{NA}.}
 \item{\code{latents_single_level}}{A message, not a warning: \code{id = NULL} was
 passed, so the fit has one observation per unit and no second level.
 Raised by \code{\link[=multilpa]{multilpa()}} on every such fit and once by an
