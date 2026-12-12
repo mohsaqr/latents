@@ -159,7 +159,9 @@
 #'   growth mixture (`random`), `"mplus"`, Mplus 9.1's growth mixture:
 #'   `variance = "occasion"`, `random_covariance = "equal"` (the random
 #'   effects' covariances free, the matrix shared by the classes) and
-#'   `missing = "omit"` (a person's missing occasions are left out, as Mplus's
+#'   `missing = "omit"` (`variance` only for a family that has one: the
+#'   Gaussian, censored normal and negative binomial; a person's missing
+#'   occasions are left out, as Mplus's
 #'   full-information likelihood does with wide data; Mplus also drops a
 #'   person missing a covariate, latents only that row). An argument given in
 #'   the call wins; `get_results(fit, "defaults")` lists what the preset set.
@@ -295,7 +297,19 @@
 #' with `Z` the design of `random`. Random effects need `id`,
 #' `class_level = "group"` and, for a random intercept, repeated rows in at
 #' least some units; with another family they enter its linear predictor and
-#' are integrated numerically ([growth-integration]). With `residual_correlation`, `e_i` also carries the
+#' are integrated numerically ([growth-integration]). With one row per
+#' person a random intercept is refused (`latents_not_identified`) where it
+#' cannot be told from the rest of the model: with a Gaussian or censored
+#' normal outcome its variance adds to the residual variance, and with a
+#' binary or ordinal one it only rescales the link (exactly under the probit
+#' link, \eqn{\Phi(\eta / \sqrt{1 + \sigma^2})}{pnorm(eta / sqrt(1 +
+#' sigma^2))}; to within the difference between a logistic and a
+#' logistic-normal curve under the logit). A count is different: one Poisson
+#' or negative binomial count per person with a random intercept is the
+#' Poisson log-normal model, whose variance exceeds its mean by \eqn{\mu^2
+#' (e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the variance is
+#' identified and the model is fitted, as is a binomial count of more than
+#' one trial. With `residual_correlation`, `e_i` also carries the
 #' autoregressive or Brownian process over `residual_time`.
 #'
 #' With `variance = "occasion"`, `e_i ~ N(0, diag(sigma^2_t))`: each
@@ -527,7 +541,14 @@ mixture_regression <- function(formula, data, n_classes,
   # read; the fit is then the one that call with them written out would give.
   defaults <- .latents_match_formal(defaults)
   .latents_preset_growth_check(defaults, random)
-  preset <- .latents_preset_resolve(defaults, "growth", names(match.call())[-1L])
+  family <- .latents_match_formal(family)
+  # A family without a residual variance or a dispersion has no `variance`
+  # for a preset to set (Mplus's categorical and Poisson growth mixtures have
+  # none either): the preset's value is recorded as not applied.
+  preset <- .latents_preset_resolve(
+    defaults, "growth",
+    c(names(match.call())[-1L],
+      if (!(.mixture_normal(family) || .mixture_overdispersed(family))) "variance"))
   list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
   inflation <- .latents_match_formal(inflation)
@@ -544,7 +565,6 @@ mixture_regression <- function(formula, data, n_classes,
   random <- .mixture_as_formula(random, "random")
   inflation_covariates <- .mixture_as_formula(inflation_covariates,
                                               "inflation_covariates")
-  family <- .latents_match_formal(family)
   class_level <- .latents_match_formal(class_level)
   variance <- .latents_match_formal(variance)
   missing <- .latents_match_formal(missing)
@@ -671,10 +691,15 @@ mixture_regression <- function(formula, data, n_classes,
   if (!is.null(random)) {
     carrying <- (spec$row_weights %||% rep(1, spec$n)) > 0
     if ("(Intercept)" %in% colnames(spec$random_design) &&
-        all(tabulate(spec$group_index[carrying], spec$n_groups) <= 1L)) {
+        all(tabulate(spec$group_index[carrying], spec$n_groups) <= 1L) &&
+        !.gi_singleton_identified(spec, carrying)) {
       stop(errorCondition(paste(
-        "Every person of positive weight has only one observation. A random",
-        "intercept variance and a residual variance are then indistinguishable;",
+        "Every person of positive weight has only one observation.",
+        if (family %in% c("gaussian", "censored_normal")) paste(
+          "A random intercept variance and a residual variance are then",
+          "indistinguishable;") else paste(
+          "One binary or ordinal observation cannot tell a random intercept",
+          "from the scale of the link;"),
         "repeated observations are needed for a growth mixture."),
         class = "latents_not_identified", call = NULL))
     }
@@ -683,9 +708,11 @@ mixture_regression <- function(formula, data, n_classes,
     if (!is.null(occasion_time)) spec <- .growth_occasion_spec(spec, data, occasion_time)
     if (integrated) {
       spec <- .gi_spec(spec, random_covariance, random_diagonal, integration_points)
+      .gi_check_covariance_design(spec)
       fit <- .mixture_with_seed(seed, .gi_fit(
         spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
       fit$call <- fitting_call
+      fit$defaults <- preset$record
       fit$settings <- list(n_starts = as.integer(n_starts),
                            max_iter = as.integer(max_iter), tol = tol,
                            min_variance = min_variance, seed = seed,

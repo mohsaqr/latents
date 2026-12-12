@@ -219,7 +219,9 @@ as in \code{\link[=lpa]{lpa()}} (\emph{Program defaults}): \code{"latents"} (def
 growth mixture (\code{random}), \code{"mplus"}, Mplus 9.1's growth mixture:
 \code{variance = "occasion"}, \code{random_covariance = "equal"} (the random
 effects' covariances free, the matrix shared by the classes) and
-\code{missing = "omit"} (a person's missing occasions are left out, as Mplus's
+\code{missing = "omit"} (\code{variance} only for a family that has one: the
+Gaussian, censored normal and negative binomial; a person's missing
+occasions are left out, as Mplus's
 full-information likelihood does with wide data; Mplus also drops a
 person missing a covariate, latents only that row). An argument given in
 the call wins; \code{get_results(fit, "defaults")} lists what the preset set.
@@ -383,7 +385,19 @@ in class \code{k},
 with \code{Z} the design of \code{random}. Random effects need \code{id},
 \code{class_level = "group"} and, for a random intercept, repeated rows in at
 least some units; with another family they enter its linear predictor and
-are integrated numerically (\link{growth-integration}). With \code{residual_correlation}, \code{e_i} also carries the
+are integrated numerically (\link{growth-integration}). With one row per
+person a random intercept is refused (\code{latents_not_identified}) where it
+cannot be told from the rest of the model: with a Gaussian or censored
+normal outcome its variance adds to the residual variance, and with a
+binary or ordinal one it only rescales the link (exactly under the probit
+link, \eqn{\Phi(\eta / \sqrt{1 + \sigma^2})}{pnorm(eta / sqrt(1 +
+sigma^2))}; to within the difference between a logistic and a
+logistic-normal curve under the logit). A count is different: one Poisson
+or negative binomial count per person with a random intercept is the
+Poisson log-normal model, whose variance exceeds its mean by \eqn{\mu^2
+(e^{\sigma^2} - 1)}{mu^2 (exp(sigma^2) - 1)}, so the variance is
+identified and the model is fitted, as is a binomial count of more than
+one trial. With \code{residual_correlation}, \code{e_i} also carries the
 autoregressive or Brownian process over \code{residual_time}.
 
 With \code{variance = "occasion"}, \verb{e_i ~ N(0, diag(sigma^2_t))}: each
