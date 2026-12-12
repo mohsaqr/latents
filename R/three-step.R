@@ -828,6 +828,10 @@ three_step <- function(x, data, outcome,
     values <- data[[outcome]][pieces$kept]
   } else {
     .multilpa_check_three_step_fit(x, covariates_allowed = lanza)
+    # The proportional and modal methods use no classification errors.
+    if (!lanza && method %in% c("bch", "ml")) {
+      .step3_check_direct_effects(x, refuse = regression$used)
+    }
     if (outcome %in% .multilpa_measured_items(x)) {
       stop(errorCondition(sprintf(
         "`%s` helped define the fitted classes, so it is not a distal outcome.",
@@ -870,10 +874,6 @@ three_step <- function(x, data, outcome,
   if (categorical) {
     analysed <- .multilpa_step_categories(values, categories, outcome)
     values <- analysed$values
-    # The proportional and modal methods use no classification errors.
-    if (!lanza && method %in% c("bch", "ml")) {
-      .step3_check_direct_effects(x, refuse = regression$used)
-    }
     categories <- analysed$categories
   }
   if (regression$used) {
