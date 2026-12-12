@@ -161,3 +161,20 @@ test_that("monte_carlo() refuses invalid arguments and models it cannot refit", 
     warning = function(condition) invokeRestart("muffleWarning"))
   expect_error(monte_carlo(known, reps = 2), class = "latents_unsupported_simulation")
 })
+
+test_that("a model at given values is the population, and its refits estimate", {
+  set.seed(8)
+  design <- data.frame(y1 = stats::rnorm(150), y2 = stats::rnorm(150))
+  population <- lpa(design, c("y1", "y2"), n_profiles = 2, model = "EEI", max_iter = 0,
+                    start = list(means = rbind(c(0, 0), c(2, 1)),
+                                 variances = rbind(c(1, 1), c(1, 1)),
+                                 profile_probabilities = rbind(c(0.4, 0.6)),
+                                 group_probabilities = 1))
+  study <- expect_no_warning(monte_carlo(population, n = 200, reps = 3, seed = 1))
+  parameters <- as.data.frame(study)
+  means <- subset(parameters, parameter == "mean")
+  expect_equal(means$population, c(0, 0, 2, 1))
+  shares <- subset(parameters, parameter == "probability" & level == "profile")
+  expect_equal(shares$population, c(0.4, 0.6))
+  expect_true(all(get_candidates(study)$converged))
+})

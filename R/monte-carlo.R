@@ -34,9 +34,11 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' a likelihood-ratio test rejects a restricted model: the power of that test.
 #'
 #' The population values are the population model's estimates. To study
-#' other values, fit the model with `constraints` that fix them (every
-#' parameter fixed makes a model whose estimates are those values). The
-#' analysis models are given as fits too: each is refitted, as it was fitted,
+#' values of your own, as Mplus's MODEL POPULATION does, fit the model at
+#' them: pass them as `start` (the list [starting_values()] describes) with
+#' `max_iter = 0`. Such a model at given values is not an estimate: its
+#' values are taken as the population, and its refits estimate with the
+#' default number of iterations. The analysis models are given as fits too: each is refitted, as it was fitted,
 #' to every data set, so a model with fewer or more classes, a restricted
 #' model or a different covariance structure is studied by fitting it once
 #' and passing it. Classes are matched to the population's by the true
@@ -137,6 +139,19 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' @seealso [latents-simulate] for one draw; [bootstrap_lrt()] for the
 #'   bootstrap likelihood-ratio test of a fitted pair.
 #' @examples
+#' # A population at given values: two profiles of 40% and 60%, unit
+#' # variances, and means 0 and 1.5.
+#' design <- data.frame(y1 = stats::rnorm(200), y2 = stats::rnorm(200))
+#' population <- lpa(design, c("y1", "y2"), n_profiles = 2, model = "EEI",
+#'   max_iter = 0,
+#'   start = list(means = rbind(c(0, 0), c(1.5, 1.5)),
+#'                variances = rbind(c(1, 1), c(1, 1)),
+#'                profile_probabilities = rbind(c(0.4, 0.6)),
+#'                group_probabilities = 1))
+#' study <- monte_carlo(population, n = 200, reps = 5, seed = 1)
+#' study
+#'
+#' # A population estimated from data.
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
 #' study <- monte_carlo(fit, n = 100, reps = 5, seed = 1)
@@ -187,7 +202,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   .mc_check_lrt(lrt, models)
   design <- .latents_simulate_design(population)
   truth_classes <- .mc_population_classes(population)
-  reference <- .mc_population_table(population, level)
+  reference <- .mc_population_table(population, level, .mc_n_units(population, design, n))
 
   streams <- .mc_streams(as.integer(reps), seed)
   replications <- .latents_map_candidates(seq_len(reps), function(replication) {
@@ -301,6 +316,9 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' @return A function of `data` returning a fit.
 #' @noRd
 .mc_refitter <- function(fit, n_classes, population_start, n_starts, max_iter, tol) {
+  # A model at given values (fitted with max_iter = 0) records no iterations
+  # to copy: its refits estimate with the default number.
+  max_iter <- max_iter %||% (if (.mc_given_values(fit)) 1000L)
   refuse <- function(what) {
     stop(errorCondition(sprintf(paste(
       "monte_carlo() cannot refit %s: %s. Simulate from it with simulate() and",
@@ -380,12 +398,37 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 }
 
 #' The population values: the population model's own parameter table
+#'
+#' Only the estimates of the table are read. A model at given values is the
+#' truth by definition, not an estimate that failed to converge, and the data
+#' it was fitted on only name the design's columns, so its information there
+#' need not be that of a model. Its table is read from the same model at the
+#' same values (`max_iter = 0`) on a sample of ten times the study's units
+#' drawn from it, with a fixed seed and the caller's stream untouched; the
+#' warning that the score is not zero at those values does not apply.
+#' @param population The population model.
+#' @param level Confidence level.
+#' @param n_units Units of each data set of the study.
 #' @return A data frame (label columns and `estimate`), or `NULL` with a
 #'   `latents_no_population_values` warning.
 #' @noRd
-.mc_population_table <- function(population, level) {
-  table <- tryCatch(.latents_inference(population, level = level),
-                    error = function(condition) condition)
+.mc_population_table <- function(population, level, n_units) {
+  given <- .mc_given_values(population)
+  if (given) {
+    population <- tryCatch({
+      sample <- simulate(population, n = 10L * n_units, seed = 1L)
+      sample <- sample[setdiff(names(sample), c("sim", "true_class", "true_group_class"))]
+      at_values <- .mc_refitter(population, .mc_n_classes(population), population_start = TRUE,
+                                n_starts = 1L, max_iter = 0L, tol = NULL)(sample)
+      at_values$converged <- TRUE
+      at_values
+    }, error = function(condition) condition)
+  }
+  table <- if (inherits(population, "condition")) population else tryCatch(withCallingHandlers(
+    .latents_inference(population, level = level),
+    latents_unconverged = function(condition) {
+      if (given) invokeRestart("muffleWarning")
+    }), error = function(condition) condition)
   if (inherits(table, "condition")) {
     warning(warningCondition(sprintf(paste(
       "The population model's parameter table cannot be computed (%s), so the",
@@ -395,6 +438,18 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     return(NULL)
   }
   .mc_label_frame(as.data.frame(table))
+}
+
+#' Whether a fit is a model at given values
+#'
+#' A model fitted from `start` with `max_iter = 0` holds the values it was
+#' given, as Mplus's MODEL POPULATION does: it is a population model, not an
+#' estimate that stopped early.
+#' @param fit A fitted model.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.mc_given_values <- function(fit) {
+  identical(as.integer(fit[["max_iter", exact = TRUE]]), 0L)
 }
 
 #' A parameter table as label columns (text) and the numbers a study reads

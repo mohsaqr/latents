@@ -148,9 +148,11 @@ a likelihood-ratio test rejects a restricted model: the power of that test.
 }
 \details{
 The population values are the population model's estimates. To study
-other values, fit the model with \code{constraints} that fix them (every
-parameter fixed makes a model whose estimates are those values). The
-analysis models are given as fits too: each is refitted, as it was fitted,
+values of your own, as Mplus's MODEL POPULATION does, fit the model at
+them: pass them as \code{start} (the list \code{\link[=starting_values]{starting_values()}} describes) with
+\code{max_iter = 0}. Such a model at given values is not an estimate: its
+values are taken as the population, and its refits estimate with the
+default number of iterations. The analysis models are given as fits too: each is refitted, as it was fitted,
 to every data set, so a model with fewer or more classes, a restricted
 model or a different covariance structure is studied by fitting it once
 and passing it. Classes are matched to the population's by the true
@@ -165,6 +167,19 @@ is counted, reported in \code{\link[=get_candidates]{get_candidates()}} with its
 of the summaries; a warning names how many there were.
 }
 \examples{
+# A population at given values: two profiles of 40\% and 60\%, unit
+# variances, and means 0 and 1.5.
+design <- data.frame(y1 = stats::rnorm(200), y2 = stats::rnorm(200))
+population <- lpa(design, c("y1", "y2"), n_profiles = 2, model = "EEI",
+  max_iter = 0,
+  start = list(means = rbind(c(0, 0), c(1.5, 1.5)),
+               variances = rbind(c(1, 1), c(1, 1)),
+               profile_probabilities = rbind(c(0.4, 0.6)),
+               group_probabilities = 1))
+study <- monte_carlo(population, n = 200, reps = 5, seed = 1)
+study
+
+# A population estimated from data.
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
            n_starts = 2, seed = 1)
 study <- monte_carlo(fit, n = 100, reps = 5, seed = 1)
