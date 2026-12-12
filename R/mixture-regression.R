@@ -75,8 +75,7 @@
 #'   of the outcome's variance (default `1e-6`). A start in which a class's
 #'   residual variance reaches the floor is excluded from selection. In a
 #'   growth mixture the same floor bounds each random effect's conditional
-#'   variance; a random-effect variance at the floor is kept and warned
-#'   about.
+#'   variance; a random-effect variance at the floor is kept, with a warning.
 #' @param seed Optional integer seed; when given, the caller's random-number
 #'   state is restored on exit.
 #' @param missing Rows with a missing value in a variable the model uses

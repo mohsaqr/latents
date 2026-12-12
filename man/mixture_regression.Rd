@@ -124,8 +124,7 @@ of rows of positive weight.}
 of the outcome's variance (default \code{1e-6}). A start in which a class's
 residual variance reaches the floor is excluded from selection. In a
 growth mixture the same floor bounds each random effect's conditional
-variance; a random-effect variance at the floor is kept and warned
-about.}
+variance; a random-effect variance at the floor is kept, with a warning.}
 
 \item{seed}{Optional integer seed; when given, the caller's random-number
 state is restored on exit.}
