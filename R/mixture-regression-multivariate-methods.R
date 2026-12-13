@@ -10,6 +10,8 @@
   c("coefficients", "classes", "residual",
     if (!is.null(x) && !is.null(x$spec$block) && x$spec$block$n_random > 0L) "random",
     if (any(.mixture_zero_inflated(families))) "inflation",
+    if (!is.null(x) && length(.mvr_probability_outcomes(x)) > 0L)
+      c("probabilities", "probability_differences", "probability_tests"),
     "membership", "fit", "assignments",
     if (!is.null(x) && length(.mvr_time_outcomes(x, NULL, quiet = TRUE)) > 0L) "trajectories",
     "starts")
@@ -113,7 +115,12 @@
     natural <- .mtraj_natural(block)
     rows <- natural$table$block == "residual"
     table <- .mvr_delta(inference, which(layout$kind == "block"), natural$value, level)
-    cbind(natural$table[rows, c("outcome", "with_outcome", "class", "parameter")],
+    by_occasion <- any(!is.na(natural$table$occasion[rows]))
+    if (by_occasion && !is.null(outside)) outside <- cbind(
+      outside[c("outcome", "with_outcome")], occasion = NA_character_,
+      outside[setdiff(names(outside), c("outcome", "with_outcome"))])
+    cbind(natural$table[rows, c("outcome", "with_outcome", if (by_occasion) "occasion",
+                                "class", "parameter")],
           table[rows, , drop = FALSE])
   }
   table <- rbind(outside, inside)
@@ -143,6 +150,234 @@
                table[rows, , drop = FALSE])
   rownames(out) <- NULL
   out
+}
+
+#' The categorical outcomes that have one distribution per class
+#'
+#' A binary (one trial per row), ordinal or nominal outcome whose regression
+#' is its class-specific intercepts (or thresholds) alone, without an
+#' offset: its category probabilities are then the same on every row of a
+#' class. A categorical outcome measured once per person (a distal outcome)
+#' is the usual one.
+#' @param x The fit.
+#' @return The names of those outcomes.
+#' @noRd
+.mvr_probability_outcomes <- function(x) {
+  spec <- x$spec
+  if (spec$n_classes < 1L) return(character())
+  spec$outcome_names[vapply(spec$outcomes, function(outcome) {
+    if (!outcome$family %in% c("binomial", "ordinal", "nominal")) return(FALSE)
+    constant <- ncol(outcome$z) == 0L && all(colnames(outcome$x) == "(Intercept)") &&
+      all(outcome$offset == 0)
+    if (identical(outcome$family, "binomial")) constant <- constant && all(outcome$trials == 1)
+    if (identical(outcome$family, "ordinal")) constant <- constant &&
+      !identical(outcome$thresholds, "equal")
+    constant
+  }, logical(1))]
+}
+
+#' The category probabilities of an outcome in every class
+#'
+#' @param outcome The specification of an outcome of
+#'   `.mvr_probability_outcomes()`.
+#' @param params Its parameters.
+#' @return Classes by categories, rows summing to one; the columns named by
+#'   the categories.
+#' @noRd
+.mvr_category_probabilities <- function(outcome, params) {
+  k <- outcome$n_classes
+  one <- .mvr_outcome_rows(outcome, data.frame(row.names = 1L))
+  link <- .mixture_link(outcome)
+  probability <- switch(outcome$family,
+    binomial = {
+      success <- as.vector(.mixture_inverse_link(.mixture_linear_predictors(one, params),
+                                                 link))
+      cbind(1 - success, success)
+    },
+    ordinal = t(vapply(seq_len(k), function(class) {
+      as.vector(.ordinal_probabilities(0, params$thresholds[, class], link))
+    }, numeric(outcome$n_categories))),
+    nominal = do.call(rbind, .nominal_class_probabilities(one, params)))
+  colnames(probability) <- switch(outcome$family,
+    binomial = outcome$binary_levels %||% c("0", "1"), outcome$category_levels)
+  probability
+}
+
+#' The quantities behind the probability tables of one outcome
+#'
+#' On the scales the delta method is applied on: the logit of every
+#' probability (classes by categories), the difference of the probabilities
+#' of every pair of classes, the logarithm of the pair's odds ratio, and the
+#' class contrasts of the outcome's own parameters, for the test that the
+#' classes share one distribution. The odds are those of the category
+#' against the others; for an ordinal outcome those of the category or a
+#' higher one against the lower ones (the cumulative odds its thresholds
+#' model, Mplus's `Category > c`), which the lowest category does not have.
+#' @param x The fit.
+#' @param name The outcome.
+#' @return A list of `index` (one row per quantity: `kind`, `class`,
+#'   `reference_class`, `category`), `value` (the function from the outcome's
+#'   packed coordinates to the quantities) and `at`, those coordinates'
+#'   positions in the packed vector.
+#' @noRd
+.mvr_probability_quantities <- function(x, name) {
+  spec <- x$spec
+  outcome <- spec$outcomes[[name]]
+  current <- x$params$outcomes[[name]]
+  layout <- .mvr_layout(spec, x$params)
+  at <- .mvr_outcome_at(layout, name)
+  k <- spec$n_classes
+  categories <- colnames(.mvr_category_probabilities(outcome, current))
+  n_categories <- length(categories)
+  ordinal <- identical(outcome$family, "ordinal")
+  pairs <- if (k < 2L) matrix(0L, 0L, 2L) else t(utils::combn(k, 2L))
+  full <- .mixture_pack(outcome, current)
+  own <- .mvr_own(outcome, names(full))
+  logit <- function(p) log(p) - log1p(-p)
+  # The odds of a category: its own, or for an ordinal outcome those of the
+  # category or a higher one.
+  odds_probability <- function(probability) {
+    if (!ordinal) return(probability)
+    t(apply(probability, 1L, function(row) rev(cumsum(rev(row)))))
+  }
+  with_odds <- if (ordinal) seq_len(n_categories)[-1L] else seq_len(n_categories)
+  # The class contrasts of the outcome's distribution, on the scale of its
+  # parameters: logits (or probits), cumulative for an ordinal outcome,
+  # against the first category for a nominal one.
+  scale_of <- function(probability) {
+    link <- .mixture_link(outcome)
+    to_link <- function(p) if (identical(link, "probit")) stats::qnorm(p) else logit(p)
+    switch(outcome$family,
+           binomial = matrix(to_link(probability[, 2L]), k),
+           ordinal = matrix(to_link(odds_probability(probability)[, -1L]), k),
+           nominal = matrix(log(probability[, -1L]) - log(probability[, 1L]), k))
+  }
+  value <- function(theta) {
+    full[own] <- theta
+    probability <- matrix(.mvr_category_probabilities(
+      outcome, .mixture_unpack(outcome, full, current)), k, n_categories)
+    odds <- odds_probability(probability)
+    scale <- scale_of(probability)
+    c(as.vector(logit(probability)),
+      as.vector(probability[pairs[, 2L], , drop = FALSE] -
+                  probability[pairs[, 1L], , drop = FALSE]),
+      as.vector(logit(odds[pairs[, 2L], with_odds, drop = FALSE]) -
+                  logit(odds[pairs[, 1L], with_odds, drop = FALSE])),
+      as.vector(scale[-1L, , drop = FALSE] -
+                  scale[rep(1L, k - 1L), , drop = FALSE]))
+  }
+  classes <- paste0("class_", seq_len(k))
+  grid <- function(kind, class, reference, category) {
+    data.frame(kind = rep(kind, length(class)), class = class, reference_class = reference,
+               category = category)
+  }
+  n_scale <- if (identical(outcome$family, "binomial")) 1L else n_categories - 1L
+  index <- rbind(
+    grid("probability", rep(classes, n_categories), NA_character_,
+         rep(categories, each = k)),
+    grid("difference", rep(classes[pairs[, 2L]], n_categories),
+         rep(classes[pairs[, 1L]], n_categories), rep(categories, each = nrow(pairs))),
+    grid("log_odds_ratio", rep(classes[pairs[, 2L]], length(with_odds)),
+         rep(classes[pairs[, 1L]], length(with_odds)),
+         rep(categories[with_odds], each = nrow(pairs))),
+    grid("contrast", rep(classes[-1L], n_scale), rep(classes[[1L]], (k - 1L) * n_scale),
+         rep(NA_character_, (k - 1L) * n_scale)))
+  list(index = index, value = value, at = at, ordinal = ordinal)
+}
+
+#' Probability tables of the categorical outcomes with one distribution per
+#' class
+#'
+#' `"probabilities"`: the probability of every category in every class, its
+#' delta-method standard error and an interval formed on the logit scale.
+#' `"probability_differences"`: for every pair of classes and category the
+#' difference of the probabilities (class minus reference) with its Wald
+#' test, the p-values adjusted over the table (Benjamini-Hochberg), and the
+#' odds ratio with its standard error and an interval formed on the log
+#' scale. `"probability_tests"`: per outcome the Wald chi-square test that
+#' the classes share one distribution.
+#' @param x The fit.
+#' @param what One of the three tables.
+#' @param level Confidence level.
+#' @param inference The inference.
+#' @return A data frame.
+#' @noRd
+.mvr_probability_table <- function(x, what, level, inference) {
+  z <- .inference_critical(level, "one_minus")
+  tables <- lapply(.mvr_probability_outcomes(x), function(name) {
+    quantities <- .mvr_probability_quantities(x, name)
+    index <- quantities$index
+    delta <- .mvr_delta(inference, quantities$at, quantities$value, level)
+    lead <- function(rows) {
+      data.frame(outcome = rep(name, sum(rows)),
+                 family = rep(x$spec$outcomes[[name]]$family, sum(rows)))
+    }
+    if (identical(what, "probabilities")) {
+      rows <- index$kind == "probability"
+      estimate <- stats::plogis(delta$estimate[rows])
+      return(cbind(lead(rows), index[rows, c("class", "category")], data.frame(
+        estimate = estimate,
+        std_error = estimate * (1 - estimate) * delta$std_error[rows],
+        conf_low = stats::plogis(delta$estimate[rows] - z * delta$std_error[rows]),
+        conf_high = stats::plogis(delta$estimate[rows] + z * delta$std_error[rows]),
+        boundary = delta$boundary[rows])))
+    }
+    if (identical(what, "probability_differences")) {
+      rows <- index$kind == "difference"
+      table <- cbind(lead(rows), index[rows, c("class", "reference_class", "category")],
+                     delta[rows, c("estimate", "std_error")])
+      table$statistic <- table$estimate / table$std_error
+      table$p_value <- 2 * stats::pnorm(-abs(table$statistic))
+      table$p_adjusted <- NA_real_
+      table$conf_low <- delta$conf_low[rows]
+      table$conf_high <- delta$conf_high[rows]
+      ratios <- index$kind == "log_odds_ratio"
+      key <- function(rows) paste(index$class[rows], index$reference_class[rows],
+                                  index$category[rows])
+      found <- match(key(rows), key(ratios))
+      log_ratio <- delta$estimate[ratios][found]
+      log_error <- delta$std_error[ratios][found]
+      table$odds <- if (quantities$ordinal) "category or higher" else "category"
+      table$odds_ratio <- exp(log_ratio)
+      table$odds_ratio_std_error <- exp(log_ratio) * log_error
+      table$odds_ratio_low <- exp(log_ratio - z * log_error)
+      table$odds_ratio_high <- exp(log_ratio + z * log_error)
+      table$boundary <- delta$boundary[rows]
+      return(table)
+    }
+    rows <- which(index$kind == "contrast")
+    theta <- inference$theta[quantities$at]
+    vcov <- inference$vcov[quantities$at, quantities$at, drop = FALSE]
+    scale <- sqrt(pmax(diag(vcov), 0))
+    scale[!is.finite(scale)] <- 0
+    jacobian <- .inference_numeric_jacobian(quantities$value, theta, scale = scale)[
+      rows, , drop = FALSE]
+    covariance <- jacobian %*% vcov %*% t(jacobian)
+    usable <- length(rows) > 0L && all(is.finite(covariance)) &&
+      !any(delta$boundary[rows]) && all(is.finite(delta$estimate[rows]))
+    statistic <- if (usable) {
+      factor <- tryCatch(chol(covariance), error = function(condition) NULL)
+      if (is.null(factor)) NA_real_ else
+        sum(backsolve(factor, delta$estimate[rows], transpose = TRUE)^2)
+    } else NA_real_
+    cbind(lead(TRUE), data.frame(
+      statistic = statistic, df = length(rows),
+      p_value = stats::pchisq(statistic, length(rows), lower.tail = FALSE)))
+  })
+  table <- do.call(rbind, tables)
+  if (identical(what, "probability_differences")) {
+    table$p_adjusted <- stats::p.adjust(table$p_value, method = "BH")
+  }
+  # Classes within outcomes, the categories of a class in their own order.
+  if (!identical(what, "probability_tests")) {
+    table <- table[order(match(table$outcome, x$spec$outcome_names),
+                         as.integer(sub("^class_", "", table$class)),
+                         if (is.null(table$reference_class)) rep(0L, nrow(table)) else
+                           as.integer(sub("^class_", "", table$reference_class)),
+                         seq_len(nrow(table))), , drop = FALSE]
+  }
+  rownames(table) <- NULL
+  table
 }
 
 #' Zero-inflation table: the logits of a structural zero
@@ -377,7 +612,8 @@
 #' @noRd
 .mvr_table <- function(x, what, level = 0.95, vcov_type = NULL, time = NULL) {
   inference <- if (what %in% c("coefficients", "residual", "random", "inflation",
-                               "membership", "trajectories")) {
+                               "membership", "trajectories", "probabilities",
+                               "probability_differences", "probability_tests")) {
     .mvr_resolve_inference(x, vcov_type)
   }
   table <- switch(what,
@@ -386,6 +622,8 @@
     residual = .mvr_residual_table(x, level, inference),
     random = .mvr_random_table(x, level, inference),
     inflation = .mvr_inflation_table(x, level, inference),
+    probabilities = , probability_differences = ,
+    probability_tests = .mvr_probability_table(x, what, level, inference),
     membership = .mvr_membership_table(x, level, inference),
     fit = .mvr_fit_table(x),
     assignments = .mvr_assignment_table(x),
@@ -418,11 +656,12 @@
     residual = list(
       title = sprintf("Residual standard deviations, dispersions and covariances (%s%% CI)",
                       percent),
-      display = list(column("Outcome", "outcome", "text"),
-                     column("With", "with_outcome", "text"),
-                     column("Class", "class", "label"),
+      display = c(list(column("Outcome", "outcome", "text"),
+                       column("With", "with_outcome", "text")),
+                  if ("occasion" %in% names(table)) list(column("Occasion", "occasion", "text")),
+                  list(column("Class", "class", "label"),
                      column("Parameter", "parameter", "text"),
-                     column("Estimate", "estimate"), interval("estimate"))),
+                     column("Estimate", "estimate"), interval("estimate")))),
     random = list(
       title = sprintf("Random effects (%s%% CI)", percent),
       display = list(column("Class", "class", "label"),
@@ -436,6 +675,25 @@
       display = list(column("Outcome", "outcome", "text"), column("Class", "class", "label"),
                      column("Term", "term", "label"), column("Estimate", "estimate"),
                      interval("estimate"), column("p", "p_value", "p"))),
+    probabilities = list(
+      title = sprintf("Category probabilities by class (%s%% CI)", percent),
+      display = list(column("Outcome", "outcome", "text"), column("Class", "class", "label"),
+                     column("Category", "category", "text"),
+                     column("Probability", "estimate", "share"),
+                     column("SE", "std_error"), interval("estimate"))),
+    probability_differences = list(
+      title = sprintf("Differences of category probabilities between classes (%s%% CI)",
+                      percent),
+      display = list(column("Outcome", "outcome", "text"), column("Class", "class", "label"),
+                     column("Minus", "reference_class", "label"),
+                     column("Category", "category", "text"),
+                     column("Difference", "estimate"), interval("estimate"),
+                     column("p", "p_value", "p"), column("Odds ratio", "odds_ratio"))),
+    probability_tests = list(
+      title = "Equality of the category probabilities across classes (Wald)",
+      display = list(column("Outcome", "outcome", "text"),
+                     column("Chi-square", "statistic"), column("df", "df", "integer"),
+                     column("p", "p_value", "p"))),
     membership = list(
       title = sprintf("Class membership (log odds against class 1, %s%% CI)", percent),
       display = list(column("Class", "class", "label"), column("Term", "term", "label"),
@@ -506,8 +764,12 @@ print.latents_multivariate_regression <- function(x, digits = 4L, ...) {
     outcome <- spec$outcomes[[name]]
     cat(sprintf("  %s: %s, %s%s\n", name, deparse1(outcome$formula),
                 gsub("_", " ", outcome$family, fixed = TRUE),
-                if (is.null(outcome$random)) "" else
-                  sprintf(", random %s", deparse1(outcome$random))))
+                paste0(if (is.null(outcome$random)) "" else
+                         sprintf(", random %s", deparse1(outcome$random)),
+                       if (is.null(outcome$occasion)) "" else sprintf(
+                         ", a residual variance per occasion of `%s`%s",
+                         outcome$occasion$time,
+                         if (outcome$occasion$by_class) " and class" else ""))))
   }))
   if (!is.null(spec$block)) {
     cat(sprintf("  Gaussian outcomes: residual covariance %s%s\n", spec$residual_covariance,
@@ -749,7 +1011,8 @@ plot.latents_multivariate_regression <- function(x, what = c("trajectories", "co
   specs <- lapply(spec$outcomes, function(outcome) {
     needed <- unique(c(
       all.vars(if (with_response) outcome$terms else stats::delete.response(outcome$terms)),
-      all.vars(outcome$random %||% ~1), all.vars(outcome$inflation_covariates %||% ~1)))
+      all.vars(outcome$random %||% ~1), all.vars(outcome$inflation_covariates %||% ~1),
+      if (with_response) outcome$occasion$time))
     missing_columns <- setdiff(needed, names(newdata))
     if (length(missing_columns) > 0L && !with_response) {
       refuse(sprintf("`newdata` has no column%s %s (outcome %s).",
@@ -771,6 +1034,12 @@ plot.latents_multivariate_regression <- function(x, what = c("trajectories", "co
         , colnames(outcome$random_design), drop = FALSE]
     }
     new$w <- matrix(1, new$n, 1L, dimnames = list(NULL, "(Intercept)"))
+    if (!is.null(outcome$occasion) && with_response) {
+      new$occasion <- .mvr_occasions(
+        newdata[[outcome$occasion$time]][rows], outcome$occasion$time, unit_of_row[rows],
+        length(unit_levels), outcome$occasion$by_class, outcome$name,
+        levels = outcome$occasion$levels)
+    }
     new$kept_rows <- rows
     new$unit_index <- unit_of_row[rows]
     new$units_present <- sort(unique(new$unit_index))

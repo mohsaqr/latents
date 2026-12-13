@@ -12,7 +12,9 @@ outcome, class and term with the estimate, standard error, confidence
 limits and p-value; \code{"classes"}; \code{"residual"} (residual standard
 deviations, dispersions, and residual covariances and correlations);
 \code{"random"} (variances, covariances and correlations of the random
-effects, by outcome and term); \code{"inflation"}; \code{"membership"}; \code{"fit"};
+effects, by outcome and term); \code{"inflation"}; \code{"probabilities"},
+\code{"probability_differences"} and \code{"probability_tests"} (see \emph{A distal
+outcome in a growth mixture}); \code{"membership"}; \code{"fit"};
 \code{"assignments"} (one row per unit); \code{"trajectories"}; and \code{"starts"}.
 The trajectories are each class's \code{linear_predictor} (offset included,
 with its interval) and \code{response} along the time variable, other
@@ -104,9 +106,48 @@ outcome it does not apply to is refused. \code{membership}, \code{id},
 \code{vcov_type} are as for one outcome; with a class per row, \code{id} names the
 groups the robust standard errors sum the scores within. Sampling
 weights, group classes, known classes (\code{invariance}), coefficient
-constraints, correlated residuals over time, occasion-specific variances
-and \code{acceleration} are not available with several outcomes
-(\code{latents_bad_argument}, \code{latents_unsupported_weights}).
+constraints, correlated residuals over time and \code{acceleration} are not
+available with several outcomes (\code{latents_bad_argument},
+\code{latents_unsupported_weights}).
+}
+
+\section{A distal outcome in a growth mixture}{
+
+An outcome measured once per person, given on one of the person's rows
+with its own formula \code{u ~ 1} and \code{family = "binomial"}, \code{"ordinal"} or
+\code{"nominal"}, has one distribution per class and is independent of the
+trajectory given the class. Beside a Gaussian trajectory with \code{random}
+this is the growth mixture with a categorical distal outcome estimated in
+one step (Mplus User's Guide example 8.6), as in
+\code{mixture_regression(list(y = y ~ time, u = u ~ 1), family = c("gaussian", "binomial"), random = list(y = ~ time), variance = c(y = "occasion"), id = , class_level = "group", missing = "omit")}:
+the classes are those of the trajectory and of the distal outcome
+together, where \code{\link[=three_step]{three_step()}} keeps the classes of the trajectory alone.
+\code{variance = "occasion"} gives a Gaussian outcome with \code{random} one
+residual variance per occasion, shared by the classes (Mplus's default
+for a growth model), and \code{"occasion_by_class"} one per occasion and
+class; the occasions are the distinct values of \code{residual_time}, by
+default the outcome's first numeric random term or predictor, each
+observed on at least a tenth of the units (\code{latents_bad_data}). Occasion
+variances are not combined with \code{residual_covariance}.
+
+For every binary (one trial), ordinal (class-specific thresholds) or
+nominal outcome whose formula is \code{~ 1}, \code{\link[=get_results]{get_results()}} has three more
+tables. \code{"probabilities"}: one row per outcome, class and category with
+the probability (\code{estimate}), its delta-method standard error and an
+interval formed on the logit scale. \code{"probability_differences"}: one row
+per outcome, pair of classes (\code{class} minus \code{reference_class}) and
+category with the difference of the probabilities, its standard error,
+Wald test (\code{p_adjusted} by Benjamini-Hochberg over the table) and
+interval, and the \code{odds_ratio} of the two classes with
+\code{odds_ratio_std_error} and an interval formed on the log scale
+(\code{odds_ratio_low}, \code{odds_ratio_high}); \code{odds} says which odds: those of
+the category against the others, or for an ordinal outcome those of the
+category or a higher one against the lower ones (missing for the lowest
+category). \code{"probability_tests"}: per outcome the Wald chi-square test,
+on the scale of the outcome's parameters, that the classes share one
+distribution (\code{statistic}, \code{df}, \code{p_value}). A class in which a category
+has probability zero or one is a boundary estimate (\code{boundary}), without
+standard errors.
 }
 
 \section{Estimation}{
