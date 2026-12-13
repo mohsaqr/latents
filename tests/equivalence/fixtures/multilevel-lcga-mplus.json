@@ -1,0 +1,680 @@
+{
+  "runs": [
+    {
+      "run": "ex1011",
+      "data": "ex1011",
+      "log_likelihood": -3317.328,
+      "n_parameters": 7,
+      "integration_type": "STANDARD",
+      "integration_points": 15
+    },
+    {
+      "run": "ex1011_gh40",
+      "data": "ex1011",
+      "log_likelihood": -3317.328,
+      "n_parameters": 7,
+      "integration_type": "GAUSSHERMITE",
+      "integration_points": 40
+    },
+    {
+      "run": "bin_gh40",
+      "data": "bin",
+      "log_likelihood": -2225.643,
+      "n_parameters": 6,
+      "integration_type": "GAUSSHERMITE",
+      "integration_points": 40
+    },
+    {
+      "run": "gau_gh40",
+      "data": "gau",
+      "log_likelihood": -3750.261,
+      "n_parameters": 8,
+      "integration_type": "GAUSSHERMITE",
+      "integration_points": 40
+    }
+  ],
+  "parameters": [
+    {
+      "run": "ex1011",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "I",
+      "estimate": -0.722,
+      "se": 0.12
+    },
+    {
+      "run": "ex1011",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "S",
+      "estimate": -0.133,
+      "se": 0.054
+    },
+    {
+      "run": "ex1011",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "S",
+      "estimate": 1.037,
+      "se": 0.072
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.141,
+      "se": 0.156
+    },
+    {
+      "run": "ex1011",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 1.027,
+      "se": 0.304
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "I",
+      "estimate": -0.722,
+      "se": 0.12
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "S",
+      "estimate": -0.133,
+      "se": 0.054
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "S",
+      "estimate": 1.037,
+      "se": 0.072
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.083,
+      "se": 0.081
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$2",
+      "estimate": 0.54,
+      "se": 0.08
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.141,
+      "se": 0.156
+    },
+    {
+      "run": "ex1011_gh40",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 1.028,
+      "se": 0.304
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "I",
+      "estimate": -1.5,
+      "se": 0.21
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "S",
+      "estimate": 0.257,
+      "se": 0.061
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "S",
+      "estimate": 0.537,
+      "se": 0.093
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.561,
+      "se": 0.132
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.476,
+      "se": 0.309
+    },
+    {
+      "run": "bin_gh40",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 1.875,
+      "se": 0.673
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "I",
+      "estimate": 0.022,
+      "se": 0.04
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Means",
+      "name": "S",
+      "estimate": 0.182,
+      "se": 0.024
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "U1",
+      "estimate": 0.971,
+      "se": 0.046
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "U2",
+      "estimate": 0.971,
+      "se": 0.046
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "U3",
+      "estimate": 0.971,
+      "se": 0.046
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "U4",
+      "estimate": 0.971,
+      "se": 0.046
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "I",
+      "estimate": 1.56,
+      "se": 0.058
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Means",
+      "name": "S",
+      "estimate": 0.802,
+      "se": 0.03
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "U1",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "U2",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "U3",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "U4",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Within",
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": 0.285,
+      "se": 0.161
+    },
+    {
+      "run": "gau_gh40",
+      "level": "Between",
+      "class": "Categorical.Latent.Variables",
+      "header": "Variances",
+      "name": "C#1",
+      "estimate": 0.957,
+      "se": 0.272
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-multilevel-lcga.R",
+    "generated_at": "2026-12-13T05:00:09+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-ex1011.csv",
+        "sha256": "e8ffab96cb7ef7e311c95bf1ed8bc0447273b407bc944b527e59648346f33324"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-bin.csv",
+        "sha256": "cb0cab1a9c3f18ff2ff98c8a5033370b7b7d10f7dd9448ec72509430da105f25"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-gau.csv",
+        "sha256": "6d0678423bef456e12afd9490f1fa8333e7b353041ed483a18d9a542a393f72b"
+      }
+    ],
+    "source": "equivalence/multilevel-lcga/mplus, Mplus 9.1.1 Demo, TYPE = TWOLEVEL MIXTURE, MLR, STARTS = 40 10, PROCESSORS = 1: ex1011.out (User's Guide example 10.11 as posted, on its posted data), ex1011_gh40.out, bin_gh40.out and gau_gh40.out (INTEGRATION = GAUSSHERMITE(40), MCONVERGENCE = 1e-4, LOGCRITERION = 1e-8) on the posted data and the kit's simulated data (make-kit.R)"
+  }
+}

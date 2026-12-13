@@ -1,0 +1,321 @@
+{
+  "runs": [
+    {
+      "run": "ex1011_n15",
+      "data": "ex1011",
+      "nodes": 15,
+      "log_likelihood": -3317.3299,
+      "n_parameters": 7
+    },
+    {
+      "run": "ex1011_n50",
+      "data": "ex1011",
+      "nodes": 50,
+      "log_likelihood": -3317.3281,
+      "n_parameters": 7
+    },
+    {
+      "run": "bin_n15",
+      "data": "bin",
+      "nodes": 15,
+      "log_likelihood": -2225.6355,
+      "n_parameters": 6
+    },
+    {
+      "run": "bin_n50",
+      "data": "bin",
+      "nodes": 50,
+      "log_likelihood": -2225.6428,
+      "n_parameters": 6
+    },
+    {
+      "run": "gau_n15",
+      "data": "gau",
+      "nodes": 15,
+      "log_likelihood": -3750.2609,
+      "n_parameters": 8
+    },
+    {
+      "run": "gau_n50",
+      "data": "gau",
+      "nodes": 50,
+      "log_likelihood": -3750.2614,
+      "n_parameters": 8
+    }
+  ],
+  "parameters": [
+    {
+      "run": "ex1011_n15",
+      "term": "Class(2) <- 1",
+      "estimate": -0.1418,
+      "se": 0.1448
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "Class(2) <- GCF",
+      "estimate": 1.0134,
+      "se": 0.1526
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "u(1) <- 1",
+      "estimate": -0.8046,
+      "se": 0.0857
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "u(2) <- 1",
+      "estimate": -1.2617,
+      "se": 0.0879
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "u <- Class(2)",
+      "estimate": 0.7215,
+      "se": 0.1294
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "u <- time | Class(1)",
+      "estimate": -0.1331,
+      "se": 0.0528
+    },
+    {
+      "run": "ex1011_n15",
+      "term": "u <- time | Class(2)",
+      "estimate": 1.0372,
+      "se": 0.0766
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "Class(2) <- 1",
+      "estimate": -0.1412,
+      "se": 0.1447
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "Class(2) <- GCF",
+      "estimate": 1.014,
+      "se": 0.1532
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "u(1) <- 1",
+      "estimate": -0.8047,
+      "se": 0.0857
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "u(2) <- 1",
+      "estimate": -1.2617,
+      "se": 0.0879
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "u <- Class(2)",
+      "estimate": 0.7215,
+      "se": 0.1294
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "u <- time | Class(1)",
+      "estimate": -0.1331,
+      "se": 0.0528
+    },
+    {
+      "run": "ex1011_n50",
+      "term": "u <- time | Class(2)",
+      "estimate": 1.0372,
+      "se": 0.0766
+    },
+    {
+      "run": "bin_n15",
+      "term": "Class(2) <- 1",
+      "estimate": 0.4733,
+      "se": 0.3074
+    },
+    {
+      "run": "bin_n15",
+      "term": "Class(2) <- GCF",
+      "estimate": -1.3718,
+      "se": 0.2493
+    },
+    {
+      "run": "bin_n15",
+      "term": "u(1) <- 1 | Class(1)",
+      "estimate": -0.9381,
+      "se": 0.1526
+    },
+    {
+      "run": "bin_n15",
+      "term": "u(1) <- 1 | Class(2)",
+      "estimate": 0.5619,
+      "se": 0.1167
+    },
+    {
+      "run": "bin_n15",
+      "term": "u(1) <- time | Class(1)",
+      "estimate": 0.2574,
+      "se": 0.066
+    },
+    {
+      "run": "bin_n15",
+      "term": "u(1) <- time | Class(2)",
+      "estimate": 0.5368,
+      "se": 0.0759
+    },
+    {
+      "run": "bin_n50",
+      "term": "Class(2) <- 1",
+      "estimate": 0.4764,
+      "se": 0.3087
+    },
+    {
+      "run": "bin_n50",
+      "term": "Class(2) <- GCF",
+      "estimate": -1.3694,
+      "se": 0.2475
+    },
+    {
+      "run": "bin_n50",
+      "term": "u(1) <- 1 | Class(1)",
+      "estimate": -0.9389,
+      "se": 0.1527
+    },
+    {
+      "run": "bin_n50",
+      "term": "u(1) <- 1 | Class(2)",
+      "estimate": 0.5615,
+      "se": 0.1167
+    },
+    {
+      "run": "bin_n50",
+      "term": "u(1) <- time | Class(1)",
+      "estimate": 0.2574,
+      "se": 0.066
+    },
+    {
+      "run": "bin_n50",
+      "term": "u(1) <- time | Class(2)",
+      "estimate": 0.5365,
+      "se": 0.0759
+    },
+    {
+      "run": "gau_n15",
+      "term": "Class(2) <- 1",
+      "estimate": -0.2847,
+      "se": 0.157
+    },
+    {
+      "run": "gau_n15",
+      "term": "Class(2) <- GCF",
+      "estimate": 0.9785,
+      "se": 0.1566
+    },
+    {
+      "run": "gau_n15",
+      "term": "u <- 1 | Class(1)",
+      "estimate": 0.0217,
+      "se": 0.0453
+    },
+    {
+      "run": "gau_n15",
+      "term": "u <- 1 | Class(2)",
+      "estimate": 1.5602,
+      "se": 0.051
+    },
+    {
+      "run": "gau_n15",
+      "term": "u <- time | Class(1)",
+      "estimate": 0.1824,
+      "se": 0.0243
+    },
+    {
+      "run": "gau_n15",
+      "term": "u <- time | Class(2)",
+      "estimate": 0.8023,
+      "se": 0.0271
+    },
+    {
+      "run": "gau_n15",
+      "term": "u | Class(1)",
+      "estimate": 0.9711,
+      "se": 0.0383
+    },
+    {
+      "run": "gau_n15",
+      "term": "u | Class(2)",
+      "estimate": 0.9661,
+      "se": 0.0431
+    },
+    {
+      "run": "gau_n50",
+      "term": "Class(2) <- 1",
+      "estimate": -0.2846,
+      "se": 0.157
+    },
+    {
+      "run": "gau_n50",
+      "term": "Class(2) <- GCF",
+      "estimate": 0.9784,
+      "se": 0.1566
+    },
+    {
+      "run": "gau_n50",
+      "term": "u <- 1 | Class(1)",
+      "estimate": 0.0217,
+      "se": 0.0453
+    },
+    {
+      "run": "gau_n50",
+      "term": "u <- 1 | Class(2)",
+      "estimate": 1.5602,
+      "se": 0.051
+    },
+    {
+      "run": "gau_n50",
+      "term": "u <- time | Class(1)",
+      "estimate": 0.1824,
+      "se": 0.0243
+    },
+    {
+      "run": "gau_n50",
+      "term": "u <- time | Class(2)",
+      "estimate": 0.8023,
+      "se": 0.0271
+    },
+    {
+      "run": "gau_n50",
+      "term": "u | Class(1)",
+      "estimate": 0.9711,
+      "se": 0.0383
+    },
+    {
+      "run": "gau_n50",
+      "term": "u | Class(2)",
+      "estimate": 0.9661,
+      "se": 0.0431
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-multilevel-lcga.R",
+    "generated_at": "2026-12-13T05:00:09+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-ex1011.csv",
+        "sha256": "e8ffab96cb7ef7e311c95bf1ed8bc0447273b407bc944b527e59648346f33324"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-bin.csv",
+        "sha256": "cb0cab1a9c3f18ff2ff98c8a5033370b7b7d10f7dd9448ec72509430da105f25"
+      },
+      {
+        "path": "tests/equivalence/data/multilevel-lcga-gau.csv",
+        "sha256": "6d0678423bef456e12afd9490f1fa8333e7b353041ed483a18d9a542a393f72b"
+      }
+    ],
+    "source": "equivalence/multilevel-lcga/latentgold, Latent GOLD 6.1 syntax under Wine, bayes constants 0, tolerance 1e-12, standard errors from the Hessian, the group-level factor integrated by Gauss-Hermite quadrature with the number of nodes in each file's name: ex1011_n15.lst, ex1011_n50.lst, bin_n15.lst, bin_n50.lst, gau_n15.lst, gau_n50.lst in returned/"
+  }
+}
