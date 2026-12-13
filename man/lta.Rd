@@ -53,7 +53,8 @@ lta(
   group_covariates = character(),
   direct_effects = character(),
   time_model = c("discrete", "continuous"),
-  cluster = NULL
+  cluster = NULL,
+  random_logits = NULL
 )
 }
 \arguments{
@@ -332,7 +333,7 @@ See \link{lta-options}.}
 intensities are estimated for unequal gaps; the fit is a
 \code{multilpa_ct_lta}. See \link{lta-continuous-time}.}
 
-\item{cluster}{\code{NULL} (default), or a column of \code{data} naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}); with one group class the clusters are only the units of the robust covariance. See \link{lta-options}.}
+\item{cluster, random_logits}{\code{cluster}: \code{NULL} (default), or a column of \code{data} naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}); with one group class the clusters are only the units of the robust covariance (see \link{lta-options}). With \code{random_logits}, any of \code{"initial"} and one of \code{"transition"} and \code{"destination"}, the clusters move those logits by normal random effects and the fit is a \code{multilpa_random_lta} (see \link{lta-random-logits}).}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).

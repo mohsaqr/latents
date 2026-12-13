@@ -404,7 +404,7 @@ are collinear with each other and a constant on an indicator's rows
 (in \code{\link[=lta]{lta()}} with \code{measurement = "occasion"}, on the rows of each
 occasion, where a covariate constant at one occasion is refused too); or
 \code{\link[=fmm]{fmm()}} with categorical indicators whose response-table Jacobian is
-rank deficient.}
+rank deficient; or \link{lta-random-logits} with one unit in every cluster.}
 \item{\code{latents_missing_data}}{\code{\link[=mixture_regression]{mixture_regression()}} with
 \code{missing = "error"} met a missing value in a variable the model uses.}
 \item{\code{latents_rows_dropped}}{\code{\link[=mixture_regression]{mixture_regression()}} with
@@ -553,10 +553,10 @@ order.}
 covariance is degenerate in a class (a variance at its floor, or
 perfectly correlated random effects), or, with \code{residual_correlation},
 the residual variance, process variance or process rate is on its
-bound, or a cluster random effect of \link{multilevel-random} has no spread; the standard errors of those parameters are not reported.}
-\item{\code{latents_quadrature_inaccurate}}{\link{growth-integration}, \link{multilevel-random}: four more
+bound, or a cluster random effect of \link{multilevel-random} or \link{lta-random-logits} has no spread; the standard errors of those parameters are not reported.}
+\item{\code{latents_quadrature_inaccurate}}{\link{growth-integration}, \link{multilevel-random}, \link{lta-random-logits}: four more
 quadrature points per random effect change the log likelihood at the estimates by more than 0.01; raise \code{integration_points}.}
-\item{\code{latents_quadrature_multimodal}}{\link{multilevel-random}: integrating clusters over all the modes of their integrands changes the log likelihood by more than 0.01.}
+\item{\code{latents_quadrature_multimodal}}{\link{multilevel-random}, \link{lta-random-logits}: integrating clusters over all the modes of their integrands changes the log likelihood by more than 0.01.}
 \item{\code{latents_singular_covariance}}{A growth mixture with correlated
 residuals met a marginal covariance that is numerically singular (a
 process variance far larger than the residual variance). During

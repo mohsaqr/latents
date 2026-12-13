@@ -727,7 +727,7 @@
 #'   `"continuous"`: `time` holds the times of observation, and transition
 #'   intensities are estimated for unequal gaps; the fit is a
 #'   `multilpa_ct_lta`. See [lta-continuous-time].
-#' @param cluster `NULL` (default), or a column of `data` naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance. See [lta-options].
+#' @param cluster,random_logits `cluster`: `NULL` (default), or a column of `data` naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance (see [lta-options]). With `random_logits`, any of `"initial"` and one of `"transition"` and `"destination"`, the clusters move those logits by normal random effects and the fit is a `multilpa_random_lta` (see [lta-random-logits]).
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -988,7 +988,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             group_covariates = character(),
                             direct_effects = character(),
                             time_model = c("discrete", "continuous"),
-                            cluster = NULL) {
+                            cluster = NULL, random_logits = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1041,7 +1041,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             constraints = NULL, group_covariates = character(),
                             direct_effects = character(),
                             time_model = c("discrete", "continuous"), cluster = NULL,
-                            call = NULL) {
+                            random_logits = NULL, call = NULL) {
   cores <- .latents_check_cores(cores)
   time_model <- .latents_match_formal(time_model)
   # Whether the caller chose an acceleration or left the default.
@@ -1147,6 +1147,40 @@ lta <- function(data, vars, id, n_profiles, time,
     "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `group_covariates`, `direct_effects`, `cluster` or logit `constraints`" = general))
   .latents_require("`random_intercept` must be TRUE or FALSE" =
                      isTRUE(random_intercept) || isFALSE(random_intercept))
+  if (!is.null(random_logits)) {
+    # Normal random effects of clusters on the logits (R/lta-random-logits.R).
+    .lrl_check_options(c(
+      "`n_group_classes` above 1" = n_group_classes > 1L,
+      "`known_class`" = !is.null(known_class),
+      "`random_intercept`" = isTRUE(random_intercept),
+      "`time_model = \"continuous\"`" = identical(time_model, "continuous"),
+      "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
+      "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
+      "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
+      "`weights`" = !is.null(weights),
+      "`ordinal`, `count` or `censored`" =
+        length(ordinal) + length(count) + length(censored) > 0L,
+      "`covariance_model = \"full\"` or `model`" =
+        !identical(covariance_model, "diagonal") || !is.null(structure),
+      "`group_covariates`" = length(group_covariates) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
+      "a `constraints` table of probabilities" =
+        !is.null(constraints) && !logit_constraints))
+    return(.lrl_setup(
+      list(data = data, vars = vars, id = id, time = time, n_profiles = n_profiles,
+           n_group_classes = 1L, variance_model = variance_model, n_starts = n_starts,
+           max_iter = max_iter, tol = tol, min_variance = min_variance, seed = seed,
+           categorical = categorical, min_probability = min_probability,
+           occasions = occasions, transitions = "homogeneous",
+           transition_covariates = transition_covariates,
+           initial_covariates = initial_covariates, measurement_model = "invariant",
+           select_start = select_start, call = call, missing = missing,
+           drop_empty = drop_empty, search = search, n_screen = n_screen,
+           screen_iter = screen_iter, acceleration = acceleration,
+           constraints = if (logit_constraints) constraints),
+      data, id, cluster, random_logits, tol, max_iter, n_starts, seed, select_start,
+      call))
+  }
   if (identical(time_model, "continuous")) {
     # The profile moves in continuous time between observations made at the
     # units' own times (R/lta-continuous-time.R).

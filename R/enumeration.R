@@ -247,6 +247,15 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
       "their get_results(fit, \"information_criteria\")."),
       class = "latents_bad_argument", call = NULL))
   }
+  # So have random effects of clusters on a transition model's logits.
+  if ("random_logits" %in% ...names()) {
+    stop(errorCondition(paste(
+      "enumerate_classes() does not enumerate transition models with random",
+      "effects of clusters (`random_logits`): fit each number of profiles with",
+      "lta(random_logits = ) and compare their",
+      "get_results(fit, \"information_criteria\")."),
+      class = "latents_bad_argument", call = NULL))
+  }
   type <- .latents_check_enumeration_type(type, time, family)
   if (!is.null(time)) {
     # Transition models: profiles x group classes (x structures when `model`
