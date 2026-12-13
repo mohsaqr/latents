@@ -81,6 +81,7 @@ reference:
   contents:
   - mixture_regression
   - survival-mixtures
+  - joint-survival
   - known-classes-mixture
   - multivariate-outcomes
   - enumerate_regressions
