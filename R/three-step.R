@@ -487,6 +487,23 @@
 #'     five units classified correctly and an outcome equal to the
 #'     confounder in both classes, they are 0.634 and 0.505 where `"class"`
 #'     gives 0.5 and 0.5.
+#' @param event `NULL`, or the column of an event indicator (1 or `TRUE` for
+#'   an event, 0 or `FALSE` for a right-censored time): `outcome` is then a
+#'   time to an event, and `family` its survival model in each class,
+#'   `"weibull"` (default), `"exponential"`, `"lognormal"` or
+#'   `"loglogistic"` (log time is a location plus a scale times an error,
+#'   as in [survival-mixtures]). `"ml"` maximizes the step-three likelihood
+#'   with the class sizes and classification errors fixed (`variance =
+#'   "equal"` shares the scale). `"bch"`, `"proportional"` and `"modal"`
+#'   solve each class's weighted score; BCH weights can be negative, so a
+#'   class whose weighted events are not positive or whose weighted log
+#'   likelihood has no maximum is refused (`latents_inseparable_classes`).
+#'   The table has one row per class and `parameter`: `"location"`,
+#'   `"scale"` and `"median"` (the median time), with `events` (the
+#'   weighted events of the class); `contrast` compares the locations
+#'   (differences of log time). Not with `covariates`, `confounders`,
+#'   `step_one = "estimated"`, `"lanza"`, known classes or a Cox model
+#'   (`latents_unsupported_three_step`).
 #'
 #' @return A data frame of class `latents_table` (a `data.frame` that
 #'   prints as a formatted table). Its rows depend on `contrast`:
@@ -738,7 +755,7 @@ three_step <- function(x, data, outcome,
                        step_one = c("fixed", "estimated"),
                        missing = c("error", "exclude"), covariates = character(),
                        family = NULL, confounders = character(),
-                       ipw = c("class", "bray")) {
+                       ipw = c("class", "bray"), event = NULL) {
   .latents_known_unsupported(x, "three_step")
   known <- inherits(x, "multilpa_known_class")
   # Whether `variance` was given is read before it is matched: missing() is
@@ -809,6 +826,16 @@ three_step <- function(x, data, outcome,
     "`ci_level` must be a single number in (0, 1)" =
       is.numeric(ci_level) && length(ci_level) == 1L && ci_level > 0 && ci_level < 1
   )
+  # A time to an event: `outcome` is the time, `event` its indicator, and
+  # `family` the survival model of each class (R/three-step-survival.R).
+  survival_family <- NULL
+  if (!is.null(event)) {
+    checked <- .step3_survival_check(data, outcome, event, family, method, covariates,
+                                     confounders, step_one, known, missing)
+    data <- checked$data
+    survival_family <- checked$family
+    family <- NULL
+  }
   categorical <- !is.numeric(data[[outcome]])
   # Lanza, Tran and Bray (2013): the outcome was a membership covariate of
   # step one, and its class means are its posterior-weighted means there.
@@ -855,6 +882,7 @@ three_step <- function(x, data, outcome,
     prepared <- .trajectory_three_step_inputs(x, data, outcome)
     pieces <- prepared$pieces
     values <- prepared$values
+    status <- if (!is.null(event)) .trajectory_three_step_inputs(x, data, event)$values
     design <- if (regression$used) {
       .trajectory_r3step_inputs(x, data, covariates)$design
     }
@@ -885,6 +913,9 @@ three_step <- function(x, data, outcome,
     .multilpa_check_alignment(x, data)
     # Only the classified units enter step three, as they do the error matrix.
     values <- .multilpa_outcome_values(x, data, outcome, level)[pieces$kept]
+    status <- if (!is.null(event)) {
+      .multilpa_outcome_values(x, data, event, level)[pieces$kept]
+    }
     design <- if (regression$used) {
       .step3_check_covariates(x, c(covariates, confounders))
       .multilpa_r3step_design(x, data, covariates, level)[pieces$kept, , drop = FALSE]
@@ -904,12 +935,14 @@ three_step <- function(x, data, outcome,
     # classification errors and the class sizes describe step one, so they
     # stay those of every classified unit (`step_one`), as in Mplus.
     observed <- !is.na(values)
+    if (!is.null(event)) observed <- observed & !is.na(status)
     if (!all(observed)) {
       pieces$step_one <- pieces[intersect(c("posteriors", "modal", "weights", "kept"),
                                           names(pieces))]
     }
     pieces <- .multilpa_subset_pieces(pieces, observed)
     values <- values[observed]
+    if (!is.null(event)) status <- status[observed]
     if (sum(observed) < 2L) {
       stop(errorCondition(sprintf(paste(
         "`%s` is observed for %d of the units entering step three; its",
@@ -925,6 +958,10 @@ three_step <- function(x, data, outcome,
     analysed <- .multilpa_step_categories(values, categories, outcome)
     values <- analysed$values
     categories <- analysed$categories
+  }
+  if (!is.null(event)) {
+    return(finish(.step3_survival(pieces, values, status, survival_family, method, level,
+                                  ci_level, contrast, adjust, vcov_type, variance)))
   }
   if (regression$used) {
     fitted <- .step3_regression_fit(pieces, values, design, family, method, variance,

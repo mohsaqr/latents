@@ -21,7 +21,8 @@ three_step(
   covariates = character(),
   family = NULL,
   confounders = character(),
-  ipw = c("class", "bray")
+  ipw = c("class", "bray"),
+  event = NULL
 )
 }
 \arguments{
@@ -251,6 +252,23 @@ five units classified correctly and an outcome equal to the
 confounder in both classes, they are 0.634 and 0.505 where \code{"class"}
 gives 0.5 and 0.5.
 }}
+
+\item{event}{\code{NULL}, or the column of an event indicator (1 or \code{TRUE} for
+an event, 0 or \code{FALSE} for a right-censored time): \code{outcome} is then a
+time to an event, and \code{family} its survival model in each class,
+\code{"weibull"} (default), \code{"exponential"}, \code{"lognormal"} or
+\code{"loglogistic"} (log time is a location plus a scale times an error,
+as in \link{survival-mixtures}). \code{"ml"} maximizes the step-three likelihood
+with the class sizes and classification errors fixed (\code{variance = "equal"} shares the scale). \code{"bch"}, \code{"proportional"} and \code{"modal"}
+solve each class's weighted score; BCH weights can be negative, so a
+class whose weighted events are not positive or whose weighted log
+likelihood has no maximum is refused (\code{latents_inseparable_classes}).
+The table has one row per class and \code{parameter}: \code{"location"},
+\code{"scale"} and \code{"median"} (the median time), with \code{events} (the
+weighted events of the class); \code{contrast} compares the locations
+(differences of log time). Not with \code{covariates}, \code{confounders},
+\code{step_one = "estimated"}, \code{"lanza"}, known classes or a Cox model
+(\code{latents_unsupported_three_step}).}
 }
 \value{
 A data frame of class \code{latents_table} (a \code{data.frame} that
