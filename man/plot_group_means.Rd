@@ -34,7 +34,17 @@ The points show how far the groups differ in their average; the lines show
 how much each group varies around its own average. A flat run of points
 with long lines is a variable that differs little between groups; a steep
 run with short lines differs mostly between them. The grey horizontal line
-is the mean of all the values. A group's mean and standard deviation use
+is the mean of all the values.
+
+The dashed curve is where the ranked means would fall if every group had
+the same mean and differed only by sampling error: group \eqn{j}'s mean is
+then normal around the mean of all values with standard deviation
+\eqn{s_w / \sqrt{n_j}}, where \eqn{s_w} is the within-group standard
+deviation of \code{\link[=descriptives]{descriptives()}} and \eqn{n_j} the group's number of values,
+and the curve is the quantiles of that mixture at the plotting positions
+\eqn{(i - 0.5) / J}. The orange area between the curve and the points is
+how far the groups differ beyond chance: it vanishes when the intraclass
+correlation is zero. A group's mean and standard deviation use
 its observed values of the variable; a group with one value has no line,
 and a group with none is left out of that panel.
 }

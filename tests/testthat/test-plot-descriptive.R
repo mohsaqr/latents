@@ -24,7 +24,7 @@ test_that("plot_icc() plots the standard deviations and ICC that descriptives() 
 
 test_that("plot_group_means() plots each group's mean, ranked within each variable", {
   plot <- plot_group_means(course_engagement, vars = descriptive_vars, id = "student")
-  points <- layer_data(plot, 3)
+  points <- layer_data(plot, 5)
   expect_identical(nrow(points),
                    length(descriptive_vars) * length(unique(course_engagement$student)))
   expected <- unlist(lapply(descriptive_vars, function(v) {
@@ -35,7 +35,7 @@ test_that("plot_group_means() plots each group's mean, ranked within each variab
   invisible(lapply(split(points$y, points$PANEL), function(y) {
     expect_true(all(diff(y) >= 0))
   }))
-  lines <- layer_data(plot, 2)
+  lines <- layer_data(plot, 3)
   spread <- unlist(lapply(descriptive_vars, function(v) {
     means <- tapply(course_engagement[[v]], course_engagement$student, mean)
     sds <- tapply(course_engagement[[v]], course_engagement$student, stats::sd)
@@ -75,8 +75,8 @@ test_that("the descriptive plots draw no random numbers and ignore row order", {
   shuffled <- course_engagement[rev(seq_len(nrow(course_engagement))), ]
   icc <- layer_data(plot_icc(course_engagement, vars = descriptive_vars, id = "student"), 2)
   icc_shuffled <- layer_data(plot_icc(shuffled, vars = descriptive_vars, id = "student"), 2)
-  means <- layer_data(plot_group_means(course_engagement, vars = descriptive_vars, id = "student"), 3)
-  means_shuffled <- layer_data(plot_group_means(shuffled, vars = descriptive_vars, id = "student"), 3)
+  means <- layer_data(plot_group_means(course_engagement, vars = descriptive_vars, id = "student"), 5)
+  means_shuffled <- layer_data(plot_group_means(shuffled, vars = descriptive_vars, id = "student"), 5)
   rain <- layer_data(plot_raincloud(course_engagement, vars = descriptive_vars), 2)
   rain_shuffled <- layer_data(plot_raincloud(shuffled, vars = descriptive_vars), 2)
   expect_identical(.Random.seed, before)
@@ -92,9 +92,9 @@ test_that("a two-level fit is plotted on its own indicators and groups", {
   from_data <- layer_data(plot_icc(course_engagement, vars = descriptive_vars,
                                    id = "student"), 2)
   expect_equal(from_fit$x, from_data$x, tolerance = 1e-12)
-  expect_equal(layer_data(plot_group_means(fit), 3)$y,
+  expect_equal(layer_data(plot_group_means(fit), 5)$y,
                layer_data(plot_group_means(course_engagement, vars = descriptive_vars,
-                                           id = "student"), 3)$y, tolerance = 1e-12)
+                                           id = "student"), 5)$y, tolerance = 1e-12)
   # The fit's own view of plot_raincloud() is unchanged: one row per profile.
   expect_s3_class(plot_raincloud(fit), "ggplot")
   expect_error(plot_raincloud(fit, vars = "browse"), class = "latents_bad_argument")
@@ -116,4 +116,45 @@ test_that("the descriptive plots refuse what they cannot draw, by class", {
   single <- lpa(course_engagement, descriptive_vars, n_profiles = 2, n_starts = 2, seed = 1)
   expect_error(plot_icc(single), class = "latents_nothing_to_plot")
   expect_error(plot_group_means(single), class = "latents_nothing_to_plot")
+})
+
+
+test_that("the chance curve is the normal quantile curve when groups are of equal size", {
+  sizes <- rep(6L, 40)
+  curve <- .group_means_by_chance(grand = 3, sd_within = 2, sizes = sizes)
+  exact <- 3 + stats::qnorm((seq_along(sizes) - 0.5) / 40) * 2 / sqrt(6)
+  expect_equal(curve, exact, tolerance = 1e-4)
+  expect_identical(.group_means_by_chance(3, 0, sizes), rep(3, 40))
+})
+
+test_that("plot_group_means() draws the chance curve from descriptives()'s within SD", {
+  plot <- plot_group_means(course_engagement, vars = "browse", id = "student")
+  table <- descriptives(course_engagement, vars = "browse", id = "student")
+  sizes <- as.vector(table(course_engagement$student))
+  expected <- .group_means_by_chance(mean(course_engagement$browse), table$sd_within, sizes)
+  expect_equal(layer_data(plot, 4)$y, expected, tolerance = 1e-12)
+  band <- layer_data(plot, 2)
+  points <- layer_data(plot, 5)
+  expect_equal(band$ymin, pmin(expected, points$y), tolerance = 1e-12)
+  expect_equal(band$ymax, pmax(expected, points$y), tolerance = 1e-12)
+})
+
+test_that("the area beyond chance is small without group differences and large with them", {
+  withr_free_seed <- function(seed, code) {
+    old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+    on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv())
+            else assign(".Random.seed", old, envir = globalenv()), add = TRUE)
+    set.seed(seed)
+    code
+  }
+  draw <- function(between) withr_free_seed(11, {
+    id <- rep(seq_len(80), each = 10)
+    data.frame(id = id, y = stats::rnorm(80, sd = between)[id] + stats::rnorm(800))
+  })
+  excess <- function(data) {
+    band <- layer_data(plot_group_means(data, vars = "y", id = "id"), 2)
+    mean(band$ymax - band$ymin)
+  }
+  expect_lt(excess(draw(0)), 0.1)
+  expect_gt(excess(draw(1)), 4 * excess(draw(0)))
 })
