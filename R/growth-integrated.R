@@ -146,7 +146,7 @@
   spec$random_diagonal <- random_diagonal
   spec$n_random <- n_random
   spec$integration_points <- as.integer(integration_points %||% .gi_default_points(n_random))
-  spec$rule <- .agh_rule(spec$integration_points, n_random, prune = 1e-12)
+  spec$rule <- .agh_rule(spec$integration_points, n_random)
   spec$integrated <- TRUE
   spec
 }
@@ -1613,9 +1613,11 @@
                              class = "latents_random_boundary", call = NULL))
   }
   # The accuracy of the integration: the log likelihood under a rule with
-  # four more points per random effect, nodes placed afresh.
+  # four more points per random effect, nodes placed afresh. Whole product
+  # rules, as the fit's: see `.agh_rule()` on why an adaptive rule is not
+  # pruned.
   finer <- spec
-  finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random, prune = 1e-12)
+  finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random)
   check <- .gi_evaluate(finer, params,
                         .gi_locate(finer, params, start = nodes$warm))$log_likelihood
   quadrature_change <- check - evaluation$log_likelihood

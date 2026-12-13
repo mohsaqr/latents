@@ -76,10 +76,16 @@
 #' @param n_points Nodes per dimension.
 #' @param n_random Number of dimensions q (1 to 3).
 #' @param prune Relative weight below which a product node is dropped; 0
-#'   keeps every node (the exact product rule). Dropping nodes whose weight
-#'   is below 1e-12 of the largest costs at most that fraction of the
-#'   integral for an integrand bounded on the rule, and halves a 15-point
-#'   rule in two dimensions.
+#'   (the default) keeps every node, the exact product rule. Only for a rule
+#'   used where it stands, at the prior, on a bounded integrand: there a
+#'   node's contribution is at most its weight, and dropping those below
+#'   1e-12 of the largest costs at most that fraction of the integral. Never
+#'   for an adaptive rule: moved to a unit's posterior, a node contributes
+#'   w_m / phi(t_m) times the integrand, which grows towards the tails while
+#'   w_m vanishes, and an integrand with tails heavier than its normal
+#'   approximation (a cluster's product of mixtures) has real mass there.
+#'   A rule of 40 points pruned at 1e-12 keeps 28, and was further from the
+#'   integral than 19 whole points (review 2026-12-13).
 #' @return A list with `nodes` (an `M x q` matrix of standard normal nodes),
 #'   `log_weight` (log w_m - log phi_q(t_m), one per node), `n_points` and
 #'   `n_random`.

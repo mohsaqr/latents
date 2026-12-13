@@ -384,7 +384,7 @@
        reference = as.integer(reference), free = free, index = index, names = names,
        lower = c(rep(-Inf, ends[[6L]]), unlist(lapply(blocks, `[[`, "lower"))),
        integration_points = as.integer(integration_points),
-       rule = if (n_random > 0L) .agh_rule(integration_points, n_random, prune = 1e-12))
+       rule = if (n_random > 0L) .agh_rule(integration_points, n_random))
 }
 
 #' The parameter blocks of a packed vector
@@ -1229,7 +1229,10 @@
 #'
 #' The integration's accuracy is the change of the log likelihood under a
 #' rule with four more points per random effect, the nodes placed afresh
-#' (as R/growth-integrated.R); whether the rule covers every mode of the
+#' (as R/growth-integrated.R). Both rules are whole product rules: a node of
+#' an adaptive rule contributes w_m / phi(t_m) times the integrand, which is
+#' not small where the Gauss-Hermite weight w_m is, so no node is dropped
+#' (`.agh_rule()`, `prune`). Whether the rule covers every mode of the
 #' clusters' integrands was settled by the search (`.mlr_maximize()`).
 #'
 #' A random effect is at the boundary of its variance when the log
@@ -1303,7 +1306,7 @@
   mode_change <- 0
   if (spec$n_random > 0L) {
     finer <- spec
-    finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random, prune = 1e-12)
+    finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random)
     check <- .mlr_evaluate(finer, theta, .mlr_locate(finer, theta, start = nodes$mode))
     quadrature_change <- check$log_likelihood - evaluation$log_likelihood
     if (abs(quadrature_change) > .gi_quadrature_tolerance()) {
