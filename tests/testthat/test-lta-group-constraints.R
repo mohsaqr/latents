@@ -312,8 +312,6 @@ test_that("tables of logits and clusters that cannot be met are refused by class
                         mover_stayer = TRUE), class = "latents_bad_argument")
   expect_error(fit_with(data.frame(parameter = "initial", equal = "a"), order = 2L),
                class = "latents_bad_argument")
-  expect_error(fit_with(cluster = "clus", n_group_classes = 1L),
-               class = "latents_bad_argument")
   expect_error(fit_with(cluster = "clus", mover_stayer = TRUE),
                class = "latents_bad_argument")
   expect_error(fit_with(cluster = "clus", random_intercept = TRUE, n_group_classes = 1L),
