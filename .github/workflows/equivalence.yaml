@@ -77,6 +77,10 @@ jobs:
             any::glmmTMB
             any::lavaan
             any::GPArotation
+            any::BayesLCA
+            any::MoEClust
+            any::seqHMM
+            any::TraMineR
             any::LMest
             any::VGAM
             any::mice
