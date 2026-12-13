@@ -56,7 +56,12 @@ the regression of class \eqn{k}, of any family of \code{\link[=mixture_regressio
 A row that lacks an outcome (or one of its predictors) is left out of
 that outcome only (\code{missing = "omit"}), so outcomes may be measured on
 different occasions, and an outcome measured once per person (a distal
-outcome) is given on one of the person's rows. An outcome may be on few
+outcome) is given on one of the person's rows, or on all of them: an
+outcome with the formula \code{u ~ 1} (and no \code{common} or \code{random} of its own)
+whose rows agree within every unit of \code{id} under \code{class_level = "group"}
+is one observation per unit, not one per row. When its rows differ within
+some unit they are repeated measures, independent given the class, so a
+once-measured outcome must not vary within a person. An outcome may be on few
 rows, as long as they can carry its own coefficients. A unit without any
 informative response (every outcome missing; a binomial outcome with zero
 trials is no response) is left out of the fit: of \code{nobs()}, the
@@ -114,7 +119,7 @@ available with several outcomes (\code{latents_bad_argument},
 \section{A distal outcome in a growth mixture}{
 
 An outcome measured once per person, given on one of the person's rows
-with its own formula \code{u ~ 1} and \code{family = "binomial"}, \code{"ordinal"} or
+(or repeated unchanged on all of them) with its own formula \code{u ~ 1} and \code{family = "binomial"}, \code{"ordinal"} or
 \code{"nominal"}, has one distribution per class and is independent of the
 trajectory given the class. Beside a Gaussian trajectory with \code{random}
 this is the growth mixture with a categorical distal outcome estimated in

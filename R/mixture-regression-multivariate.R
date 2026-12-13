@@ -522,6 +522,16 @@
       sum(incomplete), nrow(data), detail, sum(!kept)),
       class = "latents_rows_dropped", call = NULL))
   }
+  # An outcome measured once per unit and written on every row of the unit
+  # is one observation, not one per row.
+  if (grouped) {
+    has <- stats::setNames(lapply(seq_along(outcomes), function(j) {
+      .mvr_once_per_unit(formulas[[outcomes[[j]]]], data, has[[j]], data[[id]],
+                         lapply(options[c("common", "random", "inflation_covariates",
+                                          "occasion_time")], `[[`, outcomes[[j]]))
+    }), names(has))
+    kept <- Reduce(`|`, has)
+  }
   kept_rows <- which(kept)
   if (length(kept_rows) == 0L) {
     stop(errorCondition("No row has an outcome with its predictors.",
@@ -626,6 +636,46 @@
        n_observations = sum(vapply(specs, `[[`, integer(1), "n")),
        residual_covariance = residual_covariance, random_covariance = random_covariance,
        random_diagonal = random_diagonal, random_cross_covariance = cross)
+}
+
+#' The rows of an outcome that is measured once per unit
+#'
+#' An outcome whose regression is an intercept alone (no predictor, offset,
+#' shared coefficient, random effect or occasion) says nothing about how its
+#' rows differ within a unit. When no unit's rows differ and some unit has
+#' several, the column is a unit-level value written on each of the unit's
+#' rows (the usual long layout of a distal outcome), and counting every row
+#' would enter P(u | class) once per row: the classes would be pulled
+#' towards the outcome and its standard errors shrunk by the square root of
+#' the rows per unit (review 2026-12-13). The first of each unit's rows is
+#' kept. Rows that differ within some unit are repeated measures of the
+#' outcome, independent within a class, and are all kept, as before.
+#' @param formula The outcome's formula.
+#' @param data The data.
+#' @param rows Logical over the rows of `data`: the outcome's complete rows.
+#' @param unit The unit of every row of `data`.
+#' @param extras The outcome's other model parts, each `NULL` when absent.
+#' @return `rows`, with the later rows of every unit dropped when the
+#'   outcome is one value per unit.
+#' @noRd
+.mvr_once_per_unit <- function(formula, data, rows, unit, extras) {
+  terms <- stats::terms(formula)
+  plain <- length(attr(terms, "term.labels")) == 0L && is.null(attr(terms, "offset")) &&
+    all(vapply(extras, function(part) {
+      is.null(part) || (inherits(part, "formula") && length(all.vars(part)) == 0L)
+    }, logical(1)))
+  at <- which(rows)
+  later <- duplicated(unit[at])
+  if (!plain || !any(later)) return(rows)
+  response <- stats::model.response(stats::model.frame(
+    formula, data[at, , drop = FALSE], na.action = stats::na.pass))
+  value <- if (is.matrix(response)) do.call(paste, as.data.frame(response)) else
+    as.character(response)
+  # A unit's rows agree when each equals the unit's first.
+  first <- match(unit[at], unit[at])
+  if (!all(value == value[first])) return(rows)
+  rows[at[later]] <- FALSE
+  rows
 }
 
 #' The occasions of an outcome with occasion-specific residual variances
@@ -1891,7 +1941,12 @@
 #' A row that lacks an outcome (or one of its predictors) is left out of
 #' that outcome only (`missing = "omit"`), so outcomes may be measured on
 #' different occasions, and an outcome measured once per person (a distal
-#' outcome) is given on one of the person's rows. An outcome may be on few
+#' outcome) is given on one of the person's rows, or on all of them: an
+#' outcome with the formula `u ~ 1` (and no `common` or `random` of its own)
+#' whose rows agree within every unit of `id` under `class_level = "group"`
+#' is one observation per unit, not one per row. When its rows differ within
+#' some unit they are repeated measures, independent given the class, so a
+#' once-measured outcome must not vary within a person. An outcome may be on few
 #' rows, as long as they can carry its own coefficients. A unit without any
 #' informative response (every outcome missing; a binomial outcome with zero
 #' trials is no response) is left out of the fit: of `nobs()`, the
@@ -1946,7 +2001,7 @@
 #'
 #' @section A distal outcome in a growth mixture:
 #' An outcome measured once per person, given on one of the person's rows
-#' with its own formula `u ~ 1` and `family = "binomial"`, `"ordinal"` or
+#' (or repeated unchanged on all of them) with its own formula `u ~ 1` and `family = "binomial"`, `"ordinal"` or
 #' `"nominal"`, has one distribution per class and is independent of the
 #' trajectory given the class. Beside a Gaussian trajectory with `random`
 #' this is the growth mixture with a categorical distal outcome estimated in
