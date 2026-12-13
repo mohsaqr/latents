@@ -2032,7 +2032,7 @@
 #' category or a higher one against the lower ones (missing for the lowest
 #' category). `"probability_tests"`: per outcome the Wald chi-square test,
 #' on the scale of the outcome's parameters, that the classes share one
-#' distribution (`statistic`, `df`, `p_value`). A class in which a category
+#' distribution (`statistic`, `df`, `p_value`, `boundary`). A class in which a category
 #' is empty is a boundary estimate (`boundary`, with `latents_separation` at
 #' the fit): its probabilities have no standard error, its odds ratios are
 #' missing and the test is not formed. A category is empty when the log

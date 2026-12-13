@@ -150,7 +150,7 @@ the category against the others, or for an ordinal outcome those of the
 category or a higher one against the lower ones (missing for the lowest
 category). \code{"probability_tests"}: per outcome the Wald chi-square test,
 on the scale of the outcome's parameters, that the classes share one
-distribution (\code{statistic}, \code{df}, \code{p_value}). A class in which a category
+distribution (\code{statistic}, \code{df}, \code{p_value}, \code{boundary}). A class in which a category
 is empty is a boundary estimate (\code{boundary}, with \code{latents_separation} at
 the fit): its probabilities have no standard error, its odds ratios are
 missing and the test is not formed. A category is empty when the log

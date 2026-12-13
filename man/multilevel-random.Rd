@@ -99,7 +99,10 @@ likelihood whether or not that start converged (the fit then warns),
 start that did not converge ended higher). A wide or centred start is
 reported only when it ends above the others by more than 1e-6 per unit.
 The accuracy of the integration is reported as \code{quadrature_change}, the
-change of the log likelihood under four more points per random effect.
+change of the log likelihood under four more points per random effect
+(every node of both rules is used). It shows the size of the error, not a
+bound: with a large spread of the random logit the error was about twice
+the change.
 
 Standard errors are from the observed information (central differences of
 the score, the nodes following the point); \code{vcov_type = "robust"} in
@@ -227,7 +230,10 @@ not converge; \code{latents_unsupported_prediction} and
 the reported start did not converge, or a higher one was passed over;
 \code{latents_random_boundary} for a random effect without spread or a
 variance on its floor; \code{latents_boundary} for response probabilities at
-0 or 1; \code{latents_quadrature_inaccurate} when four more points change the
+0 or 1 (in a trajectory: a class with an empty category or without counts,
+judged by what the likelihood could still gain; its coefficients and
+thresholds are held, without standard errors);
+\code{latents_quadrature_inaccurate} when four more points change the
 log likelihood by more than 0.01; \code{latents_quadrature_multimodal} when
 integrating clusters over several modes changes it by as much;
 \code{latents_singular_information} when the information matrix is singular.
