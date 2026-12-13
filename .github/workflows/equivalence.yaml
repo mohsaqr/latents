@@ -71,6 +71,9 @@ jobs:
             any::nnet
             any::nlme
             any::lme4
+            any::psych
+            any::multilevel
+            any::misty
             any::mvtnorm
             any::flexsurv
             any::GLMMadaptive

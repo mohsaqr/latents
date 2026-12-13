@@ -18,6 +18,15 @@
     "mice": {
       "authority": "open-source"
     },
+    "psych": {
+      "authority": "open-source"
+    },
+    "multilevel": {
+      "authority": "open-source"
+    },
+    "misty": {
+      "authority": "open-source"
+    },
     "lme4": {
       "authority": "open-source"
     },

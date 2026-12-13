@@ -23,7 +23,10 @@ reference_descriptives <- function(data, vars, id) {
     data.frame(variable = variable, n = length(observed), n_missing = sum(!kept), mean = mean(observed),
                sd = stats::sd(observed), min = min(observed), max = max(observed),
                n_distinct = length(unique(observed)), n_groups = k,
-               icc = (squares[[1L]] - squares[[2L]]) / (squares[[1L]] + (n0 - 1) * squares[[2L]]))
+               icc = (squares[[1L]] - squares[[2L]]) / (squares[[1L]] + (n0 - 1) * squares[[2L]])) |>
+      transform(icc2 = (squares[[1L]] - squares[[2L]]) / squares[[1L]],
+                design_effect = 1 + (mean(sizes) - 1) * icc) |>
+      transform(effective_n = n / design_effect)
   })
   do.call(rbind, rows)
 }
@@ -76,4 +79,107 @@ test_that("a fit's descriptives are those of the data it was fitted to", {
   expect_reference(descriptives(transition_fit), reference_descriptives(sequences, c("browse", "lectures"), "student"),
                    reference = "stats", covers = c("lta()", "descriptives.multilpa_transitions()"),
                    quantity = "descriptives of an lta() fit", tolerance = 1e-10, measure = "relative", key = "variable")
+})
+
+# ICC(2), the design effect and the effective sample size. ICC(2) is
+# (MSB - MSW) / MSB (Bliese 2000); the design effect is 1 + (m - 1) ICC(1) with
+# m the mean group size (Kish 1965; Muthen and Satorra 1995).
+balanced_two_level_data <- function() {
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+    assign(".Random.seed", old, globalenv()), add = TRUE)
+  set.seed(3)
+  g <- rep(1:40, each = 6)
+  u <- stats::rnorm(40)[g]
+  data.frame(g = g, y1 = 0.6 * u + stats::rnorm(240), y2 = 1.5 * u + stats::rnorm(240),
+             y3 = 0.3 * u + stats::rnorm(240))
+}
+.reliability_vars <- c("y1", "y2", "y3")
+.reliability_columns <- c("variable", "icc", "icc2", "design_effect", "effective_n")
+
+test_that("ICC(2) equals multilevel and psych with unequal groups", {
+  skip_if_not_installed("multilevel")
+  skip_if_not_installed("psych")
+  data <- stats::na.omit(two_level_data())
+  vars <- c("y1", "y2", "z")
+  ours <- subset(descriptives(data, vars = vars, id = "g"), select = c(variable, icc2))
+  fits <- lapply(vars, \(variable) stats::aov(data[[variable]] ~ factor(data$g)))
+  # The same ratio of the same two mean squares: rounding only.
+  expect_reference(ours, data.frame(variable = vars, icc2 = vapply(fits, multilevel::ICC2, numeric(1))),
+                   reference = "multilevel", covers = "descriptives()",
+                   quantity = "ICC(2) of three variables, unequal groups", tolerance = 1e-10,
+                   measure = "absolute", key = "variable", note = "multilevel::ICC2() of stats::aov().")
+  by_group <- psych::statsBy(data, "g")
+  expect_reference(ours, data.frame(variable = vars, icc2 = unname(by_group$ICC2[vars])),
+                   reference = "psych", covers = "descriptives()",
+                   quantity = "ICC(2) of three variables, unequal groups", tolerance = 1e-10,
+                   measure = "absolute", key = "variable", note = "psych::statsBy()$ICC2.")
+  # Both packages put the mean group size where descriptives() puts n0, so
+  # their ICC(1) is smaller in size when the groups are unequal.
+  expect_known_difference(
+    subset(descriptives(data, vars = vars, id = "g"), select = c(variable, icc)),
+    data.frame(variable = vars, icc = vapply(fits, multilevel::ICC1, numeric(1))),
+    reference = "multilevel", covers = "descriptives()",
+    quantity = "ICC(1) of three variables, unequal groups", tolerance = 1e-10, measure = "absolute",
+    key = "variable",
+    reason = "multilevel::ICC1() divides by MSB + (m - 1) MSW with m the mean group size; descriptives() uses the size-corrected n0 of the one-way random-effects model (Snijders and Bosker 2012, eq. 3.12). The two are equal for balanced groups; here they differ by at most 0.0008.")
+})
+
+test_that("with balanced groups every statistic equals multilevel, psych, misty and lme4", {
+  skip_if_not_installed("multilevel")
+  skip_if_not_installed("psych")
+  data <- balanced_two_level_data()
+  ours <- subset(descriptives(data, vars = .reliability_vars, id = "g"), select = .reliability_columns)
+  fits <- lapply(.reliability_vars, \(variable) stats::aov(data[[variable]] ~ factor(data$g)))
+  by_group <- psych::statsBy(data, "g")
+  expect_reference(subset(ours, select = c(variable, icc, icc2)),
+                   data.frame(variable = .reliability_vars, icc = vapply(fits, multilevel::ICC1, numeric(1)),
+                              icc2 = vapply(fits, multilevel::ICC2, numeric(1))),
+                   reference = "multilevel", covers = "descriptives()",
+                   quantity = "ICC(1) and ICC(2), 40 groups of 6", tolerance = 1e-10, measure = "absolute",
+                   key = "variable", note = "With equal group sizes n0 is the group size, so ICC(1) agrees as well.")
+  expect_reference(subset(ours, select = c(variable, icc, icc2)),
+                   data.frame(variable = .reliability_vars, icc = unname(by_group$ICC1[.reliability_vars]),
+                              icc2 = unname(by_group$ICC2[.reliability_vars])),
+                   reference = "psych", covers = "descriptives()",
+                   quantity = "ICC(1) and ICC(2), 40 groups of 6", tolerance = 1e-10, measure = "absolute",
+                   key = "variable", note = "psych::statsBy().")
+  skip_if_not_installed("misty")
+  skip_if_not_installed("lme4")
+  described <- misty::multilevel.descript(data, y1, y2, y3, cluster = "g", output = FALSE)$result
+  # misty fits a random-intercept model by REML, which equals the ANOVA
+  # estimator for balanced groups with a positive between-group variance; the
+  # tolerance is the optimiser's.
+  expect_reference(ours,
+                   data.frame(variable = .reliability_vars, icc = unname(described$icc1.l2[.reliability_vars]),
+                              icc2 = unname(described$icc2.l2[.reliability_vars]),
+                              design_effect = unname(described$deff[.reliability_vars]),
+                              effective_n = unname(described$n.effect[.reliability_vars])),
+                   reference = "misty", covers = "descriptives()",
+                   quantity = "ICC(1), ICC(2), design effect and effective sample size, 40 groups of 6",
+                   tolerance = 1e-6, measure = "relative", key = "variable",
+                   note = "misty::multilevel.descript(): REML variance components, design effect 1 + (m - 1) ICC(1).")
+  reml <- vapply(.reliability_vars, \(variable) {
+    frame <- data.frame(y = data[[variable]], g = data$g)
+    components <- as.data.frame(lme4::VarCorr(lme4::lmer(y ~ 1 + (1 | g), frame)))$vcov
+    components[[1L]] / sum(components)
+  }, numeric(1))
+  expect_reference(subset(ours, select = c(variable, icc)),
+                   data.frame(variable = .reliability_vars, icc = unname(reml)),
+                   reference = "lme4", covers = "descriptives()",
+                   quantity = "ICC(1) from REML variance components, 40 groups of 6", tolerance = 1e-6,
+                   measure = "absolute", key = "variable", note = "lme4::lmer(y ~ 1 + (1 | g)).")
+})
+
+test_that("Mplus prints a maximum-likelihood intraclass correlation close to the ANOVA one", {
+  data <- balanced_two_level_data()
+  ours <- subset(descriptives(data, vars = .reliability_vars, id = "g"), select = c(variable, icc))
+  # Mplus 9.1.1 Demo, TYPE = TWOLEVEL BASIC, one variable per run, on this
+  # data written to 15 digits (40 clusters, average cluster size 6.000).
+  expect_known_difference(
+    ours, data.frame(variable = .reliability_vars, icc = c(0.217, 0.565, 0.010)),
+    reference = "Mplus", covers = "descriptives()",
+    quantity = "intraclass correlation, 40 groups of 6", tolerance = 0.0005, measure = "absolute",
+    key = "variable",
+    reason = "Mplus prints, to three decimals, the intraclass correlation of its maximum-likelihood sample statistics, not the ANOVA estimator: the differences here are 0.0061, 0.0065 and 0.0038, where half the printed place is 0.0005.")
 })
