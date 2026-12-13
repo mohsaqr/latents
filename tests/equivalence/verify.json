@@ -576,6 +576,8 @@
       "plot_trust()": "draws a plot (ggplot2); returns no numbers",
       "plot_views()": "draws a plot (ggplot2); returns no numbers",
       "predict.multilpa_covariates()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
+      "predict.multilpa_random_lta()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
+      "simulate.multilpa_random_lta()": "refuses (latents_unsupported_simulation): drawing from a fit with random logits is not implemented",
       "predict.multilpa_lta()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "predict.multilpa_transitions()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "prior_control()": "returns a list of prior settings for a later fit",
@@ -590,6 +592,7 @@
     },
     "not_yet": {
       "polish()": "checked against a fit at a tight EM tolerance and by the scores at the polished estimates in tests/testthat/test-polish.R; the comparison with Mplus at full precision (the simulab fixtures) is not yet a declared comparison of this suite",
+      "confint.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R against the fit's own tables; no declared external comparison yet",
       "as.data.frame.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R against the fit's own tables; no declared external comparison yet",
       "as.data.frame.summary_multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R against the fit's own tables; no declared external comparison yet",
       "get_results.summary_multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R against the fit's own tables; no declared external comparison yet",
