@@ -14,6 +14,10 @@
 # residual covariance: diagonal, or with a covariance between two outcomes
 # measured on the same occasion (the same row of the data). The unit's
 # density is the normal density with covariance V_ik = Z_i G_k Z_i' + R_ik.
+# Without a residual covariance R is diagonal, one variance per "residual
+# unit": an outcome, or each occasion of an outcome with occasion-specific
+# residual variances (`occasion`, Muthen and Shedden 1999; Mplus's default
+# for a growth mixture).
 #
 # Units with the same rows (outcomes, occasions and random-effect design)
 # share V, so they are evaluated together: one Cholesky factor per pattern
@@ -35,17 +39,21 @@
 #'
 #' @param members The Gaussian outcomes' specifications, each with
 #'   `unit_index`, `kept_rows` (the rows of the data, the occasions),
-#'   `random_design` (or `NULL`), `variance`, `min_variance` and `name`.
+#'   `random_design` (or `NULL`), `variance`, `min_variance` and `name`; a
+#'   member with occasion-specific residual variances also `occasion`
+#'   (`levels`, `index` per row, `labels`, `by_class`).
 #' @param n_units Number of units of the mixture.
 #' @param n_classes Number of classes.
 #' @param residual_covariance `"none"`, `"equal"` or `"varying"`.
 #' @param random_covariance `"varying"` or `"equal"`.
 #' @param random_diagonal Whether the random effects are uncorrelated.
 #' @param cross Whether random effects of different outcomes covary.
-#' @return A list: the stacked rows (`member`, `position`, `unit`), each
-#'   member's place in them (`at`), the random-effect design `z` and its
-#'   labels, the `patterns`, the free elements of the factors (`g_free`,
-#'   `sigma_free`) and the sharing of each across classes.
+#' @return A list: the stacked rows (`member`, `position`, `unit`, `sigma`:
+#'   the row's residual unit), each member's place in them (`at`), the
+#'   random-effect design `z` and its labels, the `patterns`, the residual
+#'   units (`n_sigma`, `sigma_member`, `sigma_label`, `sigma_occasion`), the
+#'   free elements of the factors (`g_free`, `sigma_free`) and the sharing of
+#'   each across classes.
 #' @noRd
 .mtraj_block <- function(members, n_units, n_classes, residual_covariance,
                          random_covariance, random_diagonal, cross) {
@@ -55,11 +63,30 @@
   }, integer(1))
   ends <- cumsum(n_random)
   starts <- ends - n_random
+  # The residual units: one per outcome, or one per occasion of an outcome
+  # with occasion-specific residual variances (never with a residual
+  # covariance between outcomes, whose matrix is over the outcomes).
+  full_sigma <- !identical(residual_covariance, "none")
+  n_levels <- vapply(members, function(member) {
+    if (is.null(member$occasion) || full_sigma) 1L else length(member$occasion$levels)
+  }, integer(1))
+  sigma_offset <- cumsum(n_levels) - n_levels
+  sigma_member <- rep(seq_along(members), n_levels)
+  by_occasion <- !full_sigma & !vapply(members, function(member) {
+    is.null(member$occasion)
+  }, logical(1))
+  sigma_occasion <- unlist(lapply(seq_along(members), function(b) {
+    if (by_occasion[[b]]) members[[b]]$occasion$labels else NA_character_
+  }), use.names = FALSE)
   stacked <- data.frame(
     member = rep(seq_along(members), sizes),
     position = unlist(lapply(sizes, seq_len), use.names = FALSE),
     unit = unlist(lapply(members, `[[`, "unit_index"), use.names = FALSE),
-    occasion = unlist(lapply(members, `[[`, "kept_rows"), use.names = FALSE))
+    occasion = unlist(lapply(members, `[[`, "kept_rows"), use.names = FALSE),
+    sigma = unlist(lapply(seq_along(members), function(b) {
+      sigma_offset[[b]] + if (by_occasion[[b]]) members[[b]]$occasion$index else
+        rep(1L, sizes[[b]])
+    }), use.names = FALSE))
   z <- matrix(0, nrow(stacked), sum(n_random))
   filled <- lapply(seq_along(members), function(b) {
     if (n_random[[b]] == 0L) return(NULL)
@@ -85,7 +112,8 @@
   # exactly): units share a factor only when their designs are identical.
   keys <- vapply(unit_rows, function(rows) {
     occasion <- match(stacked$occasion[rows], unique(stacked$occasion[rows]))
-    paste(c(stacked$member[rows], occasion, sprintf("%a", z[rows, ])), collapse = "|")
+    paste(c(stacked$member[rows], occasion, if (any(by_occasion)) stacked$sigma[rows],
+            sprintf("%a", z[rows, ])), collapse = "|")
   }, character(1))
   pattern_units <- split(seq_along(unit_rows), match(keys, unique(keys)))
   patterns <- lapply(pattern_units, function(index) {
@@ -94,10 +122,14 @@
     occasion <- match(stacked$occasion[first], unique(stacked$occasion[first]))
     list(units = as.integer(names(unit_rows)[index]), rows = rows,
          z = z[first, , drop = FALSE], member = stacked$member[first],
-         same = outer(occasion, occasion, "=="))
+         sigma = stacked$sigma[first], same = outer(occasion, occasion, "=="))
   })
   n_members <- length(members)
-  full_sigma <- !identical(residual_covariance, "none")
+  member_names <- vapply(members, `[[`, character(1), "name")
+  member_shared <- vapply(members, function(member) {
+    if (is.null(member$occasion)) identical(member$variance, "equal") else
+      !isTRUE(member$occasion$by_class)
+  }, logical(1))
   g_free <- lower.tri(diag(sum(n_random)), diag = TRUE)
   if (isTRUE(random_diagonal)) g_free <- g_free & row(g_free) == col(g_free)
   if (!isTRUE(cross)) g_free <- g_free & outer(random_member, random_member, "==")
@@ -127,7 +159,12 @@
        full_sigma = full_sigma,
        sigma_free = lower.tri(diag(n_members), diag = TRUE),
        sigma_shared = if (full_sigma) identical(residual_covariance, "equal") else
-         vapply(members, function(member) identical(member$variance, "equal"), logical(1)),
+         member_shared[sigma_member],
+       n_sigma = length(sigma_member), sigma_member = sigma_member,
+       sigma_occasion = sigma_occasion,
+       sigma_label = ifelse(is.na(sigma_occasion), member_names[sigma_member],
+                            sprintf("%s@occasion_%d", member_names[sigma_member],
+                                    seq_along(sigma_member) - sigma_offset[sigma_member])),
        sigma_floor = 0.5 * log(floors),
        g_floor = 0.5 * log(floors[random_member] / column_square),
        # The units of each outcome (its standard deviation) and of each random
@@ -181,7 +218,8 @@
 #' Pack the block's covariance parameters
 #'
 #' Residual standard deviations as `log_sigma.<outcome>.<class>` (or `.all`
-#' when the classes share one), or with a residual covariance the factor of
+#' when the classes share one; `<outcome>@occasion_<t>` for an occasion's
+#' own), or with a residual covariance the factor of
 #' the residual covariance matrix; then the factor of the random effects'
 #' covariance matrix.
 #' @param block The block.
@@ -198,13 +236,13 @@
                       .mtraj_names(block, if (block$sigma_shared) "all" else classes[[k]]))
     }))
   } else {
-    unlist(lapply(seq_len(block$n_members), function(b) {
+    unlist(lapply(seq_len(block$n_sigma), function(b) {
       variances <- vapply(values$sigma, function(matrix) matrix[b, b], numeric(1))
       if (block$sigma_shared[[b]]) {
         stats::setNames(0.5 * log(variances[[1L]]),
-                        sprintf("log_sigma.%s.all", block$members[[b]]))
+                        sprintf("log_sigma.%s.all", block$sigma_label[[b]]))
       } else stats::setNames(0.5 * log(variances),
-                             sprintf("log_sigma.%s.%s", block$members[[b]], classes))
+                             sprintf("log_sigma.%s.%s", block$sigma_label[[b]], classes))
     }))
   }
   g <- if (block$n_random == 0L) numeric() else {
@@ -240,15 +278,15 @@
     sigma <- lapply(pieces, `[[`, "matrix")
     sigma_factor <- lapply(pieces, `[[`, "factor")
   } else {
-    log_sd <- vapply(seq_len(block$n_members), function(b) {
+    log_sd <- vapply(seq_len(block$n_sigma), function(b) {
       if (block$sigma_shared[[b]]) rep(take(1L), k) else take(k)
     }, numeric(k))
-    log_sd <- matrix(log_sd, k, block$n_members)
+    log_sd <- matrix(log_sd, k, block$n_sigma)
     sigma <- lapply(seq_len(k), function(index) {
-      diag(exp(2 * log_sd[index, ]), block$n_members)
+      diag(exp(2 * log_sd[index, ]), block$n_sigma)
     })
     sigma_factor <- lapply(seq_len(k), function(index) {
-      diag(exp(log_sd[index, ]), block$n_members)
+      diag(exp(log_sd[index, ]), block$n_sigma)
     })
   }
   if (block$n_random == 0L) {
@@ -280,8 +318,8 @@
     bound <- matrix(-Inf, block$n_members, block$n_members)
     diag(bound) <- block$sigma_floor
     rep(bound[block$sigma_free], if (block$sigma_shared) 1L else k)
-  } else unlist(lapply(seq_len(block$n_members), function(b) {
-    rep(block$sigma_floor[[b]], if (block$sigma_shared[[b]]) 1L else k)
+  } else unlist(lapply(seq_len(block$n_sigma), function(b) {
+    rep(block$sigma_floor[[block$sigma_member[[b]]]], if (block$sigma_shared[[b]]) 1L else k)
   }))
   g <- if (block$n_random == 0L) numeric() else {
     bound <- matrix(-Inf, block$n_random, block$n_random)
@@ -333,15 +371,21 @@
 #' @noRd
 .mtraj_check_identified <- function(block) {
   n_members <- block$n_members
-  residual <- which(lower.tri(diag(n_members), diag = TRUE), arr.ind = TRUE)
-  if (!block$full_sigma) residual <- residual[residual[, 1L] == residual[, 2L], , drop = FALSE]
+  # A residual covariance matrix is over the outcomes; without one the
+  # residual variances are those of the residual units.
+  residual <- if (block$full_sigma) {
+    which(lower.tri(diag(n_members), diag = TRUE), arr.ind = TRUE)
+  } else cbind(seq_len(block$n_sigma), seq_len(block$n_sigma))
+  residual_name <- if (block$full_sigma) block$members else ifelse(
+    is.na(block$sigma_occasion), block$members[block$sigma_member],
+    sprintf("%s at %s", block$members[block$sigma_member], block$sigma_occasion))
   implied <- tcrossprod(block$g_free * 1) > 0
   random <- which(lower.tri(diag(block$n_random), diag = TRUE) & implied, arr.ind = TRUE)
   labels <- c(
     ifelse(residual[, 1L] == residual[, 2L],
-           sprintf("the residual variance of %s", block$members[residual[, 1L]]),
-           sprintf("the residual covariance of %s and %s", block$members[residual[, 1L]],
-                   block$members[residual[, 2L]])),
+           sprintf("the residual variance of %s", residual_name[residual[, 1L]]),
+           sprintf("the residual covariance of %s and %s", residual_name[residual[, 1L]],
+                   residual_name[residual[, 2L]])),
     if (nrow(random) > 0L) ifelse(
       random[, 1L] == random[, 2L],
       sprintf("the variance of the random %s", block$random_label[random[, 1L]]),
@@ -356,8 +400,9 @@
   maps <- lapply(block$patterns, function(pattern) {
     lower <- lower.tri(pattern$same, diag = TRUE)
     of_residual <- vapply(seq_len(nrow(residual)), function(index) {
-      basis <- symmetric(n_members, residual[index, 1L], residual[index, 2L])
-      (basis[pattern$member, pattern$member, drop = FALSE] * pattern$same)[lower]
+      basis <- symmetric(if (block$full_sigma) n_members else block$n_sigma,
+                         residual[index, 1L], residual[index, 2L])
+      (basis[pattern$sigma, pattern$sigma, drop = FALSE] * pattern$same)[lower]
     }, numeric(sum(lower)))
     of_random <- vapply(seq_len(nrow(random)), function(index) {
       basis <- symmetric(block$n_random, random[index, 1L], random[index, 2L])
@@ -417,13 +462,13 @@
   n_members <- block$n_members
   sigma_at <- which(block$sigma_free, arr.ind = TRUE)
   g_at <- which(block$g_free, arr.ind = TRUE)
-  n_sigma <- if (block$full_sigma) nrow(sigma_at) else n_members
+  n_sigma <- if (block$full_sigma) nrow(sigma_at) else block$n_sigma
   per_class <- lapply(seq_len(k), function(class) {
     sigma <- values$sigma[[class]]
     g <- values$g[[class]]
     pieces <- lapply(block$patterns, function(pattern) {
       n <- length(pattern$member)
-      covariance <- sigma[pattern$member, pattern$member, drop = FALSE] * pattern$same
+      covariance <- sigma[pattern$sigma, pattern$sigma, drop = FALSE] * pattern$same
       if (block$n_random > 0L) {
         covariance <- covariance + pattern$z %*% tcrossprod(g, pattern$z)
       }
@@ -443,8 +488,10 @@
                                rowSums(q * r))
       if (!derivatives) return(list(log_density = log_density))
       # S over the pairs of rows of one occasion, by the outcomes of the pair.
+      # (Residual units: the outcomes, or with occasion variances the
+      # occasions of an outcome.)
       pair_sum <- function(a, b) {
-        mask <- pattern$same & outer(pattern$member == a, pattern$member == b)
+        mask <- pattern$same & outer(pattern$sigma == a, pattern$sigma == b)
         0.5 * (rowSums((q %*% mask) * q) - sum(inverse * mask))
       }
       sigma_score <- if (block$full_sigma) {
@@ -459,7 +506,7 @@
           if (a == b) direction * lower[a, a] else direction
         }, numeric(nrow(q)))
       } else {
-        vapply(seq_len(n_members), function(b) 2 * sigma[b, b] * pair_sum(b, b),
+        vapply(seq_len(n_sigma), function(b) 2 * sigma[b, b] * pair_sum(b, b),
                numeric(nrow(q)))
       }
       g_score <- if (block$n_random == 0L) matrix(0, nrow(q), 0L) else {
@@ -523,7 +570,7 @@
   }
   sigma <- if (block$full_sigma) {
     weighted(evaluation$sigma, seq_len(ncol(evaluation$sigma[[1L]])), block$sigma_shared)
-  } else do.call(cbind, lapply(seq_len(block$n_members), function(b) {
+  } else do.call(cbind, lapply(seq_len(block$n_sigma), function(b) {
     weighted(evaluation$sigma, b, block$sigma_shared[[b]])
   }))
   g <- weighted(evaluation$g, seq_len(ncol(evaluation$g[[1L]])), block$g_shared)
@@ -544,14 +591,18 @@
 .mtraj_start <- function(block, variances) {
   k <- block$n_classes
   has_random <- tabulate(block$random_member, block$n_members) > 0L
+  pooled <- rowMeans(variances)
+  # Every residual unit of an outcome (its occasions) starts at the
+  # outcome's residual variance.
   if (!block$full_sigma) {
+    variances <- variances[block$sigma_member, , drop = FALSE]
+    has_random <- has_random[block$sigma_member]
     variances[block$sigma_shared, ] <- rowMeans(variances[block$sigma_shared, , drop = FALSE])
   } else if (block$sigma_shared) variances[] <- rowMeans(variances)
-  pooled <- rowMeans(variances)
   column_square <- exp(2 * (block$sigma_floor[block$random_member] - block$g_floor))
   shares <- 0.5 * pooled[block$random_member] / column_square
   list(sigma = lapply(seq_len(k), function(class) {
-         diag(variances[, class] * ifelse(has_random, 0.5, 1), block$n_members)
+         diag(variances[, class] * ifelse(has_random, 0.5, 1), nrow(variances))
        }),
        g = lapply(seq_len(k), function(class) diag(shares, block$n_random)))
 }
@@ -563,7 +614,8 @@
 #' the packed block coordinates (for the delta method).
 #' @param block The block.
 #' @return A list of `table` (one row per quantity: `block`, `class`,
-#'   `parameter`, `outcome`, `term`, `with_outcome`, `with_term`) and `value`,
+#'   `parameter`, `outcome`, `term`, `with_outcome`, `with_term`, `occasion`:
+#'   the occasion of an occasion-specific residual variance) and `value`,
 #'   the function from the packed block vector to the quantities.
 #' @noRd
 .mtraj_natural <- function(block) {
@@ -597,18 +649,22 @@
   # between the classes or not, on its own: one row, or one per class.
   residual <- if (block$full_sigma) {
     frame(residual_rows, "residual", block$sigma_shared)
-  } else do.call(rbind, lapply(seq_len(block$n_members), function(b) {
+  } else do.call(rbind, lapply(seq_len(block$n_sigma), function(b) {
     frame(data.frame(parameter = "sd", row = b, column = b), "residual",
           block$sigma_shared[[b]])
   }))
+  # The outcome of a residual row: of its residual unit.
+  residual_member <- if (block$full_sigma) seq_len(block$n_members) else block$sigma_member
   random <- frame(random_rows, "random", block$g_shared)
   table <- rbind(residual, random)
   is_residual <- table$block == "residual"
-  table$outcome <- ifelse(is_residual, block$members[table$row],
+  table$outcome <- ifelse(is_residual, block$members[residual_member[table$row]],
                           block$members[block$random_member][table$row])
   table$term <- ifelse(is_residual, NA_character_, block$random_term[table$row])
-  table$with_outcome <- ifelse(is_residual, block$members[table$column],
+  table$with_outcome <- ifelse(is_residual, block$members[residual_member[table$column]],
                                block$members[block$random_member][table$column])
+  table$occasion <- if (block$full_sigma) NA_character_ else
+    ifelse(is_residual, block$sigma_occasion[table$row], NA_character_)
   table$with_term <- ifelse(is_residual, NA_character_, block$random_term[table$column])
   value <- function(theta) {
     values <- .mtraj_unpack(block, theta)
@@ -625,5 +681,5 @@
     }, numeric(1))
   }
   list(table = table[c("block", "class", "parameter", "outcome", "term", "with_outcome",
-                       "with_term")], value = value)
+                       "with_term", "occasion")], value = value)
 }

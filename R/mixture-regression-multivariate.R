@@ -227,7 +227,9 @@
     if (!isFALSE(args$random_membership)) "`random_membership`",
     if ("residual_correlation" %in% given &&
         !identical(args$residual_correlation, "none")) "`residual_correlation`",
-    if (!is.null(args$residual_time)) "`residual_time`",
+    if (!is.null(args$residual_time) &&
+        !any(if_given("variance") %in% c("occasion", "occasion_by_class")))
+      "`residual_time`",
     if ("invariance" %in% given) "`invariance`",
     if ("defaults" %in% given && !identical(args$defaults, "latents")) "`defaults`")
   if (length(unsupported) > 0L) {
@@ -251,8 +253,9 @@
                       "zero_inflated_poisson", "zero_inflated_negative_binomial",
                       "ordinal", "censored_normal", "nominal")
   family <- .mvr_per_outcome(if_given("family"), family_choices, "family", outcomes)
-  variance <- .mvr_per_outcome(if_given("variance"), c("varying", "equal"), "variance",
-                               outcomes)
+  variance <- .mvr_per_outcome(if_given("variance"),
+                               c("varying", "equal", "occasion", "occasion_by_class"),
+                               "variance", outcomes)
   thresholds <- .mvr_per_outcome(if_given("thresholds"), c("varying", "equal"),
                                  "thresholds", outcomes)
   inflation <- .mvr_per_outcome(if_given("inflation"), c("varying", "equal"),
@@ -356,6 +359,28 @@
     bad_argument(paste("`random_diagonal = TRUE` sets every covariance of the random",
                        "effects to zero, so `random_cross_covariance` cannot be TRUE."))
   }
+  # Occasion-specific residual variances belong to a Gaussian outcome with
+  # random effects (a growth mixture), as for one outcome.
+  by_occasion <- variance %in% c("occasion", "occasion_by_class")
+  if (any(by_occasion & !(has_random & family == "gaussian"))) {
+    bad_argument(sprintf(paste(
+      "`variance = \"%s\"` gives each occasion its own residual variance in a",
+      "growth mixture: it needs a Gaussian outcome with `random` (%s %s not)."),
+      variance[by_occasion][[1L]],
+      paste(outcomes[by_occasion & !(has_random & family == "gaussian")], collapse = ", "),
+      if (sum(by_occasion & !(has_random & family == "gaussian")) > 1L) "are" else "is"))
+  }
+  if (any(by_occasion) && !identical(residual_covariance, "none")) {
+    bad_argument(paste(
+      "Occasion-specific residual variances (`variance = \"occasion\"`) are not",
+      "combined with `residual_covariance`, whose matrix holds one residual",
+      "variance per outcome."))
+  }
+  occasion_time <- stats::setNames(lapply(outcomes, function(outcome) {
+    if (!variance[[outcome]] %in% c("occasion", "occasion_by_class")) return(NULL)
+    .growth_occasion_time(variance[[outcome]], "none", args$residual_time,
+                          random[[outcome]], formulas[[outcome]], args$data)
+  }), outcomes)
   if (!identical(residual_covariance, "none")) {
     if (sum(family == "gaussian") < 2L) {
       bad_argument(paste("`residual_covariance` is the covariance of the residuals of",
@@ -380,7 +405,8 @@
   options <- list(family = family, variance = variance, thresholds = thresholds,
                   inflation = inflation, censoring = censoring, link = link,
                   common = common, random = random,
-                  inflation_covariates = inflation_covariates)
+                  inflation_covariates = inflation_covariates,
+                  occasion_time = occasion_time)
   spec <- .mvr_spec(formulas, args$data, as.integer(args$n_classes), options, args$id,
                     class_level, membership, args$min_variance, missing,
                     residual_covariance, random_covariance, isTRUE(args$random_diagonal),
@@ -435,7 +461,8 @@
   outcome_variables <- lapply(outcomes, function(outcome) {
     unique(c(all.vars(formulas[[outcome]]), all.vars(options$common[[outcome]] %||% ~1),
              all.vars(options$random[[outcome]] %||% ~1),
-             all.vars(options$inflation_covariates[[outcome]] %||% ~1)))
+             all.vars(options$inflation_covariates[[outcome]] %||% ~1),
+             options$occasion_time[[outcome]]))
   })
   shared_variables <- unique(c(id, all.vars(membership)))
   absent <- setdiff(c(shared_variables, unlist(outcome_variables)), names(data))
@@ -528,7 +555,11 @@
     spec <- .mixture_spec(
       formulas[[outcome]], data[rows, , drop = FALSE], 1L, family, NULL, "observation",
       1L, options$common[[outcome]], no_formula, no_formula,
-      options$variance[[outcome]], min_variance, "error",
+      # Under conditional independence (the starts) an outcome with occasion
+      # variances has one residual variance, or one per class.
+      switch(options$variance[[outcome]], occasion = "equal",
+             occasion_by_class = "varying", options$variance[[outcome]]),
+      min_variance, "error",
       random = options$random[[outcome]],
       thresholds = options$thresholds[[outcome]], inflation = options$inflation[[outcome]],
       inflation_covariates = options$inflation_covariates[[outcome]],
@@ -554,6 +585,12 @@
     spec$units_present <- sort(unique(spec$unit_index))
     spec$name <- outcome
     spec$acceleration <- "none"
+    if (!is.null(options$occasion_time[[outcome]])) {
+      spec$occasion <- .mvr_occasions(
+        data[[options$occasion_time[[outcome]]]][spec$kept_rows],
+        options$occasion_time[[outcome]], spec$unit_index, n_units,
+        identical(options$variance[[outcome]], "occasion_by_class"), outcome)
+    }
     spec
   })
   names(specs) <- outcomes
@@ -589,6 +626,58 @@
        n_observations = sum(vapply(specs, `[[`, integer(1), "n")),
        residual_covariance = residual_covariance, random_covariance = random_covariance,
        random_diagonal = random_diagonal, random_cross_covariance = cross)
+}
+
+#' The occasions of an outcome with occasion-specific residual variances
+#'
+#' The occasions are the distinct values of the time column on the outcome's
+#' rows, in increasing order; each must be observed on at least a tenth of
+#' the units and on at least two, as for one outcome
+#' (`.growth_occasion_spec()`).
+#' @param times The time column on the outcome's rows.
+#' @param time Its name.
+#' @param unit_index The unit of each row.
+#' @param n_units Number of units of the fit.
+#' @param by_class Whether each class has its own variances.
+#' @param outcome The outcome's name, for the message.
+#' @param levels The occasions of a fit, for new data; `NULL` in a fit.
+#' @return A list of `time`, `levels`, `index` (one per row), `labels`
+#'   (`"time=2"`) and `by_class`; raises `latents_bad_data`.
+#' @noRd
+.mvr_occasions <- function(times, time, unit_index, n_units, by_class, outcome,
+                           levels = NULL) {
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_data", call = NULL))
+  }
+  if (anyNA(times) || any(!is.finite(times))) {
+    refuse(sprintf("The occasion column `%s` must be finite on every row of %s.", time,
+                   outcome))
+  }
+  fitted <- !is.null(levels)
+  levels <- levels %||% sort(unique(times))
+  index <- match(times, levels)
+  if (anyNA(index)) {
+    refuse(sprintf(paste(
+      "`%s` has values that are not occasions of the fit (%s): the residual",
+      "variance of %s there is not estimated."), time,
+      paste(format(utils::head(unique(times[is.na(index)]), 3L)), collapse = ", "), outcome))
+  }
+  seen <- unique(data.frame(unit = unit_index, occasion = index))
+  coverage <- tabulate(seen$occasion, length(levels))
+  needed <- max(2, 0.1 * n_units)
+  if (!fitted && any(coverage < needed)) {
+    sparse <- levels[coverage < needed]
+    refuse(sprintf(paste(
+      "Occasion-specific residual variances need each occasion (a distinct",
+      "value of `%s`) observed on at least a tenth of the units and on at least",
+      "two; %d of the %d values of %s %s fewer (for example %s). Round the times",
+      "to their occasions, or use `variance = \"varying\"` or `\"equal\"`."), time,
+      length(sparse), length(levels), outcome,
+      if (length(sparse) == 1L) "has" else "have",
+      paste(format(utils::head(sparse, 3L)), collapse = ", ")))
+  }
+  list(time = time, levels = levels, index = index,
+       labels = sprintf("%s=%s", time, format(levels, trim = TRUE)), by_class = by_class)
 }
 
 #' Refuse a model with more parameters than the outcomes' joint table has
@@ -819,10 +908,10 @@
   }, logical(1))
   floored <- !is.null(spec$block) && !is.null(params$block) &&
     any(vapply(seq_along(params$block$sigma), function(class) {
-      any(diag(params$block$sigma[[class]]) <=
-            exp(2 * spec$block$sigma_floor) * (1 + 1e-6)) ||
-        any(diag(params$block$sigma_factor[[class]]) <=
-              exp(spec$block$sigma_floor) * (1 + 1e-6))
+      floor <- if (spec$block$full_sigma) spec$block$sigma_floor else
+        spec$block$sigma_floor[spec$block$sigma_member]
+      any(diag(params$block$sigma[[class]]) <= exp(2 * floor) * (1 + 1e-6)) ||
+        any(diag(params$block$sigma_factor[[class]]) <= exp(floor) * (1 + 1e-6))
     }, logical(1)))
   any(sizes < 1) || any(collapsed) || floored || !is.finite(expectation$log_likelihood)
 }
@@ -923,9 +1012,13 @@
     full[.mvr_own(outcome, names(full))] <- theta[.mvr_outcome_at(layout, name)]
     unpacked <- .mixture_unpack(outcome, full, current)
     if (isTRUE(outcome$in_block)) {
+      # The outcome's residual variance; with occasion variances the mean of
+      # its occasions' (the block holds each).
       b <- match(name, spec$block$members)
-      unpacked$sigma2 <- vapply(block_values$sigma, function(matrix) matrix[b, b],
-                                numeric(1))
+      own <- if (spec$block$full_sigma) b else which(spec$block$sigma_member == b)
+      unpacked$sigma2 <- vapply(block_values$sigma, function(matrix) {
+        mean(diag(matrix)[own])
+      }, numeric(1))
     }
     unpacked
   }), spec$outcome_names)
@@ -1748,9 +1841,46 @@
 #' `vcov_type` are as for one outcome; with a class per row, `id` names the
 #' groups the robust standard errors sum the scores within. Sampling
 #' weights, group classes, known classes (`invariance`), coefficient
-#' constraints, correlated residuals over time, occasion-specific variances
-#' and `acceleration` are not available with several outcomes
-#' (`latents_bad_argument`, `latents_unsupported_weights`).
+#' constraints, correlated residuals over time and `acceleration` are not
+#' available with several outcomes (`latents_bad_argument`,
+#' `latents_unsupported_weights`).
+#'
+#' @section A distal outcome in a growth mixture:
+#' An outcome measured once per person, given on one of the person's rows
+#' with its own formula `u ~ 1` and `family = "binomial"`, `"ordinal"` or
+#' `"nominal"`, has one distribution per class and is independent of the
+#' trajectory given the class. Beside a Gaussian trajectory with `random`
+#' this is the growth mixture with a categorical distal outcome estimated in
+#' one step (Mplus User's Guide example 8.6), as in
+#' `mixture_regression(list(y = y ~ time, u = u ~ 1), family = c("gaussian", "binomial"), random = list(y = ~ time), variance = c(y = "occasion"), id = , class_level = "group", missing = "omit")`:
+#' the classes are those of the trajectory and of the distal outcome
+#' together, where [three_step()] keeps the classes of the trajectory alone.
+#' `variance = "occasion"` gives a Gaussian outcome with `random` one
+#' residual variance per occasion, shared by the classes (Mplus's default
+#' for a growth model), and `"occasion_by_class"` one per occasion and
+#' class; the occasions are the distinct values of `residual_time`, by
+#' default the outcome's first numeric random term or predictor, each
+#' observed on at least a tenth of the units (`latents_bad_data`). Occasion
+#' variances are not combined with `residual_covariance`.
+#'
+#' For every binary (one trial), ordinal (class-specific thresholds) or
+#' nominal outcome whose formula is `~ 1`, [get_results()] has three more
+#' tables. `"probabilities"`: one row per outcome, class and category with
+#' the probability (`estimate`), its delta-method standard error and an
+#' interval formed on the logit scale. `"probability_differences"`: one row
+#' per outcome, pair of classes (`class` minus `reference_class`) and
+#' category with the difference of the probabilities, its standard error,
+#' Wald test (`p_adjusted` by Benjamini-Hochberg over the table) and
+#' interval, and the `odds_ratio` of the two classes with
+#' `odds_ratio_std_error` and an interval formed on the log scale
+#' (`odds_ratio_low`, `odds_ratio_high`); `odds` says which odds: those of
+#' the category against the others, or for an ordinal outcome those of the
+#' category or a higher one against the lower ones (missing for the lowest
+#' category). `"probability_tests"`: per outcome the Wald chi-square test,
+#' on the scale of the outcome's parameters, that the classes share one
+#' distribution (`statistic`, `df`, `p_value`). A class in which a category
+#' has probability zero or one is a boundary estimate (`boundary`), without
+#' standard errors.
 #'
 #' @section Estimation:
 #' Every start is a partition of the units: random ones and, under
@@ -1802,7 +1932,9 @@
 #'   limits and p-value; `"classes"`; `"residual"` (residual standard
 #'   deviations, dispersions, and residual covariances and correlations);
 #'   `"random"` (variances, covariances and correlations of the random
-#'   effects, by outcome and term); `"inflation"`; `"membership"`; `"fit"`;
+#'   effects, by outcome and term); `"inflation"`; `"probabilities"`,
+#'   `"probability_differences"` and `"probability_tests"` (see *A distal
+#'   outcome in a growth mixture*); `"membership"`; `"fit"`;
 #'   `"assignments"` (one row per unit); `"trajectories"`; and `"starts"`.
 #'   The trajectories are each class's `linear_predictor` (offset included,
 #'   with its interval) and `response` along the time variable, other
