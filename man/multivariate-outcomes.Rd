@@ -146,8 +146,12 @@ category or a higher one against the lower ones (missing for the lowest
 category). \code{"probability_tests"}: per outcome the Wald chi-square test,
 on the scale of the outcome's parameters, that the classes share one
 distribution (\code{statistic}, \code{df}, \code{p_value}). A class in which a category
-has probability zero or one is a boundary estimate (\code{boundary}), without
-standard errors.
+is empty is a boundary estimate (\code{boundary}, with \code{latents_separation} at
+the fit): its probabilities have no standard error, its odds ratios are
+missing and the test is not formed. A category is empty when the log
+likelihood with its probability at zero is within 0.01 of the maximum
+(the class expects it, and the units showing it count, less than a
+hundredth of once), whatever logit the search stopped at.
 }
 
 \section{Estimation}{

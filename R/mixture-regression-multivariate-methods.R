@@ -246,6 +246,8 @@
   # against the first category for a nominal one.
   scale_of <- function(probability) {
     link <- .mixture_link(outcome)
+    stopifnot("the contrast is written for the logit and probit links" =
+                link %in% c("logit", "probit"))
     to_link <- function(p) if (identical(link, "probit")) stats::qnorm(p) else logit(p)
     switch(outcome$family,
            binomial = matrix(to_link(probability[, 2L]), k),
@@ -294,8 +296,9 @@
 #' difference of the probabilities (class minus reference) with its Wald
 #' test, the p-values adjusted over the table (Benjamini-Hochberg), and the
 #' odds ratio with its standard error and an interval formed on the log
-#' scale. `"probability_tests"`: per outcome the Wald chi-square test that
-#' the classes share one distribution.
+#' scale (none at a boundary). `"probability_tests"`: per outcome the Wald
+#' chi-square test that the classes share one distribution, not formed
+#' (`boundary`) when a class has an empty category.
 #' @param x The fit.
 #' @param what One of the three tables.
 #' @param level Confidence level.
@@ -338,6 +341,10 @@
       log_ratio <- delta$estimate[ratios][found]
       log_error <- delta$std_error[ratios][found]
       table$odds <- if (quantities$ordinal) "category or higher" else "category"
+      # At a boundary the odds ratio is zero or infinite; the number the
+      # search stopped at is not an estimate of it.
+      at_boundary <- delta$boundary[ratios][found]
+      log_ratio[at_boundary %in% TRUE] <- NA_real_
       table$odds_ratio <- exp(log_ratio)
       table$odds_ratio_std_error <- exp(log_ratio) * log_error
       table$odds_ratio_low <- exp(log_ratio - z * log_error)
@@ -353,16 +360,24 @@
     jacobian <- .inference_numeric_jacobian(quantities$value, theta, scale = scale)[
       rows, , drop = FALSE]
     covariance <- jacobian %*% vcov %*% t(jacobian)
-    usable <- length(rows) > 0L && all(is.finite(covariance)) &&
-      !any(delta$boundary[rows]) && all(is.finite(delta$estimate[rows]))
-    statistic <- if (usable) {
-      factor <- tryCatch(chol(covariance), error = function(condition) NULL)
-      if (is.null(factor)) NA_real_ else
-        sum(backsolve(factor, delta$estimate[rows], transpose = TRUE)^2)
-    } else NA_real_
+    # A contrast that depends on a held coordinate (a category empty in a
+    # class) has no Wald test: its estimate is where the search stopped.
+    boundary <- any(delta$boundary[rows])
+    usable <- length(rows) > 0L && all(is.finite(covariance)) && !boundary &&
+      all(is.finite(delta$estimate[rows]))
+    factor <- if (usable) tryCatch(chol(covariance), error = function(condition) NULL)
+    if (usable && is.null(factor)) {
+      warning(warningCondition(sprintf(paste(
+        "The covariance matrix of the class contrasts of `%s` is not positive",
+        "definite, so the Wald test that the classes share one distribution is",
+        "not formed."), name), class = "latents_singular_information", call = NULL))
+    }
+    statistic <- if (is.null(factor)) NA_real_ else
+      sum(backsolve(factor, delta$estimate[rows], transpose = TRUE)^2)
     cbind(lead(TRUE), data.frame(
       statistic = statistic, df = length(rows),
-      p_value = stats::pchisq(statistic, length(rows), lower.tail = FALSE)))
+      p_value = stats::pchisq(statistic, length(rows), lower.tail = FALSE),
+      boundary = boundary))
   })
   table <- do.call(rbind, tables)
   if (identical(what, "probability_differences")) {

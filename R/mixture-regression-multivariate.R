@@ -1013,7 +1013,9 @@
     unpacked <- .mixture_unpack(outcome, full, current)
     if (isTRUE(outcome$in_block)) {
       # The outcome's residual variance; with occasion variances the mean of
-      # its occasions' (the block holds each).
+      # its occasions' (the block holds each): a summary for the collapse
+      # check and the starts, not a parameter of the model. The tables read
+      # the block's matrices.
       b <- match(name, spec$block$members)
       own <- if (spec$block$full_sigma) b else which(spec$block$sigma_member == b)
       unpacked$sigma2 <- vapply(block_values$sigma, function(matrix) {
@@ -1636,16 +1638,99 @@
   held
 }
 
+#' The change of the log likelihood below which a category is empty
+#'
+#' A hundredth of a log-likelihood unit, the size below which no information
+#' criterion or likelihood ratio moves in its second decimal
+#' (`.gi_quadrature_tolerance()`), and the expected count below which the
+#' categorical block of the cluster random-effect engine calls a category
+#' empty (R/multilevel-random.R).
+#' @noRd
+.mvr_empty_gain <- function() 1e-2
+
+#' Classes in which a value of a discrete outcome is empty
+#'
+#' A class that never takes a category (a binary outcome's 0 or 1, an
+#' ordinal or nominal category, a count above zero) has a parameter without
+#' a finite maximum: the likelihood rises ever more slowly as the category's
+#' probability goes to zero, and the search stops where its own tolerance is
+#' met, at a logit of 14 as readily as at 30. Whether the category is empty
+#' is therefore decided by what the likelihood could still gain or lose, not
+#' by where the search stopped. With t_ik the posterior of unit i in class k
+#' and p_rkc the probability of category c on row r of the class,
+#'
+#' * emptying the category raises the log likelihood by at most its expected
+#'   count in the class, e_kc = sum_r t_(i(r))k p_rkc (the other categories
+#'   gain -log(1 - p) <= p + ... per row), and
+#' * it lowers the log likelihood by -sum log(1 - t_ik) over the units seen
+#'   in the category, their posterior count o_kc = sum t_ik to first order.
+#'
+#' The category is empty in the class when both are below
+#' `.mvr_empty_gain()`: the log likelihood with the category emptied is
+#' within that of the maximum, so no estimate of the probability other than
+#' zero is supported. At a stationary point the two counts are equal; an
+#' interior estimate held up by a unit of small posterior weight has both
+#' above the bound once that weight is. A class holding less than one unit
+#' is not judged (it is empty altogether, another defect). For a count
+#' outcome the "category" is a count above zero and the expected count the
+#' class's mean (Poisson: -log f(0) = mu; negative binomial: at most mu).
+#' @param outcome The specification of one outcome, with `unit_index`.
+#' @param params Its parameter list.
+#' @param tau Units-by-classes posteriors, the units those of `unit_index`.
+#' @return One logical per class.
+#' @noRd
+.mvr_empty_classes <- function(outcome, params, tau) {
+  n_classes <- ncol(tau)
+  none <- rep(FALSE, n_classes)
+  counted <- c("binomial", "ordinal", "nominal", "poisson", "negative_binomial")
+  if (!outcome$family %in% counted || outcome$n == 0L) return(none)
+  y <- outcome$y
+  link <- .mixture_link(outcome)
+  nominal <- identical(outcome$family, "nominal")
+  eta <- if (!nominal) matrix(.mixture_linear_predictors(outcome, params), outcome$n)
+  categories <- if (outcome$family %in% c("ordinal", "nominal")) seq_len(outcome$n_categories)
+  # Rows by categories: whether the row shows the category.
+  seen <- switch(outcome$family,
+    binomial = cbind(outcome$trials - y > 0, y > 0),
+    poisson = , negative_binomial = cbind(y > 0),
+    outer(as.integer(y), categories, `==`))
+  # Rows by categories: the expected count of the category on the row.
+  expected <- function(class) {
+    switch(outcome$family,
+      binomial = {
+        success <- as.vector(.mixture_inverse_link(eta[, class], link))
+        outcome$trials * cbind(1 - success, success)
+      },
+      poisson = , negative_binomial = cbind(exp(eta[, class])),
+      ordinal = .ordinal_probabilities(eta[, class], params$thresholds[, class], link),
+      nominal = .nominal_class_probabilities(outcome, params)[[class]])
+  }
+  bound <- .mvr_empty_gain()
+  vapply(seq_len(n_classes), function(class) {
+    if (sum(tau[, class]) < 1) return(FALSE)
+    weight <- tau[outcome$unit_index, class]
+    expected_count <- colSums(weight * expected(class))
+    seen_count <- vapply(seq_len(ncol(seen)), function(category) {
+      sum(tau[unique(outcome$unit_index[seen[, category]]), class])
+    }, numeric(1))
+    any(expected_count < bound & seen_count < bound)
+  }, logical(1))
+}
+
 #' Packed coordinates of a class whose outcome separates
 #'
 #' A class in which a binary outcome is always one value (or a count always
 #' zero, or an ordinal or nominal category never or always taken) has a
 #' linear predictor that runs off: the likelihood is flat in it and the
-#' estimate is wherever the search stopped. As in the single-outcome engine,
-#' it shows as a linear predictor beyond `.mixture_extreme_predictor()` (30
-#' on the logit and log scales) on every row; for an ordinal outcome also as
-#' a threshold that far from every row. The class's own coefficients (and
-#' thresholds) of that outcome are then held: a boundary estimate.
+#' estimate is wherever the search stopped. It is found in two ways: a
+#' category that is empty in the class by what the likelihood could still
+#' gain (`.mvr_empty_classes()`), whatever the size of the estimate; and, as
+#' in the single-outcome engine, a linear predictor beyond
+#' `.mixture_extreme_predictor()` (30 on the logit and log scales) on every
+#' row, or for an ordinal outcome a threshold that far from every row (a
+#' regression separated along a covariate, no category empty). The class's
+#' own coefficients (and thresholds) of that outcome are then held: a
+#' boundary estimate.
 #' @param spec The specification.
 #' @param params The parameter list.
 #' @param theta The packed vector.
@@ -1657,35 +1742,11 @@
   layout <- .mvr_layout(spec, params)
   held <- rep(FALSE, length(theta))
   tau <- tau %||% .mvr_expectation(spec, params)$tau
-  likeliest <- max.col(tau, ties.method = "first")
   per_outcome <- lapply(spec$outcome_names, function(name) {
     outcome <- spec$outcomes[[name]]
     at <- .mvr_outcome_at(layout, name)
-    none <- list(at = at, held = rep(FALSE, length(at)))
-    if (.mixture_normal(outcome$family) || outcome$n == 0L) return(none)
-    own <- params$outcomes[[name]]
-    extreme <- .mixture_extreme_predictor(.mixture_link(outcome))
-    eta <- if (identical(outcome$family, "nominal")) {
-      vapply(.nominal_linear_predictors(outcome, own), function(one) {
-        apply(abs(matrix(one, outcome$n)), 1L, max)
-      }, numeric(outcome$n))
-    } else abs(.mixture_linear_predictors(outcome, own))
-    eta <- matrix(eta, outcome$n, spec$n_classes)
-    of_class <- likeliest[outcome$unit_index]
-    off <- vapply(seq_len(spec$n_classes), function(class) {
-      any(eta[of_class == class, class] > extreme)
-    }, logical(1))
-    if (identical(outcome$family, "ordinal")) {
-      thresholds <- matrix(own$thresholds, ncol = spec$n_classes)
-      linear <- .mixture_linear_predictors(outcome, own)
-      off <- off | vapply(seq_len(spec$n_classes), function(class) {
-        rows <- of_class == class
-        any(rows) && any(vapply(thresholds[, class], function(threshold) {
-          min(abs(threshold - linear[rows, class])) > extreme
-        }, logical(1)))
-      }, logical(1))
-    }
-    if (!any(off)) return(none)
+    off <- .mvr_separated_classes(outcome, params$outcomes[[name]], tau)
+    if (!any(off)) return(list(at = at, held = rep(FALSE, length(at))))
     list(at = at, held = grepl(sprintf(
       "^(coefficient|threshold|log_threshold_gap)\\.class_(%s)(\\.|$)",
       paste(which(off), collapse = "|")), layout$local[at]))
@@ -1694,6 +1755,44 @@
     flags[piece$at] <- piece$held
     flags
   }, per_outcome, held)
+}
+
+#' The classes in which one outcome separates
+#'
+#' The two signs of `.mvr_separated()` for one outcome: an empty category,
+#' or a linear predictor (an ordinal threshold) beyond the bound on the rows
+#' of the units the class is the likeliest of.
+#' @param outcome The specification of the outcome, with `unit_index`.
+#' @param own Its parameter list.
+#' @param tau Units-by-classes posteriors.
+#' @return One logical per class.
+#' @noRd
+.mvr_separated_classes <- function(outcome, own, tau) {
+  n_classes <- ncol(tau)
+  if (.mixture_normal(outcome$family) || outcome$n == 0L) return(rep(FALSE, n_classes))
+  likeliest <- max.col(tau, ties.method = "first")
+  extreme <- .mixture_extreme_predictor(.mixture_link(outcome))
+  eta <- if (identical(outcome$family, "nominal")) {
+    vapply(.nominal_linear_predictors(outcome, own), function(one) {
+      apply(abs(matrix(one, outcome$n)), 1L, max)
+    }, numeric(outcome$n))
+  } else abs(.mixture_linear_predictors(outcome, own))
+  eta <- matrix(eta, outcome$n, n_classes)
+  of_class <- likeliest[outcome$unit_index]
+  off <- vapply(seq_len(n_classes), function(class) {
+    any(eta[of_class == class, class] > extreme)
+  }, logical(1))
+  if (identical(outcome$family, "ordinal")) {
+    thresholds <- matrix(own$thresholds, ncol = n_classes)
+    linear <- .mixture_linear_predictors(outcome, own)
+    off <- off | vapply(seq_len(n_classes), function(class) {
+      rows <- of_class == class
+      any(rows) && any(vapply(thresholds[, class], function(threshold) {
+        min(abs(threshold - linear[rows, class])) > extreme
+      }, logical(1)))
+    }, logical(1))
+  }
+  off | .mvr_empty_classes(outcome, own, tau)
 }
 
 #' Packed coordinates without Wald inference: on a bound, or separated
@@ -1879,8 +1978,12 @@
 #' category). `"probability_tests"`: per outcome the Wald chi-square test,
 #' on the scale of the outcome's parameters, that the classes share one
 #' distribution (`statistic`, `df`, `p_value`). A class in which a category
-#' has probability zero or one is a boundary estimate (`boundary`), without
-#' standard errors.
+#' is empty is a boundary estimate (`boundary`, with `latents_separation` at
+#' the fit): its probabilities have no standard error, its odds ratios are
+#' missing and the test is not formed. A category is empty when the log
+#' likelihood with its probability at zero is within 0.01 of the maximum
+#' (the class expects it, and the units showing it count, less than a
+#' hundredth of once), whatever logit the search stopped at.
 #'
 #' @section Estimation:
 #' Every start is a partition of the units: random ones and, under
