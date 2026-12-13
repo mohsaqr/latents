@@ -326,3 +326,135 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
     .gg_theme() +
     ggplot2::theme(axis.text.x = ggplot2::element_blank())
 }
+
+#' Plot each variable's variance as two halves of one shape: between groups
+#' above, within groups below, each half as large as its share
+#'
+#' `plot_between_within()` plots, for each variable, the deviations of the
+#' group means from the overall mean above a baseline and the deviations of
+#' the values from their own group's mean mirrored below it, on one axis
+#' centred at zero. The area of the upper half is the intraclass correlation
+#' and the area of the lower half is one minus it, so the larger half is the
+#' larger part of the variance.
+#'
+#' @details
+#' One row per variable, ordered by the intraclass correlation, the highest at
+#' the top. Each half is a density of deviations, so both are centred at
+#' zero and their widths compare directly: the upper half is the spread of the
+#' group means, with a short tick for each group, and the lower half the
+#' spread of the values around their own group's mean. The densities are
+#' weighted by the variance shares of [descriptives()], the upper by the
+#' intraclass correlation and the lower by one minus it, and every row is
+#' the two halves of a row share one height scale, so the shape shows both
+#' how far each part spreads and how much of the variance it holds. The view
+#' ends at the 99th percentile of the absolute deviations. The label at the end of
+#' each row is the intraclass correlation.
+#'
+#' The deviations of the observed group means include the sampling error of
+#' each mean; with few values per group the upper half is wider than the
+#' between-group standard deviation [descriptives()] estimates, while its
+#' area stays the estimated share. A group with one value has no deviation
+#' and is left out of the lower half; missing values are left out variable by
+#' variable. The x-axis is in the variables' units, so the variables should
+#' share a scale.
+#'
+#' @inheritParams plot_icc
+#' @return A ggplot object.
+#'
+#'   Errors: as [plot_icc()].
+#' @seealso [plot_icc()] for the two standard deviations as numbers;
+#'   [plot_group_means()] for every group's mean and spread.
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' plot_between_within(course_engagement,
+#'                     vars = c("browse", "lectures", "forum_read"),
+#'                     id = "student")
+#' @export
+plot_between_within <- function(x, vars = NULL, id = NULL, main = NULL,
+                                subtitle = NULL) {
+  source <- .latents_descriptive_source(x, vars, id, "plot_between_within",
+                                        substitute(x))
+  .gg_require()
+  table <- descriptives(source$data, vars = source$vars, id = source$id)
+  if (anyNA(table$icc)) {
+    stop(errorCondition(sprintf(paste(
+      "No intraclass correlation for %s: each needs at least two groups and",
+      "values that vary."), .latents_name_list(table$variable[is.na(table$icc)])),
+      class = "latents_nothing_to_plot", call = NULL))
+  }
+  ordered <- table$variable[order(table$icc, table$variable)]
+  share <- stats::setNames(pmin(pmax(table$icc, 0), 1), table$variable)
+  groups <- source$data[[source$id]]
+  curves <- lapply(ordered, function(v) {
+    values <- source$data[[v]]
+    kept <- is.finite(values) & !is.na(groups)
+    by_group <- split(values[kept], groups[kept], drop = TRUE)
+    means <- vapply(by_group, mean, numeric(1))
+    between <- means - mean(values[kept])
+    within <- unlist(lapply(by_group[lengths(by_group) > 1L], function(g) g - mean(g)),
+                     use.names = FALSE)
+    density <- function(sample, weight) {
+      if (length(unique(sample)) < 2L || weight <= 0) return(NULL)
+      d <- stats::density(sample, n = 256L, cut = 0)
+      data.frame(x = d$x, y = weight * d$y)
+    }
+    list(variable = v, ticks = unname(between), deviations = c(between, within),
+         between = density(between, share[[v]]),
+         within = density(within, 1 - share[[v]]))
+  })
+  cloud <- do.call(rbind, lapply(seq_along(curves), function(row) {
+    k <- curves[[row]]
+    # One height scale for the two halves of a row, so within a row each
+    # half's area is its variance share.
+    scale <- 0.44 / max(c(k$between$y, k$within$y))
+    half <- function(d, part, sign) {
+      if (is.null(d)) return(NULL)
+      data.frame(variable = k$variable, part = part, x = d$x, base = row,
+                 top = row + sign * scale * d$y)
+    }
+    rbind(half(k$between, "Between groups (area = ICC)", 1),
+          half(k$within, "Within groups (area = 1 - ICC)", -1))
+  }))
+  ticks <- do.call(rbind, lapply(seq_along(curves), function(row) {
+    data.frame(x = curves[[row]]$ticks, y = row)
+  }))
+  # The view stops at the 99th percentile of the absolute deviations, so a
+  # few extreme values do not shrink every row; nothing is cut from the
+  # densities, only from the view.
+  reach <- stats::quantile(abs(unlist(lapply(curves, `[[`, "deviations"))), 0.99,
+                           names = FALSE)
+  cloud <- cloud[abs(cloud$x) <= reach, , drop = FALSE]
+  ticks <- ticks[abs(ticks$x) <= reach, , drop = FALSE]
+  labels <- data.frame(y = seq_along(ordered), x = reach * 1.08,
+                       label = sprintf("ICC %.2f", table$icc[match(ordered, table$variable)]))
+  colours <- c("Between groups (area = ICC)" = "#D55E00",
+               "Within groups (area = 1 - ICC)" = "#56B4E9")
+  ggplot2::ggplot() +
+    ggplot2::geom_vline(xintercept = 0, colour = "grey80", linewidth = 0.35) +
+    ggplot2::geom_ribbon(data = cloud,
+                         ggplot2::aes(x = x, ymin = pmin(base, top), ymax = pmax(base, top),
+                                      fill = part, group = interaction(variable, part)),
+                         alpha = 0.85, colour = NA) +
+    ggplot2::geom_segment(data = ticks,
+                          ggplot2::aes(x = x, xend = x, y = y, yend = y - 0.05),
+                          colour = "grey15", alpha = 0.35, linewidth = 0.25) +
+    ggplot2::annotate("segment", x = -reach, xend = reach, y = seq_along(ordered),
+                      yend = seq_along(ordered), colour = "grey30", linewidth = 0.3) +
+    ggplot2::geom_text(data = labels, ggplot2::aes(x = x, y = y, label = label),
+                       hjust = 0, size = 3.5, colour = "grey20") +
+    ggplot2::scale_fill_manual(values = colours, name = NULL) +
+    ggplot2::scale_y_continuous(breaks = seq_along(ordered), labels = ordered,
+                                expand = ggplot2::expansion(add = 0.6)) +
+    ggplot2::scale_x_continuous(breaks = pretty(c(-reach, reach))) +
+    ggplot2::coord_cartesian(xlim = c(-reach, reach * 1.25)) +
+    .gg_titles(main, subtitle, "Where the variance lies: between or within groups",
+               paste("Above: group means around the overall mean, a tick per group.",
+                     "Below: values around their own group's mean.")) +
+    ggplot2::labs(x = "Deviation", y = NULL) +
+    .gg_theme() +
+    .gg_top_legend() +
+    ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(),
+                   panel.grid.major.x = ggplot2::element_line(colour = "grey94",
+                                                              linewidth = 0.3),
+                   axis.text.y = ggplot2::element_text(size = ggplot2::rel(1.05),
+                                                       colour = "grey15"))
+}
