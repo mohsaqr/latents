@@ -1,0 +1,135 @@
+{
+  "fit": [
+    {
+      "case": "ug",
+      "log_likelihood": -20716.373,
+      "n_parameters": 18,
+      "aic": 41468.745,
+      "bic": 41582.038,
+      "scaling": 0.9495
+    }
+  ],
+  "parameters": [
+    {
+      "case": "ug",
+      "parameter": "threshold_u1_class_1",
+      "estimate": -1.031,
+      "se": 0.065
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u2_class_1",
+      "estimate": -1.033,
+      "se": 0.063
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u3_class_1",
+      "estimate": -1.055,
+      "se": 0.068
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u4_class_1",
+      "estimate": -1.05,
+      "se": 0.066
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u1_class_2",
+      "estimate": 0.943,
+      "se": 0.037
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u2_class_2",
+      "estimate": 0.909,
+      "se": 0.04
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u3_class_2",
+      "estimate": 0.998,
+      "se": 0.042
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_u4_class_2",
+      "estimate": 1.034,
+      "se": 0.042
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_c1",
+      "estimate": 0.156,
+      "se": 0.156
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_x",
+      "estimate": -1.046,
+      "se": 0.067
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_on_x",
+      "estimate": -0.627,
+      "se": 0.053
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_intercept",
+      "estimate": -0.039,
+      "se": 0.071
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_intercept",
+      "estimate": -0.217,
+      "se": 0.11
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_c1_cb",
+      "estimate": 1.214,
+      "se": 0.391
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_on_cb",
+      "estimate": -2.179,
+      "se": 0.145
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_cb",
+      "estimate": -1.553,
+      "se": 0.161
+    },
+    {
+      "case": "ug",
+      "parameter": "cb_on_w",
+      "estimate": 0.945,
+      "se": 0.192
+    },
+    {
+      "case": "ug",
+      "parameter": "cb_intercept",
+      "estimate": -0.474,
+      "se": 0.178
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-group-constraints.R",
+    "generated_at": "2026-12-13T07:12:30+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-group-ex10.13.dat",
+        "sha256": "f64282054d10cc08f27b99cb93100165043047ad2d93330f3dce0104807b4175"
+      }
+    ],
+    "source": "equivalence/lta-group-partial/ug/ex10.13.out: Mplus 9.1.1, User's Guide example 10.13 as posted (ex10.13.inp, ex10.13.dat), TYPE = TWOLEVEL MIXTURE, MLR, STARTS 100 25"
+  }
+}
