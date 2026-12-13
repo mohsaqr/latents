@@ -39,8 +39,8 @@
 #'
 #'   A fit is described on its own indicators and group identifier, so
 #'   `vars` and `id` are not given with it. A single-level fit has no
-#'   groups, so its table has no `n_groups`, `sd_within`, `sd_between` or
-#'   `icc`. Anything else raises
+#'   groups, so its table has no `n_groups`, `sd_within`, `sd_between`,
+#'   `icc`, `icc2`, `design_effect` or `effective_n`. Anything else raises
 #'   `latents_not_a_fit`, including the other `multilpa()` families
 #'   (additive, dispersion and cross-level), an `lta()` fit with ordinal or
 #'   count indicators, covariates, occasion-specific or second-order
@@ -53,8 +53,8 @@
 #'   matrix-valued columns raise `latents_bad_data`.
 #' @param id For a data frame: optional name of the column identifying the
 #'   groups the rows are nested in (for example the person in repeated
-#'   measures). Supplying it adds `n_groups`, `sd_within`, `sd_between` and
-#'   `icc`.
+#'   measures). Supplying it adds `n_groups`, `sd_within`, `sd_between`,
+#'   `icc`, `icc2`, `design_effect` and `effective_n`.
 #' @param by Optional stratifier; each variable is then described once per
 #'   level of it. `NULL` (default) describes all rows together.
 #'   * On a data frame: the name of one of its columns.
@@ -103,6 +103,16 @@
 #'       with fewer than two groups, with no group holding more than one
 #'       value, or constant over all rows. Rows with a missing group
 #'       identifier contribute to neither statistic.}
+#'     \item{`icc2`}{numeric, present only when `id` is known: the reliability
+#'       of the group means, `(MSB - MSW) / MSB` (Bliese 2000), read like any
+#'       reliability coefficient. `NA` where `icc` is.}
+#'     \item{`design_effect`}{numeric, present only when `id` is known:
+#'       `1 + (m - 1) * icc`, with `m` the mean group size (Kish 1965; Muthen
+#'       and Satorra 1995): how many times larger the sampling variance of a
+#'       mean is than under simple random sampling. `NA` where `icc` is.}
+#'     \item{`effective_n`}{numeric, present only when `id` is known: `n`
+#'       divided by `design_effect`, the number of independent observations
+#'       carrying the same information. `NA` where `icc` is.}
 #'   }
 #'   With `by`, a first column named after the stratifier holds each stratum's
 #'   value (`NA` for the stratum of missing values). For every variable,
@@ -139,6 +149,20 @@
 #' )
 #' descriptives(fit)
 #' descriptives(fit, by = "profile")
+#' @references
+#' Bliese, P. D. (2000). Within-group agreement, non-independence, and
+#' reliability. In K. J. Klein & S. W. J. Kozlowski (Eds.), *Multilevel theory,
+#' research, and methods in organizations* (pp. 349-381). Jossey-Bass.
+#'
+#' Kish, L. (1965). *Survey sampling*. Wiley.
+#'
+#' Muthen, B. O., & Satorra, A. (1995). Complex sample data in structural
+#' equation modeling. *Sociological Methodology*, 25, 267-316.
+#' \doi{10.2307/271070}
+#'
+#' Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in
+#' assessing rater reliability. *Psychological Bulletin*, 86(2), 420-428.
+#' \doi{10.1037/0033-2909.86.2.420}
 #' @export
 descriptives <- function(x, ...) {
   UseMethod("descriptives")
@@ -284,7 +308,7 @@ descriptives.multilpa_covariates <-descriptives.multilpa
 .multilpa_describe_by <- function(data, vars, id, by_values, by_label) {
   summary_columns <- c("variable", "n", "n_missing", "mean", "sd", "min", "max",
                        "n_distinct", "n_groups", "sd_within", "sd_between",
-                       "icc")
+                       "icc", "icc2", "design_effect", "effective_n")
   stopifnot(
     "`vars` must be column names of the frame being described" =
       all(vars %in% names(data)),
@@ -360,7 +384,12 @@ descriptives.multilpa_covariates <-descriptives.multilpa
       c(within = NA_real_, between = NA_real_)
     row$sd_within <- spread[["within"]]
     row$sd_between <- spread[["between"]]
-    row$icc <- if (is.numeric(values)) .multilpa_icc(values[grouped], groups) else NA_real_
+    reliability <- if (is.numeric(values)) .multilpa_group_reliability(values[grouped], groups) else
+      c(icc = NA_real_, icc2 = NA_real_, design_effect = NA_real_, effective_n = NA_real_)
+    row$icc <- reliability[["icc"]]
+    row$icc2 <- reliability[["icc2"]]
+    row$design_effect <- reliability[["design_effect"]]
+    row$effective_n <- reliability[["effective_n"]]
     row
   })
   result <- do.call(rbind, described)
@@ -431,24 +460,49 @@ descriptives.multilpa_covariates <-descriptives.multilpa
 #' @return A single number, or `NA_real_` where the design cannot support one.
 #' @noRd
 .multilpa_icc <- function(values, groups) {
+  .multilpa_group_reliability(values, groups)[["icc"]]
+}
+
+#' Intraclass correlations and design effect of one variable
+#'
+#' `icc` is ICC(1) as documented for [descriptives()]. `icc2` is the
+#' reliability of the group means, `(MSB - MSW) / MSB` (Bliese 2000).
+#' `design_effect` is `1 + (m - 1) * icc` with `m` the mean group size
+#' (Kish 1965; Muthen and Satorra 1995), and `effective_n` the number of
+#' observations divided by it.
+#'
+#' @param values Numeric observations, already complete.
+#' @param groups The group each observation belongs to.
+#' @return A named numeric vector `icc`, `icc2`, `design_effect`,
+#'   `effective_n`, each `NA_real_` where the design cannot support it.
+#' @noRd
+.multilpa_group_reliability <- function(values, groups) {
+  none <- c(icc = NA_real_, icc2 = NA_real_, design_effect = NA_real_,
+            effective_n = NA_real_)
   index <- match(groups, unique(groups))
   sizes <- tabulate(index)
   k <- length(sizes)
   n <- length(values)
-  if (k < 2L || n <= k) return(NA_real_)
+  if (k < 2L || n <= k) return(none)
   grand_mean <- mean(values)
   # Integer indices preserve native identifiers that have identical printed
   # labels (for example 0.3 and 0.1 + 0.2).
   group_means <- vapply(split(values, index), mean, numeric(1))
   between <- sum(sizes * (group_means - grand_mean)^2) / (k - 1L)
   within <- sum((values - group_means[index])^2) / (n - k)
-  if (!is.finite(between) || !is.finite(within)) return(NA_real_)
+  if (!is.finite(between) || !is.finite(within)) return(none)
   n0 <- (n - sum(sizes^2) / n) / (k - 1L)
   denominator <- between + (n0 - 1) * within
   # Zero within-group variance is not a degenerate case: every observation
   # equals its group's own value, so all of the variance is between groups and
   # the ratio is exactly one. Only a variable that is constant everywhere has
   # no ratio to report.
-  if (!is.finite(denominator) || denominator <= 0) return(NA_real_)
-  (between - within) / denominator
+  if (!is.finite(denominator) || denominator <= 0) return(none)
+  icc <- (between - within) / denominator
+  design_effect <- 1 + (n / k - 1) * icc
+  # A design effect at or below zero (possible only when the groups are more
+  # alike than chance allows and very unequal in size) implies no sample size.
+  c(icc = icc, icc2 = (between - within) / between,
+    design_effect = design_effect,
+    effective_n = if (design_effect > 0) n / design_effect else NA_real_)
 }

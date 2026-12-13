@@ -58,3 +58,43 @@ test_that("the level SDs are reported per stratum with by", {
   expect_equal(subset(by_cohort, cohort == "a")$sd_within, alone$sd_within)
   expect_equal(subset(by_cohort, cohort == "a")$sd_between, alone$sd_between)
 })
+
+test_that("icc2, design_effect and effective_n equal the hand computation", {
+  # Groups (1, 2, 3), (4, 6) and (10): means 2, 5, 10; grand mean 13 / 3.
+  data <- data.frame(g = c(1, 1, 1, 2, 2, 3), y = c(1, 2, 3, 4, 6, 10))
+  msb <- (3 * (2 - 13 / 3)^2 + 2 * (5 - 13 / 3)^2 + (10 - 13 / 3)^2) / 2
+  msw <- (2 + 2 + 0) / 3
+  n0 <- (6 - 14 / 6) / 2
+  icc <- (msb - msw) / (msb + (n0 - 1) * msw)
+  described <- descriptives(data, vars = "y", id = "g")
+  expect_equal(described$icc, icc, tolerance = 1e-12)
+  expect_equal(described$icc2, (msb - msw) / msb, tolerance = 1e-12)
+  expect_equal(described$design_effect, 1 + (6 / 3 - 1) * icc, tolerance = 1e-12)
+  expect_equal(described$effective_n, 6 / (1 + icc), tolerance = 1e-12)
+})
+
+test_that("with balanced groups icc2 is the Spearman-Brown step-up of icc", {
+  set.seed(11)
+  group <- rep(seq_len(25), each = 4)
+  data <- data.frame(g = group, y = stats::rnorm(25)[group] + stats::rnorm(100))
+  described <- descriptives(data, vars = "y", id = "g")
+  expect_equal(described$icc2, 4 * described$icc / (1 + 3 * described$icc), tolerance = 1e-12)
+  # Shifting and rescaling a variable, or relabelling and reordering the
+  # groups, changes none of the three.
+  moved <- data.frame(g = rev(-data$g), y = rev(5 - 3 * data$y))
+  again <- descriptives(moved, vars = "y", id = "g")
+  expect_equal(subset(again, select = c(icc2, design_effect, effective_n)),
+               subset(described, select = c(icc2, design_effect, effective_n)), tolerance = 1e-12)
+})
+
+test_that("the group statistics are NA where the icc is, and one when groups explain everything", {
+  singles <- descriptives(data.frame(g = 1:5, y = c(2, 4, 1, 5, 3)), vars = "y", id = "g")
+  expect_true(all(is.na(subset(singles, select = c(icc, icc2, design_effect, effective_n)))))
+  pure <- descriptives(data.frame(g = rep(1:4, each = 3), y = rep(c(1, 5, 2, 9), each = 3)),
+                       vars = "y", id = "g")
+  expect_equal(pure$icc2, 1)
+  expect_equal(pure$design_effect, 3)
+  expect_equal(pure$effective_n, 4)
+  plain <- descriptives(data.frame(y = 1:6), vars = "y")
+  expect_false(any(c("icc2", "design_effect", "effective_n") %in% names(plain)))
+})

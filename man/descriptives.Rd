@@ -22,8 +22,8 @@ invariant measurement and continuous or categorical indicators.
 
 A fit is described on its own indicators and group identifier, so
 \code{vars} and \code{id} are not given with it. A single-level fit has no
-groups, so its table has no \code{n_groups}, \code{sd_within}, \code{sd_between} or
-\code{icc}. Anything else raises
+groups, so its table has no \code{n_groups}, \code{sd_within}, \code{sd_between},
+\code{icc}, \code{icc2}, \code{design_effect} or \code{effective_n}. Anything else raises
 \code{latents_not_a_fit}, including the other \code{multilpa()} families
 (additive, dispersion and cross-level), an \code{lta()} fit with ordinal or
 count indicators, covariates, occasion-specific or second-order
@@ -42,8 +42,8 @@ matrix-valued columns raise \code{latents_bad_data}.}
 
 \item{id}{For a data frame: optional name of the column identifying the
 groups the rows are nested in (for example the person in repeated
-measures). Supplying it adds \code{n_groups}, \code{sd_within}, \code{sd_between} and
-\code{icc}.}
+measures). Supplying it adds \code{n_groups}, \code{sd_within}, \code{sd_between},
+\code{icc}, \code{icc2}, \code{design_effect} and \code{effective_n}.}
 
 \item{by}{Optional stratifier; each variable is then described once per
 level of it. \code{NULL} (default) describes all rows together.
@@ -94,6 +94,16 @@ population variance. It is \code{NA} for a variable that is not numeric,
 with fewer than two groups, with no group holding more than one
 value, or constant over all rows. Rows with a missing group
 identifier contribute to neither statistic.}
+\item{\code{icc2}}{numeric, present only when \code{id} is known: the reliability
+of the group means, \code{(MSB - MSW) / MSB} (Bliese 2000), read like any
+reliability coefficient. \code{NA} where \code{icc} is.}
+\item{\code{design_effect}}{numeric, present only when \code{id} is known:
+\code{1 + (m - 1) * icc}, with \code{m} the mean group size (Kish 1965; Muthen
+and Satorra 1995): how many times larger the sampling variance of a
+mean is than under simple random sampling. \code{NA} where \code{icc} is.}
+\item{\code{effective_n}}{numeric, present only when \code{id} is known: \code{n}
+divided by \code{design_effect}, the number of independent observations
+carrying the same information. \code{NA} where \code{icc} is.}
 }
 With \code{by}, a first column named after the stratifier holds each stratum's
 value (\code{NA} for the stratum of missing values). For every variable,
@@ -158,6 +168,21 @@ fit <- multilpa(
 )
 descriptives(fit)
 descriptives(fit, by = "profile")
+}
+\references{
+Bliese, P. D. (2000). Within-group agreement, non-independence, and
+reliability. In K. J. Klein & S. W. J. Kozlowski (Eds.), \emph{Multilevel theory,
+research, and methods in organizations} (pp. 349-381). Jossey-Bass.
+
+Kish, L. (1965). \emph{Survey sampling}. Wiley.
+
+Muthen, B. O., & Satorra, A. (1995). Complex sample data in structural
+equation modeling. \emph{Sociological Methodology}, 25, 267-316.
+\doi{10.2307/271070}
+
+Shrout, P. E., & Fleiss, J. L. (1979). Intraclass correlations: Uses in
+assessing rater reliability. \emph{Psychological Bulletin}, 86(2), 420-428.
+\doi{10.1037/0033-2909.86.2.420}
 }
 \seealso{
 \code{\link[=multilpa]{multilpa()}} for model estimation and \code{\link[=diagnostics]{diagnostics()}} for
