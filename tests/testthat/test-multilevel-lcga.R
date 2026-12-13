@@ -107,14 +107,14 @@ outcomes <- c(ordinal = "ordinal", ordinal_varying = "ordinal", binary = "binary
               normal = "normal", count = "count")
 
 # The adaptive rule of 30 points against the integral. The agreement shown is
-# 5e-6 and 1.4e-5 (ordinal), 8e-5 (binary), 6e-7 (Gaussian, count) in the log
-# likelihood; the bounds are some three times that. Clusters of eight persons
-# with a logit standard deviation near 1.5 have skewed integrands, which the
-# rule centred at the mode takes slowly (the fit reports its own check as
-# `quadrature_change`).
+# 3e-10 and 3e-9 (ordinal), 5e-8 (binary), 2e-11 (Gaussian) and 6e-12 (count)
+# in the log likelihood; the bounds are ten times that, and no less than 1e-8,
+# the accuracy asked of stats::integrate() over 40 clusters. (Until the review
+# of 2026-12-13 the rule dropped its nodes of small Gauss-Hermite weight, 6 of
+# the 30, and the binary fit was 8e-5 from the integral.)
 test_that("the log likelihood is the cluster integral written out", {
-  bound <- c(ordinal = 2e-5, ordinal_varying = 5e-5, binary = 2e-4, normal = 2e-6,
-             count = 2e-6)
+  bound <- c(ordinal = 1e-8, ordinal_varying = 3e-8, binary = 5e-7, normal = 1e-8,
+             count = 1e-8)
   for (name in names(fits)) {
     expect_s3_class(fits[[name]], "latents_multilevel_random")
     expect_lt(abs(as.numeric(logLik(fits[[name]])) -
@@ -127,8 +127,9 @@ test_that("the log likelihood is the cluster integral written out", {
 
 test_that("a membership covariate of the persons enters the written likelihood", {
   fit <- fit_lcga(binary ~ time, data, "binomial", membership = ~ x, integration_points = 30)
+  # Shown: 5.2e-8.
   expect_lt(abs(as.numeric(logLik(fit)) - written_log_likelihood(fit, data, "binary", "x")),
-            2e-4)
+            5e-7)
   expect_true("membership.x.class_2" %in% names(coef(fit)))
 })
 
@@ -136,11 +137,11 @@ test_that("the probit link and a shared residual variance enter the written like
   probit <- fit_lcga(binary ~ time, data, "binomial", link = "probit", integration_points = 30)
   expect_lt(abs(as.numeric(logLik(probit)) -
                   written_log_likelihood(probit, data, "binary", inverse_link = stats::pnorm)),
-            2e-4)
+            5e-7)
   equal <- fit_lcga(normal ~ time, data, "gaussian", variance = "equal",
                     integration_points = 30)
   expect_true("trajectory.log_sigma.all" %in% names(coef(equal)))
-  expect_lt(abs(as.numeric(logLik(equal)) - written_log_likelihood(equal, data, "normal")), 2e-6)
+  expect_lt(abs(as.numeric(logLik(equal)) - written_log_likelihood(equal, data, "normal")), 1e-8)
   expect_lte(as.numeric(logLik(equal)), as.numeric(logLik(fits$normal)) + 1e-8)
 })
 
@@ -157,8 +158,9 @@ test_that("the scores are the derivative of the written likelihood", {
       }
       (shifted(1e-4) - shifted(-1e-4)) / 2e-4
     }, numeric(1))
-    # Relative agreement shown: 7e-5 at worst (binary), the rule's error.
-    expect_equal(unname(analytic), numeric, tolerance = 3e-4, info = name)
+    # Relative agreement shown: 1.1e-7 at worst (ordinal), the accuracy of
+    # the differences of the written likelihood.
+    expect_equal(unname(analytic), numeric, tolerance = 2e-6, info = name)
   }
 })
 
