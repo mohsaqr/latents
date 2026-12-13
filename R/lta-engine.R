@@ -1153,14 +1153,15 @@
   clusters <- if (is.null(cluster)) NULL else .lta_clusters(data, cluster, groups)
   .lta_check_group_options(
     if (!is.null(clusters)) "`cluster` (group classes of clusters)",
-    c("`n_group_classes = 1`" = n_group_classes < 2L,
-      "`mover_stayer = TRUE`" = isTRUE(mover_stayer), "`weights`" = !is.null(weights)))
+    c("`mover_stayer = TRUE`" = isTRUE(mover_stayer), "`weights`" = !is.null(weights)))
   .lta_check_group_options(
     if (!is.null(constraints)) "A `constraints` table of logits held equal",
     c("`mover_stayer = TRUE`" = isTRUE(mover_stayer), "`order = 2`" = order >= 2L,
       "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous")))
-  # A cluster of several units identifies its class as a long panel does.
-  short_panel_checked <- is.null(clusters) || all(clusters$sizes < 2L)
+  # A cluster of several units identifies its class as a long panel does;
+  # the panel's own check is waived when such clusters hold most of the units.
+  short_panel_checked <- is.null(clusters) ||
+    2 * sum(clusters$sizes[clusters$sizes >= 2L]) <= sum(clusters$sizes)
   # Direct effects on continuous indicators are fitted on centred covariates
   # and their means moved back at the end, as in multilpa(); the fit keeps
   # the carrier in the covariates' own units.
@@ -1184,7 +1185,7 @@
   if (length(group_covariates) == 0L && short_panel_checked) {
     .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
       mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
-      n_profiles = n_profiles)
+      n_profiles = n_profiles, clustered = !is.null(clusters))
   }
   sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
   # Identification is judged on the groups that enter the likelihood: a group
@@ -1258,7 +1259,7 @@
   if (!is.null(raw_designs$group) && short_panel_checked) {
     .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
       mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
-      n_profiles = n_profiles,
+      n_profiles = n_profiles, clustered = !is.null(clusters),
       group_points = nrow(unique(raw_designs$group[used$initial, , drop = FALSE])),
       group_terms = ncol(raw_designs$group))
   }
@@ -1296,8 +1297,11 @@
   if (!is.null(constraints)) {
     spec$designs <- raw_designs
     ties <- .lta_compile_ties(constraints, spec)
-    raw_designs$ties <- .lta_ties_basis(ties, spec)
-    designs$ties <- .lta_ties_basis(ties, spec, chart)
+    # `NULL`: with one group class the table restricts nothing.
+    if (!is.null(ties)) {
+      raw_designs$ties <- .lta_ties_basis(ties, spec)
+      designs$ties <- .lta_ties_basis(ties, spec, chart)
+    }
     spec$designs <- designs
   }
   # Each start runs to completion or is recorded as failed; the best is
@@ -1396,10 +1400,22 @@
     empty_moves <- .lta_empty_move_cells(empty_origins,
                                          colnames(designs$transition[[1L]]),
                                          layout$n_occasions)
-    # Under equalities a logit is a function of the free ones, not a
-    # coordinate that can be set to zero and left uncounted by itself.
-    if (!is.null(ties)) empty_origins$first[] <- FALSE
-    if (any(empty_origins$first) || any(empty_origins$second) || nrow(empty_moves) > 0L) {
+    # Under equalities a logit is a function of the free ones: the flat ones
+    # are the free logits that only empty origins read, which are fixed at
+    # zero and taken out of the free coefficients (R/lta-group-constraints.R).
+    flat_ties <- FALSE
+    if (!is.null(ties)) {
+      fixed <- .lta_fix_flat_ties(best$parameters, raw_designs$ties, empty_origins$first,
+                                  chart, spec)
+      empty_origins$first[] <- FALSE
+      flat_ties <- fixed$changed
+      if (flat_ties) {
+        best$parameters <- fixed$parameters
+        raw_designs$ties <- .lta_ties_basis(fixed$ties, spec)
+      } else raw_designs$ties <- fixed$ties
+    }
+    if (flat_ties || any(empty_origins$first) || any(empty_origins$second) ||
+        nrow(empty_moves) > 0L) {
       best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins,
                                                  empty_moves, chart$transition)
       best$expectation <- .lta_expectation(x, codes, layout, designs, best$parameters,
@@ -1429,6 +1445,11 @@
     extra <- reported_extra
     best$parameters <- .lta_map_coefficients(best$parameters, chart, "to_raw")
     # Exactly zero in the supplied units, where the map leaves rounding.
+    if (flat_ties) {
+      logit_values <- .lta_read_logits(best$parameters)
+      logit_values[raw_designs$ties$flat] <- 0
+      best$parameters <- .lta_place_logits(best$parameters, logit_values)
+    }
     if (nrow(empty_moves) > 0L) {
       best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins,
                                                  empty_moves)

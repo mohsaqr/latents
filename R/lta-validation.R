@@ -38,6 +38,9 @@
 #' @param group_points,group_terms With `group_covariates`, the number of
 #'   distinct rows of the group-class design over the units the likelihood
 #'   reads, and its number of columns; `NULL` without.
+#' @param clustered Whether the group classes are classes of clusters whose
+#'   clusters of two or more units hold at most half of the units, so the
+#'   clusters do not identify the classes either; the message then says so.
 #' @return NULL invisibly, or a latents_unidentified error.
 #' @references Vermunt, J. K., Tran, B., & Magidson, J. (2008). Latent class
 #'   models in longitudinal research. In S. Menard (Ed.), Handbook of
@@ -46,7 +49,7 @@
 .lta_check_short_panel <- function(n_occasions, n_movers, transitions, order = 1L,
                                     mover_stayer = FALSE, has_covariates = FALSE,
                                     n_profiles = NULL, group_points = NULL,
-                                    group_terms = NULL) {
+                                    group_terms = NULL, clustered = FALSE) {
   stopifnot(length(n_occasions) == 1L, n_occasions >= 2L,
             length(n_movers) == 1L, n_movers >= 1L,
             transitions %in% c("homogeneous", "occasion"), order %in% c(1L, 2L),
@@ -88,6 +91,11 @@
       "design columns need at least %d."), as.integer(group_points),
       if (group_points == 1L) "" else "s", as.integer(classes),
       as.integer(group_terms), as.integer(classes + group_terms)))
+  }
+  if (isTRUE(clustered)) {
+    problem <- paste(problem, paste(
+      "Clusters of two or more units can identify their class, but hold at",
+      "most half of the units here."))
   }
   stop(errorCondition(paste(problem,
     "Use one freely moving group class, a supported simpler transition specification, or a longer panel."),

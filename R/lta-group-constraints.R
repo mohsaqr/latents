@@ -39,9 +39,38 @@
 #' @noRd
 .lta_logit_constraints <- function(constraints, n_group_classes) {
   if (is.null(constraints)) return(FALSE)
-  n_group_classes > 1L ||
+  # An invalid `n_group_classes` is refused by its own check, later.
+  several <- is.numeric(n_group_classes) && length(n_group_classes) == 1L &&
+    !is.na(n_group_classes) && n_group_classes > 1L
+  # `term` and `group_class` are columns of a logit table only: with one group
+  # class its equalities across classes hold by themselves, which lets one
+  # table be fitted with one and with several group classes.
+  several ||
     (is.data.frame(constraints) && "parameter" %in% names(constraints) &&
-       any(as.character(constraints$parameter) %in% "destination"))
+       (any(as.character(constraints$parameter) %in% "destination") ||
+          any(c("term", "group_class") %in% names(constraints))))
+}
+
+#' Does a table of logits read as one of probabilities held equal to each other?
+#'
+#' With one group class, `data.frame(parameter = "transition", from = c(1, 2),
+#' to = c(2, 1), equal = "sym")` holds two probabilities equal to each other
+#' (R/transition-constraints.R). A table of logits never links different
+#' logits: its rows hold each logit equal across the group classes. A table
+#' that is a complete table of probabilities (every row one cell) and whose
+#' `equal` name is shared by rows of different cells would change meaning
+#' with the number of group classes, so it is refused.
+#' @param constraints The caller's table, its columns already checked.
+#' @return A single logical.
+#' @noRd
+.lta_reads_as_probability_sets <- function(constraints) {
+  columns <- names(constraints)
+  if (any(c("term", "group_class") %in% columns) || !"to" %in% columns) return(FALSE)
+  parameter <- as.character(constraints$parameter)
+  from <- if ("from" %in% columns) constraints$from else rep(NA, nrow(constraints))
+  one_cell <- parameter %in% c("initial", "transition") & !is.na(constraints$to) &
+    (parameter == "initial" | !is.na(from))
+  all(one_cell) && anyDuplicated(as.character(constraints$equal)) > 0L
 }
 
 #' Refuse a table of logit equalities
@@ -101,6 +130,16 @@
   }
   if (anyNA(equal)) {
     .lta_logit_constraint_error("Every row of `constraints` needs a name in `equal`.")
+  }
+  if (n_classes > 1L && .lta_reads_as_probability_sets(constraints)) {
+    .lta_logit_constraint_error(paste(
+      "With one group class this table holds initial or transition",
+      "probabilities equal to each other (rows sharing a name in `equal`). With",
+      "group classes a row of `constraints` holds its logit equal across the",
+      "group classes and never links different logits, so the table would",
+      "change its meaning. To hold each of these logits equal across the group",
+      "classes, give every row its own name in `equal`; probabilities equal to",
+      "each other within a group class are not available with group classes."))
   }
   whole <- function(value, most) {
     all(is.na(value)) || is.numeric(value) &&
@@ -177,6 +216,9 @@
                stringsAsFactors = FALSE)
   }
   table <- do.call(rbind, lapply(seq_len(n_rows), expand))
+  # With one group class every logit is equal across the classes already:
+  # those rows, checked above one by one, say nothing.
+  if (n_classes == 1L) table <- table[table$parameter == "destination", , drop = FALSE]
   key <- paste(table$parameter, table$from, table$to, table$term, table$group_class,
                sep = "\r")
   if (anyDuplicated(key)) {
@@ -205,8 +247,7 @@
   if (any(members < 2L)) {
     .lta_logit_constraint_error(paste(
       "An equality needs the same logit in at least two group classes; a row",
-      "that names one group class needs a partner with the same `equal`, and a",
-      "model with one group class takes \"destination\" rows only."))
+      "that names one group class needs a partner with the same `equal`."))
   }
   rownames(table) <- NULL
   table
@@ -269,13 +310,63 @@
   map[, colSums(abs(map)) > 0, drop = FALSE]
 }
 
+#' The rows of a tie map by group class
+#'
+#' @param n_rows Rows of the map (logit coefficients).
+#' @param n_profiles,n_classes Numbers of profiles and of group classes.
+#' @param p0 Columns of the initial design.
+#' @return An integer matrix, one column per group class: the rows of the map
+#'   holding that class's logit coefficients, the same logit in every row.
+#' @noRd
+.lta_tie_class_rows <- function(n_rows, n_profiles, n_classes, p0) {
+  n_initial <- p0 * (n_profiles - 1L) * n_classes
+  initial <- matrix(seq_len(n_initial), ncol = n_classes)
+  transition <- matrix(n_initial + seq_len(n_rows - n_initial), ncol = n_classes)
+  rbind(initial, transition)
+}
+
+#' Refuse equalities that leave two group classes with the same logits
+#'
+#' Group classes that share every initial and transition logit are one class:
+#' their shares, and the coefficients of `group_covariates`, are then not
+#' identified, the count of parameters is too large and a likelihood-ratio
+#' test against the model is a test of the number of classes.
+#' @param map From `.lta_tie_map()`.
+#' @param n_profiles,n_classes Numbers of profiles and of group classes.
+#' @param p0 Columns of the initial design.
+#' @return `NULL`, invisibly; raises `latents_unidentified`, which here also
+#'   inherits from `latents_bad_constraints` and `latents_bad_argument`.
+#' @noRd
+.lta_check_ties_identified <- function(map, n_profiles, n_classes, p0) {
+  if (n_classes < 2L) return(invisible(NULL))
+  rows <- .lta_tie_class_rows(nrow(map), n_profiles, n_classes, p0)
+  pairs <- utils::combn(n_classes, 2L)
+  same <- apply(pairs, 2L, function(pair) {
+    !any(abs(map[rows[, pair[[1L]]], , drop = FALSE] -
+               map[rows[, pair[[2L]]], , drop = FALSE]) > 0)
+  })
+  if (!any(same)) return(invisible(NULL))
+  first <- pairs[, which(same)[[1L]]]
+  stop(errorCondition(sprintf(paste(
+    "`constraints` holds every initial and transition logit equal between",
+    "group classes %d and %d, which makes them one class: their shares are",
+    "not identified. Leave at least one logit free to differ, or fit %s."),
+    first[[1L]], first[[2L]],
+    if (n_classes == 2L) "one group class" else
+      sprintf("%d group classes", n_classes - 1L)),
+    class = c("latents_unidentified", "latents_bad_constraints", "latents_bad_argument"),
+    call = NULL))
+}
+
 #' Compile the logit equalities of a general transition model
 #'
 #' @param constraints The caller's table.
 #' @param spec The model's specification: `n_profiles`, `n_group_classes`,
 #'   `designs` (in the covariates' own units), `layout`, `order`, `stayer`.
 #' @return A list with `table` (expanded), `supplied` (the caller's table) and
-#'   `map` (`.lta_tie_map()`). Raises `latents_bad_constraints`.
+#'   `map` (`.lta_tie_map()`); `NULL` when the table restricts nothing (one
+#'   group class and no `"destination"` row). Raises `latents_bad_constraints`
+#'   and `latents_unidentified`.
 #' @noRd
 .lta_compile_ties <- function(constraints, spec) {
   initial_terms <- colnames(spec$designs$initial)
@@ -283,10 +374,13 @@
   table <- .lta_logit_constraint_table(constraints, spec$n_profiles,
                                        spec$n_group_classes, initial_terms,
                                        transition_terms)
+  if (nrow(table) == 0L) return(NULL)
   map <- .lta_tie_map(table, spec$n_profiles, spec$n_group_classes, initial_terms,
                       transition_terms)
   stopifnot("the free logits must determine all of them" =
               qr(map)$rank == ncol(map))
+  .lta_check_ties_identified(map, spec$n_profiles, spec$n_group_classes,
+                             length(initial_terms))
   list(table = table, supplied = constraints, map = map)
 }
 
@@ -297,7 +391,8 @@
 #' @param chart From `.lta_design_chart()`, or `NULL` for the own units.
 #' @return `ties` with `basis`, a matrix with one row per logit coefficient
 #'   and orthonormal columns spanning the admissible coefficients in that
-#'   chart.
+#'   chart. Raises `latents_bad_data` when the chart's map loses a free logit
+#'   to rounding (a covariate whose mean is many orders above its spread).
 #' @noRd
 .lta_ties_basis <- function(ties, spec, chart = NULL) {
   map <- ties$map
@@ -307,8 +402,81 @@
     to_chart <- .lta_chart_jacobian(spec, chart, n_theta, "to_chart")
     map <- to_chart[logits, logits, drop = FALSE] %*% map
   }
-  ties$basis <- qr.Q(qr(map))[, seq_len(ncol(map)), drop = FALSE]
+  decomposition <- qr(map)
+  # The pivoting tolerance of qr() drops a column it takes for dependent; the
+  # columns kept would then span fewer logits than the model has free.
+  if (decomposition$rank < ncol(map)) {
+    stop(errorCondition(paste(
+      "The logits held equal cannot be separated numerically on the centred",
+      "and scaled covariates: a covariate's mean is many orders of magnitude",
+      "above its spread. Centre or rescale the covariates of the initial and",
+      "transition logits."), class = "latents_bad_data", call = NULL))
+  }
+  ties$basis <- qr.Q(decomposition)[, seq_len(ncol(map)), drop = FALSE]
   ties
+}
+
+#' Free logits that only empty origins read
+#'
+#' An origin no expected move leaves has a flat likelihood in its logits
+#' (`.lta_empty_origins()`). Under equalities such a logit is still estimated
+#' when it is held equal to one of an occupied origin (another group class's,
+#' or through a `"destination"` effect); the free coefficients that move
+#' logits of empty origins alone are the flat ones.
+#' @param map From `.lta_tie_map()`.
+#' @param empty Profiles by group classes: the origins no move leaves.
+#' @param n_profiles,n_classes Numbers of profiles and of group classes.
+#' @param p0,p Columns of the initial and of the transition design.
+#' @return A list with `columns` (which free coefficients are flat), `logits`
+#'   (which logit coefficients they move) and `origins` (profiles by group
+#'   classes: the origins with a flat logit).
+#' @noRd
+.lta_ties_flat <- function(map, empty, n_profiles, n_classes, p0, p) {
+  n_initial <- p0 * (n_profiles - 1L) * n_classes
+  per_origin <- p * (n_profiles - 1L)
+  # Transition coefficients run over term, destination, origin, class.
+  origin_cell <- rep(seq_len(n_profiles * n_classes), each = per_origin)
+  of_empty <- c(rep(FALSE, n_initial), as.vector(empty)[origin_cell])
+  columns <- colSums(abs(map[!of_empty, , drop = FALSE])) == 0
+  logits <- rowSums(abs(map[, columns, drop = FALSE])) > 0
+  stopifnot("a flat free logit moves logits of empty origins only" = all(of_empty[logits]),
+            "a logit of an empty origin is flat or read off an occupied one" =
+              qr(map[!of_empty, !columns, drop = FALSE])$rank == sum(!columns))
+  origins <- matrix(tabulate(origin_cell[logits[-seq_len(n_initial)]],
+                             n_profiles * n_classes) > 0L,
+                    n_profiles, n_classes, dimnames = dimnames(empty))
+  list(columns = columns, logits = logits, origins = origins)
+}
+
+#' Fix the flat logits of empty origins under equalities
+#'
+#' The counterpart of `.lta_zero_empty_origins()` for a model whose logits
+#' are held equal: the flat logits are set to zero in the covariates' own
+#' units, taken out of the free coefficients (so they are not counted) and
+#' recorded for the tables and the inference.
+#' @param parameters The best start's parameters, in the fitting chart.
+#' @param ties The compiled equalities in the covariates' own units.
+#' @param empty From `.lta_empty_origins()` (`first`).
+#' @param chart The fitting chart.
+#' @param spec The specification, with the designs of the fitting chart.
+#' @return A list with `parameters` (in the fitting chart), `ties` (its `map`
+#'   without the flat coefficients, `n_flat` their number, `flat` the logits
+#'   fixed and `flat_origins` their origins) and `changed`.
+#' @noRd
+.lta_fix_flat_ties <- function(parameters, ties, empty, chart, spec) {
+  dimensions <- dim(parameters$transition)
+  flat <- .lta_ties_flat(ties$map, empty, dimensions[[3L]], dimensions[[4L]],
+                         nrow(parameters$initial), dimensions[[1L]])
+  ties$flat <- flat$logits
+  ties$flat_origins <- flat$origins
+  if (!any(flat$columns)) return(list(parameters = parameters, ties = ties, changed = FALSE))
+  ties$map <- ties$map[, !flat$columns, drop = FALSE]
+  ties$n_flat <- sum(flat$columns)
+  raw <- .lta_map_coefficients(parameters, chart, "to_raw")
+  values <- .lta_read_logits(raw)
+  values[flat$logits] <- 0
+  parameters <- .lta_map_coefficients(.lta_place_logits(raw, values), chart, "to_chart")
+  list(parameters = parameters, ties = ties, changed = TRUE)
 }
 
 #' Project logit coefficients onto the admissible set
@@ -504,15 +672,29 @@
     result$arguments$cluster <- cluster
     result$n_clusters <- result$designs$cluster$n
   }
+  # A table that restricts nothing with one group class is still the call's.
+  if (!is.null(constraints)) result$arguments$constraints <- constraints
   if (is.null(ties)) return(result)
   result$ties <- ties
-  result$arguments$constraints <- constraints
   result$n_parameters <- as.integer(result$n_parameters - (nrow(ties$map) - ncol(ties$map)))
   result$aic <- -2 * result$log_likelihood + 2 * result$n_parameters
   result$bic <- -2 * result$log_likelihood +
     log(result$n_informative_groups) * result$n_parameters
   result$bic_individual <- -2 * result$log_likelihood +
     log(result$n_informative) * result$n_parameters
+  if (any(ties$flat)) {
+    # The origins with a logit fixed at zero: flagged in the tables as the
+    # empty origins of a model without equalities are.
+    result$empty_transition_rows[] <- ties$flat_origins
+    warning(warningCondition(paste(
+      "A profile is never occupied before a later occasion, so no move leaves",
+      "it, and some of its outgoing logits are held equal to no logit of an",
+      "occupied origin: they are not identified. They are fixed at zero, are",
+      "not counted in n_parameters, AIC or BIC, and are flagged",
+      "estimated = FALSE in get_results(fit, \"transitions\") and",
+      "parameter_inference(fit)."),
+      class = "latents_empty_transition_row", call = NULL))
+  }
   result
 }
 
@@ -658,8 +840,12 @@
                    rbind(matrix(0, n_theta - length(logits), ncol(in_chart$basis)),
                          in_chart$basis))
   }
-  # A free coordinate is identified when every coefficient it moves is.
-  free_identified <- colSums(abs(basis[!identified, , drop = FALSE]) > 0) == 0
+  # A free coordinate is identified when every coefficient it moves is. The
+  # flat logits of empty origins are no free coordinates (`ties$map` leaves
+  # them out), and in the chart a flat intercept is a function of its slopes.
+  dropped <- !identified
+  if (!is.null(fit$ties)) dropped[logits[fit$ties$flat %||% FALSE]] <- FALSE
+  free_identified <- colSums(abs(basis[dropped, , drop = FALSE]) > 0) == 0
   basis <- basis[, free_identified, drop = FALSE]
   phi <- .lta_pack(.lta_map_coefficients(.lta_parameters(fit), chart, "to_chart"),
                    fit$variance_model, fit$extra_data)
@@ -735,15 +921,62 @@
 
 #' Do the null's logit equalities imply the alternative's?
 #'
+#' With the same number of group classes, every coefficient vector the null
+#' admits must be one the alternative admits. A null with fewer group classes
+#' is the alternative with some classes sharing all their logits: its
+#' admissible coefficients are repeated over the alternative's classes (class
+#' `h` of the alternative reads class `min(h, H0)` of the null) and tested in
+#' the same way. That is sufficient, not necessary: a nesting that needs
+#' another assignment of classes is not recognised.
 #' @param null,alternative Two transition fits.
-#' @return A single logical: the alternative holds no logits equal, or both
-#'   do over the same logits and every coefficient vector the null admits the
-#'   alternative admits too.
+#' @return A single logical: the alternative holds no logits equal, or every
+#'   coefficient vector the null admits the alternative admits too.
 #' @noRd
 .lta_ties_nested <- function(null, alternative) {
   if (is.null(alternative$ties)) return(TRUE)
-  if (is.null(null$ties) || nrow(null$ties$map) != nrow(alternative$ties$map)) {
+  wide <- alternative$ties$map
+  n_profiles <- alternative$n_profiles
+  classes <- c(as.integer(.lta_arguments(null)$n_group_classes),
+               as.integer(.lta_arguments(alternative)$n_group_classes))
+  p0 <- nrow(alternative$initial_coefficients)
+  rows <- .lta_tie_class_rows(nrow(wide), n_profiles, classes[[2L]], p0)
+  general <- inherits(null, "multilpa_lta")
+  # A homogeneous fit has an intercept for the initial state and each origin.
+  null_logits <- if (!general) classes[[1L]] * (n_profiles - 1L) * (1L + n_profiles) else
+    length(null$initial_coefficients) + length(null$transition_coefficients)
+  same_terms <- !general ||
+    (identical(rownames(null$initial_coefficients),
+               rownames(alternative$initial_coefficients)) &&
+       identical(rownames(null$transition_coefficients),
+                 rownames(alternative$transition_coefficients)))
+  if (classes[[1L]] > classes[[2L]] || !isTRUE(null$n_profiles == n_profiles) ||
+      !same_terms || null_logits != nrow(rows) * classes[[1L]]) {
     return(FALSE)
   }
-  qr(cbind(alternative$ties$map, null$ties$map))$rank == ncol(alternative$ties$map)
+  narrow <- null$ties$map %||% diag(null_logits)
+  own <- .lta_tie_class_rows(null_logits, n_profiles, classes[[1L]], p0)
+  repeated <- matrix(0, nrow(wide), ncol(narrow))
+  source_class <- pmin(seq_len(classes[[2L]]), classes[[1L]])
+  repeated[as.vector(rows), ] <- narrow[as.vector(own[, source_class, drop = FALSE]), ,
+                                        drop = FALSE]
+  qr(cbind(wide, repeated))$rank == ncol(wide)
+}
+
+#' The entropy table of a fit whose group classes are classes of clusters
+#'
+#' A cluster has one class posterior, which every one of its units carries:
+#' the entropy of the group classes is taken over the clusters, each once.
+#' @param fit A `multilpa_lta` fit.
+#' @param table From `.multilpa_entropy_frame()`.
+#' @return `table`, its `"groups"` row over the clusters.
+#' @noRd
+.lta_cluster_entropy <- function(fit, table) {
+  cluster <- fit$designs$cluster
+  if (is.null(cluster) || !"groups" %in% table$level) return(table)
+  posteriors <- fit$group_posteriors[cluster$first, , drop = FALSE]
+  at <- match("groups", table$level)
+  table$n_units[at] <- nrow(posteriors)
+  table$entropy_sum[at] <- .multilpa_entropy_sum(posteriors, NULL)
+  table$relative_entropy[at] <- .multilpa_relative_entropy(posteriors, NULL)
+  table
 }

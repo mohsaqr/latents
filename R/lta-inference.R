@@ -705,6 +705,13 @@
   identified[second] <- term[second] %in% terms[counted$second]
   # The logits out of an origin no expected move leaves are flat
   # (.lta_empty_origins()); a fit saved before 0.97.5 records none.
+  # Under equalities the flat logits are recorded one by one: an empty
+  # origin's logit held equal to an occupied origin's is estimated.
+  if (!is.null(fit$ties)) {
+    logits <- length(names_all) - nrow(fit$ties$map) + seq_len(nrow(fit$ties$map))
+    identified[logits[fit$ties$flat %||% FALSE]] <- FALSE
+    return(identified)
+  }
   identified[(first | second) & names_all %in% .lta_empty_origin_names(fit)] <- FALSE
   identified
 }

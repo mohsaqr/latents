@@ -438,13 +438,15 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
                                weight = unname(fit$group_probabilities),
                                 count = unname(colSums(
                                   .multilpa_classified_group_posteriors(fit) *
-                                    ((fit$sampling_weights %||% rep(1, nrow(fit$group_posteriors)))[
+                                    # Classes of clusters are counted in clusters.
+                                    ((fit$sampling_weights %||% fit$designs$cluster$weight %||%
+                                        rep(1, nrow(fit$group_posteriors)))[
                                       .multilpa_informative_groups(fit)]))),
                                stringsAsFactors = FALSE),
     assignments = .lta_assignments(fit),
     posteriors = .multilpa_posterior_frame(
       fit, .latents_match_arg(extra$format %||% "long", c("long", "wide"), "format")),
-    entropy = .multilpa_entropy_frame(fit),
+    entropy = .lta_cluster_entropy(fit, .multilpa_entropy_frame(fit)),
     information_criteria = .multilpa_criteria_table(
       fit, definitions = extra$definitions %||% FALSE,
       format = .latents_match_arg(extra$format %||% "wide", c("wide", "long"), "format")),
@@ -520,7 +522,8 @@ print.multilpa_lta <- function(x, ...) {
               if (!is.null(x$cluster))
                 sprintf("group classes of the %d clusters of %s", x$n_clusters, x$cluster),
               if (!is.null(x$ties))
-                sprintf("%d logits held equal", nrow(x$ties$map) - ncol(x$ties$map)))
+                sprintf("%d logits held equal",
+                        nrow(x$ties$map) - ncol(x$ties$map) - (x$ties$n_flat %||% 0L)))
   if (length(pieces) == 0L) pieces <- "homogeneous transitions"
   cat(sprintf(paste0("Latent transition model: %d profiles, %d group %s (%s)\n",
                      "%d groups, %d observations, %d occasions; log-likelihood %.3f, ",
