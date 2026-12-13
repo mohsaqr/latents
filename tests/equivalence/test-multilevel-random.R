@@ -30,7 +30,15 @@ testthat::local_edition(3)
 # class-specific parameters closest. Standard errors are compared where that
 # carrying is a function of one parameter: latents' robust errors times
 # sqrt((G - 1) / G) with Mplus's MLR errors (no CR1 factor there), latents'
-# observed errors with Latent GOLD's.
+# observed errors with Latent GOLD's. Not compared, for want of a reference
+# value: the error of the second loading with three classes and of the slope
+# b of the random effect on a cluster covariate (Mplus prints the error of
+# f BY c#2 and of f ON w, not their covariance with the factor's variance,
+# which the carrying needs; Latent GOLD's reference class is not latents').
+#
+# Tolerances are the agreement shown in the kit's comparison.txt
+# (equivalence/multilevel-parametric) with the margin stated at each; a known
+# difference is bounded above by an expectation beside it.
 
 mplus <- reference_fixture("fixtures/multilevel-random-mplus.json")
 latentgold <- reference_fixture("fixtures/multilevel-random-latentgold.json")
@@ -353,11 +361,12 @@ compare_estimates <- function(fit, reference_values, reference, label, tolerance
                      quantity = sprintf("estimate %s, %s", name, label))
   }))
 }
-compare_errors <- function(errors, reference_values, reference, label, relative, held = character()) {
+compare_errors <- function(errors, reference_values, reference, label, relative, held = character(),
+                           absolute = 0) {
   comparable <- setdiff(names(errors)[!is.na(reference_values$se[names(errors)])], held)
   invisible(lapply(comparable, function(name) {
     expect_reference(errors[[name]], reference_values$se[[name]], reference = reference,
-                     covers = covers, tolerance = 1e-3 + relative * reference_values$se[[name]],
+                     covers = covers, tolerance = absolute + relative * reference_values$se[[name]],
                      quantity = sprintf("standard error %s, %s", name, label))
   }))
 }
@@ -378,22 +387,38 @@ test_that("Latent GOLD's likelihood is latents' under its rule, and its maximum 
     if (run$nodes < max(runs$nodes[runs$model == run$model])) return(invisible())
     # Latent GOLD's rule is not adaptive: its 15-node value is 0.115 above its
     # 50-node value in the random-intercept regression (the finer run is compared).
+    # Shown: within 1.4e-4 at 50 nodes a factor, 1.35e-3 at 25 x 25 nodes
+    # (regb); twice the first, one and a half times the second.
+    two_factors <- identical(run$model, "regb")
     expect_reference(as.numeric(logLik(fit)), run$log_likelihood, reference = latentgold,
-                     covers = covers, tolerance = 2e-3,
+                     covers = covers, tolerance = if (two_factors) 2e-3 else 3e-4,
                      quantity = sprintf("maximized log likelihood, %s", run$run),
                      note = sprintf("latents: adaptive rule; Latent GOLD: %d non-adaptive nodes a factor",
                                     run$nodes))
-    compare_estimates(fit, theirs, latentgold, run$run, function(name) 5e-3)
-    compare_errors(sqrt(diag(vcov(fit))), theirs, latentgold, run$run, relative = 0.02)
+    # Estimates shown within 1.5e-4 (3.0e-4 for regb), observed standard
+    # errors within 7.5e-4 of their size (1.8e-3 for regb): twice that.
+    compare_estimates(fit, theirs, latentgold, run$run,
+                      function(name) if (two_factors) 6e-4 else 3e-4)
+    compare_errors(sqrt(diag(vcov(fit))), theirs, latentgold, run$run,
+                   relative = if (two_factors) 4e-3 else 1.5e-3)
   }))
 })
 
-# Compares a fit with one Mplus run. The decisive likelihood check is
-# latents' own likelihood at Mplus's printed estimates, which may not exceed
-# latents' maximum and lies within 5e-3 of it (estimates printed to three
-# decimals). An estimate agrees within 1e-3 plus 2% of its standard error with
-# a 40-point run and 5% with a 15-point run; a standard error within 1e-3 plus
-# 5%.
+# Compares a fit with one Mplus run. Mplus prints three decimals: half a unit
+# of the third (5e-4) is allowed beside each margin. Shown in comparison.txt:
+# * log likelihood: within 1.0e-3 of the 40-point runs (tolerance 1.6e-3) and
+#   1.6e-3 of the Demo's 15-point runs (2.5e-3); 3.4e-3 for example 10.1, a
+#   15-point run of the full program (5e-3);
+# * latents' maximum less its likelihood at Mplus's printed estimates, which
+#   may not be negative: up to 2.6e-4 (40 points; within [0, 6e-4]), 1.4e-3
+#   (15 points; [0, 3e-3]) and 3.8e-3 (example 10.1; [0, 6e-3]);
+# * estimates: within 0.014 robust standard errors of the 40-point runs
+#   (5e-4 + 0.02 se) and 0.034 of the 15-point runs (5e-4 + 0.045 se);
+# * standard errors: ratios in [0.994, 1.010] (40 points; 5e-4 + 1.5%) and
+#   [0.987, 1.037] (15 points; 5e-4 + 4.5%).
+# Three known differences, each with its cause and an upper bound: Mplus's
+# log likelihood of regg, the Demo's 15-point run of lca3, and the boundary
+# of example 10.1.
 test_that("Mplus's two-level mixtures with random effects are reproduced", {
   skip_on_cran()
   # Example 10.1's random class logit has no spread: Mplus prints a variance
@@ -409,6 +434,7 @@ test_that("Mplus's two-level mixtures with random effects are reproduced", {
     fine <- run$integration_points > 15L
     expect_reference(length(coef(fit)), run$n_parameters, reference = mplus, covers = covers,
                      quantity = sprintf("number of free parameters, %s", run$run), tolerance = 0)
+    difference <- as.numeric(logLik(fit)) - run$log_likelihood
     if (identical(run$model, "regg")) {
       expect_known_difference(
         as.numeric(logLik(fit)), run$log_likelihood, reference = mplus, covers = covers,
@@ -418,9 +444,22 @@ test_that("Mplus's two-level mixtures with random effects are reproduced", {
           "and -1864.973 at 40 integration points at estimates equal to latents' (compared",
           "below). latents' -1864.9472 is the value of stats::integrate() cluster by cluster",
           "at those estimates (-1864.9472) and of Latent GOLD at 50 nodes (-1864.9473)."))
+      # Shown: 0.020 and 0.026 above Mplus; never below it.
+      expect_gt(difference, 0)
+      expect_lt(difference, 0.04)
+    } else if (identical(run$run, "lca3")) {
+      expect_known_difference(
+        as.numeric(logLik(fit)), run$log_likelihood, reference = mplus, covers = covers,
+        tolerance = 2.5e-3, quantity = sprintf("log likelihood, %s", run$run),
+        reason = paste(
+          "The Demo's 15-point run of the three-class model stops 0.012 below the maximum",
+          "that its 40-point run (lca3_fine) and Latent GOLD reach with latents."))
+      expect_gt(difference, 0)
+      expect_lt(difference, 0.02)
     } else {
       expect_reference(as.numeric(logLik(fit)), run$log_likelihood, reference = mplus,
-                       covers = covers, tolerance = if (fine) 2e-3 else 0.015,
+                       covers = covers,
+                       tolerance = if (fine) 1.6e-3 else if (identical(run$model, "ex101")) 5e-3 else 2.5e-3,
                        quantity = sprintf("log likelihood, %s", run$run),
                        note = sprintf("Mplus integrates with %d adaptive points and prints three decimals",
                                       run$integration_points))
@@ -429,22 +468,27 @@ test_that("Mplus's two-level mixtures with random effects are reproduced", {
     gap_quantity <- sprintf("latents' maximum less its likelihood at Mplus's estimates, %s", run$run)
     if (identical(run$run, "lca3")) {
       expect_known_difference(
-        gap, 2.5e-3, reference = mplus, covers = covers, tolerance = 2.5e-3,
+        gap, 1.5e-3, reference = mplus, covers = covers, tolerance = 1.5e-3,
         quantity = gap_quantity,
         reason = paste(
           "The Demo's 15-point run of the three-class model stops 0.012 below the maximum",
           "(a loading of -3.1 with standard error 7.3); its 40-point run (lca3_fine,",
           "compared in full) and Latent GOLD reach latents' maximum."))
+      # Shown: 0.0116. Its estimates and standard errors are compared in the
+      # 40-point run only.
+      expect_lt(gap, 0.02)
       return(invisible())
     }
-    expect_reference(gap, 2.5e-3, reference = mplus, covers = covers, tolerance = 2.5e-3,
+    half_gap <- if (fine) 3e-4 else if (identical(run$model, "ex101")) 3e-3 else 1.5e-3
+    expect_reference(gap, half_gap, reference = mplus, covers = covers, tolerance = half_gap,
                      quantity = gap_quantity,
-                     note = "within [0, 5e-3]: Mplus's printed point (three decimals) is no higher than latents' maximum")
+                     note = sprintf("within [0, %g]: Mplus's printed point (three decimals) is no higher than latents' maximum",
+                                    2 * half_gap))
     robust <- sqrt(diag(vcov(fit, type = "robust"))) * sqrt((n_clusters - 1) / n_clusters)
     estimates <- coef(fit)
     invisible(lapply(setdiff(names(estimates), fit$held), function(name) {
       expect_reference(estimates[[name]], theirs$theta[[name]], reference = mplus, covers = covers,
-                       tolerance = 1e-3 + (if (fine) 0.02 else 0.05) * robust[[name]],
+                       tolerance = 5e-4 + (if (fine) 0.02 else 0.045) * robust[[name]],
                        quantity = sprintf("estimate %s, %s", name, run$run))
     }))
     invisible(lapply(fit$held, function(name) {
@@ -455,8 +499,11 @@ test_that("Mplus's two-level mixtures with random effects are reproduced", {
           "The standard deviation of a random effect without spread: latents reports the",
           "boundary 0, Mplus a variance of 0.003 with standard error 0.003; latents'",
           "likelihood at Mplus's point is no higher than at the boundary."))
+      # Shown: sqrt(0.003) = 0.055.
+      expect_lt(abs(estimates[[name]] - theirs$theta[[name]]), 0.08)
     }))
-    compare_errors(robust, theirs, mplus, run$run, relative = 0.05, held = fit$held)
+    compare_errors(robust, theirs, mplus, run$run, relative = if (fine) 0.015 else 0.045,
+                   held = fit$held, absolute = 5e-4)
   }))
 })
 
