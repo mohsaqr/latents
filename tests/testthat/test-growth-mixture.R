@@ -129,8 +129,11 @@ test_that("growth mixture requests outside the model are refused by class", {
   data <- growth_fixture_data(n = 60L)
   expect_error(mixture_regression(y ~ time, data, 2, random = ~ 1, n_starts = 1),
                class = "latents_bad_argument")
-  expect_error(mixture_regression(y ~ time, data, 2, id = "id", random = ~ 1, n_starts = 1),
-               class = "latents_bad_argument")
+  # Rows classified within the units of `id` (the default class_level) with a
+  # random intercept are the two-level mixture regression (multilevel-random),
+  # not a growth mixture; the call was refused before that model existed.
+  expect_s3_class(mixture_regression(y ~ time, data, 2, id = "id", random = ~ 1, n_starts = 1),
+                  "latents_multilevel_random")
   # Counts, binary, ordinal and censored outcomes are integrated numerically
   # (test-growth-integrated.R); a nominal outcome has no growth mixture.
   data$k <- factor(sample(c("a", "b", "c"), nrow(data), TRUE))
