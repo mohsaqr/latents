@@ -372,6 +372,14 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
   if (length(fits) >= 1L && all(vapply(fits, .latents_comparison_measurement_fit, logical(1)))) {
     return(tested(.multilpa_compare_fits(fits, labels, cutoff)))
   }
+  if (any(vapply(fits, inherits, logical(1), "latents_joint_survival"))) {
+    stop(errorCondition(paste(
+      "`compare_models()` does not take a joint model of a trajectory and a time to",
+      "an event. Compare joint models fitted to the same persons, with the same",
+      "survival family, on the criteria of get_results(fit, \"fit\"); a Cox fit's",
+      "criteria are not comparable with a parametric fit's."),
+      class = "latents_bad_argument", call = NULL))
+  }
   supported <- vapply(fits, function(fit) {
     inherits(fit, "latents_mixture_regression") || inherits(fit, "latents_growth_mixture")
   }, logical(1))

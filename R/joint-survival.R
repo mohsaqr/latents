@@ -86,6 +86,16 @@
                "membership", "variance", "n_starts", "max_iter", "tol", "min_variance",
                "seed", "missing", "select_start", "vcov_type", "random",
                "random_covariance", "random_diagonal", "search")
+  # One class variable, of persons: `n_group_classes = 1`, its default, says
+  # nothing more; any other value asks for group classes the model has not.
+  if ("n_group_classes" %in% given) {
+    if (!isTRUE(.mixture_is_count(args$n_group_classes)) || args$n_group_classes != 1L) {
+      bad_argument(paste(
+        "A joint model with a time to an event has one class variable, that of the",
+        "persons: `n_group_classes` must be 1."))
+    }
+    given <- setdiff(given, "n_group_classes")
+  }
   refused <- setdiff(given, allowed)
   if (length(refused) > 0L) {
     bad_argument(sprintf(paste(
@@ -262,6 +272,8 @@
   kept_rows <- which(has_growth)
   if (length(kept_rows) == 0L) refuse("No row has the repeated outcome with its predictors.")
   unit_values <- data[[id]][kept_rows]
+  .jsurv_warn_persons_dropped(data[[id]], has_id, has_person, has_growth, growth_name,
+                              survival_name)
   unit_levels <- sort(unique(unit_values))
   unit_of_row <- match(unit_values, unit_levels)
   n_units <- length(unit_levels)
@@ -313,6 +325,40 @@
        random_covariance = random_covariance, random_diagonal = random_diagonal,
        variance = variance, membership = membership, common = common,
        n_observations = growth$n, min_variance = min_variance)
+}
+
+#' Warn of the persons `missing = "omit"` left out of a joint model
+#'
+#' A person leaves the model, with the time and the event indicator, when
+#' none of the person's rows has the repeated outcome with its predictors
+#' (as in `lcmm::Jointlcmm()`), or when a variable of the person is missing.
+#' Those without a measure are often the persons whose event came first, so
+#' their number is reported, not only that of their rows.
+#' @param ids The `id` column.
+#' @param has_id,has_person,has_growth Per row: the id, the person's
+#'   variables and the repeated outcome with its predictors are complete
+#'   (each implies the one before).
+#' @param growth_name,survival_name The names of the outcomes.
+#' @return `NULL`, invisibly; warns `latents_rows_dropped`.
+#' @noRd
+.jsurv_warn_persons_dropped <- function(ids, has_id, has_person, has_growth, growth_name,
+                                        survival_name) {
+  all_persons <- unique(ids[has_id])
+  dropped <- setdiff(all_persons, ids[has_growth])
+  if (length(dropped) == 0L) return(invisible(NULL))
+  # With the survival record complete on a row, only the repeated outcome
+  # (or its predictors) kept the person out.
+  unmeasured <- intersect(dropped, ids[has_person])
+  warning(warningCondition(sprintf(paste(
+    "%d of %d persons were left out of the model: %d have no complete row of %s",
+    "(their time and event indicator of %s are complete and are not used) and %d",
+    "lack the time, the event indicator, a predictor of the time or a membership",
+    "covariate. Persons without a measure before their event are not missing at",
+    "random; describe them before reading the classes."),
+    length(dropped), length(all_persons), length(unmeasured), growth_name, survival_name,
+    length(dropped) - length(unmeasured)),
+    class = "latents_rows_dropped", call = NULL))
+  invisible(NULL)
 }
 
 #' Where each parameter of a joint model sits in the packed vector

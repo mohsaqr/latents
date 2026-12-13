@@ -115,9 +115,9 @@
 #'   \item{`latents_boundary_fit`}{A variance or response probability is at
 #'     its bound, a mixing probability is zero, or a membership logit
 #'     coefficient diverges (separation), including pooled and transition
-#'     three-step membership regressions, and the class regressions and count
-#'     models of [three_step()] (no residual variance, a dispersion at the
-#'     Poisson limit, a class of zero counts). The usual normal approximation for
+#'     three-step membership regressions, and the class regressions, count and
+#'     survival models of [three_step()] (no residual variance, a dispersion at
+#'     the Poisson limit, a class of zero counts or without an event). The normal approximation for
 #'     Wald inference does not apply at the parameter boundary, so standard
 #'     errors are unavailable under the requested inference method.}
 #'   \item{`latents_singular_information`}{The observed information is not
@@ -204,7 +204,7 @@
 #' \describe{
 #'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
 #'     fit (cross-level family, noise component, person-centred or -scaled
-#'     indicators), or [monte_carlo()] cannot refit a model as specified
+#'     indicators, a joint model with a time to an event), or [monte_carlo()] cannot refit a model as specified
 #'     (known classes, random-intercept transitions, additive or cross-level
 #'     family, [fit_staged()], sampling design, `fixed` under another number
 #'     of classes).}
@@ -316,7 +316,7 @@
 #'   \item{`latents_no_time`}{A sequence table or function was requested for a
 #'     fit made without `time`.}
 #'   \item{`latents_unsupported_prediction`}{`predict()` was called on a
-#'     membership-covariate fit or a latent transition fit, for which
+#'     membership-covariate fit, a latent transition fit or a [joint-survival] fit, for which
 #'     prediction is not implemented; the posterior probabilities of the
 #'     fitted rows are `get_results(x, "posteriors")`.}
 #'   \item{`latents_missing_package`}{A required package from `Suggests` is
@@ -390,7 +390,7 @@
 #'     `missing = "error"` met a missing value in a variable the model uses.}
 #'   \item{`latents_rows_dropped`}{[mixture_regression()] with
 #'     `missing = "omit"` dropped incomplete rows; the message states how
-#'     many.}
+#'     many, and a joint model warns of the persons left out with them.}
 #'   \item{`latents_no_valid_start`}{Every [mixture_regression()] start
 #'     degenerated: a class emptied or its variance collapsed.}
 #'   \item{`latents_degenerate_start`}{Some [mixture_regression()] starts

@@ -126,9 +126,9 @@ raises \code{latents_all_starts_failed}.}
 \item{\code{latents_boundary_fit}}{A variance or response probability is at
 its bound, a mixing probability is zero, or a membership logit
 coefficient diverges (separation), including pooled and transition
-three-step membership regressions, and the class regressions and count
-models of \code{\link[=three_step]{three_step()}} (no residual variance, a dispersion at the
-Poisson limit, a class of zero counts). The usual normal approximation for
+three-step membership regressions, and the class regressions, count and
+survival models of \code{\link[=three_step]{three_step()}} (no residual variance, a dispersion at
+the Poisson limit, a class of zero counts or without an event). The normal approximation for
 Wald inference does not apply at the parameter boundary, so standard
 errors are unavailable under the requested inference method.}
 \item{\code{latents_singular_information}}{The observed information is not
@@ -219,7 +219,7 @@ analysis.
 \describe{
 \item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
  fit (cross-level family, noise component, person-centred or -scaled
- indicators), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
+ indicators, a joint model with a time to an event), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
  (known classes, random-intercept transitions, additive or cross-level
  family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
  of classes).}
@@ -331,7 +331,7 @@ whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a
 fit made without \code{time}.}
 \item{\code{latents_unsupported_prediction}}{\code{predict()} was called on a
-membership-covariate fit or a latent transition fit, for which
+membership-covariate fit, a latent transition fit or a \link{joint-survival} fit, for which
 prediction is not implemented; the posterior probabilities of the
 fitted rows are \code{get_results(x, "posteriors")}.}
 \item{\code{latents_missing_package}}{A required package from \code{Suggests} is
@@ -409,7 +409,7 @@ rank deficient.}
 \code{missing = "error"} met a missing value in a variable the model uses.}
 \item{\code{latents_rows_dropped}}{\code{\link[=mixture_regression]{mixture_regression()}} with
 \code{missing = "omit"} dropped incomplete rows; the message states how
-many.}
+many, and a joint model warns of the persons left out with them.}
 \item{\code{latents_no_valid_start}}{Every \code{\link[=mixture_regression]{mixture_regression()}} start
 degenerated: a class emptied or its variance collapsed.}
 \item{\code{latents_degenerate_start}}{Some \code{\link[=mixture_regression]{mixture_regression()}} starts

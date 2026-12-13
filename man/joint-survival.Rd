@@ -82,7 +82,11 @@ numerical Jacobian of the analytic score; the Cox baseline jumps are
 parameters of it) or, with \code{vcov_type = "robust"}, the sandwich with the
 persons' scores. The Cox log likelihood is that of the step-function
 baseline, and the baseline jumps are not counted in \code{n_parameters}, as
-for the survival mixtures.
+for the survival mixtures. A Cox fit's log likelihood, AIC, BIC and the
+other criteria are therefore not comparable with those of a parametric
+family (the two likelihoods are on different measures of the time, and
+the Cox baseline is not counted): compare Cox fits with Cox fits, and
+parametric fits with parametric fits.
 }
 
 \section{Tables}{
@@ -101,7 +105,11 @@ predictors' means, \verb{times =} choosing the times), \code{"baseline"} (Cox),
 \code{summary()}, \code{as.data.frame()} (the coefficients), \code{coef()}, \code{vcov()},
 \code{confint()}, \code{logLik()}, \code{nobs()} (persons) and \code{\link[=label_profiles]{label_profiles()}} apply;
 \code{plot()} draws the class trajectories and the class survival curves side
-by side.
+by side. \code{predict()} and \code{simulate()} are not implemented
+(\code{latents_unsupported_prediction}, \code{latents_unsupported_simulation}),
+and \code{\link[=enumerate_regressions]{enumerate_regressions()}} and \code{\link[=compare_models]{compare_models()}} do not take a joint
+model (\code{latents_bad_argument}): fit each number of classes and read
+\code{get_results(fit, "fit")}.
 }
 
 \section{Conditions}{
@@ -110,12 +118,15 @@ Errors: \code{latents_bad_argument} for a list without exactly one repeated
 Gaussian outcome and one \code{Surv()} outcome, for \code{class_level} other than
 \code{"group"}, and for the arguments the joint model does not take
 (\code{weights}, \code{cluster}, \code{known_class}, \code{constraints},
-\code{residual_correlation}, \code{n_group_classes} and those of other families);
-\code{latents_bad_data} when the time, its indicator, a predictor of the time
-or a membership covariate varies within a person;
+\code{residual_correlation}, \code{n_group_classes} other than 1 and those of
+other families); \code{latents_bad_data} when the time, its indicator, a
+predictor of the time or a membership covariate varies within a person;
 \code{latents_missing_data}; \code{latents_not_identified} for random effects the
 design cannot separate; \code{latents_no_valid_start} when every start
-degenerates. Warnings: \code{latents_unconverged}; \code{latents_random_boundary}
+degenerates. Warnings: \code{latents_rows_dropped} when \code{missing = "omit"}
+leaves out persons (a person without a complete row of the repeated
+outcome leaves with the time and its indicator; the warning counts
+them); \code{latents_unconverged}; \code{latents_random_boundary}
 when a random effect's variance is estimated at zero or their covariance
 matrix is singular; \code{latents_boundary_fit} when a class has no event of
 its own or a coefficient of the time runs off. The coordinates concerned

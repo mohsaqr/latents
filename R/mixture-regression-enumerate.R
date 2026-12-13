@@ -173,6 +173,14 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
     .multilpa_reject_extra_arguments(arguments[unknown], "enumerate_regressions()",
       "Its `...` takes named arguments of mixture_regression(), such as `family`, `id` or `common`.")
   }
+  if (is.list(formula) && !inherits(formula, "formula") && .jsurv_is_joint(formula)) {
+    stop(errorCondition(paste(
+      "enumerate_regressions() does not enumerate joint models of a trajectory and",
+      "a time to an event (a `Surv()` outcome in a list of formulas): its table,",
+      "tree and bootstrap test read the fit of one outcome. Fit each number of",
+      "classes with mixture_regression() and compare their get_results(fit,",
+      "\"fit\")."), class = "latents_bad_argument", call = NULL))
+  }
   if (!is.null(arguments$known_class)) {
     stop(errorCondition(paste(
       "enumerate_regressions() does not enumerate fits with `known_class`: fit",

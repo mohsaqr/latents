@@ -76,7 +76,11 @@
 #' parameters of it) or, with `vcov_type = "robust"`, the sandwich with the
 #' persons' scores. The Cox log likelihood is that of the step-function
 #' baseline, and the baseline jumps are not counted in `n_parameters`, as
-#' for the survival mixtures.
+#' for the survival mixtures. A Cox fit's log likelihood, AIC, BIC and the
+#' other criteria are therefore not comparable with those of a parametric
+#' family (the two likelihoods are on different measures of the time, and
+#' the Cox baseline is not counted): compare Cox fits with Cox fits, and
+#' parametric fits with parametric fits.
 #'
 #' @section Tables:
 #' `get_results()` returns one tidy data frame per name: `"coefficients"`
@@ -93,19 +97,26 @@
 #' `summary()`, `as.data.frame()` (the coefficients), `coef()`, `vcov()`,
 #' `confint()`, `logLik()`, `nobs()` (persons) and [label_profiles()] apply;
 #' `plot()` draws the class trajectories and the class survival curves side
-#' by side.
+#' by side. `predict()` and `simulate()` are not implemented
+#' (`latents_unsupported_prediction`, `latents_unsupported_simulation`),
+#' and [enumerate_regressions()] and [compare_models()] do not take a joint
+#' model (`latents_bad_argument`): fit each number of classes and read
+#' `get_results(fit, "fit")`.
 #'
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for a list without exactly one repeated
 #' Gaussian outcome and one `Surv()` outcome, for `class_level` other than
 #' `"group"`, and for the arguments the joint model does not take
 #' (`weights`, `cluster`, `known_class`, `constraints`,
-#' `residual_correlation`, `n_group_classes` and those of other families);
-#' `latents_bad_data` when the time, its indicator, a predictor of the time
-#' or a membership covariate varies within a person;
+#' `residual_correlation`, `n_group_classes` other than 1 and those of
+#' other families); `latents_bad_data` when the time, its indicator, a
+#' predictor of the time or a membership covariate varies within a person;
 #' `latents_missing_data`; `latents_not_identified` for random effects the
 #' design cannot separate; `latents_no_valid_start` when every start
-#' degenerates. Warnings: `latents_unconverged`; `latents_random_boundary`
+#' degenerates. Warnings: `latents_rows_dropped` when `missing = "omit"`
+#' leaves out persons (a person without a complete row of the repeated
+#' outcome leaves with the time and its indicator; the warning counts
+#' them); `latents_unconverged`; `latents_random_boundary`
 #' when a random effect's variance is estimated at zero or their covariance
 #' matrix is singular; `latents_boundary_fit` when a class has no event of
 #' its own or a coefficient of the time runs off. The coordinates concerned
@@ -402,8 +413,14 @@ utils::globalVariables(c("value", "panel"))
                      column("Parameter", "parameter", "label"),
                      column("Term", "term", "label"), column("With", "with_term", "label"),
                      column("Estimate", "estimate"), interval)),
-    trajectories = list(title = sprintf("Class trajectories (%s%% CI)", percent),
-                        display = NULL),
+    trajectories = list(
+      title = sprintf("Class trajectories (%s%% CI)", percent),
+      display = c(list(column("Outcome", "outcome", "label"),
+                       column("Class", "class", "label")),
+                  lapply(setdiff(names(table), c("outcome", "class", "estimate", "std_error",
+                                                 "conf_low", "conf_high")),
+                         function(time) column(time, time)),
+                  list(column("Estimate", "estimate"), interval))),
     fit = list(title = "Model fit", display = NULL),
     assignments = list(title = "Class assignments", display = NULL),
     starts = list(title = "Starts", display = NULL))
@@ -563,6 +580,37 @@ logLik.latents_joint_survival <- function(object, ...) {
 #' @noRd
 #' @export
 nobs.latents_joint_survival <- function(object, ...) object$spec$n_units
+
+#' Predictions of a joint model are not implemented
+#'
+#' @param object A `latents_joint_survival` fit.
+#' @param ... Unused.
+#' @return Nothing: raises `latents_unsupported_prediction`.
+#' @noRd
+#' @export
+predict.latents_joint_survival <- function(object, ...) {
+  stop(errorCondition(paste(
+    "predict() is not implemented for a joint model of a trajectory and a time to",
+    "an event. The fitted persons' classes and posterior probabilities are",
+    "get_results(x, \"assignments\"); the class trajectories and survival curves",
+    "are get_results(x, \"trajectories\") and get_results(x, \"survival\", times = )."),
+    class = "latents_unsupported_prediction", call = NULL))
+}
+
+#' Simulation from a joint model is not implemented
+#'
+#' @param object A `latents_joint_survival` fit.
+#' @param nsim,seed,... Unused.
+#' @return Nothing: raises `latents_unsupported_simulation`.
+#' @noRd
+#' @export
+simulate.latents_joint_survival <- function(object, nsim = 1, seed = NULL, ...) {
+  stop(errorCondition(paste(
+    "simulate() is not implemented for a joint model of a trajectory and a time",
+    "to an event: a draw needs a censoring distribution and measurement times",
+    "that stop at the event, which the model does not describe."),
+    class = "latents_unsupported_simulation", call = NULL))
+}
 
 #' Plot of a joint model: class trajectories and class survival curves
 #'
