@@ -217,7 +217,7 @@
 #'   `value` or `equal`. See [latents-constraints].
 #' @param integration_points Quadrature points per random effect of a growth
 #'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
-#' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
+#' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`), or the clusters of `cluster` one on the class logits of their persons (`class_level = "group"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
@@ -630,6 +630,15 @@ mixture_regression <- function(formula, data, n_classes,
   # effects (R/multilevel-random.R): a random intercept of the outcome
   # (`random`) or a random effect on the class logits (`random_membership`).
   if (.mlr_regression_requested(random, class_level, random_membership, cluster)) {
+    # Persons with a trajectory classified within their clusters: occasions
+    # in persons (`id`, `class_level = "group"`) in clusters (`cluster`).
+    if (identical(class_level, "group") && is.null(random)) {
+      return(.mlr_trajectory_fit(
+        formula, data, n_classes, family, id, cluster, n_group_classes, common,
+        membership, group_membership, variance, thresholds, link, as.integer(n_starts),
+        as.integer(max_iter), tol, min_variance, seed, missing, random,
+        integration_points, select_start, names(fitting_call)[-1L], fitting_call))
+    }
     return(.mlr_regression_fit(
       formula, data, n_classes, family, id, class_level, n_group_classes, common,
       membership, group_membership, variance, as.integer(n_starts),

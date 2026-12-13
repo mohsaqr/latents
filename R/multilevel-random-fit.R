@@ -377,6 +377,124 @@
   !is.null(random) && identical(class_level, "observation") && is.null(cluster)
 }
 
+#' Fit a two-level latent class growth model with a random class logit
+#'
+#' [mixture_regression()] with `id` (the persons), `class_level = "group"`,
+#' `cluster` (the clusters of the persons) and `random_membership = TRUE`:
+#' occasions within persons within clusters. A person's repeated measures
+#' follow the trajectory of its class, without random effects within the
+#' class, and the class logits of the persons of a cluster share a normal
+#' random effect (Mplus User's Guide example 10.11).
+#' @inheritParams mixture_regression
+#' @param supplied Names of the arguments the caller gave.
+#' @param call The caller's call.
+#' @return A `latents_multilevel_random` fit of kind `"trajectory"`.
+#' @noRd
+.mlr_trajectory_fit <- function(formula, data, n_classes, family, id, cluster,
+                                n_group_classes, common, membership, group_membership,
+                                variance, thresholds, link, n_starts, max_iter, tol,
+                                min_variance, seed, missing, random, integration_points,
+                                select_start, supplied, call) {
+  .mlr_check_supplied(
+    supplied,
+    c("formula", "data", "n_classes", "family", "id", "class_level", "cluster",
+      "n_group_classes", "common", "membership", "group_membership", "variance", "thresholds", "link", "n_starts",
+      "max_iter", "tol", "min_variance", "seed", "missing", "random_membership",
+      "integration_points", "select_start"),
+    "A latent class growth model with a random class logit of the clusters")
+  families <- c("binomial", "ordinal", "gaussian", "poisson")
+  .latents_require(
+    "A random class logit of the clusters of persons needs `id` (the persons) and `cluster` (their clusters)" =
+      !is.null(id) && !is.null(cluster),
+    "`random_membership = TRUE` with `class_level = \"group\"` is the latent class growth model of persons within clusters, for `family` \"binomial\", \"ordinal\", \"gaussian\" or \"poisson\"" =
+      family %in% families,
+    "`random_membership = TRUE` needs at least two classes" = n_classes >= 2L,
+    "A random class logit of the clusters of persons is fitted with `n_group_classes = 1`: group classes of the clusters are the model without `random_membership`" =
+      n_group_classes == 1L,
+    "`variance` must be \"varying\" or \"equal\" with a random class logit" =
+      variance %in% c("varying", "equal"),
+    "`cluster` must name a column of `data` other than `id`" =
+      cluster %in% names(data) && !identical(cluster, id))
+  points <- .mlr_points(integration_points)
+  # The model without the random effect: the single-level latent class
+  # growth model, by the regression engine's own search.
+  baseline <- mixture_regression(
+    formula = formula, data = data, n_classes = n_classes, family = family, id = id,
+    class_level = "group", common = common, membership = membership, variance = variance,
+    thresholds = thresholds, link = link, n_starts = n_starts, max_iter = max_iter,
+    tol = tol, min_variance = min_variance, seed = seed, missing = missing,
+    select_start = select_start, vcov_type = "none")
+  base_spec <- baseline$spec
+  kept <- data[base_spec$kept_rows, , drop = FALSE]
+  person <- base_spec$group_index
+  n_units <- base_spec$n_groups
+  first_row <- match(seq_len(n_units), person)
+  values <- kept[[cluster]]
+  if (anyNA(values)) {
+    stop(errorCondition(sprintf(
+      "`cluster` (`%s`) has missing values on rows of the fit.", cluster),
+      class = "latents_bad_data", call = NULL))
+  }
+  varies <- vapply(split(values, person), function(one) length(unique(one)) > 1L,
+                   logical(1))
+  if (any(varies)) {
+    stop(errorCondition(sprintf(paste(
+      "The persons of `%s` are nested in the clusters of `%s`: every row of a",
+      "person must have one cluster, and %d persons have several."), id, cluster,
+      sum(varies)), class = "latents_bad_data", call = NULL))
+  }
+  cluster_levels <- sort(unique(values))
+  cluster_index <- match(values[first_row], cluster_levels)
+  .mlr_check_clusters(cluster_index, .mlr_cluster_parameters(
+    n_classes, 1L, TRUE, FALSE,
+    length(attr(stats::terms(group_membership), "term.labels"))))
+  # The outcome on its rows, as one of several outcomes is built: the
+  # classes belong to the persons, so its own membership is never free.
+  no_formula <- stats::as.formula("~ 1", env = baseenv())
+  outcome <- .mixture_spec(
+    formula, kept, 1L, family, NULL, "observation", 1L, common, no_formula, no_formula,
+    variance, min_variance, "error", thresholds = thresholds, link = link, joint = TRUE)
+  stopifnot("the outcome's rows must be those of the baseline fit" =
+              outcome$n == base_spec$n)
+  outcome$n_classes <- n_classes
+  outcome$w <- matrix(1, outcome$n, 1L, dimnames = list(NULL, "(Intercept)"))
+  outcome$intercept_only <- TRUE
+  outcome$unit_index <- person
+  outcome$acceleration <- "none"
+  template <- baseline$params
+  template$gamma <- matrix(0, 1L, n_classes)
+  block <- .mlr_block_trajectory(outcome, template)
+  covariates <- base_spec$w[, colnames(base_spec$w) != "(Intercept)", drop = FALSE]
+  spec <- .mlr_spec(
+    list(block), cluster_index, n_classes, 1L,
+    covariates = if (ncol(covariates)) covariates,
+    factor_covariates = .mlr_cluster_covariates(
+      .mlr_covariate_terms(group_membership, kept[first_row, , drop = FALSE]),
+      cluster_index, "group_membership"),
+    random_membership = TRUE, integration_points = points, reference = 1L)
+  full <- .mixture_pack(outcome, template)
+  base <- rep(0, length(spec$names))
+  base[spec$index$intercepts] <- baseline$params$gamma[1L, spec$free]
+  base[spec$index$slopes] <- as.vector(baseline$params$gamma[-1L, spec$free, drop = FALSE])
+  base[spec$index$blocks[[1L]]] <- full[.mvr_own(outcome, names(full))]
+  .mlr_finish(
+    spec, base, spread = rep(1, n_classes - 1L),
+    settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
+                    tol = tol, seed = seed, integration_points = points,
+                    select_start = select_start),
+    baseline = list(log_likelihood = baseline$log_likelihood,
+                    n_parameters = baseline$n_parameters,
+                    theta = stats::setNames(base, spec$names)),
+    fields = list(
+      kind = "trajectory", class_noun = "class", call = call, id = cluster, person = id,
+      formula = formula, family = family, response = base_spec$response_name,
+      cluster_values = cluster_levels, person_values = base_spec$group_levels,
+      n_observations = n_units, n_rows = base_spec$n,
+      informative = rep(TRUE, n_units), n_informative = n_units,
+      n_clusters = spec$n_clusters, n_classes = n_classes, n_group_classes = 1L,
+      variance = variance, random_intercept = FALSE))
+}
+
 #' Fit a two-level regression mixture with cluster random effects
 #'
 #' [mixture_regression()] with `id`, `class_level = "observation"` and

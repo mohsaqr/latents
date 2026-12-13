@@ -254,6 +254,60 @@
     })
 }
 
+#' A trajectory: the repeated measures of one outcome per unit
+#'
+#' The unit is a person with several rows; its density in class k is the
+#' product over its rows of the class's regression of the outcome on time,
+#' without random effects within the class (a latent class growth model).
+#' The regression is the single-outcome engine's, of any of its families
+#' without random effects: its packed coefficients, thresholds and scale
+#' parameters are the block's.
+#' @param outcome The engine's specification of the outcome on its rows, with
+#'   `unit_index` (the unit of each row, every unit present) and the classes
+#'   of the mixture (as `.mvr_spec()` builds an outcome).
+#' @param template A parameter list of the outcome with the right shapes.
+#' @return A block; `unpack(par)` gives the outcome's parameter list.
+#' @noRd
+.mlr_block_trajectory <- function(outcome, template) {
+  full <- .mixture_pack(outcome, template)
+  own <- .mvr_own(outcome, names(full))
+  names <- names(full)[own]
+  n_classes <- outcome$n_classes
+  unpack <- function(par) {
+    full[own] <- par
+    .mixture_unpack(outcome, full, template)
+  }
+  lower <- rep(-Inf, length(names))
+  lower[startsWith(names, "log_sigma.")] <- 0.5 * log(outcome$min_variance)
+  lower[startsWith(names, "log_dispersion.")] <- log(.latents_min_dispersion)
+  classed <- grepl("^[a-z_]+\\.class_[0-9]+(\\.|$)", names)
+  of_class <- rep(NA_integer_, length(names))
+  of_class[classed] <- as.integer(sub("^[a-z_]+\\.class_([0-9]+).*$", "\\1", names[classed]))
+  rest <- sub("^[a-z_]+\\.(class_[0-9]+|common|all)\\.?", "", names)
+  kind <- sub("\\..*$", "", names)
+  layout <- data.frame(
+    block = ifelse(kind == "coefficient", "coefficient",
+                   ifelse(kind %in% c("threshold", "log_threshold_gap"), "threshold", kind)),
+    class = of_class,
+    term = ifelse(kind == "log_threshold_gap", paste0("log_gap:", rest),
+                  ifelse(nzchar(rest), rest, "(residual)")))
+  no_prior <- matrix(0, outcome$n, n_classes)
+  list(
+    kind = "trajectory", names = paste0("trajectory.", names), shifted = FALSE,
+    layout = layout, lower = lower, family = outcome$family, outcome = outcome,
+    unpack = unpack,
+    log_density = function(par, shift = NULL) {
+      unname(rowsum(.mixture_log_density(outcome, unpack(par)), outcome$unit_index,
+                    reorder = TRUE))
+    },
+    scores = function(par, weight, shift = NULL) {
+      rows <- .mixture_unit_scores(
+        outcome, unpack(par),
+        list(tau = weight[outcome$unit_index, , drop = FALSE], log_prior = no_prior))
+      unname(rowsum(rows[, own, drop = FALSE], outcome$unit_index, reorder = TRUE))
+    })
+}
+
 # ---------------------------------------------------------------------------
 # Specification and parameters
 
