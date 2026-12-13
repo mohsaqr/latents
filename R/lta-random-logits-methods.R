@@ -55,15 +55,21 @@
 #' evaluation and every node is kept. A cluster whose units are about as
 #' likely in either profile has an integrand with a flat top, so the number
 #' of nodes follows the data: a fit starts with 15 per effect, and while the
-#' next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the log
-#' likelihood at the estimates by more than 1e-5, the model is maximized
-#' again under it (`integration_points` in `"fit"`). `quadrature_change` is
-#' the change under four more nodes than the rule kept: the size of the
-#' integration error, warned of above 0.01. At the start and the end of every
-#' search the rule is also compared with one over every mode found by a scan
-#' of the integrand on a fixed grid; when the two differ by more than 1e-6
-#' the fit integrates over every mode (`multimodal_clusters` in `"fit"`) and,
-#' when by more than 0.01, warns.
+#' next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the
+#' clusters' log likelihoods at the estimates by more than 1e-5 (summed in
+#' absolute value, so that errors of opposite sign do not cancel), the model
+#' is maximized again under it (`integration_points` in `"fit"`). After the
+#' last rule one as far above it as the last step is compared; if that still
+#' moves the clusters by more than 1e-5 the fit warns and reports
+#' `rule_settled = FALSE` (`rule_change` is the last comparison).
+#' `quadrature_change` is the change under four more nodes than the rule
+#' kept, summed over clusters in absolute value, warned of above 0.01. At the
+#' start and the end of every search the rule is also compared with one over
+#' every mode found by a scan of the integrand on a fixed grid, in the
+#' clusters where the scan finds more than one mode; when they differ by more
+#' than 1e-6 those clusters are integrated over every mode, the others
+#' keeping their rule (`multimodal_clusters` in `"fit"`), and when by more
+#' than 0.01 the fit warns.
 #'
 #' The model without random effects is fitted first by [lta()]'s own search
 #' (`n_starts`, `search`, `seed`); it is the model at variances of zero. The
@@ -86,7 +92,12 @@
 #' likelihood with its loadings at zero, the other estimates as they are, is
 #' within the convergence gain of the maximum: the fit warns
 #' (`latents_random_boundary`), the loadings are reported as zero without
-#' standard errors, and the parameters, AIC and BIC still count them.
+#' standard errors, and the parameters, AIC and BIC still count them. With
+#' two effects the first kind of coefficient has no variance when its own
+#' loadings can be set to zero in the same sense; the second kind's loadings
+#' are then rotated so that its first cross-loading is zero, and that
+#' cross-loading is held with them (it only fixed the rotation), the other
+#' parameters keeping their standard errors.
 #' `"fit"` gives the likelihood-ratio statistic against the model without
 #' random effects; its p-value is the 50:50 mixture of zero and a chi-square
 #' with one degree of freedom (Self & Liang, 1987) when one loading is
@@ -139,10 +150,15 @@
 #' is one unit; `latents_too_few_groups` for no more clusters than loadings
 #' and the logits they move, or a robust covariance with no more clusters
 #' than parameters; `latents_no_converge` from `vcov()` of a fit that did not
-#' converge or whose information is singular. Warnings: `latents_no_converge`, `latents_random_boundary`,
+#' converge, and `latents_singular_information` from `vcov()` of one whose
+#' information is singular. Warnings: `latents_no_converge`, `latents_random_boundary`,
 #' `latents_boundary` (response probabilities at 0 or 1),
-#' `latents_quadrature_inaccurate`, `latents_quadrature_multimodal` and
-#' `latents_singular_information`.
+#' `latents_quadrature_inaccurate` (four more nodes change the clusters' log
+#' likelihoods by more than 0.01 in all, or the ladder of rules ended
+#' unsettled), `latents_quadrature_multimodal` and
+#' `latents_singular_information`. The model without random effects is
+#' fitted first with one core whatever `cores` is; its own warnings come
+#' with "In the model without random effects:" before them.
 #'
 #' @return [lta()] returns an object of class `multilpa_random_lta`: a list
 #'   with the estimates (`theta`), the log likelihood, the rows' profile
@@ -232,10 +248,21 @@ utils::globalVariables(c("cluster_rank", "deviation", "deviation_low", "deviatio
     c(initial, transition)
   }
   if (!marginal) return(at(rep(0, nrow(parts$shift))))
-  rule <- .agh_rule(15L, spec$n_random)
-  weight <- exp(rule$log_weight + rowSums(stats::dnorm(rule$nodes, log = TRUE)))
-  Reduce(`+`, lapply(seq_len(nrow(rule$nodes)), function(m) {
-    weight[m] * at(drop(parts$shift %*% rule$nodes[m, ]))
+  # A trapezoid sum over seven standard deviations each way, its step one
+  # over the largest standard deviation s of a logit (at most a half): the
+  # integrand is a logistic of a linear form, analytic in a strip of
+  # half-width pi / s, so the error falls as exp(-2 pi^2 / (s h)), about 1e-8
+  # here at any s. A Gauss-Hermite rule converges slowly on such near-steps
+  # (15 nodes are 1.5e-2 off at s = 6).
+  spread <- max(sqrt(rowSums(parts$shift^2)), 1e-8)
+  step <- min(0.5, 1 / spread)
+  half <- ceiling(7 / step)
+  grid <- seq(-half, half) * step
+  nodes <- as.matrix(expand.grid(rep(list(grid), ncol(parts$shift))))
+  weight <- exp(rowSums(stats::dnorm(nodes, log = TRUE)))
+  weight <- weight / sum(weight)
+  Reduce(`+`, lapply(seq_len(nrow(nodes)), function(m) {
+    weight[m] * at(drop(parts$shift %*% nodes[m, ]))
   }))
 }
 
@@ -402,8 +429,10 @@ utils::globalVariables(c("cluster_rank", "deviation", "deviation_low", "deviatio
       implied <- tcrossprod(.lrl_unpack(spec, fit$theta)$loadings)
       dimnames(implied) <- list(spec$effects$labels$name, spec$effects$labels$name)
       spread <- sqrt(diag(implied))
-      correlation <- implied[cbind(rows$first, rows$second)] /
-        (spread[rows$first] * spread[rows$second])
+      product <- spread[rows$first] * spread[rows$second]
+      # No correlation is defined where either coefficient has no variance.
+      correlation <- ifelse(product > 0, implied[cbind(rows$first, rows$second)] / product,
+                            NA_real_)
       data.frame(coefficient = rows$first, with = rows$second,
                  parameter = ifelse(rows$first == rows$second, "variance", "covariance"),
                  rows[measured], correlation = unname(correlation))
@@ -484,6 +513,7 @@ utils::globalVariables(c("cluster_rank", "deviation", "deviation_low", "deviatio
         boundary = fit$boundary, n_best_replicated = fit$n_best_replicated,
         integration_points = spec$integration_points,
         quadrature_change = fit$quadrature_change,
+        rule_settled = fit$rule_settled %||% NA, rule_change = fit$rule_change %||% NA_real_,
         multimodal_clusters = fit$n_multimodal, multimodal_change = fit$mode_change,
         baseline_log_likelihood = fit$baseline$log_likelihood,
         lr_statistic = test$statistic, lr_df = test$df, lr_p_value = test$p_value)

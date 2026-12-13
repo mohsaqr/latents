@@ -65,15 +65,21 @@ first rule at the integrand's mode gives; it is placed afresh at every
 evaluation and every node is kept. A cluster whose units are about as
 likely in either profile has an integrand with a flat top, so the number
 of nodes follows the data: a fit starts with 15 per effect, and while the
-next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the log
-likelihood at the estimates by more than 1e-5, the model is maximized
-again under it (\code{integration_points} in \code{"fit"}). \code{quadrature_change} is
-the change under four more nodes than the rule kept: the size of the
-integration error, warned of above 0.01. At the start and the end of every
-search the rule is also compared with one over every mode found by a scan
-of the integrand on a fixed grid; when the two differ by more than 1e-6
-the fit integrates over every mode (\code{multimodal_clusters} in \code{"fit"}) and,
-when by more than 0.01, warns.
+next rule of 15, 25, 41, 61 (two effects: 15, 21, 29) changes the
+clusters' log likelihoods at the estimates by more than 1e-5 (summed in
+absolute value, so that errors of opposite sign do not cancel), the model
+is maximized again under it (\code{integration_points} in \code{"fit"}). After the
+last rule one as far above it as the last step is compared; if that still
+moves the clusters by more than 1e-5 the fit warns and reports
+\code{rule_settled = FALSE} (\code{rule_change} is the last comparison).
+\code{quadrature_change} is the change under four more nodes than the rule
+kept, summed over clusters in absolute value, warned of above 0.01. At the
+start and the end of every search the rule is also compared with one over
+every mode found by a scan of the integrand on a fixed grid, in the
+clusters where the scan finds more than one mode; when they differ by more
+than 1e-6 those clusters are integrated over every mode, the others
+keeping their rule (\code{multimodal_clusters} in \code{"fit"}), and when by more
+than 0.01 the fit warns.
 
 The model without random effects is fitted first by \code{\link[=lta]{lta()}}'s own search
 (\code{n_starts}, \code{search}, \code{seed}); it is the model at variances of zero. The
@@ -96,7 +102,12 @@ is the boundary of a variance. An effect is on that boundary when the log
 likelihood with its loadings at zero, the other estimates as they are, is
 within the convergence gain of the maximum: the fit warns
 (\code{latents_random_boundary}), the loadings are reported as zero without
-standard errors, and the parameters, AIC and BIC still count them.
+standard errors, and the parameters, AIC and BIC still count them. With
+two effects the first kind of coefficient has no variance when its own
+loadings can be set to zero in the same sense; the second kind's loadings
+are then rotated so that its first cross-loading is zero, and that
+cross-loading is held with them (it only fixed the rotation), the other
+parameters keeping their standard errors.
 \code{"fit"} gives the likelihood-ratio statistic against the model without
 random effects; its p-value is the 50:50 mixture of zero and a chi-square
 with one degree of freedom (Self & Liang, 1987) when one loading is
@@ -155,10 +166,15 @@ that changes within a unit; \code{latents_not_identified} when every cluster
 is one unit; \code{latents_too_few_groups} for no more clusters than loadings
 and the logits they move, or a robust covariance with no more clusters
 than parameters; \code{latents_no_converge} from \code{vcov()} of a fit that did not
-converge or whose information is singular. Warnings: \code{latents_no_converge}, \code{latents_random_boundary},
+converge, and \code{latents_singular_information} from \code{vcov()} of one whose
+information is singular. Warnings: \code{latents_no_converge}, \code{latents_random_boundary},
 \code{latents_boundary} (response probabilities at 0 or 1),
-\code{latents_quadrature_inaccurate}, \code{latents_quadrature_multimodal} and
-\code{latents_singular_information}.
+\code{latents_quadrature_inaccurate} (four more nodes change the clusters' log
+likelihoods by more than 0.01 in all, or the ladder of rules ended
+unsettled), \code{latents_quadrature_multimodal} and
+\code{latents_singular_information}. The model without random effects is
+fitted first with one core whatever \code{cores} is; its own warnings come
+with "In the model without random effects:" before them.
 }
 
 \examples{

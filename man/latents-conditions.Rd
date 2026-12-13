@@ -555,7 +555,7 @@ perfectly correlated random effects), or, with \code{residual_correlation},
 the residual variance, process variance or process rate is on its
 bound, or a cluster random effect of \link{multilevel-random} or \link{lta-random-logits} has no spread; the standard errors of those parameters are not reported.}
 \item{\code{latents_quadrature_inaccurate}}{\link{growth-integration}, \link{multilevel-random}, \link{lta-random-logits}: four more
-quadrature points per random effect change the log likelihood at the estimates by more than 0.01; raise \code{integration_points}.}
+quadrature points per random effect change the log likelihood at the estimates by more than 0.01; raise \code{integration_points} (\link{lta-random-logits} chooses its own number of points and warns when its finest rule still moves the log likelihood).}
 \item{\code{latents_quadrature_multimodal}}{\link{multilevel-random}, \link{lta-random-logits}: integrating clusters over all the modes of their integrands changes the log likelihood by more than 0.01.}
 \item{\code{latents_singular_covariance}}{A growth mixture with correlated
 residuals met a marginal covariance that is numerically singular (a
