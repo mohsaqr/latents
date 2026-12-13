@@ -1,0 +1,1290 @@
+{
+  "fit": [
+    {
+      "model": "ex8.6-mlr",
+      "log_likelihood": -3693.34,
+      "n_parameters": 17
+    },
+    {
+      "model": "ex8.6-ml",
+      "log_likelihood": -3693.34,
+      "n_parameters": 17
+    },
+    {
+      "model": "distal3-ordinal",
+      "log_likelihood": -4509.94,
+      "n_parameters": 17
+    },
+    {
+      "model": "distal3-nominal",
+      "log_likelihood": -4509.94,
+      "n_parameters": 17
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "log_likelihood": -4264.618,
+      "n_parameters": 22
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ex8.6-mlr",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 1.014,
+      "se": 0.095
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.313,
+      "se": 0.045
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 0.007,
+      "se": 0.051
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.905,
+      "se": 0.113
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 1.046,
+      "se": 0.067
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "1",
+      "estimate": -0.982,
+      "se": 0.195
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.608,
+      "se": 0.072
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.554,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.433,
+      "se": 0.051
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.593,
+      "se": 0.103
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.202,
+      "se": 0.148
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.415,
+      "se": 0.049
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 1.014,
+      "se": 0.095
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 0.313,
+      "se": 0.045
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.007,
+      "se": 0.051
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.063,
+      "se": 0.147
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "2",
+      "estimate": -0.06,
+      "se": 0.063
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "2",
+      "estimate": 1.019,
+      "se": 0.166
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.608,
+      "se": 0.072
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.554,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.433,
+      "se": 0.051
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.593,
+      "se": 0.103
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 1.202,
+      "se": 0.148
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.415,
+      "se": 0.049
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 1.095,
+      "se": 0.191
+    },
+    {
+      "model": "ex8.6-mlr",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.019,
+      "se": 0.167
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 1.014,
+      "se": 0.086
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "1",
+      "estimate": 0.313,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 0.007,
+      "se": 0.052
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.905,
+      "se": 0.11
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 1.046,
+      "se": 0.065
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "1",
+      "estimate": -0.982,
+      "se": 0.179
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.608,
+      "se": 0.078
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.554,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.433,
+      "se": 0.052
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.593,
+      "se": 0.106
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.202,
+      "se": 0.141
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.415,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "I.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 1.014,
+      "se": 0.086
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "S.ON",
+      "parameter": "X",
+      "class": "2",
+      "estimate": 0.313,
+      "se": 0.044
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.007,
+      "se": 0.052
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Intercepts",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.063,
+      "se": 0.126
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Intercepts",
+      "parameter": "S",
+      "class": "2",
+      "estimate": -0.06,
+      "se": 0.064
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Thresholds",
+      "parameter": "U$1",
+      "class": "2",
+      "estimate": 1.019,
+      "se": 0.166
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.608,
+      "se": 0.078
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.554,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.433,
+      "se": 0.052
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.593,
+      "se": 0.106
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 1.202,
+      "se": 0.141
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Residual.Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.415,
+      "se": 0.047
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 1.095,
+      "se": 0.186
+    },
+    {
+      "model": "ex8.6-ml",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.019,
+      "se": 0.156
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": -0.031,
+      "se": 0.036
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Means",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.983,
+      "se": 0.081
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Means",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.776,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Thresholds",
+      "parameter": "U3$1",
+      "class": "1",
+      "estimate": -1.766,
+      "se": 0.185
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Thresholds",
+      "parameter": "U3$2",
+      "class": "1",
+      "estimate": -0.014,
+      "se": 0.124
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 0.91,
+      "se": 0.099
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.243,
+      "se": 0.026
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.649,
+      "se": 0.069
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.534,
+      "se": 0.041
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.326,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.82,
+      "se": 0.089
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.031,
+      "se": 0.036
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Means",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.175,
+      "se": 0.073
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Means",
+      "parameter": "S",
+      "class": "2",
+      "estimate": -0.059,
+      "se": 0.04
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Thresholds",
+      "parameter": "U3$1",
+      "class": "2",
+      "estimate": 0.52,
+      "se": 0.13
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Thresholds",
+      "parameter": "U3$2",
+      "class": "2",
+      "estimate": 2.111,
+      "se": 0.214
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.91,
+      "se": 0.099
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.243,
+      "se": 0.026
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.649,
+      "se": 0.069
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.534,
+      "se": 0.041
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.326,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.82,
+      "se": 0.089
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.988,
+      "se": 0.127
+    },
+    {
+      "model": "distal3-ordinal",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -0.047,
+      "se": 0.11
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": -0.031,
+      "se": 0.036
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.983,
+      "se": 0.081
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.776,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "U3#1",
+      "class": "1",
+      "estimate": -1.238,
+      "se": 0.193
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "U3#2",
+      "class": "1",
+      "estimate": -0.363,
+      "se": 0.135
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 0.91,
+      "se": 0.099
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.243,
+      "se": 0.026
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.649,
+      "se": 0.069
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.534,
+      "se": 0.041
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.326,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.82,
+      "se": 0.089
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.031,
+      "se": 0.036
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.175,
+      "se": 0.073
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "S",
+      "class": "2",
+      "estimate": -0.059,
+      "se": 0.04
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "U3#1",
+      "class": "2",
+      "estimate": 1.758,
+      "se": 0.219
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Means",
+      "parameter": "U3#2",
+      "class": "2",
+      "estimate": 0.896,
+      "se": 0.234
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.91,
+      "se": 0.099
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.243,
+      "se": 0.026
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.649,
+      "se": 0.069
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.534,
+      "se": 0.041
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.326,
+      "se": 0.039
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.82,
+      "se": 0.089
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.988,
+      "se": 0.127
+    },
+    {
+      "model": "distal3-nominal",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": -0.047,
+      "se": 0.11
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "1",
+      "estimate": -0.043,
+      "se": 0.057
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Means",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.922,
+      "se": 0.109
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Means",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.764,
+      "se": 0.041
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Thresholds",
+      "parameter": "UB$1",
+      "class": "1",
+      "estimate": -1.72,
+      "se": 0.182
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "1",
+      "estimate": 1.143,
+      "se": 0.165
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "1",
+      "estimate": 0.25,
+      "se": 0.034
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "1",
+      "estimate": 0.685,
+      "se": 0.112
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "1",
+      "estimate": 0.561,
+      "se": 0.067
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "1",
+      "estimate": 0.34,
+      "se": 0.057
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "1",
+      "estimate": 0.719,
+      "se": 0.116
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "S.WITH",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.007,
+      "se": 0.047
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Means",
+      "parameter": "I",
+      "class": "2",
+      "estimate": -0.195,
+      "se": 0.07
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Means",
+      "parameter": "S",
+      "class": "2",
+      "estimate": -0.079,
+      "se": 0.045
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Thresholds",
+      "parameter": "UB$1",
+      "class": "2",
+      "estimate": 0.574,
+      "se": 0.152
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Variances",
+      "parameter": "I",
+      "class": "2",
+      "estimate": 0.75,
+      "se": 0.107
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Variances",
+      "parameter": "S",
+      "class": "2",
+      "estimate": 0.225,
+      "se": 0.035
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y1",
+      "class": "2",
+      "estimate": 0.617,
+      "se": 0.091
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y2",
+      "class": "2",
+      "estimate": 0.509,
+      "se": 0.071
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y3",
+      "class": "2",
+      "estimate": 0.3,
+      "se": 0.061
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Residual.Variances",
+      "parameter": "Y4",
+      "class": "2",
+      "estimate": 0.949,
+      "se": 0.158
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "C#1.ON",
+      "parameter": "X",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 1.011,
+      "se": 0.132
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "header": "Intercepts",
+      "parameter": "C#1",
+      "class": "Categorical.Latent.Variables",
+      "estimate": 0.044,
+      "se": 0.146
+    }
+  ],
+  "probabilities": [
+    {
+      "model": "ex8.6-mlr",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.273,
+      "se": 0.039
+    },
+    {
+      "model": "ex8.6-mlr",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.727,
+      "se": 0.039
+    },
+    {
+      "model": "ex8.6-mlr",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.735,
+      "se": 0.032
+    },
+    {
+      "model": "ex8.6-mlr",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.265,
+      "se": 0.032
+    },
+    {
+      "model": "ex8.6-ml",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.273,
+      "se": 0.035
+    },
+    {
+      "model": "ex8.6-ml",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.727,
+      "se": 0.035
+    },
+    {
+      "model": "ex8.6-ml",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.735,
+      "se": 0.032
+    },
+    {
+      "model": "ex8.6-ml",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.265,
+      "se": 0.032
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.146,
+      "se": 0.023
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.35,
+      "se": 0.029
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.504,
+      "se": 0.031
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.627,
+      "se": 0.03
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.265,
+      "se": 0.027
+    },
+    {
+      "model": "distal3-ordinal",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.108,
+      "se": 0.021
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.146,
+      "se": 0.023
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.35,
+      "se": 0.029
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.504,
+      "se": 0.031
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.627,
+      "se": 0.03
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.265,
+      "se": 0.027
+    },
+    {
+      "model": "distal3-nominal",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.108,
+      "se": 0.021
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.152,
+      "se": 0.023
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.848,
+      "se": 0.023
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.64,
+      "se": 0.035
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.36,
+      "se": 0.035
+    }
+  ],
+  "odds_ratios": [
+    {
+      "model": "ex8.6-mlr",
+      "odds": "above the category",
+      "category": 1,
+      "estimate": 7.393,
+      "se": 2.01,
+      "lower": 4.339,
+      "upper": 12.596
+    },
+    {
+      "model": "ex8.6-ml",
+      "odds": "above the category",
+      "category": 1,
+      "estimate": 7.393,
+      "se": 1.9,
+      "lower": 4.467,
+      "upper": 12.234
+    },
+    {
+      "model": "distal3-ordinal",
+      "odds": "above the category",
+      "category": 1,
+      "estimate": 9.837,
+      "se": 2.293,
+      "lower": 6.229,
+      "upper": 15.535
+    },
+    {
+      "model": "distal3-ordinal",
+      "odds": "above the category",
+      "category": 2,
+      "estimate": 8.374,
+      "se": 2.147,
+      "lower": 5.066,
+      "upper": 13.84
+    },
+    {
+      "model": "distal3-nominal",
+      "odds": "the category",
+      "category": 1,
+      "estimate": 0.102,
+      "se": 0.024,
+      "lower": 0.064,
+      "upper": 0.161
+    },
+    {
+      "model": "distal3-nominal",
+      "odds": "the category",
+      "category": 2,
+      "estimate": 1.498,
+      "se": 0.299,
+      "lower": 1.013,
+      "upper": 2.215
+    },
+    {
+      "model": "distal3-nominal",
+      "odds": "the category",
+      "category": 3,
+      "estimate": 8.374,
+      "se": 2.147,
+      "lower": 5.066,
+      "upper": 13.84
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "odds": "above the category",
+      "category": 1,
+      "estimate": 9.917,
+      "se": 2.342,
+      "lower": 6.243,
+      "upper": 15.754
+    }
+  ],
+  "tests": [
+    {
+      "model": "ex8.6-mlr",
+      "statistic": 54.143,
+      "df": 1
+    },
+    {
+      "model": "ex8.6-ml",
+      "statistic": 60.594,
+      "df": 1
+    },
+    {
+      "model": "distal3-ordinal",
+      "statistic": 117.172,
+      "df": 2
+    },
+    {
+      "model": "distal3-binary-byclass",
+      "statistic": 94.39,
+      "df": 1
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-distal.R",
+    "generated_at": "2026-12-13T04:32:50+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-ex8.6.dat",
+        "sha256": "d614c5c0beaa43b9be9bd3e3c5e9056339b3ab60e3537d1697cb666bbb9a29ef"
+      },
+      {
+        "path": "tests/equivalence/data/growth-distal-distal3-long.csv",
+        "sha256": "58153aa287f543c8a4fc9437669c4a8308699e658e4cce5dafce5afc499833cb"
+      }
+    ],
+    "source": "equivalence/growth-distal/mplus, Mplus 9.1.1 Demo, STARTS = 100 20, PROCESSORS = 1, tight convergence criteria: ex8.6-mlr.out (User's Guide example 8.6 as posted, MLR) and ex8.6-ml.out (ML, observed information) on the posted data; distal3-ordinal.out and distal3-nominal.out (ML, observed information) and distal3-binary-byclass.out (MLR; residual variances and growth-factor covariances class-specific) on the kit's simulated data"
+  }
+}

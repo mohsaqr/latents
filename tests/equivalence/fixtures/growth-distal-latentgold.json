@@ -1,0 +1,168 @@
+{
+  "fit": [
+    {
+      "model": "ex8.6",
+      "log_likelihood": -3692.8044,
+      "n_parameters": 17
+    }
+  ],
+  "parameters": [
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "Class(2) <- 1",
+      "estimate": 0.1727,
+      "se": 0.1393
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "Class(2) <- x",
+      "estimate": -0.8655,
+      "se": 0.1576
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- 1 | Class(1)",
+      "estimate": 1.7856,
+      "se": 0.0985
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- 1 | Class(2)",
+      "estimate": 0.3615,
+      "se": 0.1055
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- time | Class(1)",
+      "estimate": 1.1001,
+      "se": 0.0526
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- time | Class(2)",
+      "estimate": 0.0023,
+      "se": 0.0544
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- x",
+      "estimate": 1.1602,
+      "se": 0.0627
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "y <- time x",
+      "estimate": 0.3573,
+      "se": 0.0322
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "u(2) <- 1 | Class(1)",
+      "estimate": 1.1925,
+      "se": 0.2127
+    },
+    {
+      "model": "ex8.6",
+      "section": "regression",
+      "term": "u(2) <- 1 | Class(2)",
+      "estimate": -1.0197,
+      "se": 0.1647
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "F0 (chol)",
+      "estimate": 1.1803,
+      "se": 0.0602
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "F1 (chol)",
+      "estimate": 0.5871,
+      "se": 0.0331
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "y | occ(1)",
+      "estimate": 0.6502,
+      "se": 0.0744
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "y | occ(2)",
+      "estimate": 0.5372,
+      "se": 0.0457
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "y | occ(3)",
+      "estimate": 0.4545,
+      "se": 0.0445
+    },
+    {
+      "model": "ex8.6",
+      "section": "variance",
+      "term": "y | occ(4)",
+      "estimate": 0.5978,
+      "se": 0.0843
+    },
+    {
+      "model": "ex8.6",
+      "section": "covariance",
+      "term": "F0 <-> F1 (chol)",
+      "estimate": 0.0637,
+      "se": 0.0342
+    },
+    {
+      "model": "ex8.6",
+      "section": "covariance",
+      "term": "F0",
+      "estimate": 1.393,
+      "se": 0.1422
+    },
+    {
+      "model": "ex8.6",
+      "section": "covariance",
+      "term": "F0 <-> F1",
+      "estimate": 0.0752,
+      "se": 0.0394
+    },
+    {
+      "model": "ex8.6",
+      "section": "covariance",
+      "term": "F1",
+      "estimate": 0.3487,
+      "se": 0.0398
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-distal.R",
+    "generated_at": "2026-12-13T04:32:50+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/multivariate-outcomes-ex8.6.dat",
+        "sha256": "d614c5c0beaa43b9be9bd3e3c5e9056339b3ab60e3537d1697cb666bbb9a29ef"
+      },
+      {
+        "path": "tests/equivalence/data/growth-distal-distal3-long.csv",
+        "sha256": "58153aa287f543c8a4fc9437669c4a8308699e658e4cce5dafce5afc499833cb"
+      }
+    ],
+    "source": "equivalence/growth-distal/latentgold, Latent GOLD 6.1 syntax under Wine, bayes constants 0, tolerance 1e-12, the two growth factors integrated by Gauss-Hermite quadrature with the number of nodes in each file's name: ex8.6.lst in returned/"
+  }
+}
