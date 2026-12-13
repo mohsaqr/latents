@@ -276,6 +276,32 @@ test_that("a flat-topped integrand is integrated by the rule at its moments", {
   expect_gt(error(15L, 0L), error(15L, 1L))
 })
 
+test_that("a fit moves to a finer rule while the next one changes the log likelihood", {
+  skip_on_cran()
+  # The flat-topped clusters above: 15 nodes leave an error that moves with
+  # the parameters, so the fit is finished under a finer rule.
+  data <- rl_simulate(30L, 6L, 3L, 2L, "binary", seed = 21, spread = 1.2)
+  fit <- lta(data, paste0("y", 1:3), id = "person", n_profiles = 2, time = "wave",
+             categorical = paste0("y", 1:3), cluster = "school",
+             random_logits = "destination", n_starts = 1, seed = 1)
+  expect_true(fit$converged)
+  quality <- get_results(fit, "fit")
+  expect_gt(quality$integration_points, 15L)
+  expect_lt(abs(quality$quadrature_change), 1e-4)
+  # The reported log likelihood is the integral: a trapezoid sum per cluster.
+  spec <- fit$spec
+  parts <- .lrl_unpack(spec, coef(fit))
+  context <- .lrl_context(spec, parts)
+  grid <- seq(-9, 9, by = 0.005)
+  surface <- vapply(grid, function(u) {
+    offset <- matrix(u * parts$shift[, 1L], spec$n_clusters, nrow(parts$shift), byrow = TRUE)
+    drop(.lrl_cluster_sum(spec, .lrl_units(spec, context, offset)$log_likelihood)) +
+      dnorm(u, log = TRUE)
+  }, numeric(spec$n_clusters))
+  # Shown: 6e-7 apart.
+  expect_lt(abs(as.numeric(logLik(fit)) - sum(log(rowSums(exp(surface)) * 0.005))), 1e-5)
+})
+
 test_that("the positive part of a symmetric matrix keeps its non-negative eigenvalues", {
   matrices <- rbind(c(2, 0.5, 0.5, 1), c(1, 2, 2, 1), c(-1, 0.3, 0.3, -2), c(0, 0, 0, 0))
   expected <- t(apply(matrices, 1L, function(row) {
