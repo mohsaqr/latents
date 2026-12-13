@@ -494,10 +494,14 @@
 #'   `"loglogistic"` (log time is a location plus a scale times an error,
 #'   as in [survival-mixtures]). `"ml"` maximizes the step-three likelihood
 #'   with the class sizes and classification errors fixed (`variance =
-#'   "equal"` shares the scale). `"bch"`, `"proportional"` and `"modal"`
-#'   solve each class's weighted score; BCH weights can be negative, so a
-#'   class whose weighted events are not positive or whose weighted log
-#'   likelihood has no maximum is refused (`latents_inseparable_classes`).
+#'   "equal"` shares the scale; refused for `"exponential"`, which has
+#'   none). `"bch"`, `"proportional"` and `"modal"` solve each class's
+#'   weighted score; BCH weights can be negative, so a class whose weighted
+#'   events are not positive or whose weighted log likelihood has no
+#'   maximum is refused (`latents_inseparable_classes`). A class without an
+#'   event of its own (its log likelihood flat as its location grows) has
+#'   no survival model under any method: `latents_boundary_fit`. `event`
+#'   cannot be a column that defined the classes.
 #'   The table has one row per class and `parameter`: `"location"`,
 #'   `"scale"` and `"median"` (the median time), with `events` (the
 #'   weighted events of the class); `contrast` compares the locations
@@ -830,8 +834,10 @@ three_step <- function(x, data, outcome,
   # `family` the survival model of each class (R/three-step-survival.R).
   survival_family <- NULL
   if (!is.null(event)) {
-    checked <- .step3_survival_check(data, outcome, event, family, method, covariates,
-                                     confounders, step_one, known, missing)
+    checked <- .step3_survival_check(
+      data, outcome, event, family, method, covariates, confounders, step_one, known,
+      missing, variance,
+      measured = if (!.trajectory_is_fit(x) && !known) .multilpa_measured_items(x))
     data <- checked$data
     survival_family <- checked$family
     family <- NULL

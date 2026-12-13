@@ -259,10 +259,14 @@ time to an event, and \code{family} its survival model in each class,
 \code{"weibull"} (default), \code{"exponential"}, \code{"lognormal"} or
 \code{"loglogistic"} (log time is a location plus a scale times an error,
 as in \link{survival-mixtures}). \code{"ml"} maximizes the step-three likelihood
-with the class sizes and classification errors fixed (\code{variance = "equal"} shares the scale). \code{"bch"}, \code{"proportional"} and \code{"modal"}
-solve each class's weighted score; BCH weights can be negative, so a
-class whose weighted events are not positive or whose weighted log
-likelihood has no maximum is refused (\code{latents_inseparable_classes}).
+with the class sizes and classification errors fixed (\code{variance = "equal"} shares the scale; refused for \code{"exponential"}, which has
+none). \code{"bch"}, \code{"proportional"} and \code{"modal"} solve each class's
+weighted score; BCH weights can be negative, so a class whose weighted
+events are not positive or whose weighted log likelihood has no
+maximum is refused (\code{latents_inseparable_classes}). A class without an
+event of its own (its log likelihood flat as its location grows) has
+no survival model under any method: \code{latents_boundary_fit}. \code{event}
+cannot be a column that defined the classes.
 The table has one row per class and \code{parameter}: \code{"location"},
 \code{"scale"} and \code{"median"} (the median time), with \code{events} (the
 weighted events of the class); \code{contrast} compares the locations

@@ -36,14 +36,17 @@
 
 #' Check the arguments of a survival distal outcome
 #'
-#' @param data,outcome,event,family,method,covariates,confounders,step_one,known,missing
+#' @param data,outcome,event,family,method,covariates,confounders,step_one,known,missing,variance
 #'   As in [three_step()].
+#' @param measured The columns that defined the classes of step one.
 #' @return A list: `family`, and `data` with the event indicator numeric;
 #'   raises `latents_bad_argument`, `latents_bad_data`, `latents_bad_outcome`
-#'   or `latents_unsupported_three_step`.
+#'   (with `multilpa_indicator_reused` for an event indicator that defined
+#'   the classes) or `latents_unsupported_three_step`.
 #' @noRd
 .step3_survival_check <- function(data, outcome, event, family, method, covariates,
-                                  confounders, step_one, known, missing) {
+                                  confounders, step_one, known, missing,
+                                  variance = "varying", measured = character()) {
   bad <- function(..., class = "latents_bad_argument") {
     stop(errorCondition(paste(...), class = class, call = NULL))
   }
@@ -55,6 +58,12 @@
                 .latents_did_you_mean(event, names(data))), class = "latents_bad_data")
   }
   if (identical(event, outcome)) bad("`event` cannot be the `outcome` column.")
+  if (event %in% measured) {
+    bad(sprintf(paste(
+      "`%s` helped define the fitted classes, so it is not the event indicator of",
+      "a distal time."), event),
+      class = c("multilpa_indicator_reused", "latents_bad_outcome"))
+  }
   if (identical(family, "cox")) {
     bad("Step three fits a parametric survival model per class (\"weibull\",",
         "\"exponential\", \"lognormal\", \"loglogistic\"): a Cox model with a baseline",
@@ -63,6 +72,10 @@
         class = "latents_unsupported_three_step")
   }
   family <- .latents_match_arg(family %||% "weibull", .step3_survival_families, "family")
+  if (identical(family, "exponential") && identical(variance, "equal")) {
+    bad("`variance = \"equal\"` shares the scale of log time between the classes, and",
+        "the exponential model has none.")
+  }
   if (length(covariates) > 0L || length(confounders) > 0L) {
     bad("`covariates` and `confounders` are not available with a time to an event",
         "(`event`) yet.", class = "latents_unsupported_three_step")
@@ -112,14 +125,71 @@
                      if (shaped) -error$slope * standardized - status))
 }
 
+#' Is a log likelihood flat as a class's location of log time grows?
+#'
+#' A class without an event of its own has every time censored in effect:
+#' its log likelihood rises towards a bound as the location grows, and a
+#' search stops on the flat part with a small gradient, at no maximum. The
+#' rule is that of the survival mixtures (`.survmix_boundary()`): moving the
+#' location up by one (times longer by a factor e) lowers the log likelihood
+#' by less than 0.001.
+#' @param value_at The log likelihood as a function of the coordinates.
+#' @param theta The coordinates where the search stopped.
+#' @param location The position of the class's location in `theta`.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.step3_survival_flat <- function(value_at, theta, location = 1L) {
+  moved <- theta
+  moved[[location]] <- moved[[location]] + 1
+  further <- value_at(moved)
+  is.finite(further) && further >= value_at(theta) - 1e-3
+}
+
+#' Refuse a class without an event of its own
+#'
+#' @param flat Per class: whether its log likelihood is flat in the location
+#'   (`.step3_survival_flat()`).
+#' @param events The (weighted) events of every class.
+#' @param how The weights, in words: `"proportional weights"`.
+#' @return `NULL`, invisibly, or `latents_boundary_fit`.
+#' @noRd
+.step3_survival_require_events <- function(flat, events, how) {
+  without <- which(flat)
+  if (length(without) == 0L) return(invisible(NULL))
+  stop(errorCondition(sprintf(paste(
+    "Class %s has no event of its own: under the %s its events sum to %s, and",
+    "its log likelihood does not fall as the location of log time grows. Every",
+    "time of the class is censored in effect, so the search stopped on a flat",
+    "likelihood, not at a maximum: the class has no survival model, under any",
+    "method. Its times are censored before its events occur, or the classes are",
+    "too many for the events."),
+    paste(without, collapse = ", "), how,
+    paste(format(signif(events[without], 2L), trim = TRUE), collapse = ", ")),
+    class = "latents_boundary_fit", call = NULL))
+}
+
+#' The survival model of every unit pooled
+#'
+#' @return `c(mu, log sigma)` (`mu` alone for the exponential), with the
+#'   attribute `estimable`.
+#' @noRd
+.step3_survival_pooled <- function(family, time, status) {
+  fit <- .step3_survival_weighted(
+    family, time, status, rep(1, length(time)),
+    c(mean(log(time)), if (!identical(family, "exponential")) 0))
+  structure(fit$theta, estimable = fit$estimable)
+}
+
 #' Root of the weighted score of one class
 #'
 #' @param weights One weight per unit; BCH weights can be negative.
 #' @param start Starting coordinates.
-#' @return A list: `theta`, `hessian` (of the weighted log density),
+#' @return A list: `theta`, `information` (minus the Hessian of the weighted
+#'   log density), `events` (the weighted events), `flat` (the weighted log
+#'   density does not fall as the location grows: `.step3_survival_flat()`),
 #'   `estimable` (the search stopped at a stationary point with a negative
-#'   definite Hessian and positive weighted events) and `scores` (units by
-#'   coordinates, weighted).
+#'   definite Hessian, the weighted events are positive and the weighted log
+#'   density is not flat) and `scores` (units by coordinates, weighted).
 #' @noRd
 .step3_survival_weighted <- function(family, time, status, weights, start) {
   n <- length(time)
@@ -140,31 +210,42 @@
   values <- eigen(hessian, symmetric = TRUE, only.values = TRUE)$values
   stationary <- all(is.finite(theta)) &&
     max(abs(gradient(theta))) / n <= 1e-6 * max(1, max(abs(theta)))
-  list(theta = theta, information = hessian,
+  events <- sum(weights * status)
+  flat <- all(is.finite(theta)) && .step3_survival_flat(function(point) {
+    sum(weights * .step3_survival_terms(family, time, status, point)$log_density)
+  }, theta)
+  list(theta = theta, information = hessian, events = events, flat = flat,
        estimable = fitted$convergence == 0L && stationary && all(is.finite(values)) &&
-         min(values) > 1e-8 * max(values) && sum(weights * status) > 0 &&
-         sum(weights) > 0,
+         min(values) > 1e-8 * max(values) && events > 0 && !flat && sum(weights) > 0,
        scores = weights * .step3_survival_terms(family, time, status, theta)$score)
 }
 
 #' The weighted step-three estimates of every class
 #'
 #' @param weights Units by classes.
-#' @param refuse Whether a class without an estimate is an error
-#'   (`latents_inseparable_classes`) rather than `NULL`.
+#' @param refuse Whether a class without an estimate is an error rather than
+#'   `NULL`: `latents_boundary_fit` for a class whose weighted log density is
+#'   flat in its location under weights that are not negative (a class
+#'   without events), `latents_inseparable_classes` otherwise.
 #' @return A list: `theta` (coordinates by classes) and `influence` (units by
 #'   coordinates, class after class), or `NULL`.
 #' @noRd
 .step3_survival_by_class <- function(family, time, status, weights, method, refuse = TRUE) {
-  pooled <- .step3_survival_weighted(
-    family, time, status, rep(1, length(time)),
-    c(mean(log(time)), if (!identical(family, "exponential")) 0))
+  pooled <- .step3_survival_pooled(family, time, status)
   fits <- lapply(seq_len(ncol(weights)), function(class) {
-    .step3_survival_weighted(family, time, status, weights[, class], pooled$theta)
+    .step3_survival_weighted(family, time, status, weights[, class], as.vector(pooled))
   })
   estimable <- vapply(fits, `[[`, logical(1), "estimable")
   if (!all(estimable)) {
     if (!refuse) return(NULL)
+    # With weights that are not negative a flat weighted log density is a
+    # class without events. Negative BCH weights can make it rise without
+    # bound for another reason, so BCH keeps the refusal of its correction.
+    if (!identical(method, "bch")) {
+      .step3_survival_require_events(vapply(fits, `[[`, logical(1), "flat"),
+                                     vapply(fits, `[[`, numeric(1), "events"),
+                                     sprintf("%s weights", method))
+    }
     stop(errorCondition(sprintf(paste(
       "The %s weights do not give class %s a survival model: its weighted events",
       "are not positive, or its weighted log likelihood has no maximum%s. Use",
@@ -175,8 +256,8 @@
         "the classes are too poorly separated for this correction)") else ""),
       class = "latents_inseparable_classes", call = NULL))
   }
-  list(theta = vapply(fits, `[[`, numeric(length(pooled$theta)), "theta") |>
-         matrix(length(pooled$theta)),
+  list(theta = vapply(fits, `[[`, numeric(length(pooled)), "theta") |>
+         matrix(length(pooled)),
        influence = do.call(cbind, lapply(fits, function(fit) {
          fit$scores %*% solve(fit$information)
        })))
@@ -188,7 +269,8 @@
 #'   unit's assigned class in that class.
 #' @param start Coordinates by classes.
 #' @param shared Whether the classes share the scale of log time.
-#' @return A list: `theta` (coordinates by classes), `log_likelihood`,
+#' @return A list: `theta` (coordinates by classes), `log_likelihood`, `flat`
+#'   (per class, `.step3_survival_flat()` of the log likelihood),
 #'   `converged`, `responsibilities`, `information` and `scores` (units by
 #'   free parameters: the locations, then the log scales).
 #' @noRd
@@ -230,7 +312,11 @@
   information <- .inference_score_information(
     function(point) colSums(evaluate(point)$scores), fitted$par, 1e-5, scheme = "central",
     h_rule = "plus1")
+  flat <- vapply(seq_len(k), function(class) {
+    .step3_survival_flat(function(point) evaluate(point)$log_likelihood, fitted$par, class)
+  }, logical(1))
   list(theta = read(fitted$par), free = fitted$par, log_likelihood = at$log_likelihood,
+       flat = flat,
        converged = fitted$convergence == 0L &&
          max(abs(colSums(at$scores))) / n <= 1e-6 * max(1, max(abs(fitted$par))),
        responsibilities = at$responsibilities, information = information,
@@ -264,16 +350,33 @@
     errors <- .multilpa_error_matrix(pieces)
     fixed <- t(errors[, pieces$modal, drop = FALSE]) *
       matrix(.multilpa_step_sizes(pieces), n, k, byrow = TRUE)
-    # Starts: the posterior-weighted fits, and the BCH fits where they exist.
+    # Starts: the posterior-weighted fits and the BCH fits, where they exist;
+    # where neither does, the pooled model in every class.
     starts <- list(
-      .step3_survival_by_class(family, time, status, pieces$posteriors, "proportional"),
+      .step3_survival_by_class(family, time, status, pieces$posteriors, "proportional",
+                               refuse = FALSE),
       .step3_survival_by_class(family, time, status,
                                .multilpa_step_weights(pieces, "bch"), "bch",
                                refuse = FALSE))
-    runs <- lapply(starts[!vapply(starts, is.null, logical(1))], function(start) {
+    starts <- starts[!vapply(starts, is.null, logical(1))]
+    if (length(starts) == 0L) {
+      pooled <- .step3_survival_pooled(family, time, status)
+      if (!isTRUE(attr(pooled, "estimable"))) {
+        stop(errorCondition(sprintf(paste(
+          "The %d events do not give the times a %s model: its log likelihood has",
+          "no maximum over every unit."), as.integer(sum(status)), family),
+          class = "latents_bad_outcome", call = NULL))
+      }
+      starts <- list(list(theta = matrix(as.vector(pooled), length(pooled), k)))
+    }
+    runs <- lapply(starts, function(start) {
       .step3_survival_ml(family, time, status, fixed, start$theta, shared)
     })
     fit <- runs[[which.max(vapply(runs, `[[`, numeric(1), "log_likelihood"))]]
+    # A class the model gives no event has a flat likelihood in its location:
+    # where the search stops is not an estimate, whatever its gradient.
+    .step3_survival_require_events(fit$flat, colSums(fit$responsibilities * status),
+                                   "ML step-three model")
     if (!fit$converged) {
       warning(warningCondition(paste(
         "The step-three survival model did not converge, so its estimates are not",
@@ -287,7 +390,9 @@
     }
     columns <- unlist(lapply(seq_len(k), at))
     clustered <- if (identical(vcov_type, "observed")) {
-      root <- chol(inverse)
+      # A singular information (warned of by `.mixture_invert()`) leaves the
+      # standard errors missing.
+      root <- if (anyNA(inverse)) inverse else chol(inverse)
       root[, columns, drop = FALSE]
     } else {
       .multilpa_step_clusters((fit$scores %*% inverse)[, columns, drop = FALSE], pieces,
