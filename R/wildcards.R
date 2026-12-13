@@ -839,7 +839,15 @@ plot_bars <- function(x, main = NULL, subtitle = NULL) {
 #' `plot_profiles(x, what = "raincloud", scale = "standardized")` draws the
 #' same view in standard deviations.
 #'
+#' **A data frame.** With a data frame, the plot describes the data rather
+#' than a model: one row per variable in `vars`, each with its density, the
+#' interquartile range with the median, and its values as points (at most
+#' 1,500 per variable, evenly spaced over the sorted values). The variables
+#' share one x-axis, so they should be on one scale. Missing values are left
+#' out variable by variable.
+#'
 #' @param x One of:
+#'   * a data frame, with `vars` naming the numeric columns to draw;
 #'   * a profile fit from [lpa()] or [multilpa()], with or without
 #'     covariates, that has at least one continuous indicator and was fitted
 #'     without centering or scaling;
@@ -848,26 +856,46 @@ plot_bars <- function(x, main = NULL, subtitle = NULL) {
 #'   * a [diagnostics()] result, which is drawn from the fit it checked.
 #' @param main,subtitle Title and subtitle of the plot. `NULL` (default)
 #'   keeps the view's own text.
+#' @param vars For a data frame: the numeric columns to draw; `NULL`
+#'   (default) draws every numeric column. A fit draws its own indicators
+#'   and refuses `vars`.
 #' @return A ggplot object.
 #'
 #'   Errors:
+#'   * for a data frame, `latents_bad_data` for a column it does not have, a
+#'     non-numeric column, or a variable with no observed value;
 #'   * `latents_nothing_to_plot` when the package returned `x` but this
 #'     function has no plot of it: a fit without continuous indicators (a
 #'     latent class fit), a centred or scaled fit, a general transition fit
 #'     (class `multilpa_lta`), an additive or cross-level fit, a mixture
 #'     regression, a growth mixture or an enumeration grid. For an object of
 #'     the wrong kind, the message names the plot functions that apply to it;
-#'   * `latents_not_a_fit` when `x` is not a fit, grid or other result of the
-#'     package, for example a data frame;
+#'   * `latents_not_a_fit` when `x` is neither a data frame nor a fit, grid
+#'     or other result of the package;
+#'   * `latents_bad_argument` when a fit is given `vars`;
 #'   * `latents_missing_package` when ggplot2 is not installed.
 #' @seealso [plot_parallel()] and [plot_pairs()] for the other views of the
-#'   cases; [plot_profiles()] for the profile means.
+#'   cases; [plot_profiles()] for the profile means; [plot_icc()] and
+#'   [plot_group_means()] for the other descriptive plots of a data frame.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
 #' plot_raincloud(fit)
+#' plot_raincloud(course_engagement, vars = c("browse", "lectures", "forum_read"))
 #' @export
-plot_raincloud <- function(x, main = NULL, subtitle = NULL) {
+plot_raincloud <- function(x, main = NULL, subtitle = NULL, vars = NULL) {
+  if (is.data.frame(x)) {
+    source <- .latents_descriptive_source(x, vars, NULL, "plot_raincloud",
+                                          substitute(x), need_id = FALSE)
+    .gg_require()
+    return(.gg_data_raincloud(source, main, subtitle))
+  }
+  if (!is.null(vars)) {
+    stop(errorCondition(paste(
+      "plot_raincloud() draws a fit's own indicators, so `vars` is not given",
+      "with it; pass the data frame to choose the columns."),
+      class = "latents_bad_argument", call = NULL))
+  }
   .latents_wild_plot(x, "plot_raincloud", substitute(x), main, subtitle)
 }
 

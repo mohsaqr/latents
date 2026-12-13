@@ -1,3 +1,19 @@
+# latents 1.5.19
+
+## New features
+
+* `plot_raincloud()` takes a data frame with `vars`: one row per variable,
+  each with its density, the interquartile range with the median, and its
+  values as points, so the data can be described before any model is fitted.
+  Calls on fits are unchanged.
+* `plot_icc()` plots, for each variable, the standard deviation between and
+  within groups, labelled with the intraclass correlation and ordered by it.
+* `plot_group_means()` plots each group's mean of each variable, ranked, with
+  one standard deviation either side.
+* Both take a data frame with `vars` and `id`, or a two-level profile fit,
+  which is drawn on its own indicators and groups; their numbers are those of
+  `descriptives()`.
+
 # latents 1.5.18
 
 ## Bug fixes
