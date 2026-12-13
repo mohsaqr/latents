@@ -132,15 +132,28 @@ is a class of clusters: every unit of a cluster is in the cluster's class
 \code{BETWEEN = cb} under \code{TYPE = TWOLEVEL MIXTURE}, User's Guide example
 10.13). A cluster of units \eqn{i} has the likelihood \eqn{\sum_h P(h \mid w)
 \prod_i L_i(h)}, \eqn{L_i(h)} the unit's transition likelihood in class
-\eqn{h}. \code{group_covariates} then describe the cluster and
-\code{"group_classes"} gives the classes' shares of the clusters; the units'
-posteriors (\code{"assignments"}) are their cluster's. Clusters of several
-units identify their class on a panel of two occasions. The robust
-(sandwich) covariance takes the clusters as the independent units; BIC
-counts the units, as Mplus does. \code{\link[=simulate]{simulate()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} draw
-one class per cluster, and \code{\link[=get_viterbi]{get_viterbi()}} decodes a cluster's class and
-its units' paths together (\code{path_probability} is the cluster's). Refused
-(\code{latents_bad_argument}) with one group class, \code{mover_stayer}, \code{weights},
+\eqn{h}. \code{group_covariates} then describe the cluster; \code{"group_classes"}
+gives the classes' shares and expected numbers of clusters, the group row
+of \code{"entropy"} is over the clusters, and the units' posteriors
+(\code{"assignments"}) are their cluster's. Clusters of several units identify
+their class on a panel of two occasions: the short-panel check of the
+group classes is waived when the clusters of two or more units hold more
+than half of the units. The robust (sandwich) covariance takes the
+clusters as the independent units; BIC counts the units, as Mplus does.
+With one group class \code{cluster} changes neither the estimates nor the
+likelihood and only makes the clusters the units of the robust
+covariance; that fit is the null model for the number of cluster-level
+classes, in \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and in \code{enumerate_classes(n_group_classes =
+1:3, cluster = )}. \code{\link[=simulate]{simulate()}}, \code{\link[=monte_carlo]{monte_carlo()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}
+draw one class per cluster, from the cluster's own probabilities under
+\code{group_covariates}, which are kept as fitted; their \code{n} counts clusters,
+each drawn with all its units. \code{\link[=get_viterbi]{get_viterbi()}} decodes a cluster's class
+and its units' paths together (\code{path_probability} is the cluster's).
+\code{compare_models(test = "lrt")} refers twice the difference in log
+likelihood to the chi-square distribution, which holds when the cluster's
+class carries all the dependence within a cluster; the scaled test
+(\code{"scaled_lrt"}, Mplus's with MLR) is not available for transition models.
+Refused (\code{latents_bad_argument}) with \code{mover_stayer}, \code{weights},
 \code{random_intercept}, \code{known_class} or continuous time; (\code{latents_bad_data})
 for a cluster or a group covariate that changes within a unit or a
 cluster; \code{\link[=get_filtered]{get_filtered()}} (\code{latents_unsupported_decoding}) and the case
@@ -167,15 +180,37 @@ class act on the initial state only, and
 the log odds of each destination against the last profile, the same from
 every origin and in every group class (Mplus \code{c2 ON x} in \code{\%OVERALL\%}); on
 this package's logits, whose reference is staying, the effect on the move
-from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. It is taken with one group
-class too. Logits held equal are estimated together, count once in the
-parameters and criteria, and have one standard error; \code{"constraints"}
-lists them with their estimates, and \code{\link[=compare_models]{compare_models()}} takes a model as
-nested in one that holds fewer logits equal. A logit cannot be fixed at a
-value. Refused (\code{latents_bad_constraints}) for a table that names an
-unknown term, profile or group class, a logit twice, or a logit in one
-group class only; (\code{latents_bad_argument}) with \code{transitions = "occasion"},
-\code{order = 2} or \code{mover_stayer}.
+from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. Logits held equal are
+estimated together, count once in the parameters and criteria, and have
+one standard error; \code{"constraints"} lists them with their estimates, and
+\code{\link[=compare_models]{compare_models()}} takes a model as nested in one that holds fewer logits
+equal. A logit cannot be fixed at a value.
+
+A table of logits never links different logits: rows sharing a name in
+\code{equal} are one equality per logit, each across the group classes. With
+one group class a table of probabilities (\link{latents-constraints}) does link
+the probabilities that share a name (\code{from = c(1, 2), to = c(2, 1), equal
+= "sym"}: the two moves equally likely). So that no table means one model
+with one group class and another with several, a table that is complete as
+a table of probabilities (every row one probability, by \code{to} and for a
+transition \code{from}, no \code{term} or \code{group_class} column) and has a name
+shared by rows is refused with group classes (\code{latents_bad_constraints}):
+give every row its own name to hold each of those logits equal across the
+classes; probabilities equal to each other within a class are not
+available with group classes. In the other direction, a table with a
+\code{term} or \code{group_class} column or a \code{"destination"} row is a table of
+logits with one group class too, where its equalities across classes hold
+by themselves: one table then serves every number of group classes.
+
+Equalities that leave two group classes with all their logits equal make
+them one class and are refused (\code{latents_unidentified}). The logits of an
+origin no unit leaves are flat: under equalities they are estimated when
+held equal to a logit of an occupied origin, and otherwise fixed at zero,
+not counted and flagged \code{estimated = FALSE}
+(\code{latents_empty_transition_row}). Refused (\code{latents_bad_constraints}) for
+a table that names an unknown term, profile or group class, a logit
+twice, or a logit in one group class only; (\code{latents_bad_argument}) with
+\code{transitions = "occasion"}, \code{order = 2} or \code{mover_stayer}.
 }
 
 \seealso{

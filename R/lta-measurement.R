@@ -145,15 +145,28 @@
 #' `BETWEEN = cb` under `TYPE = TWOLEVEL MIXTURE`, User's Guide example
 #' 10.13). A cluster of units \eqn{i} has the likelihood \eqn{\sum_h P(h \mid w)
 #' \prod_i L_i(h)}, \eqn{L_i(h)} the unit's transition likelihood in class
-#' \eqn{h}. `group_covariates` then describe the cluster and
-#' `"group_classes"` gives the classes' shares of the clusters; the units'
-#' posteriors (`"assignments"`) are their cluster's. Clusters of several
-#' units identify their class on a panel of two occasions. The robust
-#' (sandwich) covariance takes the clusters as the independent units; BIC
-#' counts the units, as Mplus does. [simulate()] and [bootstrap_lrt()] draw
-#' one class per cluster, and [get_viterbi()] decodes a cluster's class and
-#' its units' paths together (`path_probability` is the cluster's). Refused
-#' (`latents_bad_argument`) with one group class, `mover_stayer`, `weights`,
+#' \eqn{h}. `group_covariates` then describe the cluster; `"group_classes"`
+#' gives the classes' shares and expected numbers of clusters, the group row
+#' of `"entropy"` is over the clusters, and the units' posteriors
+#' (`"assignments"`) are their cluster's. Clusters of several units identify
+#' their class on a panel of two occasions: the short-panel check of the
+#' group classes is waived when the clusters of two or more units hold more
+#' than half of the units. The robust (sandwich) covariance takes the
+#' clusters as the independent units; BIC counts the units, as Mplus does.
+#' With one group class `cluster` changes neither the estimates nor the
+#' likelihood and only makes the clusters the units of the robust
+#' covariance; that fit is the null model for the number of cluster-level
+#' classes, in [bootstrap_lrt()] and in `enumerate_classes(n_group_classes =
+#' 1:3, cluster = )`. [simulate()], [monte_carlo()] and [bootstrap_lrt()]
+#' draw one class per cluster, from the cluster's own probabilities under
+#' `group_covariates`, which are kept as fitted; their `n` counts clusters,
+#' each drawn with all its units. [get_viterbi()] decodes a cluster's class
+#' and its units' paths together (`path_probability` is the cluster's).
+#' `compare_models(test = "lrt")` refers twice the difference in log
+#' likelihood to the chi-square distribution, which holds when the cluster's
+#' class carries all the dependence within a cluster; the scaled test
+#' (`"scaled_lrt"`, Mplus's with MLR) is not available for transition models.
+#' Refused (`latents_bad_argument`) with `mover_stayer`, `weights`,
 #' `random_intercept`, `known_class` or continuous time; (`latents_bad_data`)
 #' for a cluster or a group covariate that changes within a unit or a
 #' cluster; [get_filtered()] (`latents_unsupported_decoding`) and the case
@@ -178,15 +191,37 @@
 #' the log odds of each destination against the last profile, the same from
 #' every origin and in every group class (Mplus `c2 ON x` in `%OVERALL%`); on
 #' this package's logits, whose reference is staying, the effect on the move
-#' from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. It is taken with one group
-#' class too. Logits held equal are estimated together, count once in the
-#' parameters and criteria, and have one standard error; `"constraints"`
-#' lists them with their estimates, and [compare_models()] takes a model as
-#' nested in one that holds fewer logits equal. A logit cannot be fixed at a
-#' value. Refused (`latents_bad_constraints`) for a table that names an
-#' unknown term, profile or group class, a logit twice, or a logit in one
-#' group class only; (`latents_bad_argument`) with `transitions = "occasion"`,
-#' `order = 2` or `mover_stayer`.
+#' from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. Logits held equal are
+#' estimated together, count once in the parameters and criteria, and have
+#' one standard error; `"constraints"` lists them with their estimates, and
+#' [compare_models()] takes a model as nested in one that holds fewer logits
+#' equal. A logit cannot be fixed at a value.
+#'
+#' A table of logits never links different logits: rows sharing a name in
+#' `equal` are one equality per logit, each across the group classes. With
+#' one group class a table of probabilities ([latents-constraints]) does link
+#' the probabilities that share a name (`from = c(1, 2), to = c(2, 1), equal
+#' = "sym"`: the two moves equally likely). So that no table means one model
+#' with one group class and another with several, a table that is complete as
+#' a table of probabilities (every row one probability, by `to` and for a
+#' transition `from`, no `term` or `group_class` column) and has a name
+#' shared by rows is refused with group classes (`latents_bad_constraints`):
+#' give every row its own name to hold each of those logits equal across the
+#' classes; probabilities equal to each other within a class are not
+#' available with group classes. In the other direction, a table with a
+#' `term` or `group_class` column or a `"destination"` row is a table of
+#' logits with one group class too, where its equalities across classes hold
+#' by themselves: one table then serves every number of group classes.
+#'
+#' Equalities that leave two group classes with all their logits equal make
+#' them one class and are refused (`latents_unidentified`). The logits of an
+#' origin no unit leaves are flat: under equalities they are estimated when
+#' held equal to a logit of an occupied origin, and otherwise fixed at zero,
+#' not counted and flagged `estimated = FALSE`
+#' (`latents_empty_transition_row`). Refused (`latents_bad_constraints`) for
+#' a table that names an unknown term, profile or group class, a logit
+#' twice, or a logit in one group class only; (`latents_bad_argument`) with
+#' `transitions = "occasion"`, `order = 2` or `mover_stayer`.
 #'
 #' @return Nothing; this page documents arguments of [lta()].
 #' @seealso [lta()], [get_viterbi()], [latents-conditions].

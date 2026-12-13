@@ -74,8 +74,8 @@
 #'   \item{`latents_unidentified`}{The requested model is not identified from
 #'     the data: more profiles than distinct observed indicator rows, more
 #'     group classes than groups, or more than one group class with only one
-#'     profile or only singleton groups, or a known structurally unidentified
-#'     short-panel transition specification. Raised as a warning, and the fit
+#'     profile or only singleton groups, a known structurally unidentified short-panel transition
+#'     specification, or [lta()] logit `constraints` equating two group classes. Raised as a warning, and the fit
 #'     returned, for a model of complete categorical and ordinal indicators
 #'     with one group class that has more free parameters than free cells of
 #'     its table (negative degrees of freedom); a model with membership

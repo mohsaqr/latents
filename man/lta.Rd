@@ -332,7 +332,7 @@ See \link{lta-options}.}
 intensities are estimated for unequal gaps; the fit is a
 \code{multilpa_ct_lta}. See \link{lta-continuous-time}.}
 
-\item{cluster}{\code{NULL} (default), or a column of \code{data} naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}). See \link{lta-options}.}
+\item{cluster}{\code{NULL} (default), or a column of \code{data} naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}); with one group class the clusters are only the units of the robust covariance. See \link{lta-options}.}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).

@@ -727,7 +727,7 @@
 #'   `"continuous"`: `time` holds the times of observation, and transition
 #'   intensities are estimated for unequal gaps; the fit is a
 #'   `multilpa_ct_lta`. See [lta-continuous-time].
-#' @param cluster `NULL` (default), or a column of `data` naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`). See [lta-options].
+#' @param cluster `NULL` (default), or a column of `data` naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance. See [lta-options].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -1135,6 +1135,7 @@ lta <- function(data, vars, id, n_profiles, time,
       "`n_group_classes` above 1" = n_group_classes > 1L,
       "`known_class`" = !is.null(known_class),
       "`random_intercept`" = isTRUE(random_intercept),
+      "`cluster`" = !is.null(cluster),
       "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `censored`, `group_covariates` or `direct_effects`" = general))
     transition_constraints <- .lta_compile_constraints(constraints, n_profiles,
                                                        min_probability)
