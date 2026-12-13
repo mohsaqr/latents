@@ -85,6 +85,15 @@
     kind = "categorical", names = names, lower = rep(-Inf, length(names)), layout = layout,
     shifted = FALSE, items = items, levels = levels, index = index,
     log_probabilities = log_probabilities,
+    # The logits of a class and indicator one of whose category
+    # probabilities is below `smallest`: a logit against the first category
+    # runs off when its own category or the first empties.
+    extreme = function(par, smallest) {
+      unlist(lapply(log_probabilities(par), function(table) {
+        empty <- table < log(smallest)
+        as.vector(empty[, -1L, drop = FALSE] | empty[, 1L])
+      }))
+    },
     log_density = function(par, shift = NULL) {
       tables <- log_probabilities(par)
       Reduce(`+`, lapply(seq_along(items), function(d) {
@@ -481,6 +490,10 @@
 }
 
 #' Place every cluster's nodes in every group class
+#'
+#' The rule of a cluster is centred at the mode its Newton search reaches. A
+#' specification marked `multimodal` (`.mlr_mode_check()` decides) is
+#' integrated over every mode instead (`.mlr_locate_modes()`).
 #' @param spec The specification.
 #' @param theta The packed vector.
 #' @param start Starting modes (the `mode` of an earlier call), or `NULL`.
@@ -493,12 +506,270 @@
     return(list(u = list(), log_weight = matrix(0, n_rows, 1L), mode = NULL,
                 unit_converged = rep(TRUE, n_rows), converged = TRUE))
   }
+  if (isTRUE(spec$multimodal)) return(.mlr_locate_modes(spec, theta, start))
   parts <- .mlr_unpack(spec, theta)
   located <- .agh_mode(.mlr_derivatives(spec, parts, .mlr_context(spec, parts)),
                        start %||% matrix(0, n_rows, spec$n_random))
   c(.agh_nodes(located$mode, located$factor, spec$rule),
     located[c("mode", "unit_converged", "converged")])
 }
+
+# ---------------------------------------------------------------------------
+# Integrands with more than one mode
+#
+# A cluster's integrand is a product over its units of mixtures over the
+# classes. With a random intercept each class configuration of the units
+# contributes a normal component in u_y, Delta tau / (sigma sqrt(sigma^2 +
+# n tau^2)) posterior standard deviations from its neighbour (Delta the
+# distance of two class means): small clusters with well separated classes
+# (dyads, twins) have several modes many standard deviations apart, and a
+# rule centred on one of them misses the others whatever its number of
+# points. Such an integrand is integrated with the mixture of the normal
+# approximations at its modes as the proposal,
+#
+#   q(u) = sum_s alpha_s N(u; m_s, C_s C_s'),  alpha_s ~ exp(h(m_s)) |C_s|,
+#   L    = sum_s alpha_s integral N(u; m_s, C_s C_s') [exp(h(u)) / q(u)] du,
+#
+# each term by the Gauss-Hermite rule at its own mode. With one mode this is
+# the adaptive rule; where the integrand is the mixture itself (one unit,
+# equal variances) the bracket is constant and the rule exact. The modes are
+# found from a scan of h over a fixed grid of the standard normal effects,
+# independent of where an earlier search ended.
+
+#' The grid of a scan for modes
+#'
+#' Per effect, equally spaced points over [-6, 6]. The curvature of h is at
+#' most 1 + n kappa (kappa the largest curvature one unit adds: a quarter of
+#' the squared range of the loadings for the class logits, tau^2 over the
+#' smallest residual variance for the outcome), so no mode is narrower than
+#' s = (1 + n kappa)^(-1/2); a spacing of 2 s leaves h at the grid point
+#' nearest a mode within 1/2 of its peak. The points per effect are capped
+#' (81 with one effect, 25 with two), where a scan is coarser than that.
+#' @param spec,parts The specification and the unpacked parameters.
+#' @return A matrix of grid points, one row per point and one column per
+#'   effect, with the attribute `"points"` (the points per effect).
+#' @noRd
+.mlr_scan_grid <- function(spec, parts) {
+  largest <- max(tabulate(spec$cluster, spec$n_clusters))
+  kappa <- c(
+    if (spec$random_membership) diff(range(parts$loadings))^2 / 4,
+    if (spec$random_intercept) {
+      block <- spec$blocks[[spec$shifted]]
+      parts$tau^2 * max(-block$shift_derivatives(parts$blocks[[spec$shifted]], 0)$second)
+    })
+  narrowest <- 1 / sqrt(1 + largest * kappa)
+  cap <- if (spec$n_random == 1L) 81L else 25L
+  points <- pmin(cap, pmax(5L, as.integer(ceiling(6 / narrowest)) + 1L))
+  axes <- lapply(points, function(m) seq(-6, 6, length.out = m))
+  grid <- as.matrix(expand.grid(axes, KEEP.OUT.ATTRS = FALSE))
+  dimnames(grid) <- NULL
+  attr(grid, "points") <- points
+  grid
+}
+
+#' Starting points of the mode searches of every cluster and group class
+#'
+#' h (the cluster's log likelihood given the effects, plus the log prior
+#' density up to its constant) on the grid; the grid points no lower than
+#' their neighbours and within 35 of the row's highest are the candidates,
+#' the highest four kept.
+#' @param spec,parts,context The specification, parameters and context.
+#' @return A list of rows-by-effects matrices of starting values, best
+#'   first, `NA` where a row has no such candidate; the rows are the clusters
+#'   of group class 1, then of group class 2, ...
+#' @noRd
+.mlr_scan <- function(spec, parts, context) {
+  grid <- .mlr_scan_grid(spec, parts)
+  points <- attr(grid, "points")
+  n_rows <- spec$n_clusters * spec$n_group_classes
+  q <- spec$n_random
+  surface <- vapply(seq_len(nrow(grid)), function(m) {
+    u <- matrix(grid[m, ], spec$n_clusters, q, byrow = TRUE)
+    effects <- .mlr_effects(spec, u)
+    unlist(lapply(seq_len(spec$n_group_classes), function(g) {
+      .mlr_cluster_sum(spec, .mlr_units(spec, parts, context, g, effects)$marginal)
+    })) - sum(grid[m, ]^2) / 2
+  }, numeric(n_rows)) |> matrix(nrow = n_rows)
+  surface[!is.finite(surface)] <- -Inf
+  # A point's neighbours on the grid: every shift by -1, 0 or 1 per effect.
+  dims <- c(n_rows, points, if (q == 1L) 1L)
+  cells <- array(surface, dims)
+  shifted <- function(by) {
+    out <- array(-Inf, dims)
+    first <- seq_len(dims[2L])
+    second <- seq_len(dims[3L])
+    from_first <- first + by[1L]
+    from_second <- second + by[2L]
+    keep_first <- from_first >= 1L & from_first <= dims[2L]
+    keep_second <- from_second >= 1L & from_second <= dims[3L]
+    out[, first[keep_first], second[keep_second]] <-
+      cells[, from_first[keep_first], from_second[keep_second]]
+    out
+  }
+  shifts <- as.matrix(expand.grid(-1:1, if (q == 1L) 0L else -1:1))
+  shifts <- shifts[rowSums(abs(shifts)) > 0L, , drop = FALSE]
+  peak <- Reduce(`&`, lapply(seq_len(nrow(shifts)), function(r) cells >= shifted(shifts[r, ])))
+  candidate <- matrix(peak & is.finite(cells), n_rows)
+  highest <- surface[cbind(seq_len(n_rows), max.col(surface, ties.method = "first"))]
+  height <- ifelse(candidate & surface >= highest - 35, surface, -Inf)
+  n_slots <- min(4L, max(rowSums(is.finite(height))))
+  # The candidates in order of height: each pick removes its point.
+  picked <- Reduce(function(state, slot) {
+    at <- max.col(state$height, ties.method = "first")
+    cell <- cbind(seq_len(n_rows), at)
+    start <- grid[at, , drop = FALSE]
+    start[!is.finite(state$height[cell]), ] <- NA_real_
+    state$height[cell] <- -Inf
+    state$starts[[slot]] <- start
+    state
+  }, seq_len(n_slots), list(height = height, starts = list()))
+  picked$starts
+}
+
+#' The log density of a normal with a batched Cholesky factor of its precision
+#' @param u A list of one rows-by-nodes matrix per coordinate.
+#' @param mode Rows-by-q means.
+#' @param factor Rows-by-q^2 lower factors R, the precision being R R'.
+#' @return Rows-by-nodes log densities.
+#' @noRd
+.mlr_log_normal <- function(u, mode, factor) {
+  q <- ncol(mode)
+  at <- function(a, b) a + (b - 1L) * q
+  # (R' d)_a = sum_{b >= a} R_ba d_b.
+  square <- Reduce(`+`, lapply(seq_len(q), function(a) {
+    Reduce(`+`, lapply(seq.int(a, q), function(b) {
+      factor[, at(b, a)] * (u[[b]] - mode[, b])
+    }))^2
+  }))
+  rowSums(log(factor[, at(seq_len(q), seq_len(q)), drop = FALSE])) -
+    q * log(2 * pi) / 2 - square / 2
+}
+
+#' How far points are from a mode, in the standard deviations of its rule
+#' @param points Rows-by-q points.
+#' @param search A mode search: `mode` and `factor` (R, the curvature R R').
+#' @return One distance per row: the length of R'(point - mode).
+#' @noRd
+.mlr_mode_distance <- function(points, search) {
+  q <- ncol(points)
+  at <- function(a, b) a + (b - 1L) * q
+  difference <- points - search$mode
+  sqrt(Reduce(`+`, lapply(seq_len(q), function(a) {
+    Reduce(`+`, lapply(seq.int(a, q), function(b) {
+      search$factor[, at(b, a)] * difference[, b]
+    }))^2
+  })))
+}
+
+#' Place every cluster's nodes at every mode of its integrand
+#'
+#' The mode the Newton search reaches from `start` (or zero), and the modes
+#' reached from the candidates of `.mlr_scan()`; a search that did not
+#' converge, or ended within a thousandth of a standard deviation of an
+#' earlier mode, adds nothing. A row with one mode has the adaptive rule's
+#' nodes and weights exactly; a row with several has the nodes of every
+#' mode's rule, weighted against the mixture of their normal approximations.
+#' @inheritParams .mlr_locate
+#' @return As `.mlr_locate()`, the nodes of the modes side by side (a mode a
+#'   row does not have with weight zero), with `n_modes`, the modes of each
+#'   row; `mode` is the first search's.
+#' @noRd
+.mlr_locate_modes <- function(spec, theta, start = NULL) {
+  n_rows <- spec$n_clusters * spec$n_group_classes
+  q <- spec$n_random
+  parts <- .mlr_unpack(spec, theta)
+  context <- .mlr_context(spec, parts)
+  derivatives <- .mlr_derivatives(spec, parts, context)
+  first <- .agh_mode(derivatives, start %||% matrix(0, n_rows, q))
+  searches <- c(list(first), lapply(.mlr_scan(spec, parts, context), function(from) {
+    absent <- is.na(from[, 1L])
+    from[absent, ] <- first$mode[absent, ]
+    found <- .agh_mode(derivatives, from)
+    found$unit_converged <- found$unit_converged & !absent
+    found
+  }))
+  # A search counts when it converged at a mode no earlier search has.
+  active <- Reduce(function(kept, s) {
+    found <- searches[[s]]
+    repeated <- Reduce(`|`, lapply(seq_len(s - 1L), function(earlier) {
+      kept[, earlier] & .mlr_mode_distance(found$mode, searches[[earlier]]) < 1e-3
+    }))
+    kept[, s] <- found$unit_converged & is.finite(found$objective) & !repeated
+    kept
+  }, seq_along(searches)[-1L],
+  cbind(rep(TRUE, n_rows), matrix(FALSE, n_rows, length(searches) - 1L)))
+  searches <- searches[colSums(active) > 0L]
+  active <- active[, colSums(active) > 0L, drop = FALSE]
+  placed <- lapply(searches, function(found) .agh_nodes(found$mode, found$factor, spec$rule))
+  n_modes <- rowSums(active)
+  n_nodes <- nrow(spec$rule$nodes)
+  log_weight <- placed[[1L]]$log_weight
+  u <- placed[[1L]]$u
+  if (length(searches) > 1L) {
+    at <- function(a, b) a + (b - 1L) * q
+    # Laplace's mass of each mode, as a share of the row's.
+    mass <- vapply(searches, function(found) {
+      found$objective - rowSums(log(found$factor[, at(seq_len(q), seq_len(q)), drop = FALSE]))
+    }, numeric(n_rows)) |> matrix(nrow = n_rows)
+    mass[!active] <- -Inf
+    log_share <- mass - .latents_log_sum_exp(mass)
+    several <- n_modes > 1L
+    rule_log_w <- spec$rule$log_weight + rowSums(stats::dnorm(spec$rule$nodes, log = TRUE))
+    weights <- lapply(seq_along(searches), function(s) {
+      nodes <- placed[[s]]$u
+      proposal <- vapply(seq_along(searches), function(other) {
+        log_share[, other] + .mlr_log_normal(nodes, searches[[other]]$mode,
+                                              searches[[other]]$factor)
+      }, matrix(0, n_rows, n_nodes))
+      log_q <- matrix(.latents_log_sum_exp(matrix(proposal, n_rows * n_nodes)), n_rows)
+      mixed <- log_share[, s] + matrix(rule_log_w, n_rows, n_nodes, byrow = TRUE) +
+        Reduce(`+`, lapply(nodes, stats::dnorm, log = TRUE)) - log_q
+      # One mode: the adaptive rule's own weights; an absent mode: none.
+      own <- if (s == 1L) placed[[1L]]$log_weight else matrix(-Inf, n_rows, n_nodes)
+      mixed[!several, ] <- own[!several, ]
+      mixed[!active[, s], ] <- -Inf
+      mixed
+    })
+    log_weight <- do.call(cbind, weights)
+    # The nodes of an absent mode are the first mode's: finite, of no weight.
+    u <- lapply(seq_len(q), function(a) {
+      do.call(cbind, lapply(seq_along(searches), function(s) {
+        nodes <- placed[[s]]$u[[a]]
+        nodes[!active[, s], ] <- placed[[1L]]$u[[a]][!active[, s], ]
+        nodes
+      }))
+    })
+  }
+  list(u = u, log_weight = log_weight, mode = first$mode,
+       unit_converged = first$unit_converged, converged = first$converged,
+       n_modes = n_modes)
+}
+
+#' Whether the rule centred on one mode misses others
+#'
+#' The check does not depend on where the adaptive rule sits: the log
+#' likelihood at `theta` under the rule over every mode found by the scan,
+#' less its value under the rule centred on one mode.
+#' @param spec The specification, not marked `multimodal`.
+#' @param theta The packed vector.
+#' @param single The log likelihood under the rule centred on one mode.
+#' @param start The modes of that rule.
+#' @return A list with `n_multimodal` (rows with more than one mode) and
+#'   `change`.
+#' @noRd
+.mlr_mode_check <- function(spec, theta, single, start = NULL) {
+  if (spec$n_random == 0L) return(list(n_multimodal = 0L, change = 0))
+  spec$multimodal <- TRUE
+  nodes <- .mlr_locate(spec, theta, start)
+  n_multimodal <- sum(nodes$n_modes > 1L)
+  list(n_multimodal = n_multimodal,
+       change = if (n_multimodal == 0L) 0 else
+         .mlr_evaluate(spec, theta, nodes)$log_likelihood - single)
+}
+
+#' The change in log likelihood at which one mode's rule is given up
+#' @noRd
+.mlr_mode_tolerance <- function() 1e-6
 
 #' The log likelihood, posteriors and scores at given nodes
 #'
@@ -650,6 +921,11 @@
 #' curvature of the adaptive log likelihood itself (`.gi_stationarity()`),
 #' and continued by up to ten such Newton steps while the gain exceeds `tol`
 #' per unit.
+#'
+#' The rule centred on one mode is checked against the rule over every mode
+#' (`.mlr_mode_check()`) at the starting vector and where the search ends;
+#' when they differ by more than `.mlr_mode_tolerance()` the search runs, or
+#' runs again from where it ended, with the rule over every mode.
 #' @param spec The specification.
 #' @param theta Starting vector.
 #' @param tol Convergence tolerance per unit.
@@ -657,7 +933,8 @@
 #' @param polish Whether to judge and polish the result; `FALSE` for a
 #'   screened start, which is then not converged.
 #' @return A list with `theta`, `log_likelihood`, `converged`, `gain`,
-#'   `modes` and `modes_unconverged`.
+#'   `modes`, `modes_unconverged` and `multimodal` (whether the rule over
+#'   every mode was used).
 #' @noRd
 .mlr_maximize <- function(spec, theta, tol, max_iter = 500L, polish = TRUE) {
   scale <- spec$n_units
@@ -678,9 +955,19 @@
     }
     last
   }
-  if (is.null(adaptive(theta))) {
+  first <- adaptive(theta)
+  if (is.null(first)) {
     stop(errorCondition("The likelihood is not finite at the starting values.",
                         class = "latents_vanished_density", call = NULL))
+  }
+  misses <- function(at) {
+    !isTRUE(spec$multimodal) &&
+      abs(.mlr_mode_check(spec, theta, at$log_likelihood, at$nodes$mode)$change) >
+      .mlr_mode_tolerance()
+  }
+  if (misses(first)) {
+    spec$multimodal <- TRUE
+    adaptive <- .mlr_adaptive(spec)
   }
   finish <- .latents_quasi_newton(theta, lower, function(v) evaluate(v)$value,
                                   function(v) evaluate(v)$gradient, tol, control,
@@ -690,7 +977,8 @@
     final <- adaptive(theta)
     return(list(theta = theta, log_likelihood = final$log_likelihood, converged = FALSE,
                 gain = NA_real_, modes = final$nodes$mode,
-                modes_unconverged = sum(!final$nodes$unit_converged)))
+                modes_unconverged = sum(!final$nodes$unit_converged),
+                multimodal = isTRUE(spec$multimodal)))
   }
   threshold <- .gi_gain_tolerance(tol, scale)
   state <- .gi_stationarity(adaptive, theta, lower, parscale)
@@ -716,11 +1004,16 @@
     stop(errorCondition("The likelihood is not finite where the search stopped.",
                         class = "latents_vanished_density", call = NULL))
   }
+  # Modes the search's rule did not cover: once more, over every mode.
+  if (misses(final)) {
+    spec$multimodal <- TRUE
+    return(.mlr_maximize(spec, theta, tol, max_iter, polish))
+  }
   modes_unconverged <- sum(!final$nodes$unit_converged)
   list(theta = theta, log_likelihood = final$log_likelihood,
        converged = state$gain <= threshold && modes_unconverged == 0L,
        gain = state$gain, modes = final$nodes$mode,
-       modes_unconverged = modes_unconverged)
+       modes_unconverged = modes_unconverged, multimodal = isTRUE(spec$multimodal))
 }
 
 #' The random-effect coordinates of a packed vector
@@ -729,98 +1022,181 @@
 #' @noRd
 .mlr_random_positions <- function(spec) c(spec$index$loadings, spec$index$tau)
 
-#' Starting vectors around the model without random effects
+#' Starting vectors of a cluster random-effect mixture
 #'
-#' The first start is the maximum of the model without random effects with
-#' every random effect's standard deviation at `spread`; the others move
-#' every coordinate by normal noise (a tenth of a unit, the random effects'
-#' standard deviations drawn afresh with either sign, so loadings of
-#' opposite signs are tried).
+#' Four kinds, in this order:
+#' * `"baseline"`: the maximum of the model without random effects with every
+#'   random effect's standard deviation at `spread`;
+#' * `"perturbed"` (`n_starts` of them): every coordinate of it moved by
+#'   normal noise (a tenth of a unit), the standard deviations drawn afresh
+#'   with either sign, so loadings of opposite signs are tried;
+#' * `"wide"` (half as many): noise of half a unit and standard deviations of
+#'   two to several times `spread`, a start in which the clusters differ much;
+#' * the `alternatives`, starting vectors of the entry point unperturbed and
+#'   named by their kind (`"centred"`: the classes of the cluster-centred
+#'   outcome, their separation between clusters given to the random
+#'   intercept).
+#' The first two kinds draw the random numbers they drew before the others
+#' existed, which are drawn after them.
 #' @param spec The specification.
 #' @param base The packed vector of the model without random effects, the
 #'   random-effect coordinates at zero.
 #' @param spread One starting standard deviation per random-effect
 #'   coordinate.
 #' @param n_starts Number of perturbed starts.
-#' @return A list of packed vectors, the first unperturbed.
+#' @param alternatives A named list of further starting vectors.
+#' @return A list with `theta` (the vectors) and `kind`.
 #' @noRd
-.mlr_starts <- function(spec, base, spread, n_starts) {
+.mlr_starts <- function(spec, base, spread, n_starts, alternatives = list()) {
   random <- .mlr_random_positions(spec)
   first <- base
   first[random] <- spread
-  c(list(first), lapply(seq_len(n_starts), function(start) {
+  perturbed <- lapply(seq_len(n_starts), function(start) {
     moved <- base + stats::rnorm(length(base), sd = 0.1)
     moved[random] <- spread * stats::rnorm(length(random), sd = 1.5)
     pmax(moved, spec$lower)
-  }))
+  })
+  n_wide <- if (length(random)) as.integer(ceiling(n_starts / 2)) else 0L
+  wide <- lapply(seq_len(n_wide), function(start) {
+    moved <- base + stats::rnorm(length(base), sd = 0.5)
+    size <- 2 + abs(stats::rnorm(length(random), sd = 1.5))
+    moved[random] <- spread * size * sample(c(-1, 1), length(random), replace = TRUE)
+    pmax(moved, spec$lower)
+  })
+  if (n_starts == 0L) alternatives <- list()
+  list(theta = c(list(first), perturbed, wide, unname(alternatives)),
+       kind = c("baseline", rep("perturbed", n_starts), rep("wide", n_wide),
+                names(alternatives)))
 }
 
 #' Fit a cluster random-effect mixture from several starts
 #'
-#' Every start runs `screen_iter` quasi-Newton iterations; the first start
-#' and the best others (a quarter of them, at least two) are then run to
-#' convergence. The reported start is the highest log likelihood among the
-#' converged ones (among all when none converged).
+#' Every perturbed and wide start runs `screen_iter` quasi-Newton iterations;
+#' the baseline start, the best perturbed ones (a quarter of them, at least
+#' two), the best wide ones (a quarter, at least one) and the alternatives
+#' are then run to convergence. The reported start is chosen as in the other
+#' fits (`.multilpa_select_start()`): `select_start = "likelihood"` takes the
+#' highest log likelihood whether or not that start converged, `"converged"`
+#' the highest among the converged ones. The choice is made among the
+#' baseline and perturbed starts first; a start of another kind is reported
+#' only when it ends higher by more than the replication tolerance
+#' (`.mixture_pick_start()`).
 #' @param spec The specification.
-#' @param starts A list of starting vectors.
+#' @param starts Result of `.mlr_starts()`.
 #' @param tol,max_iter Convergence tolerance per unit and iteration limit.
+#' @param select_start `"likelihood"` or `"converged"`.
 #' @param screen_iter Iterations of the screening run.
-#' @return A list with `theta`, `log_likelihood`, `converged`, `gain`,
-#'   `modes`, `starts` (one row per start) and `n_best_replicated`.
+#' @return The chosen start's list of `.mlr_maximize()` with `starts` (one
+#'   row per start), `n_best_replicated` (the finished starts within the
+#'   replication tolerance of the reported log likelihood, itself included),
+#'   `replication_tolerance` and `passed_over` (the highest log likelihood
+#'   among finished starts above the reported one, or `NA`).
 #' @noRd
-.mlr_search <- function(spec, starts, tol, max_iter, screen_iter = 20L) {
+.mlr_search <- function(spec, starts, tol, max_iter, select_start = "likelihood",
+                        screen_iter = 20L) {
   attempt <- function(theta, polish, iterations) {
     tryCatch(.mlr_maximize(spec, theta, tol, iterations, polish = polish),
              latents_vanished_density = function(condition) NULL)
   }
-  n <- length(starts)
-  screened <- if (n > 1L) lapply(starts[-1L], attempt, polish = FALSE,
-                                 iterations = screen_iter) else list()
+  kind <- starts$kind
+  n <- length(kind)
+  screened_kind <- kind %in% c("perturbed", "wide")
+  screened <- stats::setNames(vector("list", n), seq_len(n))
+  screened[screened_kind] <- lapply(starts$theta[screened_kind], attempt, polish = FALSE,
+                                    iterations = screen_iter)
   value <- vapply(screened, function(run) run$log_likelihood %||% -Inf, numeric(1))
-  n_kept <- min(length(screened), max(2L, ceiling(length(screened) / 4)))
-  kept <- order(-value)[seq_len(n_kept)]
-  kept <- kept[is.finite(value[kept])]
-  finished <- c(list(attempt(starts[[1L]], TRUE, max_iter)),
-                lapply(screened[kept], function(run) attempt(run$theta, TRUE, max_iter)))
-  origin <- c(1L, kept + 1L)
+  # The best of a screened kind: a quarter of its starts, at least `least`.
+  best_of <- function(of, least) {
+    members <- which(kind == of)
+    n_kept <- min(length(members), max(least, ceiling(length(members) / 4)))
+    kept <- members[order(-value[members])][seq_len(n_kept)]
+    kept[is.finite(value[kept])]
+  }
+  carried <- c(best_of("perturbed", 2L), best_of("wide", 1L))
+  direct <- which(!screened_kind)
+  origin <- c(direct, carried)
+  finished <- c(lapply(starts$theta[direct], attempt, polish = TRUE, iterations = max_iter),
+                lapply(screened[carried], function(run) attempt(run$theta, TRUE, max_iter)))
   final <- vapply(finished, function(run) run$log_likelihood %||% -Inf, numeric(1))
   done <- vapply(finished, function(run) isTRUE(run$converged), logical(1))
   if (!any(is.finite(final))) {
     stop(errorCondition("No start gave a finite likelihood.",
                         class = "latents_no_converge", call = NULL))
   }
-  eligible <- if (any(done)) done else is.finite(final)
-  best <- which(eligible)[which.max(final[eligible])]
-  tolerance <- 1e-6 * spec$n_units
+  tolerance <- .latents_replication_tolerance(spec$n_units)
+  best <- .mixture_pick_start(
+    final, done, which(is.finite(final)),
+    informed = !kind[origin] %in% c("baseline", "perturbed"), select_start,
+    tie = NULL, tolerance = tolerance)
   table <- data.frame(
-    start = seq_len(n), stage = "screened",
-    log_likelihood = c(NA_real_, value), converged = FALSE, selected = FALSE)
+    start = seq_len(n), kind = kind, stage = "screened",
+    log_likelihood = value, converged = FALSE, selected = FALSE)
+  table$log_likelihood[!screened_kind] <- NA_real_
   table$stage[origin] <- "finished"
   table$log_likelihood[origin] <- final
   table$converged[origin] <- done
   table$selected[origin[best]] <- TRUE
+  higher <- final[is.finite(final) & final > final[best] + tolerance]
   c(finished[[best]],
     list(starts = table,
-         n_best_replicated = sum(is.finite(final) & final >= final[best] - tolerance),
-         replication_tolerance = tolerance))
+         n_best_replicated = sum(is.finite(final) & abs(final - final[best]) <= tolerance),
+         replication_tolerance = tolerance,
+         passed_over = if (length(higher)) max(higher) else NA_real_))
+}
+
+#' The model whose random effect on the class logits has no residual spread
+#'
+#' eta = gamma + lambda_k (u + w'b) without u is a model without that random
+#' effect whose logits have the slopes lambda_k b on the cluster covariates.
+#' @param spec The specification, with covariates of the random effect.
+#' @param theta The packed vector.
+#' @return A list with the `spec` of that model and its `theta`.
+#' @noRd
+.mlr_without_residual <- function(spec, theta) {
+  parts <- .mlr_unpack(spec, theta)
+  terms <- colnames(spec$factor_covariates)
+  reduced <- .mlr_spec(
+    spec$blocks, spec$cluster, spec$n_classes, spec$n_group_classes,
+    covariates = cbind(spec$covariates, spec$factor_covariates),
+    random_membership = FALSE, random_intercept = spec$random_intercept,
+    integration_points = spec$integration_points, reference = spec$reference)
+  reduced$multimodal <- spec$multimodal
+  moved <- stats::setNames(rep(0, length(reduced$names)), reduced$names)
+  shared <- intersect(reduced$names, spec$names)
+  moved[shared] <- theta[match(shared, spec$names)]
+  products <- outer(parts$factor_slopes, parts$loadings[spec$free])
+  moved[as.vector(outer(terms, spec$free, function(term, k) {
+    sprintf("membership.%s.class_%d", term, k)
+  }))] <- as.vector(products)
+  list(spec = reduced, theta = moved)
 }
 
 #' Assemble the fit at the chosen vector: posteriors, accuracy, boundary
 #'
 #' The integration's accuracy is the change of the log likelihood under a
 #' rule with four more points per random effect, the nodes placed afresh
-#' (as R/growth-integrated.R). A model whose random effects have no spread
-#' (every loading, or tau, within 1e-3 of zero) is at the boundary of its
-#' variance: those coordinates are held and have no standard error.
+#' (as R/growth-integrated.R); whether the rule covers every mode of the
+#' clusters' integrands was settled by the search (`.mlr_maximize()`).
+#'
+#' A random effect is at the boundary of its variance when the log
+#' likelihood with its standard deviations at zero, the other estimates as
+#' they are, is within `threshold` of the maximum: the gain below which the
+#' search stops, so a standard deviation the search could not tell from zero
+#' is reported as zero whatever its size. Those coordinates are set to zero
+#' and held, without a standard error. When the effect has covariates and it
+#' is only its residual spread that the likelihood does not need (lambda
+#' towards zero, b diverging, lambda b finite), lambda and b are not
+#' identified and the fit is refused.
 #' @param spec The specification.
 #' @param found Result of `.mlr_search()`.
-#' @param scale The size below which each random-effect coordinate counts as
-#'   zero, in order of `.mlr_random_positions()`.
+#' @param threshold The gain in log likelihood below which the search stops
+#'   (`.gi_gain_tolerance()`).
 #' @return The fit's engine fields.
 #' @noRd
-.mlr_assemble <- function(spec, found, scale) {
+.mlr_assemble <- function(spec, found, threshold) {
   theta <- stats::setNames(found$theta, spec$names)
-  # One sign per effect: the first free loading, and tau, are not negative.
+  spec$multimodal <- isTRUE(found$multimodal)
+  # One sign per effect: the largest loading, and tau, are not negative.
   if (spec$random_membership) {
     positions <- spec$index$loadings
     lead <- theta[[positions[which.max(abs(theta[positions]))]]]
@@ -834,9 +1210,43 @@
     theta[spec$index$tau] <- -theta[[spec$index$tau]]
     found$modes[, spec$n_random] <- -found$modes[, spec$n_random]
   }
-  nodes <- .mlr_locate(spec, theta, start = found$modes)
+  value <- function(spec, theta) {
+    .mlr_evaluate(spec, theta, .mlr_locate(spec, theta))$log_likelihood
+  }
+  maximum <- .mlr_evaluate(spec, theta,
+                           .mlr_locate(spec, theta, start = found$modes))$log_likelihood
+  without <- function(positions) value(spec, replace(theta, positions, 0))
+  held <- character()
+  if (spec$random_membership) {
+    positions <- c(spec$index$loadings, spec$index$factor_slopes)
+    if (maximum - without(positions) <= threshold) {
+      theta[positions] <- 0
+      held <- c(held, spec$names[positions])
+    } else if (length(spec$index$factor_slopes)) {
+      reduced <- .mlr_without_residual(spec, theta)
+      if (maximum - value(reduced$spec, reduced$theta) <= threshold) {
+        stop(errorCondition(sprintf(paste(
+          "The random effect on the class logits has no spread left beside its",
+          "covariates (%s): its loadings go to zero and the covariates' slopes",
+          "to infinity with their products finite (%s), so neither is",
+          "identified. Without residual spread the covariates act on the",
+          "logits directly: fit them as membership covariates of the model",
+          "without `random_membership`."),
+          paste(colnames(spec$factor_covariates), collapse = ", "),
+          paste(sprintf("%.3g", outer(theta[spec$index$factor_slopes],
+                                      theta[spec$index$loadings])), collapse = ", ")),
+          class = "latents_not_identified", call = NULL))
+      }
+    }
+  }
+  if (spec$random_intercept && maximum - without(spec$index$tau) <= threshold) {
+    theta[spec$index$tau] <- 0
+    held <- c(held, spec$names[spec$index$tau])
+  }
+  nodes <- .mlr_locate(spec, theta, start = if (length(held) == 0L) found$modes)
   evaluation <- .mlr_evaluate(spec, theta, nodes, scores = TRUE)
   quadrature_change <- 0
+  mode_change <- 0
   if (spec$n_random > 0L) {
     finer <- spec
     finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random, prune = 1e-12)
@@ -851,22 +1261,46 @@
         class = "latents_quadrature_inaccurate", call = NULL))
     }
   }
-  held <- character()
-  if (spec$random_membership &&
-      all(abs(theta[spec$index$loadings]) < scale[seq_along(spec$index$loadings)])) {
-    held <- c(held, spec$names[c(spec$index$loadings, spec$index$factor_slopes)])
-  }
-  if (spec$random_intercept && abs(theta[[spec$index$tau]]) < scale[[length(scale)]]) {
-    held <- c(held, spec$names[spec$index$tau])
+  # Clusters with more than one mode in some group class.
+  n_multimodal <- length(unique(
+    (which((nodes$n_modes %||% 1L) > 1L) - 1L) %% spec$n_clusters))
+  if (spec$multimodal) {
+    single <- spec
+    single$multimodal <- FALSE
+    mode_change <- evaluation$log_likelihood - value(single, theta)
+    # The fit already integrates over every mode; the warning is for a
+    # difference of the size `latents_quadrature_inaccurate` reports.
+    if (abs(mode_change) > .gi_quadrature_tolerance()) warning(warningCondition(sprintf(paste(
+      "The integrand of %d of %d clusters has more than one mode in the random",
+      "effects (small clusters, classes far apart): a rule centred on one mode",
+      "differs by %.3g in the log likelihood at the estimates. These clusters",
+      "are integrated over all their modes."),
+      n_multimodal, spec$n_clusters, mode_change),
+      class = "latents_quadrature_multimodal", call = NULL))
   }
   floor <- spec$names[is.finite(spec$lower) & theta <= spec$lower + 1e-6]
+  # A category expected less than a hundredth of once among all the units.
+  emptied <- unlist(lapply(seq_along(spec$blocks), function(b) {
+    block <- spec$blocks[[b]]
+    if (is.null(block$extreme)) return(character())
+    block$names[block$extreme(theta[spec$index$blocks[[b]]], 0.01 / spec$n_units)]
+  }))
+  if (length(emptied)) {
+    warning(warningCondition(sprintf(paste(
+      "%s: response probabilities estimated at 0 or 1. Their logits have no",
+      "finite maximum; they are reported as the search left them, without",
+      "standard errors."), paste(emptied, collapse = ", ")),
+      class = "latents_boundary", call = NULL))
+  }
   if (length(held) || length(floor)) {
     warning(warningCondition(sprintf(paste(
       "%s: a boundary fit. A random effect without spread has a variance of",
       "zero, on the boundary of its range; these parameters have no standard",
       "error, and a likelihood-ratio test of the variance is not chi-square."),
-      paste(c(if (length(held)) sprintf("%s %s zero", paste(held, collapse = ", "),
-                                        if (length(held) == 1L) "is" else "are"),
+      paste(c(if (length(held)) sprintf(
+        "%s %s zero (the log likelihood without %s is within %.1g of the maximum)",
+        paste(held, collapse = ", "), if (length(held) == 1L) "is" else "are",
+        if (length(held) == 1L) "it" else "them", threshold),
               if (length(floor)) sprintf("%s %s on a lower bound",
                                          paste(floor, collapse = ", "),
                                          if (length(floor) == 1L) "is" else "are")),
@@ -877,11 +1311,15 @@
   c(evaluation, list(
     spec = spec, theta = theta, nodes = nodes, n_parameters = length(theta),
     converged = isTRUE(found$converged) && modes_unconverged == 0L, gain = found$gain,
-    modes_unconverged = modes_unconverged, held = c(held, floor),
-    boundary = length(held) + length(floor) > 0L, starts = found$starts,
+    modes_unconverged = modes_unconverged, held = c(held, floor, emptied),
+    boundary = length(held) + length(floor) + length(emptied) > 0L, starts = found$starts,
     n_best_replicated = found$n_best_replicated,
     replication_tolerance = found$replication_tolerance,
-    quadrature_change = quadrature_change))
+    passed_over = found$passed_over,
+    quadrature_change = quadrature_change, n_multimodal = n_multimodal,
+    mode_change = mode_change,
+    null_log_likelihood = value(spec, replace(theta, c(.mlr_random_positions(spec),
+                                                      spec$index$factor_slopes), 0))))
 }
 
 #' Observed information of a cluster random-effect mixture
