@@ -1,0 +1,383 @@
+{
+  "fit": [
+    {
+      "run": "jointcox2",
+      "log_likelihood": -4403.389,
+      "n_parameters": 12,
+      "bic": 8883.541
+    },
+    {
+      "run": "jointcox2mlr",
+      "log_likelihood": -4403.389,
+      "n_parameters": 12,
+      "bic": 8883.541
+    }
+  ],
+  "parameters": [
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.406,
+      "se": 0.097
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "I WITH",
+      "name": "S",
+      "estimate": 0.026,
+      "se": 0.06
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 11.837,
+      "se": 0.13
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": -1.135,
+      "se": 0.06
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 1.207,
+      "se": 0.179
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.074,
+      "se": 0.03
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y0",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.417,
+      "se": 0.103
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "I WITH",
+      "name": "S",
+      "estimate": 0.026,
+      "se": 0.06
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 9.899,
+      "se": 0.106
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.126,
+      "se": 0.04
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": -1.504,
+      "se": 0.191
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 1.207,
+      "se": 0.179
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.074,
+      "se": 0.03
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y0",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.966,
+      "se": 0.044
+    },
+    {
+      "run": "jointcox2",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.175,
+      "se": 0.127
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.406,
+      "se": 0.091
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "I WITH",
+      "name": "S",
+      "estimate": 0.026,
+      "se": 0.068
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 11.837,
+      "se": 0.136
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": -1.135,
+      "se": 0.062
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 1.207,
+      "se": 0.195
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.074,
+      "se": 0.036
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y0",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.417,
+      "se": 0.113
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "I WITH",
+      "name": "S",
+      "estimate": 0.026,
+      "se": 0.068
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 9.899,
+      "se": 0.118
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.126,
+      "se": 0.04
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": -1.504,
+      "se": 0.21
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 1.207,
+      "se": 0.195
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.074,
+      "se": 0.036
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y0",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.966,
+      "se": 0.042
+    },
+    {
+      "run": "jointcox2mlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.175,
+      "se": 0.127
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-joint-survival-mplus.R",
+    "generated_at": "2026-12-13T01:59:08+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/joint-survival-short.csv",
+        "sha256": "cad722968683571bf9607a65b92e9887a01d02fa5a18983c01ab8149a136902f"
+      }
+    ],
+    "source": "Mplus Demo 9.1.1, kit equivalence/joint-survival/mplus (*.inp, *.out)"
+  }
+}
