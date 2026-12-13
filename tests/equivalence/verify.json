@@ -521,6 +521,8 @@
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
+      "simulate.latents_joint_survival()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-m6-review-joint-survival.R); it returns no numbers",
+      "predict.latents_joint_survival()": "refuses every fit with latents_unsupported_prediction (tests/testthat/test-m6-review-joint-survival.R); it returns no numbers",
       ".DollarNames.latents_family_enumeration()": "completion of field names in the console",
       ".DollarNames.latents_transition_enumeration()": "completion of field names in the console",
       ".DollarNames.multilpa_enumeration()": "completion of field names in the console",

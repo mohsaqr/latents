@@ -105,10 +105,41 @@ test_that("the weighted Weibull estimates solve the profiled score equation", {
     p <- stats::uniroot(equation, c(0.05, 20), tol = 1e-12)$root
     c(location = log(sum(w * time^p) / sum(w * died)) / p, scale = 1 / p)
   }
+  # The sandwich of the weighted estimating equation, written out: the unit's
+  # weighted score in (location, log scale), the derivative of its sum by
+  # numDeriv, and the factor n / (n - 1) of the package's sandwiches.
+  sandwich_errors <- function(w, estimate) {
+    scores <- function(theta) {
+      z <- (log(data$years) - theta[[1L]]) / exp(theta[[2L]])
+      w * cbind((exp(z) - data$died) / exp(theta[[2L]]),
+                z * (exp(z) - data$died) - data$died)
+    }
+    at <- c(estimate[["location"]], log(estimate[["scale"]]))
+    bread <- solve(numDeriv::jacobian(function(theta) colSums(scores(theta)), at))
+    n <- nrow(data)
+    sqrt(diag(bread %*% crossprod(scores(at)) %*% t(bread)) * n / (n - 1))
+  }
   invisible(lapply(names(weights), function(method) {
     expected <- vapply(1:2, function(class) solve_class(weights[[method]][, class]),
                        numeric(2))
     table <- three_step(fit, data, "years", event = "died", method = method)
+    if (requireNamespace("numDeriv", quietly = TRUE)) {
+      errors <- vapply(1:2, function(class) {
+        sandwich_errors(weights[[method]][, class], expected[, class])
+      }, numeric(2))
+      independent <- three_step(fit, data, "years", event = "died", method = method,
+                                vcov_type = "independent")
+      # Agreement shown: 4.6e-9 relative; the tolerance is twenty times that.
+      expect_reference(
+        c(part(independent, "location", "standard_error"),
+          part(independent, "scale", "standard_error") / part(independent, "scale")),
+        c(errors[1L, ], errors[2L, ]),
+        reference = "independent: sandwich of the weighted Weibull score written out, numDeriv::jacobian()",
+        covers = "three_step()", tolerance = 1e-7, measure = "relative",
+        key = c("location 1", "location 2", "log scale 1", "log scale 2"),
+        quantity = sprintf("sandwich standard errors, weibull, %s, overlapping classes",
+                           method))
+    }
     reference <- "independent: the weighted Weibull score profiled to one equation, stats::uniroot()"
     expect_reference(part(table, "location"), unname(expected["location", ]),
                      reference = reference, covers = "three_step()", tolerance = 1e-6,
