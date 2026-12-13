@@ -47,9 +47,11 @@ testthat::local_edition(3)
 mplus <- reference_fixture("fixtures/multilevel-lcga-mplus.json")
 latentgold <- reference_fixture("fixtures/multilevel-lcga-latentgold.json")
 posted <- "published: Mplus User's Guide example 10.11, posted output"
-covers <- c("mixture_regression()", "get_results.latents_multilevel_random()",
-            "logLik.latents_multilevel_random()", "coef.latents_multilevel_random()",
-            "vcov.latents_multilevel_random()")
+# What each comparison calls: the fit with its coef(), vcov() and logLik(),
+# and, for the comparisons of the tables alone, get_results().
+covers <- c("mixture_regression()", "logLik.latents_multilevel_random()",
+            "coef.latents_multilevel_random()", "vcov.latents_multilevel_random()")
+table_covers <- c("mixture_regression()", "get_results.latents_multilevel_random()")
 
 sets <- c("ex1011", "bin", "gau")
 families <- c(ex1011 = "ordinal", bin = "binomial", gau = "gaussian")
@@ -153,12 +155,12 @@ test_that("the fits agree with Mplus at 40 Gauss-Hermite points", {
                      stats::setNames(theirs$estimate, theirs$quantity), reference = mplus,
                      covers = covers, tolerance = 6e-4,
                      quantity = sprintf("%s: estimates", name))
-    # Standard errors: three printed decimals, and the two programs' sandwich
-    # from their own differenced information (agreement shown: 1.5e-3 at most).
+    # Standard errors: three printed decimals; the two programs' sandwiches
+    # agree within 4.6e-4, inside the rounding of the print.
     expect_reference(stats::setNames(ours$se[at] * sqrt((n_clusters - 1) / n_clusters),
                                      theirs$quantity),
                      stats::setNames(theirs$se, theirs$quantity), reference = mplus,
-                     covers = covers, tolerance = 2e-3,
+                     covers = covers, tolerance = 6e-4,
                      quantity = sprintf("%s: robust standard errors", name))
   }
 })
@@ -230,6 +232,74 @@ test_that("the fits agree with Latent GOLD at 50 nodes", {
   }
 })
 
+# --- the tables ---------------------------------------------------------------
+# The quantities the tables of get_results() print themselves, with class `r`
+# as the reference: the slopes ("coefficients"), the standard deviation and
+# variance of the random logit ("random_effects"), the reference class's
+# thresholds ("thresholds") and the residual variances ("residual_variances").
+table_quantities <- function(fit, r, vcov_type) {
+  o <- 3L - r
+  pick <- function(table, rows, quantity, estimate = "estimate", error = "standard_error") {
+    data.frame(quantity = quantity, estimate = table[[estimate]][rows],
+               se = table[[error]][rows])
+  }
+  coefficients <- as.data.frame(get_results(fit, "coefficients", vcov_type = vcov_type))
+  slopes <- subset(coefficients, block == "coefficient" & term == "time")
+  spread <- as.data.frame(get_results(fit, "random_effects", vcov_type = vcov_type))
+  rows <- rbind(
+    pick(slopes, match(c(r, o), slopes$class), c("slope_r", "slope_o")),
+    pick(spread, 1L, "sd", "standard_deviation", "standard_deviation_error"),
+    pick(spread, 1L, "variance", "variance"))
+  if (identical(fit$family, "ordinal")) {
+    thresholds <- as.data.frame(get_results(fit, "thresholds", vcov_type = vcov_type))
+    rows <- rbind(rows, pick(thresholds, which(thresholds$class == r), c("cut1", "cut2")))
+  }
+  if (identical(fit$family, "gaussian")) {
+    residual <- as.data.frame(get_results(fit, "residual_variances", vcov_type = vcov_type))
+    rows <- rbind(rows, pick(residual, match(c(r, o), residual$class),
+                             c("residual_r", "residual_o"), "variance"))
+  }
+  rows
+}
+
+test_that("the tables of get_results() carry the references' estimates and standard errors", {
+  for (name in sets) {
+    fit <- fits[[name]]
+    # Latent GOLD at 50 nodes, four decimals, observed information.
+    run <- subset(latentgold$runs, latentgold$runs$data == name & latentgold$runs$nodes == 50L)
+    theirs <- latentgold_table(run$run)
+    ours <- table_quantities(fit, class_of(fit, theirs$estimate[theirs$quantity == "slope_r"]),
+                             "observed")
+    at <- match(ours$quantity, theirs$quantity)
+    shared <- !is.na(at)
+    expect_gte(sum(shared), 3L)
+    expect_reference(stats::setNames(ours$estimate[shared], ours$quantity[shared]),
+                     stats::setNames(theirs$estimate[at[shared]], ours$quantity[shared]),
+                     reference = latentgold, covers = table_covers, tolerance = 1.5e-4,
+                     quantity = sprintf("%s: estimates of the tables", name))
+    expect_reference(stats::setNames(ours$se[shared], ours$quantity[shared]),
+                     stats::setNames(theirs$se[at[shared]], ours$quantity[shared]),
+                     reference = latentgold, covers = table_covers, tolerance = 1.5e-4,
+                     quantity = sprintf("%s: standard errors of the tables (observed)", name))
+    # Mplus at 40 points, three decimals, its sandwich without G / (G - 1).
+    theirs <- mplus_table(mplus_runs[[name]])
+    ours <- table_quantities(fit, class_of(fit, theirs$estimate[theirs$quantity == "slope_r"]),
+                             "robust")
+    at <- match(ours$quantity, theirs$quantity)
+    shared <- !is.na(at)
+    expect_gte(sum(shared), 3L)
+    scale <- sqrt((fit$n_clusters - 1) / fit$n_clusters)
+    expect_reference(stats::setNames(ours$estimate[shared], ours$quantity[shared]),
+                     stats::setNames(theirs$estimate[at[shared]], ours$quantity[shared]),
+                     reference = mplus, covers = table_covers, tolerance = 6e-4,
+                     quantity = sprintf("%s: estimates of the tables", name))
+    expect_reference(stats::setNames(ours$se[shared] * scale, ours$quantity[shared]),
+                     stats::setNames(theirs$se[at[shared]], ours$quantity[shared]),
+                     reference = mplus, covers = table_covers, tolerance = 6e-4,
+                     quantity = sprintf("%s: robust standard errors of the tables", name))
+  }
+})
+
 # --- the integral written out -----------------------------------------------
 # A Gauss-Hermite rule for the standard normal weight (Golub and Welsch, 1969).
 normal_rule <- function(n) {
@@ -278,17 +348,16 @@ test_that("the log likelihood is the cluster integral by an independent rule", {
   for (name in sets) {
     fit <- fits[[name]]
     values <- quantities(coef(fit), fit$family, 1L)
-    # 400 nodes, not adaptive. Agreement shown: below 1e-5 for the ordinal and
-    # Gaussian outcomes and 7e-5 for the binary one, where the adaptive rule
-    # of 40 points centred at each cluster's mode is that far from the integral
-    # (clusters of 12 persons, a logit standard deviation of 1.37: integrands
-    # with a shoulder beside the mode).
+    # 400 nodes, not adaptive. Agreement shown: 7e-11 (binary) and 1e-12; the
+    # bound is ten times that. (Before the review of 2026-12-13 the adaptive
+    # rule dropped the nodes of small Gauss-Hermite weight, 12 of the 40, and
+    # was 7e-5 from the integral for the binary outcome.)
     expect_reference(
       as.numeric(logLik(fit)),
       written_log_likelihood(as.list(values), fit$family, complete[[name]], 400L),
       reference = paste("independent: the cluster integral by a Gauss-Hermite rule of 400",
                         "nodes built by the Golub-Welsch algorithm"),
-      covers = covers, tolerance = if (identical(name, "bin")) 2e-4 else 1e-5,
+      covers = covers, tolerance = 1e-9,
       quantity = sprintf("%s: log likelihood at latents' estimates", name))
   }
 })
@@ -306,18 +375,17 @@ test_that("Latent GOLD's rule of 15 nodes is reproduced and its difference decla
                      run$log_likelihood, reference = latentgold, covers = covers,
                      tolerance = 1e-3,
                      quantity = sprintf("%s: the rule of 15 nodes at its estimates", name))
-    difference <- as.numeric(logLik(fit)) - run$log_likelihood
-    expect_lt(abs(difference), 0.01)
-    if (abs(difference) > 1.5e-4) {
-      expect_known_difference(
-        as.numeric(logLik(fit)), run$log_likelihood, reference = latentgold, covers = covers,
-        tolerance = 1.5e-4, quantity = sprintf("%s: log likelihood, 15 nodes", name),
-        reason = paste(
-          "Latent GOLD's Gauss-Hermite rule is not adaptive: 15 fixed nodes do not",
-          "integrate a cluster's likelihood exactly. Its run at 50 nodes agrees with",
-          "latents within 1.5e-4, and its rule of 15 nodes evaluated here reproduces",
-          "its value. The difference is below 0.01."),
-        agrees_with = "Latent GOLD with quadrature nodes=50")
-    }
+    # Shown: 1.8e-3 (ordinal), 7.3e-3 (binary), 5e-4 (Gaussian): every one
+    # beyond the tolerance of a comparison, every one declared.
+    expect_lt(abs(as.numeric(logLik(fit)) - run$log_likelihood), 0.01)
+    expect_known_difference(
+      as.numeric(logLik(fit)), run$log_likelihood, reference = latentgold, covers = covers,
+      tolerance = 1.5e-4, quantity = sprintf("%s: log likelihood, 15 nodes", name),
+      reason = paste(
+        "Latent GOLD's Gauss-Hermite rule is not adaptive: 15 fixed nodes do not",
+        "integrate a cluster's likelihood exactly. Its run at 50 nodes agrees with",
+        "latents within 1.5e-4, and its rule of 15 nodes evaluated here reproduces",
+        "its value. The difference is below 0.01."),
+      agrees_with = "Latent GOLD with quadrature nodes=50")
   }
 })

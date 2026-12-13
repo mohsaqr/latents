@@ -387,11 +387,15 @@ test_that("Latent GOLD's likelihood is latents' under its rule, and its maximum 
     if (run$nodes < max(runs$nodes[runs$model == run$model])) return(invisible())
     # Latent GOLD's rule is not adaptive: its 15-node value is 0.115 above its
     # 50-node value in the random-intercept regression (the finer run is compared).
-    # Shown: within 1.4e-4 at 50 nodes a factor, 1.35e-3 at 25 x 25 nodes
-    # (regb); twice the first, one and a half times the second.
+    # Shown: within 1.4e-4 at 50 nodes a factor, 6.9e-4 at 25 x 25 nodes
+    # (regb); twice the first, one and a half times the second. regb is
+    # latents' whole rule of 15 x 15 adaptive nodes, 1.2e-3 below the integral
+    # at its estimates (a rule of 60 x 60, and one of 100 x 100 nodes at the
+    # prior: -1944.60137); with the corner nodes dropped, as before the
+    # review of 2026-12-13, it was 1.7e-3 below and 1.1e-3 from Latent GOLD.
     two_factors <- identical(run$model, "regb")
     expect_reference(as.numeric(logLik(fit)), run$log_likelihood, reference = latentgold,
-                     covers = covers, tolerance = if (two_factors) 2e-3 else 3e-4,
+                     covers = covers, tolerance = if (two_factors) 1.1e-3 else 3e-4,
                      quantity = sprintf("maximized log likelihood, %s", run$run),
                      note = sprintf("latents: adaptive rule; Latent GOLD: %d non-adaptive nodes a factor",
                                     run$nodes))
@@ -459,6 +463,9 @@ test_that("Mplus's two-level mixtures with random effects are reproduced", {
     } else {
       expect_reference(as.numeric(logLik(fit)), run$log_likelihood, reference = mplus,
                        covers = covers,
+                       # regb: Mplus prints -1944.604 at 15 and at 40 points, 2.6e-3
+                       # below the integral at latents' estimates (-1944.60137);
+                       # latents' 15 x 15 rule is 1.2e-3 below it, so 1.4e-3 apart.
                        tolerance = if (fine) 1.6e-3 else if (identical(run$model, "ex101")) 5e-3 else 2.5e-3,
                        quantity = sprintf("log likelihood, %s", run$run),
                        note = sprintf("Mplus integrates with %d adaptive points and prints three decimals",
