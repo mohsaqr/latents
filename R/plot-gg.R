@@ -1099,9 +1099,14 @@ utils::globalVariables(c(
                                        scales = "free_y", space = "free_y",
                                        switch = "y")
   }
+  # Every occasion is labelled while they fit; a longer grid labels about
+  # ten of them, so the labels never run into one another.
+  breaks <- if (ncol(codes) <= 40L) seq_len(ncol(codes)) else
+    unique(pmax(1L, as.integer(pretty(c(1L, ncol(codes)), n = 10L))))
+  breaks <- breaks[breaks <= ncol(codes)]
   plot +
-    ggplot2::scale_x_continuous(breaks = seq_len(ncol(codes)),
-                                labels = as.character(time_values),
+    ggplot2::scale_x_continuous(breaks = breaks,
+                                labels = as.character(time_values[breaks]),
                                 expand = c(0, 0)) +
     ggplot2::scale_y_reverse(expand = c(0, 0)) +
     .gg_scales(key, "fill", legend = TRUE) +

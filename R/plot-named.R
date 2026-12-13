@@ -495,9 +495,20 @@ plot_responses <- function(x, category = "last", intervals = TRUE,
 #'   shows the profiles by colour, with a dash still marking an occasion that
 #'   observed nothing when the grid also has noise or absent occasions.
 #'   `FALSE` never prints the numbers.
+#' @param time For a profile or class fit made without `time`, the column of
+#'   the fitted data that orders each group's observations, such as the time
+#'   stamp of each prompt in experience sampling data. Each group's
+#'   observations are drawn in that order at positions 1, 2, 3 and so on,
+#'   so groups need not share occasions. A missing value is allowed only on a
+#'   row that observed nothing, which is then left out. `NULL` (default) uses
+#'   the `time` of the fit, whose values are occasions shared by the groups.
 #' @return A ggplot object, which draws the plot when printed. Conditions
 #'   raised:
-#'   * `latents_no_time`: a profile or class fit made without `time`;
+#'   * `latents_no_time`: a profile or class fit made without `time`, and
+#'     no `time` given here;
+#'   * `latents_bad_time`: `time` given here for a fit that already has one,
+#'     or naming a column that is missing on an observed row, repeats within
+#'     a group, or holds numbers stored as text;
 #'   * `latents_nothing_to_plot`: a model with no sequence view (an
 #'     [lta()] fit with `measurement = "occasion"`, a growth mixture, a
 #'     mixture regression, an additive or cross-level fit, pooled
@@ -515,10 +526,64 @@ plot_responses <- function(x, category = "last", intervals = TRUE,
 #' plot_sequences(fit)
 #' @export
 plot_sequences <- function(x, labels = TRUE, cell_labels = TRUE, main = NULL,
-                           subtitle = NULL) {
+                           subtitle = NULL, time = NULL) {
   .gg_require_fit(x, "plot_sequences", substitute(x))
+  if (!is.null(time)) x <- .multilpa_order_within_groups(x, time)
+  call <- match.call()
+  call$time <- NULL
   .latents_draw_named(x, "plot_sequences", "",
-                      .multilpa_supplied_arguments(match.call(), environment()))
+                      .multilpa_supplied_arguments(call, environment()))
+}
+
+#' Give a fit made without `time` each group's order by one of its columns
+#'
+#' @param x A profile or class fit made without `time`, carrying its data.
+#' @param time A column name of `x$data`.
+#' @return `x` with `time_values` set to each row's position within its group
+#'   in the order of `time` (`NA` on an unobserved row without a value) and
+#'   `time` set to the axis title.
+#' @noRd
+.multilpa_order_within_groups <- function(x, time) {
+  .latents_require(
+    "`time` must be NULL or a single column name" =
+      is.character(time) && length(time) == 1L && !is.na(time))
+  if (!is.null(x$time_values)) {
+    stop(errorCondition(sprintf(paste(
+      "This fit was made with `time = \"%s\"`, which already orders its",
+      "sequences. Leave `time` out of plot_sequences()."), x$time %||% "time"),
+      class = c("latents_bad_time", "latents_bad_argument"), call = NULL))
+  }
+  data <- x$data
+  if (!is.data.frame(data) || nrow(data) != length(x$group_index) ||
+      !time %in% names(data)) {
+    stop(errorCondition(sprintf(
+      "`time` names `%s`, which the data of this fit does not have.%s", time,
+      .latents_did_you_mean(time, names(data))),
+      class = c("latents_bad_time", "latents_bad_data"), call = NULL))
+  }
+  values <- data[[time]]
+  observed <- .multilpa_informative_rows(x)
+  if (anyNA(values[observed])) {
+    stop(errorCondition(sprintf(
+      "`%s` is missing on rows that observed something, so they cannot be ordered.",
+      time), class = c("latents_bad_time", "latents_bad_data"), call = NULL))
+  }
+  known <- !is.na(values)
+  if (any(vapply(split(values[known], x$group_index[known]),
+                 function(v) anyDuplicated(v) > 0L, logical(1)))) {
+    stop(errorCondition(sprintf(
+      "`%s` repeats within a group, so the order of those rows is not defined.",
+      time), class = c("latents_bad_time", "latents_bad_data"), call = NULL))
+  }
+  .lta_check_time_order(values[known], time)
+  positions <- rep(NA_integer_, length(values))
+  positions[known] <- unsplit(
+    lapply(split(values[known], x$group_index[known]),
+           function(v) as.integer(rank(v, ties.method = "first"))),
+    x$group_index[known])
+  x$time_values <- positions
+  x$time <- sprintf("Position within group, in order of %s", time)
+  x
 }
 
 #' Plot how common each profile is within each group class of a two-level model

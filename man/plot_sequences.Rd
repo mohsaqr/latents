@@ -10,7 +10,8 @@ plot_sequences(
   labels = TRUE,
   cell_labels = TRUE,
   main = NULL,
-  subtitle = NULL
+  subtitle = NULL,
+  time = NULL
 )
 }
 \arguments{
@@ -37,12 +38,24 @@ observed nothing when the grid also has noise or absent occasions.
 
 \item{main, subtitle}{Title and subtitle of the plot, each one string;
 \code{NULL} (default) keeps the view's own.}
+
+\item{time}{For a profile or class fit made without \code{time}, the column of
+the fitted data that orders each group's observations, such as the time
+stamp of each prompt in experience sampling data. Each group's
+observations are drawn in that order at positions 1, 2, 3 and so on,
+so groups need not share occasions. A missing value is allowed only on a
+row that observed nothing, which is then left out. \code{NULL} (default) uses
+the \code{time} of the fit, whose values are occasions shared by the groups.}
 }
 \value{
 A ggplot object, which draws the plot when printed. Conditions
 raised:
 \itemize{
-\item \code{latents_no_time}: a profile or class fit made without \code{time};
+\item \code{latents_no_time}: a profile or class fit made without \code{time}, and
+no \code{time} given here;
+\item \code{latents_bad_time}: \code{time} given here for a fit that already has one,
+or naming a column that is missing on an observed row, repeats within
+a group, or holds numbers stored as text;
 \item \code{latents_nothing_to_plot}: a model with no sequence view (an
 \code{\link[=lta]{lta()}} fit with \code{measurement = "occasion"}, a growth mixture, a
 mixture regression, an additive or cross-level fit, pooled
