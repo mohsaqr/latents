@@ -4,7 +4,9 @@
 
 utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
                          "sd_between", "sd_within", "part", "icc_label",
-                         "group_mean", "low", "high", "rank", "grand", "chance"))
+                         "group_mean", "low", "high", "rank", "grand", "chance",
+                         "occasion", "value", "group", "xmin", "xmax", "y", "tag",
+                         "from", "to"))
 
 #' The data, indicators and group identifier a descriptive plot draws
 #'
@@ -362,4 +364,157 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
   keep <- !duplicated(mixture)
   stats::approx(mixture[keep], grid[keep], xout = (seq_len(count) - 0.5) / count,
                 rule = 2)$y
+}
+
+#' Plot each group's series of values, with a few groups picked out and their
+#' distributions in the margin
+#'
+#' `plot_group_series()` draws, for each variable in its own panel, every
+#' group's values in order as faint lines, picks out the groups at chosen
+#' percentiles of the group means, and sets each picked group's distribution
+#' in the right margin at its mean, with the distribution of all the values in
+#' the left margin.
+#'
+#' @details
+#' The picked groups are, for each variable, the groups whose means sit at the
+#' percentiles in `highlight`, among the groups with at least two values; ties
+#' are broken by the group's name, so the choice is deterministic. Each picked
+#' group is drawn in its own colour, labelled by its percentile (`P10`, ...)
+#' at the end of its series, with a dashed line at its mean running into the
+#' right margin, where its density sits on its own height scale. The spacing of the densities along
+#' the value axis is the variation between groups; their widths are the
+#' variation within them. The left margin is the density of all the values,
+#' which holds both.
+#'
+#' Each panel has its own value axis. Without `time`, a group's values are
+#' taken in the order of its rows.
+#'
+#' @inheritParams plot_icc
+#' @param time Optional name of a numeric column that orders each group's
+#'   values and places them on the x-axis. `NULL` (the default) uses the
+#'   order of each group's rows, numbered from one. A fitted model is always
+#'   drawn in row order.
+#' @param highlight Percentiles of the group means, as proportions in
+#'   \eqn{(0, 1]}, whose groups are picked out; at most eight.
+#' @return A ggplot object.
+#'
+#'   Errors: as [plot_icc()]; `latents_bad_argument` for a `time` column that
+#'   is missing or not numeric or for `highlight` outside \eqn{(0, 1]}.
+#' @seealso [plot_group_means()] for every group's mean and spread, ranked.
+#' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
+#' plot_group_series(course_engagement, vars = c("browse", "lectures"),
+#'                   id = "student")
+#' @export
+plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
+                              highlight = c(0.1, 0.5, 0.9),
+                              main = NULL, subtitle = NULL) {
+  source <- .latents_descriptive_source(x, vars, id, "plot_group_series",
+                                        substitute(x))
+  stopifnot(
+    "`highlight` must be proportions in (0, 1], at most eight" =
+      is.numeric(highlight) && length(highlight) >= 1L && length(highlight) <= 8L &&
+      all(is.finite(highlight)) && all(highlight > 0 & highlight <= 1)
+  )
+  if (!is.null(time) && !(is.character(time) && length(time) == 1L &&
+                          time %in% names(source$data) &&
+                          is.numeric(source$data[[time]]))) {
+    stop(errorCondition("`time` must name one numeric column of the data.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  .gg_require()
+  highlight <- sort(unique(highlight))
+  tags <- sprintf("P%s", formatC(100 * highlight, format = "fg"))
+  colours <- stats::setNames(
+    c("#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9",
+      "#000000", "#999999")[seq_along(tags)], tags)
+  groups <- source$data[[source$id]]
+  # Each group's values in order: by `time`, else by row.
+  ordering <- order(groups, if (is.null(time)) seq_along(groups) else source$data[[time]],
+                    seq_along(groups))
+  occasion <- if (is.null(time)) {
+    stats::ave(seq_along(groups), groups, FUN = seq_along)
+  } else {
+    source$data[[time]]
+  }
+  panels <- lapply(source$vars, function(v) {
+    values <- source$data[[v]]
+    kept <- ordering[is.finite(values[ordering]) & !is.na(groups[ordering])]
+    series <- data.frame(variable = v, group = as.character(groups[kept]),
+                         occasion = occasion[kept], value = values[kept])
+    sizes <- table(series$group)
+    means <- tapply(series$value, series$group, mean)
+    eligible <- names(sizes)[sizes >= 2L]
+    ranked <- eligible[order(means[eligible], eligible)]
+    picked <- ranked[pmax(1L, ceiling(highlight * length(ranked)))]
+    span <- range(series$occasion)
+    width <- diff(span)
+    right <- span[2L] + 0.04 * width
+    left <- span[1L] - 0.04 * width
+    pooled <- stats::density(series$value, n = 256L, cut = 0)
+    pool <- data.frame(variable = v, y = pooled$x, xmax = left,
+                       xmin = left - 0.16 * width * pooled$y / max(pooled$y))
+    own <- do.call(rbind, lapply(seq_along(picked), function(k) {
+      values_k <- series$value[series$group == picked[k]]
+      if (length(unique(values_k)) < 2L) return(NULL)
+      d <- stats::density(values_k, n = 128L, cut = 0)
+      # Each curve on its own height scale: the shapes compare, not the peaks.
+      data.frame(variable = v, tag = tags[k], y = d$x, xmin = right,
+                 xmax = right + 0.2 * width * d$y / max(d$y))
+    }))
+    chosen <- series[series$group %in% picked, , drop = FALSE]
+    chosen$tag <- tags[match(chosen$group, picked)]
+    levels <- data.frame(variable = v, tag = tags, mean = unname(means[picked]),
+                         from = span[1L], to = right + 0.2 * width,
+                         label_x = span[2L])
+    list(series = series, chosen = chosen, pool = pool, own = own, levels = levels)
+  })
+  bind <- function(part) {
+    frame <- do.call(rbind, lapply(panels, `[[`, part))
+    frame$variable <- factor(frame$variable, levels = source$vars)
+    frame
+  }
+  series <- bind("series")
+  chosen <- bind("chosen")
+  pool <- bind("pool")
+  own <- bind("own")
+  levels <- bind("levels")
+  ggplot2::ggplot() +
+    ggplot2::geom_line(data = series,
+                       ggplot2::aes(x = occasion, y = value, group = group),
+                       colour = "#5B7A99", alpha = 0.06, linewidth = 0.3) +
+    ggplot2::geom_ribbon(data = pool,
+                         ggplot2::aes(y = y, xmin = xmin, xmax = xmax),
+                         orientation = "y", fill = "grey80") +
+    ggplot2::geom_ribbon(data = own,
+                         ggplot2::aes(y = y, xmin = xmin, xmax = xmax, fill = tag,
+                                      colour = tag, group = tag),
+                         orientation = "y", outline.type = "upper", alpha = 0.3,
+                         linewidth = 0.35) +
+    ggplot2::geom_segment(data = levels,
+                          ggplot2::aes(x = from, xend = to, y = mean, yend = mean,
+                                       colour = tag),
+                          linetype = "dashed", linewidth = 0.4) +
+    ggplot2::geom_line(data = chosen,
+                       ggplot2::aes(x = occasion, y = value, group = tag, colour = tag),
+                       linewidth = 0.45) +
+    ggplot2::geom_label(data = levels,
+                        ggplot2::aes(x = to, y = mean, label = tag, colour = tag),
+                        hjust = 0, size = 2.6, label.size = 0, fill = "white",
+                        label.padding = ggplot2::unit(0.08, "lines")) +
+    ggplot2::scale_colour_manual(values = colours, breaks = tags, guide = "none") +
+    ggplot2::scale_fill_manual(values = colours, breaks = tags, guide = "none") +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.01, 0.06))) +
+    ggplot2::facet_wrap(ggplot2::vars(variable), scales = "free_y",
+                        ncol = if (length(source$vars) > 4L) 2L else 1L) +
+    .gg_titles(main, subtitle, "Each group's values in order",
+               paste0("Faint lines: every group. Coloured: the groups at the ",
+                      paste(sprintf("%s", sub("^P", "", tags)), collapse = ", "),
+                      "th percentiles of the group means"),
+               caption = paste0(
+                 "Left margin: all the values. Right margin: each coloured group's own values, ",
+                 "at its mean (dashed).\nThe spacing of the right-margin curves is the ",
+                 "variation between groups; their widths, the variation within them.")) +
+    ggplot2::labs(x = if (is.null(time)) "Occasion" else time, y = NULL) +
+    .gg_theme() +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
 }

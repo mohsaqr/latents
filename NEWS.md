@@ -13,6 +13,12 @@
   means would fall if the groups differed by sampling error alone, and the
   area between it and the means shows how far the groups differ beyond
   chance.
+* `plot_group_series()` draws, one panel per variable, every group's values
+  in order as faint lines, picks out the groups at chosen percentiles of the
+  group means (`highlight`, by default the 10th, 50th and 90th), and sets
+  each picked group's distribution in the right margin at its mean, with the
+  distribution of all values in the left margin. `time` names a column that
+  orders the values; without it, row order is used.
 * Both take a data frame with `vars` and `id`, or a two-level profile fit,
   which is drawn on its own indicators and groups; their numbers are those of
   `descriptives()`.

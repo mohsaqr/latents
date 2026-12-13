@@ -158,3 +158,34 @@ test_that("the area beyond chance is small without group differences and large w
   expect_lt(excess(draw(0)), 0.1)
   expect_gt(excess(draw(1)), 4 * excess(draw(0)))
 })
+
+test_that("plot_group_series() picks the groups at the percentiles of the group means", {
+  plot <- plot_group_series(course_engagement, vars = "browse", id = "student")
+  means <- tapply(course_engagement$browse, course_engagement$student, mean)
+  ranked <- names(means)[order(means, names(means))]
+  picked <- ranked[ceiling(c(0.1, 0.5, 0.9) * length(ranked))]
+  levels <- plot$layers[[4]]$data
+  expect_identical(levels$tag, c("P10", "P50", "P90"))
+  expect_equal(levels$mean, as.numeric(means[picked]), tolerance = 1e-12)
+  chosen <- plot$layers[[5]]$data
+  expect_identical(sort(unique(chosen$group)), sort(picked))
+  expect_equal(nrow(plot$layers[[1]]$data), nrow(course_engagement))
+  own <- plot$layers[[3]]$data
+  peaks <- as.numeric(tapply(own$xmax - own$xmin, own$tag, max))
+  expect_equal(peaks, rep(peaks[1], 3), tolerance = 1e-12)
+})
+
+test_that("plot_group_series() orders each group by time and refuses bad arguments", {
+  shuffled <- course_engagement[rev(seq_len(nrow(course_engagement))), ]
+  shuffled$step <- rev(seq_len(nrow(course_engagement)))
+  ordered <- course_engagement
+  ordered$step <- seq_len(nrow(ordered))
+  by_time <- plot_group_series(shuffled, vars = "browse", id = "student", time = "step")
+  by_row <- plot_group_series(ordered, vars = "browse", id = "student", time = "step")
+  expect_equal(by_time$layers[[1]]$data$value, by_row$layers[[1]]$data$value)
+  expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
+                                 time = "student_type"), class = "latents_bad_argument")
+  expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
+                                 highlight = 1.5))
+  expect_error(plot_group_series(1:3), class = "latents_not_a_fit")
+})
