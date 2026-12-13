@@ -728,12 +728,21 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
       .latents_unmark_data(cbind(frame %||% data.frame(row = seq_len(fit$n_observations)),
                                  added))
     },
-    posteriors = named(data.frame(
-      row = rep(seq_len(fit$n_observations), times = fit$n_classes),
-      class = rep(classes, each = fit$n_observations),
-      posterior = as.vector(fit$class_posterior),
-      modal = rep(fit$classes, times = fit$n_classes) ==
-        rep(classes, each = fit$n_observations))),
+    posteriors = {
+      # A trajectory's units are persons: named by the person and its
+      # cluster, as in "assignments", not by a row of the data.
+      unit <- if (identical(fit$kind, "trajectory")) {
+        stats::setNames(data.frame(fit$person_values, fit$cluster_values[spec$cluster]),
+                        c(fit$person, fit$id))
+      } else data.frame(row = seq_len(fit$n_observations))
+      named(cbind(
+        unit[rep(seq_len(fit$n_observations), times = fit$n_classes), , drop = FALSE],
+        data.frame(
+          class = rep(classes, each = fit$n_observations),
+          posterior = as.vector(fit$class_posterior),
+          modal = rep(fit$classes, times = fit$n_classes) ==
+            rep(classes, each = fit$n_observations)), row.names = NULL))
+    },
     entropy = data.frame(n_classes = fit$n_classes, n_units = fit$n_informative,
                          entropy_sum = fit$entropy_sum,
                          relative_entropy = fit$relative_entropy),

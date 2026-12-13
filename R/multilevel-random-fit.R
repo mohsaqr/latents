@@ -131,18 +131,21 @@
 #' logits only changes how the class proportions are written.
 #' @param cluster Each unit's cluster: an index, or the values of `id`.
 #' @param n_cluster_parameters The cluster-level parameters.
+#' @param argument,units The argument that names the clusters and what its
+#'   units are, for the message (`cluster` and persons for a trajectory).
 #' @return `NULL`, invisibly; raises `latents_not_identified` or
 #'   `latents_too_few_groups`.
 #' @noRd
-.mlr_check_clusters <- function(cluster, n_cluster_parameters) {
+.mlr_check_clusters <- function(cluster, n_cluster_parameters, argument = "id",
+                                units = "row") {
   sizes <- tabulate(match(cluster, unique(cluster[!is.na(cluster)])))
   if (all(sizes <= 1L)) {
-    stop(errorCondition(paste(
-      "Every cluster of `id` is a single row. A random effect of the clusters",
+    stop(errorCondition(sprintf(paste(
+      "Every cluster of `%s` is a single %s. A random effect of the clusters",
       "is then not identified: a random intercept's variance cannot be told",
       "from the residual variance, and a random effect on the class logits",
-      "only rewrites the class proportions. Clusters of several rows are",
-      "needed."), class = "latents_not_identified", call = NULL))
+      "only rewrites the class proportions. Clusters of several %ss are",
+      "needed."), argument, units, units), class = "latents_not_identified", call = NULL))
   }
   .multilpa_require_clusters(
     length(sizes), n_cluster_parameters,
@@ -395,8 +398,9 @@
                                 variance, thresholds, link, n_starts, max_iter, tol,
                                 min_variance, seed, missing, random, integration_points,
                                 select_start, supplied, call) {
+  # `random = NULL` written out is the default, not a random effect asked for.
   .mlr_check_supplied(
-    supplied,
+    if (is.null(random)) setdiff(supplied, "random") else supplied,
     c("formula", "data", "n_classes", "family", "id", "class_level", "cluster",
       "n_group_classes", "common", "membership", "group_membership", "variance", "thresholds", "link", "n_starts",
       "max_iter", "tol", "min_variance", "seed", "missing", "random_membership",
@@ -447,7 +451,8 @@
   cluster_index <- match(values[first_row], cluster_levels)
   .mlr_check_clusters(cluster_index, .mlr_cluster_parameters(
     n_classes, 1L, TRUE, FALSE,
-    length(attr(stats::terms(group_membership), "term.labels"))))
+    length(attr(stats::terms(group_membership), "term.labels"))),
+    argument = "cluster", units = "person")
   # The outcome on its rows, as one of several outcomes is built: the
   # classes belong to the persons, so its own membership is never free.
   no_formula <- stats::as.formula("~ 1", env = baseenv())
