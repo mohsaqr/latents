@@ -482,6 +482,10 @@
   q <- spec$n_random
   derivatives <- .lrl_derivatives(spec, parts, context)
   first <- .agh_mode(derivatives, start %||% matrix(0, n_rows, q))
+  # A cluster with one mode takes the rule a fit not marked multimodal gives
+  # it, moved to the moments of its integrand; only the clusters with several
+  # modes are integrated over all of them.
+  single <- .lrl_single_rule(spec, parts, context, first)
   searches <- c(list(first), lapply(.lrl_scan(spec, parts, context), function(from) {
     absent <- is.na(from[, 1L])
     from[absent, ] <- first$mode[absent, ]
@@ -504,8 +508,8 @@
   placed <- lapply(searches, function(found) .agh_nodes(found$mode, found$factor, spec$rule))
   n_modes <- rowSums(active)
   n_nodes <- nrow(spec$rule$nodes)
-  log_weight <- placed[[1L]]$log_weight
-  u <- placed[[1L]]$u
+  log_weight <- single$log_weight
+  u <- single$u
   if (length(searches) > 1L) {
     at <- function(a, b) a + (b - 1L) * q
     # Laplace's mass of each mode, as a share of the cluster's.
@@ -526,7 +530,7 @@
       mixed <- log_share[, s] + matrix(rule_log_w, n_rows, n_nodes, byrow = TRUE) +
         Reduce(`+`, lapply(nodes, stats::dnorm, log = TRUE)) - log_q
       # One mode: the adaptive rule's own weights; an absent mode: none.
-      own <- if (s == 1L) placed[[1L]]$log_weight else matrix(-Inf, n_rows, n_nodes)
+      own <- if (s == 1L) single$log_weight else matrix(-Inf, n_rows, n_nodes)
       mixed[!several, ] <- own[!several, ]
       mixed[!active[, s], ] <- -Inf
       mixed
@@ -537,6 +541,7 @@
       do.call(cbind, lapply(seq_along(searches), function(s) {
         nodes <- placed[[s]]$u[[a]]
         nodes[!active[, s], ] <- placed[[1L]]$u[[a]][!active[, s], ]
+        if (s == 1L) nodes[!several, ] <- single$u[[a]][!several, ]
         nodes
       }))
     })
@@ -628,31 +633,48 @@
   parts <- .lrl_unpack(spec, theta)
   context <- .lrl_context(spec, parts)
   if (isTRUE(spec$multimodal)) return(.lrl_locate_modes(spec, parts, context))
-  q <- spec$n_random
   located <- .agh_mode(.lrl_derivatives(spec, parts, context),
-                       matrix(0, spec$n_clusters, q))
-  placed <- c(.agh_nodes(located$mode, located$factor, spec$rule),
-              located[c("mode", "factor")])
-  placed <- Reduce(function(rule, pass) .lrl_moment_rule(spec, parts, context, rule),
-                   seq_len(spec$refinements %||% .lrl_refinements()), placed)
+                       matrix(0, spec$n_clusters, spec$n_random))
+  placed <- .lrl_single_rule(spec, parts, context, located)
   c(placed[c("u", "log_weight", "mode")],
     located[c("unit_converged", "converged")])
 }
 
+#' The rule of a cluster with one mode
+#'
+#' The rule at the mode `located` (with the curvature there), moved to the
+#' mean and covariance of the integrand `.lrl_refinements()` times.
+#' @param spec,parts,context The specification, parameters and context.
+#' @param located From `.agh_mode()`.
+#' @return The rule of `.agh_nodes()` with its `mode` and `factor`.
+#' @noRd
+.lrl_single_rule <- function(spec, parts, context, located) {
+  placed <- c(.agh_nodes(located$mode, located$factor, spec$rule),
+              located[c("mode", "factor")])
+  Reduce(function(rule, pass) .lrl_moment_rule(spec, parts, context, rule),
+         seq_len(spec$refinements %||% .lrl_refinements()), placed)
+}
+
 #' Whether the rule centred on one mode misses others
+#'
+#' Only the clusters with several modes are compared: the others take the
+#' same rule either way.
 #' @param spec The specification, not marked `multimodal`.
 #' @param theta The packed vector.
-#' @param single The log likelihood under the rule centred on one mode.
+#' @param single The clusters' log likelihoods under the rule centred on one
+#'   mode.
 #' @param start The modes of that rule.
-#' @return A list with `n_multimodal` and `change`.
+#' @return A list with `n_multimodal` and `change` (summed over the clusters
+#'   with several modes).
 #' @noRd
 .lrl_mode_check <- function(spec, theta, single, start = NULL) {
   spec$multimodal <- TRUE
   nodes <- .lrl_locate(spec, theta, start)
-  n_multimodal <- sum(nodes$n_modes > 1L)
-  list(n_multimodal = n_multimodal,
-       change = if (n_multimodal == 0L) 0 else
-         .lrl_evaluate(spec, theta, nodes)$log_likelihood - single)
+  several <- nodes$n_modes > 1L
+  list(n_multimodal = sum(several),
+       change = if (!any(several)) 0 else
+         sum(.lrl_evaluate(spec, theta, nodes)$cluster_log_likelihood[several] -
+               single[several]))
 }
 
 #' The log likelihood, posteriors and scores at given nodes
@@ -846,7 +868,7 @@
   }
   misses <- function(at) {
     !isTRUE(spec$multimodal) &&
-      abs(.lrl_mode_check(spec, theta, at$log_likelihood, at$nodes$mode)$change) >
+      abs(.lrl_mode_check(spec, theta, at$cluster_log_likelihood, at$nodes$mode)$change) >
       .lrl_mode_tolerance()
   }
   if (misses(first)) {
@@ -1042,10 +1064,31 @@
   maximum <- .lrl_evaluate(spec, theta,
                            .lrl_locate(spec, theta, start = found$modes))$log_likelihood
   held <- character()
+  rotated <- FALSE
+  # Two effects: the first kind of coefficient has no variance when its own
+  # loadings can be set to zero. The second kind's loadings on the two
+  # effects are then identified only up to a rotation of the effects, which
+  # is fixed by turning its first cross-loading onto the second effect; that
+  # cross-loading is held at zero with the first kind's loadings.
+  if (spec$n_random == 2L) {
+    first_own <- spec$index$loadings[of_effect == 1L & own]
+    if (maximum - value(replace(theta, first_own, 0)) <= threshold) {
+      theta[first_own] <- 0
+      theta <- .lrl_rotate_second(spec, theta)
+      lead <- spec$index$loadings[of_effect == 2L & own]
+      if (theta[[lead[which.max(abs(theta[lead]))]]] < 0) {
+        second <- spec$index$loadings[of_effect == 2L]
+        theta[second] <- -theta[second]
+      }
+      cross <- spec$index$loadings[of_effect == 1L & !own][[1L]]
+      held <- spec$names[c(first_own, cross)]
+      rotated <- TRUE
+    }
+  }
   # The second effect first: without it the first is the model's only one.
   for (effect in rev(seq_len(spec$n_random))) {
-    positions <- spec$index$loadings[of_effect == effect]
-    if (maximum - value(replace(theta, positions, 0)) <= threshold) {
+    positions <- setdiff(spec$index$loadings[of_effect == effect], match(held, spec$names))
+    if (length(positions) && maximum - value(replace(theta, positions, 0)) <= threshold) {
       theta[positions] <- 0
       held <- c(held, spec$names[positions])
     }
@@ -1055,7 +1098,10 @@
   finer <- spec
   finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random)
   check <- .lrl_evaluate(finer, theta, .lrl_locate(finer, theta, start = nodes$mode))
-  quadrature_change <- check$log_likelihood - evaluation$log_likelihood
+  # Summed over the clusters in absolute value: errors of opposite sign in two
+  # clusters must not cancel.
+  quadrature_change <- sum(abs(check$cluster_log_likelihood -
+                                 evaluation$cluster_log_likelihood))
   if (abs(quadrature_change) > .gi_quadrature_tolerance()) {
     warning(warningCondition(sprintf(paste(
       "%d quadrature points per random effect are too few here: %d points",
@@ -1064,13 +1110,14 @@
       spec$integration_points, spec$integration_points + 4L, quadrature_change),
       class = "latents_quadrature_inaccurate", call = NULL))
   }
-  n_multimodal <- sum((nodes$n_modes %||% 1L) > 1L)
+  several <- (nodes$n_modes %||% rep(1L, spec$n_clusters)) > 1L
+  n_multimodal <- sum(several)
   mode_change <- 0
-  if (spec$multimodal) {
+  if (spec$multimodal && n_multimodal > 0L) {
     single <- spec
     single$multimodal <- FALSE
-    mode_change <- evaluation$log_likelihood -
-      .lrl_evaluate(single, theta, .lrl_locate(single, theta))$log_likelihood
+    mode_change <- sum(evaluation$cluster_log_likelihood[several] -
+      .lrl_evaluate(single, theta, .lrl_locate(single, theta))$cluster_log_likelihood[several])
     if (abs(mode_change) > .gi_quadrature_tolerance()) warning(warningCondition(sprintf(paste(
       "The integrand of %d of %d clusters has more than one mode in the random",
       "effects: a rule centred on one mode differs by %.3g in the log",
@@ -1097,7 +1144,7 @@
     warning(warningCondition(sprintf(paste(
       "%s: a boundary fit. A random effect without spread has a variance of",
       "zero, on the boundary of its range; these parameters have no standard",
-      "error, and a likelihood-ratio test of the variance is not chi-square."),
+      "error, and a likelihood-ratio test of the variance is not chi-square.%s"),
       paste(c(if (length(held)) sprintf(
         "%s %s zero (the log likelihood without %s is within %.1g of the maximum)",
         paste(held, collapse = ", "), if (length(held) == 1L) "is" else "are",
@@ -1105,7 +1152,10 @@
         if (length(floor)) sprintf("%s %s on a lower bound",
                                    paste(floor, collapse = ", "),
                                    if (length(floor) == 1L) "is" else "are")),
-        collapse = "; ")),
+        collapse = "; "),
+      if (rotated) paste(" The first kind of coefficient has no variance, so the",
+                         "second kind's first cross-loading is held at zero as well:",
+                         "it only fixed the rotation of the two effects.") else ""),
       class = "latents_random_boundary", call = NULL))
   }
   modes_unconverged <- sum(!nodes$unit_converged)
@@ -1120,6 +1170,31 @@
     quadrature_change = quadrature_change, n_multimodal = n_multimodal,
     mode_change = mode_change,
     null_log_likelihood = value(replace(theta, spec$index$loadings, 0))))
+}
+
+#' Turn the second kind's first loading onto the second effect
+#'
+#' Post-multiplies the loadings by the rotation that sets the first
+#' cross-loading of the second kind to zero and its loading on the second
+#' effect to the length of the two. With the first kind's loadings at zero
+#' the likelihood does not change: the effects are standard normal and
+#' independent.
+#' @param spec The specification (two effects).
+#' @param theta The packed vector.
+#' @return `theta` with its loadings rotated.
+#' @noRd
+.lrl_rotate_second <- function(spec, theta) {
+  loadings <- matrix(0, nrow(spec$effects$pattern), 2L)
+  loadings[spec$loading_at] <- theta[spec$index$loadings]
+  second <- spec$effects$labels$effect == spec$effects$kinds[[2L]]
+  lead <- loadings[which(second)[[1L]], ]
+  radius <- sqrt(sum(lead^2))
+  if (radius > 0) {
+    rotation <- matrix(c(lead[[2L]], -lead[[1L]], lead[[1L]], lead[[2L]]), 2L) / radius
+    loadings <- loadings %*% rotation
+  }
+  theta[spec$index$loadings] <- loadings[spec$loading_at]
+  theta
 }
 
 #' Observed information of a transition model with random logits

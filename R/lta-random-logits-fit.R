@@ -101,16 +101,21 @@
 
 #' Raise the number of nodes until the log likelihood stops moving
 #'
-#' At the estimates the log likelihood under the next rule of the ladder is
-#' compared with the current one. While they differ by more than
-#' `.lrl_rule_tolerance()` the model is maximized again under the finer rule
-#' from where it stands: a cluster whose persons are about as likely in
-#' either profile has a flat-topped integrand, which few nodes integrate
-#' with an error that moves with the parameters.
+#' At the estimates the clusters' log likelihoods under the next rule of the
+#' ladder are compared with the current ones. While they differ by more than
+#' `.lrl_rule_tolerance()`, summed over the clusters in absolute value (so
+#' errors of opposite sign cannot cancel), the model is maximized again under
+#' the finer rule from where it stands: a cluster whose persons are about as
+#' likely in either profile has a flat-topped integrand, which few nodes
+#' integrate with an error that moves with the parameters. A ladder that
+#' ends unsettled compares its last rule with one as far above it as its
+#' last step; if that still moves the clusters by more than the tolerance,
+#' the fit is marked unsettled.
 #' @param spec The specification.
 #' @param found From `.lrl_search()`.
 #' @param tol,max_iter The search's settings.
-#' @return A list with the `spec` and `found` of the rule kept.
+#' @return A list with the `spec` and `found` of the rule kept; `found`
+#'   carries `rule_settled` and `rule_change` (the last comparison).
 #' @noRd
 .lrl_settle_rule <- function(spec, found, tol, max_iter) {
   with_points <- function(n_points) {
@@ -120,24 +125,35 @@
     finer$multimodal <- isTRUE(found$multimodal)
     finer
   }
-  value <- function(spec, theta) {
-    .lrl_evaluate(spec, theta, .lrl_locate(spec, theta))$log_likelihood
+  clusters <- function(spec, theta) {
+    .lrl_evaluate(spec, theta, .lrl_locate(spec, theta))$cluster_log_likelihood
+  }
+  moved <- function(finer, at, theta) {
+    at$multimodal <- finer$multimodal
+    sum(abs(clusters(finer, theta) - clusters(at, theta)))
   }
   record <- found[c("starts", "n_best_replicated", "replication_tolerance", "passed_over")]
-  ladder <- .lrl_point_ladder(spec$n_random)[-1L]
+  ladder <- .lrl_point_ladder(spec$n_random)
   # Up the ladder: each rule is judged at the estimates of the one before.
-  Reduce(function(state, n_points) {
+  state <- Reduce(function(state, n_points) {
     if (state$settled) return(state)
     finer <- with_points(n_points)
-    at <- state$spec
-    at$multimodal <- finer$multimodal
-    if (abs(value(finer, state$found$theta) - value(at, state$found$theta)) <=
-        .lrl_rule_tolerance()) {
-      return(replace(state, "settled", TRUE))
+    change <- moved(finer, state$spec, state$found$theta)
+    if (change <= .lrl_rule_tolerance()) {
+      return(utils::modifyList(state, list(settled = TRUE, change = change)))
     }
     again <- .lrl_maximize(finer, state$found$theta, tol, max_iter)
-    list(spec = finer, found = c(again, record), settled = FALSE)
-  }, ladder, list(spec = spec, found = found, settled = FALSE))[c("spec", "found")]
+    list(spec = finer, found = c(again, record), settled = FALSE, change = change)
+  }, ladder[-1L], list(spec = spec, found = found, settled = FALSE, change = NA_real_))
+  if (!state$settled) {
+    top <- ladder[[length(ladder)]]
+    beyond <- with_points(2L * top - ladder[[length(ladder) - 1L]])
+    state$change <- moved(beyond, state$spec, state$found$theta)
+    state$settled <- state$change <= .lrl_rule_tolerance()
+  }
+  state$found$rule_settled <- state$settled
+  state$found$rule_change <- state$change
+  state[c("spec", "found")]
 }
 
 #' Both searches of a transition model with random logits
@@ -149,7 +165,13 @@
 #'   reads them, `expectation$log_likelihood` and `converged`.
 #' @noRd
 .lrl_run <- function(context) {
-  base <- .lta_run_plan(context$base_plan, 1L)
+  # The model without random effects is fitted with one core: its warnings
+  # are said to be its own, since the fit reported is the other model.
+  base <- withCallingHandlers(.lta_run_plan(context$base_plan, 1L), warning = function(condition) {
+    condition$message <- paste("In the model without random effects:", conditionMessage(condition))
+    warning(condition)
+    invokeRestart("muffleWarning")
+  })
   spec <- .lrl_spec(base, context$clusters$index, context$effects)
   .latents_local_seed(context$seed)
   starts <- .lrl_starts(spec, .lrl_base_theta(spec, base), 0.5, context$n_starts)
@@ -172,6 +194,17 @@
   spec <- run$spec
   threshold <- .gi_gain_tolerance(context$tol, spec$n_units)
   fit <- .lrl_assemble(spec, run$found, threshold)
+  fit$rule_settled <- isTRUE(run$found$rule_settled)
+  fit$rule_change <- run$found$rule_change %||% NA_real_
+  if (!fit$rule_settled) {
+    warning(warningCondition(sprintf(paste(
+      "The integration did not settle: at %d nodes per random effect, a finer",
+      "rule still moves the clusters' log likelihoods by %.3g in all (accepted:",
+      "%.0e). The estimates are those of the rule more than of the model; see",
+      "`rule_change` in get_results(fit, \"fit\")."),
+      spec$integration_points, fit$rule_change, .lrl_rule_tolerance()),
+      class = "latents_quadrature_inaccurate", call = NULL))
+  }
   fit$information <- if (isTRUE(fit$converged)) .lrl_information(fit)
   log_likelihood <- fit$log_likelihood
   n_parameters <- fit$n_parameters
