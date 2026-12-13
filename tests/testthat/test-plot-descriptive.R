@@ -24,7 +24,7 @@ test_that("plot_icc() plots the standard deviations and ICC that descriptives() 
 
 test_that("plot_group_means() plots each group's mean, ranked within each variable", {
   plot <- plot_group_means(course_engagement, vars = descriptive_vars, id = "student")
-  points <- layer_data(plot, 3)
+  points <- layer_data(plot, 8)
   expect_identical(nrow(points),
                    length(descriptive_vars) * length(unique(course_engagement$student)))
   expected <- unlist(lapply(descriptive_vars, function(v) {
@@ -42,6 +42,27 @@ test_that("plot_group_means() plots each group's mean, ranked within each variab
     unname(sds[order(means, names(means))])
   }))
   expect_equal((lines$ymax - lines$ymin) / 2, spread, tolerance = 1e-12)
+})
+
+test_that("plot_group_means() marks the between and within spread with descriptives()'s numbers", {
+  plot <- plot_group_means(course_engagement, vars = descriptive_vars, id = "student")
+  table <- descriptives(course_engagement, vars = descriptive_vars, id = "student")
+  band <- layer_data(plot, 1)
+  expect_equal(band$ymin, table$mean - table$sd_between, tolerance = 1e-12)
+  expect_equal(band$ymax, table$mean + table$sd_between, tolerance = 1e-12)
+  expect_equal(layer_data(plot, 3)$yintercept, table$mean - table$sd_within, tolerance = 1e-12)
+  expect_equal(layer_data(plot, 4)$yintercept, table$mean + table$sd_within, tolerance = 1e-12)
+  expect_equal(layer_data(plot, 5)$yintercept, table$mean - table$sd_between, tolerance = 1e-12)
+  expect_equal(layer_data(plot, 6)$yintercept, table$mean + table$sd_between, tolerance = 1e-12)
+  expect_equal(layer_data(plot, 7)$yintercept, table$mean, tolerance = 1e-12)
+  # The between band is the spread of the plotted means: its half-width is
+  # the ANOVA estimate, close to the raw SD of the group means.
+  raw <- vapply(descriptive_vars, function(v) {
+    stats::sd(tapply(course_engagement[[v]], course_engagement$student, mean))
+  }, numeric(1))
+  expect_true(all(abs(table$sd_between - raw) < raw))
+  expect_identical(levels(plot$data$variable),
+                   sprintf("%s  (ICC %.2f)", table$variable, table$icc))
 })
 
 test_that("plot_raincloud() on a data frame draws each variable's quartiles and observed values", {
@@ -75,8 +96,8 @@ test_that("the descriptive plots draw no random numbers and ignore row order", {
   shuffled <- course_engagement[rev(seq_len(nrow(course_engagement))), ]
   icc <- layer_data(plot_icc(course_engagement, vars = descriptive_vars, id = "student"), 2)
   icc_shuffled <- layer_data(plot_icc(shuffled, vars = descriptive_vars, id = "student"), 2)
-  means <- layer_data(plot_group_means(course_engagement, vars = descriptive_vars, id = "student"), 3)
-  means_shuffled <- layer_data(plot_group_means(shuffled, vars = descriptive_vars, id = "student"), 3)
+  means <- layer_data(plot_group_means(course_engagement, vars = descriptive_vars, id = "student"), 8)
+  means_shuffled <- layer_data(plot_group_means(shuffled, vars = descriptive_vars, id = "student"), 8)
   rain <- layer_data(plot_raincloud(course_engagement, vars = descriptive_vars), 2)
   rain_shuffled <- layer_data(plot_raincloud(shuffled, vars = descriptive_vars), 2)
   expect_identical(.Random.seed, before)
@@ -92,9 +113,9 @@ test_that("a two-level fit is plotted on its own indicators and groups", {
   from_data <- layer_data(plot_icc(course_engagement, vars = descriptive_vars,
                                    id = "student"), 2)
   expect_equal(from_fit$x, from_data$x, tolerance = 1e-12)
-  expect_equal(layer_data(plot_group_means(fit), 3)$y,
+  expect_equal(layer_data(plot_group_means(fit), 8)$y,
                layer_data(plot_group_means(course_engagement, vars = descriptive_vars,
-                                           id = "student"), 3)$y, tolerance = 1e-12)
+                                           id = "student"), 8)$y, tolerance = 1e-12)
   # The fit's own view of plot_raincloud() is unchanged: one row per profile.
   expect_s3_class(plot_raincloud(fit), "ggplot")
   expect_error(plot_raincloud(fit, vars = "browse"), class = "latents_bad_argument")

@@ -3,6 +3,7 @@
 # the group means spread. They draw a data frame, or the data a fit carries.
 
 utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
+                         "between_low", "between_high", "within_low", "within_high",
                          "sd_between", "sd_within", "part", "icc_label",
                          "group_mean", "low", "high", "rank", "grand"))
 
@@ -269,11 +270,16 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
 #' line from one standard deviation below the mean to one above it.
 #'
 #' @details
-#' The points show how far the groups differ in their average; the lines show
-#' how much each group varies around its own average. A flat run of points
-#' with long lines is a variable that differs little between groups; a steep
-#' run with short lines differs mostly between them. The grey horizontal line
-#' is the mean of all the values. A group's mean and standard deviation use
+#' The points show how far the groups differ in their average; the blue
+#' lines show how much each group varies around its own average. Two
+#' references put the two side by side in every panel: a shaded band one
+#' standard deviation of the group means either side of the mean of all
+#' values (between groups), and dashed lines one typical within-group
+#' standard deviation either side of it (within groups). A band narrow
+#' against the dashed lines is a variable that differs little between groups;
+#' a band as wide as them differs as much between groups as within them. The
+#' two standard deviations and the intraclass correlation in each panel's
+#' title are those of [descriptives()] and [plot_icc()]. A group's mean and standard deviation use
 #' its observed values of the variable; a group with one value has no line,
 #' and a group with none is left out of that panel.
 #'
@@ -293,6 +299,13 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
                                         substitute(x))
   .gg_require()
   groups <- source$data[[source$id]]
+  # The between and within references are descriptives()'s, so this plot and
+  # plot_icc() show the same standard deviations.
+  table <- descriptives(source$data, vars = source$vars, id = source$id)
+  panel_label <- stats::setNames(
+    ifelse(is.na(table$icc), table$variable,
+           sprintf("%s  (ICC %.2f)", table$variable, table$icc)),
+    table$variable)
   pieces <- lapply(source$vars, function(v) {
     values <- source$data[[v]]
     kept <- is.finite(values) & !is.na(groups)
@@ -305,23 +318,50 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
                group_mean = unname(means[ordering]),
                low = unname(means[ordering] - spreads[ordering]),
                high = unname(means[ordering] + spreads[ordering]),
-               rank = seq_along(ordering), grand = mean(values[kept]))
+               rank = seq_along(ordering))
   })
   cells <- do.call(rbind, pieces)
-  cells$variable <- factor(cells$variable, levels = source$vars)
-  grand <- unique(cells[c("variable", "grand")])
+  levels <- unname(panel_label[source$vars])
+  cells$variable <- factor(panel_label[cells$variable], levels = levels)
+  reference <- data.frame(
+    variable = factor(panel_label[table$variable], levels = levels),
+    grand = table$mean,
+    between_low = table$mean - table$sd_between,
+    between_high = table$mean + table$sd_between,
+    within_low = table$mean - table$sd_within,
+    within_high = table$mean + table$sd_within)
   ggplot2::ggplot(cells, ggplot2::aes(x = rank, y = group_mean)) +
-    ggplot2::geom_hline(data = grand, ggplot2::aes(yintercept = grand),
-                        colour = "grey50", linewidth = 0.4) +
+    ggplot2::geom_rect(data = reference,
+                       ggplot2::aes(xmin = -Inf, xmax = Inf, ymin = between_low,
+                                    ymax = between_high),
+                       inherit.aes = FALSE, fill = "#D55E00", alpha = 0.13,
+                       na.rm = TRUE) +
     ggplot2::geom_linerange(ggplot2::aes(ymin = low, ymax = high),
-                            colour = "#56B4E9", alpha = 0.45, linewidth = 0.4,
+                            colour = "#56B4E9", alpha = 0.4, linewidth = 0.4,
                             na.rm = TRUE) +
-    ggplot2::geom_point(colour = "#0072B2", size = 0.9) +
+    ggplot2::geom_hline(data = reference, ggplot2::aes(yintercept = within_low),
+                        colour = "#0072B2", linetype = "dashed", linewidth = 0.5,
+                        na.rm = TRUE) +
+    ggplot2::geom_hline(data = reference, ggplot2::aes(yintercept = within_high),
+                        colour = "#0072B2", linetype = "dashed", linewidth = 0.5,
+                        na.rm = TRUE) +
+    ggplot2::geom_hline(data = reference, ggplot2::aes(yintercept = between_low),
+                        colour = "#D55E00", linewidth = 0.6, na.rm = TRUE) +
+    ggplot2::geom_hline(data = reference, ggplot2::aes(yintercept = between_high),
+                        colour = "#D55E00", linewidth = 0.6, na.rm = TRUE) +
+    ggplot2::geom_hline(data = reference, ggplot2::aes(yintercept = grand),
+                        colour = "grey25", linewidth = 0.45) +
+    ggplot2::geom_point(colour = "#D55E00", size = 0.9) +
     ggplot2::facet_wrap(ggplot2::vars(variable),
                         nrow = if (length(source$vars) > 4L) 2L else 1L) +
-    .gg_titles(main, subtitle, "Each group's mean, ranked, with its spread",
-               "Point: the group's mean; line: one standard deviation either side",
-               caption = "Grey line: the mean of all values.") +
+    .gg_titles(main, subtitle, "Each group's mean, ranked: between and within groups",
+               paste("Points: the group means; blue lines: each group's own spread",
+                     "(one standard deviation either side)"),
+               caption = paste0(
+                 "Grey line: the mean of all values. Orange band: one standard deviation ",
+                 "of the group means either side of it (between groups).\n",
+                 "Blue dashed lines: one typical within-group standard deviation ",
+                 "either side of it (within groups).")) +
     ggplot2::labs(x = "Groups, from the lowest mean to the highest", y = NULL) +
     .gg_theme() +
     ggplot2::theme(axis.text.x = ggplot2::element_blank())
