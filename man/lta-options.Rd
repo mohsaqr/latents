@@ -7,11 +7,12 @@
 Nothing; this page documents arguments of \code{\link[=lta]{lta()}}.
 }
 \description{
-Five options of \code{\link[=lta]{lta()}} change what the profiles are measured with or who
+Seven options of \code{\link[=lta]{lta()}} change what the profiles are measured with or who
 belongs to which group class: partial measurement invariance, perfect
 measurement, covariates of the group classes, direct effects on the
-indicators, and known classes. The first four are fitted by the general
-engine and return a \code{multilpa_lta} fit.
+indicators, known classes, group classes of clusters, and logits held
+equal across group classes. All but known classes are fitted by the
+general engine and return a \code{multilpa_lta} fit.
 }
 \section{Partial measurement invariance}{
 
@@ -121,6 +122,60 @@ has no more units with an observed indicator than profiles. It is
 compared only with fits of the same known classes (\code{\link[=compare_models]{compare_models()}});
 \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} simulates and refits it keeping every unit's known
 class; \code{\link[=enumerate_classes]{enumerate_classes()}} does not take \code{known_class}.
+}
+
+\section{Group classes of clusters}{
+
+With \code{cluster}, the units (\code{id}) are nested in clusters and a group class
+is a class of clusters: every unit of a cluster is in the cluster's class
+(a two-level transition model with a between-level class, Mplus
+\code{BETWEEN = cb} under \code{TYPE = TWOLEVEL MIXTURE}, User's Guide example
+10.13). A cluster of units \eqn{i} has the likelihood \eqn{\sum_h P(h \mid w)
+\prod_i L_i(h)}, \eqn{L_i(h)} the unit's transition likelihood in class
+\eqn{h}. \code{group_covariates} then describe the cluster and
+\code{"group_classes"} gives the classes' shares of the clusters; the units'
+posteriors (\code{"assignments"}) are their cluster's. Clusters of several
+units identify their class on a panel of two occasions. The robust
+(sandwich) covariance takes the clusters as the independent units; BIC
+counts the units, as Mplus does. \code{\link[=simulate]{simulate()}} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} draw
+one class per cluster, and \code{\link[=get_viterbi]{get_viterbi()}} decodes a cluster's class and
+its units' paths together (\code{path_probability} is the cluster's). Refused
+(\code{latents_bad_argument}) with one group class, \code{mover_stayer}, \code{weights},
+\code{random_intercept}, \code{known_class} or continuous time; (\code{latents_bad_data})
+for a cluster or a group covariate that changes within a unit or a
+cluster; \code{\link[=get_filtered]{get_filtered()}} (\code{latents_unsupported_decoding}) and the case
+bootstrap (\code{latents_unsupported_bootstrap}) refuse such a fit.
+}
+
+\section{Logits held equal across group classes}{
+
+By default every group class has its own initial and transition logits.
+With two or more group classes, \code{constraints} is a table of the logits
+the classes share, one row per logit or set of logits:
+\code{parameter} (\code{"initial"}, \code{"transition"} or \code{"destination"}), \code{equal} (a
+name), and optionally \code{from}, \code{to} (profile numbers), \code{term} (a column of
+the logit design: \code{"(Intercept)"} or a covariate, as
+\code{"initial_coefficients"} names it) and \code{group_class}; a column left out
+or \code{NA} means every one. A row holds each logit it names equal across the
+group classes it names (all of them without \code{group_class}; rows with the
+same \code{equal} and different \code{group_class} equate some), so
+\code{data.frame(parameter = "transition", equal = "classes")} lets the group
+class act on the initial state only, and
+\code{data.frame(parameter = c("initial", "transition"), term = "x", equal =
+"classes")} on the intercepts but not on the effects of \code{x}. A
+\code{"destination"} row gives a transition covariate one effect \eqn{g_l} on
+the log odds of each destination against the last profile, the same from
+every origin and in every group class (Mplus \code{c2 ON x} in \code{\%OVERALL\%}); on
+this package's logits, whose reference is staying, the effect on the move
+from \eqn{k} to \eqn{l} is \eqn{g_l - g_k}. It is taken with one group
+class too. Logits held equal are estimated together, count once in the
+parameters and criteria, and have one standard error; \code{"constraints"}
+lists them with their estimates, and \code{\link[=compare_models]{compare_models()}} takes a model as
+nested in one that holds fewer logits equal. A logit cannot be fixed at a
+value. Refused (\code{latents_bad_constraints}) for a table that names an
+unknown term, profile or group class, a logit twice, or a logit in one
+group class only; (\code{latents_bad_argument}) with \code{transitions = "occasion"},
+\code{order = 2} or \code{mover_stayer}.
 }
 
 \seealso{

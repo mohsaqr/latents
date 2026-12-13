@@ -716,11 +716,7 @@
 #'   occasion of a unit. The initial and transition probabilities are then
 #'   free in every known class and the measurement is shared (see
 #'   [lta-options]).
-#' @param constraints `NULL` (default), or a data frame of fixed and equal
-#'   initial and transition probabilities, one row per probability:
-#'   `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial
-#'   probability), `to`, and `value` or `equal`. Homogeneous transitions with
-#'   one group class. See [latents-constraints].
+#' @param constraints `NULL` (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial probability), `to`, and `value` or `equal` (homogeneous transitions, one group class; see [latents-constraints]). With group classes, a table of the logits held equal across them (see [lta-options]).
 #' @param group_covariates Unit-level columns, constant within a unit, that
 #'   predict its group class by a multinomial logit (group class 1 the
 #'   reference); needs two or more group classes. See [lta-options].
@@ -731,6 +727,7 @@
 #'   `"continuous"`: `time` holds the times of observation, and transition
 #'   intensities are estimated for unequal gaps; the fit is a
 #'   `multilpa_ct_lta`. See [lta-continuous-time].
+#' @param cluster `NULL` (default), or a column of `data` naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`). See [lta-options].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -760,8 +757,8 @@
 #'   **`multilpa_lta`** is returned when any of these is used:
 #'   `transitions = "occasion"`, `transition_covariates`,
 #'   `initial_covariates`, a `measurement` other than `"invariant"`, `order = 2`,
-#'   `mover_stayer = TRUE`, `weights`, `ordinal`, `count`, `group_covariates` or
-#'   `direct_effects`. Its tables:
+#'   `mover_stayer = TRUE`, `weights`, `ordinal`, `count`, `group_covariates`,
+#'   `direct_effects`, `cluster` or logit `constraints`. Its tables:
 #'   * `"transitions"` (also `as.data.frame(fit)`): the model-implied
 #'     transition probabilities, per occasion where they differ, with
 #'     `supported` and `estimated`;

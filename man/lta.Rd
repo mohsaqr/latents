@@ -52,7 +52,8 @@ lta(
   constraints = NULL,
   group_covariates = character(),
   direct_effects = character(),
-  time_model = c("discrete", "continuous")
+  time_model = c("discrete", "continuous"),
+  cluster = NULL
 )
 }
 \arguments{
@@ -316,11 +317,7 @@ occasion of a unit. The initial and transition probabilities are then
 free in every known class and the measurement is shared (see
 \link{lta-options}).}
 
-\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal
-initial and transition probabilities, one row per probability:
-\code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial
-probability), \code{to}, and \code{value} or \code{equal}. Homogeneous transitions with
-one group class. See \link{latents-constraints}.}
+\item{constraints}{\code{NULL} (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: \code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial probability), \code{to}, and \code{value} or \code{equal} (homogeneous transitions, one group class; see \link{latents-constraints}). With group classes, a table of the logits held equal across them (see \link{lta-options}).}
 
 \item{group_covariates}{Unit-level columns, constant within a unit, that
 predict its group class by a multinomial logit (group class 1 the
@@ -334,6 +331,8 @@ See \link{lta-options}.}
 \code{"continuous"}: \code{time} holds the times of observation, and transition
 intensities are estimated for unequal gaps; the fit is a
 \code{multilpa_ct_lta}. See \link{lta-continuous-time}.}
+
+\item{cluster}{\code{NULL} (default), or a column of \code{data} naming each unit's cluster: the group classes are then classes of clusters, shared by all units of a cluster (Mplus \code{BETWEEN = cb}). See \link{lta-options}.}
 }
 \value{
 A fitted model of one of three classes (four with \code{known_class}).
@@ -366,8 +365,8 @@ Profiles and group classes are numbered 1, 2, and so on.
 \strong{\code{multilpa_lta}} is returned when any of these is used:
 \code{transitions = "occasion"}, \code{transition_covariates},
 \code{initial_covariates}, a \code{measurement} other than \code{"invariant"}, \code{order = 2},
-\code{mover_stayer = TRUE}, \code{weights}, \code{ordinal}, \code{count}, \code{group_covariates} or
-\code{direct_effects}. Its tables:
+\code{mover_stayer = TRUE}, \code{weights}, \code{ordinal}, \code{count}, \code{group_covariates},
+\code{direct_effects}, \code{cluster} or logit \code{constraints}. Its tables:
 \itemize{
 \item \code{"transitions"} (also \code{as.data.frame(fit)}): the model-implied
 transition probabilities, per occasion where they differ, with
