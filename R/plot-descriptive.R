@@ -4,7 +4,7 @@
 
 utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
                          "sd_between", "sd_within", "part", "icc_label",
-                         "group_mean", "low", "high", "rank", "grand", "chance",
+                         "group_mean", "low", "high", "rank", "grand", "mean_of_means",
                          "occasion", "value", "group", "xmin", "xmax", "y", "tag",
                          "from", "to"))
 
@@ -264,36 +264,40 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
                                                        colour = "grey15"))
 }
 
-#' Plot each group's mean of each variable, ranked, with its spread
+#' Plot each group's mean of each variable, ranked, with its spread and the
+#' distribution of the group means
 #'
 #' `plot_group_means()` plots, in one panel per variable, every group's mean
-#' as a point, the groups ranked from the lowest mean to the highest, with a
-#' line from one standard deviation below the mean to one above it.
+#' as a point, the groups ranked up the vertical axis from the lowest mean to
+#' the highest, with a line from one standard deviation below the mean to one
+#' above it. Below the groups sits the density of the group means.
 #'
 #' @details
-#' The points show how far the groups differ in their average; the lines show
-#' how much each group varies around its own average. A flat run of points
-#' with long lines is a variable that differs little between groups; a steep
-#' run with short lines differs mostly between them. The grey horizontal line
-#' is the mean of all the values.
+#' The panel separates the two parts of a variable's spread. Each group's line
+#' is its spread around its own mean: the variation within groups. The
+#' density along the bottom is the distribution of the group means: the
+#' variation between groups. A narrow density under long lines is a variable
+#' that differs little between groups; a wide density under short lines
+#' differs mostly between them.
 #'
-#' The dashed curve is where the ranked means would fall if every group had
-#' the same mean and differed only by sampling error: group \eqn{j}'s mean is
-#' then normal around the mean of all values with standard deviation
-#' \eqn{s_w / \sqrt{n_j}}, where \eqn{s_w} is the within-group standard
-#' deviation of [descriptives()] and \eqn{n_j} the group's number of values,
-#' and the curve is the quantiles of that mixture at the plotting positions
-#' \eqn{(i - 0.5) / J}. The orange area between the curve and the points is
-#' how far the groups differ beyond chance: it vanishes when the intraclass
-#' correlation is zero. A group's mean and standard deviation use
-#' its observed values of the variable; a group with one value has no line,
-#' and a group with none is left out of that panel.
+#' Two vertical lines mark two means, which differ when the groups have
+#' different numbers of values. The orange dashed line, which also crosses the
+#' density, is the mean of the group means, each group counted once: the
+#' centre of the between-group distribution. The grey line is the mean of all
+#' the values, each value counted once, which is the group means weighted by
+#' their sizes.
+#'
+#' A group's mean and standard deviation use its observed values of the
+#' variable; a group with one value has no line, and a group with none is
+#' left out of that panel. The density needs at least two distinct group
+#' means and is left out of a panel that has fewer.
 #'
 #' @inheritParams plot_icc
 #' @return A ggplot object.
 #'
 #'   Errors: as [plot_icc()], except that a variable needs only one group.
 #' @seealso [plot_icc()] for the same spread summarised by variable;
+#'   [plot_group_series()] for the groups' values in order;
 #'   [descriptives()] for the numbers.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' plot_group_means(course_engagement, vars = c("browse", "lectures"),
@@ -305,7 +309,6 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
                                         substitute(x))
   .gg_require()
   groups <- source$data[[source$id]]
-  table <- descriptives(source$data, vars = source$vars, id = source$id)
   pieces <- lapply(source$vars, function(v) {
     values <- source$data[[v]]
     kept <- is.finite(values) & !is.na(groups)
@@ -314,56 +317,75 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
     spreads <- vapply(by_group, function(g) if (length(g) > 1L) stats::sd(g) else NA_real_,
                       numeric(1))
     ordering <- order(means, names(means))
-    grand <- mean(values[kept])
-    chance <- .group_means_by_chance(grand, table$sd_within[table$variable == v],
-                                     lengths(by_group))
-    data.frame(variable = v, group = names(means)[ordering],
-               group_mean = unname(means[ordering]),
-               low = unname(means[ordering] - spreads[ordering]),
-               high = unname(means[ordering] + spreads[ordering]),
-               rank = seq_along(ordering), grand = grand, chance = chance)
+    count <- length(means)
+    mean_of_means <- mean(means)
+    # The density sits below the ranked groups, its base at -0.24 J and its
+    # peak 0.2 J above the base, in the units of the rank axis.
+    base <- -0.24 * count
+    curve <- if (length(unique(means)) > 1L) {
+      d <- stats::density(means, cut = 0)
+      data.frame(variable = v, x = d$x, base = base,
+                 top = base + 0.2 * count * d$y / max(d$y))
+    }
+    stroke <- if (!is.null(curve)) {
+      data.frame(variable = v, x = mean_of_means, base = base,
+                 top = stats::approx(curve$x, curve$top, xout = mean_of_means,
+                                     rule = 2)$y)
+    }
+    list(
+      groups = data.frame(variable = v, group = names(means)[ordering],
+                          group_mean = unname(means[ordering]),
+                          low = unname(means[ordering] - spreads[ordering]),
+                          high = unname(means[ordering] + spreads[ordering]),
+                          rank = seq_along(ordering)),
+      curve = curve, stroke = stroke,
+      means = data.frame(variable = v, grand = mean(values[kept]),
+                         mean_of_means = mean_of_means))
   })
-  cells <- do.call(rbind, pieces)
-  cells$variable <- factor(cells$variable, levels = source$vars)
-  grand <- unique(cells[c("variable", "grand")])
-  ggplot2::ggplot(cells, ggplot2::aes(x = rank, y = group_mean)) +
-    ggplot2::geom_hline(data = grand, ggplot2::aes(yintercept = grand),
-                        colour = "grey50", linewidth = 0.4) +
-    ggplot2::geom_ribbon(ggplot2::aes(ymin = pmin(chance, group_mean),
-                                      ymax = pmax(chance, group_mean)),
-                         fill = "#E69F00", alpha = 0.7, na.rm = TRUE) +
-    ggplot2::geom_linerange(ggplot2::aes(ymin = low, ymax = high),
-                            colour = "#56B4E9", alpha = 0.35, linewidth = 0.4,
+  bind <- function(part) {
+    frame <- do.call(rbind, lapply(pieces, `[[`, part))
+    if (is.null(frame)) {
+      frame <- data.frame(variable = character(), x = numeric(), base = numeric(),
+                          top = numeric())
+    }
+    frame$variable <- factor(frame$variable, levels = source$vars)
+    frame
+  }
+  cells <- bind("groups")
+  curve <- bind("curve")
+  stroke <- bind("stroke")
+  means <- bind("means")
+  ggplot2::ggplot() +
+    ggplot2::geom_ribbon(data = curve, ggplot2::aes(x = x, ymin = base, ymax = top),
+                         fill = "#D55E00", alpha = 0.15) +
+    ggplot2::geom_line(data = curve, ggplot2::aes(x = x, y = top),
+                       colour = "#D55E00", linewidth = 0.6) +
+    ggplot2::geom_linerange(data = cells,
+                            ggplot2::aes(y = rank, xmin = low, xmax = high),
+                            colour = "#56B4E9", alpha = 0.45, linewidth = 0.4,
                             na.rm = TRUE) +
-    ggplot2::geom_line(ggplot2::aes(y = chance), colour = "grey15",
-                       linetype = "dashed", linewidth = 0.55, na.rm = TRUE) +
-    ggplot2::geom_point(colour = "#0072B2", size = 0.9) +
+    ggplot2::geom_vline(data = means, ggplot2::aes(xintercept = grand),
+                        colour = "grey40", linewidth = 0.45) +
+    ggplot2::geom_vline(data = means, ggplot2::aes(xintercept = mean_of_means),
+                        colour = "#D55E00", linetype = "dashed", linewidth = 0.5) +
+    ggplot2::geom_segment(data = stroke,
+                          ggplot2::aes(x = x, xend = x, y = base, yend = top),
+                          colour = "#D55E00", linewidth = 0.8) +
+    ggplot2::geom_point(data = cells, ggplot2::aes(x = group_mean, y = rank),
+                        colour = "#0072B2", size = 0.9) +
     ggplot2::facet_wrap(ggplot2::vars(variable),
                         nrow = if (length(source$vars) > 4L) 2L else 1L) +
     .gg_titles(main, subtitle, "Each group's mean, ranked, with its spread",
-               "Point: the group's mean; line: one standard deviation either side",
-               caption = paste0(
-                 "Grey line: the mean of all values. Dashed curve: where the ranked means would ",
-                 "fall if the groups differed by chance alone.\nOrange: how far the groups ",
-                 "differ beyond chance.")) +
-    ggplot2::labs(x = "Groups, from the lowest mean to the highest", y = NULL) +
+               paste("Point: the group's mean; blue line: one standard deviation either",
+                     "side. Below: the density of the group means"),
+               caption = paste(
+                 "Orange dashed line: the mean of the group means (each group once).",
+                 "Grey line: the mean of all values (each value once).")) +
+    ggplot2::labs(x = NULL, y = "Groups, from the lowest mean to the highest") +
     .gg_theme() +
-    ggplot2::theme(axis.text.x = ggplot2::element_blank())
-}
-
-# Where the ranked group means fall when the groups share one mean and differ
-# by sampling error alone: group j's mean is then normal around `grand` with
-# standard deviation `sd_within / sqrt(n_j)`, so the ranked means follow the
-# quantiles of that mixture at the plotting positions (i - 0.5) / J.
-.group_means_by_chance <- function(grand, sd_within, sizes) {
-  count <- length(sizes)
-  if (!is.finite(sd_within) || sd_within <= 0) return(rep(grand, count))
-  spread <- sd_within / sqrt(sizes)
-  grid <- seq(grand - 8 * max(spread), grand + 8 * max(spread), length.out = 4001L)
-  mixture <- vapply(grid, function(g) mean(stats::pnorm(g, grand, spread)), numeric(1))
-  keep <- !duplicated(mixture)
-  stats::approx(mixture[keep], grid[keep], xout = (seq_len(count) - 0.5) / count,
-                rule = 2)$y
+    ggplot2::theme(axis.text.y = ggplot2::element_blank(),
+                   panel.grid.major.y = ggplot2::element_blank(),
+                   panel.grid.minor = ggplot2::element_blank())
 }
 
 #' Plot each group's series of values, with a few groups picked out and their

@@ -8,11 +8,12 @@
   Calls on fits are unchanged.
 * `plot_icc()` plots, for each variable, the standard deviation between and
   within groups, labelled with the intraclass correlation and ordered by it.
-* `plot_group_means()` plots each group's mean of each variable, ranked, with
-  one standard deviation either side. A dashed curve marks where the ranked
-  means would fall if the groups differed by sampling error alone, and the
-  area between it and the means shows how far the groups differ beyond
-  chance.
+* `plot_group_means()` plots each group's mean of each variable, ranked up the
+  vertical axis, with one standard deviation either side (the spread within
+  groups) and the density of the group means below them (the spread between
+  groups). An orange dashed line marks the mean of the group means, each group
+  counted once, and a grey line the mean of all values, each value counted
+  once; the two differ when the groups have different numbers of values.
 * `plot_group_series()` draws, one panel per variable, every group's values
   in order as faint lines, picks out the groups at chosen percentiles of the
   group means (`highlight`, by default the 10th, 50th and 90th), and sets

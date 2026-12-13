@@ -2,7 +2,8 @@
 % Please edit documentation in R/plot-descriptive.R
 \name{plot_group_means}
 \alias{plot_group_means}
-\title{Plot each group's mean of each variable, ranked, with its spread}
+\title{Plot each group's mean of each variable, ranked, with its spread and the
+distribution of the group means}
 \usage{
 plot_group_means(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL)
 }
@@ -26,27 +27,29 @@ Errors: as \code{\link[=plot_icc]{plot_icc()}}, except that a variable needs onl
 }
 \description{
 \code{plot_group_means()} plots, in one panel per variable, every group's mean
-as a point, the groups ranked from the lowest mean to the highest, with a
-line from one standard deviation below the mean to one above it.
+as a point, the groups ranked up the vertical axis from the lowest mean to
+the highest, with a line from one standard deviation below the mean to one
+above it. Below the groups sits the density of the group means.
 }
 \details{
-The points show how far the groups differ in their average; the lines show
-how much each group varies around its own average. A flat run of points
-with long lines is a variable that differs little between groups; a steep
-run with short lines differs mostly between them. The grey horizontal line
-is the mean of all the values.
+The panel separates the two parts of a variable's spread. Each group's line
+is its spread around its own mean: the variation within groups. The
+density along the bottom is the distribution of the group means: the
+variation between groups. A narrow density under long lines is a variable
+that differs little between groups; a wide density under short lines
+differs mostly between them.
 
-The dashed curve is where the ranked means would fall if every group had
-the same mean and differed only by sampling error: group \eqn{j}'s mean is
-then normal around the mean of all values with standard deviation
-\eqn{s_w / \sqrt{n_j}}, where \eqn{s_w} is the within-group standard
-deviation of \code{\link[=descriptives]{descriptives()}} and \eqn{n_j} the group's number of values,
-and the curve is the quantiles of that mixture at the plotting positions
-\eqn{(i - 0.5) / J}. The orange area between the curve and the points is
-how far the groups differ beyond chance: it vanishes when the intraclass
-correlation is zero. A group's mean and standard deviation use
-its observed values of the variable; a group with one value has no line,
-and a group with none is left out of that panel.
+Two vertical lines mark two means, which differ when the groups have
+different numbers of values. The orange dashed line, which also crosses the
+density, is the mean of the group means, each group counted once: the
+centre of the between-group distribution. The grey line is the mean of all
+the values, each value counted once, which is the group means weighted by
+their sizes.
+
+A group's mean and standard deviation use its observed values of the
+variable; a group with one value has no line, and a group with none is
+left out of that panel. The density needs at least two distinct group
+means and is left out of a panel that has fewer.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
@@ -56,5 +59,6 @@ plot_group_means(course_engagement, vars = c("browse", "lectures"),
 }
 \seealso{
 \code{\link[=plot_icc]{plot_icc()}} for the same spread summarised by variable;
+\code{\link[=plot_group_series]{plot_group_series()}} for the groups' values in order;
 \code{\link[=descriptives]{descriptives()}} for the numbers.
 }
