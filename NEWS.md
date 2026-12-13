@@ -9,11 +9,7 @@
 * `plot_icc()` plots, for each variable, the standard deviation between and
   within groups, labelled with the intraclass correlation and ordered by it.
 * `plot_group_means()` plots each group's mean of each variable, ranked, with
-  one standard deviation either side, and marks in every panel the spread
-  between groups (a band one standard deviation of the group means either
-  side of the overall mean) against the spread within them (dashed lines one
-  within-group standard deviation either side), with the ICC in the panel
-  title.
+  one standard deviation either side.
 * Both take a data frame with `vars` and `id`, or a two-level profile fit,
   which is drawn on its own indicators and groups; their numbers are those of
   `descriptives()`.

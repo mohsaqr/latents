@@ -30,16 +30,11 @@ as a point, the groups ranked from the lowest mean to the highest, with a
 line from one standard deviation below the mean to one above it.
 }
 \details{
-The points show how far the groups differ in their average; the blue
-lines show how much each group varies around its own average. Two
-references put the two side by side in every panel: a shaded band one
-standard deviation of the group means either side of the mean of all
-values (between groups), and dashed lines one typical within-group
-standard deviation either side of it (within groups). A band narrow
-against the dashed lines is a variable that differs little between groups;
-a band as wide as them differs as much between groups as within them. The
-two standard deviations and the intraclass correlation in each panel's
-title are those of \code{\link[=descriptives]{descriptives()}} and \code{\link[=plot_icc]{plot_icc()}}. A group's mean and standard deviation use
+The points show how far the groups differ in their average; the lines show
+how much each group varies around its own average. A flat run of points
+with long lines is a variable that differs little between groups; a steep
+run with short lines differs mostly between them. The grey horizontal line
+is the mean of all the values. A group's mean and standard deviation use
 its observed values of the variable; a group with one value has no line,
 and a group with none is left out of that panel.
 }
