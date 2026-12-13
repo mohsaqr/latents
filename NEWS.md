@@ -10,11 +10,6 @@
   within groups, labelled with the intraclass correlation and ordered by it.
 * `plot_group_means()` plots each group's mean of each variable, ranked, with
   one standard deviation either side.
-* `plot_between_within()` draws each variable's variance as two halves of one
-  shape on a shared deviation axis: the group means around the overall mean
-  above a baseline, with a tick per group, and the values around their own
-  group's mean mirrored below it. The halves are weighted so their areas are
-  the intraclass correlation and one minus it.
 * Both take a data frame with `vars` and `id`, or a two-level profile fit,
   which is drawn on its own indicators and groups; their numbers are those of
   `descriptives()`.
