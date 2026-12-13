@@ -236,7 +236,9 @@
 #' Draws of `n` units from a fitted model's design
 #'
 #' A unit is what the model draws independently: a row of a single-level
-#' model, a group of a multilevel one, a person of a transition model. Draws
+#' model, a group of a multilevel one, a person of a transition model, and a
+#' cluster with all its persons when the transition model's group classes are
+#' classes of clusters (the persons of a cluster share its class). Draws
 #' of the whole design are stacked until there are at least `n` units, and
 #' `n` of them are taken at random. Every design unit then appears at most
 #' `ceiling(n / N)` times, each time with its own independent draw, so a
@@ -276,7 +278,17 @@
     draws[[copy]]$data[rows[pieces[[copy]]], , drop = FALSE]
   }))[position, , drop = FALSE]
   row.names(data) <- NULL
-  if (!is.null(unit_column)) data[[unit_column]] <- rep(seq_along(chosen), sizes)
+  if (!is.null(unit_column)) {
+    # The persons of a cluster are renumbered with it: a cluster drawn twice
+    # is two clusters of different persons.
+    nested <- .latents_simulate_nested_column(object)
+    new_unit <- rep(seq_along(chosen), sizes)
+    if (!is.null(nested)) {
+      person <- paste(new_unit, match(data[[nested]], unique(data[[nested]])), sep = "\r")
+      data[[nested]] <- match(person, unique(person))
+    }
+    data[[unit_column]] <- new_unit
+  }
   list(data = data, class = take("class"), group_class = take("group_class"))
 }
 
@@ -286,10 +298,23 @@
 #' @noRd
 .latents_simulate_unit_column <- function(object) {
   if (inherits(object, "multilpa_known_class")) return(NULL)
+  # Group classes of clusters: a cluster is drawn with all its persons.
+  if (inherits(object, "multilpa_lta") && !is.null(object$designs$cluster)) {
+    return(object$designs$cluster$name)
+  }
   if (isTRUE(object$single_level) || is.null(object$id)) return(NULL)
   if (identical(object$n_groups, object$n_observations) &&
       identical(object$id, ".observation")) return(NULL)
   object$id
+}
+
+#' The column naming the units nested in a fit's independent units
+#' @param object A fitted model.
+#' @return The person column of a transition model whose group classes are
+#'   classes of clusters; `NULL` otherwise.
+#' @noRd
+.latents_simulate_nested_column <- function(object) {
+  if (inherits(object, "multilpa_lta") && !is.null(object$designs$cluster)) object$id
 }
 
 #' Refuse data whose columns the draw's own columns would overwrite
@@ -379,9 +404,10 @@
 #'   afterwards.
 #' @param n `NULL` (the fitted sample) or the number of units of each data
 #'   set: rows of a single-level model, groups of a multilevel one, persons of
-#'   a transition model. Units of the fitted design are drawn at random, each
-#'   at most `ceiling(n / N)` times and each time with its own draw, and are
-#'   renumbered `1..n`.
+#'   a transition model (its clusters, each with all its persons, when the
+#'   group classes are classes of clusters: [lta()] with `cluster`). Units of
+#'   the fitted design are drawn at random, each at most `ceiling(n / N)`
+#'   times and each time with its own draw, and are renumbered `1..n`.
 #' @param ... Not used.
 #' @return A data frame with one row per row of each data set, the data sets
 #'   stacked:

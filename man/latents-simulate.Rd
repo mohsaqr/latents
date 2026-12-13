@@ -40,9 +40,10 @@ afterwards.}
 
 \item{n}{\code{NULL} (the fitted sample) or the number of units of each data
 set: rows of a single-level model, groups of a multilevel one, persons of
-a transition model. Units of the fitted design are drawn at random, each
-at most \code{ceiling(n / N)} times and each time with its own draw, and are
-renumbered \verb{1..n}.}
+a transition model (its clusters, each with all its persons, when the
+group classes are classes of clusters: \code{\link[=lta]{lta()}} with \code{cluster}). Units of
+the fitted design are drawn at random, each at most \code{ceiling(n / N)}
+times and each time with its own draw, and are renumbered \verb{1..n}.}
 
 \item{...}{Not used.}
 }

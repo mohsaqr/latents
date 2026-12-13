@@ -27,13 +27,16 @@
 #' The simulator draws group classes from their marginal probabilities and
 #' indicators from the data's own columns without direct effects, and the
 #' refit does not carry these options, so a fit with group covariates, direct
-#' effects or partial invariance is refused.
+#' effects or partial invariance is refused. Group classes of clusters are
+#' drawn from each cluster's own probabilities, its `group_covariates` kept
+#' as fitted (R/lta-group-constraints.R), so those fits are simulated.
 #' @param fit A transition fit.
 #' @return `NULL`, invisibly; raises `latents_unsupported_bootstrap`.
 #' @noRd
 .lta_check_simulable <- function(fit) {
   if (!inherits(fit, "multilpa_lta")) return(invisible(NULL))
-  options <- c(group_covariates = !is.null(fit$group_coefficients),
+  options <- c(group_covariates = !is.null(fit$group_coefficients) &&
+                 is.null(fit$designs$cluster),
                direct_effects = .lta_has_direct(fit),
                partial_invariance = identical(fit$measurement_model, "partial"))
   if (any(options)) {
@@ -62,6 +65,7 @@
                                   transition = fit$transition_coefficients,
                                   transition2 = fit$second_order_coefficients,
                                   group_probabilities = fit$group_probabilities,
+                                  group_coefficients = fit$group_coefficients,
                                   stayer = fit$stayer),
                 designs = fit$designs, layout = fit$layout,
                 occasion_of_row = fit$occasion_of_row, n_profiles = fit$n_profiles,
@@ -125,10 +129,15 @@
   # Known classes are observed: each unit keeps its own, as its data does.
   # A class of clusters is drawn once per cluster (R/lta-group-constraints.R).
   cluster <- if (inherits(fit, "multilpa_lta")) fit$designs$cluster
+  # With `group_covariates` each cluster has its own class probabilities.
   classes <- if (inherits(fit, "multilpa_known_transitions")) fit$known_class$index else
-    if (!is.null(cluster)) sample.int(n_classes, cluster$n, replace = TRUE,
-                                      prob = p$group_probabilities)[cluster$index] else
-    sample.int(n_classes, n_groups, replace = TRUE, prob = p$group_probabilities)
+    if (!is.null(cluster) && !is.null(p$group_coefficients)) {
+      .latents_draw_rows(exp(.lta_log_prior(view$designs$group, p, n_groups))[
+        cluster$first, , drop = FALSE])[cluster$index]
+    } else if (!is.null(cluster)) {
+      sample.int(n_classes, cluster$n, replace = TRUE,
+                 prob = p$group_probabilities)[cluster$index]
+    } else sample.int(n_classes, n_groups, replace = TRUE, prob = p$group_probabilities)
   states <- matrix(NA_integer_, n_groups, layout$n_occasions)
   # Each occasion's state depends on the previous one(s); the draw is
   # vectorized over groups and sequential over occasions.
