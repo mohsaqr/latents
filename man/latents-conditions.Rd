@@ -59,7 +59,7 @@ or category the fit does not have.}
 \item{\code{latents_bad_fixed}}{A \code{fixed} request names a block the model does
 not have or that \code{start} does not supply, or \code{start} is absent.}
 \item{\code{latents_bad_constraints}}{The \code{constraints} of \code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}},
-\code{\link[=mixture_regression]{mixture_regression()}} or \code{\link[=lta]{lta()}} (\link{latents-constraints}) are not a table of
+\code{\link[=mixture_regression]{mixture_regression()}} or \code{\link[=lta]{lta()}} (\link{latents-constraints}, \link{lta-options}) are not a table of
 fixed and equal parameters it can meet: an unknown parameter, class,
 indicator, category or term, a value out of range,
 a parameter named twice, a set of one or of two kinds, or constraints
@@ -317,7 +317,7 @@ person-centred fit, for which raw data cannot be simulated under the
 null model because the group baselines were removed before
 estimation; or on an \code{\link[=lta]{lta()}} fit with \code{group_covariates},
 \code{direct_effects} or partially invariant measurement, which it cannot
-yet simulate from.}
+yet simulate from; or the case bootstrap of an \code{\link[=lta]{lta()}} fit with \code{cluster}.}
 \item{\code{latents_unsupported_tna}}{\code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} was
 called on a general transition fit (an \code{\link[=lta]{lta()}} fit with
 occasion-varying or covariate-dependent transitions, a second order,
@@ -325,7 +325,7 @@ movers and stayers, or ordinal, count or weighted data), which has no
 single transition matrix; its transitions are given by
 \code{get_results(x, "transitions")}.}
 \item{\code{latents_unsupported_decoding}}{\code{\link[=get_viterbi]{get_viterbi()}} or \code{\link[=get_filtered]{get_filtered()}}
- on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}.}
+ on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}; \code{\link[=get_filtered]{get_filtered()}} also with \code{cluster}.}
 \item{\code{latents_no_plot}}{\code{plot(x, what = "all")} was called on an object
 whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a

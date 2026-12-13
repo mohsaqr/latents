@@ -44,6 +44,19 @@
        any(as.character(constraints$parameter) %in% "destination"))
 }
 
+#' Refuse a table of logit equalities
+#'
+#' A table of probabilities given with group classes was a refused argument
+#' before logit tables existed, so the condition is of both classes.
+#' @param message The message.
+#' @return Does not return; raises `latents_bad_constraints`, which here also
+#'   inherits from `latents_bad_argument`.
+#' @noRd
+.lta_logit_constraint_error <- function(message) {
+  stop(errorCondition(message, class = c("latents_bad_constraints", "latents_bad_argument"),
+                      call = NULL))
+}
+
 #' Check a table of logit equalities and expand it to one row per logit
 #'
 #' @param constraints The caller's table.
@@ -62,17 +75,17 @@
     "(\"initial\", \"transition\" or \"destination\"), `equal` (a name), and",
     "optionally `from`, `to`, `term` and `group_class` (`NA`: every one).")
   if (!is.data.frame(constraints) || nrow(constraints) == 0L) {
-    .latents_constraint_error(usage)
+    .lta_logit_constraint_error(usage)
   }
   columns <- names(constraints)
   unknown <- setdiff(columns, c("parameter", "from", "to", "term", "group_class",
                                 "equal", "value"))
   if (!all(c("parameter", "equal") %in% columns) || length(unknown) > 0L) {
-    .latents_constraint_error(paste0(usage, if (length(unknown) > 0L) sprintf(
+    .lta_logit_constraint_error(paste0(usage, if (length(unknown) > 0L) sprintf(
       " It also has %s.", paste(sprintf("`%s`", unknown), collapse = ", "))))
   }
   if ("value" %in% columns && !all(is.na(constraints$value))) {
-    .latents_constraint_error(paste(
+    .lta_logit_constraint_error(paste(
       "A logit of a model with group classes or a `\"destination\"` row can be",
       "held equal (`equal`), not fixed at a `value`."))
   }
@@ -83,11 +96,11 @@
   parameter <- as.character(constraints$parameter)
   equal <- as.character(constraints$equal)
   if (anyNA(parameter) || !all(parameter %in% c("initial", "transition", "destination"))) {
-    .latents_constraint_error(
+    .lta_logit_constraint_error(
       "`constraints$parameter` must be \"initial\", \"transition\" or \"destination\".")
   }
   if (anyNA(equal)) {
-    .latents_constraint_error("Every row of `constraints` needs a name in `equal`.")
+    .lta_logit_constraint_error("Every row of `constraints` needs a name in `equal`.")
   }
   whole <- function(value, most) {
     all(is.na(value)) || is.numeric(value) &&
@@ -98,7 +111,7 @@
   group_class <- column("group_class")
   term <- as.character(column("term"))
   if (!whole(from, n_profiles) || !whole(to, n_profiles) || !whole(group_class, n_classes)) {
-    .latents_constraint_error(sprintf(paste(
+    .lta_logit_constraint_error(sprintf(paste(
       "`constraints$from` and `constraints$to` must hold profile numbers between",
       "1 and %d and `constraints$group_class` group classes between 1 and %d",
       "(`NA`: every one)."), n_profiles, n_classes))
@@ -109,30 +122,30 @@
     terms <- if (identical(kind, "initial")) initial_terms else
       if (identical(kind, "transition")) transition_terms else covariates
     if (identical(kind, "destination") && length(covariates) == 0L) {
-      .latents_constraint_error(paste(
+      .lta_logit_constraint_error(paste(
         "A `\"destination\"` row holds the effect of a transition covariate",
         "equal over the origins; the model has no `transition_covariates`."))
     }
     if (!is.na(term[[row]]) && !term[[row]] %in% terms) {
-      .latents_constraint_error(sprintf(
+      .lta_logit_constraint_error(sprintf(
         "`constraints$term` \"%s\" is not a term of the %s logits (%s).", term[[row]],
         if (identical(kind, "initial")) "initial" else "transition",
         paste(sprintf("\"%s\"", terms), collapse = ", ")))
     }
     if (!identical(kind, "transition") && !is.na(from[[row]])) {
-      .latents_constraint_error(sprintf(paste(
+      .lta_logit_constraint_error(sprintf(paste(
         "Row %d of `constraints` gives `from` for %s; only a \"transition\" row",
         "has an origin."), row, if (identical(kind, "initial"))
           "an initial logit" else "a \"destination\" effect"))
     }
     if (identical(kind, "destination") &&
         (!is.na(to[[row]]) || !is.na(group_class[[row]]))) {
-      .latents_constraint_error(paste(
+      .lta_logit_constraint_error(paste(
         "A `\"destination\"` row covers every destination and group class of",
         "its `term`: leave `to` and `group_class` out."))
     }
     if (identical(kind, "initial") && identical(as.numeric(to[[row]]), as.numeric(n_profiles))) {
-      .latents_constraint_error(sprintf(paste(
+      .lta_logit_constraint_error(sprintf(paste(
         "The initial logits are against profile %d, which has none; name",
         "another profile in `to`."), n_profiles))
     }
@@ -141,7 +154,7 @@
       grid <- grid[grid$from != grid$to, , drop = FALSE]
       if (!is.na(from[[row]]) && !is.na(to[[row]]) &&
           isTRUE(all.equal(as.numeric(from[[row]]), as.numeric(to[[row]])))) {
-        .latents_constraint_error(sprintf(paste(
+        .lta_logit_constraint_error(sprintf(paste(
           "Row %d of `constraints` names staying in profile %d, the reference of",
           "its transition logits; name a move to another profile."), row,
           as.integer(from[[row]])))
@@ -168,7 +181,7 @@
                sep = "\r")
   if (anyDuplicated(key)) {
     at <- which(duplicated(key))[[1L]]
-    .latents_constraint_error(sprintf(paste(
+    .lta_logit_constraint_error(sprintf(paste(
       "`constraints` names the same logit more than once (%s, term \"%s\",",
       "group class %d)."),
       if (identical(table$parameter[[at]], "initial"))
@@ -181,7 +194,7 @@
   # A covariate with a "destination" effect has no logits left to equate.
   additive <- unique(table$term[table$parameter == "destination"])
   if (any(table$parameter == "transition" & table$term %in% additive)) {
-    .latents_constraint_error(sprintf(paste(
+    .lta_logit_constraint_error(sprintf(paste(
       "%s has a \"destination\" row, which sets all its transition logits; it",
       "cannot also appear in a \"transition\" row."),
       paste(sprintf("\"%s\"", additive), collapse = ", ")))
@@ -190,7 +203,7 @@
   members <- table(paste(table$parameter, table$from, table$to, table$term,
                          table$equal, sep = "\r")[plain])
   if (any(members < 2L)) {
-    .latents_constraint_error(paste(
+    .lta_logit_constraint_error(paste(
       "An equality needs the same logit in at least two group classes; a row",
       "that names one group class needs a partner with the same `equal`, and a",
       "model with one group class takes \"destination\" rows only."))

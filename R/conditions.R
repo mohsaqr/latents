@@ -50,7 +50,7 @@
 #'   \item{`latents_bad_fixed`}{A `fixed` request names a block the model does
 #'     not have or that `start` does not supply, or `start` is absent.}
 #'   \item{`latents_bad_constraints`}{The `constraints` of [lca()], [lpa()],
-#'     [mixture_regression()] or [lta()] ([latents-constraints]) are not a table of
+#'     [mixture_regression()] or [lta()] ([latents-constraints], [lta-options]) are not a table of
 #'     fixed and equal parameters it can meet: an unknown parameter, class,
 #'     indicator, category or term, a value out of range,
 #'     a parameter named twice, a set of one or of two kinds, or constraints
@@ -302,7 +302,7 @@
 #'     null model because the group baselines were removed before
 #'     estimation; or on an [lta()] fit with `group_covariates`,
 #'     `direct_effects` or partially invariant measurement, which it cannot
-#'     yet simulate from.}
+#'     yet simulate from; or the case bootstrap of an [lta()] fit with `cluster`.}
 #'   \item{`latents_unsupported_tna`}{[get_tna()] or [get_group_tna()] was
 #'     called on a general transition fit (an [lta()] fit with
 #'     occasion-varying or covariate-dependent transitions, a second order,
@@ -310,7 +310,7 @@
 #'     single transition matrix; its transitions are given by
 #'     `get_results(x, "transitions")`.}
 #'   \item{`latents_unsupported_decoding`}{[get_viterbi()] or [get_filtered()]
-#'     on an [lta()] fit with `random_intercept = TRUE`.}
+#'     on an [lta()] fit with `random_intercept = TRUE`; [get_filtered()] also with `cluster`.}
 #'   \item{`latents_no_plot`}{`plot(x, what = "all")` was called on an object
 #'     whose plot method has no views to draw.}
 #'   \item{`latents_no_time`}{A sequence table or function was requested for a
