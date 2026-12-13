@@ -17,6 +17,9 @@
 #'   `random = "intercept"` (a random intercept of the outcome among the
 #'   units of `id`), `random_membership = TRUE` (a random effect on the class
 #'   logits), or both. `family = "gaussian"`.
+#' * [mixture_regression()] with `id` (the persons), `class_level = "group"`,
+#'   `cluster` (the clusters of the persons) and `random_membership = TRUE`:
+#'   a two-level latent class growth model, see the section below.
 #'
 #' @details
 #' Unit \eqn{i} of cluster \eqn{j} is in class \eqn{k} with probability
@@ -124,6 +127,32 @@
 #' effect's covariates, and the means they vary about), and some cluster
 #' must have more than one row.
 #'
+#' @section Persons with a trajectory within clusters:
+#' With `class_level = "group"` the units classified are the persons of
+#' `id`, each with several rows (occasions), and the random effect belongs
+#' to the clusters of `cluster`: occasions within persons within clusters
+#' (Mplus User's Guide example 10.11; Latent GOLD's group-level continuous
+#' factor on the classes of cases with replications). A person's rows follow
+#' the regression of its class on the predictors of the formula (time),
+#' without random effects within the class, and are independent given the
+#' class: a latent class growth model. `family` is `"binomial"`,
+#' `"ordinal"`, `"gaussian"` or `"poisson"`; `thresholds = "equal"` gives an
+#' ordinal outcome one set of thresholds and every class but the first an
+#' intercept; `common`, `membership` (covariates of the persons),
+#' `group_membership` (cluster-level covariates of the random effect),
+#' `variance` and `link` apply. A cluster's likelihood is the integral over
+#' \eqn{u_j} of the product of its persons' mixture densities,
+#' \deqn{L_j = \int \prod_{i \in j} \sum_k P(c_{ij} = k \mid u)
+#'   \prod_t f_k(y_{ijt}) \, \phi(u) \, du,}{L_j = int prod_i sum_k
+#'   P(c_ij = k | u) prod_t f_k(y_ijt) phi(u) du,}
+#' the model without the random effect being the latent class growth model
+#' of [mixture_regression()] with `class_level = "group"`. In the tables a
+#' unit is a person: `"assignments"` has one row per person with its
+#' cluster, and `"trajectories"` gives each class's linear predictor and
+#' expected outcome over the observed values of the first numeric predictor
+#' (`"thresholds"` an ordinal outcome's thresholds in every class).
+#' `n_group_classes` stays one.
+#'
 #' @section Tables:
 #' `get_results()` (`as.data.frame()` gives `"coefficients"`) returns one
 #' tidy data frame per name; the class column is `profile` for [multilpa()]
@@ -162,11 +191,12 @@
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for an option this model does not take
 #' (it names the options it takes), `integration_points` outside 3 to 100, a
-#' `random` other than the intercept, a family other than `"gaussian"`,
+#' `random` other than the intercept, a family other than `"gaussian"`
+#' (rows classified) or outside the four of a trajectory, `random` with
 #' `class_level = "group"`, several outcomes, or an enumeration
 #' ([enumerate_classes()], [enumerate_regressions()]); `latents_bad_data`
 #' for a covariate of the random effect that varies within clusters, has
-#' missing values or is not numeric; `latents_not_identified` when every
+#' missing values or is not numeric, or a person in several clusters; `latents_not_identified` when every
 #' cluster is a single row, or the random effect has no spread beside its
 #' covariates; `latents_too_few_groups` for no more clusters than
 #' cluster-level parameters, or a robust covariance with no more clusters
@@ -230,6 +260,15 @@
 #'                               random = "intercept", n_starts = 2, seed = 1)
 #' get_results(schools, "random_effects")
 #' get_results(schools, "coefficients")
+#'
+#' # Students with a trajectory nested in schools: two trajectory classes
+#' # of students, the schools differing in how many are in each.
+#' growth <- mixture_regression(score ~ wave, data = growth_schools,
+#'                              n_classes = 2, id = "student",
+#'                              class_level = "group", cluster = "school",
+#'                              random_membership = TRUE, n_starts = 2, seed = 1)
+#' get_results(growth, "random_effects")
+#' get_results(growth, "trajectories")
 #' }
 #' @name multilevel-random
 #' @aliases latents_multilevel_random
@@ -245,7 +284,11 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
 .mlr_tables <- function(fit) {
   c("coefficients", "random_effects", "membership", "classes",
     if (length(fit$categorical)) "responses", if (length(fit$continuous)) "profiles",
-    if (identical(fit$kind, "regression")) "residual_variances",
+    if (identical(fit$kind, "regression") ||
+        (identical(fit$kind, "trajectory") && identical(fit$family, "gaussian")))
+      "residual_variances",
+    if (identical(fit$kind, "trajectory") && identical(fit$family, "ordinal")) "thresholds",
+    if (identical(fit$kind, "trajectory")) "trajectories",
     if (fit$n_group_classes > 1L) "group_classes",
     "clusters", "assignments", "posteriors", "entropy", "information_criteria", "fit",
     "starts", if (!is.null(fit[["data"]])) "data")
@@ -333,7 +376,19 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
       regression = rbind(frame("residual_sd", classes, rep("(residual)", length(classes)),
                                "positive"),
                          frame("residual_variance", classes,
-                               rep("(residual)", length(classes)), "positive")))
+                               rep("(residual)", length(classes)), "positive")),
+      # A trajectory's natural parameters: an ordinal outcome's thresholds in
+      # every class, a Gaussian one's residual spread.
+      trajectory = switch(block$family,
+        ordinal = {
+          labels <- .ordinal_threshold_labels(block$outcome)
+          frame("threshold", rep(classes, each = length(labels)),
+                rep(labels, length(classes)), "real")
+        },
+        gaussian = rbind(frame("residual_sd", classes, rep("(residual)", length(classes)),
+                               "positive"),
+                         frame("residual_variance", classes,
+                               rep("(residual)", length(classes)), "positive"))))
   }
   block_values <- function(block, par) {
     switch(block$kind,
@@ -341,7 +396,13 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
         as.vector(t(exp(table)))
       })),
       gaussian = as.vector(t(matrix(exp(par[block$sd_index]), spec$n_classes))),
-      regression = c(exp(par[block$sd_index]), exp(2 * par[block$sd_index])))
+      regression = c(exp(par[block$sd_index]), exp(2 * par[block$sd_index])),
+      trajectory = switch(block$family,
+        ordinal = as.vector(block$unpack(par)$thresholds),
+        gaussian = {
+          variance <- rep_len(block$unpack(par)$sigma2, spec$n_classes)
+          c(sqrt(variance), variance)
+        }))
   }
   layout <- rbind(
     frame("proportion", classes, rep(NA_character_, length(classes)), "probability"),
@@ -487,6 +548,46 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
          NA_real_)
 }
 
+#' The class trajectories of a two-level latent class growth model
+#'
+#' Each class's linear predictor and mean of the outcome over the observed
+#' values of the first numeric predictor (time), other numeric predictors at
+#' their means and factors at their first level: a probability (binary), the
+#' expected category scored 1 to C (ordinal), the mean (Gaussian) or the
+#' expected count.
+#' @param fit A `latents_multilevel_random` fit of kind `"trajectory"`.
+#' @return A data frame: `class`, the time variable, `linear_predictor` and
+#'   `response`.
+#' @noRd
+.mlr_trajectory_table <- function(fit) {
+  block <- fit$spec$blocks[[1L]]
+  outcome <- block$outcome
+  params <- block$unpack(fit$theta[fit$spec$index$blocks[[1L]]])
+  predictors <- all.vars(stats::delete.response(outcome$terms))
+  numeric_ones <- predictors[vapply(predictors, function(name) {
+    is.numeric(outcome$model_data[[name]])
+  }, logical(1))]
+  if (length(numeric_ones) == 0L) {
+    stop(errorCondition("The model has no numeric predictor to draw trajectories along.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  time <- numeric_ones[[1L]]
+  grid <- sort(unique(outcome$model_data[[time]]))
+  at <- .mvr_outcome_rows(outcome, .mixture_typical_rows(
+    outcome$model_data[predictors], time, grid))
+  k <- fit$n_classes
+  # Shared thresholds hold a class's intercept: t_k = t - a_k.
+  intercepts <- if (identical(outcome$family, "ordinal") && .ordinal_shared(outcome)) {
+    params$thresholds[1L, 1L] - params$thresholds[1L, ]
+  } else rep(0, k)
+  predictor <- .mixture_linear_predictors(at, params) + rep(intercepts, each = length(grid))
+  table <- data.frame(class = rep(seq_len(k), each = length(grid)), time = rep(grid, k),
+                      linear_predictor = as.vector(predictor),
+                      response = as.vector(.mvr_response(at, params)))
+  names(table)[names(table) == "time"] <- time
+  table
+}
+
 #' One table of a cluster random-effect mixture
 #' @param fit A `latents_multilevel_random` fit.
 #' @param what Table name.
@@ -501,7 +602,8 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
   measured <- c("estimate", "standard_error", "statistic", "p_value", "conf_low",
                 "conf_high")
   needs_inference <- c("coefficients", "random_effects", "membership", "classes",
-                       "responses", "profiles", "residual_variances", "group_classes")
+                       "responses", "profiles", "residual_variances", "group_classes",
+                       "thresholds")
   inference <- if (what %in% needs_inference) .mlr_wald(fit, level, vcov_type)
   layout <- .mlr_layout(spec)
   coefficients <- if (!is.null(inference)) cbind(layout, inference$coefficients)
@@ -567,6 +669,12 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
         mean_high = means$conf_high, sd = spread$estimate[at],
         sd_error = spread$standard_error[at]))
     },
+    thresholds = {
+      cells <- derived("threshold")
+      named(data.frame(class = cells$class, threshold = cells$term,
+                       cells[measured[c(1L, 2L, 5L, 6L)]]))
+    },
+    trajectories = .mlr_trajectory_table(fit),
     residual_variances = {
       spread <- derived("residual_sd")
       variance <- derived("residual_variance")
@@ -608,8 +716,12 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
                    row.names = NULL),
         c(noun, "uncertainty", posterior_names))
       added[!fit$informative, ] <- NA
-      frame <- .latents_joinable_data(fit, names(added))
-      if (!is.null(frame) && !is.null(fit$kept_rows)) {
+      # A trajectory's units are persons: the person and its cluster.
+      frame <- if (identical(fit$kind, "trajectory")) {
+        stats::setNames(data.frame(fit$person_values, fit$cluster_values[spec$cluster]),
+                        c(fit$person, fit$id))
+      } else .latents_joinable_data(fit, names(added))
+      if (!identical(fit$kind, "trajectory") && !is.null(frame) && !is.null(fit$kept_rows)) {
         frame <- .latents_mark_data(frame[fit$kept_rows, , drop = FALSE], names(frame))
         row.names(frame) <- NULL
       }
@@ -689,10 +801,10 @@ as.data.frame.latents_multilevel_random <- function(x, row.names = NULL, optiona
   effects <- c(if (isTRUE(x$random_membership)) "the class logits",
                if (isTRUE(x$random_intercept)) "the outcome's intercept")
   sprintf("%s with a normal random effect of the clusters on %s: %d %s%s",
-          if (identical(x$kind, "regression")) "Two-level mixture regression" else
-            "Two-level mixture",
+          switch(x$kind, regression = "Two-level mixture regression",
+                 trajectory = "Two-level latent class growth model", "Two-level mixture"),
           paste(effects, collapse = " and "), x$n_classes,
-          if (identical(x$kind, "regression")) "classes" else "profiles",
+          if (identical(x$kind, "profiles")) "profiles" else "classes",
           if (x$n_group_classes > 1L) sprintf(", %d group classes", x$n_group_classes) else "")
 }
 

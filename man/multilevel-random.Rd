@@ -27,6 +27,9 @@ logits of the profiles have a random effect of the groups of \code{id}.
 \code{random = "intercept"} (a random intercept of the outcome among the
 units of \code{id}), \code{random_membership = TRUE} (a random effect on the class
 logits), or both. \code{family = "gaussian"}.
+\item \code{\link[=mixture_regression]{mixture_regression()}} with \code{id} (the persons), \code{class_level = "group"},
+\code{cluster} (the clusters of the persons) and \code{random_membership = TRUE}:
+a two-level latent class growth model, see the section below.
 }
 
 Unit \eqn{i} of cluster \eqn{j} is in class \eqn{k} with probability
@@ -137,6 +140,34 @@ must have more than one row.
 
 }
 
+\section{Persons with a trajectory within clusters}{
+
+With \code{class_level = "group"} the units classified are the persons of
+\code{id}, each with several rows (occasions), and the random effect belongs
+to the clusters of \code{cluster}: occasions within persons within clusters
+(Mplus User's Guide example 10.11; Latent GOLD's group-level continuous
+factor on the classes of cases with replications). A person's rows follow
+the regression of its class on the predictors of the formula (time),
+without random effects within the class, and are independent given the
+class: a latent class growth model. \code{family} is \code{"binomial"},
+\code{"ordinal"}, \code{"gaussian"} or \code{"poisson"}; \code{thresholds = "equal"} gives an
+ordinal outcome one set of thresholds and every class but the first an
+intercept; \code{common}, \code{membership} (covariates of the persons),
+\code{group_membership} (cluster-level covariates of the random effect),
+\code{variance} and \code{link} apply. A cluster's likelihood is the integral over
+\eqn{u_j} of the product of its persons' mixture densities,
+\deqn{L_j = \int \prod_{i \in j} \sum_k P(c_{ij} = k \mid u)
+  \prod_t f_k(y_{ijt}) \, \phi(u) \, du,}{L_j = int prod_i sum_k
+  P(c_ij = k | u) prod_t f_k(y_ijt) phi(u) du,}
+the model without the random effect being the latent class growth model
+of \code{\link[=mixture_regression]{mixture_regression()}} with \code{class_level = "group"}. In the tables a
+unit is a person: \code{"assignments"} has one row per person with its
+cluster, and \code{"trajectories"} gives each class's linear predictor and
+expected outcome over the observed values of the first numeric predictor
+(\code{"thresholds"} an ordinal outcome's thresholds in every class).
+\code{n_group_classes} stays one.
+}
+
 \section{Tables}{
 
 \code{get_results()} (\code{as.data.frame()} gives \code{"coefficients"}) returns one
@@ -181,11 +212,12 @@ posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logL
 
 Errors: \code{latents_bad_argument} for an option this model does not take
 (it names the options it takes), \code{integration_points} outside 3 to 100, a
-\code{random} other than the intercept, a family other than \code{"gaussian"},
+\code{random} other than the intercept, a family other than \code{"gaussian"}
+(rows classified) or outside the four of a trajectory, \code{random} with
 \code{class_level = "group"}, several outcomes, or an enumeration
 (\code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_regressions]{enumerate_regressions()}}); \code{latents_bad_data}
 for a covariate of the random effect that varies within clusters, has
-missing values or is not numeric; \code{latents_not_identified} when every
+missing values or is not numeric, or a person in several clusters; \code{latents_not_identified} when every
 cluster is a single row, or the random effect has no spread beside its
 covariates; \code{latents_too_few_groups} for no more clusters than
 cluster-level parameters, or a robust covariance with no more clusters
@@ -217,6 +249,15 @@ schools <- mixture_regression(score ~ wave, data = growth_schools,
                               random = "intercept", n_starts = 2, seed = 1)
 get_results(schools, "random_effects")
 get_results(schools, "coefficients")
+
+# Students with a trajectory nested in schools: two trajectory classes
+# of students, the schools differing in how many are in each.
+growth <- mixture_regression(score ~ wave, data = growth_schools,
+                             n_classes = 2, id = "student",
+                             class_level = "group", cluster = "school",
+                             random_membership = TRUE, n_starts = 2, seed = 1)
+get_results(growth, "random_effects")
+get_results(growth, "trajectories")
 }
 }
 \references{

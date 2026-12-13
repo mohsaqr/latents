@@ -297,7 +297,7 @@ outcome (an error with the others); see \link{growth-two-part}.}
 
 \item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
 
-\item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
+\item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}), or the clusters of \code{cluster} one on the class logits of their persons (\code{class_level = "group"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
