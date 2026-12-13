@@ -88,7 +88,7 @@
     # The logits of a class and indicator one of whose category
     # probabilities is below `smallest`: a logit against the first category
     # runs off when its own category or the first empties.
-    extreme = function(par, smallest) {
+    extreme = function(par, smallest, posterior = NULL) {
       unlist(lapply(log_probabilities(par), function(table) {
         empty <- table < log(smallest)
         as.vector(empty[, -1L, drop = FALSE] | empty[, 1L])
@@ -266,7 +266,9 @@
 #'   `unit_index` (the unit of each row, every unit present) and the classes
 #'   of the mixture (as `.mvr_spec()` builds an outcome).
 #' @param template A parameter list of the outcome with the right shapes.
-#' @return A block; `unpack(par)` gives the outcome's parameter list.
+#' @return A block; `unpack(par)` gives the outcome's parameter list and
+#'   `extreme(par, smallest, posterior)` the coordinates without a finite
+#'   maximum at the units-by-classes posteriors `posterior`.
 #' @noRd
 .mlr_block_trajectory <- function(outcome, template) {
   full <- .mixture_pack(outcome, template)
@@ -292,10 +294,30 @@
     term = ifelse(kind == "log_threshold_gap", paste0("log_gap:", rest),
                   ifelse(nzchar(rest), rest, "(residual)")))
   no_prior <- matrix(0, outcome$n, n_classes)
+  located <- kind %in% c("threshold", "log_threshold_gap") |
+    (kind == "coefficient" & rest == "(Intercept)")
   list(
     kind = "trajectory", names = paste0("trajectory.", names), shifted = FALSE,
     layout = layout, lower = lower, family = outcome$family, outcome = outcome,
     unpack = unpack,
+    # The coordinates of a class in which the outcome separates, as the
+    # several-outcome route finds it (`.mvr_separated_classes()`): a category
+    # empty in the class (a binary class of one value, an ordinal category
+    # never taken, a class of zero counts) or a linear predictor beyond the
+    # bound (separation along time). Its coefficients and thresholds. A
+    # class without an intercept or thresholds of its own (the reference
+    # class under shared thresholds) empties a category through the shared
+    # thresholds, against which every class's intercept is measured: those
+    # are held with it.
+    extreme = function(par, smallest, posterior) {
+      empty <- .mvr_separated_classes(outcome, unpack(par), posterior)
+      held <- of_class %in% which(empty) & kind %in% c("coefficient", "threshold",
+                                                       "log_threshold_gap")
+      anchored <- vapply(which(empty), function(k) any(located & of_class %in% k),
+                         logical(1))
+      if (!all(anchored)) held <- held | located
+      held
+    },
     log_density = function(par, shift = NULL) {
       unname(rowsum(.mixture_log_density(outcome, unpack(par)), outcome$unit_index,
                     reorder = TRUE))
@@ -1336,17 +1358,20 @@
       class = "latents_quadrature_multimodal", call = NULL))
   }
   floor <- spec$names[is.finite(spec$lower) & theta <= spec$lower + 1e-6]
-  # A category expected less than a hundredth of once among all the units.
+  # A category expected less than a hundredth of once among all the units
+  # (in a trajectory: expected and seen less than that in a class).
   emptied <- unlist(lapply(seq_along(spec$blocks), function(b) {
     block <- spec$blocks[[b]]
     if (is.null(block$extreme)) return(character())
-    block$names[block$extreme(theta[spec$index$blocks[[b]]], 0.01 / spec$n_units)]
+    block$names[block$extreme(theta[spec$index$blocks[[b]]], 0.01 / spec$n_units,
+                              evaluation$class_posterior)]
   }))
   if (length(emptied)) {
     warning(warningCondition(sprintf(paste(
-      "%s: response probabilities estimated at 0 or 1. Their logits have no",
-      "finite maximum; they are reported as the search left them, without",
-      "standard errors."), paste(emptied, collapse = ", ")),
+      "%s: response probabilities estimated at 0 or 1 (or a class's counts at",
+      "zero). These parameters have no finite maximum; they are reported as",
+      "the search left them, without standard errors."),
+      paste(emptied, collapse = ", ")),
       class = "latents_boundary", call = NULL))
   }
   if (length(held) || length(floor)) {
