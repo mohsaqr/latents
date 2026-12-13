@@ -172,6 +172,18 @@
   units <- seq_len(nrow(joint))
   forward <- .lta_forward_terms(chain)
   log_path_probability <- joint[cbind(units, best_class)] - forward$log_likelihood
+  cluster <- if (inherits(fit, "multilpa_lta")) fit$designs$cluster
+  if (!is.null(cluster)) {
+    # A class of clusters: the most probable class and paths of a cluster's
+    # units together, and their joint probability given the cluster's data.
+    pooled <- rowsum(joint - chain$log_prior, cluster$index, reorder = TRUE) +
+      chain$log_prior[cluster$first, , drop = FALSE]
+    best_cluster <- max.col(pooled, ties.method = "first")
+    best_class <- best_cluster[cluster$index]
+    log_path_probability <- (pooled[cbind(seq_len(cluster$n), best_cluster)] -
+      .lta_cluster_posteriors(forward$scaled, chain$log_prior, cluster)$log_likelihood)[
+        cluster$index]
+  }
   slot <- chain$layout$slot
   placed <- which(!is.na(slot), arr.ind = TRUE)
   rows <- slot[placed]
@@ -206,7 +218,7 @@
   })
   scaled <- matrix(vapply(alpha, `[[`, numeric(nrow(chain$log_prior)), "log_scaled"),
                    ncol = length(alpha))
-  list(alpha = lapply(alpha, `[[`, "alpha"),
+  list(alpha = lapply(alpha, `[[`, "alpha"), scaled = scaled,
        log_likelihood = .latents_log_sum_exp(scaled + chain$log_prior))
 }
 
@@ -396,5 +408,8 @@ get_viterbi <- function(x) {
 #' @export
 get_filtered <- function(x) {
   .lta_check_decodable(x, "get_filtered")
+  # A unit's class is its cluster's, which the other units' data inform at
+  # every occasion: there is no "data so far" of the unit alone.
+  .lta_refuse_clustered(x, "get_filtered()", "latents_unsupported_decoding")
   .lta_filtered_table(x)
 }

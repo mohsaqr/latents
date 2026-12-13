@@ -438,6 +438,9 @@
     "`tol` must be a single positive number" =
       is.numeric(tol) && length(tol) == 1L && is.finite(tol) && tol > 0)
   .multilpa_check_seed(seed)
+  # Resampling units would break up the clusters that share a group class.
+  .lta_refuse_clustered(x, "The case bootstrap of parameter_inference()",
+                        "latents_unsupported_bootstrap")
   .latents_local_seed(seed, after = FALSE)
   .lta_bootstrap_inference(x, data, level, as.integer(iter), as.integer(n_starts),
                            as.integer(max_iter), tol, adjust)

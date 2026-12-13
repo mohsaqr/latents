@@ -990,7 +990,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             known_class = NULL, constraints = NULL,
                             group_covariates = character(),
                             direct_effects = character(),
-                            time_model = c("discrete", "continuous")) {
+                            time_model = c("discrete", "continuous"),
+                            cluster = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1042,7 +1043,8 @@ lta <- function(data, vars, id, n_profiles, time,
                             random_intercept = FALSE, known_class = NULL,
                             constraints = NULL, group_covariates = character(),
                             direct_effects = character(),
-                            time_model = c("discrete", "continuous"), call = NULL) {
+                            time_model = c("discrete", "continuous"), cluster = NULL,
+                            call = NULL) {
   cores <- .latents_check_cores(cores)
   time_model <- .latents_match_formal(time_model)
   # Whether the caller chose an acceleration or left the default.
@@ -1075,6 +1077,10 @@ lta <- function(data, vars, id, n_profiles, time,
     !identical(measurement_model, "invariant") || !is.null(weights) ||
     length(ordinal) > 0L || length(count) > 0L || length(censored) > 0L ||
     length(group_covariates) > 0L || length(direct_effects) > 0L
+  # Logits held equal across group classes and group classes of clusters are
+  # the general engine's (R/lta-group-constraints.R).
+  logit_constraints <- .lta_logit_constraints(constraints, n_group_classes)
+  general <- general || logit_constraints || !is.null(cluster)
   .latents_check_extra_arguments(vars, categorical, ordinal, count, censored = censored)
   .latents_check_data_frame(data)
   # Classed, as multilpa() classes the same mistakes: a bare stopifnot() raised
@@ -1127,7 +1133,7 @@ lta <- function(data, vars, id, n_profiles, time,
   # Fixed and equal initial and transition probabilities
   # (R/transition-constraints.R): the homogeneous engine, one group class.
   transition_constraints <- NULL
-  if (!is.null(constraints)) {
+  if (!is.null(constraints) && !logit_constraints) {
     .lta_check_constraint_options(c(
       "`n_group_classes` above 1" = n_group_classes > 1L,
       "`known_class`" = !is.null(known_class),
@@ -1140,7 +1146,7 @@ lta <- function(data, vars, id, n_profiles, time,
   .lta_known_check(known_class, data, vars, id, time, c(
     "`n_group_classes` above 1" = n_group_classes > 1L,
     "`random_intercept`" = isTRUE(random_intercept),
-    "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `group_covariates` or `direct_effects`" = general))
+    "`transitions = \"occasion\"`, `order = 2`, `mover_stayer`, covariates, `measurement` other than \"invariant\", `weights`, `ordinal`, `count`, `group_covariates`, `direct_effects`, `cluster` or logit `constraints`" = general))
   .latents_require("`random_intercept` must be TRUE or FALSE" =
                      isTRUE(random_intercept) || isFALSE(random_intercept))
   if (identical(time_model, "continuous")) {
@@ -1150,6 +1156,7 @@ lta <- function(data, vars, id, n_profiles, time,
       "`n_group_classes` above 1" = n_group_classes > 1L,
       "`known_class`" = !is.null(known_class),
       "`constraints`" = !is.null(constraints),
+      "`cluster`" = !is.null(cluster),
       "`random_intercept`" = isTRUE(random_intercept),
       "`occasions = \"grid\"`" = !identical(occasions, "observed"),
       "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
@@ -1177,6 +1184,8 @@ lta <- function(data, vars, id, n_profiles, time,
   if (random_intercept) {
     .lta_ri_check_options(c(
       "`n_group_classes` above 1" = n_group_classes > 1L,
+      "`cluster`" = !is.null(cluster),
+      "a `constraints` table of logits" = logit_constraints,
       "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
       "`transition_covariates`" = length(transition_covariates) > 0L,
       "`initial_covariates`" = length(initial_covariates) > 0L,
@@ -1225,7 +1234,9 @@ lta <- function(data, vars, id, n_profiles, time,
                             acceleration = acceleration, cores = cores,
                             group_covariates = group_covariates,
                             direct_effects = direct_effects,
-                            occasion_items = partial$items))
+                            occasion_items = partial$items,
+                            constraints = if (logit_constraints) constraints,
+                            cluster = cluster))
   }
   if (n_profiles < 2L) {
     stop(errorCondition(

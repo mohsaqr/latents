@@ -15,6 +15,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     if (.lta_has_direct(fit)) "direct_effects",
     "group_classes",
     if (!is.null(fit$designs$group)) "group_coefficients",
+    if (!is.null(fit$ties)) "constraints",
     "assignments", "posteriors", "entropy", "information_criteria",
     "fit", "starts",
     if (!is.null(fit$gaussian_diagnostics) && nrow(fit$gaussian_diagnostics) > 0L)
@@ -414,6 +415,7 @@ utils::globalVariables(c("from", "to", "probability", "occasion"))
     second_order_coefficients = .lta_coefficient_table(fit, "transition2", level, vcov_type),
     initial_coefficients = .lta_coefficient_table(fit, "initial", level, vcov_type),
     group_coefficients = .lta_group_table(fit, level, vcov_type),
+    constraints = .lta_ties_frame(fit),
     direct_effects = .lta_direct_table(fit, level, vcov_type),
     profiles = .lta_partial_relabel(fit, do.call(rbind, lapply(seq_along(fit$measurement), function(b) {
       block <- fit$measurement[[b]]
@@ -514,7 +516,11 @@ print.multilpa_lta <- function(x, ...) {
                      "occasion-specific measurement"),
               if (length(x$group_covariates) > 0L)
                 sprintf("group classes on %s", paste(x$group_covariates, collapse = ", ")),
-              if (.lta_has_direct(x)) "direct effects on indicators")
+              if (.lta_has_direct(x)) "direct effects on indicators",
+              if (!is.null(x$cluster))
+                sprintf("group classes of the %d clusters of %s", x$n_clusters, x$cluster),
+              if (!is.null(x$ties))
+                sprintf("%d logits held equal", nrow(x$ties$map) - ncol(x$ties$map)))
   if (length(pieces) == 0L) pieces <- "homogeneous transitions"
   cat(sprintf(paste0("Latent transition model: %d profiles, %d group %s (%s)\n",
                      "%d groups, %d observations, %d occasions; log-likelihood %.3f, ",

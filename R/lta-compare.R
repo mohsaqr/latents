@@ -123,7 +123,11 @@
   n_groups <- nrow(layout$slot)
   n_classes <- length(p$group_probabilities)
   # Known classes are observed: each unit keeps its own, as its data does.
+  # A class of clusters is drawn once per cluster (R/lta-group-constraints.R).
+  cluster <- if (inherits(fit, "multilpa_lta")) fit$designs$cluster
   classes <- if (inherits(fit, "multilpa_known_transitions")) fit$known_class$index else
+    if (!is.null(cluster)) sample.int(n_classes, cluster$n, replace = TRUE,
+                                      prob = p$group_probabilities)[cluster$index] else
     sample.int(n_classes, n_groups, replace = TRUE, prob = p$group_probabilities)
   states <- matrix(NA_integer_, n_groups, layout$n_occasions)
   # Each occasion's state depends on the previous one(s); the draw is
@@ -299,8 +303,12 @@
     rank(a$count_dispersion %||% "varying", c("equal", "varying")) <=
       rank(b$count_dispersion %||% "varying", c("equal", "varying")) &&
     identical(.lta_ordinal_levels(null), .lta_ordinal_levels(alternative)) &&
-    .lta_constraints_nested(a$constraints, b$constraints,
-                            if (isTRUE(a$n_profiles == b$n_profiles)) a$n_profiles)
+    # Probability tables of the homogeneous model here; logit equalities and
+    # clusters by their own rule (R/lta-group-constraints.R).
+    .lta_constraints_nested(if (is.null(null$ties)) a$constraints,
+                            if (is.null(alternative$ties)) b$constraints,
+                            if (isTRUE(a$n_profiles == b$n_profiles)) a$n_profiles) &&
+    identical(a$cluster, b$cluster) && .lta_ties_nested(null, alternative)
 }
 
 #' The ordinal categories of a transition fit, `NULL` when it has none
@@ -404,7 +412,8 @@
       drop_empty = a$drop_empty %||% TRUE, search = control$search,
       n_screen = control$n_screen, screen_iter = control$screen_iter,
       select_start = control$select_start,
-      acceleration = a$acceleration %||% "squarem", constraints = a$constraints)
+      acceleration = a$acceleration %||% "squarem", constraints = a$constraints,
+      cluster = a$cluster)
 }
 
 #' Verify original indicators, occasions and covariate designs of an LTA fit
@@ -474,7 +483,9 @@
                                                 tolerance = 0))
   if (!identical(groups$ids, fit$group_ids) || !identical(groups$index, fit$group_index) ||
       !identical(time_values, fit$time_values) || !identical(layout, fit$layout) ||
-      !identical(encoded$levels, fit$categorical_levels) || !same(designs, fit$designs) ||
+      !identical(encoded$levels, fit$categorical_levels) || !same(designs, fit$designs[intersect(names(fit$designs),
+                                                c("initial", "transition", "group"))]) ||
+      !.lta_same_clusters(fit, data, groups) ||
       !same(x, fit$x) || !same(codes, fit$codes) ||
       !identical(if (length(extra$ordinal_levels) > 0L) extra$ordinal_levels,
                  .lta_ordinal_levels(fit)) ||

@@ -257,7 +257,8 @@
     # The shares reported: the average over the units, each with its
     # sampling weight (`colMeans()` here gave unweighted shares at the finish).
     log(.lta_group_shares(group_design, group_coefficients,
-                          if (!is.null(fit$sampling_weights)) unname(fit$sampling_weights)))
+                          if (!is.null(fit$sampling_weights)) unname(fit$sampling_weights) else
+                            fit$designs$cluster$weight))
   }
   initial <- array(take(p0 * (n_states - 1L) * n_classes), c(p0, n_states - 1L, n_classes))
   stayer <- fit$stayer %||% rep(FALSE, n_classes)
@@ -374,6 +375,9 @@
         fit$designs$group
     }))
   }
+  # A cluster's class is drawn once: each of its units carries an equal part
+  # of the score of the class logits (R/lta-group-constraints.R).
+  if (!is.null(fit$designs$cluster)) logits <- logits * fit$designs$cluster$weight
   initial <- do.call(cbind, lapply(seq_len(n_classes), function(h) {
     counts <- e$moments[[h]]$initial
     fitted <- exp(e$per_class[[h]]$log_initial) * rowSums(counts)
@@ -589,6 +593,9 @@
   # make the information singular for every coefficient (R2-LTA-2). The
   # others get NA rows and columns.
   identified <- .lta_identified_coordinates(fit)
+  if (!is.null(fit$ties) || !is.null(fit$designs$cluster)) {
+    return(.lta_group_inference(fit, theta, identified, vcov_type, step))
+  }
   n_units <- sum(.multilpa_inference_groups(fit))
   if (vcov_type != "observed") {
     .multilpa_require_clusters(sum(.multilpa_inference_groups(fit, observed_only = TRUE)),
@@ -919,6 +926,33 @@
   upper <- ifelse(startsWith(names_all, "logit_count_inflation."),
                   -.latents_min_inflation_logit, Inf)
   lower <- .lta_censored_floor_bounds(spec, names_all, lower)
+  # Logits held equal are searched in the basis of the admissible set
+  # (R/lta-group-constraints.R); they are the tail of the vector and the
+  # ordered chart leaves them as they are.
+  ties <- spec$designs$ties
+  if (!is.null(ties)) {
+    inner <- chart
+    logits <- length(theta) - nrow(ties$basis) + seq_len(nrow(ties$basis))
+    free_bounds <- function(bound, fill) c(bound[-logits], rep(fill, ncol(ties$basis)))
+    chart <- list(
+      to_search = function(point) {
+        searched <- inner$to_search(point)
+        c(searched[-logits], as.vector(crossprod(ties$basis, searched[logits])))
+      },
+      to_pack = function(v) {
+        inner$to_pack(c(v[seq_len(logits[[1L]] - 1L)],
+                        as.vector(ties$basis %*% v[-seq_len(logits[[1L]] - 1L)])))
+      },
+      gradient = function(full_gradient, v) {
+        searched <- c(v[seq_len(logits[[1L]] - 1L)],
+                      as.vector(ties$basis %*% v[-seq_len(logits[[1L]] - 1L)]))
+        full <- inner$gradient(full_gradient, searched)
+        c(full[-logits], as.vector(crossprod(ties$basis, full[logits])))
+      })
+    theta <- c(theta[-logits], as.vector(crossprod(ties$basis, theta[logits])))
+    lower <- free_bounds(lower, -Inf)
+    upper <- free_bounds(upper, Inf)
+  }
   value <- function(v) {
     -.lta_expectation(spec$x, spec$codes, spec$layout, spec$designs,
                       .lta_unpack(chart$to_pack(v), spec), spec$occasion_of_row,
@@ -940,7 +974,7 @@
   # not depend on the units of the indicators.
   row_weights <- .lta_row_weights(spec$layout, spec$sampling_weights, nrow(spec$x))
   parscale <- rep(1, length(theta))
-  means <- startsWith(names_all, "mean.")
+  means <- startsWith(names_all, "mean.")[seq_along(theta)]
   if (any(means)) {
     parscale[means] <- rep(.latents_reference_scales(
       spec$x, row_weights, parameters$measurement[[1L]]$variances),

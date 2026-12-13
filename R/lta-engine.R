@@ -179,9 +179,12 @@
                                         part$centre, "-"), 2L, part$scale, "/")
     design
   }
-  list(initial = standardise(designs$initial, chart$initial),
-       transition = lapply(designs$transition, standardise, part = chart$transition),
-       group = if (!is.null(designs$group)) standardise(designs$group, chart$group))
+  c(list(initial = standardise(designs$initial, chart$initial),
+         transition = lapply(designs$transition, standardise, part = chart$transition),
+         group = if (!is.null(designs$group)) standardise(designs$group, chart$group)),
+    # Cluster-level group classes ride along; the equalities' basis belongs
+    # to a chart and is set by the caller (R/lta-group-constraints.R).
+    if (!is.null(designs$cluster)) list(cluster = designs$cluster))
 }
 
 #' The linear map between coefficient charts of one design
@@ -683,9 +686,19 @@
   # Group-class covariates give each unit its own class probabilities.
   log_prior <- .lta_log_prior(designs$group, parameters, n_groups)
   weighted <- scores + log_prior
-  group_log_likelihood <- .multilpa_log_sum_exp(weighted) + emission$offset
-  group_posteriors <- exp(weighted - .multilpa_row_max(weighted))
-  group_posteriors <- group_posteriors / rowSums(group_posteriors)
+  if (is.null(designs$cluster)) {
+    group_log_likelihood <- .multilpa_log_sum_exp(weighted) + emission$offset
+    group_posteriors <- exp(weighted - .multilpa_row_max(weighted))
+    group_posteriors <- group_posteriors / rowSums(group_posteriors)
+  } else {
+    # Group classes of clusters (R/lta-group-constraints.R): the units of a
+    # cluster share its class, so its posterior pools their likelihoods. Each
+    # unit carries its cluster's log likelihood in equal parts.
+    pooled <- .lta_cluster_posteriors(scores, log_prior, designs$cluster)
+    group_posteriors <- pooled$posteriors[designs$cluster$index, , drop = FALSE]
+    group_log_likelihood <- pooled$log_likelihood[designs$cluster$index] *
+      designs$cluster$weight + emission$offset
+  }
   # Sampling weights scale each person's posteriors, and so every moment the
   # M-step and the scores read, into weighted counts; pseudo maximum
   # likelihood then needs nothing else. Integer weights equal duplication.
@@ -815,10 +828,24 @@
   }
   dimnames(transition) <- list(colnames(designs$transition[[1L]]), NULL, NULL, NULL)
   attr(transition, "n_occasion_intercepts") <- layout$n_occasions - 1L
+  if (!is.null(designs$ties)) {
+    # Logits held equal share coefficients over the blocks fitted above one
+    # by one: they are maximised together (R/lta-group-constraints.R).
+    tied <- .lta_tied_logits(designs, expectation, parameters)
+    initial[] <- tied$initial
+    transition[] <- tied$transition
+  }
+  # With clusters a unit's posterior counts one over its cluster's size, so
+  # that the membership model sees each cluster once.
+  class_counts <- if (is.null(designs$cluster)) expectation$group_posteriors else
+    expectation$group_posteriors * designs$cluster$weight
   group_coefficients <- if (is.null(designs$group)) NULL else
-    .lta_update_group(designs$group, expectation$group_posteriors,
-                      parameters$group_coefficients)
-  group_probabilities <- if (!is.null(group_coefficients)) {
+    .lta_update_group(designs$group, class_counts, parameters$group_coefficients)
+  group_probabilities <- if (!is.null(designs$cluster)) {
+    if (!is.null(group_coefficients)) {
+      .lta_group_shares(designs$group, group_coefficients, designs$cluster$weight)
+    } else colSums(class_counts) / sum(class_counts)
+  } else if (!is.null(group_coefficients)) {
     # The weighted posteriors of a unit sum to its sampling weight.
     .lta_group_shares(designs$group, group_coefficients,
                       if (isTRUE(expectation$weighted)) rowSums(expectation$group_posteriors))
@@ -881,7 +908,8 @@
                                     extra = extra,
                                     group_shares = if (!is.null(designs$group))
                                       function(coefficients) .lta_group_shares(
-                                        designs$group, coefficients, sampling_weights)),
+                                        designs$group, coefficients,
+                                        sampling_weights %||% designs$cluster$weight)),
       # A unit-free stop (review 2026-10-26 round 2, K2-6): the observed values
       # of the rows whose sequence has positive weight.
       stop_scale = .latents_observed_values(
@@ -978,7 +1006,8 @@
                              censored = character(), censoring = NULL,
                              ordinal_model = "adjacent", link = "logit",
                              group_covariates = character(),
-                             direct_effects = character(), occasion_items = NULL) {
+                             direct_effects = character(), occasion_items = NULL,
+                             constraints = NULL, cluster = NULL) {
   plan <- do.call(.lta_setup_general, as.list(environment()), quote = TRUE)
   .lta_run_plan(plan, cores)
 }
@@ -1006,7 +1035,8 @@
                              censored = character(), censoring = NULL,
                              ordinal_model = "adjacent", link = "logit",
                              group_covariates = character(),
-                             direct_effects = character(), occasion_items = NULL) {
+                             direct_effects = character(), occasion_items = NULL,
+                             constraints = NULL, cluster = NULL) {
   n_movers <- as.integer(n_group_classes)
   # A stayer class is one more group class, whose transitions are fixed.
   n_group_classes <- n_movers + as.integer(mover_stayer)
@@ -1118,6 +1148,19 @@
   n_categories <- measurement$n_categories
   time_values <- .multilpa_time_values(data, time, id, vars)
   groups <- .multilpa_prepare_groups(data[[id]])
+  # Group classes of clusters and logits held equal across group classes
+  # (R/lta-group-constraints.R).
+  clusters <- if (is.null(cluster)) NULL else .lta_clusters(data, cluster, groups)
+  .lta_check_group_options(
+    if (!is.null(clusters)) "`cluster` (group classes of clusters)",
+    c("`n_group_classes = 1`" = n_group_classes < 2L,
+      "`mover_stayer = TRUE`" = isTRUE(mover_stayer), "`weights`" = !is.null(weights)))
+  .lta_check_group_options(
+    if (!is.null(constraints)) "A `constraints` table of logits held equal",
+    c("`mover_stayer = TRUE`" = isTRUE(mover_stayer), "`order = 2`" = order >= 2L,
+      "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous")))
+  # A cluster of several units identifies its class as a long panel does.
+  short_panel_checked <- is.null(clusters) || all(clusters$sizes < 2L)
   # Direct effects on continuous indicators are fitted on centred covariates
   # and their means moved back at the end, as in multilpa(); the fit keeps
   # the carrier in the covariates' own units.
@@ -1138,7 +1181,7 @@
   }
   # With `group_covariates` the short-panel check waits for their design: the
   # membership model can identify classes a short panel alone cannot.
-  if (length(group_covariates) == 0L) {
+  if (length(group_covariates) == 0L && short_panel_checked) {
     .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
       mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
       n_profiles = n_profiles)
@@ -1158,7 +1201,8 @@
     carrying[groups$index], , drop = FALSE]))
   # Under perfect measurement the profiles are the states, given beforehand:
   # a refit to a panel that misses a rare state keeps them all.
-  if ((!perfect && n_profiles > distinct_rows) || n_group_classes > sum(carrying)) {
+  if ((!perfect && n_profiles > distinct_rows) || n_group_classes > sum(carrying) ||
+      (!is.null(clusters) && n_group_classes > clusters$n)) {
     stop(errorCondition(paste(
       "Profiles cannot exceed the distinct observed indicator rows, and group",
       "classes (including stayers) cannot exceed the number of groups, both",
@@ -1207,7 +1251,11 @@
     .lta_check_design_rank(raw_designs$group[used$initial, , drop = FALSE],
                            "group-class design (`group_covariates`)", 1L)
   }
-  if (!is.null(raw_designs$group)) {
+  if (!is.null(clusters)) {
+    .lta_check_cluster_design(raw_designs$group, clusters)
+    raw_designs$cluster <- clusters
+  }
+  if (!is.null(raw_designs$group) && short_panel_checked) {
     .lta_check_short_panel(layout$n_occasions, n_movers, transitions, order,
       mover_stayer, length(transition_covariates) + length(initial_covariates) > 0L,
       n_profiles = n_profiles,
@@ -1242,6 +1290,16 @@
                stayer = c(rep(FALSE, n_movers), rep(TRUE, as.integer(mover_stayer))),
                sampling_weights = sampling_weights, extra_data = extra,
                perfect = perfect)
+  # The equalities as a linear map of the logits, and its basis in the
+  # covariates' own units and in the fitting chart.
+  ties <- NULL
+  if (!is.null(constraints)) {
+    spec$designs <- raw_designs
+    ties <- .lta_compile_ties(constraints, spec)
+    raw_designs$ties <- .lta_ties_basis(ties, spec)
+    designs$ties <- .lta_ties_basis(ties, spec, chart)
+    spec$designs <- designs
+  }
   # Each start runs to completion or is recorded as failed; the best is
   # chosen by the shared rule (see .latents_run_starts()).
   # Every start is prepared before any is run; EM draws no random numbers, so
@@ -1257,7 +1315,8 @@
                              kind = .latents_start_kind(start_index, n_starts),
                              row_weights = sampling_weights[groups$index])
     if (perfect) start$measurement <- rep(list(.lta_perfect_block(n_profiles)), n_measurement)
-    .lta_start_group(start, designs$group)
+    start <- .lta_start_group(start, designs$group)
+    if (is.null(designs$ties)) start else .lta_project_ties(start, designs$ties)
   }
   initial <- .latents_prepare_starts(
     if (is.null(screen)) n_starts else screen$n_pool, prepare)
@@ -1337,6 +1396,9 @@
     empty_moves <- .lta_empty_move_cells(empty_origins,
                                          colnames(designs$transition[[1L]]),
                                          layout$n_occasions)
+    # Under equalities a logit is a function of the free ones, not a
+    # coordinate that can be set to zero and left uncounted by itself.
+    if (!is.null(ties)) empty_origins$first[] <- FALSE
     if (any(empty_origins$first) || any(empty_origins$second) || nrow(empty_moves) > 0L) {
       best$parameters <- .lta_zero_empty_origins(best$parameters, empty_origins,
                                                  empty_moves, chart$transition)
@@ -1390,6 +1452,7 @@
     result$starts <- .latents_search_columns(result$starts, found, n_starts)
     result <- .lta_record_options(result, perfect, partial_map, partial_original,
                                   group_covariates, direct_effects, occasion_items)
+    result <- .lta_record_group_options(result, raw_designs$ties, constraints, cluster)
     record <- .latents_search_record(search, n_starts, screen, select_start, "allow")
     result[names(record)] <- record
     result$max_iter <- as.integer(max_iter)
