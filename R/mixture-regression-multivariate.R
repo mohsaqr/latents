@@ -221,6 +221,7 @@
     if (!is.null(args$known_class)) "`known_class`",
     if (!is.null(args$constraints)) "`constraints`",
     if (!is.null(args$integration_points)) "`integration_points`",
+    if (!isFALSE(args$random_membership)) "`random_membership`",
     if ("residual_correlation" %in% given &&
         !identical(args$residual_correlation, "none")) "`residual_correlation`",
     if (!is.null(args$residual_time)) "`residual_time`",

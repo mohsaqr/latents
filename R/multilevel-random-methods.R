@@ -51,32 +51,78 @@
 #' 1994; Pinheiro & Bates, 1995): each cluster's rule of `integration_points`
 #' nodes per random effect (default 15) is
 #' centred at the mode of the cluster's integrand and spread by its curvature
-#' there, placed afresh at every evaluation. The model without random
-#' effects is fitted first, by the entry point's own search with `n_starts`
-#' starts; it is the model at a variance of zero, and its log likelihood is
-#' kept (`baseline_log_likelihood` in `"fit"`). From it the adaptive log
-#' likelihood is maximized by quasi-Newton steps with analytic scores, from
-#' that point and from `n_starts` perturbed ones (random-effect standard
-#' deviations of either sign; screened for 20 iterations, the best quarter
-#' finished). A start has converged when a Newton step with the differenced
+#' there, placed afresh at every evaluation. A cluster's integrand is a
+#' product of its units' mixtures and can have several modes far apart
+#' (small clusters, such as dyads, with well separated classes and a random
+#' intercept), which a rule centred on one of them misses whatever its
+#' number of points. At the start and at the end of every search the rule is
+#' therefore compared with one over every mode found by a scan of the
+#' integrand on a fixed grid (the modes' normal approximations mixed as the
+#' proposal); when the two differ by more than 1e-6 in the log likelihood
+#' the fit uses the rule over every mode (`multimodal_clusters` in `"fit"`)
+#' and, when they differ by more than 0.01, warns
+#' (`latents_quadrature_multimodal`).
+#'
+#' The model without random effects is fitted first, by the entry point's
+#' own search with `n_starts` starts; it is the model at a variance of zero,
+#' and its log likelihood is kept (`baseline_log_likelihood` in `"fit"`). The
+#' adaptive log likelihood is then maximized by quasi-Newton steps with
+#' analytic scores from starts of four kinds (`kind` in `"starts"`): that
+#' model with a positive standard deviation (`"baseline"`); `n_starts`
+#' perturbations of it with standard deviations of either sign
+#' (`"perturbed"`); half as many with larger noise and standard deviations
+#' of two to several times the first start's (`"wide"`); and, with a random
+#' intercept, the classes of the outcome centred within its clusters, what
+#' separates the clusters given to the random intercept (`"centred"`). The
+#' perturbed and wide starts are screened for 20 iterations and the best of
+#' each finished (a quarter, at least two and one); the others are always
+#' finished. A start has converged when a Newton step with the differenced
 #' gradient and curvature of the adaptive log likelihood would gain no more
-#' than `tol` per unit (at least 1e-4). The accuracy of the integration is
-#' reported as `quadrature_change`, the change of the log likelihood under
-#' four more points per random effect.
+#' than `tol` per unit (at least 1e-4). `select_start` chooses the reported
+#' start as in the other fits: `"likelihood"` (default) the highest log
+#' likelihood whether or not that start converged (the fit then warns),
+#' `"converged"` the highest among the converged ones (the fit warns when a
+#' start that did not converge ended higher). A wide or centred start is
+#' reported only when it ends above the others by more than 1e-6 per unit.
+#' The accuracy of the integration is reported as `quadrature_change`, the
+#' change of the log likelihood under four more points per random effect.
 #'
 #' Standard errors are from the observed information (central differences of
 #' the score, the nodes following the point); `vcov_type = "robust"` in
 #' `get_results()` and `type = "robust"` in `vcov()` give the sandwich with
 #' the clusters' scores and the factor \eqn{G / (G - 1)}, `"opg"` the outer
 #' product. The sign of each random effect is not identified: the largest
-#' loading and \eqn{\tau} are reported non-negative.
+#' loading and \eqn{\tau} are reported non-negative. The standard deviations
+#' of the random effects (\eqn{\lambda_k}, \eqn{\tau}) have no Wald statistic
+#' or p-value, since zero is the boundary of a variance; \eqn{\tau} and a
+#' single loading have their interval on the log scale.
 #'
-#' A random effect whose standard deviations are all estimated at zero is on
-#' the boundary of its variance: the fit warns, those parameters have no
-#' standard error, and the model is the one without the effect. `"fit"`
-#' gives the likelihood-ratio statistic against that model; its p-value is
-#' the 50:50 mixture of zero and a chi-square with one degree of freedom
-#' (Self & Liang, 1987) when one variance is added, and not given otherwise.
+#' A random effect is on the boundary of its variance when the log
+#' likelihood with its standard deviations at zero (the other estimates as
+#' they are) is within the convergence gain (`tol` per unit, at least 1e-4)
+#' of the maximum: the fit warns, those standard deviations are reported as
+#' zero without a standard error, and the model is the one without the
+#' effect. `"fit"` gives the likelihood-ratio statistic against the model
+#' without random effects (the higher of its own search's maximum and its
+#' likelihood at this fit's other estimates); its p-value is the 50:50
+#' mixture of zero and a chi-square with one degree of freedom (Self &
+#' Liang, 1987) when one variance is added, and not given otherwise. The
+#' number of parameters, AIC and BIC count a standard deviation held at zero.
+#'
+#' The covariates of the random effect enter through it, \eqn{\lambda_k (u_j
+#' + w_j'b)} (Mplus's `f ON w` with the factor's residual variance one), so
+#' they move the logit of class \eqn{k} by \eqn{\lambda_k b} per unit, which
+#' `"membership"` reports with a delta-method error. When the effect has no
+#' residual spread beside its covariates, \eqn{\lambda} goes to zero and
+#' \eqn{b} to infinity with their product finite: the two are then not
+#' identified and the fit is refused (`latents_not_identified`); the
+#' covariates then belong among the membership covariates of the model
+#' without the random effect.
+#'
+#' The clusters are the independent units. They must outnumber the
+#' cluster-level parameters (the standard deviations, the slopes of the
+#' effect's covariates, and the means they vary about), and some cluster
+#' must have more than one row.
 #'
 #' @section Tables:
 #' `get_results()` (`as.data.frame()` gives `"coefficients"`) returns one
@@ -90,8 +136,10 @@
 #' * `"random_effects"`: one row per loading \eqn{\lambda_k} and for
 #'   \eqn{\tau}: `standard_deviation`, its error, the `variance` and its
 #'   standard error and interval (on the log scale).
-#' * `"membership"`: the class logits' intercepts and slopes, and the slopes
-#'   \eqn{b} of the random effect on cluster covariates.
+#' * `"membership"`: the class logits' intercepts and slopes (`effect`
+#'   `"logit"`), the slopes \eqn{b} of the random effect on cluster
+#'   covariates (`"random_effect"`) and the slopes \eqn{\lambda_k b} they
+#'   give the logits (`"logit_through_random_effect"`).
 #' * `"classes"`: the model-implied class proportions (averaged over the
 #'   units, group classes and random effect) with delta-method errors, the
 #'   expected sizes and the modal counts.
@@ -106,21 +154,31 @@
 #'   `"entropy"`, `"information_criteria"`, `"fit"`, `"starts"` and `"data"`.
 #'
 #' `print()`, `summary()`, `plot()` (each cluster's random effects with their
-#' posterior intervals), `coef()`, `vcov()`, `logLik()` and `nobs()` apply.
-#' BIC counts the clusters; `bic_individual` counts the units, as Mplus does.
+#' posterior intervals), `coef()`, `vcov()`, `confint()`, `logLik()` and
+#' `nobs()` apply. `bic` and `sabic` count the clusters, as `nobs()` and
+#' `stats::BIC()` do; `bic_individual` counts the units, as Mplus does.
+#' `predict()` and `simulate()` are not implemented.
 #'
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for an option this model does not take
 #' (it names the options it takes), `integration_points` outside 3 to 100, a
-#' `random` other than the intercept, a family other than `"gaussian"`, or
-#' `class_level = "group"`; `latents_bad_data` for a covariate of the random
-#' effect that varies within clusters; `latents_too_few_groups` for a robust
-#' covariance with no more clusters than parameters; `latents_no_converge`
-#' from `vcov()` of a fit that did not converge. Warnings:
-#' `latents_no_converge` when the reported start did not converge;
+#' `random` other than the intercept, a family other than `"gaussian"`,
+#' `class_level = "group"`, several outcomes, or an enumeration
+#' ([enumerate_classes()], [enumerate_regressions()]); `latents_bad_data`
+#' for a covariate of the random effect that varies within clusters, has
+#' missing values or is not numeric; `latents_not_identified` when every
+#' cluster is a single row, or the random effect has no spread beside its
+#' covariates; `latents_too_few_groups` for no more clusters than
+#' cluster-level parameters, or a robust covariance with no more clusters
+#' than parameters; `latents_no_converge` from `vcov()` of a fit that did
+#' not converge; `latents_unsupported_prediction` and
+#' `latents_unsupported_simulation`. Warnings: `latents_no_converge` when
+#' the reported start did not converge, or a higher one was passed over;
 #' `latents_random_boundary` for a random effect without spread or a
-#' variance on its floor; `latents_quadrature_inaccurate` when four more
-#' points change the log likelihood by more than 0.01;
+#' variance on its floor; `latents_boundary` for response probabilities at
+#' 0 or 1; `latents_quadrature_inaccurate` when four more points change the
+#' log likelihood by more than 0.01; `latents_quadrature_multimodal` when
+#' integrating clusters over several modes changes it by as much;
 #' `latents_singular_information` when the information matrix is singular.
 #'
 #' @return The fitting functions return an object of class
@@ -294,6 +352,11 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
     if (spec$random_membership) frame("variance", spec$free,
                                       rep("membership", length(spec$free)), "positive"),
     if (spec$random_intercept) frame("variance", NA, "intercept", "positive"),
+    # A cluster covariate moves the logit of class k by lambda_k b.
+    if (ncol(spec$factor_covariates)) {
+      frame("logit_slope", rep(spec$free, each = ncol(spec$factor_covariates)),
+            rep(colnames(spec$factor_covariates), length(spec$free)), "real")
+    },
     do.call(rbind, lapply(spec$blocks, block_layout)))
   transform <- function(theta) {
     parts <- .mlr_unpack(spec, theta)
@@ -301,6 +364,7 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
       if (spec$n_group_classes > 1L) exp(parts$log_group),
       if (spec$random_membership) theta[spec$index$loadings]^2,
       if (spec$random_intercept) theta[[spec$index$tau]]^2,
+      as.vector(outer(theta[spec$index$factor_slopes], theta[spec$index$loadings])),
       unlist(Map(block_values, spec$blocks, parts$blocks)))
   }
   list(layout = layout, transform = transform)
@@ -315,7 +379,13 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
 #'
 #' A fit that did not converge has no standard errors; a held coordinate (a
 #' random effect without spread) has none, and neither has a quantity that
-#' depends on it.
+#' depends on it. The standard deviations of the random effects (the
+#' loadings and tau) carry no Wald statistic or p-value: zero is the boundary
+#' of a variance, where the estimator is not normal (the likelihood-ratio
+#' test of `"fit"` is the test). The interval of a standard deviation whose
+#' sign is not identified (tau, a single loading) is formed on the log
+#' scale, as the growth mixtures' are; with several loadings each is a
+#' signed quantity beside the largest and keeps its symmetric interval.
 #' @param fit A `latents_multilevel_random` fit.
 #' @param level Confidence level.
 #' @param vcov_type `"observed"`, `"robust"` or `"opg"`.
@@ -352,7 +422,13 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
                statistic = table$statistic, p_value = table$p_value,
                conf_low = bounds$low, conf_high = bounds$high)
   }
-  list(coefficients = wald(theta, standard_error, rep("real", length(theta))),
+  spec <- fit$spec
+  kind <- rep("real", length(theta))
+  kind[c(if (length(spec$index$loadings) == 1L) spec$index$loadings,
+         spec$index$tau)] <- "positive"
+  coefficients <- wald(theta, standard_error, kind)
+  coefficients[.mlr_random_positions(spec), c("statistic", "p_value")] <- NA_real_
+  list(coefficients = coefficients,
        derived = cbind(derived$layout, wald(values, derived_error, derived$layout$scale)))
 }
 
@@ -388,7 +464,8 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
 #' 50:50 mixture of zero and a chi-square with one degree of freedom (Self &
 #' Liang, 1987; Stram & Lee, 1994), which the p-value uses. With more than
 #' one added parameter the reference distribution is not a single such
-#' mixture and no p-value is given.
+#' mixture and no p-value is given. The null log likelihood is the higher of
+#' the two values the fit has of the model without random effects.
 #' @param fit A `latents_multilevel_random` fit.
 #' @return A list with `statistic`, `df` and `p_value`.
 #' @references Self, S. G., & Liang, K.-Y. (1987). Asymptotic properties of
@@ -399,7 +476,11 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
 #'   1171-1177.
 #' @noRd
 .mlr_variance_test <- function(fit) {
-  statistic <- max(2 * (fit$log_likelihood - fit$baseline$log_likelihood), 0)
+  # The model without random effects at its own search's maximum, or at
+  # this fit's estimates with the standard deviations at zero when that is
+  # higher (the two searches may have ended in different class solutions).
+  null <- max(fit$baseline$log_likelihood, fit$null_log_likelihood)
+  statistic <- max(2 * (fit$log_likelihood - null), 0)
   df <- fit$n_parameters - fit$baseline$n_parameters
   list(statistic = statistic, df = df,
        p_value = if (df == 1L) stats::pchisq(statistic, 1, lower.tail = FALSE) / 2 else
@@ -438,9 +519,7 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
   switch(what,
     coefficients = named(coefficients),
     random_effects = {
-      loading <- coefficients[coefficients$block == "random" &
-                                coefficients$term %in% c("membership", "intercept"), ,
-                              drop = FALSE]
+      loading <- coefficients[.mlr_random_positions(spec), , drop = FALSE]
       variance <- derived("variance")
       named(data.frame(
         effect = loading$term, class = loading$class, standard_deviation = loading$estimate,
@@ -450,12 +529,17 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
     },
     membership = {
       rows <- coefficients$block == "membership" |
-        (coefficients$block == "random" &
-           !coefficients$term %in% c("membership", "intercept"))
-      named(data.frame(
-        coefficients[rows, c("class", "group_class", "term"), drop = FALSE],
-        effect = ifelse(coefficients$block[rows] == "random", "random_effect", "logit"),
-        coefficients[rows, measured, drop = FALSE]))
+        seq_len(nrow(coefficients)) %in% spec$index$factor_slopes
+      implied <- derived("logit_slope")
+      named(rbind(
+        data.frame(
+          coefficients[rows, c("class", "group_class", "term"), drop = FALSE],
+          effect = ifelse(coefficients$block[rows] == "random", "random_effect", "logit"),
+          coefficients[rows, measured, drop = FALSE]),
+        data.frame(
+          class = implied$class, group_class = rep(NA_integer_, nrow(implied)),
+          term = implied$term, effect = rep("logit_through_random_effect", nrow(implied)),
+          implied[measured])))
     },
     classes = {
       cells <- derived("proportion")
@@ -555,6 +639,7 @@ utils::globalVariables(c("cluster_rank", "effect", "effect_low", "effect_high",
         n_best_replicated = fit$n_best_replicated,
         integration_points = spec$integration_points,
         quadrature_change = fit$quadrature_change,
+        multimodal_clusters = fit$n_multimodal, multimodal_change = fit$mode_change,
         baseline_log_likelihood = fit$baseline$log_likelihood,
         lr_statistic = test$statistic, lr_df = test$df, lr_p_value = test$p_value)
     },
@@ -736,13 +821,53 @@ vcov.latents_multilevel_random <- function(object, type = c("observed", "robust"
 #' @noRd
 #' @export
 logLik.latents_multilevel_random <- function(object, ...) {
+  # The clusters are the independent units, as the groups of multilpa():
+  # stats::BIC() is then the fit's `bic`.
   structure(object$log_likelihood, df = object$n_parameters,
-            nobs = object$n_informative, class = "logLik")
+            nobs = object$n_clusters, class = "logLik")
 }
 
 #' @noRd
 #' @export
-nobs.latents_multilevel_random <- function(object, ...) object$n_informative
+nobs.latents_multilevel_random <- function(object, ...) object$n_clusters
+
+#' @noRd
+#' @param parm Parameter names or positions; all by default.
+#' @param level Confidence level.
+#' @export
+confint.latents_multilevel_random <- function(object, parm, level = 0.95, ...) {
+  .multilpa_reject_extra_arguments(list(...), "confint()", paste(
+    "It uses the observed information; for another covariance, use",
+    "get_results(x, \"coefficients\", vcov_type = )."))
+  .mixture_require_level(level)
+  # The table's intervals: a standard deviation's is not symmetric about it.
+  out <- .mlr_table(object, "coefficients", level)[c("parameter", "estimate", "conf_low",
+                                                    "conf_high")]
+  if (missing(parm)) return(out)
+  out <- out[.mixture_confint_rows(parm, out$parameter), , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
+#' @noRd
+#' @export
+predict.latents_multilevel_random <- function(object, ...) {
+  stop(errorCondition(paste(
+    "predict() is not implemented for mixtures with random effects of the",
+    "clusters: a new row's class depends on its cluster's random effect and",
+    "so on the cluster's other rows. The fitted rows' posteriors are",
+    "get_results(x, \"posteriors\") and the clusters' effects",
+    "get_results(x, \"clusters\")."),
+    class = "latents_unsupported_prediction", call = NULL))
+}
+
+#' @noRd
+#' @export
+simulate.latents_multilevel_random <- function(object, nsim = 1, seed = NULL, ...) {
+  stop(errorCondition(paste(
+    "simulate() is not implemented for mixtures with random effects of the",
+    "clusters."), class = "latents_unsupported_simulation", call = NULL))
+}
 
 #' @noRd
 #' @export

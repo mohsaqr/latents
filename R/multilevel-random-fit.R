@@ -41,27 +41,29 @@
 }
 
 #' Cluster-level covariates as a units-by-terms matrix
-#' @param data The data frame, rows as the units.
-#' @param columns Column names.
+#' @param values Units-by-terms numeric matrix with named columns (the
+#'   columns named in `group_covariates`, or the model matrix of
+#'   `group_membership` without its intercept), or `NULL`.
 #' @param cluster Each unit's cluster index.
 #' @param argument The argument, for the messages.
-#' @return A numeric matrix, constant within clusters.
+#' @return The matrix, constant within clusters, or `NULL` without columns;
+#'   raises `latents_bad_data` for a missing value (the rows would have to
+#'   be dropped before the fit: the model without the random effect, which
+#'   starts it, does not read these columns) or a term that varies within
+#'   a cluster.
 #' @noRd
-.mlr_cluster_covariates <- function(data, columns, cluster, argument) {
-  if (length(columns) == 0L) return(NULL)
-  missing_columns <- setdiff(columns, names(data))
-  .latents_require(
-    "the covariates of the random effect must be columns of `data`" =
-      length(missing_columns) == 0L, .class = "latents_bad_data")
-  values <- vapply(columns, function(column) {
-    if (!is.numeric(data[[column]]) || anyNA(data[[column]])) {
-      stop(errorCondition(sprintf(
-        "`%s` column `%s` must be numeric without missing values.", argument, column),
-        class = "latents_bad_data", call = NULL))
-    }
-    as.numeric(data[[column]])
-  }, numeric(nrow(data)))
-  values <- matrix(values, nrow = nrow(data), dimnames = list(NULL, columns))
+.mlr_cluster_covariates <- function(values, cluster, argument) {
+  if (is.null(values) || ncol(values) == 0L) return(NULL)
+  columns <- colnames(values)
+  incomplete <- columns[colSums(is.na(values)) > 0L]
+  if (length(incomplete)) {
+    stop(errorCondition(sprintf(paste(
+      "`%s` holds covariates of the clusters' random effect, which must be",
+      "complete; %s has missing values. Drop those clusters or fill the",
+      "values in before fitting (`missing` covers the model's other variables)."),
+      argument, paste(sprintf("`%s`", incomplete), collapse = ", ")),
+      class = "latents_bad_data", call = NULL))
+  }
   varies <- vapply(columns, function(column) {
     any(tapply(values[, column], cluster, function(v) max(v) - min(v)) > 0)
   }, logical(1))
@@ -75,23 +77,137 @@
   values
 }
 
+#' The columns of `group_covariates` as a matrix
+#' @param data The data frame, rows as the units.
+#' @param columns Column names.
+#' @return A numeric matrix, or `NULL`; raises `latents_bad_data` for a name
+#'   that is not a numeric column.
+#' @noRd
+.mlr_covariate_columns <- function(data, columns) {
+  if (length(columns) == 0L) return(NULL)
+  unusable <- columns[!vapply(columns, function(column) is.numeric(data[[column]]),
+                              logical(1))]
+  if (length(unusable)) {
+    stop(errorCondition(sprintf(paste(
+      "`group_covariates` names numeric columns of `data`; %s %s not. Code a",
+      "factor or a transformed variable as columns of `data` first."),
+      paste(sprintf("`%s`", unusable), collapse = ", "),
+      if (length(unusable) == 1L) "is" else "are"),
+      class = "latents_bad_data", call = NULL))
+  }
+  vapply(columns, function(column) as.numeric(data[[column]]), numeric(nrow(data))) |>
+    matrix(nrow = nrow(data), dimnames = list(NULL, columns))
+}
+
+#' The terms of `group_membership` as a model matrix without intercept
+#' @param formula One-sided formula.
+#' @param data The rows the fit kept.
+#' @return A numeric matrix (factors, transformations and interactions
+#'   expanded), or `NULL` without terms.
+#' @noRd
+.mlr_covariate_terms <- function(formula, data) {
+  if (length(attr(stats::terms(formula), "term.labels")) == 0L) return(NULL)
+  absent <- setdiff(all.vars(formula), names(data))
+  if (length(absent)) {
+    stop(errorCondition(sprintf(
+      "`group_membership` uses %s, not %s of `data`.",
+      paste(sprintf("`%s`", absent), collapse = ", "),
+      if (length(absent) == 1L) "a column" else "columns"),
+      class = "latents_bad_data", call = NULL))
+  }
+  frame <- stats::model.frame(formula, data, na.action = stats::na.pass)
+  design <- stats::model.matrix(formula, frame)
+  design[, colnames(design) != "(Intercept)", drop = FALSE]
+}
+
+#' Refuse clusters that cannot carry a random effect
+#'
+#' A random effect is a distribution over the clusters: its standard
+#' deviations, the slopes of its covariates, and the means they vary about
+#' (the class logits' intercepts, the outcome's intercept, the group-class
+#' logits) are estimated from the clusters, which must outnumber them. When
+#' every cluster is one unit the effect is not identified at all: a random
+#' intercept's variance adds to the residual's, and a random effect on the
+#' logits only changes how the class proportions are written.
+#' @param cluster Each unit's cluster: an index, or the values of `id`.
+#' @param n_cluster_parameters The cluster-level parameters.
+#' @return `NULL`, invisibly; raises `latents_not_identified` or
+#'   `latents_too_few_groups`.
+#' @noRd
+.mlr_check_clusters <- function(cluster, n_cluster_parameters) {
+  sizes <- tabulate(match(cluster, unique(cluster[!is.na(cluster)])))
+  if (all(sizes <= 1L)) {
+    stop(errorCondition(paste(
+      "Every cluster of `id` is a single row. A random effect of the clusters",
+      "is then not identified: a random intercept's variance cannot be told",
+      "from the residual variance, and a random effect on the class logits",
+      "only rewrites the class proportions. Clusters of several rows are",
+      "needed."), class = "latents_not_identified", call = NULL))
+  }
+  .multilpa_require_clusters(
+    length(sizes), n_cluster_parameters,
+    "A random effect of the clusters (its standard deviations and the cluster-level means and slopes)",
+    unit = "clusters")
+  invisible(NULL)
+}
+
+#' The number of cluster-level parameters of a cluster random-effect mixture
+#' @param n_classes,n_group_classes Numbers of classes and group classes.
+#' @param random_membership,random_intercept Which random effects there are.
+#' @param n_covariates Covariates of the random effect on the logits.
+#' @return The count: the group-class logits; with group classes or a random
+#'   membership effect the class logits' intercepts; that effect's loadings
+#'   and its covariates' slopes; the outcome's intercept and the standard
+#'   deviation about it.
+#' @noRd
+.mlr_cluster_parameters <- function(n_classes, n_group_classes, random_membership,
+                                    random_intercept, n_covariates) {
+  as.integer(
+    (n_group_classes - 1L) +
+      (random_membership || n_group_classes > 1L) * n_group_classes * (n_classes - 1L) +
+      random_membership * (n_classes - 1L + n_covariates) + 2L * random_intercept)
+}
+
+#' Check the clusters of `id` before anything is fitted
+#'
+#' `.mlr_check_clusters()` on the column as given; the fit checks again on
+#' the rows it keeps.
+#' @param data,id The data and the column of the clusters.
+#' @param n_cluster_parameters The cluster-level parameters.
+#' @return `NULL`, invisibly.
+#' @noRd
+.mlr_check_id <- function(data, id, n_cluster_parameters) {
+  if (is.character(id) && length(id) == 1L && id %in% names(data)) {
+    .mlr_check_clusters(data[[id]], n_cluster_parameters)
+  }
+  invisible(NULL)
+}
+
 #' Run the search of a cluster random-effect mixture and finish the fit
 #' @param spec The specification.
 #' @param base Packed vector of the model without random effects.
 #' @param spread Starting standard deviations of the random effects.
-#' @param settings A list with `n_starts`, `max_iter`, `tol` and `seed`.
+#' @param settings A list with `n_starts`, `max_iter`, `tol`, `seed` and
+#'   `select_start`.
 #' @param baseline A list with the `log_likelihood` and `n_parameters` of the
 #'   model without random effects and `theta`, its estimates in this model's
 #'   coordinates (the random effects' standard deviations zero).
 #' @param fields Further fields of the fit.
+#' @param alternatives A named list of further starting vectors
+#'   (`.mlr_starts()`).
 #' @return A `latents_multilevel_random` fit.
 #' @noRd
-.mlr_finish <- function(spec, base, spread, settings, baseline, fields) {
+.mlr_finish <- function(spec, base, spread, settings, baseline, fields,
+                        alternatives = list()) {
+  .mlr_check_clusters(spec$cluster, .mlr_cluster_parameters(
+    spec$n_classes, spec$n_group_classes, spec$random_membership, spec$random_intercept,
+    ncol(spec$factor_covariates)))
   found <- .mixture_with_seed(settings$seed, {
-    starts <- .mlr_starts(spec, base, spread, settings$n_starts)
-    .mlr_search(spec, starts, settings$tol, settings$max_iter)
+    starts <- .mlr_starts(spec, base, spread, settings$n_starts, alternatives)
+    .mlr_search(spec, starts, settings$tol, settings$max_iter, settings$select_start)
   })
-  fit <- .mlr_assemble(spec, found, 1e-3 * abs(spread))
+  fit <- .mlr_assemble(spec, found, .gi_gain_tolerance(settings$tol, spec$n_units))
+  spec <- fit$spec
   if (!fit$converged) {
     warning(warningCondition(sprintf(paste(
       "The fit did not converge: a Newton step would still gain %.3g in log",
@@ -101,16 +217,27 @@
         fit$modes_unconverged) else ""),
       class = "latents_no_converge", call = NULL))
   }
+  if (!is.na(fit$passed_over)) {
+    warning(warningCondition(sprintf(paste(
+      "A start that did not converge ended at a higher log likelihood (%.4f)",
+      "than the reported one (%.4f), which `select_start = \"converged\"`",
+      "prefers. Raise `max_iter`, or report it with `select_start = \"likelihood\"`."),
+      fit$passed_over, fit$log_likelihood),
+      class = "latents_no_converge", call = NULL))
+  }
   fit$information <- if (fit$converged) .mlr_information(fit)
   n <- fields$n_informative
   q <- fit$n_parameters
   deviance <- -2 * fit$log_likelihood
   posterior <- fit$class_posterior[fields$informative, , drop = FALSE]
   entropy_sum <- -sum(ifelse(posterior > 0, posterior * log(posterior), 0))
+  # The clusters are the independent units: `bic` and `sabic` count them, as
+  # stats::BIC() does through nobs(); `bic_individual` counts the units.
   fit <- c(fit, fields, list(
     settings = settings, baseline = baseline,
     aic = deviance + 2 * q, bic = deviance + q * log(spec$n_clusters),
-    bic_individual = deviance + q * log(n), sabic = deviance + q * log((n + 2) / 24),
+    bic_individual = deviance + q * log(n),
+    sabic = deviance + q * log((spec$n_clusters + 2) / 24),
     entropy_sum = entropy_sum,
     relative_entropy = if (spec$n_classes > 1L) {
       1 - entropy_sum / (n * log(spec$n_classes))
@@ -130,7 +257,7 @@
 .mlr_profiles_fit <- function(data, vars, id, n_profiles, n_group_classes,
                               profile_covariates, group_covariates, variance_model,
                               n_starts, max_iter, tol, min_variance, seed, missing,
-                              categorical, integration_points, call) {
+                              categorical, integration_points, select_start, call) {
   .latents_require(
     "`random_membership = TRUE` needs `id`, the column of the clusters" =
       is.character(id) && length(id) == 1L && !is.na(id),
@@ -140,13 +267,16 @@
     "`group_covariates` are covariates of the clusters' random effect here and need `n_group_classes = 1`" =
       length(group_covariates) == 0L || n_group_classes == 1L)
   points <- .mlr_points(integration_points)
+  .mlr_check_id(data, id, .mlr_cluster_parameters(
+    as.integer(n_profiles), as.integer(n_group_classes), TRUE, FALSE,
+    length(group_covariates)))
   # The model without the random effect, by the profile engine's own search.
   baseline <- multilpa(
     data = data, vars = vars, id = id, n_profiles = n_profiles,
     n_group_classes = n_group_classes, profile_covariates = profile_covariates,
     variance_model = variance_model, n_starts = n_starts, max_iter = max_iter, tol = tol,
     min_variance = min_variance, seed = seed, missing = missing,
-    categorical = categorical)
+    categorical = categorical, select_start = select_start)
   n_classes <- baseline$n_profiles
   n_groups <- baseline$n_group_classes
   cluster <- baseline$group_index
@@ -178,8 +308,8 @@
   if (!is.null(covariates)) dimnames(covariates) <- list(NULL, profile_covariates)
   spec <- .mlr_spec(
     unname(blocks), cluster, n_classes, n_groups, covariates = covariates,
-    factor_covariates = .mlr_cluster_covariates(data, group_covariates, cluster,
-                                                "group_covariates"),
+    factor_covariates = .mlr_cluster_covariates(
+      .mlr_covariate_columns(data, group_covariates), cluster, "group_covariates"),
     random_membership = TRUE, integration_points = points, reference = n_classes)
   # The baseline's membership model in this model's coordinates: logits
   # against the last profile, group classes against the first.
@@ -203,7 +333,8 @@
   .mlr_finish(
     spec, base, spread = rep(1, n_classes - 1L),
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
-                    tol = tol, seed = seed, integration_points = points),
+                    tol = tol, seed = seed, integration_points = points,
+                    select_start = select_start),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
                     theta = stats::setNames(base, spec$names)),
@@ -223,7 +354,8 @@
 .mlr_profile_arguments <- function() {
   c("data", "vars", "id", "n_profiles", "n_group_classes", "profile_covariates",
     "group_covariates", "variance_model", "n_starts", "max_iter", "tol", "min_variance",
-    "seed", "missing", "categorical", "random_membership", "integration_points")
+    "seed", "missing", "categorical", "random_membership", "integration_points",
+    "select_start")
 }
 
 #' Whether a regression call asks for a cluster random-effect mixture
@@ -260,13 +392,13 @@
                                 n_group_classes, common, membership, group_membership,
                                 variance, n_starts, max_iter, tol, min_variance, seed,
                                 missing, random, random_membership, integration_points,
-                                supplied, call) {
+                                select_start, supplied, call) {
   .mlr_check_supplied(
     supplied,
     c("formula", "data", "n_classes", "family", "id", "class_level", "n_group_classes",
       "common", "membership", "group_membership", "variance", "n_starts", "max_iter",
       "tol", "min_variance", "seed", "missing", "random", "random_membership",
-      "integration_points"),
+      "integration_points", "select_start"),
     "A regression mixture with random effects of the units of `id`")
   random_intercept <- !is.null(random)
   group_terms <- attr(stats::terms(group_membership), "term.labels")
@@ -287,13 +419,15 @@
     "`group_membership` holds covariates of the units' random membership effect here: it needs `random_membership = TRUE` and `n_group_classes = 1`" =
       length(group_terms) == 0L || (random_membership && n_group_classes == 1L))
   points <- .mlr_points(integration_points)
+  .mlr_check_id(data, id, .mlr_cluster_parameters(
+    n_classes, n_group_classes, random_membership, random_intercept, length(group_terms)))
   # The model without random effects, by the regression engine's own search.
   baseline <- mixture_regression(
     formula = formula, data = data, n_classes = n_classes, family = family, id = id,
     class_level = class_level, n_group_classes = n_group_classes, common = common,
     membership = membership, variance = variance, n_starts = n_starts,
     max_iter = max_iter, tol = tol, min_variance = min_variance, seed = seed,
-    missing = missing, vcov_type = "none")
+    missing = missing, select_start = select_start, vcov_type = "none")
   base_spec <- baseline$spec
   params <- baseline$params
   cluster <- base_spec$group_index
@@ -308,32 +442,65 @@
   spec <- .mlr_spec(
     list(block), cluster, n_classes, n_group_classes,
     covariates = if (ncol(covariates)) covariates,
-    factor_covariates = .mlr_cluster_covariates(kept, group_terms, cluster,
-                                                "group_membership"),
+    factor_covariates = .mlr_cluster_covariates(
+      .mlr_covariate_terms(group_membership, kept), cluster, "group_membership"),
     random_membership = random_membership, random_intercept = random_intercept,
     integration_points = points, reference = 1L)
-  # The baseline's coefficients in this model's coordinates.
-  logits <- params$class_logits %||% params$gamma
+  # A regression's parameters in this model's coordinates.
   n_intercepts <- if (two_level) n_group_classes else 1L
-  base <- rep(0, length(spec$names))
-  if (n_group_classes > 1L) base[spec$index$group] <- drop(params$delta)[-1L]
-  base[spec$index$intercepts] <-
-    as.vector(logits[seq_len(n_intercepts), spec$free, drop = FALSE])
-  base[spec$index$slopes] <- as.vector(logits[-seq_len(n_intercepts), spec$free, drop = FALSE])
-  sigma <- log(params$sigma2) / 2
-  base[spec$index$blocks[[1L]]] <- c(
-    as.vector(params$beta), params$common,
-    if (identical(variance, "varying")) sigma else sigma[[1L]])
-  # The residuals' spread between the units starts the random intercept.
-  residual <- rowSums(block$residual(base[spec$index$blocks[[1L]]], NULL) *
-                        baseline$expectation$tau)
-  between <- stats::sd(tapply(residual, cluster, mean))
+  packed <- function(params) {
+    logits <- params$class_logits %||% params$gamma
+    base <- rep(0, length(spec$names))
+    if (n_group_classes > 1L) base[spec$index$group] <- drop(params$delta)[-1L]
+    base[spec$index$intercepts] <-
+      as.vector(logits[seq_len(n_intercepts), spec$free, drop = FALSE])
+    base[spec$index$slopes] <-
+      as.vector(logits[-seq_len(n_intercepts), spec$free, drop = FALSE])
+    sigma <- log(params$sigma2) / 2
+    base[spec$index$blocks[[1L]]] <- c(
+      as.vector(params$beta), params$common,
+      if (identical(variance, "varying")) sigma else sigma[[1L]])
+    base
+  }
+  # The spread between the units of the residuals of a regression, the units'
+  # rows weighted by their class posteriors: a random intercept's start.
+  between <- function(base, posterior) {
+    residual <- rowSums(block$residual(base[spec$index$blocks[[1L]]], NULL) * posterior)
+    stats::sd(tapply(residual, cluster, mean))
+  }
+  base <- packed(params)
+  smallest <- 0.1 * sqrt(min(params$sigma2))
   spread <- c(if (random_membership) rep(1, n_classes - 1L),
-              if (random_intercept) max(between, 0.1 * exp(min(sigma)), na.rm = TRUE))
+              if (random_intercept) max(between(base, baseline$expectation$tau), smallest,
+                                        na.rm = TRUE))
+  # The classes of the outcome centred within its units: what separates the
+  # units from each other is then left to the random intercept, where the
+  # model without it gives it to the classes.
+  alternatives <- list()
+  if (random_intercept && n_starts > 0L) {
+    centred <- base_spec
+    centred$y <- base_spec$y - stats::ave(base_spec$y, cluster) + mean(base_spec$y)
+    seeds <- .mixture_with_seed(seed, .mixture_run_starts(
+      centred, 1L, min(max_iter, 200L), 1e-6, "random"))
+    usable <- Filter(function(run) {
+      !isTRUE(run$degenerate) && is.finite(run$expectation$log_likelihood)
+    }, seeds)
+    if (length(usable)) {
+      best <- usable[[which.max(vapply(usable, function(run) {
+        run$expectation$log_likelihood
+      }, numeric(1)))]]
+      start <- packed(best$params)
+      start[.mlr_random_positions(spec)] <- c(
+        if (random_membership) rep(1, n_classes - 1L),
+        max(between(start, best$expectation$tau), smallest, na.rm = TRUE))
+      alternatives$centred <- start
+    }
+  }
   .mlr_finish(
-    spec, base, spread,
+    spec, base, spread, alternatives = alternatives,
     settings = list(n_starts = as.integer(n_starts), max_iter = as.integer(max_iter),
-                    tol = tol, seed = seed, integration_points = points),
+                    tol = tol, seed = seed, integration_points = points,
+                    select_start = select_start),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters,
                     theta = stats::setNames(base, spec$names)),

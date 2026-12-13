@@ -1521,7 +1521,7 @@ multilpa <- function(data, vars, id, n_profiles,
       data, vars, id, n_profiles, if (missing(n_group_classes)) 1L else n_group_classes,
       profile_covariates, group_covariates, .latents_match_formal(variance_model),
       n_starts, max_iter, tol, min_variance, seed, .latents_match_formal(missing),
-      categorical, integration_points, .call))
+      categorical, integration_points, .latents_match_formal(select_start), .call))
   }
   if (!is.null(integration_points)) {
     stop(errorCondition(paste(

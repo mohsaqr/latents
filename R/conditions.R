@@ -538,8 +538,8 @@
 #'     the residual variance, process variance or process rate is on its
 #'     bound, or a cluster random effect of [multilevel-random] has no spread; the standard errors of those parameters are not reported.}
 #'   \item{`latents_quadrature_inaccurate`}{[growth-integration], [multilevel-random]: four more
-#'     quadrature points per random effect change the log likelihood at the
-#'     estimates by more than 0.01; raise `integration_points`.}
+#'     quadrature points per random effect change the log likelihood at the estimates by more than 0.01; raise `integration_points`.}
+#'   \item{`latents_quadrature_multimodal`}{[multilevel-random]: integrating clusters over all the modes of their integrands changes the log likelihood by more than 0.01.}
 #'   \item{`latents_singular_covariance`}{A growth mixture with correlated
 #'     residuals met a marginal covariance that is numerically singular (a
 #'     process variance far larger than the residual variance). During

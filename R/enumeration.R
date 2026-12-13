@@ -238,6 +238,15 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   # seed set.seed() would not take must be refused here, once, or it comes
   # back as a grid in which every candidate failed.
   .multilpa_check_seed(seed)
+  # A random effect on the class logits has its own fit object and criteria.
+  if (any(c("random_membership", "integration_points") %in% ...names())) {
+    stop(errorCondition(paste(
+      "enumerate_classes() does not enumerate models with a random effect on",
+      "the class logits (`random_membership`, `integration_points`): fit each",
+      "number of profiles with multilpa(random_membership = TRUE) and compare",
+      "their get_results(fit, \"information_criteria\")."),
+      class = "latents_bad_argument", call = NULL))
+  }
   type <- .latents_check_enumeration_type(type, time, family)
   if (!is.null(time)) {
     # Transition models: profiles x group classes (x structures when `model`

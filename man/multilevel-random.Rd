@@ -62,32 +62,79 @@ The integral is taken by adaptive Gauss-Hermite quadrature (Liu & Pierce,
 1994; Pinheiro & Bates, 1995): each cluster's rule of \code{integration_points}
 nodes per random effect (default 15) is
 centred at the mode of the cluster's integrand and spread by its curvature
-there, placed afresh at every evaluation. The model without random
-effects is fitted first, by the entry point's own search with \code{n_starts}
-starts; it is the model at a variance of zero, and its log likelihood is
-kept (\code{baseline_log_likelihood} in \code{"fit"}). From it the adaptive log
-likelihood is maximized by quasi-Newton steps with analytic scores, from
-that point and from \code{n_starts} perturbed ones (random-effect standard
-deviations of either sign; screened for 20 iterations, the best quarter
-finished). A start has converged when a Newton step with the differenced
+there, placed afresh at every evaluation. A cluster's integrand is a
+product of its units' mixtures and can have several modes far apart
+(small clusters, such as dyads, with well separated classes and a random
+intercept), which a rule centred on one of them misses whatever its
+number of points. At the start and at the end of every search the rule is
+therefore compared with one over every mode found by a scan of the
+integrand on a fixed grid (the modes' normal approximations mixed as the
+proposal); when the two differ by more than 1e-6 in the log likelihood
+the fit uses the rule over every mode (\code{multimodal_clusters} in \code{"fit"})
+and, when they differ by more than 0.01, warns
+(\code{latents_quadrature_multimodal}).
+
+The model without random effects is fitted first, by the entry point's
+own search with \code{n_starts} starts; it is the model at a variance of zero,
+and its log likelihood is kept (\code{baseline_log_likelihood} in \code{"fit"}). The
+adaptive log likelihood is then maximized by quasi-Newton steps with
+analytic scores from starts of four kinds (\code{kind} in \code{"starts"}): that
+model with a positive standard deviation (\code{"baseline"}); \code{n_starts}
+perturbations of it with standard deviations of either sign
+(\code{"perturbed"}); half as many with larger noise and standard deviations
+of two to several times the first start's (\code{"wide"}); and, with a random
+intercept, the classes of the outcome centred within its clusters, what
+separates the clusters given to the random intercept (\code{"centred"}). The
+perturbed and wide starts are screened for 20 iterations and the best of
+each finished (a quarter, at least two and one); the others are always
+finished. A start has converged when a Newton step with the differenced
 gradient and curvature of the adaptive log likelihood would gain no more
-than \code{tol} per unit (at least 1e-4). The accuracy of the integration is
-reported as \code{quadrature_change}, the change of the log likelihood under
-four more points per random effect.
+than \code{tol} per unit (at least 1e-4). \code{select_start} chooses the reported
+start as in the other fits: \code{"likelihood"} (default) the highest log
+likelihood whether or not that start converged (the fit then warns),
+\code{"converged"} the highest among the converged ones (the fit warns when a
+start that did not converge ended higher). A wide or centred start is
+reported only when it ends above the others by more than 1e-6 per unit.
+The accuracy of the integration is reported as \code{quadrature_change}, the
+change of the log likelihood under four more points per random effect.
 
 Standard errors are from the observed information (central differences of
 the score, the nodes following the point); \code{vcov_type = "robust"} in
 \code{get_results()} and \code{type = "robust"} in \code{vcov()} give the sandwich with
 the clusters' scores and the factor \eqn{G / (G - 1)}, \code{"opg"} the outer
 product. The sign of each random effect is not identified: the largest
-loading and \eqn{\tau} are reported non-negative.
+loading and \eqn{\tau} are reported non-negative. The standard deviations
+of the random effects (\eqn{\lambda_k}, \eqn{\tau}) have no Wald statistic
+or p-value, since zero is the boundary of a variance; \eqn{\tau} and a
+single loading have their interval on the log scale.
 
-A random effect whose standard deviations are all estimated at zero is on
-the boundary of its variance: the fit warns, those parameters have no
-standard error, and the model is the one without the effect. \code{"fit"}
-gives the likelihood-ratio statistic against that model; its p-value is
-the 50:50 mixture of zero and a chi-square with one degree of freedom
-(Self & Liang, 1987) when one variance is added, and not given otherwise.
+A random effect is on the boundary of its variance when the log
+likelihood with its standard deviations at zero (the other estimates as
+they are) is within the convergence gain (\code{tol} per unit, at least 1e-4)
+of the maximum: the fit warns, those standard deviations are reported as
+zero without a standard error, and the model is the one without the
+effect. \code{"fit"} gives the likelihood-ratio statistic against the model
+without random effects (the higher of its own search's maximum and its
+likelihood at this fit's other estimates); its p-value is the 50:50
+mixture of zero and a chi-square with one degree of freedom (Self &
+Liang, 1987) when one variance is added, and not given otherwise. The
+number of parameters, AIC and BIC count a standard deviation held at zero.
+
+The covariates of the random effect enter through it, \eqn{\lambda_k (u_j
++ w_j'b)} (Mplus's \code{f ON w} with the factor's residual variance one), so
+they move the logit of class \eqn{k} by \eqn{\lambda_k b} per unit, which
+\code{"membership"} reports with a delta-method error. When the effect has no
+residual spread beside its covariates, \eqn{\lambda} goes to zero and
+\eqn{b} to infinity with their product finite: the two are then not
+identified and the fit is refused (\code{latents_not_identified}); the
+covariates then belong among the membership covariates of the model
+without the random effect.
+
+The clusters are the independent units. They must outnumber the
+cluster-level parameters (the standard deviations, the slopes of the
+effect's covariates, and the means they vary about), and some cluster
+must have more than one row.
+
 }
 
 \section{Tables}{
@@ -104,8 +151,10 @@ logits against the first category.
 \item \code{"random_effects"}: one row per loading \eqn{\lambda_k} and for
 \eqn{\tau}: \code{standard_deviation}, its error, the \code{variance} and its
 standard error and interval (on the log scale).
-\item \code{"membership"}: the class logits' intercepts and slopes, and the slopes
-\eqn{b} of the random effect on cluster covariates.
+\item \code{"membership"}: the class logits' intercepts and slopes (\code{effect}
+\code{"logit"}), the slopes \eqn{b} of the random effect on cluster
+covariates (\code{"random_effect"}) and the slopes \eqn{\lambda_k b} they
+give the logits (\code{"logit_through_random_effect"}).
 \item \code{"classes"}: the model-implied class proportions (averaged over the
 units, group classes and random effect) with delta-method errors, the
 expected sizes and the modal counts.
@@ -121,23 +170,34 @@ class posterior and the cluster's log likelihood.
 }
 
 \code{print()}, \code{summary()}, \code{plot()} (each cluster's random effects with their
-posterior intervals), \code{coef()}, \code{vcov()}, \code{logLik()} and \code{nobs()} apply.
-BIC counts the clusters; \code{bic_individual} counts the units, as Mplus does.
+posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and
+\code{nobs()} apply. \code{bic} and \code{sabic} count the clusters, as \code{nobs()} and
+\code{stats::BIC()} do; \code{bic_individual} counts the units, as Mplus does.
+\code{predict()} and \code{simulate()} are not implemented.
+
 }
 
 \section{Conditions}{
 
 Errors: \code{latents_bad_argument} for an option this model does not take
 (it names the options it takes), \code{integration_points} outside 3 to 100, a
-\code{random} other than the intercept, a family other than \code{"gaussian"}, or
-\code{class_level = "group"}; \code{latents_bad_data} for a covariate of the random
-effect that varies within clusters; \code{latents_too_few_groups} for a robust
-covariance with no more clusters than parameters; \code{latents_no_converge}
-from \code{vcov()} of a fit that did not converge. Warnings:
-\code{latents_no_converge} when the reported start did not converge;
+\code{random} other than the intercept, a family other than \code{"gaussian"},
+\code{class_level = "group"}, several outcomes, or an enumeration
+(\code{\link[=enumerate_classes]{enumerate_classes()}}, \code{\link[=enumerate_regressions]{enumerate_regressions()}}); \code{latents_bad_data}
+for a covariate of the random effect that varies within clusters, has
+missing values or is not numeric; \code{latents_not_identified} when every
+cluster is a single row, or the random effect has no spread beside its
+covariates; \code{latents_too_few_groups} for no more clusters than
+cluster-level parameters, or a robust covariance with no more clusters
+than parameters; \code{latents_no_converge} from \code{vcov()} of a fit that did
+not converge; \code{latents_unsupported_prediction} and
+\code{latents_unsupported_simulation}. Warnings: \code{latents_no_converge} when
+the reported start did not converge, or a higher one was passed over;
 \code{latents_random_boundary} for a random effect without spread or a
-variance on its floor; \code{latents_quadrature_inaccurate} when four more
-points change the log likelihood by more than 0.01;
+variance on its floor; \code{latents_boundary} for response probabilities at
+0 or 1; \code{latents_quadrature_inaccurate} when four more points change the
+log likelihood by more than 0.01; \code{latents_quadrature_multimodal} when
+integrating clusters over several modes changes it by as much;
 \code{latents_singular_information} when the information matrix is singular.
 }
 

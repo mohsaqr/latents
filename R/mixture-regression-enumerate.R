@@ -180,6 +180,21 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
       "compare them with compare_models()."),
       class = "latents_bad_argument", call = NULL))
   }
+  # Rows classified within units with random effects (R/multilevel-random.R)
+  # have their own fit object and criteria.
+  if (!isFALSE(arguments$random_membership %||% FALSE) ||
+      (!is.null(arguments$random) && is.null(arguments$cluster) &&
+         identical(.latents_match_arg(
+           arguments$class_level %||% "observation", c("observation", "group"),
+           "class_level"), "observation"))) {
+    stop(errorCondition(paste(
+      "enumerate_regressions() does not enumerate mixtures with random effects",
+      "of the units of `id` (`random` with rows classified within the units, or",
+      "`random_membership`): fit each number of classes with",
+      "mixture_regression() and compare their",
+      "get_results(fit, \"information_criteria\")."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (bootstrap > 0 && !is.null(arguments$weights)) {
     .latents_refuse_weights(paste(
       "the bootstrap likelihood ratio test: it draws samples from the fitted",

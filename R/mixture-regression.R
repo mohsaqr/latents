@@ -634,7 +634,8 @@ mixture_regression <- function(formula, data, n_classes,
       formula, data, n_classes, family, id, class_level, n_group_classes, common,
       membership, group_membership, variance, as.integer(n_starts),
       as.integer(max_iter), tol, min_variance, seed, missing, random,
-      random_membership, integration_points, names(fitting_call)[-1L], fitting_call))
+      random_membership, integration_points, select_start, names(fitting_call)[-1L],
+      fitting_call))
   }
   # Known classes (R/known-class-regression.R): the specification is built on
   # every known class at once; "none" then fits it on each known class's
