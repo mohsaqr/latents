@@ -1,0 +1,367 @@
+{
+  "fit": [
+    {
+      "case": "ug",
+      "log_likelihood": -10250.454,
+      "n_parameters": 18,
+      "aic": 20536.908,
+      "bic": 20637.724,
+      "scaling": 0.971
+    },
+    {
+      "case": "ug_gh15",
+      "log_likelihood": -10250.454,
+      "n_parameters": 18,
+      "aic": 20536.907,
+      "bic": 20637.723,
+      "scaling": 0.971
+    },
+    {
+      "case": "ug_gh30",
+      "log_likelihood": -10250.454,
+      "n_parameters": 18,
+      "aic": 20536.907,
+      "bic": 20637.723,
+      "scaling": 0.971
+    }
+  ],
+  "parameters": [
+    {
+      "case": "ug",
+      "parameter": "threshold_item1_class_1",
+      "estimate": -1.04,
+      "se": 0.074
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item2_class_1",
+      "estimate": -1.009,
+      "se": 0.06
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item3_class_1",
+      "estimate": -0.988,
+      "se": 0.062
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item4_class_1",
+      "estimate": -1.109,
+      "se": 0.071
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item1_class_2",
+      "estimate": 0.965,
+      "se": 0.058
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item2_class_2",
+      "estimate": 0.959,
+      "se": 0.065
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item3_class_2",
+      "estimate": 0.939,
+      "se": 0.063
+    },
+    {
+      "case": "ug",
+      "parameter": "threshold_item4_class_2",
+      "estimate": 1.025,
+      "se": 0.069
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_c1",
+      "estimate": 0.58,
+      "se": 0.247
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_x",
+      "estimate": -0.923,
+      "se": 0.106
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_on_x",
+      "estimate": -0.564,
+      "se": 0.08
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_intercept",
+      "estimate": -0.105,
+      "se": 0.131
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_intercept",
+      "estimate": -0.512,
+      "se": 0.198
+    },
+    {
+      "case": "ug",
+      "parameter": "between_c2_on_c1",
+      "estimate": 1.183,
+      "se": 0.296
+    },
+    {
+      "case": "ug",
+      "parameter": "c1_on_w",
+      "estimate": -1.203,
+      "se": 0.146
+    },
+    {
+      "case": "ug",
+      "parameter": "c2_on_w",
+      "estimate": -0.253,
+      "se": 0.328
+    },
+    {
+      "case": "ug",
+      "parameter": "variance_c1",
+      "estimate": 0.534,
+      "se": 0.172
+    },
+    {
+      "case": "ug",
+      "parameter": "variance_c2",
+      "estimate": 0.198,
+      "se": 0.23
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item1_class_1",
+      "estimate": -1.04,
+      "se": 0.074
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item2_class_1",
+      "estimate": -1.009,
+      "se": 0.06
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item3_class_1",
+      "estimate": -0.988,
+      "se": 0.062
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item4_class_1",
+      "estimate": -1.109,
+      "se": 0.071
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item1_class_2",
+      "estimate": 0.964,
+      "se": 0.058
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item2_class_2",
+      "estimate": 0.959,
+      "se": 0.065
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item3_class_2",
+      "estimate": 0.939,
+      "se": 0.063
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "threshold_item4_class_2",
+      "estimate": 1.025,
+      "se": 0.069
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c2_on_c1",
+      "estimate": 0.58,
+      "se": 0.247
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c2_on_x",
+      "estimate": -0.923,
+      "se": 0.106
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c1_on_x",
+      "estimate": -0.564,
+      "se": 0.08
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c1_intercept",
+      "estimate": -0.105,
+      "se": 0.131
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c2_intercept",
+      "estimate": -0.512,
+      "se": 0.198
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "between_c2_on_c1",
+      "estimate": 1.182,
+      "se": 0.296
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c1_on_w",
+      "estimate": -1.203,
+      "se": 0.146
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "c2_on_w",
+      "estimate": -0.253,
+      "se": 0.328
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "variance_c1",
+      "estimate": 0.534,
+      "se": 0.172
+    },
+    {
+      "case": "ug_gh15",
+      "parameter": "variance_c2",
+      "estimate": 0.198,
+      "se": 0.23
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item1_class_1",
+      "estimate": -1.04,
+      "se": 0.074
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item2_class_1",
+      "estimate": -1.009,
+      "se": 0.06
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item3_class_1",
+      "estimate": -0.988,
+      "se": 0.062
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item4_class_1",
+      "estimate": -1.109,
+      "se": 0.071
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item1_class_2",
+      "estimate": 0.964,
+      "se": 0.058
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item2_class_2",
+      "estimate": 0.959,
+      "se": 0.065
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item3_class_2",
+      "estimate": 0.939,
+      "se": 0.063
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "threshold_item4_class_2",
+      "estimate": 1.025,
+      "se": 0.069
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c2_on_c1",
+      "estimate": 0.58,
+      "se": 0.247
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c2_on_x",
+      "estimate": -0.923,
+      "se": 0.106
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c1_on_x",
+      "estimate": -0.564,
+      "se": 0.08
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c1_intercept",
+      "estimate": -0.105,
+      "se": 0.131
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c2_intercept",
+      "estimate": -0.512,
+      "se": 0.198
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "between_c2_on_c1",
+      "estimate": 1.182,
+      "se": 0.296
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c1_on_w",
+      "estimate": -1.203,
+      "se": 0.146
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "c2_on_w",
+      "estimate": -0.253,
+      "se": 0.328
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "variance_c1",
+      "estimate": 0.534,
+      "se": 0.172
+    },
+    {
+      "case": "ug_gh30",
+      "parameter": "variance_c2",
+      "estimate": 0.198,
+      "se": 0.23
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-logits.R",
+    "generated_at": "2026-12-13T09:38:35+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-ex10.12.dat",
+        "sha256": "9289c86aa43a095ca25d0382381f949ca8e14615bcf9550b5bd484859f1d3567"
+      }
+    ],
+    "source": "equivalence/lta-two-level-random/mplus-ug/*.out: Mplus 9.1.1, User's Guide example 10.12 (ex10.12.dat), TYPE = TWOLEVEL MIXTURE, MLR: as posted with STARTS 100 25 (INTEGRATION = STANDARD, 15 points), and with INTEGRATION = GAUSSHERMITE(15) and GAUSSHERMITE(30), started at the posted estimates (STARTS 0), MCONVERGENCE 1e-6, LOGCRITERION 1e-7, RLOGCRITERION 1e-10"
+  }
+}
