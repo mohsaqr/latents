@@ -213,7 +213,8 @@ test_that("the tables of a random membership fit are tidy and consistent", {
   # Category probabilities sum to one within a profile and indicator.
   sums <- stats::aggregate(probability ~ profile + indicator, tables$responses, sum)
   expect_equal(sums$probability, rep(1, nrow(sums)))
-  expect_identical(nobs(fit), nrow(data))
+  # The clusters are the independent units, as the groups of multilpa().
+  expect_identical(nobs(fit), length(unique(data$school)))
   expect_identical(attr(logLik(fit), "df"), length(coef(fit)))
   expect_output(print(fit), "normal random effect of the clusters on the class logits")
   expect_output(print(summary(fit)), "Log likelihood without random effects")
