@@ -87,12 +87,23 @@
   vcov[!is.finite(vcov)] <- 0
   jacobian <- .inference_numeric_jacobian(value, theta, scale = sqrt(pmax(diag(vcov), 0)))
   std_error <- .inference_delta_se(jacobian, vcov)
+  # A quantity depends on a set of coordinates when it has a slope in one of
+  # them, or when it differs once they are moved to the origin: a probability
+  # that has reached zero or one exactly is flat in the coordinate that took it
+  # there (no slope, or a slope that is not a number), and still depends on it.
+  # Its logit is infinite, so an infinite difference counts as a difference.
+  estimate <- value(theta)
   moved_by <- function(columns) {
-    as.vector(abs(jacobian[, columns, drop = FALSE]) %*% rep(1, sum(columns))) > 0
+    if (!any(columns)) return(rep(FALSE, nrow(jacobian)))
+    slope <- as.vector(abs(jacobian[, columns, drop = FALSE]) %*% rep(1, sum(columns)))
+    origin <- theta
+    origin[columns] <- 0
+    shift <- abs(value(origin) - estimate)
+    (!is.na(slope) & slope > 0) | (!is.na(shift) & shift > 0)
   }
   boundary <- moved_by(held)
   std_error[moved_by(unavailable)] <- NA_real_
-  wald <- .inference_wald(value(theta), std_error, level)
+  wald <- .inference_wald(estimate, std_error, level)
   cbind(wald[c("estimate", "std_error", "conf_low", "conf_high")], boundary = boundary)
 }
 

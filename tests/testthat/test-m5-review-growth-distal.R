@@ -310,3 +310,18 @@ test_that("M4, L1, L2: the posteriors of a trajectory fit name persons and clust
   expect_s3_class(refusal, "latents_not_identified")
   expect_match(conditionMessage(refusal), "`cluster` is a single person", fixed = TRUE)
 })
+
+test_that("a quantity that reached its bound exactly is still a boundary estimate", {
+  # On Linux the emptied category of replicate 55 has probability exactly zero:
+  # its logit is -Inf and flat in the held coordinate, so a rule by slope alone
+  # left it unflagged, with a standard error that was not a number.
+  inference <- list(theta = c(free = 0.3, held = 40),
+                    vcov = matrix(c(0.1, 0, 0, NA), 2L, 2L),
+                    held = c(free = FALSE, held = TRUE))
+  value <- function(theta) c(theta[[1L]], stats::qlogis(1 - stats::plogis(theta[[2L]])))
+  expect_identical(value(inference$theta)[[2L]], -Inf)
+  table <- latents:::.mvr_delta(inference, 1:2, value, 0.95)
+  expect_identical(table$boundary, c(FALSE, TRUE))
+  expect_equal(table$std_error[[1L]], sqrt(0.1), tolerance = 1e-6)
+  expect_true(is.na(table$std_error[[2L]]) && !is.nan(table$std_error[[2L]]))
+})
