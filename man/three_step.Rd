@@ -9,7 +9,7 @@ three_step(
   x,
   data,
   outcome,
-  level = c("individuals", "groups"),
+  level = c("individuals", "groups", "transitions"),
   method = c("bch", "proportional", "modal", "ml", "lanza"),
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
@@ -79,6 +79,18 @@ person.}
 \item \code{"individuals"} (default): the profiles (classes) of the
 observations;
 \item \code{"groups"}: the group classes of a two-level fit.
+\item \code{"transitions"}: the pairs (profile at one occasion, profile at the
+next) of an \code{\link[=lta]{lta()}} fit, \code{K^2} classes. Every pair of consecutive
+occasions of a person is a unit, its outcome is read at the later
+occasion, and persons are the clusters of the standard errors. Each
+occasion is classified from its own indicators, so the
+classification-error matrix of the pair is the Kronecker product of
+the occasion matrix with itself (Di Mari, Oberski and Vermunt 2016).
+The result has \code{from} and \code{to} in place of \code{class}. The fit may have
+occasion-specific or second-order transitions; it must have one group
+class, invariant measurement and no covariates. \code{covariates},
+\code{confounders}, \code{event}, \code{method = "lanza"} and
+\code{step_one = "estimated"} raise \code{latents_unsupported_three_step}.
 }
 
 A trajectory model has person classes only: leave \code{level} at its
@@ -527,6 +539,10 @@ Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2016). Relating latent class
 membership to continuous distal outcomes: Improving the LTB approach and a
 modified three-step implementation. \emph{Structural Equation Modeling}, 23(2),
 278-289.
+
+Di Mari, R., Oberski, D. L., & Vermunt, J. K. (2016). Bias-adjusted
+three-step latent Markov modeling with covariates. \emph{Structural Equation
+Modeling}, 23(5), 649-660.
 
 Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
 outcome in mixture models: A new approach. \emph{Structural Equation
