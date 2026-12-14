@@ -1,3 +1,20 @@
+# latents 1.5.22
+
+## Changes
+
+* `plot_group_series()` is redrawn. Every group is one line, the moving
+  average of `smooth` of its values (default 7; `1` for the values
+  themselves), coloured by where the group's mean stands among the group
+  means, from blue through green to orange. The left margin has one dot per
+  value and the right margin one dot per group at its mean. Each variable's
+  name is inside its panel.
+* `representative` adds summary lines: a number draws the average line of
+  each of that many equal sets of groups by mean, `"mean"` the mean of all
+  values at each occasion, and `"mean_sd"` the mean with a dashed line one
+  standard deviation either side. The default, `0`, draws none.
+* `highlight` is removed from `plot_group_series()`; a call that passes it
+  fails.
+
 # latents 1.5.21
 
 * The `plot_group_means()` help page is shortened to stay within the length
