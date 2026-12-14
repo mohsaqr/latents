@@ -163,7 +163,8 @@ impute_from <- function(x, m = 5, parameters = c("bootstrap", "estimates"),
         .latents_is_factor_structure(x$covariance_structure)],
     "ordinal, count or censored indicators"[
       length(c(x$ordinal, x$count, x$censored)) > 0L],
-    "direct effects"[!is.null(x$extra_data$direct) || !is.null(x$extra_data$item_direct)],
+    "direct effects"[!is.null(x$extra_data$direct) || !is.null(x$extra_data$item_direct) ||
+                       !is.null(x$extra_data$location_direct)],
     "joined (locally dependent) items"[!is.null(x$local_dependence)],
     "a noise component"[isTRUE(x$noise)],
     "sampling weights"[!is.null(x$weights)],
