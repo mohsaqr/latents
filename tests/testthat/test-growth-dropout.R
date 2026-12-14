@@ -23,8 +23,8 @@ dropout_fixture <- function(n = 400L, seed = 20261214L, hazard = c(0.05, 0.30)) 
 
 dropout_model <- function(data, ...) {
   quietly(mixture_regression(y ~ time, data, n_classes = 2, id = "id",
-                             class_level = "group", random = ~ 1 + time,
-                             random_diagonal = TRUE, n_starts = 4, seed = 1, ...))
+                             class_level = "group", random = ~ 1, n_starts = 4,
+                             seed = 1, ...))
 }
 
 test_that("the dropout log density is the hand-computed sum of Bernoulli terms", {
@@ -159,9 +159,127 @@ test_that("a dropout model is refused where it is not defined", {
   data <- dropout_fixture(n = 100L)
   expect_error(mixture_regression(y ~ time, data, n_classes = 2, dropout = "class"),
                class = "latents_bad_argument")
-  expect_error(dropout_model(data, dropout = "selection"), class = "latents_bad_argument")
+  expect_error(dropout_model(data, dropout = "pattern"), class = "latents_bad_argument")
   expect_error(dropout_model(data, dropout = "class", family = "poisson"),
                class = "latents_bad_argument")
   complete <- subset(data, id %in% names(which(table(id) == 5L)))
   expect_error(dropout_model(complete, dropout = "class"), class = "latents_bad_data")
+})
+
+# ---- Diggle-Kenward selection with classes (dropout = "selection") ----------
+
+selection_fixture <- function(n = 600L, seed = 20261216L, slope_current = 0.6) {
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+    assign(".Random.seed", old, globalenv()), add = TRUE)
+  set.seed(seed)
+  times <- 0:4
+  class <- rep(1:2, length.out = n)
+  intercept <- stats::rnorm(n, 0, 0.7)
+  out <- data.frame(id = rep(seq_len(n), each = length(times)), time = rep(times, n))
+  out$class <- class[out$id]
+  out$y <- c(0, 4)[out$class] + c(1, -0.5)[out$class] * out$time + intercept[out$id] +
+    stats::rnorm(nrow(out), 0, 0.5)
+  # A person leaves at the first later occasion whose own outcome draws it.
+  leaves <- out$time > 0 & stats::runif(nrow(out)) < stats::plogis(-3 + slope_current * out$y)
+  first <- tapply(ifelse(leaves, out$time, Inf), out$id, min)
+  subset(out, time < first[id])
+}
+
+test_that("the selection density is hazard times normal density, integrated (T5, T6)", {
+  # Two persons, three occasions (time 0, 1, 2): person 1 stays throughout,
+  # person 2 leaves at time 1. One class, a random intercept.
+  basis <- cbind(intercept = 1, time = c(1, 2))
+  design <- list(
+    kind = "selection", basis = basis, times = c(1, 2),
+    event = rbind(c(0, 0), c(1, 0)), at_risk = rbind(c(1, 1), c(1, 0)),
+    stay = rbind(c(1, 1), c(0, 0)),
+    previous = rbind(c(0.2, 1.1), c(-0.4, 0)), current = rbind(c(1.1, 1.9), c(0, 0)),
+    leavers = 2L, leaver_occasion = 1L, leaver_last = -0.4,
+    x_new = cbind(1, 1), z_new = matrix(0, 1L, 0L), random_new = cbind(1),
+    rule = .agh_hermite(21L))
+  params <- list(beta = cbind(c(0.1, 0.9)), common = numeric(0), sigma2 = 0.36)
+  growth <- list(means = list(cbind(c(0.05, -0.3))),
+                 covariances = list(array(c(0.2, 0.3), c(1L, 1L, 2L))))
+  psi <- cbind(c(-1.5, 0.2, 0.4, -0.7))
+  terms <- .dropout_selection_terms(design, psi, params, growth, pattern = c(1L, 2L))
+  logit <- function(time, previous, current) {
+    -1.5 + 0.2 * time + 0.4 * previous - 0.7 * current
+  }
+  stayer <- log(1 - stats::plogis(logit(1, 0.2, 1.1))) +
+    log(1 - stats::plogis(logit(2, 1.1, 1.9)))
+  mean_new <- 0.1 + 0.9 * 1 - 0.3
+  sd_new <- sqrt(0.3 + 0.36)
+  leaver <- log(stats::integrate(function(y) {
+    stats::plogis(logit(1, -0.4, y)) * stats::dnorm(y, mean_new, sd_new)
+  }, -Inf, Inf, rel.tol = 1e-12)$value)
+  expect_equal(as.vector(terms$log_density), c(stayer, leaver), tolerance = 1e-8)
+  # T6: without the outcome slopes it is the trend model's density.
+  flat <- .dropout_selection_terms(design, cbind(c(-1.5, 0.2, 0, 0)), params, growth,
+                                   pattern = c(1L, 2L))
+  expect_equal(flat$log_density, .dropout_log_density(design, cbind(c(-1.5, 0.2))),
+               tolerance = 1e-12)
+})
+
+test_that("the selection log likelihood is the hand-computed one (T7)", {
+  data <- subset(selection_fixture(n = 300L), class == 1L)
+  fit <- quietly(mixture_regression(y ~ time, data, n_classes = 1, id = "id",
+                                    class_level = "group", random = ~ 1,
+                                    n_starts = 2, seed = 1, dropout = "selection"))
+  comparison <- get_results(fit, "dropout_comparison")
+  theta <- stats::setNames(comparison$estimate_dropout, comparison$parameter)
+  expect_length(theta, 4L)
+  beta <- theta[startsWith(names(theta), "coefficient.")]
+  sigma2 <- exp(2 * theta[startsWith(names(theta), "log_sigma")])
+  tau2 <- exp(2 * theta[startsWith(names(theta), "random.log_cholesky")])
+  psi <- get_results(fit, "dropout_coefficients")$estimate
+  logit <- function(time, previous, current) {
+    psi[1L] + psi[2L] * time + psi[3L] * previous + psi[4L] * current
+  }
+  person <- function(rows) {
+    n_seen <- nrow(rows)
+    covariance <- tau2 + diag(sigma2, n_seen)
+    residual <- rows$y - beta[1L] - beta[2L] * rows$time
+    root <- chol(covariance)
+    growth <- -0.5 * n_seen * log(2 * pi) - sum(log(diag(root))) -
+      0.5 * sum(backsolve(root, residual, transpose = TRUE)^2)
+    stayed <- if (n_seen > 1L) sum(log(1 - stats::plogis(
+      logit(rows$time[-1L], rows$y[-n_seen], rows$y[-1L])))) else 0
+    if (n_seen == 5L) return(growth + stayed)
+    # The next outcome given the observed ones: normal, by conditioning.
+    weight <- solve(covariance, rep(tau2, n_seen))
+    mean_next <- beta[1L] + beta[2L] * n_seen + sum(weight * residual)
+    sd_next <- sqrt(tau2 + sigma2 - sum(weight * tau2))
+    left <- stats::integrate(function(y) {
+      stats::plogis(logit(n_seen, rows$y[n_seen], y)) * stats::dnorm(y, mean_next, sd_next)
+    }, -Inf, Inf, rel.tol = 1e-10)$value
+    growth + stayed + log(left)
+  }
+  by_hand <- sum(vapply(split(data, data$id), person, numeric(1)))
+  expect_equal(get_results(fit, "dropout_fit")$log_likelihood, by_hand,
+               tolerance = 1e-5, scale = 1)
+})
+
+test_that("dropout on the unobserved outcome is recovered with classes (D3, T8)", {
+  data <- selection_fixture()
+  fit <- dropout_model(data, dropout = "selection")
+  coefficients <- get_results(fit, "dropout_coefficients")
+  expect_named(coefficients, c("class", "term", "estimate", "se", "conf_low",
+                               "conf_high", "p_value"))
+  expect_identical(nrow(coefficients), 8L)
+  slopes <- subset(coefficients, term %in% c("previous", "current"))
+  expect_true(all(is.finite(slopes$se)))
+  expect_true(all(abs(slopes$estimate - c(0, 0.6, 0, 0.6)) < 3 * slopes$se))
+  growth <- subset(get_results(fit, "dropout_comparison"),
+                   startsWith(parameter, "coefficient."))
+  expect_true(all(abs(growth$estimate_dropout - c(0, 1, 4, -0.5)) < 3 * growth$se_dropout))
+  hazards <- get_results(fit, "dropout")
+  expect_true(all(hazards$hazard > 0 & hazards$hazard < 1))
+  expect_equal(sum(hazards$hazard * hazards$at_risk), sum(hazards$dropouts),
+               tolerance = 0.05)
+})
+
+test_that("the selection model refuses occasions missing in between", {
+  data <- subset(selection_fixture(n = 100L), !(id == 1L & time == 1))
+  expect_error(dropout_model(data, dropout = "selection"), class = "latents_bad_data")
 })

@@ -527,7 +527,7 @@ mixture_regression <- function(formula, data, n_classes,
                    random_cross_covariance = FALSE,
                    positive = c("lognormal", "normal"), binary_random = NULL,
                    random_membership = FALSE,
-                   dropout = c("none", "class", "trend")) {
+                   dropout = c("none", "class", "trend", "selection")) {
   # A dropout model (R/growth-dropout.R) belongs to a Gaussian growth mixture.
   dropout <- .latents_match_arg(dropout, .dropout_levels(), "dropout")
   .dropout_check_arguments(dropout, c(
@@ -823,9 +823,9 @@ mixture_regression <- function(formula, data, n_classes,
         fit$inference <- .growth_inference(fit, vcov_type)
       }
       if (!identical(dropout, "none")) {
-        fit$dropout <- .dropout_fit(
-          fit, data[[.dropout_time_name(random, data)]][spec$kept_rows], dropout,
-          as.integer(max_iter))
+        time_name <- .dropout_time_name(random, formula, data)
+        fit$dropout <- .dropout_fit(fit, data[[time_name]][spec$kept_rows], dropout,
+                                    time_name, as.integer(max_iter))
       }
       fit
     }
