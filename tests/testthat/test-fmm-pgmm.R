@@ -45,18 +45,17 @@ pgmm_parts <- function(fit) {
   unique_variances <- get_results(fit, "unique_variances")
   k <- fit$n_profiles
   q <- length(unique(loadings$factor))
-  psi <- t(vapply(seq_len(k), function(profile) {
-    subset(unique_variances, profile == profile_index(profile))$unique_variance
+  # `index` is not a column of the tables, so subset() reads it from here.
+  psi <- t(vapply(seq_len(k), function(index) {
+    subset(unique_variances, profile == index)$unique_variance
   }, numeric(6L)))
   list(shares = colMeans(matrix(fit$profile_probabilities, ncol = k)),
        means = unname(as.matrix(fit$means)), psi = psi,
-       sigmas = lapply(seq_len(k), function(profile) {
-         block <- matrix(subset(loadings, profile == profile_index(profile))$loading, 6L, q)
-         tcrossprod(block) + diag(psi[profile, ])
+       sigmas = lapply(seq_len(k), function(index) {
+         block <- matrix(subset(loadings, profile == index)$loading, 6L, q)
+         tcrossprod(block) + diag(psi[index, ])
        }))
 }
-# `subset()` evaluates `profile` in the table first; this passes the value.
-profile_index <- function(value) value
 
 pgmm_fits <- local({
   cache <- NULL

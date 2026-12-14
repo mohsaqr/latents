@@ -105,7 +105,9 @@
   design <- cbind(spec$x, spec$z)[, layout$columns, drop = FALSE]
   p <- ncol(design)
   weights <- spec$row_weights %||% rep(1, nrow(design))
-  moments <- stats::cov.wt(design, wt = weights / sum(weights), method = "ML")$cov
+  # Without predictors there is nothing to standardize by.
+  moments <- if (p == 0L) matrix(0, 0L, 0L) else
+    stats::cov.wt(design, wt = weights / sum(weights), method = "ML")$cov
   n <- sum(weights)
   n_theta <- length(theta)
   kinds <- c("stdyx", "stdy", "std")

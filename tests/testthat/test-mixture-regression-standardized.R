@@ -121,7 +121,7 @@ test_that("the table is asked for by name and leaves the others as they were", {
   expect_false("standardized" %in% names(all_tables))
   expect_true("standardized" %in% .mixture_tables(built$fit))
   expect_identical(get_results(built$fit, "coefficients"), all_tables$coefficients)
-  equal <- mixture_regression(y ~ x, built$data, n_classes = 2, variance = "equal",
+  equal <- mixture_regression(y ~ x + w, built$data, n_classes = 2, variance = "equal",
                               common = ~ w, n_starts = 3, seed = 3)
   table <- get_results(equal, "standardized")
   expect_identical(nrow(table), 2L * 4L * 3L)
