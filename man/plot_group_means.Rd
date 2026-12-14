@@ -67,18 +67,15 @@ group means weighted by their sizes. Both values are printed in the panel,
 in their lines' colours and named in words; \code{mean_labels} chooses where,
 and \code{digits} how many decimals.
 
-The line is a percentile range, not the mean plus or minus a standard
-deviation, so it never leaves the range of the observed values: on a
-bounded, skewed scale, such as ratings piled up at zero, a standard
-deviation either side would run into values nobody gave. The line also
-shows the skew: a group whose values sit at the floor has a line that runs
-from the floor up into its tail.
+The line is a percentile range, not a standard deviation either side of
+the mean, so it stays within the observed values and shows their skew: on
+ratings piled up at zero it runs from the floor into the tail, where a
+standard deviation would run below zero.
 
-The density is a Gaussian kernel density of the group means with the
-default bandwidth (\code{\link[stats:bw.nrd0]{stats::bw.nrd0()}}), reflected at the smallest and the
-largest observed value of the variable (Silverman, 1986), so
-that group means piled up at a bound peak at the bound rather than falling
-away from it. It is drawn over the range of the group means.
+The density is a Gaussian kernel density of the group means
+(\code{\link[stats:bw.nrd0]{stats::bw.nrd0()}} bandwidth), reflected at the smallest and largest
+observed value (Silverman, 1986) so that means piled up at a bound peak
+there; it is drawn over the range of the group means.
 
 A group's mean and percentiles use its observed values of the variable; a
 group with one value has no line, and a group with none is left out of
