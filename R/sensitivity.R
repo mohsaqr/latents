@@ -88,7 +88,7 @@ utils::globalVariables(c("seed", "status"))
 #' candidate's refit converged), `n_resamples` (the resamples with at least
 #' one converged candidate) and `n_dropped`. A candidate that often fails to
 #' converge is picked less often for that reason alone: read `refit_rate`
-#' with the shares. The refits use about 63% of the units, so criteria that
+#' with the shares; one `latents_unconverged` warning names such candidates. The refits use about 63% of the units, so criteria that
 #' penalise by the sample size lean to fewer classes than on the full data.
 #' Grids over group classes, transition, family and regression grids are
 #' refused with `latents_unsupported_sensitivity`.

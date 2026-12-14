@@ -137,14 +137,10 @@ test_that("a candidate that never converges is never picked and is reported", {
   grid <- grid_fit()
   # One EM iteration: the mixtures cannot converge, the one-class model can.
   set.seed(2)
-  result <- tryCatch(
-    withCallingHandlers(
-      sensitivity(grid, resample = "bootstrap", iter = 3L, max_iter = 1L),
-      latents_sensitivity_dropped = function(condition) invokeRestart("muffleWarning")),
-    latents_bootstrap_failed = function(condition) condition)
-  # If no candidate converges in one iteration there is no table at all.
-  skip_if(inherits(result, "latents_bootstrap_failed"),
-          "no candidate converged in one iteration")
+  # The refits' non-convergence is one classed warning, not one per refit.
+  expect_warning(
+    result <- sensitivity(grid, resample = "bootstrap", iter = 3L, max_iter = 1L),
+    class = "latents_unconverged")
   table <- as.data.frame(result)
   expect_true(any(table$refit_rate < 1))
   expect_true(all(subset(table, refit_rate == 0)$selected == 0L))

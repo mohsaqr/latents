@@ -235,7 +235,7 @@ this candidate), \code{refit_rate} (the share of resamples in which the
 candidate's refit converged), \code{n_resamples} (the resamples with at least
 one converged candidate) and \code{n_dropped}. A candidate that often fails to
 converge is picked less often for that reason alone: read \code{refit_rate}
-with the shares. The refits use about 63\% of the units, so criteria that
+with the shares; one \code{latents_unconverged} warning names such candidates. The refits use about 63\% of the units, so criteria that
 penalise by the sample size lean to fewer classes than on the full data.
 Grids over group classes, transition, family and regression grids are
 refused with \code{latents_unsupported_sensitivity}.

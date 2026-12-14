@@ -20,7 +20,8 @@
 #' @return A `latents_table`, one row per criterion and fitted candidate.
 #'   Raises `latents_unsupported_sensitivity` for a grid it cannot resample
 #'   and `latents_bootstrap_failed` below two usable resamples; warns
-#'   `latents_sensitivity_dropped` for any resample left out.
+#'   `latents_sensitivity_dropped` for any resample left out and, once,
+#'   `latents_unconverged` when refits of a candidate did not converge.
 #' @noRd
 .sensitivity_bootstrap_grid <- function(x, data, iter, n_starts, max_iter, tol,
                                         cores, draws = NULL) {
@@ -106,6 +107,20 @@
       class = "latents_sensitivity_dropped", call = NULL))
   }
   tables <- outcomes[usable]
+  # Non-convergence of the refits, reported once: which candidates, how often.
+  unconverged <- rowSums(do.call(cbind, lapply(outcomes[!lost], function(table) {
+    table$reason %in% "the refit did not converge"
+  })))
+  if (any(unconverged > 0L)) {
+    warning(warningCondition(sprintf(paste(
+      "Refits that did not converge are not eligible in their resample: %s",
+      "(of %d resamples). A candidate that often fails to converge is picked",
+      "less often for that reason alone; see `refit_rate`, or raise `max_iter`."),
+      paste(sprintf("%s in %d", described$candidate[unconverged > 0L],
+                    unconverged[unconverged > 0L]), collapse = ", "),
+      sum(!lost)),
+      class = "latents_unconverged", call = NULL))
+  }
   # Each resample's picks, one row per criterion, in the criteria's order.
   picks <- lapply(tables, .multilpa_enumeration_minima)
   picked <- do.call(cbind, lapply(picks, `[[`, "candidate"))
@@ -163,8 +178,14 @@
 #' @return A one-row data frame: the grid's criteria, `converged`, `reason`.
 #' @noRd
 .sensitivity_grid_refit <- function(family, candidate, resampled, seed) {
-  fit <- tryCatch(family$refit_data(resampled, seed),
-                  error = function(condition) condition)
+  # A refit's own non-convergence warning is not passed on once per refit:
+  # it becomes this row's `reason`, the table's `refit_rate` and one
+  # `latents_unconverged` warning for the whole run.
+  fit <- tryCatch(
+    withCallingHandlers(
+      family$refit_data(resampled, seed),
+      latents_unconverged = function(condition) invokeRestart("muffleWarning")),
+    error = function(condition) condition)
   reason <- if (inherits(fit, "condition")) {
     conditionMessage(fit)
   } else if (!isTRUE(fit$converged)) {
