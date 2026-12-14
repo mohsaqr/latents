@@ -116,7 +116,8 @@
   plain <- inherits(x, "multilpa") &&
     !inherits(x, c("multilpa_covariates", "multilpa_transitions")) &&
     !.latents_is_factor_structure(x$covariance_structure) &&
-    !.latents_is_clark_structure(x$covariance_structure)
+    !.latents_is_clark_structure(x$covariance_structure) &&
+    is.null(x$extra_data$direct) && is.null(x$extra_data$location_direct)
   raw <- if (plain) .multilpa_coefficients_raw(x, "natural")
   positions <- if (plain) .separation_positions(x, names(raw))
   diagonal <- if (plain) apply(positions$covariances, 3L, diag)
@@ -125,7 +126,8 @@
     stop(errorCondition(paste(
       "`what = \"separation\"` is available for a Gaussian profile fit of",
       "`lpa()` or `multilpa()` whose profiles have their own means and a",
-      "diagonal or full covariance; this fit is of another family."),
+      "diagonal or full covariance, without direct effects; this fit is of",
+      "another family."),
       class = "latents_unsupported_inference", call = NULL))
   }
   pairs <- .separation_pairs(x$n_profiles)
