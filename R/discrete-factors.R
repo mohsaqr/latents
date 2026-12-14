@@ -413,11 +413,15 @@
   rows <- .latents_dfactor_rows(theta, spec)
   n <- nrow(spec$codes)
   gradient <- colSums(.latents_dfactor_scores(theta, spec, rows))
-  converged <- best$converged && max(abs(gradient)) / n < 1e-4
+  # Convergence is judged on the reported solution: it is a stationary point
+  # of the log likelihood when the score per observation vanishes, whether EM
+  # met its own tolerance or the quasi-Newton polish finished the work.
+  converged <- all(is.finite(gradient)) && max(abs(gradient)) / n < 1e-6
   if (!converged) {
     warning(warningCondition(sprintf(paste(
-      "The discrete factor model did not converge (%d EM steps, largest",
-      "score per observation %.2g). Raise `max_iter` or `n_starts`."),
+      "The discrete factor model did not converge (%d EM steps and a",
+      "quasi-Newton polish; largest score per observation %.2g). Raise",
+      "`max_iter` or `n_starts`."),
       best$iterations, max(abs(gradient)) / n),
       class = "latents_no_converge", call = NULL))
   }
