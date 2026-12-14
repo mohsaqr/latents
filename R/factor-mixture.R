@@ -45,7 +45,7 @@
 #' @noRd
 .latents_factor_structure <- function(structure) {
   if (!is.character(structure) || length(structure) != 1L || is.na(structure) ||
-      !grepl("^([CU][CU]U|FMM(1|2E|2|3|4)R?)-[0-9]+(\\([0-9]+(,[0-9]+)*(\\|[0-9]+(,[0-9]+)*)*\\))?$",
+      !grepl("^([CU][CU][CU]|[CU]CUU|[CU]UCU|FMM(1|2E|2|3|4)R?)-[0-9]+(\\([0-9]+(,[0-9]+)*(\\|[0-9]+(,[0-9]+)*)*\\))?$",
              structure)) {
     return(NULL)
   }
@@ -55,13 +55,18 @@
   structure <- sub("\\(.*$", "", structure)
   n_factors <- as.integer(sub("^.*-", "", structure))
   if (!.latents_factor_sets_valid(sets, n_factors)) return(NULL)
-  if (grepl("^[CU][CU]U-[0-9]+$", structure)) {
-    code <- substr(structure, 1L, 3L)
+  if (!startsWith(structure, "FMM")) {
+    code <- sub("-[0-9]+$", "", structure)
+    # The letters after the loadings' name the unique variances
+    # (R/factor-mixture-pgmm.R); the four diagonal structures keep the fields
+    # they had.
+    variance_model <- .latents_factor_variance_model(substring(code, 2L))
     return(list(code = code, family = "mfa",
                 loadings_shared = startsWith(code, "C"),
-                uniqueness_shared = substr(code, 2L, 2L) == "C",
+                uniqueness_shared = variance_model %in% c("equal", "isotropic"),
                 n_factors = n_factors, factor_variances = "one",
-                intercepts_shared = FALSE, sets = sets))
+                intercepts_shared = FALSE, sets = sets,
+                variance_model = variance_model))
   }
   models <- .latents_clark_models()
   row <- models[models$model == sub("^FMM(1|2E|2|3|4)R?-.*$", "\\1", structure), ]
@@ -98,7 +103,8 @@
 #' @noRd
 .latents_factor_code <- function(loadings, variance_model, n_factors) {
   letter <- function(value) if (identical(value, "equal")) "C" else "U"
-  sprintf("%s%sU-%d", letter(loadings), letter(variance_model), as.integer(n_factors))
+  sprintf("%s%s-%d", letter(loadings),
+          .latents_factor_variance_letters()[[variance_model]], as.integer(n_factors))
 }
 
 #' The free loadings of one loading matrix
@@ -129,7 +135,7 @@
   per_matrix <- if (is.null(factor$sets)) .latents_factor_free_loadings(d, factor$n_factors) else
     sum(.latents_factor_layout(factor, d)$free)
   loadings <- per_matrix * if (factor$loadings_shared) 1L else k
-  uniquenesses <- d * if (factor$uniqueness_shared) 1L else k
+  uniquenesses <- .latents_factor_unique_count(factor$variance_model, k, d)
   as.integer(loadings + uniquenesses)
 }
 
@@ -333,7 +339,12 @@
       rowSums((loadings %*% piece$theta) * loadings)
   }, numeric(d))
   residual <- matrix(residual, d, k)
-  uniquenesses <- if (factor$uniqueness_shared) {
+  uniquenesses <- if (!.latents_factor_diagonal_model(factor$variance_model)) {
+    # Isotropic, proportional or equal-volume unique variances
+    # (R/factor-mixture-pgmm.R).
+    .latents_factor_unique_update(residual, shares, factor$variance_model,
+                                  state$uniquenesses, min_variance)
+  } else if (factor$uniqueness_shared) {
     matrix(as.vector(residual %*% shares), k, d, byrow = TRUE)
   } else t(residual)
   list(loadings = array(unlist(new_loadings, use.names = FALSE), c(d, q, k)),
@@ -459,9 +470,15 @@
   positions <- which(free, arr.ind = TRUE)
   loading_rows <- if (factor$loadings_shared) 1L else k
   uniqueness_rows <- if (factor$uniqueness_shared) 1L else k
+  # NULL for the four diagonal structures, whose coordinates are the log
+  # unique variances themselves; otherwise log Psi_k = design_k %*% eta
+  # (R/factor-mixture-pgmm.R).
+  design <- .latents_factor_unique_design(factor$variance_model, k, d)
   widths <- c(loadings = loading_rows * nrow(positions),
-              uniquenesses = uniqueness_rows * d)
+              uniquenesses = if (is.null(design)) uniqueness_rows * d else
+                length(design$term))
   list(structure = structure, form = "factor", k = k, d = d, q = q,
+       uniqueness_design = design,
        loadings_shared = factor$loadings_shared,
        uniqueness_shared = factor$uniqueness_shared,
        loadings_of = map(factor$loadings_shared),
@@ -500,7 +517,9 @@
                          continuous[positions[, 1L]], factors[positions[, 2L]]),
          scale = sqrt(diag(covariances[, , row]))[positions[, 1L]])
   })
-  uniqueness_part <- lapply(seq_len(chart$uniqueness_rows), function(row) {
+  uniqueness_part <- if (!is.null(chart$uniqueness_design)) {
+    list(.latents_factor_unique_encode(uniquenesses, chart$uniqueness_design, continuous))
+  } else lapply(seq_len(chart$uniqueness_rows), function(row) {
     list(values = log(uniquenesses[row, ]),
          names = sprintf("log_uniqueness[%s,%s]", label(chart$uniqueness_shared, row),
                          continuous),
@@ -529,6 +548,9 @@
   phi <- unname(phi)
   d <- chart$d
   q <- chart$q
+  if (!is.null(chart$uniqueness_design)) {
+    return(.latents_factor_design_map(phi, chart, derivatives))
+  }
   positions <- chart$positions
   loading_index <- function(row) (row - 1L) * chart$per_loadings + seq_len(chart$per_loadings)
   uniqueness_index <- function(row) chart$offsets[["uniquenesses"]] + (row - 1L) * d + seq_len(d)
@@ -632,7 +654,17 @@
 #'   `"varying"`, each profile its own. With categorical indicators also
 #'   `"rasch"`: every loading one, a Rasch model in each profile.
 #' @param variance_model `"equal"` (default), the same unique variances in
-#'   every profile, or `"varying"`, each profile its own.
+#'   every profile, or `"varying"`, each profile its own. For a mixture of
+#'   factor analysers of continuous indicators (`intercepts = "varying"`,
+#'   `factor_variances = "equal"`) also the other unique-variance structures
+#'   of the parsimonious Gaussian mixture family (McNicholas & Murphy, 2008,
+#'   2010): `"isotropic"`, one unique variance for every indicator and
+#'   profile; `"isotropic_varying"`, one for every indicator of a profile;
+#'   `"proportional"`, each profile's unique variances a multiple of a common
+#'   set; and `"equal_volume"`, each profile its own unique variances with
+#'   the same product in every profile. With `loadings`, these are pgmm's
+#'   twelve structures (`"equal"` loadings: CCU, CUU, CCC, CUC, CCUU, CUCU;
+#'   `"varying"`: UCU, UUU, UCC, UUC, UCUU, UUCU).
 #' @param intercepts `"varying"` (default), each profile its own indicator
 #'   means and factor means of zero, or `"equal"`, the same intercepts in
 #'   every profile and the profiles' factor means free, the first profile's
@@ -1020,6 +1052,10 @@
 #' McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
 #' models. *Statistics and Computing, 18*, 285-296.
 #'
+#' McNicholas, P. D., & Murphy, T. B. (2010). Model-based clustering of
+#' microarray expression data via latent Gaussian mixture models.
+#' *Bioinformatics, 26*, 2705-2712.
+#'
 #' Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
 #' ECM algorithm: A general framework. *Biometrika, 80*, 267-278.
 #'
@@ -1109,7 +1145,9 @@
 #' @export
 fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 loadings = c("equal", "varying", "rasch"),
-                variance_model = c("equal", "varying"),
+                variance_model = c("equal", "varying", "isotropic",
+                                   "isotropic_varying", "proportional",
+                                   "equal_volume"),
                 intercepts = c("varying", "equal"),
                 factor_variances = c("equal", "varying", "zero"), ...,
                 categorical = character(), ordinal = character(),
@@ -1121,7 +1159,8 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   variance_given <- !missing(variance_model)
   .latents_check_data_frame(data, substitute(data))
   loadings <- .latents_match_arg(loadings, c("equal", "varying", "rasch"), "loadings")
-  variance_model <- .latents_match_arg(variance_model, c("equal", "varying"),
+  variance_model <- .latents_match_arg(variance_model,
+                                       names(.latents_factor_variance_letters()),
                                        "variance_model")
   intercepts <- .latents_match_arg(intercepts, c("varying", "equal"), "intercepts")
   factor_variances <- .latents_match_arg(factor_variances,
@@ -1141,6 +1180,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   controls <- list(...)
   structural <- length(profile_covariates) > 0L || length(factor_regressions) > 0L ||
     length(direct_effects) > 0L
+  .latents_factor_check_variance_model(
+    variance_model,
+    c("`categorical`, `ordinal` or `count` indicators" =
+        length(c(categorical, ordinal, count)) > 0L,
+      "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
+      "`intercepts = \"equal\"`" = identical(intercepts, "equal"),
+      "`factor_variances` other than \"equal\"" = !identical(factor_variances, "equal"),
+      "`rotation`" = .latents_rotation_requested(rotation)))
   if (.latents_rotation_requested(rotation) &&
       (structural || length(c(categorical, ordinal, count)) > 0L)) {
     stop(errorCondition(paste(
@@ -1457,8 +1504,16 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       indicator = rep(vars, times = x$n_profiles),
                       unique_variance = as.vector(t(uniquenesses)),
                       stringsAsFactors = FALSE)
+  factor <- .latents_factor_structure(x$covariance_structure)
+  if (!.latents_factor_diagonal_model(factor$variance_model)) {
+    # The unique variances are functions of fewer coordinates
+    # (R/factor-mixture-pgmm.R).
+    frame$standard_error <- .latents_factor_unique_errors(
+      x, frame, .latents_factor_covariance(x, data, vcov_type))
+    return(frame)
+  }
   errors <- .latents_factor_errors(x, data, vcov_type)
-  shared <- .latents_factor_structure(x$covariance_structure)$uniqueness_shared
+  shared <- factor$uniqueness_shared
   key <- .multilpa_parameter_names(data.frame(
     level = "measurement", parameter = "log_uniqueness",
     outcome = if (shared) "shared" else paste0("profile_", frame$profile),
@@ -1547,7 +1602,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                     .latents_fit_factor_names(x))
   list(vars = vars, n_profiles = x$n_profiles, n_factors = n_factors,
        loadings = sharing(factor$loadings_shared),
-       variance_model = sharing(factor$uniqueness_shared),
+       variance_model = factor$variance_model %||% sharing(factor$uniqueness_shared),
        intercepts = sharing(factor$intercepts_shared),
        factor_variances = if (identical(factor$family, "mfa")) "equal" else
          factor$factor_variances,

@@ -11,7 +11,8 @@ fmm(
   n_profiles = 2,
   n_factors = 1,
   loadings = c("equal", "varying", "rasch"),
-  variance_model = c("equal", "varying"),
+  variance_model = c("equal", "varying", "isotropic", "isotropic_varying",
+    "proportional", "equal_volume"),
   intercepts = c("varying", "equal"),
   factor_variances = c("equal", "varying", "zero"),
   ...,
@@ -47,7 +48,17 @@ an indicator may load on more than one factor. See \emph{Rotation}.}
 \code{"rasch"}: every loading one, a Rasch model in each profile.}
 
 \item{variance_model}{\code{"equal"} (default), the same unique variances in
-every profile, or \code{"varying"}, each profile its own.}
+every profile, or \code{"varying"}, each profile its own. For a mixture of
+factor analysers of continuous indicators (\code{intercepts = "varying"},
+\code{factor_variances = "equal"}) also the other unique-variance structures
+of the parsimonious Gaussian mixture family (McNicholas & Murphy, 2008,
+2010): \code{"isotropic"}, one unique variance for every indicator and
+profile; \code{"isotropic_varying"}, one for every indicator of a profile;
+\code{"proportional"}, each profile's unique variances a multiple of a common
+set; and \code{"equal_volume"}, each profile its own unique variances with
+the same product in every profile. With \code{loadings}, these are pgmm's
+twelve structures (\code{"equal"} loadings: CCU, CUU, CCC, CUC, CCUU, CUCU;
+\code{"varying"}: UCU, UUU, UCC, UUC, UCUU, UUCU).}
 
 \item{intercepts}{\code{"varying"} (default), each profile its own indicator
 means and factor means of zero, or \code{"equal"}, the same intercepts in
@@ -559,6 +570,10 @@ McLachlan, G. J., & Peel, D. (2000). \emph{Finite mixture models}. Wiley.
 
 McNicholas, P. D., & Murphy, T. B. (2008). Parsimonious Gaussian mixture
 models. \emph{Statistics and Computing, 18}, 285-296.
+
+McNicholas, P. D., & Murphy, T. B. (2010). Model-based clustering of
+microarray expression data via latent Gaussian mixture models.
+\emph{Bioinformatics, 26}, 2705-2712.
 
 Meng, X.-L., & Rubin, D. B. (1993). Maximum likelihood estimation via the
 ECM algorithm: A general framework. \emph{Biometrika, 80}, 267-278.
