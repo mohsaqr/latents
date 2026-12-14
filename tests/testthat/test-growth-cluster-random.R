@@ -22,6 +22,13 @@ gcr_simulate <- function(seed, n_clusters, n_persons, intercepts, slopes, shares
   long
 }
 
+# Equality within an absolute tolerance (the kit's tolerances are absolute;
+# `expect_equal()` of the third edition compares relative differences).
+expect_close <- function(actual, expected, tolerance) {
+  expect_identical(length(actual), length(expected))
+  expect_lt(max(abs(actual - expected)), tolerance)
+}
+
 # The exact log likelihood of one cluster: every assignment of its persons to
 # classes, each a multivariate normal with the block covariance
 # blockdiag(Z G_k Z' + sigma2_k I) + tau2 11'.
@@ -76,21 +83,19 @@ test_that("a cluster's marginal likelihood equals the dense multivariate normal"
       data$y[rows], cbind(1, data$time[rows]), cbind(1, data$time[rows]),
       data$person[rows], matrix(params$beta, 2L, n_classes),
       .growth_covariances(spec, params), params$sigma2, shares, tau^2)
-    expect_equal(ours$cluster_log_likelihood[1L], dense, tolerance = 1e-8, scale = 1)
+    expect_close(ours$cluster_log_likelihood[1L], dense, 1e-8)
     expect_equal(rowSums(ours$posterior), rep(1, spec$n_groups), tolerance = 1e-10)
     # tau = 0 is the single-level growth mixture.
     flat <- .gcr_evaluate(spec, stats, params, 0, cluster_index, .gcr_rule(15))
-    expect_equal(flat$log_likelihood,
-                 .growth_expectation(spec, stats, params)$log_likelihood,
-                 tolerance = 1e-10, scale = 1)
+    expect_close(flat$log_likelihood,
+                 .growth_expectation(spec, stats, params)$log_likelihood, 1e-10)
     # Invariant: the names of the clusters carry nothing.
     relabelled <- .gcr_evaluate(spec, stats, params, tau, 13L - cluster_index,
                                 .gcr_rule(31))
-    expect_equal(relabelled$log_likelihood, ours$log_likelihood, tolerance = 1e-10,
-                 scale = 1)
+    expect_close(relabelled$log_likelihood, ours$log_likelihood, 1e-10)
     # Invariant: twice the nodes give the same likelihood.
     finer <- .gcr_evaluate(spec, stats, params, tau, cluster_index, .gcr_rule(61))
-    expect_equal(finer$log_likelihood, ours$log_likelihood, tolerance = 1e-8, scale = 1)
+    expect_close(finer$log_likelihood, ours$log_likelihood, 1e-8)
   }
   check(1L)
   check(2L)
@@ -109,34 +114,33 @@ test_that("one class equals lme4's three-level linear mixed model (ML)", {
                           REML = FALSE)
   expect_s3_class(fit, "latents_growth_cluster_random")
   expect_true(as.data.frame(fit, what = "fit")$converged)
-  expect_equal(as.numeric(logLik(fit)), as.numeric(logLik(reference)),
-               tolerance = 1e-4, scale = 1)
+  expect_close(as.numeric(logLik(fit)), as.numeric(logLik(reference)), 1e-4)
   estimates <- as.data.frame(fit)
-  pick <- function(parameter, term) {
-    subset(estimates, estimates$parameter == parameter & estimates$term == term)
+  # The arguments are not named as the columns are: inside `subset()` a column
+  # hides an argument of the same name.
+  pick <- function(kind, name) {
+    subset(estimates, parameter == kind & term == name)
   }
-  expect_equal(c(pick("coefficient", "(Intercept)")$estimate,
+  expect_close(c(pick("coefficient", "(Intercept)")$estimate,
                  pick("coefficient", "time")$estimate),
-               unname(lme4::fixef(reference)), tolerance = 1e-3, scale = 1)
+               unname(lme4::fixef(reference)), 1e-3)
   components <- as.data.frame(lme4::VarCorr(reference))
-  expect_equal(pick("cluster_variance", "(Intercept)")$estimate,
-               subset(components, grp == "school")$vcov, tolerance = 5e-3, scale = 1)
-  expect_equal(pick("residual_variance", "residual")$estimate,
-               subset(components, grp == "Residual")$vcov, tolerance = 5e-3, scale = 1)
-  expect_equal(pick("random_variance", "(Intercept)")$estimate,
+  expect_close(pick("cluster_variance", "(Intercept)")$estimate,
+               subset(components, grp == "school")$vcov, 5e-3)
+  expect_close(pick("residual_variance", "residual")$estimate,
+               subset(components, grp == "Residual")$vcov, 5e-3)
+  expect_close(pick("random_variance", "(Intercept)")$estimate,
                subset(components, grp == "person" & var1 == "(Intercept)" &
-                        is.na(var2))$vcov, tolerance = 5e-3, scale = 1)
-  expect_equal(pick("random_variance", "time")$estimate,
-               subset(components, grp == "person" & var1 == "time" & is.na(var2))$vcov,
-               tolerance = 5e-3, scale = 1)
+                        is.na(var2))$vcov, 5e-3)
+  expect_close(pick("random_variance", "time")$estimate,
+               subset(components, grp == "person" & var1 == "time" & is.na(var2))$vcov, 5e-3)
   # Standard errors of the fixed effects against lme4's.
   expect_equal(c(pick("coefficient", "(Intercept)")$se, pick("coefficient", "time")$se),
                unname(sqrt(diag(as.matrix(stats::vcov(reference))))),
                tolerance = 0.02)
   expect_equal(nrow(as.data.frame(fit, what = "clusters")), 30L)
-  expect_equal(as.data.frame(fit, what = "clusters")$effect,
-               unname(lme4::ranef(reference)$school[["(Intercept)"]]),
-               tolerance = 5e-3, scale = 1)
+  expect_close(as.data.frame(fit, what = "clusters")$effect,
+               unname(lme4::ranef(reference)$school[["(Intercept)"]]), 5e-3)
 })
 
 test_that("two classes and the cluster variance are recovered", {
@@ -156,12 +160,10 @@ test_that("two classes and the cluster variance are recovered", {
   intercepts <- subset(estimates, parameter == "coefficient" & term == "(Intercept)")
   slopes <- subset(estimates, parameter == "coefficient" & term == "time")
   low <- which.min(intercepts$estimate)
-  expect_equal(intercepts$estimate[c(low, 3L - low)], c(0, 4), tolerance = 0.3, scale = 1)
-  expect_equal(slopes$estimate[c(low, 3L - low)], c(1, -0.5), tolerance = 0.3, scale = 1)
-  expect_equal(subset(estimates, parameter == "cluster_variance")$estimate, 0.8,
-               tolerance = 0.4, scale = 1)
-  expect_equal(subset(estimates, parameter == "class_share")$estimate[low], 0.55,
-               tolerance = 0.08, scale = 1)
+  expect_close(intercepts$estimate[c(low, 3L - low)], c(0, 4), 0.3)
+  expect_close(slopes$estimate[c(low, 3L - low)], c(1, -0.5), 0.3)
+  expect_close(subset(estimates, parameter == "cluster_variance")$estimate, 0.8, 0.4)
+  expect_close(subset(estimates, parameter == "class_share")$estimate[low], 0.55, 0.08)
   expect_true(all(is.finite(estimates$se)))
   persons <- as.data.frame(fit, what = "persons")
   expect_equal(nrow(persons), 320L)
