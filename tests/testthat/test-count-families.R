@@ -5,7 +5,7 @@
 skip_on_cran()
 
 count_family_fit <- function(data, vars, n_profiles = 2, ...) {
-  quietly(lpa(data, vars, n_profiles, count = vars, n_starts = 4, seed = 1, ...),
+  quietly(lca(data, vars, n_profiles, count = vars, n_starts = 4, seed = 1, ...),
           "latents_single_level")
 }
 
@@ -308,7 +308,7 @@ test_that("a two-class design is recovered, with the right parameter count", {
   }))
 })
 
-test_that("the binomial with a constant equals the binomial with a column, and lca() takes it", {
+test_that("a constant and a column of trials agree, and lpa() takes the model beside a continuous indicator", {
   design <- recovery_data("binomial")
   data <- transform(design$data, a = pmin(a, 8), b = pmin(b, 8), c = pmin(c, 8), eight = 8)
   constant <- count_family_fit(data, c("a", "b", "c"), 2, count_model = "binomial",
@@ -316,10 +316,17 @@ test_that("the binomial with a constant equals the binomial with a column, and l
   column <- count_family_fit(data, c("a", "b", "c"), 2, count_model = "binomial",
                              count_trials = "eight")
   expect_equal(constant$log_likelihood, column$log_likelihood, tolerance = 1e-10)
-  through_lca <- quietly(lca(data, c("a", "b", "c"), 2, count = c("a", "b", "c"),
+  named <- count_family_fit(data, c("a", "b", "c"), 2, count_model = "binomial",
+                            count_trials = c(c = "eight", a = "eight", b = "eight"))
+  expect_equal(named$log_likelihood, constant$log_likelihood, tolerance = 1e-10)
+  set.seed(41)
+  data$x <- rnorm(nrow(data), c(0, 1.5)[design$profile])
+  through_lpa <- quietly(lpa(data, c("x", "a", "b", "c"), 2, count = c("a", "b", "c"),
                              count_model = "binomial", count_trials = 8,
                              n_starts = 4, seed = 1), "latents_single_level")
-  expect_equal(through_lca$log_likelihood, constant$log_likelihood, tolerance = 1e-6)
+  expect_true(through_lpa$converged)
+  expect_identical(through_lpa$n_parameters, 1L + 2L + 2L + 6L)
+  expect_true(all(through_lpa$count_means > 0 & through_lpa$count_means < 1))
 })
 
 test_that("missing counts contribute nothing", {
