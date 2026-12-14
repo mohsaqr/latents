@@ -155,7 +155,7 @@ impute_from <- function(x, m = 5, parameters = c("bootstrap", "estimates"),
       !inherits(x, "multilpa") ||
         inherits(x, c("multilpa_covariates", "multilpa_transitions",
                       "multilpa_known_class", "multilpa_lta"))],
-    "a two-level model"[!is.null(x$id) || isTRUE(x$n_group_classes > 1L)],
+    "a two-level model"[!isTRUE(x$single_level) || isTRUE(x$n_group_classes > 1L)],
     "repeated occasions"[!is.null(x$time)],
     "a full covariance within classes"[
       !identical(x$covariance_model %||% "diagonal", "diagonal") ||
@@ -198,6 +198,9 @@ impute_from <- function(x, m = 5, parameters = c("bootstrap", "estimates"),
     start = starting_values(x)))
   fixed <- x$fixed %||% character()
   if (length(fixed) > 0L) arguments$fixed <- fixed
+  # A single-level refit, as the fit was made: `id = NULL` gives every row of
+  # the bootstrap sample its own unit, a row drawn twice being two units.
+  arguments["id"] <- list(NULL)
   arguments
 }
 
@@ -217,14 +220,16 @@ impute_from <- function(x, m = 5, parameters = c("bootstrap", "estimates"),
       class = "latents_imputation_failed", call = NULL))
   }
   row.names(sample) <- NULL
+  sample[[x$id]] <- NULL
   refit <- tryCatch(
     .multilpa_quiet_single_level(do.call(multilpa, c(list(data = sample), arguments))),
     error = function(error) {
       failed(sprintf("%s (%s)", conditionMessage(error), class(error)[1L]))
     })
   if (!isTRUE(refit$converged)) failed("it did not converge.")
-  same_categories <- identical(lapply(refit$response_probabilities, colnames),
-                               lapply(x$response_probabilities, colnames))
+  same_categories <- identical(lapply(refit$response_probabilities, dim),
+                               lapply(x$response_probabilities, dim)) &&
+    identical(refit$categorical_values, x$categorical_values)
   if (!same_categories) {
     failed("the bootstrap sample lacks a category of a categorical indicator.")
   }

@@ -146,6 +146,33 @@ test_that("pooled differences, probabilities and slopes keep their structure", {
   expect_equal(pooled_slopes$estimate, by_hand, tolerance = 1e-6)
 })
 
+test_that("pseudo-class membership regression is the pooled logit of the draws", {
+  data <- .pc_data()
+  fit <- .pc_fit(data)
+  draws <- 4L
+  set.seed(8)
+  pooled <- as.data.frame(r3step(fit, data, "z", draws = draws, vcov_type = "observed"))
+  classes <- .pc_draws(fit, draws, 8)
+  # The last class is the reference: the logit of class 1 against class 2.
+  fits <- lapply(classes, function(class) {
+    summary(stats::glm(I(class == 1L) ~ z, family = stats::binomial(),
+                       data = data))$coefficients
+  })
+  estimates <- vapply(fits, function(table) table[, "Estimate"], numeric(2))
+  variances <- vapply(fits, function(table) table[, "Std. Error"]^2, numeric(2))
+  total <- rowMeans(variances) + (1 + 1 / draws) * apply(estimates, 1L, stats::var)
+  expect_identical(pooled$term, c("(Intercept)", "z"))
+  expect_equal(pooled$estimate, unname(rowMeans(estimates)), tolerance = 1e-5)
+  expect_equal(pooled$standard_error, unname(sqrt(total)), tolerance = 1e-4)
+  expect_true(all(c("df", "within", "between", "fmi") %in% names(pooled)))
+  # Without `draws` the table is the corrected regression, as before.
+  expect_identical(r3step(fit, data, "z"), r3step(fit, data, "z", draws = NULL))
+  expect_false("df" %in% names(r3step(fit, data, "z")))
+  expect_error(r3step(fit, data, "z", draws = 1), class = "latents_bad_argument")
+  expect_error(r3step(fit, data, "z", draws = 5, dif = "z"),
+               class = "latents_unsupported_three_step")
+})
+
 test_that("pseudo-class arguments fail by class", {
   data <- .pc_data()
   fit <- .pc_fit(data)
@@ -241,13 +268,18 @@ test_that("categorical imputations keep the type and the class-conditional frequ
   # By hand: P(k | observed items) from the class sizes and the response
   # probabilities, then the probability of "yes" for the missing item.
   sizes <- as.vector(fit$profile_probabilities)
+  # A block's columns follow the fit's record of the indicator's values.
+  column <- function(name, value) {
+    match(as.character(value), as.character(fit$categorical_values[[name]]))
+  }
   likelihood <- vapply(seq_len(2L), function(k) {
     Reduce(`*`, lapply(vars[-1L], function(name) {
-      as.matrix(fit$response_probabilities[[name]])[k, as.character(data[[name]][absent])]
+      unname(as.matrix(fit$response_probabilities[[name]]))[
+        k, column(name, data[[name]][absent])]
     })) * sizes[k]
   }, numeric(sum(absent)))
   posterior <- likelihood / rowSums(likelihood)
-  yes <- as.matrix(fit$response_probabilities[["u1"]])[, "yes"]
+  yes <- unname(as.matrix(fit$response_probabilities[["u1"]]))[, column("u1", "yes")]
   expected <- mean(posterior %*% yes)
   drawn <- mean(vapply(completed, function(set) mean(set$u1[absent] == "yes"),
                        numeric(1)))
@@ -255,7 +287,7 @@ test_that("categorical imputations keep the type and the class-conditional frequ
   expect_lt(abs(drawn - expected), 4 * sqrt(expected * (1 - expected) / cells))
   # Within the units whose observed items point to one class, the imputed
   # frequency is that class's probability.
-  sure <- posterior[, 2L] > 0.99
+  sure <- posterior[, which.max(yes)] > 0.99
   expect_gt(sum(sure), 10L)
   drawn_sure <- mean(vapply(completed, function(set) {
     mean(set$u1[absent][sure] == "yes")
@@ -273,12 +305,14 @@ test_that("continuous imputations have the class-conditional mean", {
   # Rows with `a` missing and `b`, `c` observed.
   rows <- which(is.na(data$a) & !is.na(data$b))
   sizes <- as.vector(fit$profile_probabilities)
+  at <- function(name) match(name, .multilpa_continuous_names(fit))
   density <- vapply(seq_len(2L), function(k) {
-    sizes[k] * stats::dnorm(data$b[rows], fit$means[k, "b"], sqrt(fit$variances[k, "b"])) *
-      stats::dnorm(data$c[rows], fit$means[k, "c"], sqrt(fit$variances[k, "c"]))
+    sizes[k] *
+      stats::dnorm(data$b[rows], fit$means[k, at("b")], sqrt(fit$variances[k, at("b")])) *
+      stats::dnorm(data$c[rows], fit$means[k, at("c")], sqrt(fit$variances[k, at("c")]))
   }, numeric(length(rows)))
   posterior <- density / rowSums(density)
-  expected <- mean(posterior %*% fit$means[, "a"])
+  expected <- mean(posterior %*% fit$means[, at("a")])
   values <- vapply(completed, function(set) set$a[rows], numeric(length(rows)))
   expect_lt(abs(mean(values) - expected), 4 * stats::sd(values) / sqrt(length(values)))
 })
@@ -296,11 +330,14 @@ test_that("imputations are reproducible from the seed and leave the stream alone
 
 test_that("pool_imputations() takes the completed data sets", {
   data <- .imp_profile_data()
-  data$g <- seq_len(nrow(data))
   fit <- .imp_profile_fit(data)
   completed <- quietly(impute_from(fit, m = 2, seed = 1))
-  expect_identical(.multilpa_completed_data(completed), unname(unclass(completed)),
-                   ignore_attr = TRUE)
+  expect_equal(.multilpa_completed_data(completed), unclass(completed),
+               ignore_attr = TRUE)
+  pooled <- quietly(pool_imputations(completed, c("a", "b", "c"), id = NULL,
+                                     n_profiles = 2, n_starts = 2, seed = 1))
+  expect_s3_class(pooled, "latents_pooled")
+  expect_true(all(as.data.frame(pooled)$between >= 0))
 })
 
 test_that("impute_from() fails by class", {
