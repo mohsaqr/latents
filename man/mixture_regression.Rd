@@ -51,7 +51,8 @@ mixture_regression(
   random_cross_covariance = FALSE,
   positive = c("lognormal", "normal"),
   binary_random = NULL,
-  random_membership = FALSE
+  random_membership = FALSE,
+  cluster_random = c("none", "intercept")
 )
 }
 \arguments{
@@ -291,6 +292,8 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 
 \item{integration_points}{Quadrature points per random effect of a growth
 mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
+
+\item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 15). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.}
 
 \item{positive, binary_random}{The two parts of a \code{family = "two_part"}
 outcome (an error with the others); see \link{growth-two-part}.}
