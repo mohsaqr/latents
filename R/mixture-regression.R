@@ -552,11 +552,25 @@ mixture_regression <- function(formula, data, n_classes,
                    random_cross_covariance = FALSE,
                    positive = c("lognormal", "normal"), binary_random = NULL,
                    random_membership = FALSE, restrict = NULL,
-                   training = NULL) {
+                   training = NULL,
+                   dropout = c("none", "class", "trend", "selection")) {
   # Order restrictions (R/order-restrictions.R) belong to the plain mixture
   # regression; every other engine refuses them here, before it is chosen.
   .restrict_check_scope(restrict, formula, family, random, known_class, constraints,
                         weights, cluster, n_group_classes, random_membership)
+  # A dropout model (R/growth-dropout.R) belongs to a Gaussian growth mixture.
+  dropout <- .latents_match_arg(dropout, .dropout_levels(), "dropout")
+  .dropout_check_arguments(dropout, c(
+    "one outcome (a single formula)" = !.mvr_is_multivariate(formula),
+    "`random`" = !is.null(random),
+    "`family = \"gaussian\"`" = identical(family, "gaussian") ||
+      identical(family, eval(formals()$family)),
+    "persons classified (`class_level = \"group\"`)" = identical(class_level, "group"),
+    "no `cluster`" = is.null(cluster), "no `weights`" = is.null(weights),
+    "no `known_class`" = is.null(known_class),
+    "`residual_correlation = \"none\"`" = identical(residual_correlation, "none") ||
+      identical(residual_correlation, eval(formals()$residual_correlation)),
+    "`random_membership = FALSE`" = isFALSE(random_membership)))
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
@@ -852,6 +866,11 @@ mixture_regression <- function(formula, data, n_classes,
       fit$sampling_weights <- spec$sampling_weights
       if (!identical(vcov_type, "none")) {
         fit$inference <- .growth_inference(fit, vcov_type)
+      }
+      if (!identical(dropout, "none")) {
+        time_name <- .dropout_time_name(random, formula, data)
+        fit$dropout <- .dropout_fit(fit, data[[time_name]][spec$kept_rows], dropout,
+                                    time_name, as.integer(max_iter))
       }
       fit
     }

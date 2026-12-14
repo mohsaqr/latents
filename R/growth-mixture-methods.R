@@ -724,6 +724,8 @@
     "random_effects", "trajectories", "individual", "starts",
     if (!is.null(x$spec$cluster)) c("group_classes", "clusters"),
     if (.growth_is_occasion(x$spec)) "residual_variances",
+    # Only a fit made with `dropout` has them (R/growth-dropout.R).
+    if (!is.null(x$dropout)) .dropout_tables(),
     # Only a fit made with a preset of another program's defaults has it.
     if (!is.null(x$defaults)) "defaults")
 }
@@ -733,6 +735,7 @@
                           data = NULL, truth = NULL) {
   # The preset's settings: a plain table, with no estimates to lay out.
   if (identical(what, "defaults")) return(.latents_defaults_frame(x))
+  if (what %in% .dropout_tables()) return(.dropout_table(x, what, level))
   needs_inference <- what %in% c("coefficients", "classes", "random", "membership",
                                  "trajectories", "group_classes", "residual_variances")
   inference <- if (needs_inference) .growth_resolve_inference(x, vcov_type)

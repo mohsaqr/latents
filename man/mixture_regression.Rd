@@ -53,7 +53,8 @@ mixture_regression(
   binary_random = NULL,
   random_membership = FALSE,
   restrict = NULL,
-  training = NULL
+  training = NULL,
+  dropout = c("none", "class", "trend", "selection")
 )
 }
 \arguments{
@@ -327,6 +328,7 @@ for the treated, this is the complier average causal effect mixture.
 Not combined with \code{id}-level classes, \code{random}, \code{cluster}, \code{weights},
 \code{known_class}, several outcomes or the survival families
 (\code{latents_bad_argument}).}
+\item{dropout}{A dropout model estimated with a Gaussian growth mixture (\code{random}), as a sensitivity analysis for occasions not missing at random. \code{"none"} (default) fits no dropout model. \code{"class"} gives each class its own hazard of leaving at each occasion (latent-class dropout; Roy, 2003; Muthén et al., 2011); \code{"trend"} gives each class a hazard whose logit is linear in time; \code{"selection"} is the selection model of Diggle and Kenward (1994) with classes, in which the logit also depends on the outcome at the previous occasion and on the outcome at the current one, integrated over its distribution where the person has left (Gauss-Hermite quadrature; every person must be observed at every occasion up to the last). Occasions are the distinct values of the time variable (the first numeric variable of \code{random}, or else of the formula's predictors), and a person leaves at the first occasion after the last observed one. The fit itself stays the missing-at-random fit; \code{get_results(fit, "dropout")} returns the hazards by class and occasion with standard errors, \code{get_results(fit, "dropout_coefficients")} the coefficients of the dropout model on the logit scale, \code{get_results(fit, "dropout_comparison")} the growth parameters with and without the dropout model, and \code{get_results(fit, "dropout_fit")} its log likelihood and convergence.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
