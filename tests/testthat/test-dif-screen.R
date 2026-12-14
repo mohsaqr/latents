@@ -194,7 +194,7 @@ test_that("refit = TRUE refits with the flagged effects and compares", {
   data <- dif_profile_data()
   fit <- dif_profile_fit(data)
   screen <- score_tests(fit)
-  comparison <- score_tests(fit, refit = TRUE)
+  comparison <- quietly(score_tests(fit, refit = TRUE))
   expect_s3_class(comparison, "latents_table")
   expect_named(comparison, c("quantity", "screened", "refitted", "change"))
   terms <- with(subset(screen, flagged), sprintf("%s ~ %s", indicator, covariate))
@@ -250,7 +250,10 @@ test_that("without direct effects few cells are flagged (reported, ten seeds eac
   flag_rate <- function(make, fit_with) {
     screens <- lapply(seq_len(10), function(seed) {
       fit <- fit_with(make(seed = seed, n = 300, effect = 0))
-      tryCatch(score_tests(fit), latents_unsupported_fit_statistic = function(e) NULL)
+      # A fit the screen refuses (a parameter on its bound, a singular
+      # information) is counted and reported, not screened.
+      tryCatch(score_tests(fit), latents_unsupported_fit_statistic = function(e) NULL,
+               latents_singular_information = function(e) NULL)
     })
     screened <- Filter(Negate(is.null), screens)
     flags <- unlist(lapply(screened, function(screen) screen$flagged))
