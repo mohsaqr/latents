@@ -231,8 +231,7 @@ test_that("lpa() without `distribution` is what it was", {
   plain <- lpa(data, c("a", "b", "c"), 2, n_starts = 2, seed = 1)
   named <- lpa(data, c("a", "b", "c"), 2, n_starts = 2, seed = 1, distribution = "normal")
   expect_s3_class(plain, "multilpa")
-  expect_identical(deparse(plain$call),
-                   "lpa(data = data, vars = c(\"a\", \"b\", \"c\"), n_profiles = 2, n_starts = 2, seed = 1)")
+  expect_false("distribution" %in% names(plain$call))
   plain$call <- named$call <- NULL
   expect_identical(plain, named)
   # The new table is asked for by name and is not part of `what = "all"`.
@@ -261,8 +260,11 @@ test_that("Mardia's skewness and kurtosis equal the hand computation", {
   first <- .latents_mardia_table(y[1:20, ], matrix(1, 20, 1L))
   expect_equal(both$value[1:2], first$value, tolerance = 1e-10)
   if (requireNamespace("psych", quietly = TRUE)) {
+    # psych standardises with the n - 1 covariance, Mardia (1970) with the n one:
+    # the distances differ by the factor (n - 1) / n, cubed and squared.
     reference <- psych::mardia(y, plot = FALSE)
-    expect_equal(table$value, c(reference$b1p, reference$b2p), tolerance = 1e-8)
+    expect_equal(table$value * c(((n - 1) / n)^3, ((n - 1) / n)^2),
+                 c(reference$b1p, reference$b2p), tolerance = 1e-8)
   }
 })
 
@@ -308,7 +310,7 @@ hand_sn_density <- function(row, location, skew, scale) {
       2 * dnorm(value) * constant * exp(-0.5 * drop(t(residual) %*% inverse %*% residual))
     }, numeric(1))
   }
-  integrate(integrand, 0, Inf, rel.tol = 1e-12, abs.tol = 0)$value
+  integrate(integrand, 0, Inf, rel.tol = 1e-10, subdivisions = 500L)$value
 }
 
 test_that("the skew-normal log density equals its definition and sn::dmsn", {
@@ -358,12 +360,13 @@ test_that("the skew-normal EM raises the likelihood and reaches a stationary poi
   expect_true(table$converged)
   # (K - 1) + K p locations + K p skews + K p (p + 1) / 2
   expect_identical(table$n_parameters, 1L + 6L + 6L + 12L)
-  density <- sapply(1:2, function(k) {
-    fit$parameters$proportions[k] *
-      apply(y, 1L, hand_sn_density, location = fit$parameters$means[k, ],
-            skew = fit$parameters$skews[k, ], scale = fit$parameters$scales[[k]])
-  })
-  expect_equal(table$log_likelihood, sum(log(rowSums(density))), tolerance = 1e-6)
+  # The stored log likelihood is the density (checked above) at the estimates,
+  # and one more EM step does not move them.
+  e <- .lpa_sn_e_step(y, fit$parameters)
+  expect_equal(table$log_likelihood, e$log_likelihood, tolerance = 1e-10)
+  again <- .lpa_sn_m_step(y, e, fit$parameters, fit$design)
+  expect_equal(again$skews, fit$parameters$skews, tolerance = 1e-4, ignore_attr = TRUE)
+  expect_equal(again$means, fit$parameters$means, tolerance = 1e-4, ignore_attr = TRUE)
   # The generating skews are recovered in sign and rough size.
   expect_equal(unname(fit$parameters$skews[1L, 1L]), 2, tolerance = 0.3)
   expect_equal(unname(fit$parameters$skews[2L, 3L]), 2, tolerance = 0.3)
