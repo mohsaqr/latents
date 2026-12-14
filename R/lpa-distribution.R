@@ -1,0 +1,759 @@
+# Non-normal within-profile distributions for lpa(): mixtures of multivariate t
+# distributions (Peel & McLachlan 2000) and of multivariate skew-normal
+# distributions (Cabral, Lachos & Prates 2012), reached through `distribution`.
+# The normal engine is not touched: `distribution = "normal"` never enters this
+# file.
+
+#' The distributions `lpa()` names, and the ones it fits
+#' @return A character vector.
+#' @noRd
+.lpa_distribution_choices <- function() c("normal", "t", "skew_normal", "skew_t")
+
+#' Log density of a multivariate t distribution
+#'
+#' @param y Numeric matrix, one row per observation.
+#' @param mean Location vector.
+#' @param scale Positive definite scale matrix.
+#' @param df Degrees of freedom, positive.
+#' @return A list with `log_density` and the squared Mahalanobis distances
+#'   `distance`, one value per row of `y`.
+#' @noRd
+.lpa_t_log_density <- function(y, mean, scale, df) {
+  stopifnot("`y` must be a numeric matrix" = is.matrix(y) && is.numeric(y),
+            "`mean` must have one value per column of `y`" = length(mean) == ncol(y),
+            "`df` must be a single positive number" =
+              length(df) == 1L && is.finite(df) && df > 0)
+  p <- ncol(y)
+  root <- chol(scale)
+  centred <- t(y) - mean
+  distance <- colSums(backsolve(root, centred, transpose = TRUE)^2)
+  log_density <- lgamma((df + p) / 2) - lgamma(df / 2) - (p / 2) * log(df * pi) -
+    sum(log(diag(root))) - ((df + p) / 2) * log1p(distance / df)
+  list(log_density = log_density, distance = distance)
+}
+
+#' E step of a t mixture
+#'
+#' @param y Data matrix.
+#' @param parameters List with `proportions`, `means` (profiles in rows),
+#'   `scales` (list of matrices) and `df` (one per profile).
+#' @return A list with the posteriors, the scale-mixture weights
+#'   `u = (df + p) / (df + distance)` and the log likelihood.
+#' @noRd
+.lpa_t_e_step <- function(y, parameters) {
+  p <- ncol(y)
+  profiles <- seq_along(parameters$proportions)
+  parts <- lapply(profiles, function(k) {
+    .lpa_t_log_density(y, parameters$means[k, ], parameters$scales[[k]],
+                       parameters$df[[k]])
+  })
+  joint <- vapply(profiles, function(k) {
+    log(parameters$proportions[[k]]) + parts[[k]]$log_density
+  }, numeric(nrow(y)))
+  dim(joint) <- c(nrow(y), length(profiles))
+  # log-sum-exp across profiles
+  top <- apply(joint, 1L, max)
+  row_log <- top + log(rowSums(exp(joint - top)))
+  weights <- vapply(profiles, function(k) {
+    (parameters$df[[k]] + p) / (parameters$df[[k]] + parts[[k]]$distance)
+  }, numeric(nrow(y)))
+  dim(weights) <- dim(joint)
+  list(posteriors = exp(joint - row_log), weights = weights,
+       log_likelihood = sum(row_log))
+}
+
+#' Degrees-of-freedom update of a t mixture
+#'
+#' The root of Peel & McLachlan's (2000) equation
+#' `log(v/2) - digamma(v/2) + 1 + mean(log u - u) + digamma((v0+p)/2) -
+#' log((v0+p)/2) = 0`, whose left side decreases in `v`, so a sign at a bound
+#' puts the estimate on that bound.
+#'
+#' @param constant The posterior-weighted mean of `log u - u`, plus the
+#'   correction `digamma((v0 + p) / 2) - log((v0 + p) / 2)`.
+#' @param bounds Lower and upper bound of the degrees of freedom.
+#' @return The updated degrees of freedom.
+#' @noRd
+.lpa_t_update_df <- function(constant, bounds) {
+  equation <- function(df) log(df / 2) - digamma(df / 2) + 1 + constant
+  if (equation(bounds[[2L]]) >= 0) return(bounds[[2L]])
+  if (equation(bounds[[1L]]) <= 0) return(bounds[[1L]])
+  stats::uniroot(equation, bounds, tol = 1e-12)$root
+}
+
+#' M step of a t mixture
+#'
+#' @param y Data matrix.
+#' @param e The E step.
+#' @param df_old Degrees of freedom the E step used.
+#' @param design List with `variance_model`, `covariance_model`, `df_model`,
+#'   `df_bounds`, and `df_fixed` (`NULL` when estimated).
+#' @return The updated parameter list.
+#' @noRd
+.lpa_t_m_step <- function(y, e, df_old, design) {
+  n <- nrow(y)
+  p <- ncol(y)
+  profiles <- seq_len(ncol(e$posteriors))
+  sizes <- colSums(e$posteriors)
+  joint_weights <- e$posteriors * e$weights
+  means <- t(vapply(profiles, function(k) {
+    colSums(joint_weights[, k] * y) / sum(joint_weights[, k])
+  }, numeric(p)))
+  dim(means) <- c(length(profiles), p)
+  scatter <- lapply(profiles, function(k) {
+    crossprod(sqrt(joint_weights[, k]) * t(t(y) - means[k, ]))
+  })
+  scales <- if (identical(design$variance_model, "equal")) {
+    rep(list(Reduce(`+`, scatter) / n), length(profiles))
+  } else {
+    Map(function(matrix, size) matrix / size, scatter, sizes)
+  }
+  if (identical(design$covariance_model, "diagonal")) {
+    scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
+  }
+  df <- design$df_fixed %||% {
+    # E[log U | y] = log u + digamma((v0 + p) / 2) - log((v0 + p) / 2)
+    correction <- digamma((df_old + p) / 2) - log((df_old + p) / 2)
+    weighted <- colSums(e$posteriors * (log(e$weights) - e$weights))
+    if (identical(design$df_model, "equal")) {
+      rep(.lpa_t_update_df(sum(weighted + sizes * correction) / n, design$df_bounds),
+          length(profiles))
+    } else {
+      vapply(profiles, function(k) {
+        .lpa_t_update_df(weighted[[k]] / sizes[[k]] + correction[[k]], design$df_bounds)
+      }, numeric(1))
+    }
+  }
+  list(proportions = sizes / n, means = means, scales = scales, df = df)
+}
+
+#' EM for a t mixture from one starting partition
+#'
+#' @param y Data matrix.
+#' @param partition Integer starting assignment, one value per row.
+#' @param design The model design (see `.lpa_t_m_step()`), with `max_iter`,
+#'   `tol` and `min_variance`.
+#' @return A list with the parameters, posteriors, log likelihood, iteration
+#'   count, `converged`, and `failed` with a reason when the start was dropped.
+#' @noRd
+.lpa_t_em <- function(y, partition, design) {
+  n_profiles <- design$n_profiles
+  failed <- function(reason) list(failed = reason, log_likelihood = -Inf,
+                                  converged = FALSE, iterations = 0L)
+  usable <- function(parameters) {
+    all(parameters$proportions * nrow(y) > 1) &&
+      all(vapply(parameters$scales, function(scale) {
+        all(is.finite(scale)) && all(diag(scale) > design$min_variance) &&
+          all(eigen(scale, symmetric = TRUE, only.values = TRUE)$values >
+                design$min_variance * 1e-4)
+      }, logical(1)))
+  }
+  hard <- outer(partition, seq_len(n_profiles), `==`) + 0
+  skewed <- identical(design$distribution, "skew_normal")
+  e_step <- if (skewed) .lpa_sn_e_step else .lpa_t_e_step
+  m_step <- if (skewed) .lpa_sn_m_step else
+    function(y, e, parameters, design) .lpa_t_m_step(y, e, parameters$df, design)
+  start_df <- design$df_fixed %||% rep(design$df_start, n_profiles)
+  parameters <- if (skewed) .lpa_sn_start(y, hard, design) else .lpa_t_m_step(
+    y, list(posteriors = hard, weights = matrix(1, nrow(y), n_profiles)),
+    start_df, utils::modifyList(design, list(df_fixed = start_df)))
+  if (!usable(parameters)) return(failed("an empty profile or a singular scale at the start"))
+  previous <- -Inf
+  iterations <- 0L
+  converged <- FALSE
+  # A genuine loop: EM is a recursion whose length is not known in advance.
+  repeat {
+    e <- e_step(y, parameters)
+    if (!is.finite(e$log_likelihood)) return(failed("a non-finite log likelihood"))
+    if (iterations > 0L && abs(e$log_likelihood - previous) < design$tol) {
+      converged <- TRUE
+      break
+    }
+    if (iterations >= design$max_iter) break
+    previous <- e$log_likelihood
+    updated <- m_step(y, e, parameters, design)
+    if (!usable(updated)) return(failed("an empty profile or a singular scale"))
+    parameters <- updated
+    iterations <- iterations + 1L
+  }
+  list(failed = NA_character_, parameters = parameters, posteriors = e$posteriors,
+       log_likelihood = e$log_likelihood,
+       iterations = iterations, converged = converged)
+}
+
+#' Log density of a multivariate skew-normal distribution
+#'
+#' The distribution of `location + skew * |u| + e`, with `u` standard normal
+#' and `e` normal with covariance `scale` (Azzalini & Dalla Valle 1996 in the
+#' parameters of Cabral, Lachos & Prates 2012, which are also those of
+#' Asparouhov & Muthen 2016): `2 * dnorm_p(y; location, scale + skew skew') *
+#' pnorm(a)`, where `a = m * skew' scale^-1 (y - location)` and
+#' `m^2 = 1 / (1 + skew' scale^-1 skew)`.
+#'
+#' @param y Numeric matrix, one row per observation.
+#' @param location,skew Vectors, one value per column of `y`.
+#' @param scale Positive definite matrix.
+#' @return A list with `log_density`, the conditional mean `truncated_mean` of
+#'   `u` before truncation and its standard deviation `m`.
+#' @noRd
+.lpa_sn_log_density <- function(y, location, skew, scale) {
+  stopifnot("`y` must be a numeric matrix" = is.matrix(y) && is.numeric(y),
+            "`location` and `skew` must have one value per column of `y`" =
+              length(location) == ncol(y) && length(skew) == ncol(y))
+  p <- ncol(y)
+  centred <- t(y) - location
+  solved_skew <- chol2inv(chol(scale)) %*% skew
+  m <- 1 / sqrt(1 + sum(skew * solved_skew))
+  truncated_mean <- m^2 * drop(crossprod(centred, solved_skew))
+  root <- chol(scale + tcrossprod(skew))
+  distance <- colSums(backsolve(root, centred, transpose = TRUE)^2)
+  log_density <- log(2) - (p / 2) * log(2 * pi) - sum(log(diag(root))) - distance / 2 +
+    stats::pnorm(truncated_mean / m, log.p = TRUE)
+  list(log_density = log_density, truncated_mean = truncated_mean, m = m)
+}
+
+#' E step of a skew-normal mixture
+#'
+#' @param y Data matrix.
+#' @param parameters List with `proportions`, `means` (the locations, profiles
+#'   in rows), `skews` (profiles in rows) and `scales`.
+#' @return A list with the posteriors, the first and second conditional
+#'   moments of the truncated variable (`first`, `second`, one column per
+#'   profile, not yet multiplied by the posteriors) and the log likelihood.
+#' @noRd
+.lpa_sn_e_step <- function(y, parameters) {
+  profiles <- seq_along(parameters$proportions)
+  parts <- lapply(profiles, function(k) {
+    .lpa_sn_log_density(y, parameters$means[k, ], parameters$skews[k, ],
+                        parameters$scales[[k]])
+  })
+  joint <- vapply(profiles, function(k) {
+    log(parameters$proportions[[k]]) + parts[[k]]$log_density
+  }, numeric(nrow(y)))
+  dim(joint) <- c(nrow(y), length(profiles))
+  top <- apply(joint, 1L, max)
+  row_log <- top + log(rowSums(exp(joint - top)))
+  # Moments of a normal(truncated_mean, m^2) truncated to the positive half line.
+  moments <- lapply(parts, function(part) {
+    ratio <- part$truncated_mean / part$m
+    hazard <- exp(stats::dnorm(ratio, log = TRUE) - stats::pnorm(ratio, log.p = TRUE))
+    list(first = part$truncated_mean + part$m * hazard,
+         second = part$truncated_mean^2 + part$m^2 +
+           part$m * part$truncated_mean * hazard)
+  })
+  collect <- function(name) {
+    values <- vapply(moments, function(moment) moment[[name]], numeric(nrow(y)))
+    dim(values) <- dim(joint)
+    values
+  }
+  list(posteriors = exp(joint - row_log), first = collect("first"),
+       second = collect("second"), log_likelihood = sum(row_log))
+}
+
+#' Conditional M steps of a skew-normal mixture
+#'
+#' Locations given the skews, skews given the new locations, scale matrices
+#' given both (Cabral, Lachos & Prates 2012), so the likelihood does not fall.
+#'
+#' @param y Data matrix.
+#' @param e The E step.
+#' @param parameters The parameters the E step used.
+#' @param design The model design.
+#' @return The updated parameter list.
+#' @noRd
+.lpa_sn_m_step <- function(y, e, parameters, design) {
+  n <- nrow(y)
+  p <- ncol(y)
+  profiles <- seq_len(ncol(e$posteriors))
+  sizes <- colSums(e$posteriors)
+  first <- e$posteriors * e$first
+  second <- e$posteriors * e$second
+  means <- t(vapply(profiles, function(k) {
+    (colSums(e$posteriors[, k] * y) - parameters$skews[k, ] * sum(first[, k])) / sizes[[k]]
+  }, numeric(p)))
+  dim(means) <- c(length(profiles), p)
+  skews <- t(vapply(profiles, function(k) {
+    colSums(first[, k] * t(t(y) - means[k, ])) / sum(second[, k])
+  }, numeric(p)))
+  dim(skews) <- dim(means)
+  scatter <- lapply(profiles, function(k) {
+    centred <- t(t(y) - means[k, ])
+    cross <- tcrossprod(colSums(first[, k] * centred), skews[k, ])
+    crossprod(sqrt(e$posteriors[, k]) * centred) - cross - t(cross) +
+      sum(second[, k]) * tcrossprod(skews[k, ])
+  })
+  scales <- if (identical(design$variance_model, "equal")) {
+    rep(list(Reduce(`+`, scatter) / n), length(profiles))
+  } else {
+    Map(function(matrix, size) matrix / size, scatter, sizes)
+  }
+  if (identical(design$covariance_model, "diagonal")) {
+    scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
+  }
+  list(proportions = sizes / n, means = means, skews = skews, scales = scales)
+}
+
+#' Starting values of a skew-normal mixture from a partition
+#'
+#' Half a standard deviation of skew in the direction of each indicator's
+#' sample skewness within the profile, the location moved so that the mean
+#' is the profile's mean.
+#'
+#' @param y Data matrix.
+#' @param hard 0/1 membership matrix.
+#' @param design The model design.
+#' @return A parameter list.
+#' @noRd
+.lpa_sn_start <- function(y, hard, design) {
+  p <- ncol(y)
+  profiles <- seq_len(ncol(hard))
+  sizes <- colSums(hard)
+  centre <- t(vapply(profiles, function(k) colSums(hard[, k] * y) / sizes[[k]], numeric(p)))
+  dim(centre) <- c(length(profiles), p)
+  moments <- lapply(profiles, function(k) {
+    centred <- t(t(y) - centre[k, ])
+    list(covariance = crossprod(hard[, k] * centred) / sizes[[k]],
+         third = colSums(hard[, k] * centred^3) / sizes[[k]])
+  })
+  skews <- t(vapply(moments, function(moment) {
+    0.5 * sqrt(diag(moment$covariance)) * ifelse(moment$third < 0, -1, 1)
+  }, numeric(p)))
+  dim(skews) <- dim(centre)
+  scatter <- Map(function(moment, size) moment$covariance * size, moments, sizes)
+  scales <- if (identical(design$variance_model, "equal")) {
+    rep(list(Reduce(`+`, scatter) / nrow(y)), length(profiles))
+  } else {
+    lapply(moments, function(moment) moment$covariance)
+  }
+  if (identical(design$covariance_model, "diagonal")) {
+    scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
+  }
+  list(proportions = sizes / nrow(y), means = centre - skews * sqrt(2 / pi),
+       skews = skews, scales = scales)
+}
+
+#' Number of free parameters of a t mixture
+#'
+#' @param n_profiles,p Profiles and indicators.
+#' @param design The model design.
+#' @return An integer.
+#' @noRd
+.lpa_t_n_parameters <- function(n_profiles, p, design) {
+  per_scale <- if (identical(design$covariance_model, "full")) p * (p + 1L) / 2L else p
+  n_scales <- if (identical(design$variance_model, "equal")) 1L else n_profiles
+  if (identical(design$distribution, "skew_normal")) {
+    # A skew parameter per profile and indicator in place of degrees of freedom.
+    return(as.integer((n_profiles - 1L) + 2L * n_profiles * p + n_scales * per_scale))
+  }
+  n_df <- if (!is.null(design$df_fixed)) 0L else
+    if (identical(design$df_model, "equal")) 1L else n_profiles
+  as.integer((n_profiles - 1L) + n_profiles * p + n_scales * per_scale + n_df)
+}
+
+#' Read the arguments a non-normal `lpa()` fit accepts from `...`
+#'
+#' @param dots The caller's `...`.
+#' @param distribution The distribution asked for.
+#' @return The design list.
+#' @noRd
+.lpa_distribution_design <- function(dots, distribution) {
+  accepted <- c("variance_model", "covariance_model", "n_starts", "max_iter", "tol",
+                "seed", "df", "min_variance")
+  unknown <- setdiff(names(dots), accepted)
+  if (length(dots) > 0L && (is.null(names(dots)) || length(unknown) > 0L)) {
+    stop(errorCondition(sprintf(paste0(
+      "`distribution = \"%s\"` is fitted with %s only; it does not take %s yet."),
+      distribution, paste(sprintf("`%s`", accepted), collapse = ", "),
+      paste(sprintf("`%s`", if (is.null(names(dots))) "unnamed arguments" else unknown),
+            collapse = ", ")),
+      class = c("latents_unsupported_distribution", "latents_bad_argument"), call = NULL))
+  }
+  df <- dots$df %||% "varying"
+  n_starts <- dots$n_starts %||% 10L
+  max_iter <- dots$max_iter %||% 1000L
+  tol <- dots$tol %||% 1e-8
+  .latents_require(
+    "`df` must be \"varying\", \"equal\" or a single number above 0" =
+      (is.character(df) && length(df) == 1L && df %in% c("varying", "equal")) ||
+        (is.numeric(df) && length(df) == 1L && is.finite(df) && df > 0),
+    "`n_starts` must be a single positive whole number" =
+      is.numeric(n_starts) && length(n_starts) == 1L && is.finite(n_starts) &&
+        n_starts >= 1 && n_starts == round(n_starts),
+    "`max_iter` must be a single positive whole number" =
+      is.numeric(max_iter) && length(max_iter) == 1L && is.finite(max_iter) &&
+        max_iter >= 1 && max_iter == round(max_iter),
+    "`tol` must be a single positive number" =
+      is.numeric(tol) && length(tol) == 1L && is.finite(tol) && tol > 0,
+    "`seed` must be NULL or a single whole number" =
+      is.null(dots$seed) || (is.numeric(dots$seed) && length(dots$seed) == 1L &&
+                               is.finite(dots$seed)),
+    "`min_variance` must be NULL or a single positive number" =
+      is.null(dots$min_variance) ||
+        (is.numeric(dots$min_variance) && length(dots$min_variance) == 1L &&
+           is.finite(dots$min_variance) && dots$min_variance > 0))
+  list(distribution = distribution,
+       variance_model = .latents_match_arg(dots$variance_model, c("varying", "equal"),
+                                           "variance_model"),
+       covariance_model = .latents_match_arg(dots$covariance_model, c("diagonal", "full"),
+                                             "covariance_model"),
+       df_model = if (is.character(df)) df else "fixed",
+       df_fixed_value = if (is.numeric(df)) df else NULL,
+       df_bounds = c(2, 200), df_start = 30,
+       n_starts = as.integer(n_starts), max_iter = as.integer(max_iter), tol = tol,
+       seed = dots$seed, min_variance = dots$min_variance)
+}
+
+#' Fit a latent profile model with non-normal profiles
+#'
+#' @param data,vars,n_profiles As in [lpa()].
+#' @param distribution `"t"`; `"skew_normal"` and `"skew_t"` are refused.
+#' @param dots The caller's `...`.
+#' @param call The caller's call.
+#' @return An object of class `latents_lpa_distribution`.
+#' @noRd
+.lpa_distribution_fit <- function(data, vars, n_profiles, distribution, dots, call) {
+  if (!distribution %in% c("t", "skew_normal")) {
+    stop(errorCondition(sprintf(paste0(
+      "`distribution = \"%s\"` is not fitted yet: `lpa()` fits \"normal\", \"t\" and ",
+      "\"skew_normal\" profiles."), distribution),
+      class = c("latents_unsupported_distribution", "latents_bad_argument"), call = NULL))
+  }
+  design <- .lpa_distribution_design(dots, distribution)
+  .latents_require("`df` belongs to `distribution = \"t\"`" =
+                     identical(distribution, "t") || is.null(dots$df))
+  .latents_require(
+    "`vars` must name at least one column of `data`" =
+      is.character(vars) && length(vars) >= 1L && !anyNA(vars) &&
+        !anyDuplicated(vars) && all(vars %in% names(data)),
+    "`n_profiles` must be a single positive whole number" =
+      is.numeric(n_profiles) && length(n_profiles) == 1L && is.finite(n_profiles) &&
+        n_profiles >= 1 && n_profiles == round(n_profiles))
+  .latents_require(
+    "every indicator of a non-normal profile model must be numeric" =
+      all(vapply(data[vars], is.numeric, logical(1))))
+  y <- as.matrix(data[vars])
+  storage.mode(y) <- "double"
+  if (anyNA(y) || !all(is.finite(y))) {
+    stop(errorCondition(paste0(
+      "A non-normal `distribution` needs complete, finite indicators: ",
+      "`missing = \"fiml\"` is not available for it yet."),
+      class = c("latents_unsupported_distribution", "latents_bad_argument"), call = NULL))
+  }
+  n_profiles <- as.integer(n_profiles)
+  .latents_require("there must be more observations than profiles" = nrow(y) > n_profiles)
+  design$n_profiles <- n_profiles
+  design$df_fixed <- if (!is.null(design$df_fixed_value)) rep(design$df_fixed_value, n_profiles)
+  design$min_variance <- design$min_variance %||%
+    (1e-8 * max(apply(y, 2L, stats::var), .Machine$double.eps))
+
+  .latents_local_seed(design$seed)
+  # Start 1 is k-means from its best of five; the others are random partitions
+  # refined by one k-means run each.
+  partitions <- if (n_profiles == 1L) list(rep(1L, nrow(y))) else {
+    lapply(seq_len(design$n_starts), function(start) {
+      stats::kmeans(y, centers = n_profiles, nstart = if (start == 1L) 5L else 1L,
+                    iter.max = 50L)$cluster
+    })
+  }
+  runs <- lapply(partitions, function(partition) .lpa_t_em(y, partition, design))
+  log_likelihoods <- vapply(runs, function(run) run$log_likelihood, numeric(1))
+  if (!any(is.finite(log_likelihoods))) {
+    stop(errorCondition(sprintf(
+      "No start of the %d-profile model could be fitted (%s). Fewer profiles or `variance_model = \"equal\"` may be estimable.",
+      n_profiles, paste(unique(vapply(runs, function(run) run$failed, character(1))),
+                        collapse = "; ")),
+      class = "latents_no_converge", call = NULL))
+  }
+  best <- runs[[which.max(log_likelihoods)]]
+  if (!best$converged) {
+    warning(warningCondition(sprintf(
+      "The model did not converge in %d iterations; raise `max_iter`.", design$max_iter),
+      class = "latents_no_converge", call = NULL))
+  }
+  # Profiles in the order of their first indicator's mean, so labels do not
+  # depend on the start.
+  order_profiles <- order(best$parameters$means[, 1L], seq_len(n_profiles))
+  parameters <- list(
+    proportions = best$parameters$proportions[order_profiles],
+    means = best$parameters$means[order_profiles, , drop = FALSE],
+    scales = best$parameters$scales[order_profiles],
+    df = best$parameters$df[order_profiles])
+  if (identical(distribution, "skew_normal")) {
+    parameters$df <- NULL
+    parameters$skews <- best$parameters$skews[order_profiles, , drop = FALSE]
+    colnames(parameters$skews) <- vars
+  }
+  colnames(parameters$means) <- vars
+  parameters$scales <- lapply(parameters$scales, function(scale) {
+    dimnames(scale) <- list(vars, vars)
+    scale
+  })
+  n_parameters <- .lpa_t_n_parameters(n_profiles, ncol(y), design)
+  fit <- list(
+    distribution = distribution, vars = vars, n_profiles = n_profiles,
+    n_observations = nrow(y), parameters = parameters,
+    posteriors = best$posteriors[, order_profiles, drop = FALSE],
+    log_likelihood = best$log_likelihood, n_parameters = n_parameters,
+    converged = best$converged, iterations = best$iterations,
+    design = design,
+    starts = data.frame(
+      start = seq_along(runs), log_likelihood = log_likelihoods,
+      converged = vapply(runs, function(run) run$converged, logical(1)),
+      iterations = vapply(runs, function(run) run$iterations, integer(1)),
+      dropped = vapply(runs, function(run) run$failed, character(1))),
+    call = call, data = data)
+  class(fit) <- "latents_lpa_distribution"
+  fit
+}
+
+#' Mardia's multivariate skewness and kurtosis within each profile
+#'
+#' Posterior-weighted versions of Mardia's (1970) `b1p` and `b2p`: within a
+#' profile the mean and covariance are the posterior-weighted moments, the
+#' effective size is the sum of the posteriors, and the tests are Mardia's
+#' asymptotic ones (`n b1p / 6` on `p(p+1)(p+2)/6` degrees of freedom;
+#' `(b2p - p(p+2)) / sqrt(8p(p+2)/n)` standard normal).
+#'
+#' @param y Data matrix of complete rows.
+#' @param posteriors Posterior matrix, one column per profile.
+#' @return A data frame, one row per profile and statistic.
+#' @noRd
+.latents_mardia_table <- function(y, posteriors) {
+  stopifnot("`y` must be a numeric matrix without missing values" =
+              is.matrix(y) && is.numeric(y) && !anyNA(y),
+            "`posteriors` must have one row per row of `y`" =
+              is.matrix(posteriors) && nrow(posteriors) == nrow(y))
+  p <- ncol(y)
+  rows <- lapply(seq_len(ncol(posteriors)), function(k) {
+    weight <- posteriors[, k]
+    size <- sum(weight)
+    centred <- t(t(y) - colSums(weight * y) / size)
+    covariance <- crossprod(sqrt(weight) * centred) / size
+    root <- tryCatch(chol(covariance), error = function(condition) NULL)
+    if (is.null(root) || size <= p + 1) {
+      # A profile too small for its covariance to be inverted has no statistic.
+      return(data.frame(profile = k, n = size, statistic = c("skewness", "kurtosis"),
+                        value = NA_real_, expected = c(0, p * (p + 2)),
+                        test = NA_real_, df = NA_real_, p_value = NA_real_))
+    }
+    half <- backsolve(root, t(centred), transpose = TRUE)
+    products <- crossprod(half)
+    skewness <- sum(outer(weight, weight) * products^3) / size^2
+    kurtosis <- sum(weight * diag(products)^2) / size
+    skew_df <- p * (p + 1) * (p + 2) / 6
+    skew_test <- size * skewness / 6
+    kurtosis_test <- (kurtosis - p * (p + 2)) / sqrt(8 * p * (p + 2) / size)
+    data.frame(
+      profile = k, n = size, statistic = c("skewness", "kurtosis"),
+      value = c(skewness, kurtosis), expected = c(0, p * (p + 2)),
+      test = c(skew_test, kurtosis_test), df = c(skew_df, NA_real_),
+      p_value = c(stats::pchisq(skew_test, skew_df, lower.tail = FALSE),
+                  2 * stats::pnorm(abs(kurtosis_test), lower.tail = FALSE)))
+  })
+  do.call(rbind, rows)
+}
+
+#' The normality table of a fitted profile model
+#'
+#' @param x A fit of [lpa()] that holds its data.
+#' @return A `latents_table`, one row per profile and statistic.
+#' @noRd
+.latents_normality_table <- function(x) {
+  if (inherits(x, "latents_lpa_distribution")) {
+    y <- as.matrix(x$data[x$vars])
+    posteriors <- x$posteriors
+  } else {
+    vars <- .multilpa_continuous_names(x)
+    posteriors <- .multilpa_reported_posteriors(x)
+    usable <- isTRUE(x$single_level) && !isTRUE(x$noise) && is.data.frame(x$data) && length(vars) > 0L &&
+      all(vars %in% names(x$data)) && is.matrix(posteriors) &&
+      nrow(posteriors) == nrow(x$data) && !anyNA(x$data[vars])
+    if (!usable) {
+      stop(errorCondition(paste0(
+        "The skewness and kurtosis tests need a single-level profile model with ",
+        "complete continuous indicators and its data."),
+        class = c("latents_unsupported_view", "latents_bad_argument"), call = NULL))
+    }
+    y <- as.matrix(x$data[vars])
+  }
+  storage.mode(y) <- "double"
+  .latents_table(.latents_mardia_table(y, posteriors),
+                 title = "Within-profile multivariate skewness and kurtosis (Mardia)")
+}
+
+#' The tables of a non-normal profile fit
+#' @param x The fit.
+#' @return A named list of functions of the fit.
+#' @noRd
+.lpa_distribution_catalogue <- function(x) {
+  profiles <- seq_len(x$n_profiles)
+  common <- .lpa_distribution_common_catalogue(x)
+  variance_factor <- function(df) ifelse(df > 2, df / (df - 2), NA_real_)
+  if (identical(x$distribution, "skew_normal")) return(.lpa_sn_catalogue(x, common))
+  c(list(
+    profiles = function(x) do.call(rbind, lapply(profiles, function(k) {
+      scale <- diag(x$parameters$scales[[k]])
+      data.frame(profile = k, variable = x$vars, mean = x$parameters$means[k, ],
+                 scale = scale, variance = scale * variance_factor(x$parameters$df[[k]]),
+                 df = x$parameters$df[[k]])
+    })),
+    covariances = function(x) do.call(rbind, lapply(profiles, function(k) {
+      scale <- x$parameters$scales[[k]]
+      lower <- which(lower.tri(scale, diag = TRUE), arr.ind = TRUE)
+      data.frame(profile = k, variable_1 = x$vars[lower[, "col"]],
+                 variable_2 = x$vars[lower[, "row"]], scale = scale[lower],
+                 covariance = scale[lower] * variance_factor(x$parameters$df[[k]]))
+    })),
+    degrees_of_freedom = function(x) data.frame(
+      profile = profiles, df = x$parameters$df,
+      estimated = is.null(x$design$df_fixed),
+      at_bound = is.null(x$design$df_fixed) &
+        (x$parameters$df <= x$design$df_bounds[[1L]] |
+           x$parameters$df >= x$design$df_bounds[[2L]]))), common)
+}
+
+#' The tables every non-normal profile fit has
+#' @param x The fit.
+#' @return A named list of functions of the fit.
+#' @noRd
+.lpa_distribution_common_catalogue <- function(x) {
+  profiles <- seq_len(x$n_profiles)
+  list(
+    profile_probabilities = function(x) data.frame(
+      profile = profiles, probability = x$parameters$proportions,
+      n = colSums(x$posteriors),
+      n_assigned = tabulate(max.col(x$posteriors, ties.method = "first"), x$n_profiles)),
+    fit = function(x) {
+      n <- x$n_observations
+      entropy <- if (x$n_profiles == 1L) NA_real_ else {
+        terms <- x$posteriors * log(pmax(x$posteriors, .Machine$double.xmin))
+        1 + sum(terms) / (n * log(x$n_profiles))
+      }
+      data.frame(
+        distribution = x$distribution, n_profiles = x$n_profiles, n_observations = n,
+        log_likelihood = x$log_likelihood, n_parameters = x$n_parameters,
+        aic = -2 * x$log_likelihood + 2 * x$n_parameters,
+        bic = -2 * x$log_likelihood + log(n) * x$n_parameters,
+        sabic = -2 * x$log_likelihood + log((n + 2) / 24) * x$n_parameters,
+        entropy = entropy, converged = x$converged, iterations = x$iterations)
+    },
+    # The columns of a normal fit's long posterior table, without its group.
+    posteriors = function(x) data.frame(
+      row = rep(seq_len(x$n_observations), times = x$n_profiles),
+      profile = rep(profiles, each = x$n_observations),
+      posterior = as.vector(x$posteriors),
+      modal = rep(profiles, each = x$n_observations) ==
+        rep(max.col(x$posteriors, ties.method = "first"), times = x$n_profiles)),
+    normality = .latents_normality_table,
+    starts = function(x) x$starts)
+}
+
+#' The parameter tables of a skew-normal profile fit
+#'
+#' The mean of a profile is `location + skew * sqrt(2 / pi)` and its
+#' covariance `scale + (1 - 2 / pi) * skew skew'`.
+#'
+#' @param x The fit.
+#' @param common The tables shared with the t fit.
+#' @return A named list of functions of the fit.
+#' @noRd
+.lpa_sn_catalogue <- function(x, common) {
+  profiles <- seq_len(x$n_profiles)
+  c(list(
+    profiles = function(x) do.call(rbind, lapply(profiles, function(k) {
+      skew <- x$parameters$skews[k, ]
+      scale <- diag(x$parameters$scales[[k]])
+      data.frame(profile = k, variable = x$vars,
+                 mean = x$parameters$means[k, ] + skew * sqrt(2 / pi),
+                 location = x$parameters$means[k, ], skew = skew, scale = scale,
+                 variance = scale + (1 - 2 / pi) * skew^2)
+    })),
+    covariances = function(x) do.call(rbind, lapply(profiles, function(k) {
+      scale <- x$parameters$scales[[k]]
+      implied <- scale + (1 - 2 / pi) * tcrossprod(x$parameters$skews[k, ])
+      lower <- which(lower.tri(scale, diag = TRUE), arr.ind = TRUE)
+      data.frame(profile = k, variable_1 = x$vars[lower[, "col"]],
+                 variable_2 = x$vars[lower[, "row"]], scale = scale[lower],
+                 covariance = implied[lower])
+    }))), common)
+}
+
+#' @noRd
+#' @export
+get_results.latents_lpa_distribution <- function(x, what = NULL, ...) {
+  catalogue <- .lpa_distribution_catalogue(x)
+  .latents_require("this fit's tables take no further arguments" = ...length() == 0L)
+  what <- .multilpa_match_table(what, names(catalogue))
+  titles <- c(profiles = "Profile means and scales", covariances = "Scale matrices",
+              degrees_of_freedom = "Degrees of freedom",
+              profile_probabilities = "Profile sizes", fit = "Model fit",
+              posteriors = "Posterior probabilities", normality = "", starts = "Starts")
+  build <- function(name) {
+    table <- catalogue[[name]](x)
+    row.names(table) <- NULL
+    if (inherits(table, "latents_table")) table else
+      .latents_table(table, title = titles[[name]])
+  }
+  if (identical(what, "all")) return(lapply(stats::setNames(nm = names(catalogue)), build))
+  build(what)
+}
+
+#' @noRd
+#' @export
+as.data.frame.latents_lpa_distribution <- function(x, row.names = NULL, optional = FALSE,
+                                                   what = NULL, ...) {
+  as.data.frame(.latents_plain_table(get_results(x, what = what)), row.names = row.names,
+                optional = optional)
+}
+
+#' A results table as a plain data frame
+#' @param table A `latents_table`.
+#' @return The data frame without the table class and display attributes.
+#' @noRd
+.latents_plain_table <- function(table) {
+  stopifnot("`table` must be a data frame" = is.data.frame(table))
+  class(table) <- "data.frame"
+  attr(table, "title") <- NULL
+  attr(table, "display") <- NULL
+  attr(table, "level") <- NULL
+  table
+}
+
+#' @noRd
+#' @export
+print.latents_lpa_distribution <- function(x, ...) {
+  fit <- .latents_plain_table(get_results(x, "fit"))
+  cat(sprintf("Latent profile analysis with multivariate %s profiles: %d profile%s\n",
+              if (identical(x$distribution, "t")) "t" else "skew-normal",
+              x$n_profiles, if (x$n_profiles == 1L) "" else "s"))
+  cat(sprintf("%d observations, %d indicators; %s scale matrices, %s across profiles\n",
+              x$n_observations, length(x$vars), x$design$covariance_model,
+              x$design$variance_model))
+  if (identical(x$distribution, "t")) {
+    cat(sprintf("Degrees of freedom: %s (%s)\n",
+                paste(formatC(x$parameters$df, format = "f", digits = 2), collapse = ", "),
+                if (is.null(x$design$df_fixed)) x$design$df_model else "fixed"))
+  }
+  cat(sprintf("Log likelihood %.3f, %d parameters, AIC %.2f, BIC %.2f%s\n",
+              fit$log_likelihood, fit$n_parameters, fit$aic, fit$bic,
+              if (isTRUE(x$converged)) "" else " (not converged)"))
+  cat("\n")
+  print(get_results(x, "profiles"))
+  cat(sprintf("\nFurther tables: get_results(fit, what = ) with %s.\n",
+              paste(sprintf("\"%s\"", setdiff(names(.lpa_distribution_catalogue(x)),
+                                                "profiles")), collapse = ", ")))
+  invisible(x)
+}
+
+#' @noRd
+#' @export
+summary.latents_lpa_distribution <- function(object, ...) {
+  get_results(object, what = "all")
+}
+
+#' @noRd
+#' @export
+logLik.latents_lpa_distribution <- function(object, ...) {
+  structure(object$log_likelihood, df = object$n_parameters,
+            nobs = object$n_observations, class = "logLik")
+}

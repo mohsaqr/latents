@@ -1031,6 +1031,11 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     .io_catalogue(x),
     .multilpa_sequence_catalogue(x),
     .multilpa_provenance_catalogue(x),
+    # Mardia's within-profile skewness and kurtosis (R/lpa-distribution.R):
+    # built when asked for, so `what = "all"` and summary() are what they were.
+    if (isTRUE(x$single_level) && inherits(x, "multilpa") &&
+        length(.multilpa_continuous_names(x)) > 0L)
+      list(normality = .multilpa_table(.latents_normality_table, in_all = FALSE)),
     # Only a fit made with a preset of another program's defaults has it.
     if (!is.null(x$defaults)) list(defaults = .multilpa_table(.latents_defaults_frame)))
 }

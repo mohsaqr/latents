@@ -12,7 +12,8 @@ lpa(
   ...,
   known_class = NULL,
   invariance = c("measurement", "full", "means", "none"),
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  distribution = c("normal", "t", "skew_normal", "skew_t")
 )
 }
 \arguments{
@@ -85,6 +86,26 @@ sizes differ (a diagonal structure only);
 \item{defaults}{Whose defaults fill in the arguments the call leaves out:
 \code{"latents"} (default), the package's own, or \code{"mplus"}, those of Mplus
 9.1. An argument given in the call always wins. See \emph{Program defaults}.}
+
+\item{distribution}{The distribution of the indicators within a profile:
+\code{"normal"} (default) or \code{"t"}, a multivariate t distribution with estimated
+degrees of freedom (Peel and McLachlan 2000), which keeps heavy tails from
+being fitted as extra profiles. A \code{"t"} fit takes \code{variance_model},
+\code{covariance_model}, \code{n_starts}, \code{max_iter}, \code{tol} and \code{seed} through \code{...},
+and \code{df}: \code{"varying"} (default; one value per profile), \code{"equal"}, or a
+number that fixes it; estimated values stay within 2 and 200. It needs
+complete data and returns a fit of class \code{latents_lpa_distribution} whose
+tables are \code{"profiles"} (mean, scale, implied variance and degrees of
+freedom per profile and indicator), \code{"covariances"}, \code{"degrees_of_freedom"},
+\code{"profile_probabilities"}, \code{"fit"}, \code{"posteriors"}, \code{"normality"} and
+\code{"starts"}. \code{"skew_normal"} fits multivariate skew-normal profiles
+(Azzalini and Dalla Valle 1996; Cabral, Lachos and Prates 2012), an
+indicator being \code{location + skew * |u| + e} with \code{u} standard normal and
+\code{e} normal with the profile's scale matrix; it takes the same arguments
+without \code{df}, and its \code{"profiles"} table has the implied mean, the
+location, the skew, the scale and the implied variance. \code{"skew_t"} is not
+fitted yet and stops with an error of class
+\code{latents_unsupported_distribution}.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
