@@ -1,3 +1,8 @@
+# latents 1.5.21
+
+* The `plot_group_means()` help page is shortened to stay within the length
+  limit for plot pages; no change in behaviour.
+
 # latents 1.5.20
 
 ## New features
