@@ -8,7 +8,8 @@
     "recovery",
     # Only a fit made with `constraints` has the table, so every other fit's
     # list is what it was.
-    if (!is.null(x$spec$coefficient_constraints)) "constraints")
+    if (!is.null(x$spec$coefficient_constraints)) "constraints",
+    if (!is.null(x$spec$restrictions)) "restrictions")
 }
 
 #' Output names for identifiers that collide with fitted result columns
@@ -583,6 +584,7 @@
     fitted = .mixture_fitted_table(x),
     starts = x$starts,
     constraints = .mixture_constraints_frame(x),
+    restrictions = .restrict_frame(x),
     classification = .mixture_classification_table(x),
     recovery = .mixture_recovery_table(x, data, truth, by)) |>
     .mixture_present(what, level, x)
@@ -672,6 +674,14 @@
                      column("Constraint", "constraint", "text"),
                      column("Set", "set", "text"), column("Value", "value"),
                      column("Estimate", "estimate"))),
+    restrictions = list(
+      title = "Order restrictions",
+      display = list(column("Class", "class", "label"), column("Term", "term", "label"),
+                     column("Restriction", "restriction", "text"),
+                     column("Contrast", "contrast", "text"),
+                     column("Estimate", "estimate"),
+                     column("Active", "active", "logical"),
+                     column("Multiplier", "multiplier"))),
     list(title = switch(what, assignments = "Class assignments",
                         groups = "Groups", fitted = "Fitted values", starts = "Starts",
                         classification = "Classification (average posteriors)", NULL),
@@ -758,6 +768,7 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
               fit$log_likelihood, fit$bic, fit$entropy))
   .latents_print_weights(x)
   .mixture_print_constraints(x)
+  .restrict_print(x)
   cat(sprintf(paste("Converged: %s | iterations: %d | best likelihood reached",
                     "by %d of %d completed starts (%d run)\n\n"),
               fit$converged, fit$iterations, fit$n_best_replicated,

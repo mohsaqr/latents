@@ -51,7 +51,8 @@ mixture_regression(
   random_cross_covariance = FALSE,
   positive = c("lognormal", "normal"),
   binary_random = NULL,
-  random_membership = FALSE
+  random_membership = FALSE,
+  restrict = NULL
 )
 }
 \arguments{
@@ -288,6 +289,17 @@ random-effect covariance shared) or \code{"none"}. See \link{known-classes-mixtu
 regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{common} term), \code{term} (a design column, e.g. \code{"(Intercept)"}), and
 \code{value} or \code{equal}. See \link{latents-constraints}.}
+
+\item{restrict}{\code{NULL} (default), or a named list of order restrictions on
+the regression effects of a Gaussian, binomial or Poisson mixture
+regression, e.g. \code{list(x1 = "positive", dose = "increasing")}. A design
+column takes \code{"positive"} or \code{"negative"} (the sign of its coefficient);
+a factor predictor takes \code{"increasing"} or \code{"decreasing"} (its effect
+across its levels, in their order). A class-specific term is restricted
+in every class. A coefficient estimated on its bound has no standard
+error, and the other standard errors are conditional on the bounds that
+hold; \code{get_results(fit, "restrictions")} lists the bounds, with \code{active}
+marking those the estimate is on. The number of parameters is unchanged.}
 
 \item{integration_points}{Quadrature points per random effect of a growth
 mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
