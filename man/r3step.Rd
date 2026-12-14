@@ -16,7 +16,8 @@ r3step(
   by_group_class = FALSE,
   initial_covariates = character(),
   transition_covariates = character(),
-  dif = character()
+  dif = character(),
+  draws = NULL
 )
 }
 \arguments{
@@ -143,6 +144,19 @@ dependence on the covariate leaks into the direct effects and the
 adjustment removes only part of the bias. Only for a profile or class
 fit at \code{level = "individuals"} without \code{by_group_class}; other fits
 raise \code{latents_unsupported_three_step}. Default: none.}
+
+\item{draws}{\code{NULL} (default) for the correction for classification error,
+or the number of pseudo-class draws (Wang, Brown and Bandeen-Roche 2005;
+a whole number of at least 2, Mplus uses 20). Each unit's class is then
+drawn that many times from its posterior class probabilities, the
+multinomial regression of the drawn class on the covariates is fitted
+in every draw without a correction, and the draws are pooled with
+Rubin's rules as in \code{\link[=three_step]{three_step()}} with \code{method = "pseudo_class"}; the
+table gains \code{method}, \code{df}, \code{within}, \code{between} and \code{fmi}. The slopes
+are attenuated towards zero when classification is uncertain. Call
+\code{set.seed()} first for a reproducible table. Not with \code{by_group_class},
+\code{dif}, \code{initial_covariates}, \code{transition_covariates}, known classes or
+trajectory fits (\code{latents_unsupported_three_step}).}
 }
 \value{
 A \code{data.frame}, one row per coefficient.

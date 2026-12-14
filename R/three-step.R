@@ -380,7 +380,9 @@
 #'     `(1 + 1/draws)` times the variance between the draws to the mean
 #'     variance within them. The table gains `df` (Rubin's degrees of
 #'     freedom, which the intervals and tests use), `within`, `between` and
-#'     `fmi` (the fraction of missing information). Like `"proportional"`,
+#'     `fmi` (the fraction of missing information). Estimates are pooled on
+#'     the reported scale, so the pooled interval of a probability is
+#'     symmetric and can leave the unit interval. Like `"proportional"`,
 #'     it does not correct for classification error. The draws use R's
 #'     random number generator: call `set.seed()` first for a reproducible
 #'     table. Without `event`, `confounders`, `step_one = "estimated"` or
@@ -1553,6 +1555,18 @@ three_step <- function(x, data, outcome,
 #'   the three-step latent Markov model (see *Transition fits*) instead of
 #'   the occasion-by-occasion profile regression; `covariates`, `level` and
 #'   `by_group_class` are refused then (`latents_bad_argument`).
+#' @param draws `NULL` (default) for the correction for classification error,
+#'   or the number of pseudo-class draws (Wang, Brown and Bandeen-Roche 2005;
+#'   a whole number of at least 2, Mplus uses 20). Each unit's class is then
+#'   drawn that many times from its posterior class probabilities, the
+#'   multinomial regression of the drawn class on the covariates is fitted
+#'   in every draw without a correction, and the draws are pooled with
+#'   Rubin's rules as in [three_step()] with `method = "pseudo_class"`; the
+#'   table gains `method`, `df`, `within`, `between` and `fmi`. The slopes
+#'   are attenuated towards zero when classification is uncertain. Call
+#'   `set.seed()` first for a reproducible table. Not with `by_group_class`,
+#'   `dif`, `initial_covariates`, `transition_covariates`, known classes or
+#'   trajectory fits (`latents_unsupported_three_step`).
 #' @param dif Covariates among `covariates` with differential item
 #'   functioning: the step-one fit has a direct effect of them on an
 #'   indicator, or has them as membership covariates. The classification
@@ -1677,11 +1691,14 @@ r3step <- function(x, data, covariates = character(),
                    adjust = c("BH", "holm", "hochberg", "hommel",
                                 "bonferroni", "BY", "none"),
                    by_group_class = FALSE, initial_covariates = character(),
-                   transition_covariates = character(), dif = character()) {
+                   transition_covariates = character(), dif = character(),
+                   draws = NULL) {
   .latents_known_unsupported(x, "r3step")
   level <- .latents_match_formal(level)
   vcov_type <- .latents_match_formal(vcov_type)
   adjust <- .latents_match_formal(adjust)
+  .r3step_pseudo_check(draws, x, by_group_class, dif, initial_covariates,
+                       transition_covariates)
   if (length(initial_covariates) > 0L || length(transition_covariates) > 0L) {
     if (length(dif) > 0L) {
       stop(errorCondition(paste(
@@ -1799,6 +1816,17 @@ r3step <- function(x, data, covariates = character(),
       alternative = paste("`vcov_type = \"observed\"` uses the model-based",
                           "information instead, which does not allow for the",
                           "nesting."))
+  }
+  if (!is.null(draws)) {
+    # Pseudo-class draws: the multinomial logit of each draw's classes, with
+    # no classification error (each unit is its drawn class), pooled.
+    return(.latents_relabel(.step3_pseudo_class(pieces, draws, ci_level, adjust,
+                                                function(drawn) {
+      fitted <- .r3step_pooled(drawn, design, drawn$posteriors, vcov_type)
+      .multilpa_r3step_frame(fitted$estimates, fitted$covariance, colnames(design),
+                             pieces$n_classes - 1L, pieces$n_classes, level, ci_level,
+                             vcov_type, adjust)
+    }), x))
   }
   fitted <- .r3step_pooled(pieces, design, by_assigned, vcov_type)
   .latents_relabel(

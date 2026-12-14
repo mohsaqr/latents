@@ -56,6 +56,41 @@
   invisible(NULL)
 }
 
+#' Check the arguments of a pseudo-class membership regression
+#'
+#' @param draws,by_group_class,dif,initial_covariates,transition_covariates As
+#'   given to [r3step()].
+#' @param x The fit.
+#' @return `NULL`, invisibly; `latents_bad_argument` for a `draws` that is
+#'   not a whole number of at least 2, `latents_unsupported_three_step` for
+#'   a regression the draws do not cover.
+#' @noRd
+.r3step_pseudo_check <- function(draws, x, by_group_class, dif, initial_covariates,
+                                 transition_covariates) {
+  if (is.null(draws)) return(invisible(NULL))
+  if (!(is.numeric(draws) && length(draws) == 1L && is.finite(draws) &&
+        draws >= 2 && draws == round(draws))) {
+    stop(errorCondition(paste(
+      "`draws` must be NULL or a single whole number of at least 2: Rubin's",
+      "rules need the variance between the draws."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  unsupported <- c(
+    "`by_group_class = TRUE`"[isTRUE(by_group_class)],
+    "`dif`"[length(dif) > 0L],
+    "`initial_covariates` or `transition_covariates`"[
+      length(initial_covariates) > 0L || length(transition_covariates) > 0L],
+    "a fit with known classes"[inherits(x, "multilpa_known_class")],
+    "a trajectory fit"[.trajectory_is_fit(x)])
+  if (length(unsupported) > 0L) {
+    stop(errorCondition(sprintf(
+      "Pseudo-class draws (`draws`) are not available for %s.",
+      paste(unsupported, collapse = ", ")),
+      class = "latents_unsupported_three_step", call = NULL))
+  }
+  invisible(NULL)
+}
+
 #' Run the uncorrected step-three analysis on pseudo-class draws and pool it
 #'
 #' @param pieces The analysed units, with their posteriors.
@@ -129,6 +164,11 @@
   result$method <- "pseudo_class"
   shared <- c("estimate", "standard_error", "conf_low", "conf_high")
   result[shared] <- pooled[shared]
+  # An interval no draw reports (a difference involving a category a class
+  # lacks) stays unreported.
+  hidden <- Reduce(`&`, lapply(tables, function(table) is.na(table$conf_low)))
+  result$conf_low[hidden] <- NA_real_
+  result$conf_high[hidden] <- NA_real_
   if (tested) {
     result$statistic <- pooled$statistic
     result$p_value <- pooled$p_value
@@ -139,8 +179,11 @@
     result$p_adjusted[family] <- stats::p.adjust(result$p_value[family], method = adjust)
   }
   result[c("df", "within", "between", "fmi")] <- pooled[c("df", "within", "between", "fmi")]
-  attr(result, "title") <- sub("modal", sprintf("pseudo-class, %d draws", length(tables)),
-                               attr(first, "title") %||% "", fixed = TRUE)
+  if (!is.null(attr(first, "title"))) {
+    attr(result, "title") <- sub("modal",
+                                 sprintf("pseudo-class, %d draws", length(tables)),
+                                 attr(first, "title"), fixed = TRUE)
+  }
   attr(result, "draws") <- length(tables)
   result
 }

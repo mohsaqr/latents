@@ -118,7 +118,9 @@ sets: the estimate is the mean over the draws and its variance adds
 \code{(1 + 1/draws)} times the variance between the draws to the mean
 variance within them. The table gains \code{df} (Rubin's degrees of
 freedom, which the intervals and tests use), \code{within}, \code{between} and
-\code{fmi} (the fraction of missing information). Like \code{"proportional"},
+\code{fmi} (the fraction of missing information). Estimates are pooled on
+the reported scale, so the pooled interval of a probability is
+symmetric and can leave the unit interval. Like \code{"proportional"},
 it does not correct for classification error. The draws use R's
 random number generator: call \code{set.seed()} first for a reproducible
 table. Without \code{event}, \code{confounders}, \code{step_one = "estimated"} or
