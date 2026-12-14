@@ -68,7 +68,8 @@ test_that("every unit known is the separate regressions of the known classes", {
   expect_equal(unname(fit$params$beta[, 2L]), unname(stats::coef(by_class[[2L]])),
                tolerance = 1e-6)
   expect_equal(unname(fit$params$sigma2),
-               vapply(by_class, function(model) mean(stats::residuals(model)^2), numeric(1)),
+               unname(vapply(by_class, function(model) mean(stats::residuals(model)^2),
+                             numeric(1))),
                tolerance = 1e-6)
   expect_equal(as.numeric(logLik(fit)), hand, tolerance = 1e-6)
   # The known-class decomposition: one-class fits of each class's rows plus
