@@ -1,3 +1,26 @@
+# latents 1.5.20
+
+## New features
+
+* `plot_group_means()` prints the mean of the group means and the grand mean
+  in each panel, in their lines' colours. `mean_labels` places them
+  (`"corner"`, the default; `"line"`, `"title"`, `"below"` or `"none"`) and
+  `digits` sets the decimal places, which by default follow each variable's
+  standard deviation.
+* `descriptives()` returns a `latents_descriptives` table, which prints as
+  before and has a `plot()` method: with `id`, each variable's standard
+  deviations between and within groups and its intraclass correlation; without
+  `id`, each variable's mean and range; with `by`, one panel per stratum.
+  `as.data.frame()` gives the plain table, and `plot_icc()` accepts the result.
+
+## Bug fixes
+
+* `plot_group_means()`: each group's line is now its 10th to 90th percentile,
+  not one standard deviation either side of its mean, which ran outside the
+  range of the data on a bounded, skewed scale (below zero for most persons on
+  ratings piled up at zero). The density of the group means is reflected at
+  the smallest and largest value, so means piled up at a bound peak there.
+
 # latents 1.5.19
 
 ## New features
