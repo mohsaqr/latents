@@ -87,6 +87,19 @@ test_that("split R-hat and the effective sample size equal the posterior package
                posterior::ess_basic(antithetic, split = TRUE), tolerance = 1e-8)
 })
 
+test_that("the effective sample size follows the autocorrelation of the chain", {
+  # Independent draws: the effective size is the number of draws. AR(1) with
+  # coefficient rho: draws times (1 - rho) / (1 + rho). No other package is
+  # needed for these two.
+  independent <- withr::with_seed(21, matrix(stats::rnorm(10000), 2500))
+  expect_lt(abs(latents:::.latents_mcmc_ess(independent) / 10000 - 1), 0.15)
+  correlated <- withr::with_seed(22, vapply(1:4, function(chain) {
+    as.numeric(stats::arima.sim(list(ar = 0.5), n = 5000))
+  }, numeric(5000)))
+  expect_lt(abs(latents:::.latents_mcmc_ess(correlated) / (20000 / 3) - 1), 0.20)
+  expect_true(is.na(latents:::.latents_mcmc_ess(matrix(1, 10, 2))))
+})
+
 test_that("R-hat follows the Gelman-Rubin formula on split chains", {
   chains <- withr::with_seed(8, matrix(stats::rnorm(400), 100) + rep(c(0, 0, 1, 1), each = 100))
   halves <- cbind(chains[1:50, ], chains[51:100, ])

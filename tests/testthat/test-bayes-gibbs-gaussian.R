@@ -83,12 +83,37 @@ test_that("the result holds the posterior of sizes, means and variances", {
 })
 
 test_that("under weak priors the posterior means are close to the ML estimates", {
+  # The default variance prior, inverse gamma(1, the indicator's total
+  # variance), is not weak for a tight profile: here the profiles lie 3 SD
+  # apart, so the total variance of y1 is about six times the 0.49 of its
+  # second profile. The weak prior is therefore given: inverse gamma(0.01, 0.01).
+  weak <- gaussian_fit(gaussian_data, names(gaussian_data), n_profiles = 2,
+                       n_chains = 4, n_iter = 1500, burn_in = 500, seed = 1,
+                       variance_prior = c(0.01, 0.01))
   ml <- suppressMessages(lpa(gaussian_data, names(gaussian_data), n_profiles = 2, seed = 1))
-  bayes <- as.data.frame(gaussian_shared)
+  bayes <- as.data.frame(weak)
   bayes_means <- matrix(subset(bayes, parameter == "mean")$mean, 2L)
   bayes_variances <- matrix(subset(bayes, parameter == "variance")$mean, 2L)
   expect_lt(max(abs(bayes_means - unname(as.matrix(ml$means)))), 0.05)
   expect_lt(max(abs(bayes_variances / unname(as.matrix(ml$variances)) - 1)), 0.10)
+  default_means <- matrix(subset(as.data.frame(gaussian_shared), parameter == "mean")$mean, 2L)
+  expect_lt(max(abs(default_means - unname(as.matrix(ml$means)))), 0.05)
+})
+
+test_that("the default variance prior moves a variance by what the conjugate formula says", {
+  # With a profile of n units known, the variance's posterior is inverse
+  # gamma(1 + n / 2, s2 + sum (y - mu)^2 / 2), s2 the indicator's variance.
+  # Averaged over the mean, its expectation is (1 + 1 / n) v + 2 s2 / n, v the
+  # ML variance: the prior adds 2 s2 / n. The profiles are 3 SD apart on three
+  # indicators, so membership is all but known.
+  ml <- suppressMessages(lpa(gaussian_data, names(gaussian_data), n_profiles = 2, seed = 1))
+  ml_variances <- unname(as.matrix(ml$variances))
+  units <- nrow(gaussian_data) * as.vector(colMeans(as.matrix(ml$profile_probabilities)))
+  total <- vapply(gaussian_data, stats::var, numeric(1))
+  expected <- (1 + 1 / units) * ml_variances + 2 * outer(1 / units, total)
+  bayes_variances <- matrix(
+    subset(as.data.frame(gaussian_shared), parameter == "variance")$mean, 2L)
+  expect_lt(max(abs(bayes_variances / expected - 1)), 0.03)
 })
 
 test_that("adding a constant to an indicator shifts its means and nothing else", {
