@@ -3,6 +3,12 @@
 
 skip_on_cran()
 
+# Absolute agreement: every element within `tolerance`.
+expect_close <- function(object, expected, tolerance) {
+  expect_identical(length(object), length(expected))
+  expect_lt(max(abs(as.vector(object) - as.vector(expected))), tolerance)
+}
+
 # D1: two top classes on y1-y4, two subclasses inside each on y5-y8.
 nested_items <- function(seed = 20261214, n = 800) {
   set.seed(seed)
@@ -60,7 +66,7 @@ leaf_agreement <- function(tree, truth) {
 hand_em <- function(y, w, posterior, iterations = 20000L, tolerance = 1e-13) {
   log_likelihood <- function(share, p) {
     density <- vapply(1:2, function(k) {
-      share[k] * exp(y %*% log(p[, k]) + (1 - y) %*% log(1 - p[, k]))
+      share[k] * as.vector(exp(y %*% log(p[, k]) + (1 - y) %*% log(1 - p[, k])))
     }, numeric(nrow(y)))
     list(value = sum(w * log(rowSums(density))),
          posterior = density / rowSums(density))
@@ -95,24 +101,20 @@ test_that("the first split is the ordinary two-class fit", {
   two <- lca(design$data, names(design$data), n_classes = 2)
   nodes <- as.data.frame(tree)
   root <- subset(nodes, node == 1)
-  expect_equal(root$log_likelihood_with, two$log_likelihood, tolerance = 1e-8,
-               scale = 1)
-  expect_equal(root$log_likelihood_without, one$log_likelihood, tolerance = 1e-8,
-               scale = 1)
+  expect_close(root$log_likelihood_with, two$log_likelihood, 1e-8)
+  expect_close(root$log_likelihood_without, one$log_likelihood, 1e-8)
   # One class in closed form: sum over items of n_c log(n_c / n).
   closed <- sum(vapply(design$data, function(item) {
     counts <- table(item)
     sum(counts * log(counts / length(item)))
   }, numeric(1L)))
-  expect_equal(root$log_likelihood_without, closed, tolerance = 1e-8, scale = 1)
+  expect_close(root$log_likelihood_without, closed, 1e-8)
   # The criterion by hand, with the node's size.
   n <- nrow(design$data)
   expect_equal(root$size, n)
-  expect_equal(root$criterion_with,
-               -2 * two$log_likelihood + two$n_parameters * log(n),
-               tolerance = 1e-8, scale = 1)
-  expect_equal(root$criterion_without, -2 * closed + 8 * log(n),
-               tolerance = 1e-8, scale = 1)
+  expect_close(root$criterion_with,
+               -2 * two$log_likelihood + two$n_parameters * log(n), 1e-8)
+  expect_close(root$criterion_without, -2 * closed + 8 * log(n), 1e-8)
   expect_true(root$kept)
   expect_identical(nodes$node, 1:3)
   expect_identical(nodes$parent, c(NA, 1L, 1L))
@@ -131,8 +133,8 @@ test_that("the root split agrees with poLCA", {
   reference <- poLCA::poLCA(
     as.formula(sprintf("cbind(%s) ~ 1", paste(names(coded), collapse = ","))),
     coded, nclass = 2, nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_equal(subset(as.data.frame(tree), node == 1)$log_likelihood_with,
-               reference$llik, tolerance = 1e-4, scale = 1)
+  expect_close(subset(as.data.frame(tree), node == 1)$log_likelihood_with,
+               reference$llik, 1e-4)
 })
 
 test_that("four nested classes come back as a depth-2 tree", {
@@ -147,9 +149,8 @@ test_that("four nested classes come back as a depth-2 tree", {
   expect_gte(leaf_agreement(tree, design$truth), 0.90)
   # Children partition their parent.
   child_total <- tapply(nodes$size[-1L], nodes$parent[-1L], sum)
-  expect_equal(as.vector(child_total),
-               nodes$size[match(as.integer(names(child_total)), nodes$node)],
-               tolerance = 1e-8, scale = 1)
+  expect_close(as.vector(child_total),
+               nodes$size[match(as.integer(names(child_total)), nodes$node)], 1e-8)
   # The larger child has the even number.
   expect_true(all(nodes$size[match(c(2L, 4L, 6L), nodes$node)] >=
                     nodes$size[match(c(3L, 5L, 7L), nodes$node)]))
@@ -162,8 +163,7 @@ test_that("leaf posteriors sum to one and are the product along the path", {
   posteriors <- as.data.frame(tree, what = "posteriors")
   expect_identical(names(posteriors), c("row", "leaf", "posterior", "modal"))
   totals <- tapply(posteriors$posterior, posteriors$row, sum)
-  expect_equal(as.vector(totals), rep(1, nrow(design$data)), tolerance = 1e-12,
-               scale = 1)
+  expect_close(as.vector(totals), rep(1, nrow(design$data)), 1e-12)
   expect_identical(as.vector(tapply(posteriors$modal, posteriors$row, sum)),
                    rep(1L, nrow(design$data)))
   # Product along the path, from the stored two-class fits.
@@ -174,8 +174,7 @@ test_that("leaf posteriors sum to one and are the product along the path", {
     record$fit$subject_posteriors[, record$children[child - 2L * parent + 1L]]
   }
   by_hand <- split_posterior(1L, 2L) * split_posterior(2L, 5L)
-  expect_equal(subset(posteriors, leaf == 5L)$posterior, by_hand,
-               tolerance = 1e-12, scale = 1)
+  expect_close(subset(posteriors, leaf == 5L)$posterior, by_hand, 1e-12)
 })
 
 test_that("a one-class design gives no split", {
@@ -201,10 +200,8 @@ test_that("continuous indicators: a nested design is a depth-2 tree", {
   two <- lpa(design$data, names(design$data), n_profiles = 2)
   nodes <- as.data.frame(tree)
   root <- subset(nodes, node == 1)
-  expect_equal(root$log_likelihood_with, two$log_likelihood, tolerance = 1e-8,
-               scale = 1)
-  expect_equal(root$log_likelihood_without, one$log_likelihood, tolerance = 1e-8,
-               scale = 1)
+  expect_close(root$log_likelihood_with, two$log_likelihood, 1e-8)
+  expect_close(root$log_likelihood_without, one$log_likelihood, 1e-8)
   expect_identical(sum(nodes$leaf), 4L)
   expect_identical(subset(nodes, leaf)$depth, rep(2L, 4L))
   expect_gte(leaf_agreement(tree, design$truth), 0.95)
@@ -214,8 +211,7 @@ test_that("continuous indicators: a nested design is a depth-2 tree", {
   expect_identical(sort(unique(means$node)), 2:7)
   totals <- tapply(as.data.frame(tree, what = "posteriors")$posterior,
                    as.data.frame(tree, what = "posteriors")$row, sum)
-  expect_equal(as.vector(totals), rep(1, nrow(design$data)), tolerance = 1e-12,
-               scale = 1)
+  expect_close(as.vector(totals), rep(1, nrow(design$data)), 1e-12)
 })
 
 test_that("a weighted node fit is the fit of the weighted likelihood", {
@@ -228,31 +224,30 @@ test_that("a weighted node fit is the fit of the weighted likelihood", {
   root <- subset(nodes, node == 1)
   # Root weights sum to the number of units of positive weight.
   w <- items$w * sum(items$w > 0) / sum(items$w)
-  expect_equal(root$size, sum(items$w > 0), tolerance = 1e-8, scale = 1)
+  expect_close(root$size, sum(items$w > 0), 1e-8)
   # One class in closed form: weighted proportions.
   closed <- sum(vapply(vars, function(name) {
     p <- sum(w * items[[name]]) / sum(w)
     sum(w * (items[[name]] * log(p) + (1 - items[[name]]) * log(1 - p)))
   }, numeric(1L)))
-  expect_equal(root$log_likelihood_without, closed, tolerance = 1e-8, scale = 1)
+  expect_close(root$log_likelihood_without, closed, 1e-8)
   # Two classes: the hand EM started from the package's posteriors stays there.
   record <- tree$nodes[[1L]]
   package_posterior <- record$fit$subject_posteriors
   package_posterior[w <= 0, ] <- 0.5
   by_hand <- hand_em(y, w, package_posterior)
-  expect_equal(root$log_likelihood_with, by_hand$value, tolerance = 1e-6, scale = 1)
+  expect_close(root$log_likelihood_with, by_hand$value, 1e-6)
   # The response probabilities of the two children are the hand EM's.
   parameters <- as.data.frame(tree, what = "parameters")
   expect_identical(names(parameters), c("parent", "node", "indicator", "category",
                                         "probability", "threshold"))
   endorsed <- subset(parameters, category == "1")
   expect_identical(endorsed$indicator, rep(vars, times = 2L))
-  expect_equal(endorsed$probability,
-               as.vector(by_hand$p[, record$children]), tolerance = 1e-5,
-               scale = 1)
+  expect_close(endorsed$probability,
+               as.vector(by_hand$p[, record$children]), 1e-5)
   # ... and from a start of its own it reaches the same maximum.
   own <- hand_em(y, w, cbind(rowMeans(y) > 0.5, rowMeans(y) <= 0.5) * 0.8 + 0.1)
-  expect_equal(root$log_likelihood_with, own$value, tolerance = 1e-6, scale = 1)
+  expect_close(root$log_likelihood_with, own$value, 1e-6)
   # Units of weight zero are in no node.
   posteriors <- as.data.frame(tree, what = "posteriors")
   expect_true(all(is.na(subset(posteriors, row <= 5)$posterior)))
@@ -266,15 +261,13 @@ test_that("a weighted node fit is the fit of the weighted likelihood", {
   child <- subset(deep_nodes, node == 2)
   child_weights <- deep$nodes[[which(vapply(
     deep$nodes, function(record) record$row$node, integer(1L)) == 2L)]]$weights
-  expect_equal(child$size, sum(child_weights), tolerance = 1e-8, scale = 1)
+  expect_close(child$size, sum(child_weights), 1e-8)
   child_closed <- sum(vapply(vars, function(name) {
     p <- sum(child_weights * items[[name]]) / sum(child_weights)
     sum(child_weights * (items[[name]] * log(p) + (1 - items[[name]]) * log(1 - p)))
   }, numeric(1L)))
-  expect_equal(child$log_likelihood_without, child_closed, tolerance = 1e-8,
-               scale = 1)
-  expect_equal(child$criterion_without, -2 * child_closed + 2 * 5,
-               tolerance = 1e-8, scale = 1)
+  expect_close(child$log_likelihood_without, child_closed, 1e-8)
+  expect_close(child$criterion_without, -2 * child_closed + 2 * 5, 1e-8)
 })
 
 test_that("invalid arguments are refused by class", {

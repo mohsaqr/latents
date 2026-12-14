@@ -3,6 +3,12 @@
 
 skip_on_cran()
 
+# Absolute agreement: every element within `tolerance`.
+expect_close <- function(object, expected, tolerance) {
+  expect_identical(length(object), length(expected))
+  expect_lt(max(abs(as.vector(object) - as.vector(expected))), tolerance)
+}
+
 style_truth <- list(
   intercepts = c(0, 0.6, 0.9, 0.6, 0), location = c(0.8, 0),
   class_share = c(0.5, 0.5), style_share = c(0.6, 0.4), effect = c(0, 2),
@@ -61,8 +67,7 @@ test_that("without a style class the engine is the ordinal latent class model", 
                                n_starts = 5L)
   set.seed(21)
   reference <- lca(design$data, vars, n_classes = 2, ordinal = vars)
-  expect_equal(plain$log_likelihood, as.numeric(reference$log_likelihood),
-               tolerance = 1e-4, scale = 1)
+  expect_close(plain$log_likelihood, as.numeric(reference$log_likelihood), 1e-4)
   expect_identical(plain$n_parameters, as.integer(reference$n_parameters))
 })
 
@@ -73,8 +78,7 @@ test_that("the reported log likelihood is the model's, and a maximum", {
   fit <- lca(design$data, vars, n_classes = 2, ordinal = vars,
              response_style = "extreme", n_starts = 4)
   expect_s3_class(fit, "latents_response_style")
-  expect_equal(fit$log_likelihood, brute_log_likelihood(fit, design$data),
-               tolerance = 1e-8, scale = 1)
+  expect_close(fit$log_likelihood, brute_log_likelihood(fit, design$data), 1e-8)
   expect_equal(as.numeric(logLik(fit)), fit$log_likelihood)
   codes <- .response_style_codes(design$data, vars)
   at_estimate <- .response_style_gradient(fit$estimate, codes, fit$layout)
@@ -87,14 +91,14 @@ test_that("the reported log likelihood is the model's, and a maximum", {
     (.response_style_value(theta + step, codes, fit$layout)$value -
        .response_style_value(theta - step, codes, fit$layout)$value) / 2e-5
   }, numeric(1L))
-  expect_equal(.response_style_gradient(theta, codes, fit$layout),
-               numeric_gradient, tolerance = 1e-3, scale = 1)
+  expect_close(.response_style_gradient(theta, codes, fit$layout),
+               numeric_gradient, 1e-3)
   # Posteriors: one row per unit, content class and style class.
   posteriors <- as.data.frame(fit, what = "posteriors")
   expect_identical(names(posteriors), c("row", "class", "style", "posterior"))
   expect_identical(nrow(posteriors), 4L * nrow(design$data))
-  expect_equal(as.vector(tapply(posteriors$posterior, posteriors$row, sum)),
-               rep(1, nrow(design$data)), tolerance = 1e-12, scale = 1)
+  expect_close(as.vector(tapply(posteriors$posterior, posteriors$row, sum)),
+               rep(1, nrow(design$data)), 1e-12)
   expect_identical(fit$n_parameters, 1L + 1L + 6L * 4L + 6L + 1L)
 })
 
