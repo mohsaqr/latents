@@ -62,7 +62,10 @@ and is the binomial mixture regression of those rows with one class
 per person, so every table of that model applies; \code{"hazards"} and
 \code{"survival"} add each class's hazard and survival function per period.
 Name the predictors in \code{common} for effects shared by the classes
-(Mplus example 8.16).}
+(Mplus example 8.16). \code{constraints} fixes hazard logits and effects
+(\link{latents-constraints}): a class with every period logit fixed at -15
+and its effects at 0 is the long-term-survivor class of Muthen and
+Masyn (2005), whose members never have the event.}
 }
 A predictor named in \code{common} has one coefficient for all classes. In
 \code{formula}, \code{.} stands for every column but those of \code{Surv()}, and
