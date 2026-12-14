@@ -49,14 +49,14 @@ hand_parts <- function(fit, weights, data) {
   }, numeric(nrow(weights)))
   share <- exp(fit$expectation$log_prior)
   joint <- weights * share * density
-  list(tau = joint / rowSums(joint), log_likelihood = sum(log(rowSums(joint))))
+  list(tau = unname(joint / rowSums(joint)), log_likelihood = sum(log(rowSums(joint))))
 }
 
 test_that("every unit known is the separate regressions of the known classes", {
   data <- training_design()
   fit <- mixture_regression(y ~ x, data, 2L, training = "class", n_starts = 2L,
                             seed = 1L, tol = 1e-10)
-  by_class <- lapply(1:2, function(class) stats::lm(y ~ x, data, subset = data$class == class))
+  by_class <- lapply(split(data, data$class), function(part) stats::lm(y ~ x, part))
   counts <- tabulate(data$class, 2L)
   hand <- sum(counts * log(counts / sum(counts))) +
     sum(vapply(by_class, function(model) {
