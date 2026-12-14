@@ -295,20 +295,6 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
       is.character(criteria) && length(criteria) >= 1L && !anyNA(criteria) &&
         all(criteria %in% c("aic", "bic", "sabic", "icl")) &&
         anyDuplicated(criteria) == 0L)
-  # Several sample sizes: one study per size, each the study that size alone
-  # gives under the same seed (R/monte-carlo-sizes.R).
-  if (length(n) > 1L) {
-    return(.mc_sizes(
-      n, seed, level, .mc_n_classes(population), n_classes, criteria,
-      .latents_describe(population),
-      function(size, seed) {
-        monte_carlo(population, n = size, reps = reps, analysis = analysis,
-                    n_classes = n_classes, lrt = lrt, alpha = alpha, level = level,
-                    starts = starts, n_starts = n_starts, max_iter = max_iter,
-                    tol = tol, seed = seed, cores = cores,
-                    missing_pattern = missing_pattern, criteria = criteria)
-      }))
-  }
   starts <- .latents_match_arg(starts, c("population", "random"), "starts")
   missing_pattern <- .latents_match_arg(missing_pattern, c("complete", "observed"),
                                         "missing_pattern")
@@ -336,6 +322,20 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                          !identical(lrt[[1L]], lrt[[2L]])))
   .multilpa_check_seed(seed)
   cores <- .latents_check_cores(cores)
+  # Several sample sizes: one study per size, each the study that size alone
+  # gives under the same seed (R/monte-carlo-sizes.R).
+  if (length(n) > 1L) {
+    return(.mc_sizes(
+      n, seed, level, .mc_n_classes(population), n_classes, criteria,
+      .latents_describe(population),
+      function(size, seed) {
+        monte_carlo(population, n = size, reps = reps, analysis = analysis,
+                    n_classes = n_classes, lrt = lrt, alpha = alpha, level = level,
+                    starts = starts, n_starts = n_starts, max_iter = max_iter,
+                    tol = tol, seed = seed, cores = cores,
+                    missing_pattern = missing_pattern, criteria = criteria)
+      }))
+  }
   design <- .latents_simulate_design(population)
   truth_classes <- .mc_population_classes(population)
   models <- .mc_models(population, design, analysis, substitute(analysis), n_classes,
