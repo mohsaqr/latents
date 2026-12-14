@@ -170,8 +170,10 @@ test_that("the intensity table with its diagonal is the whole matrix", {
   expect_identical(whole$from, rep(1:3, each = 3L))
   expect_identical(whole$to, rep(1:3, times = 3L))
   # The moves are the rows they were; `diagonal = FALSE` is the default.
-  expect_identical(subset(whole, from != to, select = -expected_steps),
-                   moves[names(moves) != "expected_steps"], ignore_attr = "row.names")
+  expect_identical(
+    data.frame(subset(whole, from != to, select = -expected_steps), row.names = NULL),
+    subset(moves, select = -expected_steps))
+  expect_identical(subset(whole, from != to)$expected_steps, moves$expected_steps)
   expect_identical(get_results(ctq_fit, "intensities", diagonal = FALSE), moves)
   by_hand <- function(theta) as.vector(t(ctq_generator(theta)))
   expect_equal(whole$intensity, by_hand(coef(ctq_fit)), tolerance = 1e-12)
