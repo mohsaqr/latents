@@ -190,19 +190,21 @@
     if (!structure %in% c("EEI", "VVI")) {
       refuse("a profile model needs the diagonal structure \"EEI\" or \"VVI\".")
     }
-    y <- x$indicator_data[, continuous, drop = FALSE]
+    y <- x$indicator_data[, x$vars, drop = FALSE]
     if (anyNA(y)) refuse("missing indicator values are not supported.")
-    .latents_dif_gaussian(y, membership, x$means[, continuous, drop = FALSE],
-                          x$variances[, continuous, drop = FALSE],
+    .latents_dif_gaussian(y, membership, x$means[, x$vars, drop = FALSE],
+                          x$variances[, x$vars, drop = FALSE],
                           equal = identical(structure, "EEI"))
   } else {
     codes <- x$categorical_data[, x$vars, drop = FALSE]
     if (anyNA(codes)) refuse("missing indicator values are not supported.")
     .latents_dif_categorical(codes, membership, x$response_probabilities[x$vars])
   }
-  # The independent likelihood must be the fitted one, at the fitted point.
+  # The independent likelihood must be the fitted one, at the fitted point
+  # (to the precision EM stopped at; a term the screen does not model moves
+  # it by far more).
   reproduced <- model$log_likelihood(model$theta, NULL)
-  if (!isTRUE(all.equal(reproduced, x$log_likelihood, tolerance = 1e-8))) {
+  if (!isTRUE(all.equal(reproduced, x$log_likelihood, tolerance = 1e-6))) {
     refuse(sprintf(paste(
       "its log likelihood (%s) is not reproduced from its estimates (%s), so it",
       "holds a term the screen does not model."),
