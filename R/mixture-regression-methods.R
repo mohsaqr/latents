@@ -8,7 +8,10 @@
     "recovery",
     # Only a fit made with `constraints` has the table, so every other fit's
     # list is what it was.
-    if (!is.null(x$spec$coefficient_constraints)) "constraints")
+    if (!is.null(x$spec$coefficient_constraints)) "constraints",
+    # Built only when asked for, for a Gaussian fit
+    # (R/mixture-regression-standardized.R).
+    if (!is.null(x) && .mixture_has_standardized(x)) "standardized")
 }
 
 #' Output names for identifiers that collide with fitted result columns
@@ -569,7 +572,7 @@
 .mixture_table <- function(x, what, level = 0.95, vcov_type = NULL,
                           data = NULL, truth = NULL, by = "class") {
   needs_inference <- what %in% c("coefficients", "classes", "membership",
-                                 "group_classes", "inflation")
+                                 "group_classes", "inflation", "standardized")
   inference <- if (needs_inference) .mixture_resolve_inference(x, vcov_type)
   switch(what,
     coefficients = .mixture_coefficient_table(x, level, inference),
@@ -583,6 +586,7 @@
     fitted = .mixture_fitted_table(x),
     starts = x$starts,
     constraints = .mixture_constraints_frame(x),
+    standardized = .mixture_standardized_table(x, level, inference),
     classification = .mixture_classification_table(x),
     recovery = .mixture_recovery_table(x, data, truth, by)) |>
     .mixture_present(what, level, x)
@@ -700,7 +704,7 @@ get_results.latents_mixture_regression <- function(x, what = "coefficients", lev
   by <- .latents_match_formal(by)
   .mixture_require_level(level)
   if (identical(what, "all")) {
-    tables <- setdiff(.mixture_tables(x), "recovery")
+    tables <- setdiff(.mixture_tables(x), c("recovery", "standardized"))
     return(.latents_relabel(stats::setNames(lapply(tables, function(name) {
       .mixture_table(x, name, level, vcov_type)
     }), tables), x))

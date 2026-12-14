@@ -334,6 +334,14 @@ their mean posterior of every class: \code{assigned}, \code{class},
 per assigned class and truth value, with \code{n} and \code{share}. Needs
 \code{data} and \code{truth} (one column of \code{data}), and takes
 \code{by = "class"} (default) or \code{"group_class"}. Not in \code{"all"}.}
+\item{\code{"standardized"}}{For a Gaussian fit with \code{variance = "varying"}
+or \code{"equal"} and no random effects, the standardized intercept, slopes
+and residual variance of each class: \code{class}, \code{parameter}, \code{term},
+\code{standardization} (\code{"stdyx"}, by the model standard deviation of the
+response in the class and the sample standard deviation of the predictor;
+\code{"stdy"}, by the response alone; \code{"std"}, the estimate itself),
+\code{unstandardized}, \code{estimate}, \code{std_error} (delta method), \code{statistic},
+\code{p_value}, \code{conf_low}, \code{conf_high}. Not in \code{"all"}.}
 }
 Identifier columns that collide with output names use an \code{id_} or
 \code{cluster_} prefix, with a unique suffix if needed.
