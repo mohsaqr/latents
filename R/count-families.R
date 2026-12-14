@@ -114,6 +114,7 @@
   contributing <- contributing %||% rep(TRUE, nrow(data))
   carried <- extra$count[contributing, , drop = FALSE]
   if (.latents_count_family_truncated(count_model)) {
+    # A missing count is unobserved, not a zero; it is judged nowhere.
     zero <- count[colSums(carried == 0, na.rm = TRUE) > 0]
     if (length(zero) > 0L) {
       stop(errorCondition(sprintf(paste(
@@ -155,21 +156,21 @@
     }
     as.numeric(value)
   }, numeric(nrow(data))), nrow(data), length(count), dimnames = list(NULL, count))
-  # The trials are data: they are judged where the count is observed and the
-  # row carries weight, as the count itself is.
-  needed <- !is.na(carried)
-  carried_trials <- trials[contributing, , drop = FALSE]
-  if (any(is.na(carried_trials) & needed)) {
+  # The trials protect the arithmetic (a count above its trials has no
+  # density), so they are judged on every row whose count is observed, rows
+  # of weight zero included, as the whole-number check of the counts is.
+  needed <- !is.na(extra$count)
+  if (any(is.na(trials) & needed)) {
     stop(errorCondition(
       "`count_trials` is missing on a row whose count is observed.",
       class = "latents_bad_data", call = NULL))
   }
-  judged <- carried_trials[needed]
+  judged <- trials[needed]
   if (any(!is.finite(judged)) || any(judged < 1) || any(judged != round(judged))) {
     stop(errorCondition("`count_trials` must hold positive whole numbers.",
                         class = "latents_bad_data", call = NULL))
   }
-  if (any(carried[needed] > judged)) {
+  if (any(extra$count[needed] > judged)) {
     stop(errorCondition(
       "A count indicator exceeds its number of trials (`count_trials`).",
       class = "latents_bad_data", call = NULL))
