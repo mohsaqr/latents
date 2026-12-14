@@ -2134,6 +2134,7 @@ overview <- function(x, plots = TRUE) {
 #' @export
 get_candidates <- function(x) {
   if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "candidates"))
+  if (inherits(x, "latents_monte_carlo_sizes")) return(x$candidates)
   table <- .latents_wild_grid_table(x, "candidates", "get_candidates", substitute(x))
   # A column empty in every row says nothing about these candidates: the
   # covariance structure and Gaussian checks of a class grid, the error of a
@@ -2192,6 +2193,7 @@ get_candidates <- function(x) {
 #' @export
 get_best <- function(x) {
   if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "selection"))
+  if (inherits(x, "latents_monte_carlo_sizes")) return(x$selection)
   .latents_wild_grid_table(x, "best", "get_best", substitute(x))
 }
 

@@ -89,7 +89,9 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' @param n `NULL` (the population's own sample) or the number of units of
 #'   each data set: rows, groups of a multilevel model, persons of a
 #'   transition model. See [latents-simulate]. Centring and scaling are
-#'   applied again in every refit, as the fit applied them.
+#'   applied again in every refit, as the fit applied them. Several numbers
+#'   give a sample-size study of the number of classes: see the section
+#'   "Several sample sizes".
 #' @param reps Number of data sets (replications), at least 2.
 #' @param analysis `NULL` (the population model itself), a fitted model, or a
 #'   named list of fitted models: the specifications fitted to every data set.
@@ -127,6 +129,40 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #'   bootstrap of a `missing = "fiml"` fit carries them (the pattern is
 #'   taken as fixed: missing completely at random given the pattern). It
 #'   needs `n = NULL` and analysis models fitted with `missing = "fiml"`.
+#' @param criteria The information criteria that choose among the analysis
+#'   models: any of `"aic"`, `"bic"`, `"sabic"` (the sample-size adjusted
+#'   BIC) and `"icl"` (the integrated completed likelihood, BIC plus twice
+#'   the entropy of the classification; it adds the column `icl` to
+#'   [get_candidates()]).
+#' @section Several sample sizes:
+#' With several numbers in `n`, `monte_carlo()` runs the study at each
+#' sample size and returns an object of class `latents_monte_carlo_sizes`.
+#' It needs `n_classes` with at least two numbers, one of them the
+#' population's. Every sample size uses the same replication streams, so
+#' the rows of a sample size are those of the study at that size alone
+#' under the same `seed`, whatever the other sizes and their order. Its
+#' tables:
+#'   * `as.data.frame()`: one row per sample size and criterion: `n`,
+#'     `criterion`, `true_classes` (the population's number of classes),
+#'     one column `share_k<number>` per candidate (the share of the
+#'     `n_valid` replications in which the criterion chooses that number),
+#'     `under` and `over` (the shares choosing fewer and more classes than
+#'     the population has), `correct` (the share choosing the population's
+#'     number), `conf_low` and `conf_high` (the Wilson interval of `correct`
+#'     at `level`: the Monte Carlo error of the share), `n_correct`,
+#'     `n_valid` and `n_invalid` (replications in which a candidate failed
+#'     or did not converge);
+#'   * [get_best()]: one row per sample size, criterion and candidate, as
+#'     for one study, with `n`, the Wilson interval of `proportion`
+#'     (`conf_low`, `conf_high`) and `correct` (whether the candidate has
+#'     the population's number of classes);
+#'   * [get_candidates()]: one row per sample size, replication and
+#'     candidate, as for one study, with `n`;
+#'   * `summary()`: one row per sample size and candidate, as for one
+#'     study, with `n`.
+#'
+#' The bootstrap likelihood-ratio test is not among the criteria: it would
+#' refit every bootstrap draw in every replication at every sample size.
 #' @return An object of class `latents_monte_carlo`. Its tables:
 #'   * `as.data.frame()`: one row per analysis model and parameter: `model`,
 #'     the parameter's label columns (as in [parameter_inference()]; a general
@@ -202,6 +238,15 @@ utils::globalVariables(c("population", "average", "parameter_label", "low", "hig
 #' Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD
 #' Basic, Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
 #'
+#' Biernacki, C., Celeux, G., & Govaert, G. (2000). Assessing a mixture model
+#' for clustering with the integrated completed likelihood. IEEE Transactions
+#' on Pattern Analysis and Machine Intelligence, 22, 719-725.
+#' \doi{10.1109/34.865189}
+#'
+#' Wilson, E. B. (1927). Probable inference, the law of succession, and
+#' statistical inference. Journal of the American Statistical Association,
+#' 22, 209-212. \doi{10.1080/01621459.1927.10502953}
+#'
 #' Nylund, K. L., Asparouhov, T., & Muthen, B. O. (2007). Deciding on the
 #' number of classes in latent class analysis and growth mixture modeling: A
 #' Monte Carlo simulation study. Structural Equation Modeling, 14, 535-569.
@@ -237,18 +282,39 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
                         n_classes = NULL, lrt = NULL, alpha = 0.05, level = 0.95,
                         starts = c("population", "random"), n_starts = NULL,
                         max_iter = NULL, tol = NULL, seed = NULL, cores = 1L,
-                        missing_pattern = c("complete", "observed")) {
+                        missing_pattern = c("complete", "observed"),
+                        criteria = c("aic", "bic", "sabic")) {
   .latents_require_fit(population, substitute(population), .latents_simulation_classes(),
                        "a fitted profile, class, factor mixture or transition model")
   .latents_simulate_refuse(population)
+  .latents_require(
+    "`n` must be NULL, a positive whole number, or distinct positive whole numbers" =
+      is.null(n) || (is.numeric(n) && length(n) >= 1L &&
+        all(vapply(n, .mixture_is_count, logical(1))) && anyDuplicated(n) == 0L),
+    "`criteria` must be distinct names among \"aic\", \"bic\", \"sabic\" and \"icl\"" =
+      is.character(criteria) && length(criteria) >= 1L && !anyNA(criteria) &&
+        all(criteria %in% c("aic", "bic", "sabic", "icl")) &&
+        anyDuplicated(criteria) == 0L)
+  # Several sample sizes: one study per size, each the study that size alone
+  # gives under the same seed (R/monte-carlo-sizes.R).
+  if (length(n) > 1L) {
+    return(.mc_sizes(
+      n, seed, level, .mc_n_classes(population), n_classes, criteria,
+      .latents_describe(population),
+      function(size, seed) {
+        monte_carlo(population, n = size, reps = reps, analysis = analysis,
+                    n_classes = n_classes, lrt = lrt, alpha = alpha, level = level,
+                    starts = starts, n_starts = n_starts, max_iter = max_iter,
+                    tol = tol, seed = seed, cores = cores,
+                    missing_pattern = missing_pattern, criteria = criteria)
+      }))
+  }
   starts <- .latents_match_arg(starts, c("population", "random"), "starts")
   missing_pattern <- .latents_match_arg(missing_pattern, c("complete", "observed"),
                                         "missing_pattern")
   .latents_require(
     "`reps` must be a single whole number of at least 2" =
       .mixture_is_count(reps) && reps >= 2,
-    "`n` must be NULL or a single positive whole number" =
-      is.null(n) || .mixture_is_count(n),
     "`alpha` must be a single number between 0 and 1" =
       is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha) &&
         alpha > 0 && alpha < 1,
@@ -296,13 +362,15 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   })
   candidates <- do.call(rbind, lapply(replications, `[[`, "fits"))
   row.names(candidates) <- NULL
+  # ICL is a column of the fits only when it is asked for.
+  if (!"icl" %in% criteria) candidates$icl <- NULL
   candidates <- .mc_lrt(candidates, lrt, alpha)
   estimates <- .mc_bind_estimates(lapply(replications, `[[`, "estimates"))
   .mc_warn_failures(candidates, as.integer(reps))
   result <- list(
     parameters = .mc_parameters(estimates, reference, models, candidates, alpha),
     candidates = candidates,
-    selection = .mc_selection(candidates, models, lrt, as.integer(reps)),
+    selection = .mc_selection(candidates, models, lrt, as.integer(reps), criteria),
     estimates = estimates %||% data.frame(),
     models = data.frame(model = model_names,
                         n_classes = vapply(models, `[[`, integer(1), "n_classes"),
@@ -312,7 +380,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
     settings = list(reps = as.integer(reps), n = n,
                     n_units = .mc_n_units(population, design, n), alpha = alpha,
                     level = level, seed = seed, lrt = lrt, starts = starts,
-                    missing_pattern = missing_pattern,
+                    missing_pattern = missing_pattern, criteria = criteria,
                     population = .latents_describe(population)))
   class(result) <- "latents_monte_carlo"
   result
@@ -926,7 +994,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   data.frame(replication = replication, model = model$name,
              n_classes = model$n_classes, log_likelihood = NA_real_,
              n_parameters = NA_integer_, aic = NA_real_, bic = NA_real_,
-             sabic = NA_real_, fitted = FALSE, converged = FALSE, boundary = NA,
+             sabic = NA_real_, icl = NA_real_, fitted = FALSE, converged = FALSE, boundary = NA,
              inference = FALSE, aligned = NA, relabelled = NA, valid = FALSE,
              permutation = NA_character_, group_permutation = NA_character_,
              error = reason, warnings = NA_character_, stringsAsFactors = FALSE)
@@ -975,6 +1043,7 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
   row$aic <- pick("aic", NA)
   row$bic <- pick("bic", "groups")
   row$sabic <- pick("sabic", "groups")
+  row$icl <- pick("icl", "groups")
   row$converged <- isTRUE(fit$converged)
   row$boundary <- isTRUE(fit$boundary)
   if (!row$converged) {
@@ -1399,10 +1468,11 @@ monte_carlo <- function(population, n = NULL, reps = 100L, analysis = NULL,
 #' How often each analysis model is chosen by each criterion and by `lrt`
 #' @return A data frame, one row per criterion and model.
 #' @noRd
-.mc_selection <- function(candidates, models, lrt, reps) {
+.mc_selection <- function(candidates, models, lrt, reps,
+                          criteria = c("aic", "bic", "sabic")) {
   names_of <- names(models)
   replications <- split(candidates, candidates$replication)
-  criterion_rows <- lapply(c("aic", "bic", "sabic"), function(criterion) {
+  criterion_rows <- lapply(criteria, function(criterion) {
     chosen <- vapply(replications, function(rows) {
       if (!all(rows$valid) || nrow(rows) != length(names_of) ||
           anyNA(rows[[criterion]])) return(NA_character_)
