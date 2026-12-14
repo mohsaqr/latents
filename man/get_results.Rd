@@ -98,6 +98,16 @@ An effect on a categorical indicator has one row per non-reference
 category, in a \code{category} column after \code{covariate} (\code{NA} for a
 continuous indicator), whose log odds against the first category the
 effect moves; that indicator's \code{"responses"} are at covariate zero.}
+\item{\code{"separation"}}{For a profile fit with continuous indicators:
+effect sizes between every pair of profiles, with delta-method standard
+errors and confidence intervals from \code{\link[=parameter_inference]{parameter_inference()}}. One row per
+pair and indicator (\code{measure = "smd"}), the standardised mean difference
+\code{(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)}, and one
+row per pair (\code{measure = "mahalanobis"}, \code{indicator} missing), the
+Mahalanobis distance over all indicators on the average of the two
+profiles' covariances: \code{from}, \code{to}, \code{indicator}, \code{measure}, \code{estimate},
+\code{standard_error}, \code{conf_low}, \code{conf_high}. Takes \code{data}, \code{level} (the
+confidence level, default 0.95) and \code{vcov_type}; not part of \code{"all"}.}
 \item{\code{"counts"}}{Effective class sizes (summed posteriors), one row
 per level and class: \code{level}, \code{class}, \code{effective_count},
 \code{effective_proportion}.}
