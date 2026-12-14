@@ -23,12 +23,18 @@
 #'
 #' @details
 #' For [multilpa()] and
-#' [multilca()] models without membership covariates, it evaluates the E-step
+#' [multilca()] models, it evaluates the E-step
 #' at the estimated parameters using the fitted categorical levels, centering,
 #' and missing-data rules. Applying it to the estimation data reproduces the
 #' fitted posterior probabilities for classified observations. In a two-level
 #' model, groups in `newdata` are treated as new groups and classified using
 #' their supplied observations.
+#' With membership covariates, a row's prior class probabilities are those
+#' its covariates in `newdata` give under the fitted membership regression.
+#' For a latent transition model, each row of `newdata` is one occasion of a
+#' unit (`id` and `time` as in the fit), and the probabilities are the
+#' filtered ones of [get_filtered()]: of each profile given the unit's rows
+#' up to and including that occasion.
 #' With the default `drop_empty = TRUE`, rows with every indicator missing
 #' retain their position but have `NA` for the predicted profile and its
 #' probabilities. A group is unclassified only when none of its rows has an
@@ -47,10 +53,7 @@
 #' individuals and clusters in `newdata` are treated as new units. Class mean
 #' trajectories require only predictors; posterior class probabilities,
 #' individual trajectories, and empirical Bayes random effects also require
-#' observed outcomes. Prediction is not supported for membership-covariate or
-#' latent transition fits and raises `latents_unsupported_prediction`.
-#' For these fits, use `get_results(x, "posteriors")` to extract posterior
-#' probabilities for the estimation data.
+#' observed outcomes.
 #'
 #' `simulate()` draws new outcomes on the fitted design of a mixture
 #' regression or growth mixture: class memberships from the fitted mixing
@@ -59,11 +62,13 @@
 #'
 #' @param object A fitted model with a prediction method:
 #'   * a profile or class model from [lpa()], [lca()], [multilpa()] or
-#'     [multilca()] without membership covariates;
+#'     [multilca()], with or without membership covariates;
+#'   * a latent transition model from [lta()];
 #'   * a mixture regression from [mixture_regression()];
 #'   * a growth mixture (`mixture_regression(random = )`).
 #'
-#'   A membership-covariate fit and an [lta()] fit raise
+#'   An [lta()] fit with covariates, occasion-specific transitions or
+#'   measurement, or known classes raises
 #'   `latents_unsupported_prediction`; the additive, dispersion and
 #'   cross-level families of [multilpa()] have no `predict()` method.
 #'   `simulate()` takes a mixture regression or a growth mixture only.
@@ -137,7 +142,8 @@
 #'     (its probability) and, with more than one group class, `group_class`
 #'     and `group_posterior`;
 #'   * `"posterior"`: the same, plus `probability_profile_1`,
-#'     `probability_profile_2` and so on;
+#'     `probability_profile_2` and so on (a latent transition model has
+#'     these two types, with the `id` and `time` columns after `row`);
 #'   * `"density"`: `row` and `log_density`.
 #'
 #'   Mixture regression:
@@ -175,7 +181,8 @@
 #'   Binomial count predictions without trial counts also raise
 #'   `latents_bad_data`; `latents_bad_argument` for `"probabilities"`
 #'   outside the ordinal family; `latents_unsupported_prediction` for
-#'   `predict()` on a membership-covariate fit or a latent transition fit.
+#'   `predict()` on a latent transition fit with covariates,
+#'   occasion-specific transitions or measurement, or known classes.
 #'   `latents_unsupported_noise` for partially observed prediction rows in a
 #'   model with a noise component. A profile or class model's `predict()`
 #'   raises `latents_bad_argument` for a `type` it does not offer and warns

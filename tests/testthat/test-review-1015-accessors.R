@@ -111,13 +111,17 @@ test_that("starting_values() names its own argument in refusals", {
                class = "latents_bad_start")
 })
 
-test_that("predict() refuses covariate and transition fits by class", {
+test_that("predict() classifies the fitted rows of covariate and transition fits", {
+  # Both were refused with `latents_unsupported_prediction` until 1.5.x
+  # (tests/testthat/test-scoring-new-data.R holds the numerical checks).
   covariate <- review_two_level(profile_covariates = "previous_grade")
-  expect_error(predict(covariate), class = "latents_unsupported_prediction")
+  expect_equal(unname(as.matrix(predict(covariate, type = "posterior")[
+    paste0("probability_profile_", seq_len(covariate$n_profiles))])),
+    unname(covariate$subject_posteriors), tolerance = 1e-12)
   transitions <- quietly(lta(engagement_small, vars = review_activity, id = "student",
                              time = "sequence", n_profiles = 2, n_group_classes = 1,
                              n_starts = 2, seed = 1))
-  expect_error(predict(transitions), class = "latents_unsupported_prediction")
+  expect_identical(nrow(predict(transitions)), nrow(engagement_small))
 })
 
 test_that("every condition class the package raises is in the catalogue", {
