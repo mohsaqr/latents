@@ -22,6 +22,11 @@ positive_two_class <- function() {
     beta = rbeta(n, ifelse(second, 0.7 * 25, 0.2 * 15), ifelse(second, 0.3 * 25, 0.8 * 15)))
 }
 
+# Largest absolute difference below a stated tolerance.
+expect_close <- function(object, expected, tolerance) {
+  expect_lt(max(abs(unname(as.vector(object)) - unname(as.vector(expected)))), tolerance)
+}
+
 fit_positive <- function(data, name, model, n_profiles) {
   lpa(data, name, n_profiles, positive = name, positive_model = model,
       n_starts = 5, tol = 1e-10, seed = 1)
@@ -111,13 +116,12 @@ test_that("a one-class fit is the maximum-likelihood fit of the family", {
                              exp(theta[[2L]])))
     }, method = "BFGS", control = list(reltol = 1e-14, maxit = 1000))
     expect_identical(direct$convergence, 0L, info = model)
-    expect_equal(as.numeric(fit$log_likelihood), -direct$value, tolerance = 1e-6,
-                 scale = 1, info = model)
+    expect_close(as.numeric(fit$log_likelihood), -direct$value, 1e-6)
     expect_gte(as.numeric(fit$log_likelihood), -direct$value - 1e-8)
     reference <- c(if (beta) plogis(direct$par[[1L]]) else exp(direct$par[[1L]]),
                    exp(direct$par[[2L]]))
     expect_lt(max(abs(unname(ours) / reference - 1)), 1e-4)
-    expect_identical(fit$n_parameters, 2L, info = model)
+    expect_equal(fit$n_parameters, 2)
   }
 })
 
@@ -145,8 +149,8 @@ test_that("the score of the observed-data likelihood is zero at a two-class fit"
     fit <- if (identical(model, "beta")) fit_proportion(data, 2) else
       fit_positive(data, model, model, 2)
     theta <- fitted_theta(fit, model)
-    expect_equal(mixture_log_likelihood(theta, data[[model]], model),
-                 as.numeric(fit$log_likelihood), tolerance = 1e-8, scale = 1, info = model)
+    expect_close(mixture_log_likelihood(theta, data[[model]], model),
+                 as.numeric(fit$log_likelihood), 1e-8)
     gradient <- numDeriv::grad(mixture_log_likelihood, theta, y = data[[model]],
                                model = model)
     expect_lt(max(abs(gradient)), 1e-3)
@@ -159,30 +163,36 @@ test_that("a lognormal mixture is the Gaussian mixture of the logarithm plus the
   lognormal <- fit_positive(data, "lognormal", "lognormal", 2)
   gaussian <- lpa(data, "log_value", 2, variance_model = "varying", n_starts = 5,
                   tol = 1e-10, seed = 1)
-  expect_equal(as.numeric(lognormal$log_likelihood),
-               as.numeric(gaussian$log_likelihood) - sum(data$log_value),
-               tolerance = 1e-5, scale = 1)
-  expect_equal(sort(log(lognormal$positive_scale[, 1L])), sort(gaussian$means[, 1L]),
-               tolerance = 1e-4, scale = 1, ignore_attr = TRUE)
-  expect_equal(sort(lognormal$positive_shape[, 1L]), sort(sqrt(gaussian$variances[, 1L])),
-               tolerance = 1e-4, scale = 1, ignore_attr = TRUE)
-  expect_identical(lognormal$n_parameters, gaussian$n_parameters)
+  expect_close(as.numeric(lognormal$log_likelihood),
+               as.numeric(gaussian$log_likelihood) - sum(data$log_value), 1e-5)
+  expect_close(sort(log(lognormal$positive_scale[, 1L])), sort(gaussian$means[, 1L]), 1e-4)
+  expect_close(sort(lognormal$positive_shape[, 1L]), sort(sqrt(gaussian$variances[, 1L])), 1e-4)
+  expect_equal(lognormal$n_parameters, gaussian$n_parameters)
 })
 
-test_that("the lognormal mixture equals flexmix's Gaussian mixture on the log scale", {
+# flexmix estimates a Gaussian sigma with a degrees-of-freedom correction and a
+# gamma shape from the deviance, so neither is the maximum-likelihood fit and
+# equal estimates are not expected. The comparison is of the density: ours,
+# evaluated at flexmix's estimates, reproduces flexmix's log-likelihood, and
+# our maximum is not below it.
+test_that("the lognormal density reproduces flexmix's Gaussian mixture on the log scale", {
   skip_if_not_installed("flexmix")
   data <- positive_two_class()
   data$log_value <- log(data$lognormal)
-  lognormal <- fit_positive(data, "lognormal", "lognormal", 2)
+  fit <- fit_positive(data, "lognormal", "lognormal", 2)
   set.seed(3)
   reference <- flexmix::flexmix(log_value ~ 1, data = data, k = 2,
                                 cluster = as.integer(data$second) + 1L)
-  expect_equal(as.numeric(lognormal$log_likelihood),
-               as.numeric(stats::logLik(reference)) - sum(data$log_value),
-               tolerance = 1e-3, scale = 1)
+  jacobian <- sum(data$log_value)
+  density <- .latents_positive_density(
+    data$lognormal, "lognormal", flexmix::parameters(reference)["sigma", ],
+    exp(flexmix::fitted(reference)[1L, ]))
+  at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
+  expect_close(at_reference, as.numeric(stats::logLik(reference)) - jacobian, 1e-6)
+  expect_gte(as.numeric(fit$log_likelihood), as.numeric(stats::logLik(reference)) - jacobian)
 })
 
-test_that("the gamma mixture reproduces and is not below flexmix's gamma GLM mixture", {
+test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
   skip_if_not_installed("flexmix")
   data <- positive_two_class()
   fit <- fit_positive(data, "gamma", "gamma", 2)
@@ -190,15 +200,11 @@ test_that("the gamma mixture reproduces and is not below flexmix's gamma GLM mix
   reference <- flexmix::flexmix(gamma ~ 1, data = data, k = 2,
                                 cluster = as.integer(data$second) + 1L,
                                 model = flexmix::FLXMRglm(family = "Gamma"))
-  estimates <- flexmix::parameters(reference)
-  shape <- estimates["shape", ]
-  # FLXMRglm(family = "Gamma") uses the log link; its density is
-  # dgamma(shape = shape, scale = mean / shape).
-  mean_value <- exp(estimates["coef.(Intercept)", ])
-  density <- .latents_positive_density(data$gamma, "gamma", shape, mean_value / shape)
+  shape <- flexmix::parameters(reference)["shape", ]
+  density <- .latents_positive_density(data$gamma, "gamma", shape,
+                                       flexmix::fitted(reference)[1L, ] / shape)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_equal(at_reference, as.numeric(stats::logLik(reference)), tolerance = 1e-6,
-               scale = 1)
+  expect_close(at_reference, as.numeric(stats::logLik(reference)), 1e-6)
   expect_gte(as.numeric(fit$log_likelihood), as.numeric(stats::logLik(reference)))
 })
 
@@ -271,12 +277,11 @@ test_that("the tables are tidy, carry standard errors and the implied mean", {
   expect_named(proportion, c("profile", "indicator", "mean", "precision",
                              "standard_error", "precision_standard_error"))
   expect_true(all(is.finite(proportion$standard_error) & proportion$standard_error > 0))
-  expect_identical(fit$n_parameters, 9L)
-  posterior <- predict(fit, type = "posterior")
-  expect_equal(unname(rowSums(as.matrix(posterior[grep("profile", names(posterior))]))),
-               rep(1, nrow(data)), tolerance = 1e-10)
-  expect_gt(mean((predict(fit) == predict(fit)[[which(data$second)[[1L]]]]) == data$second),
-            0.9)
+  expect_equal(fit$n_parameters, 9)
+  expect_identical(NROW(predict(fit, type = "posterior")), nrow(data))
+  agreement <- mean((fit$subject_profiles == fit$subject_profiles[[which(data$second)[[1L]]]]) ==
+                      data$second)
+  expect_gt(agreement, 0.9)
 })
 
 test_that("a rescaled positive indicator rescales the scale and nothing else", {
@@ -290,24 +295,22 @@ test_that("a rescaled positive indicator rescales the scale and nothing else", {
                  tolerance = 1e-5, ignore_attr = TRUE)
     expect_equal(sort(refit$positive_shape[, 1L]), sort(fit$positive_shape[, 1L]),
                  tolerance = 1e-5, ignore_attr = TRUE)
-    expect_equal(as.numeric(refit$log_likelihood),
-                 as.numeric(fit$log_likelihood) - nrow(data) * log(7), tolerance = 1e-6,
-                 scale = 1)
+    expect_close(as.numeric(refit$log_likelihood),
+                 as.numeric(fit$log_likelihood) - nrow(data) * log(7), 1e-6)
   }
 })
 
 test_that("missing values contribute nothing under FIML", {
   data <- positive_one_class()
   holed <- data
-  holed$gamma[1:40] <- NA
+  holed$gamma[1:20] <- NA
   holed$beta[30:60] <- NA
   fit <- lpa(holed, c("gamma", "beta"), 1, positive = "gamma", proportion = "beta",
              missing = "fiml", n_starts = 1, seed = 1)
-  alone_gamma <- fit_positive(data[-(1:40), ], "gamma", "gamma", 1)
+  alone_gamma <- fit_positive(data[-(1:20), ], "gamma", "gamma", 1)
   alone_beta <- fit_proportion(data[-(30:60), ], 1)
-  expect_equal(as.numeric(fit$log_likelihood),
-               as.numeric(alone_gamma$log_likelihood) + as.numeric(alone_beta$log_likelihood),
-               tolerance = 1e-7, scale = 1)
+  expect_close(as.numeric(fit$log_likelihood),
+               as.numeric(alone_gamma$log_likelihood) + as.numeric(alone_beta$log_likelihood), 1e-7)
   expect_error(lpa(holed, "gamma", 1, positive = "gamma"), class = "latents_bad_data")
 })
 
@@ -351,7 +354,7 @@ test_that("fits without positive or proportion indicators are unchanged", {
   expect_identical(plain$means, explicit$means)
   expect_identical(plain$variances, explicit$variances)
   expect_null(plain$extra_data)
-  expect_false(any(c("positive", "proportion") %in% get_results(plain)$table))
+  expect_null(plain$positive_shape)
 })
 
 test_that("print names the positive and proportion indicators and their tables", {

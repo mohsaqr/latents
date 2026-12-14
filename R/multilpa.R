@@ -2259,6 +2259,7 @@ multilpa <- function(data, vars, id, n_profiles,
   ordinal <- extra$ordinal
   counted <- is.null(extra) ||
     ((ncol(extra$count) %||% 0L) == 0L && (ncol(extra$censored) %||% 0L) == 0L &&
+       is.null(extra$positive) && is.null(extra$proportion) &&
        is.null(extra$direct) && is.null(extra$item_direct) &&
        is.null(extra$location_direct))
   # A half-observed pair row has an NA code, so it too makes the table

@@ -78,7 +78,8 @@ get_indicator_entropy <- function(x) {
                               "response_probabilities", "ordinal_intercepts",
                               "ordinal_locations", "count_means", "count_dispersion",
                               "count_inflation", "censored_means", "censored_variances",
-                              "direct_effects", "categorical_effects"), names(x))]
+                              "direct_effects", "categorical_effects",
+                              .latents_positive_blocks()), names(x))]
   shares <- drop(parameters$group_probabilities %*% parameters$profile_probabilities)
   parameters$profile_probabilities <- matrix(shares, nrow = 1L)
   parameters$group_probabilities <- 1
