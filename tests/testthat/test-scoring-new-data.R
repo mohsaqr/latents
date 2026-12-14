@@ -20,7 +20,8 @@ scoring_posteriors <- function(scoring, newdata) {
              intercept = rep(coefficient, nrow(newdata)),
              linear = , covariate = coefficient * newdata[[indicator]],
              quadratic = coefficient * newdata[[indicator]] * newdata[[indicator_2]],
-             category = ifelse(as.character(newdata[[indicator]]) == category,
+             # A missing category matches none: its term is left out.
+             category = ifelse(as.character(newdata[[indicator]]) %in% category,
                                coefficient, 0))
     }, rows$term, rows$indicator, rows$indicator_2, rows$category, rows$coefficient)
     Reduce(`+`, contributions)
@@ -114,7 +115,8 @@ test_that("lpa: missing values in newdata use the observed coordinates", {
   set.seed(3)
   holes <- iris[sample(nrow(iris), 20), iris_vars]
   holes[matrix(runif(80) < 0.3, 20)] <- NA
-  holes$Sepal.Length[1] <- 5.1
+  # No row loses every indicator: such a row is not classified at all.
+  holes$Sepal.Width[rowSums(!is.na(holes)) == 0L] <- 3
   expect_true(anyNA(holes))
   invisible(lapply(names(iris_structures), function(structure) {
     fit <- iris_fit(structure, missing = "fiml")
@@ -268,13 +270,15 @@ test_that("lta: predict gives the filtered probabilities of new sequences", {
     stats::dnorm(new$y1, fit$means[k, "y1"], sqrt(fit$variances[k, "y1"])) *
       stats::dnorm(new$y2, fit$means[k, "y2"], sqrt(fit$variances[k, "y2"]))
   }, numeric(nrow(new)))
-  by_hand <- do.call(rbind, lapply(split(seq_len(nrow(new)), new$id), function(rows) {
+  filter_unit <- function(rows) {
+    first <- initial * density[rows[1L], ]
     Reduce(function(previous, row) {
-      weights <- if (is.null(previous)) initial * density[row, ] else
-        drop(previous %*% move) * density[row, ]
+      weights <- drop(previous %*% move) * density[row, ]
       weights / sum(weights)
-    }, rows, accumulate = TRUE, init = NULL)[-1L] |> do.call(what = rbind)
-  }))
+    }, rows[-1L], accumulate = TRUE, init = first / sum(first))
+  }
+  by_hand <- do.call(rbind, unlist(lapply(split(seq_len(nrow(new)), new$id), filter_unit),
+                                   recursive = FALSE))
   expect_equal(probability_matrix(prediction), unname(by_hand), tolerance = 1e-10)
   expect_identical(prediction$profile, max.col(by_hand, ties.method = "first"))
   # Rows in another order: the same probabilities, in that order.
