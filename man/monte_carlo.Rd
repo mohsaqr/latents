@@ -25,7 +25,8 @@ monte_carlo(
   tol = NULL,
   seed = NULL,
   cores = 1L,
-  missing_pattern = c("complete", "observed")
+  missing_pattern = c("complete", "observed"),
+  criteria = c("aic", "bic", "sabic")
 )
 
 \method{as.data.frame}{latents_monte_carlo}(x, row.names = NULL, optional = FALSE, ...)
@@ -48,7 +49,9 @@ monte_carlo(
 \item{n}{\code{NULL} (the population's own sample) or the number of units of
 each data set: rows, groups of a multilevel model, persons of a
 transition model. See \link{latents-simulate}. Centring and scaling are
-applied again in every refit, as the fit applied them.}
+applied again in every refit, as the fit applied them. Several numbers
+give a sample-size study of the number of classes: see the section
+"Several sample sizes".}
 
 \item{reps}{Number of data sets (replications), at least 2.}
 
@@ -97,6 +100,12 @@ population model's own sample, cell for cell, as the parametric
 bootstrap of a \code{missing = "fiml"} fit carries them (the pattern is
 taken as fixed: missing completely at random given the pattern). It
 needs \code{n = NULL} and analysis models fitted with \code{missing = "fiml"}.}
+
+\item{criteria}{The information criteria that choose among the analysis
+models: any of \code{"aic"}, \code{"bic"}, \code{"sabic"} (the sample-size adjusted
+BIC) and \code{"icl"} (the integrated completed likelihood, BIC plus twice
+the entropy of the classification; it adds the column \code{icl} to
+\code{\link[=get_candidates]{get_candidates()}}).}
 
 \item{x, object}{A \code{latents_monte_carlo} result.}
 
@@ -260,6 +269,40 @@ enumeration <- monte_carlo(fit, n = 150, reps = 10, n_classes = 1:3,
 get_best(enumeration)
 }
 }
+\section{Several sample sizes}{
+
+With several numbers in \code{n}, \code{monte_carlo()} runs the study at each
+sample size and returns an object of class \code{latents_monte_carlo_sizes}.
+It needs \code{n_classes} with at least two numbers, one of them the
+population's. Every sample size uses the same replication streams, so
+the rows of a sample size are those of the study at that size alone
+under the same \code{seed}, whatever the other sizes and their order. Its
+tables:
+\itemize{
+\item \code{as.data.frame()}: one row per sample size and criterion: \code{n},
+\code{criterion}, \code{true_classes} (the population's number of classes),
+one column \verb{share_k<number>} per candidate (the share of the
+\code{n_valid} replications in which the criterion chooses that number),
+\code{under} and \code{over} (the shares choosing fewer and more classes than
+the population has), \code{correct} (the share choosing the population's
+number), \code{conf_low} and \code{conf_high} (the Wilson interval of \code{correct}
+at \code{level}: the Monte Carlo error of the share), \code{n_correct},
+\code{n_valid} and \code{n_invalid} (replications in which a candidate failed
+or did not converge);
+\item \code{\link[=get_best]{get_best()}}: one row per sample size, criterion and candidate, as
+for one study, with \code{n}, the Wilson interval of \code{proportion}
+(\code{conf_low}, \code{conf_high}) and \code{correct} (whether the candidate has
+the population's number of classes);
+\item \code{\link[=get_candidates]{get_candidates()}}: one row per sample size, replication and
+candidate, as for one study, with \code{n};
+\item \code{summary()}: one row per sample size and candidate, as for one
+study, with \code{n}.
+}
+
+The bootstrap likelihood-ratio test is not among the criteria: it would
+refit every bootstrap draw in every replication at every sample size.
+}
+
 \references{
 Kuhn, H. W. (1955). The Hungarian method for the assignment problem. Naval
 Research Logistics Quarterly, 2, 83-97. \doi{10.1002/nav.3800020109}
@@ -273,6 +316,15 @@ chapter 12. Muthen & Muthen.
 
 Vermunt, J. K., & Magidson, J. (2021). Upgrade Manual for Latent GOLD
 Basic, Advanced, Syntax, and Choice Version 6.0. Statistical Innovations.
+
+Biernacki, C., Celeux, G., & Govaert, G. (2000). Assessing a mixture model
+for clustering with the integrated completed likelihood. IEEE Transactions
+on Pattern Analysis and Machine Intelligence, 22, 719-725.
+\doi{10.1109/34.865189}
+
+Wilson, E. B. (1927). Probable inference, the law of succession, and
+statistical inference. Journal of the American Statistical Association,
+22, 209-212. \doi{10.1080/01621459.1927.10502953}
 
 Nylund, K. L., Asparouhov, T., & Muthen, B. O. (2007). Deciding on the
 number of classes in latent class analysis and growth mixture modeling: A
