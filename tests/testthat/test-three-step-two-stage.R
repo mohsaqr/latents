@@ -15,8 +15,8 @@ two_stage_data <- function(seed = 41, n = 300) {
                          died = as.numeric(time <= censoring), truth = truth)
     long <- merge(person, data.frame(visit = 0:4))
     long <- long[order(long$id, long$visit), ]
-    long$y <- c(0, 2)[long$truth] + c(0.2, 0.9)[long$truth] * long$visit +
-      stats::rnorm(nrow(long), 0, 0.8)
+    long$y <- c(0, 0.5)[long$truth] + c(0.2, 0.45)[long$truth] * long$visit +
+      stats::rnorm(nrow(long), 0, 1)
     rownames(long) <- NULL
     long
   })
