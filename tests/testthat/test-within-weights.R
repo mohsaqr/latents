@@ -25,6 +25,9 @@ level_fit <- function(data, ...) {
            n_starts = 5, seed = 1, tol = 1e-11, ...)
 }
 
+# The kit's tolerances are absolute differences, so they are asserted with
+# expect_lt() on the difference; expect_equal() compares relatively.
+
 # Label-free comparison of two fits of the same model.
 sorted_estimates <- function(fit) sort(unname(coef(fit)))
 
@@ -73,10 +76,8 @@ test_that("integer within weights, unscaled, are the fit to the rows repeated", 
   data <- level_data()
   weighted <- level_fit(data, weights_within = "within", weight_scale = "unscaled")
   repeated <- level_fit(replicate_rows(data))
-  expect_equal(as.numeric(logLik(weighted)), as.numeric(logLik(repeated)), tolerance = 1e-6,
-               scale = 1)
-  expect_equal(sorted_estimates(weighted), sorted_estimates(repeated), tolerance = 1e-4,
-               scale = 1)
+  expect_lt(abs(as.numeric(logLik(weighted)) - as.numeric(logLik(repeated))), 1e-6)
+  expect_lt(max(abs(sorted_estimates(weighted) - sorted_estimates(repeated))), 1e-4)
   # Every row keeps its output row, and its posterior is a probability.
   expect_identical(nrow(weighted$subject_posteriors), nrow(data))
   expect_equal(unname(rowSums(weighted$subject_posteriors)), rep(1, nrow(data)),
@@ -88,10 +89,8 @@ test_that("integer weights at both levels, unscaled, are rows and clusters repea
   weighted <- level_fit(data, weights = "between", weights_within = "within",
                         weight_scale = "unscaled", weight_scale_between = "unscaled")
   repeated <- level_fit(replicate_rows(data, clusters = TRUE))
-  expect_equal(as.numeric(logLik(weighted)), as.numeric(logLik(repeated)), tolerance = 1e-6,
-               scale = 1)
-  expect_equal(sorted_estimates(weighted), sorted_estimates(repeated), tolerance = 1e-4,
-               scale = 1)
+  expect_lt(abs(as.numeric(logLik(weighted)) - as.numeric(logLik(repeated))), 1e-6)
+  expect_lt(max(abs(sorted_estimates(weighted) - sorted_estimates(repeated))), 1e-4)
 })
 
 test_that("the log likelihood is the pseudo log likelihood, by hand", {
@@ -112,7 +111,7 @@ test_that("the log likelihood is the pseudo log likelihood, by hand", {
     as.vector(tapply(scaled * row, data$cluster, sum)) + log(fit$group_probabilities[b])
   }, numeric(length(between)))
   by_hand <- sum(between * log(rowSums(exp(cluster_log))))
-  expect_equal(as.numeric(logLik(fit)), by_hand, tolerance = 1e-8, scale = 1)
+  expect_lt(abs(as.numeric(logLik(fit)) - by_hand), 1e-8)
 })
 
 test_that("weights of one are the unweighted fit under every scaling", {
@@ -124,8 +123,7 @@ test_that("weights of one are the unweighted fit under every scaling", {
     data, weights = "one", weights_within = "one", weight_scale = within,
     weight_scale_between = between), scalings$within, scalings$between)
   log_likelihoods <- vapply(fits, \(fit) as.numeric(logLik(fit)), numeric(1))
-  expect_equal(unname(log_likelihoods), rep(as.numeric(logLik(plain)), length(fits)),
-               tolerance = 1e-8, scale = 1)
+  expect_lt(max(abs(log_likelihoods - as.numeric(logLik(plain)))), 1e-8)
   differences <- vapply(fits, \(fit) max(abs(coef(fit) - coef(plain))), numeric(1))
   expect_lt(max(differences), 1e-6)
 })
@@ -200,8 +198,7 @@ test_that("multilca() takes the within weights: integer weights are rows repeate
                        weight_scale = "unscaled")
   repeated <- multilca(replicate_rows(data), items, id = "cluster", n_profiles = 2,
                        n_group_classes = 2, n_starts = 5, seed = 1, tol = 1e-11)
-  expect_equal(as.numeric(logLik(weighted)), as.numeric(logLik(repeated)), tolerance = 1e-6,
-               scale = 1)
+  expect_lt(abs(as.numeric(logLik(weighted)) - as.numeric(logLik(repeated))), 1e-6)
 })
 
 test_that("the stratified sandwich of a one-class mean is survey::svymean()", {
