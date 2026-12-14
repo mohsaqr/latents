@@ -34,7 +34,10 @@ fit, and a directly fitted model with measurement blocks held fixed
 (\code{fixed}), because its original free starting values are not retained.
 Refused with \code{latents_not_a_fit}: the other \code{multilpa()} families
 (additive, dispersion and cross-level) and a mixture regression without
-\code{random}.}
+\code{random}.
+
+With \code{resample = "bootstrap"}, also a grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}} or
+\code{\link[=enumerate_lca]{enumerate_lca()}} (see "Bootstrap stability").}
 
 \item{data}{The data the model was fitted to, in its original row order.
 Optional for a profile or class fit and for a growth mixture, which
@@ -219,6 +222,23 @@ model); it is counted in \code{n_dropped} and in a
 raise \code{latents_bootstrap_failed}. The table describes the usable resamples
 only: if refits fail more often where the classes are unstable, the mean
 Jaccard overstates their stability, the more so the more are dropped.
+
+For a grid from \code{\link[=enumerate_lpa]{enumerate_lpa()}} or \code{\link[=enumerate_lca]{enumerate_lca()}}, every fitted
+candidate is refitted to each resample with its own controls, and each
+information criterion picks its minimum among the candidates whose refit
+converged, as \code{summary()} of the grid does. The table has one row per
+criterion and candidate: \code{criterion} and \code{convention} (as in the grid's
+summary), \code{candidate}, \code{n_profiles}, \code{model}, \code{selected} (the number of
+resamples in which the criterion picked the candidate), \code{selection_rate}
+(its share of \code{n_resamples}), \code{reference} (whether the grid's own pick is
+this candidate), \code{refit_rate} (the share of resamples in which the
+candidate's refit converged), \code{n_resamples} (the resamples with at least
+one converged candidate) and \code{n_dropped}. A candidate that often fails to
+converge is picked less often for that reason alone: read \code{refit_rate}
+with the shares. The refits use about 63\% of the units, so criteria that
+penalise by the sample size lean to fewer classes than on the full data.
+Grids over group classes, transition, family and regression grids are
+refused with \code{latents_unsupported_sensitivity}.
 }
 
 \examples{
