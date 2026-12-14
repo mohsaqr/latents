@@ -213,12 +213,20 @@ step_one_densities <- function(one, data) {
   }, numeric(nrow(items)))
 }
 
+# The group-class proportions of a covariate fit, which stores them as
+# logits against the last group class.
+group_shares <- function(fit) {
+  logits <- c(unname(fit$group_coefficients[1L, ]), 0)
+  exp(logits) / sum(exp(logits))
+}
+
 # The step-two log likelihood at a fit's estimates with the class densities
 # held: per group, a mixture over the group classes of the product over its
 # rows of the row's class mixture.
 step_two_log_likelihood <- function(fit, densities, data) {
   coefficients <- fit$profile_coefficients
-  n_group_classes <- length(fit$group_probabilities)
+  proportions <- group_shares(fit)
+  n_group_classes <- length(proportions)
   slope <- coefficients[nrow(coefficients), , drop = FALSE]
   by_group_class <- vapply(seq_len(n_group_classes), function(m) {
     shares <- class_shares(cbind(1, data$z),
@@ -226,7 +234,7 @@ step_two_log_likelihood <- function(fit, densities, data) {
     drop(rowsum(log(rowSums(shares * densities)), data$group, reorder = FALSE))
   }, numeric(length(unique(data$group))))
   terms <- sweep(matrix(by_group_class, ncol = n_group_classes), 2L,
-                 log(fit$group_probabilities), "+")
+                 log(proportions), "+")
   peak <- apply(terms, 1L, max)
   sum(peak + log(rowSums(exp(terms - peak))))
 }
@@ -287,7 +295,24 @@ test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixed
   theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
                                   Z = "z", fixedpars = 1, verbose = FALSE)
   expect_within(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
-  expect_within(sort(unname(steps$two$group_probabilities)), sort(as.vector(theirs$vOmega)), 1e-3)
+  expect_within(sort(group_shares(steps$two)), sort(as.vector(theirs$vOmega)), 1e-3)
+})
+
+test_that("the two-stage estimator matches multilevLCA's multiLCA(fixedpars = 2)", {
+  skip_if_not_installed("multilevLCA")
+  data <- stepwise_data()
+  # Stage one: the two-level model without the covariate; stage two holds its
+  # measurement and fits the structural model with the covariate.
+  first <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
+                          n_starts = 20, seed = 1, tol = 1e-12))
+  second <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
+                           profile_covariates = "z",
+                           start = starting_values(first, what = "measurement"),
+                           fixed = "measurement", n_starts = 10, seed = 1, tol = 1e-12))
+  theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
+                                  Z = "z", fixedpars = 2, verbose = FALSE)
+  expect_within(as.numeric(logLik(second)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
+  expect_within(sort(group_shares(second)), sort(as.vector(theirs$vOmega)), 1e-3)
 })
 
 test_that("a held block the model does not have is refused by class", {
