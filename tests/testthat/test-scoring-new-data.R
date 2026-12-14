@@ -13,8 +13,10 @@ probability_matrix <- function(prediction) {
 # function. One score per profile, then the softmax over profiles.
 scoring_posteriors <- function(scoring, newdata) {
   profiles <- unique(scoring$profile)
-  scores <- vapply(profiles, function(profile) {
-    rows <- subset(scoring, scoring$profile == profile)
+  scores <- vapply(profiles, function(one) {
+    # Not named `profile`: subset() would read that as the column itself and
+    # keep every row.
+    rows <- scoring[scoring$profile == one, , drop = FALSE]
     contributions <- Map(function(term, indicator, indicator_2, category, coefficient) {
       switch(term,
              intercept = rep(coefficient, nrow(newdata)),
