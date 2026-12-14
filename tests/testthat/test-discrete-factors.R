@@ -53,8 +53,8 @@ test_that("one factor with two levels is the two-class model (D1)", {
   factor_fit <- lca(data, vars, factor_levels = 2, seed = 21)
   class_fit <- lca(data, vars, n_classes = 2, seed = 21)
   expect_s3_class(factor_fit, "latents_discrete_factors")
-  expect_equal(as.numeric(logLik(factor_fit)), as.numeric(logLik(class_fit)),
-               tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(factor_fit)) -
+                     as.numeric(logLik(class_fit)))), 1e-5)
   expect_identical(attr(logLik(factor_fit), "df"), 11L)
 
   implied <- as.data.frame(factor_fit, what = "probabilities")
@@ -67,14 +67,16 @@ test_that("one factor with two levels is the two-class model (D1)", {
                         list(yes_free$profile, as.character(yes_free$indicator)), mean)[, vars]
   free_matrix <- free_matrix[order(rowSums(free_matrix)), ]
   factor_matrix <- factor_matrix[order(rowSums(factor_matrix)), ]
-  expect_equal(unname(factor_matrix), unname(free_matrix), tolerance = 1e-3, scale = 1)
+  expect_lt(max(abs(unname(factor_matrix) -
+                     unname(free_matrix))), 1e-3)
 
   skip_if_not_installed("poLCA")
   recoded <- as.data.frame(lapply(data, \(x) x + 1L))
   set.seed(3)
   reference <- poLCA::poLCA(cbind(y1, y2, y3, y4, y5) ~ 1, recoded, nclass = 2,
                             nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_equal(as.numeric(logLik(factor_fit)), reference$llik, tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(factor_fit)) -
+                     reference$llik)), 1e-5)
 })
 
 test_that("three levels: a restricted three-class model with the reported likelihood (D2)", {
@@ -88,7 +90,8 @@ test_that("three levels: a restricted three-class model with the reported likeli
 
   hand <- hand_log_likelihood(data, vars, as.data.frame(fit, what = "classes"),
                               as.data.frame(fit, what = "probabilities"))
-  expect_equal(as.numeric(logLik(fit)), hand, tolerance = 1e-8, scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(fit)) -
+                     hand)), 1e-8)
 
   # Invariants: probabilities sum to one; the logit is linear in the level.
   levels <- as.data.frame(fit, what = "levels")
@@ -111,8 +114,8 @@ test_that("three levels: a restricted three-class model with the reported likeli
 
   # Permuting the rows leaves the likelihood where it was.
   shuffled <- lca(data[rev(seq_len(nrow(data))), ], vars, factor_levels = 3, seed = 22)
-  expect_equal(as.numeric(logLik(shuffled)), as.numeric(logLik(fit)), tolerance = 1e-6,
-               scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(shuffled)) -
+                     as.numeric(logLik(fit)))), 1e-6)
 
   skip_if_not_installed("numDeriv")
   objective <- function(theta) latents:::.latents_dfactor_loglik(theta, fit$spec)
@@ -135,13 +138,14 @@ test_that("the analytic score is the gradient of the log likelihood (D3, D4)", {
   fit <- lca(data, names(data), factor_levels = 3, seed = 23, n_starts = 4)
   objective <- function(theta) latents:::.latents_dfactor_loglik(theta, fit$spec)
   away <- fit$estimates + seq(-0.3, 0.3, length.out = length(fit$estimates))
-  expect_equal(colSums(latents:::.latents_dfactor_scores(away, fit$spec)),
-               numDeriv::grad(objective, away), tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(colSums(latents:::.latents_dfactor_scores(away, fit$spec)) -
+                     numDeriv::grad(objective, away))), 1e-5)
   expect_lt(max(abs(numDeriv::grad(objective, fit$estimates))), 1e-3)
   expect_identical(attr(logLik(fit), "df"), 2L + 4L * 4L)
   hand <- hand_log_likelihood(data, names(data), as.data.frame(fit, what = "classes"),
                               as.data.frame(fit, what = "probabilities"))
-  expect_equal(as.numeric(logLik(fit)), hand, tolerance = 1e-8, scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(fit)) -
+                     hand)), 1e-8)
 
   set.seed(1404)
   two <- simulate_discrete_factors(
@@ -150,8 +154,8 @@ test_that("the analytic score is the gradient of the log likelihood (D3, D4)", {
   fit_two <- lca(two, names(two), factor_levels = c(2, 2), seed = 24, n_starts = 6)
   objective_two <- function(theta) latents:::.latents_dfactor_loglik(theta, fit_two$spec)
   away_two <- fit_two$estimates + seq(0.2, -0.2, length.out = length(fit_two$estimates))
-  expect_equal(colSums(latents:::.latents_dfactor_scores(away_two, fit_two$spec)),
-               numDeriv::grad(objective_two, away_two), tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(colSums(latents:::.latents_dfactor_scores(away_two, fit_two$spec)) -
+                     numDeriv::grad(objective_two, away_two))), 1e-5)
   expect_identical(attr(logLik(fit_two), "df"), 2L + 6L * 3L)
   classes <- as.data.frame(fit_two, what = "classes")
   expect_identical(nrow(classes), 4L)
@@ -163,7 +167,8 @@ test_that("the analytic score is the gradient of the log likelihood (D3, D4)", {
                tolerance = 1e-12)
   hand_two <- hand_log_likelihood(two, names(two), classes,
                                   as.data.frame(fit_two, what = "probabilities"))
-  expect_equal(as.numeric(logLik(fit_two)), hand_two, tolerance = 1e-8, scale = 1)
+  expect_lt(max(abs(as.numeric(logLik(fit_two)) -
+                     hand_two)), 1e-8)
   # Additive logits: the interaction contrast over the four classes is zero.
   yes <- subset(as.data.frame(fit_two, what = "probabilities"), category == "1")
   logit <- matrix(qlogis(yes$probability), nrow = 4)
@@ -185,6 +190,10 @@ test_that("the generating values are recovered (D5)", {
   expect_lt(max(abs(parameters$estimate - truth)), 0.5)
   levels <- as.data.frame(fit, what = "levels")
   expect_lt(max(abs(levels$probability - c(0.3, 0.4, 0.3))), 0.05)
+  # The same distance in standard errors, to tell sampling error from a wrong
+  # solution when the absolute bound above is missed.
+  expect_true(all(is.finite(levels$se)))
+  expect_lt(max(abs(levels$probability - c(0.3, 0.4, 0.3)) / levels$se), 4)
   expect_output(print(fit), "Latent class factor model")
 })
 
