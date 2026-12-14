@@ -7,11 +7,13 @@
 goodness_of_fit(x, iter = 0L, seed = NULL, n_starts = NULL)
 }
 \arguments{
-\item{x}{A converged single-level class model from \code{\link[=lca]{lca()}} or
-\code{\link[=multilca]{multilca()}} whose indicators are all categorical or ordinal, without
-covariates, direct effects, sampling weights, a survey design (\code{strata},
-\code{fpc}) or a prior (other than \code{bayes_constants(0, 0, 0)}, which is
-maximum likelihood). Missing indicator values are allowed.}
+\item{x}{A converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
+whose indicators are all categorical or ordinal, without direct effects,
+sampling weights, a survey design (\code{strata}, \code{fpc}) or a prior (other
+than \code{bayes_constants(0, 0, 0)}, which is maximum likelihood). Membership
+covariates and groups of several rows are allowed; a transition model
+must have one transition matrix for all occasions and no covariates,
+known classes or clusters. Missing indicator values are allowed.}
 
 \item{iter}{Number of parametric bootstrap replicates; \code{0} (default)
 reports the asymptotic p-values only.}
@@ -29,8 +31,9 @@ A data frame of class \code{latents_table}, one row per statistic:
 replicates; the bootstrap columns are \code{NA} when \code{iter = 0}).
 
 Errors: \code{latents_unsupported_fit_statistic} for a fit with a continuous,
-count or censored indicator, covariates, direct effects, groups of
-several rows, a survey design or a transition model;
+count or censored indicator, direct effects or a survey design, and for
+a transition model with covariates, occasion-specific or second-order
+transitions, movers and stayers, known classes or clusters;
 \code{latents_unsupported_weights} for a weighted fit; \code{latents_no_converge}
 for a fit that did not converge; \code{latents_unsupported_prior} for a fit
 at a posterior mode; \code{latents_not_a_fit} for an object that is not a
@@ -70,6 +73,17 @@ the values are missing completely at random (MCAR). Under MAR, where
 missingness depends on the observed values, a correct model can be
 rejected; the bootstrap keeps each case's observed indicators and shares
 the assumption.
+
+Three kinds of fit have their own table, with the same statistics. With
+membership covariates the table is collapsed over them: a pattern's
+expected count is the sum of the probabilities the cases of its
+multinomial give it, each from its own covariates. In a two-level model
+the cells are the rows' patterns, with the class probabilities averaged
+over the group classes. Neither table has a chi-square reference, so
+\code{df} and \code{p_value} are \code{NA} and the bootstrap gives the p-value. In a
+transition model a cell is a unit's responses at all occasions (the
+Mplus TECH10 table), with degrees of freedom as above. The bootstrap
+keeps the covariates, groups and occasions as observed.
 
 In sparse tables, where \code{X2} and \code{L2} differ markedly, the chi-square
 reference does not hold. \code{iter} replicates then draw \code{N} cases from the

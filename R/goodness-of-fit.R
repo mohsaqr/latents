@@ -31,6 +31,11 @@
 #' @noRd
 .latents_response_patterns <- function(x, verb) {
   .latents_require_pattern_fit(x, verb)
+  # Covariates, groups of several rows and transition fits have their own
+  # cells and expected counts (R/calibrated-fit.R).
+  if (!identical(.latents_pattern_kind(x), "single")) {
+    return(.latents_calibrated_patterns(x, verb))
+  }
   levels <- c(x$categorical_levels %||% list(), x$extra_data$ordinal_levels %||% list())
   frame <- .multilpa_model_frame(x)
   values <- frame[x$vars]
@@ -153,15 +158,13 @@
       verb, .latents_describe(x)),
       class = c("latents_not_a_fit", "latents_bad_argument"), call = NULL))
   }
-  if (!inherits(x, "multilpa") ||
-      inherits(x, c("multilpa_covariates", "multilpa_transitions", "multilpa_lta",
-                    "multilpa_additive", "multilpa_cross_level"))) {
-    refuse(paste("the overall goodness of fit is computed for single-level class models",
-                 "without covariates (lca(), or multilca() with one row per group)."))
-  }
-  if (!(isTRUE(x$single_level) || identical(as.integer(x$n_groups),
-                                            as.integer(x$n_observations)))) {
-    refuse("a two-level model's units are its groups, whose response patterns are not cells of one table.")
+  # A transition fit of the general engine (covariates, occasion-specific or
+  # second-order transitions, movers and stayers, clusters) is not covered yet.
+  if (!inherits(x, c("multilpa", "multilpa_covariates", "multilpa_transitions")) ||
+      inherits(x, c("multilpa_lta", "multilpa_additive", "multilpa_cross_level"))) {
+    refuse(paste("the overall goodness of fit is computed for class models from lca()",
+                 "and multilca(), and for lta() models with one transition matrix and",
+                 "no covariates."))
   }
   if (.latents_is_weighted(x)) .latents_refuse_weights(sprintf("%s()", verb))
   if (.latents_has_design(x)) {
@@ -253,6 +256,17 @@
 #' rejected; the bootstrap keeps each case's observed indicators and shares
 #' the assumption.
 #'
+#' Three kinds of fit have their own table, with the same statistics. With
+#' membership covariates the table is collapsed over them: a pattern's
+#' expected count is the sum of the probabilities the cases of its
+#' multinomial give it, each from its own covariates. In a two-level model
+#' the cells are the rows' patterns, with the class probabilities averaged
+#' over the group classes. Neither table has a chi-square reference, so
+#' `df` and `p_value` are `NA` and the bootstrap gives the p-value. In a
+#' transition model a cell is a unit's responses at all occasions (the
+#' Mplus TECH10 table), with degrees of freedom as above. The bootstrap
+#' keeps the covariates, groups and occasions as observed.
+#'
 #' In sparse tables, where `X2` and `L2` differ markedly, the chi-square
 #' reference does not hold. `iter` replicates then draw `N` cases from the
 #' fitted model (keeping each case's observed indicators), refit the same
@@ -263,11 +277,13 @@
 #' not converge, or when its draw misses a category of an indicator, since
 #' its refit would then be a smaller model.
 #'
-#' @param x A converged single-level class model from [lca()] or
-#'   [multilca()] whose indicators are all categorical or ordinal, without
-#'   covariates, direct effects, sampling weights, a survey design (`strata`,
-#'   `fpc`) or a prior (other than `bayes_constants(0, 0, 0)`, which is
-#'   maximum likelihood). Missing indicator values are allowed.
+#' @param x A converged class model from [lca()], [multilca()] or [lta()]
+#'   whose indicators are all categorical or ordinal, without direct effects,
+#'   sampling weights, a survey design (`strata`, `fpc`) or a prior (other
+#'   than `bayes_constants(0, 0, 0)`, which is maximum likelihood). Membership
+#'   covariates and groups of several rows are allowed; a transition model
+#'   must have one transition matrix for all occasions and no covariates,
+#'   known classes or clusters. Missing indicator values are allowed.
 #' @param iter Number of parametric bootstrap replicates; `0` (default)
 #'   reports the asymptotic p-values only.
 #' @param seed `NULL`, or a whole number making the bootstrap reproducible.
@@ -280,8 +296,9 @@
 #'   replicates; the bootstrap columns are `NA` when `iter = 0`).
 #'
 #'   Errors: `latents_unsupported_fit_statistic` for a fit with a continuous,
-#'   count or censored indicator, covariates, direct effects, groups of
-#'   several rows, a survey design or a transition model;
+#'   count or censored indicator, direct effects or a survey design, and for
+#'   a transition model with covariates, occasion-specific or second-order
+#'   transitions, movers and stayers, known classes or clusters;
 #'   `latents_unsupported_weights` for a weighted fit; `latents_no_converge`
 #'   for a fit that did not converge; `latents_unsupported_prior` for a fit
 #'   at a posterior mode; `latents_not_a_fit` for an object that is not a
@@ -320,9 +337,13 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
   patterns <- parts$patterns
   values <- .latents_fit_statistics(patterns$observed, patterns$expected, parts$n)
   df <- min(parts$independent_cells, parts$n) - parts$n_parameters
+  # A table collapsed over covariates, or of the rows of a two-level fit, has
+  # no chi-square reference: the bootstrap is its only p-value.
+  if (!.latents_pattern_reference(x)) df <- NA_real_
   chi_square <- names(values) != "dissimilarity"
-  p_value <- ifelse(chi_square & df > 0,
-                    stats::pchisq(values, df = max(df, 1), lower.tail = FALSE), NA_real_)
+  p_value <- ifelse(chi_square & !is.na(df) & df > 0,
+                    stats::pchisq(values, df = max(df, 1, na.rm = TRUE), lower.tail = FALSE),
+                    NA_real_)
   boot <- if (iter > 0) .latents_fit_bootstrap(x, values, as.integer(iter), seed, n_starts) else
     list(p = rep(NA_real_, 4L), se = rep(NA_real_, 4L), n_valid = NA_integer_)
   table <- data.frame(statistic = names(values), value = unname(values),
@@ -357,7 +378,10 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
   controls <- .latents_refit_controls(x, n_starts = n_starts)
   data <- .multilpa_model_frame(x)
   fixed <- x$fixed %||% character()
-  arguments <- utils::modifyList(.multilpa_refit_arguments(x), list(
+  # A fit with covariates and a transition fit are refitted by their own
+  # rules (`.latents_fit_replicator()`).
+  own_refit <- .latents_pattern_kind(x) %in% c("covariates", "sequences")
+  arguments <- if (!own_refit) utils::modifyList(.multilpa_refit_arguments(x), list(
     n_starts = controls$n_starts, max_iter = controls$max_iter, tol = controls$tol,
     search = controls$search, n_screen = controls$n_screen,
     screen_iter = controls$screen_iter, acceleration = controls$acceleration,
@@ -365,14 +389,15 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
     # The fitted solution starts every refit, and it supplies the values a
     # `fixed` block holds, so the refit is the model that was fitted.
     start = starting_values(x)))
-  if (length(fixed) > 0L) arguments$fixed <- fixed
+  if (!own_refit && length(fixed) > 0L) arguments$fixed <- fixed
   fitted_levels <- .latents_pattern_levels(x)
+  replicator <- .latents_fit_replicator(x, data, arguments, controls)
   .latents_local_seed(seed)
   replicates <- lapply(seq_len(iter), function(i) {
-    simulated <- .multilpa_carry_missingness(.multilpa_simulate(x), data, x$vars)
+    simulated <- replicator$draw()
     invalid <- rep(NA_real_, length(observed))
     if (!.latents_levels_drawn(simulated, fitted_levels)) return(invalid)
-    refit <- tryCatch(do.call(multilpa, c(list(data = simulated), arguments)),
+    refit <- tryCatch(replicator$refit(simulated),
                       latents_all_starts_failed = identity,
                       latents_no_indicator_data = identity,
                       latents_bad_data = identity,

@@ -7,11 +7,13 @@
 get_response_patterns(x)
 }
 \arguments{
-\item{x}{A converged single-level class model from \code{\link[=lca]{lca()}} or
-\code{\link[=multilca]{multilca()}} whose indicators are all categorical or ordinal, without
-covariates, direct effects, sampling weights, a survey design (\code{strata},
-\code{fpc}) or a prior (other than \code{bayes_constants(0, 0, 0)}, which is
-maximum likelihood). Missing indicator values are allowed.}
+\item{x}{A converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
+whose indicators are all categorical or ordinal, without direct effects,
+sampling weights, a survey design (\code{strata}, \code{fpc}) or a prior (other
+than \code{bayes_constants(0, 0, 0)}, which is maximum likelihood). Membership
+covariates and groups of several rows are allowed; a transition model
+must have one transition matrix for all occasions and no covariates,
+known classes or clusters. Missing indicator values are allowed.}
 }
 \value{
 A data frame of class \code{latents_table}, one row per observed
