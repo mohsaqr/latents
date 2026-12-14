@@ -1650,6 +1650,16 @@ plot_all <- function(x) {
 #'     `candidate` that names the candidate of each row. A candidate whose
 #'     estimation failed has no rows;
 #'   * the result of [diagnostics()]. The table is the one the result holds.
+#' @param guideline `NULL` (the default) for the table of checks, or the name
+#'   of a reporting guideline, for a table with one row per item of it:
+#'   * `"grolts"`: the Guidelines for Reporting on Latent Trajectory Studies
+#'     (van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
+#'     model: a [mixture_regression()] fit with `id`, with or without random
+#'     effects;
+#'   * `"weller"`: the elements Weller, Bowen and Faubert (2020) recommend
+#'     reporting for a latent class analysis, for a fit of [lpa()] or [lca()].
+#'
+#'   `x` is then one fitted model.
 #' @return A data frame with one row per check (per candidate and check for
 #'   a grid) and the columns:
 #'   * `domain`: the group of the check, one of `"Estimation"`,
@@ -1670,6 +1680,34 @@ plot_all <- function(x) {
 #'
 #'   Errors: `latents_not_a_fit` when `x` is none of these, for example a
 #'   comparison, pooled imputations or a data frame.
+#'
+#'   With `guideline`, a data frame with one row per item of the guideline
+#'   and the columns:
+#'   * `item`: the number of the item in the guideline;
+#'   * `guideline`: what the guideline asks to report;
+#'   * `answered`: `"yes"` when the fit holds the answer, `"no"` when a fit
+#'     could hold it and this one does not (for example no covariates, or no
+#'     entropy with one class), `"not determinable"` when the answer lies
+#'     outside one fitted model: with the author, in the data, or in the set
+#'     of models that were compared;
+#'   * `value`: the answer as text, read from the tables of the fit; for an
+#'     item that is not determinable, who supplies it and the part of the
+#'     answer the fit holds;
+#'   * `source`: the call that returns the table or plot behind `value`.
+#'
+#'   Errors with `guideline`: `latents_bad_argument` for a guideline that is
+#'   not one of the two; `latents_not_a_fit` when `x` is not one fitted
+#'   model; `latents_unsupported_guideline` when the guideline does not cover
+#'   the family of the fit.
+#' @references
+#' van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
+#' J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
+#' Trajectory Studies. *Structural Equation Modeling*, 24(3), 451-467.
+#' \doi{10.1080/10705511.2016.1247646}
+#'
+#' Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
+#' analysis: A guide to best practice. *Journal of Black Psychology*, 46(4),
+#' 287-311. \doi{10.1177/0095798420930932}
 #' @seealso [diagnostics()] for the checks and their rules; [get_entropy()],
 #'   [get_classification()], [get_avepp()], [get_replication()] and
 #'   [get_residuals()] for the tables behind them; [overview()].
@@ -1677,8 +1715,10 @@ plot_all <- function(x) {
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
 #' get_checks(fit)
+#' get_checks(fit, guideline = "weller")
 #' @export
-get_checks <- function(x) {
+get_checks <- function(x, guideline = NULL) {
+  if (!is.null(guideline)) return(.latents_guideline_table(x, guideline, substitute(x)))
   .latents_wild_table(x, "checks", "get_checks", substitute(x))
 }
 

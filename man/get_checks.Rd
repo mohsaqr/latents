@@ -4,7 +4,7 @@
 \alias{get_checks}
 \title{Get every diagnostic check of a fitted model, with its value, rule and status}
 \usage{
-get_checks(x)
+get_checks(x, guideline = NULL)
 }
 \arguments{
 \item{x}{One of:
@@ -19,6 +19,19 @@ The tables of the fitted candidates are stacked, with a first column
 estimation failed has no rows;
 \item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
 }}
+
+\item{guideline}{\code{NULL} (the default) for the table of checks, or the name
+of a reporting guideline, for a table with one row per item of it:
+\itemize{
+\item \code{"grolts"}: the Guidelines for Reporting on Latent Trajectory Studies
+(van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
+model: a \code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random
+effects;
+\item \code{"weller"}: the elements Weller, Bowen and Faubert (2020) recommend
+reporting for a latent class analysis, for a fit of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}}.
+}
+
+\code{x} is then one fitted model.}
 }
 \value{
 A data frame with one row per check (per candidate and check for
@@ -43,6 +56,27 @@ smallest adjusted p-value;
 
 Errors: \code{latents_not_a_fit} when \code{x} is none of these, for example a
 comparison, pooled imputations or a data frame.
+
+With \code{guideline}, a data frame with one row per item of the guideline
+and the columns:
+\itemize{
+\item \code{item}: the number of the item in the guideline;
+\item \code{guideline}: what the guideline asks to report;
+\item \code{answered}: \code{"yes"} when the fit holds the answer, \code{"no"} when a fit
+could hold it and this one does not (for example no covariates, or no
+entropy with one class), \code{"not determinable"} when the answer lies
+outside one fitted model: with the author, in the data, or in the set
+of models that were compared;
+\item \code{value}: the answer as text, read from the tables of the fit; for an
+item that is not determinable, who supplies it and the part of the
+answer the fit holds;
+\item \code{source}: the call that returns the table or plot behind \code{value}.
+}
+
+Errors with \code{guideline}: \code{latents_bad_argument} for a guideline that is
+not one of the two; \code{latents_not_a_fit} when \code{x} is not one fitted
+model; \code{latents_unsupported_guideline} when the guideline does not cover
+the family of the fit.
 }
 \description{
 \code{get_checks()} returns the checks that \code{\link[=diagnostics]{diagnostics()}} runs on a fitted
@@ -57,6 +91,17 @@ bivariate residuals) and the information criteria.
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
            n_starts = 2, seed = 1)
 get_checks(fit)
+get_checks(fit, guideline = "weller")
+}
+\references{
+van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
+J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
+Trajectory Studies. \emph{Structural Equation Modeling}, 24(3), 451-467.
+\doi{10.1080/10705511.2016.1247646}
+
+Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
+analysis: A guide to best practice. \emph{Journal of Black Psychology}, 46(4),
+287-311. \doi{10.1177/0095798420930932}
 }
 \seealso{
 \code{\link[=diagnostics]{diagnostics()}} for the checks and their rules; \code{\link[=get_entropy]{get_entropy()}},
