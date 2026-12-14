@@ -21,6 +21,15 @@ dropout_fixture <- function(n = 400L, seed = 20261214L, hazard = c(0.05, 0.30)) 
   subset(out, match(time, times) <= last[id])
 }
 
+# The truth of the two generated classes in the order the fit numbers them
+# (the class with the lower intercept was generated first).
+dropout_truth <- function(fit, first, second) {
+  growth <- subset(get_results(fit, "dropout_comparison"),
+                   startsWith(parameter, "coefficient.") & endsWith(parameter, "(Intercept)"))
+  if (growth$estimate_dropout[1L] < growth$estimate_dropout[2L]) c(first, second) else
+    c(second, first)
+}
+
 dropout_model <- function(data, ...) {
   quietly(mixture_regression(y ~ time, data, n_classes = 2, id = "id",
                              class_level = "group", random = ~ 1, n_starts = 4,
@@ -78,14 +87,15 @@ test_that("class-specific hazards and the growth classes are recovered (D1)", {
   expect_named(hazards, c("class", "time", "at_risk", "dropouts", "hazard", "se",
                           "conf_low", "conf_high"))
   expect_identical(nrow(hazards), 8L)
-  truth <- rep(c(0.05, 0.30), each = 4L)
+  truth <- dropout_truth(fit, rep(0.05, 4L), rep(0.30, 4L))
   expect_true(all(is.finite(hazards$se) & hazards$se > 0))
   expect_true(all(abs(hazards$hazard - truth) < 3 * hazards$se))
   expect_true(all(abs(hazards$hazard - truth) < 0.10))
   comparison <- get_results(fit, "dropout_comparison")
   coefficients <- subset(comparison, startsWith(parameter, "coefficient."))
   expect_identical(nrow(coefficients), 4L)
-  expect_true(all(abs(coefficients$estimate_dropout - c(0, 1, 4, -0.5)) <
+  expect_true(all(abs(coefficients$estimate_dropout -
+                        dropout_truth(fit, c(0, 1), c(4, -0.5))) <
                     3 * coefficients$se_dropout))
   summary_row <- get_results(fit, "dropout_fit")
   expect_true(summary_row$converged)
@@ -272,7 +282,8 @@ test_that("dropout on the unobserved outcome is recovered with classes (D3, T8)"
   expect_true(all(abs(slopes$estimate - c(0, 0.6, 0, 0.6)) < 3 * slopes$se))
   growth <- subset(get_results(fit, "dropout_comparison"),
                    startsWith(parameter, "coefficient."))
-  expect_true(all(abs(growth$estimate_dropout - c(0, 1, 4, -0.5)) < 3 * growth$se_dropout))
+  expect_true(all(abs(growth$estimate_dropout - dropout_truth(fit, c(0, 1), c(4, -0.5))) <
+                    3 * growth$se_dropout))
   hazards <- get_results(fit, "dropout")
   expect_true(all(hazards$hazard > 0 & hazards$hazard < 1))
   expect_equal(sum(hazards$hazard * hazards$at_risk), sum(hazards$dropouts),

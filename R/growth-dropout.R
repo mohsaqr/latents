@@ -277,6 +277,8 @@
     design <- .dropout_selection_design(design, fit, times, time_name)
   }
   mar <- .growth_expectation(spec, stats, fit$params)
+  stopifnot("the stored parameters must reproduce the fitted log likelihood" =
+              isTRUE(all.equal(mar$log_likelihood, fit$log_likelihood, tolerance = 1e-8)))
   growth_theta <- .growth_pack(spec, fit$params)
   n_growth <- length(growth_theta)
   n_basis <- length(.dropout_terms(design))
@@ -295,8 +297,10 @@
       design, parts$gamma, parts$params, growth, stats$pattern))$log_likelihood
   }
   objective <- function(theta) {
-    value <- -log_likelihood(theta)
-    # A point outside the model (a variance below its floor) is refused.
+    # A trial point of the line search outside the model (a covariance that
+    # does not factor, a likelihood that is not finite) is refused with a
+    # large value; the search then shortens its step.
+    value <- tryCatch(-log_likelihood(theta), error = function(e) NA_real_)
     if (is.finite(value)) value else .Machine$double.xmax^0.5
   }
   search <- stats::optim(start, objective, method = "BFGS",
