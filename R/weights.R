@@ -154,5 +154,6 @@
                     "effective n %.1f of %d units%s\n"),
               x$weights, sum(weights)^2 / sum(weights^2), sum(weights > 0),
               if (zero > 0L) sprintf(" (%d more of weight zero)", zero) else ""))
+  .latents_print_level_weights(x)
   invisible(NULL)
 }

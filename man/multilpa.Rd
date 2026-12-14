@@ -62,7 +62,10 @@ multilpa(
   strata = NULL,
   fpc = NULL,
   random_membership = FALSE,
-  integration_points = NULL
+  integration_points = NULL,
+  weights_within = NULL,
+  weight_scale = c("cluster", "ecluster", "unscaled"),
+  weight_scale_between = c("sample", "unscaled")
 )
 }
 \arguments{
@@ -368,6 +371,8 @@ covariates, \code{family}, \code{centering}, \code{scaling}, \code{prior}, \code
 bootstrap, the VLMR test and \code{three_step()} are refused (\code{latents_bad_argument}).}
 
 \item{random_membership, integration_points}{\code{random_membership = TRUE} gives the groups of \code{id} a normal random effect on the profile logits, the parametric multilevel model of \link{multilevel-random}, which lists the arguments it takes: \code{n_group_classes} then defaults to 1 and \code{group_covariates} are covariates of the random effect. \code{integration_points} is its number of adaptive quadrature points (default 15).}
+
+\item{weights_within, weight_scale, weight_scale_between}{\code{weights_within} names a column of positive observation-level sampling weights (one per row, within its \code{id} group) for a two-level fit with two or more group classes; \code{weights} stays the weight of the groups. \code{weight_scale} scales them inside each group (Mplus \code{WTSCALE}): \code{"cluster"} (default) to sum to the group's number of rows, \code{"ecluster"} to its effective sample size \code{(sum w)^2 / sum w^2}, \code{"unscaled"} as given. \code{weight_scale_between} (Mplus \code{BWTSCALE}) is \code{"sample"} (default: group weights sum to the number of groups) or \code{"unscaled"}. Covariates, \code{family}, \code{centering}, \code{scaling}, \code{prior}, \code{noise}, \code{time}, \code{fixed}, \code{constraints}, \code{local_dependence}, \code{direct_effects} and ordinal, count or censored indicators are refused (\code{latents_unsupported_weights}), as is a weight of zero (\code{latents_bad_weights}).}
 }
 \value{
 A fitted model. Its class depends on the model:

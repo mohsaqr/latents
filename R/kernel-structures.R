@@ -597,12 +597,18 @@
 #' @param parameters A list with `profile_probabilities` (group classes by
 #'   profiles), `group_probabilities` and optionally `group_log_density`
 #'   (groups by group classes).
+#' @param row_weights `NULL`, or a scaled observation-level weight per row:
+#'   each row's log density counts that many times in its group's likelihood
+#'   (R/within-weights.R).
 #' @return A list with `log_likelihood`, `group_log_likelihood`,
 #'   `group_posteriors`, `subject_posteriors` and `joint` (the row posteriors
 #'   joint with each group class).
 #' @noRd
 .multilpa_nested_structure <- function(log_density, density_offset, group_index,
-                                       parameters) {
+                                       parameters, row_weights = NULL) {
+  stopifnot("one observation-level weight per row" =
+              is.null(row_weights) || length(row_weights) == nrow(log_density))
+  weighed <- function(values) if (is.null(row_weights)) values else values * row_weights
   n_types <- length(parameters$group_probabilities)
   # Each group type supplies a different prior over the same Gaussian profiles.
   conditional <- lapply(seq_len(n_types), function(group_type) {
@@ -617,7 +623,7 @@
   # agreed only for an index numbered in order of appearance; any other
   # numbering misaligned the group posteriors and weights (audit 2026-11-01).
   group_scores <- matrix(vapply(seq_len(n_types), function(group_type) {
-    as.numeric(rowsum(conditional[[group_type]]$log_marginal,
+    as.numeric(rowsum(weighed(conditional[[group_type]]$log_marginal),
                       group_index, reorder = TRUE))
   }, numeric(max(group_index))), nrow = max(group_index), ncol = n_types)
   # The full cross-level family adds a group-level measurement density per
@@ -632,7 +638,7 @@
   group_scores <- sweep(sweep(group_scores, 1L, group_offset, "-"), 2L,
                         log(parameters$group_probabilities), "+")
   group_log_likelihood <- .multilpa_log_sum_exp(group_scores) + group_offset +
-    as.numeric(rowsum(density_offset, group_index, reorder = TRUE))
+    as.numeric(rowsum(weighed(density_offset), group_index, reorder = TRUE))
   group_posteriors <- exp(sweep(group_scores, 1L, .multilpa_row_max(group_scores), "-"))
   group_posteriors <- group_posteriors / rowSums(group_posteriors)
   joint <- lapply(seq_len(n_types), function(group_type) {
@@ -717,10 +723,18 @@
 #' @param weights Sampling weight per group.
 #' @param group_index Group of each row.
 #' @return The expectation with weighted posteriors, the weighted log
-#'   likelihood, and `n_total`, the weighted row count.
+#'   likelihood, and `n_total`, the weighted row count. Observation-level
+#'   weights (the attribute `within` of `weights`) multiply the row posteriors
+#'   as well; the likelihood already holds them.
 #' @noRd
 .multilpa_weigh <- function(expectation, weights, group_index) {
+  within <- attr(weights, "within", exact = TRUE)
+  # Plain numbers, so no posterior inherits the weights' attributes.
+  if (!is.null(attributes(weights)) && !is.null(attr(weights, "level_weights", exact = TRUE))) {
+    weights <- as.vector(weights)
+  }
   row_weights <- weights[group_index]
+  if (!is.null(within)) row_weights <- row_weights * within
   expectation$log_likelihood <- sum(weights * expectation$group_log_likelihood)
   expectation$group_posteriors <- expectation$group_posteriors * weights
   expectation$subject_posteriors <- expectation$subject_posteriors * row_weights
