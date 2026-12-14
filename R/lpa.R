@@ -625,7 +625,10 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
   .latents_check_data_frame(data, substitute(data))
   # A regularised screen of direct effects is its own engine (R/lasso-dif.R).
   if ("penalty" %in% ...names()) {
-    return(.latents_lasso_dif(data, vars, n_classes, list(...), match.call()))
+    return(.latents_lasso_dif(
+      data, vars, n_classes,
+      c(list(...), if (!is.null(known_class)) list(known_class = known_class),
+        if (!is.null(constraints)) list(constraints = constraints)), match.call()))
   }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {

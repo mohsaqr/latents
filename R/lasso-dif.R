@@ -285,7 +285,7 @@
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
   .latents_match_arg(arguments$penalty, "lasso", "penalty")
-  refused <- intersect(names(arguments), c("direct_effects", "constraints", "missing",
+  refused <- intersect(names(arguments), c("direct_effects", "constraints", "known_class", "missing",
                                            "ordinal", "count", "censored", "weights"))
   if (length(refused) > 0L) {
     bad(sprintf(paste("`penalty = \"lasso\"` frees every covariate x indicator direct",

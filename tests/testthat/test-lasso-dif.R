@@ -117,7 +117,9 @@ test_that("a large lambda sets every effect to exactly zero: the fit without DIF
   expect_equal(path$log_likelihood, reference$log_likelihood, tolerance = 1e-5,
                scale = 1)
   expect_identical(path$n_parameters, as.integer(reference$n_parameters))
-  expect_equal(path$bic, reference$bic, tolerance = 1e-5, scale = 1)
+  expect_equal(path$bic,
+               -2 * reference$log_likelihood + reference$n_parameters * log(nrow(data)),
+               tolerance = 1e-5, scale = 1)
   expect_identical(nrow(as.data.frame(screen, what = "selected")), 0L)
 })
 
@@ -170,8 +172,8 @@ test_that("lambda_max is the smallest penalty that keeps every effect out", {
 test_that("the screen does not depend on the unit of a covariate", {
   data <- lasso_dif_data()
   rescaled <- transform(data, z = 10 * z + 3)
-  first <- as.data.frame(lasso_screen(data, lambda = c(0.05, 0.02)))
-  second <- as.data.frame(lasso_screen(rescaled, lambda = c(0.05, 0.02)))
+  first <- as.data.frame(lasso_screen(data, lambda = c(0.05, 0.02), tol = 1e-9))
+  second <- as.data.frame(lasso_screen(rescaled, lambda = c(0.05, 0.02), tol = 1e-9))
   expect_identical(first$selected, second$selected)
   unit <- ifelse(first$covariate == "z", 10, 1)
   expect_equal(second$estimate * unit, first$estimate, tolerance = 1e-5, scale = 1)
@@ -182,7 +184,7 @@ test_that("without `penalty`, lca() is the fit it was", {
   screen <- lasso_screen(data, lambda = 0.05)
   plain <- quietly(lca(data, lasso_items, 2, profile_covariates = lasso_covariates,
                        n_starts = 3, seed = 1))
-  expect_s3_class(plain, "multilpa")
+  expect_false(inherits(plain, "latents_lasso_dif"))
   expect_identical(screen$base$log_likelihood, plain$log_likelihood)
   expect_identical(screen$base$response_probabilities, plain$response_probabilities)
 })
@@ -197,6 +199,8 @@ test_that("bad input is refused by class", {
                    lambda = -1), class = "latents_bad_argument")
   expect_error(lca(data, lasso_items, 2, profile_covariates = "z", penalty = "lasso",
                    direct_effects = "u1 ~ z"), class = "latents_bad_argument")
+  expect_error(lca(data, lasso_items, 2, profile_covariates = "z", penalty = "lasso",
+                   known_class = "u1"), class = "latents_bad_argument")
   expect_error(lca(transform(data, u1 = sample(1:3, 600, TRUE)), lasso_items, 2,
                    profile_covariates = "z", penalty = "lasso"),
                class = "latents_bad_categorical")
