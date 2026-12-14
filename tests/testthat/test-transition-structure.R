@@ -62,7 +62,10 @@ for (kind in names(builders)) {
     test_that(sprintf("\"%s\" is below the free fit and at the direct constrained maximum", kind), {
       data <- structure_simulate(seeds[[kind]], structure_transition(kind))
       free <- structure_fit(data)
-      fitted <- structure_fit(data, transition_structure = kind)
+      # A band is a band in one numbering of the profiles (and its reverse)
+      # only, and a start lands in any of the six: more starts for it.
+      fitted <- structure_fit(data, n_starts = if (kind == "tridiagonal") 12 else 3,
+                              transition_structure = kind)
       expect_true(fitted$converged)
       expect_lte(fitted$log_likelihood, free$log_likelihood + 1e-8)
       # Parameter count: the free matrix's six less the structure's own.

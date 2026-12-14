@@ -99,7 +99,7 @@ structure_pseudo_residuals <- function(data, means, deviations, initial, transit
   }, numeric(n))
 }
 
-structure_fit <- function(data, ...) {
+structure_fit <- function(data, n_starts = 3, ...) {
   lta(data, vars = c("y1", "y2"), id = "id", n_profiles = 3, time = "time",
-      n_starts = 3, seed = 1, ...)
+      n_starts = n_starts, seed = 1, ...)
 }
