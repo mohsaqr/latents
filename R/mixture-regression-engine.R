@@ -494,7 +494,8 @@
 #' under the specification's structure
 #' @noRd
 .mixture_unweighted_expectation <- function(spec, params) {
-  .mixture_structure_expectation(spec, params, .mixture_log_density(spec, params))
+  .mixture_structure_expectation(
+    spec, params, .mixture_training_density(spec, .mixture_log_density(spec, params)))
 }
 
 #' Family pieces for Newton-Raphson on the regression block

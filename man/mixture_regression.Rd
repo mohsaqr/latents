@@ -52,7 +52,8 @@ mixture_regression(
   positive = c("lognormal", "normal"),
   binary_random = NULL,
   random_membership = FALSE,
-  restrict = NULL
+  restrict = NULL,
+  training = NULL
 )
 }
 \arguments{
@@ -310,6 +311,22 @@ outcome (an error with the others); see \link{growth-two-part}.}
 \item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
 
 \item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}), or the clusters of \code{cluster} one on the class logits of their persons (\code{class_level = "group"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
+
+\item{training}{\code{NULL} (default), or partially known class membership of
+the rows (Mplus \code{TRAINING}): the name of one column of \code{data} holding
+class numbers, \code{NA} where the class is unknown; or one weight per row and
+class, as the names of \code{n_classes} columns of \code{data} or as a matrix. A
+weight of 0 excludes the row from that class, so a 0/1 row allows a
+subset of the classes; other non-negative weights are prior weights of
+the row's classes; a row of ones (or of \code{NA}) is unrestricted. The
+posterior probabilities are multiplied by the weights and renormalised,
+the classes keep the numbers given, and \code{get_results(fit, "training")}
+lists each row's \code{status} and weights. With the coefficient of a
+treatment fixed at 0 in one class (\code{constraints}) and the class known
+for the treated, this is the complier average causal effect mixture.
+Not combined with \code{id}-level classes, \code{random}, \code{cluster}, \code{weights},
+\code{known_class}, several outcomes or the survival families
+(\code{latents_bad_argument}).}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class

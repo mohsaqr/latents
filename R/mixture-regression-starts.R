@@ -93,6 +93,7 @@
   # The pooled regression of one class is a start heuristic: it is not
   # constrained by the classes' coefficient constraints.
   pooled$coefficient_constraints <- NULL
+  pooled$training <- pooled$training_log_prior <- NULL
   params <- .mixture_null_params(pooled)
   params$sigma2 <- params$sigma2[1L]
   params <- .mixture_update_regression(pooled, params,
@@ -622,7 +623,9 @@
   orders <- .mixture_class_orders(spec, params, expectation)
   # Constrained coefficients belong to the classes the caller numbered: the
   # canonical order is taken only when it moves no constraint.
-  if (!.mixture_constraints_preserved(spec$coefficient_constraints, orders$class_order)) {
+  # So do the classes of training data (R/training-data.R).
+  if (!.mixture_constraints_preserved(spec$coefficient_constraints, orders$class_order) ||
+      !is.null(spec$training)) {
     orders$class_order <- seq_len(spec$n_classes)
   }
   .mixture_permute(spec, params, orders$class_order, orders$group_order)

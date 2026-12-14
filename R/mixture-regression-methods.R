@@ -9,7 +9,9 @@
     # Only a fit made with `constraints` has the table, so every other fit's
     # list is what it was.
     if (!is.null(x$spec$coefficient_constraints)) "constraints",
-    if (!is.null(x$spec$restrictions)) "restrictions")
+    if (!is.null(x$spec$restrictions)) "restrictions",
+    # Likewise a fit made with `training`.
+    if (!is.null(x$spec$training)) "training")
 }
 
 #' Output names for identifiers that collide with fitted result columns
@@ -585,6 +587,7 @@
     starts = x$starts,
     constraints = .mixture_constraints_frame(x),
     restrictions = .restrict_frame(x),
+    training = .mixture_training_table(x),
     classification = .mixture_classification_table(x),
     recovery = .mixture_recovery_table(x, data, truth, by)) |>
     .mixture_present(what, level, x)
@@ -684,7 +687,8 @@
                      column("Multiplier", "multiplier"))),
     list(title = switch(what, assignments = "Class assignments",
                         groups = "Groups", fitted = "Fitted values", starts = "Starts",
-                        classification = "Classification (average posteriors)", NULL),
+                        classification = "Classification (average posteriors)",
+                        training = "Training data", NULL),
          display = NULL))
   display <- Filter(function(spec) !is.null(spec) &&
                        all(spec$column %in% names(table)), plan$display)
@@ -769,6 +773,7 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
   .latents_print_weights(x)
   .mixture_print_constraints(x)
   .restrict_print(x)
+  .mixture_training_print(x)
   cat(sprintf(paste("Converged: %s | iterations: %d | best likelihood reached",
                     "by %d of %d completed starts (%d run)\n\n"),
               fit$converged, fit$iterations, fit$n_best_replicated,

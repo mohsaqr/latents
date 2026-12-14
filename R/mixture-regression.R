@@ -228,6 +228,21 @@
 #' @param integration_points Quadrature points per random effect of a growth
 #'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
 #' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`), or the clusters of `cluster` one on the class logits of their persons (`class_level = "group"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
+#' @param training `NULL` (default), or partially known class membership of
+#'   the rows (Mplus `TRAINING`): the name of one column of `data` holding
+#'   class numbers, `NA` where the class is unknown; or one weight per row and
+#'   class, as the names of `n_classes` columns of `data` or as a matrix. A
+#'   weight of 0 excludes the row from that class, so a 0/1 row allows a
+#'   subset of the classes; other non-negative weights are prior weights of
+#'   the row's classes; a row of ones (or of `NA`) is unrestricted. The
+#'   posterior probabilities are multiplied by the weights and renormalised,
+#'   the classes keep the numbers given, and `get_results(fit, "training")`
+#'   lists each row's `status` and weights. With the coefficient of a
+#'   treatment fixed at 0 in one class (`constraints`) and the class known
+#'   for the treated, this is the complier average causal effect mixture.
+#'   Not combined with `id`-level classes, `random`, `cluster`, `weights`,
+#'   `known_class`, several outcomes or the survival families
+#'   (`latents_bad_argument`).
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
@@ -536,7 +551,8 @@ mixture_regression <- function(formula, data, n_classes,
                    residual_covariance = c("none", "equal", "varying"),
                    random_cross_covariance = FALSE,
                    positive = c("lognormal", "normal"), binary_random = NULL,
-                   random_membership = FALSE, restrict = NULL) {
+                   random_membership = FALSE, restrict = NULL,
+                   training = NULL) {
   # Order restrictions (R/order-restrictions.R) belong to the plain mixture
   # regression; every other engine refuses them here, before it is chosen.
   .restrict_check_scope(restrict, formula, family, random, known_class, constraints,
@@ -544,6 +560,7 @@ mixture_regression <- function(formula, data, n_classes,
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
+    .mixture_training_scope(training, c("several outcomes" = TRUE))
     .latents_check_data_frame(data, substitute(data))
     return(.mvr_mixture_regression(as.list(environment()), names(match.call())[-1L],
                                    match.call()))
@@ -554,6 +571,7 @@ mixture_regression <- function(formula, data, n_classes,
   # first, so one that was unique there (`"c"`, censored normal) still is.
   family <- .survmix_match_family(family, eval(formals()$family))
   if (family %in% .survmix_families()) {
+    .mixture_training_scope(training, c("a survival family" = TRUE))
     return(.survmix_entry(
       formula, data, n_classes, family,
       arguments = mget(setdiff(names(formals()), c("formula", "data", "n_classes",
@@ -640,6 +658,14 @@ mixture_regression <- function(formula, data, n_classes,
   n_classes <- as.integer(n_classes)
   n_group_classes <- as.integer(n_group_classes)
   fitting_call <- match.call()
+  # Training data (R/training-data.R) restricts the classes of the rows.
+  .mixture_training_scope(training, c(
+    "`random`" = !is.null(random), "`random_membership`" = !isFALSE(random_membership),
+    "`cluster`" = !is.null(cluster),
+    "`class_level = \"group\"`" = identical(class_level, "group"),
+    "`n_group_classes` above 1" = n_group_classes > 1L,
+    "`known_class`" = !is.null(known_class), "`weights`" = !is.null(weights),
+    "`family = \"two_part\"`" = identical(family, "two_part")))
   # Rows classified within the units of `id`, the units with normal random
   # effects (R/multilevel-random.R): a random intercept of the outcome
   # (`random`) or a random effect on the class logits (`random_membership`).
@@ -742,6 +768,10 @@ mixture_regression <- function(formula, data, n_classes,
     spec$coefficient_constraints <- .mixture_compile_constraints(constraints, spec)
   }
   if (!is.null(restrict)) spec$restrictions <- .restrict_compile(restrict, spec, data)
+  if (!is.null(training)) {
+    spec <- .mixture_training_attach(
+      spec, .mixture_training_weights(training, data, n_classes))
+  }
   # A growth mixture's own EM ends in a quasi-Newton finish; its seeds, from
   # the model without random effects, stay plain EM to a loose tolerance.
   spec$acceleration <- if (is.null(random)) acceleration else "none"

@@ -304,7 +304,7 @@
     out[[name]] <<- out[[name]][rows]
   }))
   row_matrices <- c("x", "z", "random_design", "model_data", "inflation_x",
-                    "known_seed_x")
+                    "known_seed_x", "training", "training_log_prior")
   invisible(lapply(intersect(row_matrices, names(out)), function(name) {
     out[[name]] <<- out[[name]][rows, , drop = FALSE]
   }))
