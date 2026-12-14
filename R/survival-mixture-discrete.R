@@ -11,6 +11,12 @@
 # model with structured missingness, or equally a mixture of binomial
 # regressions on the person-period rows with one class per person: the fit
 # builds those rows from (time, event) and runs that engine.
+#
+# A long-term-survivor class (Muthen & Masyn, 2005, section 5: persons who
+# never have the event) is a class whose hazard is zero in every period.
+# `constraints` fixes its period logits at -15 (Mplus fixes the thresholds
+# at 15: a hazard of 3e-7) and its predictor effects at 0, through the
+# engine's fixed coefficients (R/coefficient-constraints.R).
 
 #' Fit a discrete-time survival mixture
 #'
@@ -27,7 +33,7 @@
     stop(errorCondition(message, class = class, call = NULL))
   }
   allowed <- c("common", "membership", "n_starts", "max_iter", "tol", "seed", "missing",
-               "select_start", "vcov_type", "search", "acceleration")
+               "select_start", "vcov_type", "search", "acceleration", "constraints")
   .survmix_refuse_arguments(given, allowed, "discrete_survival")
   missing <- if ("missing" %in% given) {
     .latents_match_arg(arguments$missing, c("error", "omit"), "missing")

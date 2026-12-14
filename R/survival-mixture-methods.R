@@ -47,7 +47,10 @@
 #'     per person, so every table of that model applies; `"hazards"` and
 #'     `"survival"` add each class's hazard and survival function per period.
 #'     Name the predictors in `common` for effects shared by the classes
-#'     (Mplus example 8.16).}
+#'     (Mplus example 8.16). `constraints` fixes hazard logits and effects
+#'     ([latents-constraints]): a class with every period logit fixed at -15
+#'     and its effects at 0 is the long-term-survivor class of Muthen and
+#'     Masyn (2005), whose members never have the event.}
 #' }
 #' A predictor named in `common` has one coefficient for all classes. In
 #' `formula`, `.` stands for every column but those of `Surv()`, and

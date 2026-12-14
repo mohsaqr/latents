@@ -402,6 +402,14 @@
 #'     random number generator: call `set.seed()` first for a reproducible
 #'     table. Without `event`, `confounders`, `step_one = "estimated"` or
 #'     `contrast = "overall"`, and not for known classes or trajectory fits.
+#'   * `"two_stage"`: the two-stage joint estimator of a time to an event
+#'     (`event`; Bakk and Kuha 2018; `lcmm::externVar(method =
+#'     "twoStageJoint")`). The joint likelihood of the step-one model and the
+#'     time is maximized over the survival model alone, with the step-one
+#'     parameters held at their estimates: each unit's class has its
+#'     step-one posterior probability as prior. `variance = "equal"` with
+#'     the Weibull `family` gives the classes proportional hazards. The
+#'     standard errors hold step one fixed.
 #'
 #'   `"proportional"` and `"modal"` are the uncorrected comparisons the
 #'   correction is judged against. See *Methods*.
@@ -794,7 +802,7 @@
 three_step <- function(x, data, outcome,
                        level = c("individuals", "groups", "transitions"),
                        method = c("bch", "proportional", "modal", "ml", "lanza",
-                                  "pseudo_class"),
+                                  "pseudo_class", "two_stage"),
                        ci_level = 0.95, contrast = c("none", "pairs", "overall"),
                        adjust = c("BH", "holm", "hochberg", "hommel",
                                     "bonferroni", "BY", "none"),
@@ -850,7 +858,17 @@ three_step <- function(x, data, outcome,
   pseudo <- identical(method, "pseudo_class")
   if (pseudo) method <- "modal"
   variance <- .latents_match_formal(variance)
-  if (variance_given && !identical(method, "ml")) {
+  # The two-stage joint estimator (R/three-step-survival.R) is a likelihood
+  # too, and it is built for a time to an event only.
+  two_stage <- identical(method, "two_stage")
+  if (two_stage && is.null(event)) {
+    stop(errorCondition(paste(
+      "`method = \"two_stage\"` is the two-stage joint estimator of a time to an",
+      "event: name the event indicator in `event`. For other outcomes use",
+      "`method = \"ml\"` or `\"bch\"`."),
+      class = "latents_unsupported_three_step", call = NULL))
+  }
+  if (variance_given && !identical(method, "ml") && !two_stage) {
     stop(errorCondition(paste(
       "`variance` sets the class variances of the outcome in the ML step-three",
       "model; the other methods weight the outcome and model no variance. Use",
@@ -861,7 +879,7 @@ three_step <- function(x, data, outcome,
   vcov_type <- .latents_match_formal(vcov_type)
   .step3_pseudo_check(pseudo, draws, missing(draws), step_one, known, event,
                       .trajectory_is_fit(x), contrast)
-  if (identical(vcov_type, "observed") && !identical(method, "ml")) {
+  if (identical(vcov_type, "observed") && !identical(method, "ml") && !two_stage) {
     stop(errorCondition(paste(
       "`vcov_type = \"observed\"` is the inverse information of the ML",
       "step-three model; the other methods weight the outcome and have no",

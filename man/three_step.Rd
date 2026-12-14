@@ -10,7 +10,8 @@ three_step(
   data,
   outcome,
   level = c("individuals", "groups", "transitions"),
-  method = c("bch", "proportional", "modal", "ml", "lanza", "pseudo_class"),
+  method = c("bch", "proportional", "modal", "ml", "lanza", "pseudo_class",
+    "two_stage"),
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
@@ -137,6 +138,13 @@ it does not correct for classification error. The draws use R's
 random number generator: call \code{set.seed()} first for a reproducible
 table. Without \code{event}, \code{confounders}, \code{step_one = "estimated"} or
 \code{contrast = "overall"}, and not for known classes or trajectory fits.
+\item \code{"two_stage"}: the two-stage joint estimator of a time to an event
+(\code{event}; Bakk and Kuha 2018; \code{lcmm::externVar(method = "twoStageJoint")}). The joint likelihood of the step-one model and the
+time is maximized over the survival model alone, with the step-one
+parameters held at their estimates: each unit's class has its
+step-one posterior probability as prior. \code{variance = "equal"} with
+the Weibull \code{family} gives the classes proportional hazards. The
+standard errors hold step one fixed.
 }
 
 \code{"proportional"} and \code{"modal"} are the uncorrected comparisons the
