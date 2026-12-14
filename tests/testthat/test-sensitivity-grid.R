@@ -41,8 +41,9 @@ test_that("the counts are those of lpa() refits picked by hand (T1)", {
     values <- vapply(1:3, function(k) {
       fit <- lpa(resampled, c("a", "b"), n_profiles = k, model = "EEI",
                  n_starts = 3L, seed = seeds[i, k])
-      expect_true(fit$converged)
-      wide <- get_results(fit, "information_criteria", format = "wide")
+      # A refit that did not converge is not eligible, as in a grid.
+      if (!isTRUE(fit$converged)) return(rep(NA_real_, length(criteria)))
+      wide <- latents:::.multilpa_information_criteria(fit, format = "wide")
       values <- vapply(criteria, function(name) wide[[name]], numeric(1))
       # AIC and BIC from their formulas, not from the package's table.
       values[["aic"]] <- -2 * fit$log_likelihood + 2 * fit$n_parameters
