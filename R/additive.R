@@ -13,53 +13,92 @@
 #' @noRd
 .additive_identity_tolerance <- 64 * .Machine$double.eps
 
-#' Groups that belong to the sample: those of positive sampling weight
+#' Groups that belong to the sample: positive sampling weight and at least
+#' one observed rating
 #'
-#' A group of weight zero contributes nothing to the likelihood and is in no
-#' count, entropy, classification table, starting value, refusal or warning;
-#' it still receives a posterior, as any group would.
+#' A group of weight zero, or (under `missing = "fiml"`) one whose ratings are
+#' all missing, contributes nothing to the likelihood and is in no count,
+#' entropy, classification table, starting value, refusal or warning; it
+#' still receives a posterior, as any group would (its prior, when it has no
+#' rating). The profile family counts groups with nothing observed the same
+#' way.
 #' @param stats Result of `.additive_prepare()`, or a fit (which carries
-#'   `sampling_weights` and `n_groups`).
+#'   `sampling_weights`, `n_groups` and its statistics).
 #' @return A logical vector, one value per group.
 #' @noRd
 .additive_used_groups <- function(stats) {
-  (stats$sampling_weights %||% rep(1, stats$n_groups)) > 0
+  informative <- stats$informative %||% stats$sufficient_statistics$informative %||% TRUE
+  (stats$sampling_weights %||% rep(1, stats$n_groups)) > 0 & informative
+}
+
+#' Observed ratings per group and indicator
+#'
+#' The J x d matrix of counts n_jr that every likelihood term uses in place of
+#' the group size. With complete ratings every column is the group sizes; a
+#' fit stored before the counts were kept carries only the sizes.
+#' @param stats Result of `.additive_prepare()`.
+#' @return A J x d numeric matrix.
+#' @noRd
+.additive_counts <- function(stats) {
+  stats$counts %||% matrix(as.numeric(stats$sizes), stats$n_groups,
+                           length(stats$vars))
 }
 
 #' Reduce raw ratings to the additive model's sufficient statistics
 #'
-#' Validates the raw-rating contract of the first increment (complete numeric
-#' indicators, a known group identifier, replication within at least one
-#' group) and returns, per group and indicator, the mean and the scatter about
-#' it. The exact likelihood depends on the data only through these, the group
-#' sizes and nothing else. Identification is checked on the groups of
-#' positive sampling weight, the only ones the likelihood sees.
+#' Validates the raw-rating contract (numeric indicators, complete unless
+#' `missing = "fiml"`, a known group identifier, replication within at least
+#' one group on every indicator) and returns, per group and indicator, the
+#' number of observed ratings, their mean and their scatter about it. The
+#' exact likelihood depends on the data only through these. Under
+#' `missing = "fiml"` a missing rating is left out of its group's statistics
+#' for that indicator, which is the observed-data likelihood under missing at
+#' random: given the class and the intercepts, the indicators are independent
+#' and a group's ratings on one indicator are exchangeable, so the ratings
+#' that are observed are a smaller group of the same model. Identification is
+#' checked on the groups of positive sampling weight, the only ones the
+#' likelihood sees.
 #'
 #' @param data A data frame, one row per observation.
 #' @param vars Names of the continuous indicator columns.
 #' @param id Name of the group identifier column.
 #' @param weights `NULL`, or the name of a column holding one sampling weight
 #'   per group (see `.latents_sampling_weights()`).
+#' @param missing `"error"` refuses missing ratings; `"fiml"` fits every
+#'   observed rating.
+#' @param fiml_available Whether the refusal under `missing = "error"` names
+#'   `missing = "fiml"` as the remedy (`FALSE` for the cross-level families).
 #' @return A list of class `latents_additive_data` with `ids` (group labels in
-#'   first-occurrence order), `index` (group of each row), `sizes` (n_j),
+#'   first-occurrence order), `index` (group of each row), `sizes` (n_j, rows
+#'   per group), `counts` (J x d observed ratings per group and indicator),
+#'   `observed` (N x d logical, or `NULL` when every rating is observed),
+#'   `missing`, `rating_counts` (per indicator, the observed ratings of the
+#'   groups of positive weight, weighted by the sampling weights),
 #'   `n_groups` (J), `n_obs` (N), `vars`, `averages` and `scatter` (J x d
-#'   matrices, rows named by group), `pooled_scatter` (sum over groups of
+#'   matrices, rows named by group; a group with no observed rating on an
+#'   indicator has average 0 and scatter 0 there, and contributes nothing to
+#'   it), `pooled_scatter` (sum over groups of
 #'   the scatter, one value per indicator), `zero_within_scatter` (logical per
 #'   indicator: every positive-weight group's ratings are identical),
 #'   `sampling_weights` (one per group, scaled to sum to the number of groups
 #'   of positive weight, or `NULL`), `weighted_n_obs` (sum of the group
 #'   weights times sizes, or `NULL`), `weighted_n_groups` (sum of the
 #'   weights; J without weights), and `n_used_groups` and `n_used_obs` (the
-#'   groups of positive weight and their rows; J and N without weights).
+#'   groups of positive weight and their rows with at least one observed
+#'   rating; J and N without weights or missing ratings).
 #' @section Conditions:
-#' `latents_bad_data` for a malformed frame, a non-numeric, missing,
-#' non-finite or constant indicator (constant over the positive-weight
-#' groups), or a missing group identifier.
-#' `latents_unidentified` when every positive-weight group is a singleton,
-#' because the within and between variances are then observed only through
-#' their sum. `latents_bad_weights` from `.latents_sampling_weights()`.
+#' `latents_bad_data` for a malformed frame, a non-numeric, non-finite or
+#' constant indicator (constant over the positive-weight groups), a missing
+#' rating under `missing = "error"`, a group of positive weight with no
+#' observed rating, or a missing group identifier.
+#' `latents_unidentified` when, on some indicator, no positive-weight group
+#' has two observed ratings, because the within and between variances are
+#' then observed only through their sum. `latents_bad_weights` from `.latents_sampling_weights()`.
 #' @noRd
-.additive_prepare <- function(data, vars, id, weights = NULL) {
+.additive_prepare <- function(data, vars, id, weights = NULL,
+                              missing = c("error", "fiml"),
+                              fiml_available = TRUE) {
+  missing <- match.arg(missing)
   if (!is.data.frame(data) || !is.character(vars) || !is.character(id) ||
       nrow(data) < 2L || length(vars) < 1L || anyNA(vars) ||
       anyDuplicated(vars) || anyDuplicated(names(data)) ||
@@ -78,7 +117,10 @@
   }
   x <- matrix(as.numeric(as.matrix(frame)), nrow = nrow(data),
               ncol = length(vars), dimnames = list(NULL, vars))
-  if (!all(is.finite(x))) .latents_refuse_missing_values(x, fiml_available = FALSE)
+  if (!all(is.finite(x))) {
+    .latents_refuse_missing_values(x, missing, fiml_available = fiml_available)
+  }
+  observed <- !is.na(x)
   groups <- .multilpa_prepare_groups(data[[id]])
   # Sampling weights, one per group, travel with the statistics: every
   # posterior-weighted sum the M-step and the scores form is weighted by them.
@@ -89,28 +131,56 @@
   used <- (sampling_weights %||% rep(1, groups$n)) > 0
   used_rows <- used[groups$index]
   if (any(vapply(seq_along(vars), function(r) {
-    length(unique(x[used_rows, r])) < 2L
+    length(unique(x[used_rows & observed[, r], r])) < 2L
   }, logical(1)))) {
     stop(errorCondition("Constant indicators cannot identify group intercepts.",
                         class = "latents_bad_data", call = NULL))
   }
-  if (all(groups$sizes[used] == 1L)) {
+  counts <- rowsum(observed + 0, groups$index, reorder = TRUE)
+  # A group with no observed rating is not in the sample (see
+  # .additive_used_groups()); its rows carry nothing either.
+  informative <- rowSums(counts) > 0
+  if (!any(used & informative)) {
+    stop(errorCondition("No group of positive weight has an observed rating.",
+                        class = "latents_bad_data", call = NULL))
+  }
+  used <- used & informative
+  used_rows <- used[groups$index]
+  unreplicated <- vapply(seq_along(vars), function(r) all(counts[used, r] <= 1),
+                         logical(1))
+  if (all(observed) && any(unreplicated)) {
     stop(errorCondition(paste(
       if (all(used)) "Every group has one observation, so within- and between-group variances"
       else "Every group of positive weight has one observation, so within- and between-group variances",
       "are observed only through their sum. Supply groups with repeated ratings."),
       class = "latents_unidentified", call = NULL))
   }
+  if (any(unreplicated)) {
+    stop(errorCondition(sprintf(paste(
+      "On %s no group%s has two observed ratings, so within- and between-group",
+      "variances are observed only through their sum. Supply groups with",
+      "repeated ratings."), paste(sprintf("`%s`", vars[unreplicated]), collapse = ", "),
+      if (all(used)) "" else " of positive weight"),
+      class = "latents_unidentified", call = NULL))
+  }
   sizes <- groups$sizes
-  averages <- rowsum(x, groups$index, reorder = TRUE) / sizes
-  scatter <- rowsum((x - averages[groups$index, , drop = FALSE])^2,
-                    groups$index, reorder = TRUE)
-  dimnames(averages) <- dimnames(scatter) <- list(groups$ids, vars)
+  # A missing rating is left out of its group's sums: zero in the sums, and
+  # zero deviation in the scatter. A group with no rating on an indicator
+  # keeps average 0 there; every term multiplies it by its count of 0.
+  filled <- x
+  filled[!observed] <- 0
+  averages <- rowsum(filled, groups$index, reorder = TRUE) / counts
+  averages[counts == 0] <- 0
+  deviation <- x - averages[groups$index, , drop = FALSE]
+  deviation[!observed] <- 0
+  scatter <- rowsum(deviation^2, groups$index, reorder = TRUE)
+  dimnames(averages) <- dimnames(scatter) <- dimnames(counts) <- list(groups$ids, vars)
   # Exact test on the ratings themselves: a constant group whose mean is not
   # representable (three ratings of 0.1) leaves a scatter of order 1e-32, so
   # `pooled_scatter <= 0` misses it. One distinct value per group means none.
   zero_within_scatter <- vapply(seq_along(vars), function(r) {
-    nrow(unique(cbind(groups$index, x[, r])[used_rows, , drop = FALSE])) == sum(used)
+    nrow(unique(cbind(groups$index, x[, r])[used_rows & observed[, r], , drop = FALSE])) ==
+      sum(used & counts[, r] > 0)
   }, logical(1))
   names(zero_within_scatter) <- vars
   stopifnot(
@@ -118,10 +188,15 @@
       nrow(averages) == groups$n && nrow(scatter) == groups$n,
     "scatter must be nonnegative and finite" =
       all(is.finite(scatter)) && all(scatter >= 0),
-    "group sizes must sum to the number of rows" = sum(sizes) == nrow(data)
+    "group sizes must sum to the number of rows" = sum(sizes) == nrow(data),
+    "observed counts must sum to the observed ratings" = sum(counts) == sum(observed)
   )
+  carrying <- used_rows & rowSums(observed) > 0
   structure(list(
-    ids = groups$ids, index = groups$index, sizes = sizes,
+    ids = groups$ids, index = groups$index, sizes = sizes, counts = counts,
+    observed = if (!all(observed)) observed, missing = missing,
+    informative = if (!all(informative)) informative,
+    rating_counts = colSums((sampling_weights %||% 1) * counts),
     n_groups = groups$n, n_obs = nrow(data), vars = vars,
     averages = averages, scatter = scatter,
     pooled_scatter = colSums(scatter),
@@ -135,10 +210,10 @@
     # groups and rows that carry weight.
     weighted_n_groups = if (is.null(sampling_weights)) groups$n else
       sum(sampling_weights),
-    n_used_groups = if (is.null(sampling_weights)) groups$n else
-      sum(sampling_weights > 0),
-    n_used_obs = if (is.null(sampling_weights)) nrow(data) else
-      sum(sizes[sampling_weights > 0])
+    n_used_groups = if (is.null(sampling_weights) && all(informative)) groups$n else
+      sum(used),
+    n_used_obs = if (is.null(sampling_weights) && all(observed)) nrow(data) else
+      sum(carrying)
   ), class = "latents_additive_data")
 }
 
@@ -227,7 +302,7 @@
   stopifnot("`stats` must come from .additive_prepare()" =
               inherits(stats, "latents_additive_data"))
   parameters <- .additive_check_parameters(parameters, length(stats$vars))
-  sizes <- stats$sizes
+  sizes <- .additive_counts(stats)
   j_count <- stats$n_groups
   densities <- vapply(seq_len(nrow(parameters$means)), function(h) {
     within <- .additive_row(parameters$within, h, j_count)
@@ -271,13 +346,14 @@
   posterior <- posterior / rowSums(posterior)
   n_classes <- nrow(parameters$means)
   j_count <- stats$n_groups
+  sizes <- .additive_counts(stats)
   dims <- c(j_count, length(stats$vars), n_classes)
   moments <- lapply(seq_len(n_classes), function(h) {
     within <- .additive_row(parameters$within, h, j_count)
     between <- .additive_row(parameters$between, h, j_count)
     means <- .additive_row(parameters$means, h, j_count)
-    denominator <- within + stats$sizes * between
-    list(mean = means + stats$sizes * between / denominator *
+    denominator <- within + sizes * between
+    list(mean = means + sizes * between / denominator *
            (stats$averages - means),
          variance = between * within / denominator)
   })
@@ -334,12 +410,13 @@
   posterior <- posterior * (stats$sampling_weights %||% 1)
   n_classes <- nrow(parameters$means)
   j_count <- stats$n_groups
+  sizes <- .additive_counts(stats)
   score <- matrix(vapply(seq_len(n_classes), function(h) {
     denominator <- .additive_row(parameters$within, h, j_count) +
-      stats$sizes * .additive_row(parameters$between, h, j_count)
+      sizes * .additive_row(parameters$between, h, j_count)
     deviation <- stats$averages - .additive_row(parameters$means, h, j_count)
-    colSums(posterior[, h] * 0.5 * stats$sizes *
-              (stats$sizes * deviation^2 / denominator^2 - 1 / denominator))
+    colSums(posterior[, h] * 0.5 * sizes *
+              (sizes * deviation^2 / denominator^2 - 1 / denominator))
   }, numeric(length(stats$vars))), nrow = n_classes, byrow = TRUE)
   if (identical(between_variance, "equal")) colSums(score) else score
 }
@@ -373,28 +450,39 @@
   # reaches (review 2026-10-26 round 2, ADD2-4). Without such groups the
   # statistics, and the random draws, are those of every group.
   used <- .additive_used_groups(stats)
+  counts <- .additive_counts(stats)
   if (!all(used)) {
     stats$averages <- stats$averages[used, , drop = FALSE]
     stats$scatter <- stats$scatter[used, , drop = FALSE]
     stats$sizes <- stats$sizes[used]
+    counts <- counts[used, , drop = FALSE]
     stats$n_groups <- sum(used)
-    stats$n_obs <- sum(stats$sizes)
     stats$pooled_scatter <- colSums(stats$scatter)
+  }
+  # Under missing ratings a group's average on an indicator it never rated is
+  # a placeholder; the start reads the indicator's mean group average there.
+  present <- counts > 0
+  if (!all(present)) {
+    stats$averages[!present] <- matrix(vapply(seq_along(stats$vars), function(r) {
+      mean(stats$averages[present[, r], r])
+    }, numeric(1)), stats$n_groups, length(stats$vars), byrow = TRUE)[!present]
   }
   standardize <- function(values) {
     spread <- apply(values, 2L, stats::sd)
     spread[!is.finite(spread) | spread <= 0] <- 1
     sweep(sweep(values, 2L, colMeans(values)), 2L, spread, "/")
   }
-  # Log within-group variance per group; a singleton group, which has none,
-  # takes the indicator's average over the replicated groups.
-  replicated <- stats$sizes > 1L
-  log_spread <- log(pmax(stats$scatter / pmax(stats$sizes - 1, 1),
-                         min_variance))
+  # Log within-group variance per group and indicator; a group with fewer
+  # than two ratings on an indicator, which has none, takes the indicator's
+  # average over the replicated groups.
+  replicated <- counts > 1
+  log_spread <- log(pmax(stats$scatter / pmax(counts - 1, 1), min_variance))
   if (any(!replicated)) {
-    fill <- colMeans(log_spread[replicated, , drop = FALSE])
-    log_spread[!replicated, ] <- matrix(fill, sum(!replicated), ncol(log_spread),
-                                        byrow = TRUE)
+    fill <- vapply(seq_along(stats$vars), function(r) {
+      colMeans(log_spread[replicated[, r], r, drop = FALSE])
+    }, numeric(1))
+    log_spread[!replicated] <- matrix(fill, stats$n_groups, ncol(log_spread),
+                                      byrow = TRUE)[!replicated]
   }
   features <- cbind(
     if (identical(structure$means, "varying")) standardize(stats$averages),
@@ -414,36 +502,43 @@
     max.col(-matrix(distance, stats$n_groups), ties.method = "first")
   }
   posterior <- 0.9 * outer(hard, seq_len(n_classes), "==") + 0.1 / n_classes
-  counts <- colSums(posterior)
+  class_counts <- colSums(posterior)
   n_indicators <- length(stats$vars)
-  class_weight <- matrix(counts, n_classes, n_indicators)
-  means <- .additive_pool(crossprod(posterior, stats$averages) / counts,
+  class_weight <- matrix(class_counts, n_classes, n_indicators)
+  means <- .additive_pool(crossprod(posterior, stats$averages) / class_counts,
                           class_weight, structure$means)
-  pooled_within <- pmax(stats$pooled_scatter / (stats$n_obs - stats$n_groups),
+  pooled_within <- pmax(stats$pooled_scatter / (colSums(counts) - colSums(present)),
                         min_variance)
+  # Posterior-weighted column sums of a J x d matrix, one row per class.
+  class_sums <- function(values) {
+    matrix(vapply(seq_len(n_classes), function(h) colSums(posterior[, h] * values),
+                  numeric(n_indicators)), nrow = n_classes, byrow = TRUE)
+  }
   within <- if (identical(structure$within, "varying")) {
-    degrees <- colSums(posterior * pmax(stats$sizes - 1, 0))
+    degrees <- class_sums(pmax(counts - 1, 0))
     class_within <- crossprod(posterior, stats$scatter) / pmax(degrees, 1)
     usable <- degrees > 0
     if (any(!usable)) {
-      class_within[!usable, ] <- matrix(pooled_within, sum(!usable),
-                                        n_indicators, byrow = TRUE)
+      class_within[!usable] <- matrix(pooled_within, n_classes, n_indicators,
+                                      byrow = TRUE)[!usable]
     }
     pmax(class_within, min_variance)
   } else {
     matrix(pooled_within, n_classes, n_indicators, byrow = TRUE)
   }
-  floor <- pmax(0.01 * apply(stats$averages, 2L, stats::var), min_variance)
+  floor <- pmax(0.01 * vapply(seq_along(stats$vars), function(r) {
+    stats::var(stats$averages[present[, r], r])
+  }, numeric(1)), min_variance)
   floor[!is.finite(floor)] <- min_variance
+  mean_sizes <- class_sums(counts) / class_sums(present + 0)
   raw <- matrix(vapply(seq_len(n_classes), function(h) {
-    mean_size <- sum(posterior[, h] * stats$sizes) / counts[h]
-    colSums(posterior[, h] * sweep(stats$averages, 2L, means[h, ])^2) /
-      counts[h] - within[h, ] / mean_size
+    colSums(posterior[, h] * present * sweep(stats$averages, 2L, means[h, ])^2) /
+      colSums(posterior[, h] * present) - within[h, ] / mean_sizes[h, ]
   }, numeric(n_indicators)), nrow = n_classes, byrow = TRUE)
   between <- pmax(.additive_pool(raw, class_weight, structure$between),
                   matrix(floor, n_classes, n_indicators, byrow = TRUE))
   list(means = unname(means), between = unname(between),
-       within = unname(within), weights = unname(counts / stats$n_groups))
+       within = unname(within), weights = unname(class_counts / stats$n_groups))
 }
 
 #' The M-step of the group-class families
@@ -480,12 +575,13 @@
   n_classes <- ncol(posterior)
   n_indicators <- length(stats$vars)
   counts <- colSums(posterior)
+  sizes <- .additive_counts(stats)
   # Per class: the numerator and the precision of the class-mean update.
   pieces <- lapply(seq_len(n_classes), function(h) {
     latent_sum <- colSums(posterior[, h] *
                             .additive_slice(expectation$conditional_mean, h))
-    direct_weight <- sum(posterior[, h] * stats$sizes)
-    direct_sum <- colSums(posterior[, h] * stats$sizes * stats$averages)
+    direct_weight <- colSums(posterior[, h] * sizes)
+    direct_sum <- colSums(posterior[, h] * sizes * stats$averages)
     held <- zero[h, ]
     list(value = ifelse(held, direct_sum / direct_weight, latent_sum / counts[h]),
          precision = ifelse(held, direct_weight / parameters$within[h, ],
@@ -510,19 +606,22 @@
   } else spread / counts
   residual <- matrix(vapply(seq_len(n_classes), function(h) {
     conditional <- .additive_slice(expectation$conditional_mean, h)
-    latent <- stats$scatter + stats$sizes *
+    latent <- stats$scatter + sizes *
       ((stats$averages - conditional)^2 +
          .additive_slice(expectation$conditional_variance, h))
-    direct <- stats$scatter + stats$sizes *
+    direct <- stats$scatter + sizes *
       sweep(stats$averages, 2L, means[h, ])^2
     held <- matrix(zero[h, ], stats$n_groups, n_indicators, byrow = TRUE)
     colSums(posterior[, h] * ifelse(held, direct, latent))
   }, numeric(n_indicators)), nrow = n_classes, byrow = TRUE)
-  observations <- colSums(posterior * stats$sizes)
+  observations <- matrix(vapply(seq_len(n_classes), function(h) {
+    colSums(posterior[, h] * sizes)
+  }, numeric(n_indicators)), nrow = n_classes, byrow = TRUE)
   within <- if (identical(structure$within, "varying")) {
     residual / observations
   } else {
-    matrix(colSums(residual) / (stats$weighted_n_obs %||% stats$n_obs),
+    matrix(colSums(residual) /
+             (stats$rating_counts %||% (stats$weighted_n_obs %||% stats$n_obs)),
            n_classes, n_indicators, byrow = TRUE)
   }
   list(means = means, between = between, within = pmax(within, min_variance),
@@ -574,14 +673,12 @@
 
 #' The ratings a group-class likelihood sums over
 #'
-#' Every rating of a group of positive weight (the additive model has complete
-#' ratings): the scale of the EM stopping rule, the boundary search and the
-#' replication tolerance.
+#' Every observed rating of a group of positive weight: the scale of the EM
+#' stopping rule, the boundary search and the replication tolerance.
 #' @param stats From `.additive_prepare()`.
 #' @noRd
 .additive_observed <- function(stats) {
-  length(stats$vars) *
-    sum(stats$sizes[(stats$sampling_weights %||% rep(1, stats$n_groups)) > 0])
+  sum(.additive_counts(stats)[.additive_used_groups(stats), , drop = FALSE])
 }
 
 #' Reference standard deviations of the ratings, from the group statistics
@@ -594,12 +691,12 @@
 #' @noRd
 .additive_reference_scales <- function(stats) {
   used <- (stats$sampling_weights %||% rep(1, stats$n_groups)) > 0
-  sizes <- stats$sizes[used]
+  sizes <- .additive_counts(stats)[used, , drop = FALSE]
   averages <- stats$averages[used, , drop = FALSE]
-  grand <- colSums(averages * sizes) / sum(sizes)
+  grand <- colSums(averages * sizes) / colSums(sizes)
   squares <- colSums(stats$scatter[used, , drop = FALSE]) +
     colSums(sweep(averages, 2L, grand)^2 * sizes)
-  sqrt(squares / (sum(sizes) - 1))
+  sqrt(squares / (colSums(sizes) - 1))
 }
 
 #' EM for a group-class family from one starting point
@@ -792,7 +889,7 @@
 .additive_arguments <- function() {
   c("data", "vars", "id", "n_group_classes", "family", "between_variance",
     "n_starts", "max_iter", "tol", "min_variance", "seed", "weights",
-    "search", "n_screen", "screen_iter")
+    "search", "n_screen", "screen_iter", "missing")
 }
 
 #' Number of free rows (1 shared, or H) in a parameter block
@@ -832,12 +929,13 @@
 #' @param family `"additive"`, `"dispersion"` or `"additive_dispersion"`.
 #' @param between_variance `"varying"`, `"equal"`, or `NULL` for the family's
 #'   default.
+#' @param missing `"error"` or `"fiml"`, as in `.additive_prepare()`.
 #' @return An object of class `multilpa_additive`.
 #' @noRd
 .additive_fit <- function(data, vars, id, n_group_classes, between_variance,
                           n_starts, max_iter, tol, min_variance, seed, call,
                           family = "additive", weights = NULL, search = "kmeans",
-                          n_screen = NULL, screen_iter = NULL) {
+                          n_screen = NULL, screen_iter = NULL, missing = "error") {
   if (identical(family, "dispersion") && identical(between_variance, "varying")) {
     stop(errorCondition(paste(
       "The dispersion family holds between-group means and variances equal",
@@ -874,7 +972,7 @@
   n_group_classes <- as.integer(n_group_classes)
   n_starts <- as.integer(n_starts)
   max_iter <- as.integer(max_iter)
-  stats <- .additive_prepare(data, vars, id, weights)
+  stats <- .additive_prepare(data, vars, id, weights, missing = missing)
   # `NULL`: a millionth of the smallest indicator variance, over the rows of
   # positive weight (review 2026-10-26 round 2, K2-2).
   min_variance <- .latents_resolve_min_variance(
@@ -886,7 +984,8 @@
     stop(errorCondition(sprintf(
       "%d group classes cannot be estimated from %d groups%s.",
       n_group_classes, stats$n_used_groups,
-      if (stats$n_used_groups < stats$n_groups) " of positive weight" else ""),
+      if (stats$n_used_groups < stats$n_groups)
+        " in the sample (positive weight and an observed rating)" else ""),
       class = "latents_unidentified", call = NULL))
   }
   .latents_local_seed(seed)
@@ -998,6 +1097,8 @@
     n_groups = stats$n_groups, n_obs = stats$n_obs,
     n_used_groups = stats$n_used_groups %||% stats$n_groups,
     group_sizes = stats::setNames(stats$sizes, stats$ids),
+    missing = missing,
+    n_missing = sum(!(stats$observed %||% TRUE)),
     n_parameters = n_parameters,
     aic = -2 * log_likelihood + 2 * n_parameters,
     bic = -2 * log_likelihood + n_parameters * log(stats$n_used_groups %||% stats$n_groups),
@@ -1071,6 +1172,13 @@ print.multilpa_additive <- function(x, ...) {
     # Out of the starts run to the end, not the screened pool.
     x$n_starts %||% nrow(x$starts)))
   .latents_print_weights(x)
+  if (isTRUE(x$n_missing > 0)) {
+    empty <- sum(!(x$sufficient_statistics$informative %||% TRUE))
+    cat(sprintf("%d missing rating(s) left out of the likelihood (missing = \"fiml\")%s.\n",
+                as.integer(x$n_missing),
+                if (empty > 0L) sprintf("; %d group(s) with no rating are not counted", empty)
+                else ""))
+  }
   if (any(x$between_zero) || any(x$within_floor)) {
     cat("Boundary fit: a variance is at zero or at min_variance.\n")
   }

@@ -213,7 +213,7 @@ utils::globalVariables(c("group_class", "share", "profile", "level"))
   .multilpa_check_seed(seed)
   n_profiles <- as.integer(n_profiles)
   n_group_classes <- as.integer(n_group_classes)
-  stats <- .additive_prepare(data, vars, id, weights)
+  stats <- .additive_prepare(data, vars, id, weights, fiml_available = FALSE)
   sampling_weights <- stats$sampling_weights
   if (n_group_classes > stats$n_groups) {
     stop(errorCondition(sprintf("%d group classes cannot be estimated from %d groups.",

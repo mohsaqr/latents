@@ -15,12 +15,23 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
 #'
 #' Same groups, sizes and identifiers as the fitted data; each group's class is
 #' drawn from the class weights, its intercepts from the class's between
-#' distribution, and its ratings from the class's within distribution.
+#' distribution, and its ratings from the class's within distribution. A
+#' `missing = "fiml"` fit's draw loses the ratings the fitted data lack, cell
+#' for cell, so a bootstrap refits replicates with the information the data
+#' had (see `.multilpa_carry_missingness()`).
 #' @param x A `multilpa_additive` fit.
 #' @return A data frame with the fit's `id` column and indicators.
 #' @noRd
 .additive_simulate <- function(x) {
-  .additive_simulate_truth(x)$data
+  simulated <- .additive_simulate_truth(x)$data
+  observed <- x$sufficient_statistics$observed
+  if (!is.null(observed)) {
+    simulated[x$vars] <- Map(function(values, kept) {
+      values[!kept] <- NA
+      values
+    }, simulated[x$vars], split(observed, col(observed)))
+  }
+  simulated
 }
 
 #' The draw of `.additive_simulate()`, with each row's group class
@@ -85,6 +96,7 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
   # 2026-10-26). A changed or swapped value moves a mean by far more.
   same_statistics <- function(left, right) {
     identical(left$ids, right$ids) && identical(left$sizes, right$sizes) &&
+      identical(unname(.additive_counts(left)), unname(.additive_counts(right))) &&
       isTRUE(all.equal(left$averages, right$averages,
                        tolerance = .additive_identity_tolerance)) &&
       isTRUE(all.equal(left$scatter, right$scatter,
@@ -99,7 +111,8 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
                         class = "latents_bad_inference_data", call = NULL))
   }
   if (!is.null(data)) {
-    supplied <- .additive_prepare(data, null_model$vars, null_model$id)
+    supplied <- .additive_prepare(data, null_model$vars, null_model$id,
+                                  missing = null_model$missing %||% "error")
     if (!same_statistics(supplied, null_model$sufficient_statistics)) {
       stop(errorCondition("`data` does not reproduce the data these fits were made from.",
                           class = "latents_bad_inference_data", call = NULL))
@@ -160,7 +173,7 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
              n_starts = control$n_starts, max_iter = control$max_iter,
              tol = control$tol, min_variance = model$min_variance,
              search = control$search, n_screen = control$n_screen,
-             screen_iter = control$screen_iter)
+             screen_iter = control$screen_iter, missing = model$missing %||% "error")
   }
   replicates <- .latents_blrt_replicates(iter, function(i) {
     simulated <- .additive_simulate(null_model)
@@ -230,7 +243,7 @@ utils::globalVariables(c("criterion", "series", "value", "n_group_classes"))
   }
   unknown <- setdiff(names(extra), c("n_starts", "max_iter", "tol", "min_variance",
                                      "weights", "search", "n_screen",
-                                     "screen_iter"))
+                                     "screen_iter", "missing"))
   if (length(unknown) > 0L) {
     stop(errorCondition(sprintf(
       "%s cannot be used when enumerating group-class families.",

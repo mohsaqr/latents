@@ -123,7 +123,8 @@ profiles-by-categories matrix per categorical indicator).
 be complete either way (see \emph{Missing data}). \code{"error"} (default) stops,
 naming the indicators; \code{"fiml"} fits each row on the indicators it
 observes (full-information maximum likelihood), valid when the data are
-missing at random.}
+missing at random. The group-class families take it too: each group
+contributes, per indicator, the ratings it has.}
 
 \item{profile_slopes}{With \code{profile_covariates} and more than one group
 class, whether the covariate slopes differ between group classes.
@@ -530,16 +531,20 @@ In the three group-class-only families each group has a Gaussian intercept
 per indicator drawn from its class's distribution, and its members vary
 around it; the additive family has one within-group variance per indicator.
 They take only \code{data}, \code{vars}, \code{id}, \code{n_group_classes}, \code{between_variance}, \code{n_starts}, \code{max_iter}, \code{tol},
-\code{min_variance}, \code{seed}, \code{weights}, \code{search}, \code{n_screen} and \code{screen_iter}, need complete continuous indicators, and return a
+\code{min_variance}, \code{seed}, \code{weights}, \code{search}, \code{n_screen}, \code{screen_iter} and \code{missing}, need continuous indicators, and return a
 \code{multilpa_additive} fit with \code{summary()}, \code{plot()}, Wald inference,
 \code{\link[=enumerate_classes]{enumerate_classes()}} by \code{family} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} across numbers of
-group classes. They are experimental: no bootstrap inference, FIML,
+group classes. Under \code{missing = "fiml"} a missing rating drops out of its
+group's terms for that indicator; given the class and the intercepts the
+indicators are independent, so this is the observed-data likelihood, valid
+under missing at random, and a bootstrap keeps the data's missing ratings
+in every replicate. They are experimental: no bootstrap inference,
 covariates or discrete indicators.
 
 In the two cross-level families each group's indicator means are
 between-level indicators of its class, and the restricted family estimates
-the two levels separately. They take the same arguments and \code{n_profiles} and
-\code{variance_model}, have no standard errors, and return a
+the two levels separately. They take the same arguments except \code{missing}
+(they need complete ratings), and \code{n_profiles} and \code{variance_model}, have no standard errors, and return a
 \code{multilpa_cross_level} fit whose likelihood is computed on the same scale
 only between cross-level fits of the same data. It counts the ratings twice,
 once directly and once through their group means, so its criteria favour

@@ -75,7 +75,7 @@ utils::globalVariables(c("group_class_label", "estimate", "conf_low", "parameter
     stop(errorCondition("`truth` must name one column of `data`.",
                         class = "latents_bad_argument", call = NULL))
   }
-  supplied <- .additive_prepare(data, x$vars, x$id)
+  supplied <- .additive_prepare(data, x$vars, x$id, missing = x$missing %||% "error")
   if (!identical(supplied$ids, x$sufficient_statistics$ids) ||
       !identical(supplied$sizes, x$sufficient_statistics$sizes)) {
     stop(errorCondition("`data` does not have the groups this fit was made from.",
@@ -337,7 +337,8 @@ parameter_inference.multilpa_additive <-function(
       class = "latents_unsupported_inference", call = NULL))
   }
   if (!is.null(data)) {
-    supplied <- .additive_prepare(data, x$vars, x$id, x$weights)
+    supplied <- .additive_prepare(data, x$vars, x$id, x$weights,
+                                  missing = x$missing %||% "error")
     stored <- x$sufficient_statistics
     # The sufficient statistics do not depend on the order of a group's rows,
     # but their floating-point sums do, by a few ulps; an exact comparison
@@ -345,6 +346,7 @@ parameter_inference.multilpa_additive <-function(
     # 2026-10-26). A changed or swapped value moves a mean by far more.
     if (!identical(supplied$ids, stored$ids) ||
         !identical(supplied$sizes, stored$sizes) ||
+        !identical(unname(.additive_counts(supplied)), unname(.additive_counts(stored))) ||
         !isTRUE(all.equal(supplied$averages, stored$averages,
                           tolerance = .additive_identity_tolerance)) ||
         !isTRUE(all.equal(supplied$scatter, stored$scatter,

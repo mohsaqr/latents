@@ -113,19 +113,22 @@
   posterior <- expectation$posterior * (stats$sampling_weights %||% 1)
   n_classes <- nrow(parameters$means)
   j_count <- stats$n_groups
+  # Observed ratings per group and indicator: a missing rating is out of
+  # every term, so a group with none on an indicator has zero score there.
+  sizes <- .additive_counts(stats)
   pieces <- lapply(seq_len(n_classes), function(h) {
     within <- .additive_row(parameters$within, h, j_count)
     between <- .additive_row(parameters$between, h, j_count)
     deviation <- stats$averages - .additive_row(parameters$means, h, j_count)
-    denominator <- within + stats$sizes * between
+    denominator <- within + sizes * between
     weight <- posterior[, h]
     list(
-      mean = weight * stats$sizes * deviation / denominator,
+      mean = weight * sizes * deviation / denominator,
       log_within = weight * -0.5 * within *
-        ((stats$sizes - 1) / within + 1 / denominator - stats$scatter / within^2 -
-           stats$sizes * deviation^2 / denominator^2),
-      log_between = weight * 0.5 * between * stats$sizes *
-        (stats$sizes * deviation^2 / denominator^2 - 1 / denominator))
+        ((sizes - 1) / within + 1 / denominator - stats$scatter / within^2 -
+           sizes * deviation^2 / denominator^2),
+      log_between = weight * 0.5 * between * sizes *
+        (sizes * deviation^2 / denominator^2 - 1 / denominator))
   })
   part <- function(name, mode) {
     .additive_block_combine(lapply(pieces, `[[`, name), mode)

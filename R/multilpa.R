@@ -988,7 +988,8 @@
 #'   be complete either way (see *Missing data*). `"error"` (default) stops,
 #'   naming the indicators; `"fiml"` fits each row on the indicators it
 #'   observes (full-information maximum likelihood), valid when the data are
-#'   missing at random.
+#'   missing at random. The group-class families take it too: each group
+#'   contributes, per indicator, the ratings it has.
 #' @param profile_slopes With `profile_covariates` and more than one group
 #'   class, whether the covariate slopes differ between group classes.
 #'   `"shared"` (default) gives one slope per profile logit; `"group_class"`
@@ -1321,16 +1322,20 @@
 #' per indicator drawn from its class's distribution, and its members vary
 #' around it; the additive family has one within-group variance per indicator.
 #' They take only `data`, `vars`, `id`, `n_group_classes`, `between_variance`, `n_starts`, `max_iter`, `tol`,
-#' `min_variance`, `seed`, `weights`, `search`, `n_screen` and `screen_iter`, need complete continuous indicators, and return a
+#' `min_variance`, `seed`, `weights`, `search`, `n_screen`, `screen_iter` and `missing`, need continuous indicators, and return a
 #' `multilpa_additive` fit with `summary()`, `plot()`, Wald inference,
 #' [enumerate_classes()] by `family` and [bootstrap_lrt()] across numbers of
-#' group classes. They are experimental: no bootstrap inference, FIML,
+#' group classes. Under `missing = "fiml"` a missing rating drops out of its
+#' group's terms for that indicator; given the class and the intercepts the
+#' indicators are independent, so this is the observed-data likelihood, valid
+#' under missing at random, and a bootstrap keeps the data's missing ratings
+#' in every replicate. They are experimental: no bootstrap inference,
 #' covariates or discrete indicators.
 #'
 #' In the two cross-level families each group's indicator means are
 #' between-level indicators of its class, and the restricted family estimates
-#' the two levels separately. They take the same arguments and `n_profiles` and
-#' `variance_model`, have no standard errors, and return a
+#' the two levels separately. They take the same arguments except `missing`
+#' (they need complete ratings), and `n_profiles` and `variance_model`, have no standard errors, and return a
 #' `multilpa_cross_level` fit whose likelihood is computed on the same scale
 #' only between cross-level fits of the same data. It counts the ratings twice,
 #' once directly and once through their group means, so its criteria favour
@@ -1639,7 +1644,8 @@ multilpa <- function(data, vars, id, n_profiles,
                          n_starts, max_iter, tol, min_variance, seed,
                          .call, family = family, weights = weights,
                          search = .latents_check_search(search) %||% "kmeans",
-                         n_screen = n_screen, screen_iter = screen_iter))
+                         n_screen = n_screen, screen_iter = screen_iter,
+                         missing = .latents_match_formal(missing)))
   }
   if (!missing(between_variance)) {
     stop(errorCondition(paste(

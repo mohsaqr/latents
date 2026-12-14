@@ -1,5 +1,12 @@
 # latents 1.5.18
 
+## New features
+
+* `multilpa(family = "additive" | "dispersion" | "additive_dispersion")` takes
+  `missing = "fiml"`: a group contributes, per indicator, the ratings it has.
+  Wald inference, `enumerate_classes()` and `bootstrap_lrt()` follow; a
+  bootstrap keeps the data's missing ratings in every replicate.
+
 ## Bug fixes
 
 * Zero-inflated `mixture_regression()`: the inflation update read class 1's
