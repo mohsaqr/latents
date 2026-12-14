@@ -96,12 +96,12 @@ test_that("the BCH pair means are the inverse-error solution of the assigned-pai
   y <- data$distal[pieces$kept]
   sums <- vapply(1:4, function(c) sum(y[pieces$modal == c]), numeric(1))
   counts <- tabulate(pieces$modal, 4L)
-  by_hand <- solve(t(pieces$errors), sums) / solve(t(pieces$errors), counts)
+  by_hand <- unname(solve(t(pieces$errors), sums) / solve(t(pieces$errors), counts))
   expect_equal(result$estimate, by_hand, tolerance = 1e-10)
   # Invariant: every unit's BCH weights sum to one over the pairs, so the
   # weighted totals sum to the number of pairs.
   weights <- solve(pieces$errors)[pieces$modal, , drop = FALSE]
-  expect_equal(rowSums(weights), rep(1, nrow(weights)), tolerance = 1e-10)
+  expect_equal(unname(rowSums(weights)), rep(1, nrow(weights)), tolerance = 1e-10)
   expect_equal(sum(weights), length(pieces$modal), tolerance = 1e-8)
 })
 
@@ -181,7 +181,7 @@ test_that("the profile-level result of a transition fit is unchanged", {
                    numeric(2)) / colSums(pieces$posteriors)
   weights <- solve(errors)[pieces$modal, ]
   expect_equal(default$estimate,
-               as.vector(crossprod(weights, data$distal)) / colSums(weights),
+               as.vector(crossprod(weights, data$distal)) / unname(colSums(weights)),
                tolerance = 1e-10)
   expect_true("class" %in% names(default))
 })
