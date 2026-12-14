@@ -394,8 +394,12 @@
       paste(sprintf("`%s`", accepted), collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
   }
-  do.call(engine, c(list(data = data, vars = vars, n_classes = n_classes),
-                    arguments, list(call = call)))
+  # The call is attached afterwards: `do.call()` would evaluate a call object
+  # passed as an argument.
+  fit <- do.call(engine, c(list(data = data, vars = vars, n_classes = n_classes),
+                           arguments))
+  fit$call <- call
+  fit
 }
 
 #' Validate the sampler's settings
