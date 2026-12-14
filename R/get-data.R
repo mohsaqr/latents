@@ -87,6 +87,16 @@
 #'     category, in a `category` column after `covariate` (`NA` for a
 #'     continuous indicator), whose log odds against the first category the
 #'     effect moves; that indicator's `"responses"` are at covariate zero.}
+#'   \item{`"separation"`}{For a profile fit with continuous indicators:
+#'     effect sizes between every pair of profiles, with delta-method standard
+#'     errors and confidence intervals from [parameter_inference()]. One row per
+#'     pair and indicator (`measure = "smd"`), the standardised mean difference
+#'     `(mean_to - mean_from) / sqrt((variance_from + variance_to) / 2)`, and one
+#'     row per pair (`measure = "mahalanobis"`, `indicator` missing), the
+#'     Mahalanobis distance over all indicators on the average of the two
+#'     profiles' covariances: `from`, `to`, `indicator`, `measure`, `estimate`,
+#'     `standard_error`, `conf_low`, `conf_high`. Takes `data`, `level` (the
+#'     confidence level, default 0.95) and `vcov_type`; not part of `"all"`.}
 #'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
 #'     per level and class: `level`, `class`, `effective_count`,
 #'     `effective_proportion`.}
@@ -1055,7 +1065,14 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     covariances = .multilpa_table(.multilpa_covariance_frame),
     local_dependence = .multilpa_table(.latents_local_dependence_table),
     direct_effects = .multilpa_table(
-      function(x, data = NULL) .latents_direct_frame(x, data = data), "data"))
+      function(x, data = NULL) .latents_direct_frame(x, data = data), "data"),
+    # Effect sizes between the profiles (R/separation.R). They need the
+    # information matrix, so they are built when asked for and
+    # `what = "all"` and summary() are what they were.
+    separation = .multilpa_table(
+      function(x, data = NULL, level = 0.95, vcov_type = NULL)
+        .latents_separation_frame(x, data = data, level = level, vcov_type = vcov_type),
+      c("data", "level", "vcov_type"), in_all = FALSE))
 }
 
 #' The mixing-structure tables, which differ by model family
