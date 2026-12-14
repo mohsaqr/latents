@@ -148,7 +148,8 @@
   usable <- !is.na(first_row) & !is.na(second_row)
   usable[usable] <- observed[first_row[usable]] & observed[second_row[usable]]
   # Person by person, in occasion order.
-  sorted <- order(groups$index[second_row[usable]], second_row[usable])
+  occasion <- as.vector(col(layout$slot[, -1L, drop = FALSE]))
+  sorted <- order(groups$index[second_row[usable]], occasion[usable])
   first_row <- first_row[usable][sorted]
   second_row <- second_row[usable][sorted]
   if (length(first_row) < 2L) {
@@ -187,19 +188,21 @@
 .step3_transitions_table <- function(result, n_profiles) {
   if (!is.data.frame(result) || !"class" %in% names(result)) return(result)
   kept <- attributes(result)
+  n_profiles <- as.integer(n_profiles)
   split_pair <- function(index, names) {
-    stats::setNames(data.frame((index - 1L) %/% n_profiles + 1L,
-                               (index - 1L) %% n_profiles + 1L), names)
+    index <- as.integer(index)
+    stats::setNames(list((index - 1L) %/% n_profiles + 1L,
+                         (index - 1L) %% n_profiles + 1L), names)
   }
   columns <- lapply(names(result), function(name) {
-    if (identical(name, "class")) return(split_pair(as.integer(result$class), c("from", "to")))
+    values <- result[[name]]
+    if (identical(name, "class")) return(split_pair(values, c("from", "to")))
     if (identical(name, "reference_class")) {
-      return(split_pair(as.integer(result$reference_class),
-                        c("reference_from", "reference_to")))
+      return(split_pair(values, c("reference_from", "reference_to")))
     }
-    result[name]
+    stats::setNames(list(values), name)
   })
-  table <- do.call(cbind, columns)
+  table <- as.data.frame(do.call(c, columns), stringsAsFactors = FALSE)
   carried <- setdiff(names(kept), c("names", "row.names", "class", "display"))
   attributes(table)[carried] <- kept[carried]
   class(table) <- kept$class

@@ -806,7 +806,10 @@ three_step <- function(x, data, outcome,
   level <- .latents_match_formal(level)
   transitions <- identical(level, "transitions")
   if (transitions) {
-    .step3_transitions_check(x, estimated = identical(step_one, "estimated"))
+    .step3_transitions_check(x, estimated = identical(step_one, "estimated"),
+                             regression = length(covariates) > 0L,
+                             causal = length(confounders) > 0L,
+                             survival = !is.null(event))
   }
   if (known) .latents_known_three_step_check(level, step_one)
   # The released methods keep their abbreviations ("m" is "modal", as it was
