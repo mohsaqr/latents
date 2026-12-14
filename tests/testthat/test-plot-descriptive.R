@@ -188,20 +188,88 @@ test_that("the descriptive plots refuse what they cannot draw, by class", {
 })
 
 
-test_that("plot_group_series() picks the groups at the percentiles of the group means", {
+# The data of the layers of a plot_group_series() plot that carry `column`.
+series_layers <- function(plot, column) {
+  kept <- Filter(\(layer) column %in% names(layer$data), plot$layers)
+  lapply(kept, \(layer) layer$data)
+}
+
+test_that("plot_group_series() draws each group's centred moving average", {
+  walk <- data.frame(who = rep(c("a", "b", "c"), each = 5),
+                     score = c(1, 4, 2, 8, 5, 10, 10, 13, 16, 10, 3, 9, 6, 0, 6))
+  plot <- plot_group_series(walk, vars = "score", id = "who", smooth = 3)
+  lines <- series_layers(plot, "group")[[1]]
+  # By hand: means of 2, 3, 3, 3, 2 neighbouring values.
+  expect_equal(lines$average[lines$group == "a"],
+               c(2.5, 7 / 3, 14 / 3, 5, 6.5), tolerance = 1e-12)
+  expect_equal(lines$average[lines$group == "b"],
+               c(10, 11, 13, 13, 13), tolerance = 1e-12)
+  # The colour scale: the rank of the group's mean, 0 to 1 (a 4, b 11.8, c 4.8).
+  expect_equal(tapply(lines$standing, lines$group, unique),
+               c(a = 0, b = 1, c = 0.5), ignore_attr = TRUE)
+  raw <- plot_group_series(walk, vars = "score", id = "who", smooth = 1)
+  drawn <- series_layers(raw, "group")[[1]]
+  expect_identical(drawn$average, drawn$value)
+})
+
+test_that("plot_group_series() has one dot per value and one per group", {
   plot <- plot_group_series(course_engagement, vars = "browse", id = "student")
+  expect_equal(nrow(series_layers(plot, "group")[[1]]), nrow(course_engagement))
+  dots <- series_layers(plot, "y")
   means <- tapply(course_engagement$browse, course_engagement$student, mean)
-  ranked <- names(means)[order(means, names(means))]
-  picked <- ranked[ceiling(c(0.1, 0.5, 0.9) * length(ranked))]
-  levels <- plot$layers[[4]]$data
-  expect_identical(levels$tag, c("P10", "P50", "P90"))
-  expect_equal(levels$mean, as.numeric(means[picked]), tolerance = 1e-12)
-  chosen <- plot$layers[[5]]$data
-  expect_identical(sort(unique(chosen$group)), sort(picked))
-  expect_equal(nrow(plot$layers[[1]]$data), nrow(course_engagement))
-  own <- plot$layers[[3]]$data
-  peaks <- as.numeric(tapply(own$xmax - own$xmin, own$tag, max))
-  expect_equal(peaks, rep(peaks[1], 3), tolerance = 1e-12)
+  expect_identical(unname(vapply(dots, nrow, integer(1))),
+                   c(nrow(course_engagement), length(means)))
+  expect_equal(sort(dots[[1]]$y), sort(course_engagement$browse), tolerance = 1e-12)
+  # A group's dot is within half a bin (of 50) of its mean.
+  bin <- diff(range(course_engagement$browse)) / 50
+  expect_lte(max(abs(sort(dots[[2]]$y) - sort(as.numeric(means)))), bin / 2 + 1e-12)
+  # Row order does not change the dots of the right margin.
+  flipped <- plot_group_series(course_engagement[rev(seq_len(nrow(course_engagement))), ],
+                               vars = "browse", id = "student", time = "sequence")
+  expect_equal(sort(series_layers(flipped, "y")[[2]]$y), sort(dots[[2]]$y),
+               tolerance = 1e-12)
+})
+
+test_that("plot_group_series() draws the sets' average lines, or the mean and its SD", {
+  plot <- plot_group_series(course_engagement, vars = "browse", id = "student",
+                            smooth = 1, representative = 3)
+  typical <- series_layers(plot, "set")[[1]]
+  means <- tapply(course_engagement$browse, course_engagement$student, mean)
+  standing <- (rank(means) - 1) / (length(means) - 1)
+  set <- stats::setNames(pmin(3L, floor(standing * 3) + 1L), names(means))
+  expect_lte(diff(range(table(set))), 1L)
+  member <- set[as.character(course_engagement$student)]
+  first <- course_engagement$sequence == 1
+  by_hand <- as.numeric(tapply(course_engagement$browse[first], member[first], mean))
+  expect_equal(typical$average[typical$occasion == 1], by_hand, tolerance = 1e-12)
+  expect_equal(sort(unique(typical$standing)), c(0, 0.5, 1))
+  expect_length(series_layers(plot, "lower"), 0L)
+
+  one <- plot_group_series(course_engagement, vars = "browse", id = "student",
+                           representative = "mean_sd")
+  overall <- series_layers(one, "lower")[[1]]
+  expect_length(series_layers(one, "set"), 0L)
+  # The mean and its two SD lines; "mean" alone draws no SD line.
+  drawn <- \(plot) sum(vapply(plot$layers, \(layer) {
+    identical(layer$aes_params$linetype, "dashed")
+  }, logical(1)))
+  expect_identical(drawn(one), 2L)
+  alone <- plot_group_series(course_engagement, vars = "browse", id = "student",
+                             representative = "mean")
+  expect_identical(drawn(alone), 0L)
+  expect_equal(series_layers(alone, "lower")[[1]]$average, overall$average)
+  at_three <- course_engagement$browse[course_engagement$sequence == 3]
+  row <- overall[overall$occasion == 3, ]
+  expect_equal(row$average, mean(at_three), tolerance = 1e-12)
+  expect_equal(row$upper, mean(at_three) + stats::sd(at_three), tolerance = 1e-10)
+  expect_equal(row$lower, mean(at_three) - stats::sd(at_three), tolerance = 1e-10)
+  expect_true(all(overall$lower >= min(course_engagement$browse)))
+  expect_true(all(overall$upper <= max(course_engagement$browse)))
+
+  # The default draws no representative line.
+  none <- plot_group_series(course_engagement, vars = "browse", id = "student")
+  expect_length(series_layers(none, "set"), 0L)
+  expect_length(series_layers(none, "lower"), 0L)
 })
 
 test_that("plot_group_series() orders each group by time and refuses bad arguments", {
@@ -211,12 +279,20 @@ test_that("plot_group_series() orders each group by time and refuses bad argumen
   ordered$step <- seq_len(nrow(ordered))
   by_time <- plot_group_series(shuffled, vars = "browse", id = "student", time = "step")
   by_row <- plot_group_series(ordered, vars = "browse", id = "student", time = "step")
-  expect_equal(by_time$layers[[1]]$data$value, by_row$layers[[1]]$data$value)
+  expect_equal(by_time$layers[[1]]$data$average, by_row$layers[[1]]$data$average)
   expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
                                  time = "student_type"), class = "latents_bad_argument")
   expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
-                                 highlight = 1.5))
+                                 smooth = 4), class = "latents_bad_argument")
+  expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
+                                 representative = 9), class = "latents_bad_argument")
+  expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
+                                 representative = 1.5), class = "latents_bad_argument")
+  expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
+                                 representative = "median"),
+               class = "latents_bad_argument")
   expect_error(plot_group_series(1:3), class = "latents_not_a_fit")
+  expect_s3_class(ggplot2::ggplot_build(by_row), "ggplot_built")
 })
 
 test_that("plot_group_means() prints the mean of the group means and the grand mean", {
