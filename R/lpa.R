@@ -103,6 +103,20 @@
 #'   location, the skew, the scale and the implied variance. `"skew_t"` is not
 #'   fitted yet and stops with an error of class
 #'   `latents_unsupported_distribution`.
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
+#'   augmentation of profile membership, for numeric indicators that are
+#'   uncorrelated within a profile and have profile-specific variances (the
+#'   structure `"VVI"`). The priors are independent: Dirichlet(`class_prior`)
+#'   on the profile sizes (default 1), a normal on every mean (`mean_prior =
+#'   c(mean, variance)`; default the indicator's mean and 100 times its
+#'   variance) and an inverse gamma on every variance (`variance_prior =
+#'   c(shape, scale)`; default shape 1 and the indicator's variance as scale).
+#'   The sampler takes, in `...`, only `n_chains`, `n_iter`, `burn_in`,
+#'   `thin`, `seed`, `class_prior`, `mean_prior`, `variance_prior` and
+#'   `pivot`, and returns a `latents_bayes` result with the tables described
+#'   for `estimator` in [lca()]; its parameters are `class_size`, `mean` and
+#'   `variance`.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. Printing it shows the log likelihood,
@@ -333,7 +347,8 @@
 lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
                 invariance = c("measurement", "full", "means", "none"),
                 defaults = c("latents", "mplus"),
-                distribution = c("normal", "t", "skew_normal", "skew_t")) {
+                distribution = c("normal", "t", "skew_normal", "skew_t"),
+                estimator = c("ml", "bayes")) {
   .latents_check_data_frame(data, substitute(data))
   distribution <- .latents_match_arg(distribution, .lpa_distribution_choices(),
                                      "distribution")
@@ -347,6 +362,13 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
       .class = c("latents_unsupported_distribution", "latents_bad_argument"))
     return(.lpa_distribution_fit(data, vars, n_profiles, distribution, list(...),
                                  match.call()))
+  }
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    return(.latents_bayes_dispatch(
+      data, vars, n_profiles, list(...),
+      c(known_class = !is.null(known_class), invariance = !missing(invariance),
+        defaults = !missing(defaults)),
+      match.call(), engine = .latents_bayes_lpa))
   }
   .multilpa_single_level_call("lpa", "multilpa", list(...))
   preset <- .latents_preset_resolve(
@@ -514,6 +536,26 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   and style class, and `as.data.frame(fit, what = "fit")` the log
 #'   likelihood and criteria. Only `ordinal` and `n_starts` are taken from the
 #'   other arguments; standard errors are not computed.
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
+#'   augmentation of class membership, under a Dirichlet(`class_prior`) prior
+#'   on the class sizes and a Dirichlet(`item_prior`) prior on each class's
+#'   response probabilities of an indicator (both default 1, uniform). The
+#'   sampler takes, in `...`, only `n_chains` (default 4), `n_iter` (sweeps
+#'   per chain, default 2000), `burn_in` (default half of `n_iter`), `thin`
+#'   (default 1), `seed`, `class_prior`, `item_prior` and `pivot`. Every draw
+#'   is relabelled to the pivot, `"ml"` (default, the maximum likelihood
+#'   solution) or `"map"` (the draw of highest posterior density), with the
+#'   matching of [align_labels()]. The result has class `latents_bayes`:
+#'   `as.data.frame()` (also [get_results()]) gives one row per parameter
+#'   with `parameter`, `class`, `indicator`, `category`, the posterior
+#'   `mean`, `median` and `sd`, the 95% credible interval `lower` and
+#'   `upper`, the split `rhat` (Gelman and Rubin 1992) and the effective
+#'   sample size `ess`; `what = "posteriors"` one row per unit with its
+#'   posterior class probabilities; `what = "chains"` one row per chain with
+#'   the share of draws relabelled; `what = "draws"` one row per kept draw.
+#'   A missing response is left out of the unit's likelihood. A largest
+#'   R-hat above 1.1 raises a `latents_no_converge` warning.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -707,7 +749,8 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 defaults = c("latents", "mplus"), class_variables = NULL,
                 association = c("saturated", "independent"),
                 factor_levels = NULL,
-                response_style = NULL) {
+                response_style = NULL,
+                estimator = c("ml", "bayes")) {
   .latents_check_data_frame(data, substitute(data))
   # A regularised screen of direct effects is its own engine (R/lasso-dif.R).
   if ("penalty" %in% ...names()) {
@@ -745,6 +788,13 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
   if (!is.null(response_style)) {
     return(.response_style_lca(
       data, vars, n_classes, response_style, list(...),
+      c(known_class = !is.null(known_class), invariance = !missing(invariance),
+        constraints = !is.null(constraints), defaults = !missing(defaults)),
+      match.call()))
+  }
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    return(.latents_bayes_dispatch(
+      data, vars, n_classes, list(...),
       c(known_class = !is.null(known_class), invariance = !missing(invariance),
         constraints = !is.null(constraints), defaults = !missing(defaults)),
       match.call()))

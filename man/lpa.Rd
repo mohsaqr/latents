@@ -13,7 +13,8 @@ lpa(
   known_class = NULL,
   invariance = c("measurement", "full", "means", "none"),
   defaults = c("latents", "mplus"),
-  distribution = c("normal", "t", "skew_normal", "skew_t")
+  distribution = c("normal", "t", "skew_normal", "skew_t"),
+  estimator = c("ml", "bayes")
 )
 }
 \arguments{
@@ -106,6 +107,18 @@ without \code{df}, and its \code{"profiles"} table has the implied mean, the
 location, the skew, the scale and the implied variance. \code{"skew_t"} is not
 fitted yet and stops with an error of class
 \code{latents_unsupported_distribution}.}
+\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
+\code{"bayes"}: the posterior distribution by Gibbs sampling with data
+augmentation of profile membership, for numeric indicators that are
+uncorrelated within a profile and have profile-specific variances (the
+structure \code{"VVI"}). The priors are independent: Dirichlet(\code{class_prior})
+on the profile sizes (default 1), a normal on every mean (\code{mean_prior = c(mean, variance)}; default the indicator's mean and 100 times its
+variance) and an inverse gamma on every variance (\code{variance_prior = c(shape, scale)}; default shape 1 and the indicator's variance as scale).
+The sampler takes, in \code{...}, only \code{n_chains}, \code{n_iter}, \code{burn_in},
+\code{thin}, \code{seed}, \code{class_prior}, \code{mean_prior}, \code{variance_prior} and
+\code{pivot}, and returns a \code{latents_bayes} result with the tables described
+for \code{estimator} in \code{\link[=lca]{lca()}}; its parameters are \code{class_size}, \code{mean} and
+\code{variance}.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
