@@ -38,10 +38,10 @@ cf_sequence_data <- withr::with_seed(13, {
 cf_plain <- suppressMessages(lca(cf_covariate_data, cf_items, n_classes = 2, n_starts = 3,
                                  seed = 1, tol = 1e-10))
 cf_covariates <- suppressMessages(lca(cf_covariate_data, cf_items, n_classes = 2,
-                                      covariates = "x", n_starts = 3, seed = 1,
+                                      profile_covariates = "x", n_starts = 3, seed = 1,
                                       tol = 1e-10))
 cf_two_level <- suppressMessages(multilca(cf_two_level_data, cf_items, id = "g",
-                                          n_classes = 2, n_group_classes = 2,
+                                          n_profiles = 2, n_group_classes = 2,
                                           n_starts = 3, seed = 1, tol = 1e-10))
 cf_sequences <- suppressMessages(lta(cf_sequence_data, cf_items, id = "id", time = "t",
                                      n_profiles = 2, categorical = cf_items,
