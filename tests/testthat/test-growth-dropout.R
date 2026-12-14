@@ -126,7 +126,8 @@ test_that("class-specific hazards and the growth classes are recovered (D1)", {
     log(sum(shares * exp(by_class)))
   }
   by_hand <- sum(vapply(split(data, data$id), person, numeric(1)))
-  expect_equal(summary_row$log_likelihood, by_hand, tolerance = 1e-6, scale = 1)
+  # Absolute, as declared in the kit (testthat's third edition is relative).
+  expect_lt(abs(summary_row$log_likelihood - by_hand), 1e-6)
 })
 
 test_that("with dropout unrelated to class the growth estimates are the MAR ones (D2)", {
@@ -266,8 +267,8 @@ test_that("the selection log likelihood is the hand-computed one (T7)", {
     growth + stayed + log(left)
   }
   by_hand <- sum(vapply(split(data, data$id), person, numeric(1)))
-  expect_equal(get_results(fit, "dropout_fit")$log_likelihood, by_hand,
-               tolerance = 1e-5, scale = 1)
+  # Absolute, as declared in the kit (testthat's third edition is relative).
+  expect_lt(abs(get_results(fit, "dropout_fit")$log_likelihood - by_hand), 1e-5)
 })
 
 test_that("dropout on the unobserved outcome is recovered with classes (D3, T8)", {
