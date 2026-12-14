@@ -319,6 +319,10 @@ test_that("simulate() draws a structural factor mixture with its reduced-form mo
   expect_identical(one$w, data$w)
   draws <- 20000L
   drawn <- simulate(fit, seed = 104, n = draws)
+  # The units of a draw of another size are rows: no field of the fit is
+  # taken for an `id` column (the fit's `identified` begins with "id").
+  expect_null(.latents_simulate_unit_column(fit))
+  expect_false(identical(drawn$y1, as.numeric(seq_len(draws))))
   parts <- .fms_unpack(fit$coefficients, fit$spec)
   # Membership: P(k = 1 | x) = plogis(a + b x), the second profile the reference.
   share <- stats::plogis(parts$logit[1L, 1L] + parts$logit[1L, 2L] * drawn$x)

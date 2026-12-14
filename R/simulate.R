@@ -119,7 +119,8 @@
   joint_values <- values[joined]
   if (!is.null(pairs)) values <- .latents_split_simulated_pairs(values, pairs)
   indicators <- .latents_simulate_indicators(object)
-  replaced <- intersect(setdiff(names(values), c(object$id, object$time)), indicators)
+  replaced <- intersect(setdiff(names(values), c(object[["id"]], object[["time"]])),
+                        indicators)
   absent <- setdiff(replaced, names(data))
   present <- intersect(replaced, names(data))
   data[present] <- lapply(present, function(name) {
@@ -309,10 +310,14 @@
   if (inherits(object, "multilpa_lta") && !is.null(object$designs$cluster)) {
     return(object$designs$cluster$name)
   }
-  if (isTRUE(object$single_level) || is.null(object$id)) return(NULL)
-  if (identical(object$n_groups, object$n_observations) &&
-      identical(object$id, ".observation")) return(NULL)
-  object$id
+  # Exact names: `$` matches partially, and a fit without `id` may hold
+  # another field that begins with it (a structural factor mixture's
+  # `identified`), which is not a column.
+  id <- object[["id"]]
+  if (isTRUE(object[["single_level"]]) || is.null(id)) return(NULL)
+  if (identical(object[["n_groups"]], object[["n_observations"]]) &&
+      identical(id, ".observation")) return(NULL)
+  id
 }
 
 #' The column naming the units nested in a fit's independent units
