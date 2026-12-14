@@ -24,8 +24,11 @@ checklist_lcga <- quietly(mixture_regression(
   score ~ wave, checklist_persons, n_classes = 2, id = "student",
   class_level = "group", n_starts = 4, seed = 1))
 
-answer <- function(table, item, column = "value") {
-  subset(table, table$item == item)[[column]]
+# One cell of a guideline table: the column `column` of the row of item `id`.
+answer <- function(table, id, column = "value") {
+  cell <- table[[column]][table$item == id]
+  stopifnot("one row per item" = length(cell) == 1L)
+  cell
 }
 
 test_that("the default table of checks is unchanged by the new argument", {
@@ -103,56 +106,25 @@ test_that("items only the author can answer are marked, with the same wording fo
   expect_identical(get_checks(checklist_growth, guideline = "grolts"), growth)
 })
 
-test_that("the list after Weller et al. is filled from an lpa() and an lca() fit", {
-  profiles <- get_checks(checklist_lpa, guideline = "weller")
-  classes <- get_checks(checklist_lca, guideline = "weller")
-  expect_named(profiles, c("item", "guideline", "answered", "value", "source"))
-  # The count of the list this package holds; see the kit README on its source.
-  expect_identical(profiles$item, as.character(1:15))
-  expect_identical(classes$item, profiles$item)
-  expect_identical(classes$guideline, profiles$guideline)
-  expect_false(anyNA(profiles))
-  fit <- get_results(checklist_lpa, "fit")
-  expect_identical(answer(profiles, "2"), sprintf("%s observations", nrow(faithful)))
-  expect_match(answer(profiles, "2"), format(fit$n_observations), fixed = TRUE)
-  expect_match(answer(profiles, "3"), "2 continuous (eruptions, waiting)", fixed = TRUE)
-  expect_match(answer(classes, "3"), "4 categorical (a, b, c, d)", fixed = TRUE)
-  replication <- get_replication(checklist_lpa)
-  expect_match(answer(profiles, "5"), sprintf(
-    "best log likelihood reached by: %d of %d starts", replication$n_best_replicated,
-    replication$n_starts), fixed = TRUE)
-  expect_match(answer(profiles, "7"), sprintf("%.2f", fit$log_likelihood), fixed = TRUE)
-  sizes <- get_classification(checklist_lpa)
-  expect_match(answer(profiles, "9"), sprintf(
-    "relative entropy %.3f", get_entropy(checklist_lpa)$relative_entropy), fixed = TRUE)
-  expect_match(answer(profiles, "9"), paste(sprintf(
-    "class %s %.3f", sizes$class, sizes$average_posterior), collapse = ", "), fixed = TRUE)
-  expect_identical(answer(profiles, "10"), paste(sprintf(
-    "class %s: %s assigned (%.1f%%), estimated share %.1f%%", sizes$class,
-    format(sizes$n_modal, trim = TRUE), 100 * sizes$proportion_modal,
-    100 * sizes$estimated_proportion), collapse = "; "))
-  structure <- fit$covariance_structure
-  expect_identical(answer(profiles, "11"), sprintf(
-    "%d estimates, one row per class and indicator%s", nrow(get_results(checklist_lpa)),
-    if (is.na(structure)) "" else sprintf("; covariance structure %s", structure)))
-  expect_identical(answer(profiles, "12", "source"), "plot_profiles(fit)")
-  expect_identical(answer(classes, "12", "source"), "plot_responses(fit)")
-  expect_identical(answer(profiles, "14", "answered"), "not determinable")
-  expect_identical(answer(profiles, "15", "answered"), "no")
+test_that("the list after Weller et al. is refused until its published items are entered", {
+  expect_error(get_checks(checklist_lpa, guideline = "weller"),
+               class = "latents_guideline_unavailable")
+  expect_error(get_checks(checklist_lca, guideline = "weller"),
+               class = "latents_guideline_unavailable")
+  expect_error(get_checks(checklist_growth, guideline = "weller"),
+               class = "latents_bad_argument")
 })
 
 test_that("a guideline that does not cover the object is refused by class", {
   expect_error(get_checks(checklist_lpa, guideline = "grolts"),
                class = "latents_unsupported_guideline")
-  expect_error(get_checks(checklist_growth, guideline = "weller"),
-               class = "latents_unsupported_guideline")
-  expect_error(get_checks(checklist_lpa, guideline = "grolts"),
+  expect_error(get_checks(checklist_lca, guideline = "grolts"),
                class = "latents_bad_argument")
-  expect_error(get_checks(faithful, guideline = "weller"), class = "latents_not_a_fit")
-  expect_error(get_checks(diagnostics(checklist_lpa, plots = FALSE), guideline = "weller"),
+  expect_error(get_checks(faithful, guideline = "grolts"), class = "latents_not_a_fit")
+  expect_error(get_checks(diagnostics(checklist_growth, plots = FALSE), guideline = "grolts"),
                class = "latents_not_a_fit")
-  expect_error(get_checks(checklist_lpa, guideline = "strobe"),
+  expect_error(get_checks(checklist_growth, guideline = "strobe"),
                class = "latents_bad_argument")
-  expect_error(get_checks(checklist_lpa, guideline = c("grolts", "weller")),
+  expect_error(get_checks(checklist_growth, guideline = c("grolts", "weller")),
                class = "latents_bad_argument")
 })

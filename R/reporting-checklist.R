@@ -7,15 +7,15 @@
 
 #' The guidelines `get_checks(guideline = )` knows
 #' @noRd
-.latents_guidelines <- c("grolts", "weller")
+.latents_guidelines <- "grolts"
 
 #' The items of a reporting guideline
 #'
 #' GRoLTS: the 16 items (21 rows with the sub-items 3a-3c, 6a-6b, 14a-14c) of
-#' van de Schoot et al. (2017), in the checklist's wording. Weller: the
-#' elements Weller, Bowen and Faubert (2020) recommend reporting for a latent
-#' class analysis, as a list of this package's wording.
-#' @param guideline `"grolts"` or `"weller"`.
+#' van de Schoot et al. (2017), in the checklist's wording. The list of
+#' Weller, Bowen and Faubert (2020) is not held: its published items have not
+#' been supplied, and no reconstruction of them is shown to a user.
+#' @param guideline `"grolts"`.
 #' @return A data frame with the columns `item` and `guideline`.
 #' @noRd
 .latents_guideline_items <- function(guideline) {
@@ -55,29 +55,7 @@
       "15" = paste("Are characteristics of the final class solution numerically described",
                    "(i.e., means, SD/SE, n, CI, etc.)?"),
       "16" = paste("Are the syntax files available (either in the appendix, supplementary",
-                   "materials, or from the authors)?")),
-    weller = c(
-      "1" = "The software and its version",
-      "2" = "The sample size of the analysis",
-      "3" = "The indicators: how many, of what type, and how they are coded",
-      "4" = "The amount of missing data and how it was handled",
-      "5" = paste("The estimation: the number of random starts and whether the best",
-                  "log likelihood was replicated"),
-      "6" = "The number of models estimated, including the one-class model",
-      "7" = paste("The fit statistics of every model: log likelihood, number of",
-                  "parameters and information criteria (BIC, sample-size adjusted BIC, AIC)"),
-      "8" = paste("The likelihood ratio tests between models with k - 1 and k classes",
-                  "(Lo-Mendell-Rubin, bootstrap)"),
-      "9" = paste("The classification diagnostics: entropy and the average posterior",
-                  "probability of each class"),
-      "10" = "The size of every class, as a count or a proportion",
-      "11" = paste("The class-specific estimates of the final model: conditional item",
-                   "probabilities or means, with their uncertainty"),
-      "12" = "A plot of the class profiles of the final model",
-      "13" = "Whether the assumption of local independence holds",
-      "14" = "The rationale for the final model and the names given to its classes",
-      "15" = paste("Covariates and distal outcomes: which, and by which method they",
-                   "were related to the classes")))
+                   "materials, or from the authors)?")))
   data.frame(item = names(items), guideline = unname(items), stringsAsFactors = FALSE)
 }
 
@@ -204,16 +182,6 @@
   .latents_guideline_answer("yes", paste(text, collapse = "; "), "get_classification(fit)")
 }
 
-#' Average-posterior text of each class, for the classification answer
-#' @noRd
-.latents_guideline_avepp <- function(tables) {
-  sizes <- tables$classification
-  if (is.null(sizes) || nrow(sizes) == 0L) return("")
-  several_levels <- length(unique(sizes$level)) > 1L
-  paste(sprintf("%sclass %s %.3f", if (several_levels) sprintf("%s ", sizes$level) else "",
-                sizes$class, sizes$average_posterior), collapse = ", ")
-}
-
 #' A setting of a fit that is one string, or `NA` when the fit does not carry it
 #' @param x A fitted model.
 #' @param name The setting's name.
@@ -315,114 +283,29 @@
       if (nzchar(call_text)) sprintf("the call of this fit: %s", call_text) else ""))
 }
 
-#' The Weller, Bowen and Faubert answers of an lpa() or lca() fit
-#' @param x A single-level profile or class fit.
-#' @return A named list of one-row answers, one per item.
-#' @noRd
-.latents_guideline_weller <- function(x) {
-  tables <- .latents_guideline_tables(x)
-  fit <- tables$fit
-  continuous <- setdiff(.multilpa_continuous_names(x), x$categorical %||% character())
-  categorical <- x$categorical %||% character()
-  indicators <- paste(c(
-    if (length(continuous) > 0L) {
-      sprintf("%d continuous (%s)", length(continuous), paste(continuous, collapse = ", "))
-    },
-    if (length(categorical) > 0L) {
-      sprintf("%d categorical (%s)", length(categorical), paste(categorical, collapse = ", "))
-    }), collapse = "; ")
-  missing <- .latents_guideline_setting(x, "missing")
-  independence <- .latents_guideline_checks(
-    tables$checks, c("largest bivariate residual", "pairs dependent within a class"))
-  avepp <- .latents_guideline_avepp(tables)
-  entropy <- .latents_guideline_entropy(tables)
-  covariates <- inherits(x, "multilpa_covariates")
-  list(
-    "1" = .latents_guideline_software(),
-    "2" = .latents_guideline_answer(
-      "yes", sprintf("%s observations", format(fit$n_observations)),
-      "get_results(fit, \"fit\")"),
-    "3" = .latents_guideline_answer(
-      "yes", sprintf("%s; the coding is the author's to describe", indicators),
-      "descriptives(data, vars)"),
-    "4" = if (is.na(missing)) {
-      .latents_guideline_answer("no", "the fit does not record its `missing` setting")
-    } else {
-      .latents_guideline_answer(
-        "yes", sprintf("missing = \"%s\"; the amount is computed from the data", missing),
-        "descriptives(data, vars)")
-    },
-    "5" = .latents_guideline_starts(tables),
-    "6" = .latents_guideline_models(
-      sprintf("this fit has %s classes", format(fit$n_profiles)),
-      "enumerate_lpa(...); enumerate_lca(...)"),
-    "7" = .latents_guideline_answer(
-      "yes", .latents_guideline_checks(tables$checks, "log likelihood, parameters, BIC"),
-      "get_results(fit, \"fit\")"),
-    "8" = .latents_guideline_models("", "compare_models(...); bootstrap_lrt(...)"),
-    "9" = if (identical(entropy$answered, "yes")) {
-      .latents_guideline_answer(
-        "yes", sprintf("%s; average posterior probability: %s", entropy$value, avepp),
-        "get_entropy(fit); get_classification(fit)")
-    } else entropy,
-    "10" = .latents_guideline_sizes(tables),
-    "11" = .latents_guideline_answer(
-      "yes", sprintf("%d estimates, one row per class and indicator%s", nrow(get_results(x)),
-                     if (is.character(fit$covariance_structure) &&
-                         !is.na(fit$covariance_structure)) {
-                       sprintf("; covariance structure %s", fit$covariance_structure)
-                     } else ""),
-      "get_results(fit)"),
-    "12" = .latents_guideline_answer(
-      "yes", "a plot of the class profiles",
-      if (length(continuous) > 0L) "plot_profiles(fit)" else "plot_responses(fit)"),
-    "13" = if (nzchar(independence)) {
-      .latents_guideline_answer("yes", independence, "get_residuals(fit)")
-    } else {
-      .latents_guideline_answer("no", "no bivariate residuals for this fit",
-                                "get_residuals(fit)")
-    },
-    "14" = .latents_guideline_author(),
-    "15" = if (covariates) {
-      .latents_guideline_answer(
-        "yes", "covariates of class membership, estimated with the classes in one step",
-        "get_results(fit, \"covariates\")")
-    } else {
-      .latents_guideline_answer(
-        "no", "no covariates or distal outcomes in this fit", "three_step(fit, ...)")
-    })
-}
-
 #' Refuse a fit a guideline does not cover
 #' @param x The object.
 #' @param guideline The guideline asked for.
 #' @param expression The caller's expression for `x`.
 #' @return `NULL`, invisibly; raises `latents_not_a_fit` for an object that is
-#'   no fitted model and `latents_bad_argument` for a fit of another family.
+#'   no fitted model and `latents_unsupported_guideline` for a fit of another
+#'   family.
 #' @noRd
 .latents_guideline_require <- function(x, guideline, expression) {
   label <- .latents_argument_label(expression, "x")
   if (!inherits(x, .latents_model_classes)) {
-    stop(errorCondition(sprintf(paste(
-      "get_checks(guideline = \"%s\") takes one fitted model, but `%s` is %s."),
+    stop(errorCondition(sprintf(
+      "get_checks(guideline = \"%s\") takes one fitted model, but `%s` is %s.",
       guideline, label, .latents_describe(x)),
       class = c("latents_not_a_fit", "latents_bad_argument"), call = NULL))
   }
   trajectory <- inherits(x, "latents_growth_mixture") ||
     (inherits(x, "latents_mixture_regression") && !is.null(x$spec$id))
-  profile <- inherits(x, "multilpa") && isTRUE(x$single_level) &&
-    !inherits(x, c("multilpa_transitions", "multilpa_lta"))
-  covered <- switch(guideline, grolts = trajectory, weller = profile)
-  if (!covered) {
+  if (!trajectory) {
     stop(errorCondition(sprintf(paste(
-      "get_checks(guideline = \"%s\") is for %s, but `%s` is %s.%s"),
-      guideline,
-      switch(guideline,
-             grolts = "a trajectory model: mixture_regression() with `id`",
-             weller = "a fit of lpa() or lca()"),
-      label, .latents_describe(x),
-      if (trajectory) " Its guideline is \"grolts\"." else
-        if (profile) " Its guideline is \"weller\"." else ""),
+      "get_checks(guideline = \"%s\") is for a trajectory model, a",
+      "mixture_regression() fit with `id`, but `%s` is %s."),
+      guideline, label, .latents_describe(x)),
       class = c("latents_unsupported_guideline", "latents_bad_argument"), call = NULL))
   }
   invisible(NULL)
@@ -430,7 +313,9 @@
 
 #' The reporting-guideline table of a fit
 #' @param x A fitted model.
-#' @param guideline `"grolts"` or `"weller"`.
+#' @param guideline `"grolts"`. `"weller"` is refused with
+#'   `latents_guideline_unavailable`: the published items of Weller, Bowen and
+#'   Faubert (2020) are not in the package yet.
 #' @param expression The caller's expression for `x`.
 #' @return A data frame with one row per item and the columns `item`,
 #'   `guideline`, `answered`, `value` and `source`.
@@ -438,15 +323,20 @@
 .latents_guideline_table <- function(x, guideline, expression) {
   if (!(is.character(guideline) && length(guideline) == 1L && !is.na(guideline))) {
     stop(errorCondition(sprintf(
-      "`guideline` must be NULL or one of %s, not %s.",
-      paste(sprintf("\"%s\"", .latents_guidelines), collapse = ", "),
-      .latents_describe(guideline)), class = "latents_bad_argument", call = NULL))
+      "`guideline` must be NULL or \"grolts\", not %s.", .latents_describe(guideline)),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (identical(guideline, "weller")) {
+    stop(errorCondition(paste(
+      "get_checks(guideline = \"weller\") is not available yet: the items of",
+      "Weller, Bowen and Faubert (2020) have not been entered from the published",
+      "list. For a trajectory model use guideline = \"grolts\"."),
+      class = c("latents_guideline_unavailable", "latents_bad_argument"), call = NULL))
   }
   guideline <- .latents_match_arg(guideline, .latents_guidelines, "guideline")
   .latents_guideline_require(x, guideline, expression)
   items <- .latents_guideline_items(guideline)
-  answers <- switch(guideline, grolts = .latents_guideline_grolts(x),
-                    weller = .latents_guideline_weller(x))
+  answers <- .latents_guideline_grolts(x)
   stopifnot("every item of the guideline has one answer" =
               identical(names(answers), items$item))
   result <- cbind(items, do.call(rbind, answers))

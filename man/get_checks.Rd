@@ -26,12 +26,12 @@ of a reporting guideline, for a table with one row per item of it:
 \item \code{"grolts"}: the Guidelines for Reporting on Latent Trajectory Studies
 (van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
 model: a \code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random
-effects;
-\item \code{"weller"}: the elements Weller, Bowen and Faubert (2020) recommend
-reporting for a latent class analysis, for a fit of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}}.
+effects.
 }
 
-\code{x} is then one fitted model.}
+\code{x} is then one fitted model. \code{"weller"}, the reporting list of Weller,
+Bowen and Faubert (2020) for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}} fits, is not available
+yet and is refused.}
 }
 \value{
 A data frame with one row per check (per candidate and check for
@@ -73,10 +73,10 @@ answer the fit holds;
 \item \code{source}: the call that returns the table or plot behind \code{value}.
 }
 
-Errors with \code{guideline}: \code{latents_bad_argument} for a guideline that is
-not one of the two; \code{latents_not_a_fit} when \code{x} is not one fitted
-model; \code{latents_unsupported_guideline} when the guideline does not cover
-the family of the fit.
+Errors with \code{guideline}: \code{latents_bad_argument} for an unknown
+guideline; \code{latents_guideline_unavailable} for \code{"weller"};
+\code{latents_not_a_fit} when \code{x} is not one fitted model;
+\code{latents_unsupported_guideline} when the fit is not a trajectory model.
 }
 \description{
 \code{get_checks()} returns the checks that \code{\link[=diagnostics]{diagnostics()}} runs on a fitted
@@ -91,7 +91,6 @@ bivariate residuals) and the information criteria.
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
            n_starts = 2, seed = 1)
 get_checks(fit)
-get_checks(fit, guideline = "weller")
 }
 \references{
 van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,

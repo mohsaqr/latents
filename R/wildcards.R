@@ -1655,11 +1655,11 @@ plot_all <- function(x) {
 #'   * `"grolts"`: the Guidelines for Reporting on Latent Trajectory Studies
 #'     (van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
 #'     model: a [mixture_regression()] fit with `id`, with or without random
-#'     effects;
-#'   * `"weller"`: the elements Weller, Bowen and Faubert (2020) recommend
-#'     reporting for a latent class analysis, for a fit of [lpa()] or [lca()].
+#'     effects.
 #'
-#'   `x` is then one fitted model.
+#'   `x` is then one fitted model. `"weller"`, the reporting list of Weller,
+#'   Bowen and Faubert (2020) for [lpa()] and [lca()] fits, is not available
+#'   yet and is refused.
 #' @return A data frame with one row per check (per candidate and check for
 #'   a grid) and the columns:
 #'   * `domain`: the group of the check, one of `"Estimation"`,
@@ -1695,10 +1695,10 @@ plot_all <- function(x) {
 #'     answer the fit holds;
 #'   * `source`: the call that returns the table or plot behind `value`.
 #'
-#'   Errors with `guideline`: `latents_bad_argument` for a guideline that is
-#'   not one of the two; `latents_not_a_fit` when `x` is not one fitted
-#'   model; `latents_unsupported_guideline` when the guideline does not cover
-#'   the family of the fit.
+#'   Errors with `guideline`: `latents_bad_argument` for an unknown
+#'   guideline; `latents_guideline_unavailable` for `"weller"`;
+#'   `latents_not_a_fit` when `x` is not one fitted model;
+#'   `latents_unsupported_guideline` when the fit is not a trajectory model.
 #' @references
 #' van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
 #' J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
@@ -1715,7 +1715,6 @@ plot_all <- function(x) {
 #' fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
 #'            n_starts = 2, seed = 1)
 #' get_checks(fit)
-#' get_checks(fit, guideline = "weller")
 #' @export
 get_checks <- function(x, guideline = NULL) {
   if (!is.null(guideline)) return(.latents_guideline_table(x, guideline, substitute(x)))
