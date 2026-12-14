@@ -88,7 +88,9 @@ test_that("a cluster's marginal likelihood equals the dense multivariate normal"
                                 .gcr_rule(31))
     expect_equal(relabelled$log_likelihood, ours$log_likelihood, tolerance = 1e-10,
                  scale = 1)
-    expect_lt(ours$log_likelihood, sum(ours$cluster_log_likelihood) + 1e-12)
+    # Invariant: twice the nodes give the same likelihood.
+    finer <- .gcr_evaluate(spec, stats, params, tau, cluster_index, .gcr_rule(61))
+    expect_equal(finer$log_likelihood, ours$log_likelihood, tolerance = 1e-8, scale = 1)
   }
   check(1L)
   check(2L)

@@ -87,9 +87,10 @@
   up <- density_at(step)
   down <- density_at(-step)
   prior <- .growth_structure_terms(spec, params, centre * 0)$posterior
+  stopifnot("class probabilities must be persons by classes" =
+              is.matrix(prior) && identical(dim(prior), dim(centre)))
   list(a = centre, b = (up - down) / (2 * step),
-       c = -(up + down - 2 * centre) / step^2,
-       log_prior = log(matrix(prior, nrow(centre), ncol(centre))))
+       c = -(up + down - 2 * centre) / step^2, log_prior = log(prior))
 }
 
 #' Person log likelihoods and class posteriors given cluster effects
@@ -160,16 +161,51 @@
 }
 
 #' Central-difference gradient
+#'
+#' The likelihood carries the quadrature's error (about 1e-8), so the steps
+#' are wider than for an exact function: 1e-4 here, 1e-3 for second
+#' differences.
 #' @param fn Function of a numeric vector.
 #' @param at The point.
 #' @return The gradient of `fn` at `at`.
 #' @noRd
 .gcr_gradient <- function(fn, at) {
-  step <- 1e-5 * pmax(abs(at), 1)
+  step <- 1e-4 * pmax(abs(at), 1)
   vapply(seq_along(at), function(j) {
     (fn(replace(at, j, at[j] + step[j])) - fn(replace(at, j, at[j] - step[j]))) /
       (2 * step[j])
   }, numeric(1))
+}
+
+#' Central second-difference Hessian
+#' @param fn Function of a numeric vector.
+#' @param at The point.
+#' @return The symmetric Hessian of `fn` at `at`.
+#' @noRd
+.gcr_hessian <- function(fn, at) {
+  step <- 1e-3 * pmax(abs(at), 1)
+  n <- length(at)
+  moved <- function(i, j, a, b) {
+    point <- at
+    point[i] <- point[i] + a * step[i]
+    point[j] <- point[j] + b * step[j]
+    fn(point)
+  }
+  centre <- fn(at)
+  pairs <- which(lower.tri(diag(n), diag = TRUE), arr.ind = TRUE)
+  values <- vapply(seq_len(nrow(pairs)), function(index) {
+    i <- pairs[index, 1L]
+    j <- pairs[index, 2L]
+    if (i == j) {
+      return((moved(i, i, 1, 0) - 2 * centre + moved(i, i, -1, 0)) / step[i]^2)
+    }
+    (moved(i, j, 1, 1) - moved(i, j, 1, -1) - moved(i, j, -1, 1) + moved(i, j, -1, -1)) /
+      (4 * step[i] * step[j])
+  }, numeric(1))
+  hessian <- matrix(0, n, n)
+  hessian[pairs] <- values
+  hessian[pairs[, c(2L, 1L), drop = FALSE]] <- values
+  hessian
 }
 
 #' Central-difference Jacobian
@@ -252,14 +288,14 @@
                         control = list(maxit = max_iter, reltol = min(tol, 1e-10)))
   par <- found$par
   value <- found$value
-  hessian <- .gcr_jacobian(function(p) .gcr_gradient(negative, p), par)
-  hessian <- (hessian + t(hessian)) / 2
+  hessian <- .gcr_hessian(negative, par)
   gradient <- .gcr_gradient(negative, par)
-  # Newton steps where the Hessian is positive definite and the step improves:
-  # at most three, each accepted only on a lower objective.
+  # Newton steps where the Hessian is positive definite (`chol()` fails
+  # otherwise, and the step is skipped) and the step improves: at most five,
+  # each accepted only on a lower objective.
   steps <- 0L
   improving <- TRUE
-  while (improving && steps < 3L) {
+  while (improving && steps < 5L) {
     steps <- steps + 1L
     factor <- tryCatch(chol(hessian), error = function(e) NULL)
     improving <- FALSE
@@ -271,8 +307,7 @@
         par <- stats::setNames(proposal, names(start))
         value <- proposed
         gradient <- .gcr_gradient(negative, par)
-        hessian <- .gcr_jacobian(function(p) .gcr_gradient(negative, p), par)
-        hessian <- (hessian + t(hessian)) / 2
+        hessian <- .gcr_hessian(negative, par)
       }
     }
   }
@@ -367,16 +402,18 @@
     .gcr_evaluate(spec, stats, params, exp(par[[length(par)]]), cluster_index,
                   rule)$log_likelihood
   }
-  # Two starts of the cluster variance, small and large against the outcome.
   spread <- stats::var(spec$y)
   max_iter <- as.integer(arguments$max_iter %||% 1000L)
   tol <- arguments$tol %||% 1e-8
-  runs <- lapply(c(0.05, 0.4), function(fraction) {
-    .gcr_maximize(objective, c(theta, cluster.log_sd = log(sqrt(fraction * spread))),
-                  max_iter, tol)
-  })
-  values_found <- vapply(runs, `[[`, numeric(1), "value")
-  best <- runs[[which.max(values_found)]]
+  # The start of the cluster variance: the best of a few fractions of the
+  # outcome's variance at the single-level estimates.
+  candidates <- log(sqrt(c(0.02, 0.1, 0.3, 0.6) * spread))
+  values_found <- vapply(candidates, function(log_sd) {
+    objective(c(theta, log_sd))
+  }, numeric(1))
+  best <- .gcr_maximize(
+    objective, c(theta, cluster.log_sd = candidates[[which.max(values_found)]]),
+    max_iter, tol)
   n_theta <- length(theta)
   params <- .growth_unpack(spec, best$par[seq_len(n_theta)], baseline$params)
   tau <- exp(best$par[[n_theta + 1L]])
@@ -427,7 +464,6 @@
     aic = -2 * log_likelihood + 2 * n_parameters,
     bic = -2 * log_likelihood + log(spec$n_groups) * n_parameters,
     converged = converged, iterations = best$iterations, boundary = boundary,
-    start_log_likelihoods = values_found,
     quadrature = list(points = length(rule$nodes),
                       error = abs(finer - log_likelihood)),
     baseline = list(log_likelihood = baseline$log_likelihood,
