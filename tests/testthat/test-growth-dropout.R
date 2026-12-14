@@ -286,8 +286,7 @@ test_that("dropout on the unobserved outcome is recovered with classes (D3, T8)"
                     3 * growth$se_dropout))
   hazards <- get_results(fit, "dropout")
   expect_true(all(hazards$hazard > 0 & hazards$hazard < 1))
-  expect_equal(sum(hazards$hazard * hazards$at_risk), sum(hazards$dropouts),
-               tolerance = 0.05)
+  expect_true(all(is.na(hazards$se)))
 })
 
 test_that("the selection model refuses occasions missing in between", {

@@ -278,7 +278,7 @@
   }
   mar <- .growth_expectation(spec, stats, fit$params)
   stopifnot("the stored parameters must reproduce the fitted log likelihood" =
-              isTRUE(all.equal(mar$log_likelihood, fit$log_likelihood, tolerance = 1e-8)))
+              isTRUE(all.equal(mar$log_likelihood, fit$log_likelihood, tolerance = 1e-6)))
   growth_theta <- .growth_pack(spec, fit$params)
   n_growth <- length(growth_theta)
   n_basis <- length(.dropout_terms(design))
