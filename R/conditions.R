@@ -316,9 +316,15 @@
 #'   \item{`latents_no_time`}{A sequence table or function was requested for a
 #'     fit made without `time`.}
 #'   \item{`latents_unsupported_prediction`}{`predict()` was called on a
-#'     membership-covariate fit, a latent transition fit or a [joint-survival] fit, for which
+#'     latent transition fit with covariates, occasion-specific transitions
+#'     or measurement, or known classes, or on a [joint-survival] fit, for which
 #'     prediction is not implemented; the posterior probabilities of the
 #'     fitted rows are `get_results(x, "posteriors")`.}
+#'   \item{`latents_unsupported_scoring`}{[get_scoring()] was called on a
+#'     fit whose classification rule has no scoring equations: a two-level
+#'     model, a noise component, ordinal, count or censored indicators,
+#'     direct effects, local dependence, known classes, or centred or scaled
+#'     indicators. Also inherits `latents_bad_argument`.}
 #'   \item{`latents_missing_package`}{A required package from `Suggests` is
 #'     not installed. Raised by the plot functions when `ggplot2` is absent,
 #'     by [get_tna()] and [get_group_tna()] when `tna` is absent, and by

@@ -331,9 +331,15 @@ whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a
 fit made without \code{time}.}
 \item{\code{latents_unsupported_prediction}}{\code{predict()} was called on a
-membership-covariate fit, a latent transition fit or a \link{joint-survival} fit, for which
+latent transition fit with covariates, occasion-specific transitions
+or measurement, or known classes, or on a \link{joint-survival} fit, for which
 prediction is not implemented; the posterior probabilities of the
 fitted rows are \code{get_results(x, "posteriors")}.}
+\item{\code{latents_unsupported_scoring}}{\code{\link[=get_scoring]{get_scoring()}} was called on a
+fit whose classification rule has no scoring equations: a two-level
+model, a noise component, ordinal, count or censored indicators,
+direct effects, local dependence, known classes, or centred or scaled
+indicators. Also inherits \code{latents_bad_argument}.}
 \item{\code{latents_missing_package}}{A required package from \code{Suggests} is
 not installed. Raised by the plot functions when \code{ggplot2} is absent,
 by \code{\link[=get_tna]{get_tna()}} and \code{\link[=get_group_tna]{get_group_tna()}} when \code{tna} is absent, and by

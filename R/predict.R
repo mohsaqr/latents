@@ -56,27 +56,6 @@ predict.multilpa <- function(object, newdata = NULL,
 
 #' @noRd
 #' @export
-predict.multilpa_covariates <-function(object, ...) {
-  stop(errorCondition(paste(
-    "predict() is not implemented for membership-covariate models yet: a new",
-    "row's class probabilities depend on its covariates through the",
-    "membership regression. The fitted rows' posteriors are",
-    "get_results(x, \"posteriors\")."),
-    class = "latents_unsupported_prediction", call = NULL))
-}
-
-#' @noRd
-#' @export
-predict.multilpa_transitions <-function(object, ...) {
-  stop(errorCondition(paste(
-    "predict() is not implemented for latent transition models yet: a row's",
-    "class depends on the rest of its sequence. The fitted rows' posteriors",
-    "are get_results(x, \"posteriors\")."),
-    class = "latents_unsupported_prediction", call = NULL))
-}
-
-#' @noRd
-#' @export
 predict.multilpa_lta <- function(object, ...) {
   stop(errorCondition(paste(
     "predict() is not implemented for latent transition models yet: a row's",

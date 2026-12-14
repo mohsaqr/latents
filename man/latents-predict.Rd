@@ -25,12 +25,14 @@ from it}
 \item{object}{A fitted model with a prediction method:
 \itemize{
 \item a profile or class model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=multilca]{multilca()}} without membership covariates;
+\code{\link[=multilca]{multilca()}}, with or without membership covariates;
+\item a latent transition model from \code{\link[=lta]{lta()}};
 \item a mixture regression from \code{\link[=mixture_regression]{mixture_regression()}};
 \item a growth mixture (\code{mixture_regression(random = )}).
 }
 
-A membership-covariate fit and an \code{\link[=lta]{lta()}} fit raise
+An \code{\link[=lta]{lta()}} fit with covariates, occasion-specific transitions or
+measurement, or known classes raises
 \code{latents_unsupported_prediction}; the additive, dispersion and
 cross-level families of \code{\link[=multilpa]{multilpa()}} have no \code{predict()} method.
 \code{simulate()} takes a mixture regression or a growth mixture only.}
@@ -119,7 +121,8 @@ Profile or class model, one row per row of the data:
 (its probability) and, with more than one group class, \code{group_class}
 and \code{group_posterior};
 \item \code{"posterior"}: the same, plus \code{probability_profile_1},
-\code{probability_profile_2} and so on;
+\code{probability_profile_2} and so on (a latent transition model has
+these two types, with the \code{id} and \code{time} columns after \code{row});
 \item \code{"density"}: \code{row} and \code{log_density}.
 }
 
@@ -178,12 +181,18 @@ membership and outcomes while holding the estimated parameters fixed.
 }
 \details{
 For \code{\link[=multilpa]{multilpa()}} and
-\code{\link[=multilca]{multilca()}} models without membership covariates, it evaluates the E-step
+\code{\link[=multilca]{multilca()}} models, it evaluates the E-step
 at the estimated parameters using the fitted categorical levels, centering,
 and missing-data rules. Applying it to the estimation data reproduces the
 fitted posterior probabilities for classified observations. In a two-level
 model, groups in \code{newdata} are treated as new groups and classified using
 their supplied observations.
+With membership covariates, a row's prior class probabilities are those
+its covariates in \code{newdata} give under the fitted membership regression.
+For a latent transition model, each row of \code{newdata} is one occasion of a
+unit (\code{id} and \code{time} as in the fit), and the probabilities are the
+filtered ones of \code{\link[=get_filtered]{get_filtered()}}: of each profile given the unit's rows
+up to and including that occasion.
 With the default \code{drop_empty = TRUE}, rows with every indicator missing
 retain their position but have \code{NA} for the predicted profile and its
 probabilities. A group is unclassified only when none of its rows has an
@@ -202,10 +211,7 @@ For growth mixtures (\code{mixture_regression(random = )}),
 individuals and clusters in \code{newdata} are treated as new units. Class mean
 trajectories require only predictors; posterior class probabilities,
 individual trajectories, and empirical Bayes random effects also require
-observed outcomes. Prediction is not supported for membership-covariate or
-latent transition fits and raises \code{latents_unsupported_prediction}.
-For these fits, use \code{get_results(x, "posteriors")} to extract posterior
-probabilities for the estimation data.
+observed outcomes.
 
 \code{simulate()} draws new outcomes on the fitted design of a mixture
 regression or growth mixture: class memberships from the fitted mixing
@@ -220,7 +226,8 @@ regression design.
 Binomial count predictions without trial counts also raise
 \code{latents_bad_data}; \code{latents_bad_argument} for \code{"probabilities"}
 outside the ordinal family; \code{latents_unsupported_prediction} for
-\code{predict()} on a membership-covariate fit or a latent transition fit.
+\code{predict()} on a latent transition fit with covariates,
+occasion-specific transitions or measurement, or known classes.
 \code{latents_unsupported_noise} for partially observed prediction rows in a
 model with a noise component. A profile or class model's \code{predict()}
 raises \code{latents_bad_argument} for a \code{type} it does not offer and warns
