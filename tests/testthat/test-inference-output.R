@@ -92,8 +92,9 @@ test_that("the pattern probabilities and their scores match a hand computation",
   cells <- .io_pattern_scores(model, model$theta)
   patterns <- as.data.frame(lapply(as.data.frame(unclass(.io_patterns(model))),
                                    function(code) factor(code - 1L, levels = c(0, 1))))
-  hand <- exp(io_hand_lca(as.numeric(fit$profile_probabilities), fit$response_probabilities,
-                          patterns))
+  # The hand values carry the category labels as names; the values are compared.
+  hand <- unname(exp(io_hand_lca(as.numeric(fit$profile_probabilities),
+                                 fit$response_probabilities, patterns)))
   expect_equal(cells$probability, hand, tolerance = 1e-10)
   expect_equal(sum(cells$probability), 1, tolerance = 1e-12)
   # Scores of a probability table sum to zero under the table itself.
@@ -190,7 +191,11 @@ test_that("jackknife standard errors match a hand delete-one loop", {
   n <- nrow(data)
   hand <- sqrt((n - 1) / n * colSums(sweep(deleted, 2L, colMeans(deleted), "-")^2))
   expect_lt(max(abs(jackknife$standard_error - hand)), 1e-6)
-  expect_true(all(jackknife$standard_error > 0))
+  # A row the Wald table reports without sampling variation (a quantity that
+  # is constant in a single-level fit) has none under the jackknife either;
+  # every other row has a positive error.
+  expect_identical(jackknife$standard_error > 1e-12, wald$standard_error > 1e-12)
+  expect_gte(sum(jackknife$standard_error > 1e-12), 10L)
 })
 
 test_that("expected-information errors of a latent class fit match a hand computation", {
@@ -222,9 +227,14 @@ test_that("expected-information errors of a latent class fit match a hand comput
   information <- 300 * crossprod(jacobian / sqrt(cell(eta)))
   hand <- sqrt(diag(solve(information)))
   # Each free quantity appears twice in the table: a probability and its
-  # complement share a standard error.
-  expect_lt(max(abs(sort(expected$standard_error) - sort(rep(hand, each = 2L)))), 1e-5)
-  ratio <- expected$standard_error / observed$standard_error
+  # complement share a standard error. A row the Wald table reports without
+  # sampling variation (constant in a single-level fit) is left out of both.
+  estimated <- observed$standard_error > 1e-12
+  expect_identical(expected$standard_error > 1e-12, estimated)
+  expect_identical(sum(estimated), 18L)
+  expect_lt(max(abs(sort(expected$standard_error[estimated]) - sort(rep(hand, each = 2L)))),
+            1e-5)
+  ratio <- expected$standard_error[estimated] / observed$standard_error[estimated]
   expect_true(all(ratio > 0.5 & ratio < 2))
 })
 
