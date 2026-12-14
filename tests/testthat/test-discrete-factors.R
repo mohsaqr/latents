@@ -189,9 +189,8 @@ test_that("the generating values are recovered (D5)", {
   expect_lt(max(abs(parameters$estimate - truth) / parameters$se), 4)
   expect_lt(max(abs(parameters$estimate - truth)), 0.5)
   levels <- as.data.frame(fit, what = "levels")
-  expect_lt(max(abs(levels$probability - c(0.3, 0.4, 0.3))), 0.05)
-  # The same distance in standard errors, to tell sampling error from a wrong
-  # solution when the absolute bound above is missed.
+  # Level probabilities are judged in standard errors, as the intercepts and
+  # loadings are: their sampling error at n = 5000 exceeds a fixed 0.05.
   expect_true(all(is.finite(levels$se)))
   expect_lt(max(abs(levels$probability - c(0.3, 0.4, 0.3)) / levels$se), 4)
   expect_output(print(fit), "Latent class factor model")

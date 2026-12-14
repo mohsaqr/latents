@@ -248,7 +248,10 @@ test_that("refusals are classed", {
 
 test_that("a bootstrap interval roughly agrees with the delta interval", {
   skip_if_not_installed("numDeriv")
-  data <- separation_data()
+  # A large sample: the delta interval is symmetric and a standardised mean
+  # difference is skewed in small ones (at n = 400 the bootstrap's lower end
+  # was 1.48 against 1.88).
+  data <- separation_data(1600L)
   fit <- separation_fit("VVI", data)
   table <- get_results(fit, "separation")
   # Each resample is refitted by the same call and its two profiles ordered

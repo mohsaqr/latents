@@ -107,7 +107,9 @@ row per pair (\code{measure = "mahalanobis"}, \code{indicator} missing), the
 Mahalanobis distance over all indicators on the average of the two
 profiles' covariances: \code{from}, \code{to}, \code{indicator}, \code{measure}, \code{estimate},
 \code{standard_error}, \code{conf_low}, \code{conf_high}. Takes \code{data}, \code{level} (the
-confidence level, default 0.95) and \code{vcov_type}; not part of \code{"all"}.}
+confidence level, default 0.95) and \code{vcov_type}; not part of \code{"all"}.
+The intervals are symmetric; a standardised mean difference is skewed
+in small samples, where a bootstrap interval is the better one.}
 \item{\code{"counts"}}{Effective class sizes (summed posteriors), one row
 per level and class: \code{level}, \code{class}, \code{effective_count},
 \code{effective_proportion}.}

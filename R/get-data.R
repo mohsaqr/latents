@@ -96,7 +96,9 @@
 #'     Mahalanobis distance over all indicators on the average of the two
 #'     profiles' covariances: `from`, `to`, `indicator`, `measure`, `estimate`,
 #'     `standard_error`, `conf_low`, `conf_high`. Takes `data`, `level` (the
-#'     confidence level, default 0.95) and `vcov_type`; not part of `"all"`.}
+#'     confidence level, default 0.95) and `vcov_type`; not part of `"all"`.
+#'     The intervals are symmetric; a standardised mean difference is skewed
+#'     in small samples, where a bootstrap interval is the better one.}
 #'   \item{`"counts"`}{Effective class sizes (summed posteriors), one row
 #'     per level and class: `level`, `class`, `effective_count`,
 #'     `effective_proportion`.}
