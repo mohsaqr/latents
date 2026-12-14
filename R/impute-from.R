@@ -159,7 +159,8 @@ impute_from <- function(x, m = 5, parameters = c("bootstrap", "estimates"),
     "repeated occasions"[!is.null(x$time)],
     "a full covariance within classes"[
       !identical(x$covariance_model %||% "diagonal", "diagonal") ||
-        !is.null(x$covariance_structure) && !is.null(x$covariances)],
+        !is.null(x$covariance_pattern) ||
+        .latents_is_factor_structure(x$covariance_structure)],
     "ordinal, count or censored indicators"[
       length(c(x$ordinal, x$count, x$censored)) > 0L],
     "direct effects"[!is.null(x$extra_data$direct) || !is.null(x$extra_data$item_direct)],
