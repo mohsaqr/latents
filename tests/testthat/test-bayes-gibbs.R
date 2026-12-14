@@ -135,7 +135,7 @@ test_that("under uniform priors the posterior means are within 0.02 of the ML es
   bayes_probabilities <- matrix(
     subset(bayes, parameter == "response_probability")$mean, 2L)
   expect_lt(max(abs(bayes_probabilities - unname(ml_probabilities))), 0.02)
-  ml_sizes <- colMeans(ml$subject_posteriors)
+  ml_sizes <- colMeans(as.matrix(ml$profile_probabilities))
   expect_lt(max(abs(subset(bayes, parameter == "class_size")$mean - ml_sizes)), 0.02)
 })
 
