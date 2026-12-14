@@ -220,7 +220,8 @@
     .latents_cv_run(row_fold,
       fold_fit = function(training) {
         do.call(multilpa, replace(arguments[[i]], "data",
-                                  list(data[training, , drop = FALSE])))
+                                  list(data[training, , drop = FALSE])),
+                quote = TRUE)
       },
       fold_score = function(fit, held) {
         c(log_likelihood = .multilpa_holdout_log_likelihood(
@@ -250,32 +251,46 @@
 
 #' Held-out log likelihood and absolute error under a fitted mixture regression
 #'
+#' The absolute error is the cross-validation error of Nielsen et al. (2014),
+#' as their crimCV computes it: a held-out outcome against the class means
+#' under the training estimates, weighted by the held-out unit's posterior
+#' class probabilities under those estimates.
+#'
 #' @param fit A `latents_mixture_regression` or `latents_growth_mixture` fit.
 #' @param newdata The held-out rows.
 #' @return A named numeric vector: `log_likelihood` (marginal over the
 #'   classes), `absolute_error` (the sum of the absolute differences between
-#'   the outcome and its marginal prediction, class shares times class means;
-#'   `NA` for an ordinal, nominal or binomial outcome) and `n_rows`.
+#'   the outcome and its prediction; `NA` for an ordinal, nominal or binomial
+#'   outcome) and `n_rows`.
+#' @references Nielsen, J. D., Rosenthal, J. S., Sun, Y., Day, D. M.,
+#'   Bevc, I., & Duchesne, T. (2014). Group-based criminal trajectory analysis
+#'   using cross-validation criteria. *Communications in Statistics - Theory
+#'   and Methods*, 43(20), 4337-4356.
 #' @noRd
 .mixture_holdout_scores <- function(fit, newdata) {
-  if (inherits(fit, "latents_growth_mixture")) {
+  growth <- inherits(fit, "latents_growth_mixture")
+  if (growth) {
     spec <- .growth_new_spec(fit, newdata, TRUE)
-    log_likelihood <- .growth_fitted_expectation(fit, spec)$log_likelihood
+    expectation <- .growth_fitted_expectation(fit, spec)
   } else {
     spec <- .mixture_prediction_data(.mixture_new_spec(fit, newdata, TRUE))
     if (identical(spec$family, "binomial")) {
       spec$trials <- .mixture_prediction_trials(fit, newdata, spec, NULL, TRUE)
     }
-    log_likelihood <- .mixture_expectation(spec, fit$params,
-                                           weighted = FALSE)$log_likelihood
+    expectation <- .mixture_expectation(spec, fit$params, weighted = FALSE)
   }
   has_mean <- !spec$family %in% c("ordinal", "nominal", "binomial")
   absolute_error <- if (has_mean) {
-    fitted <- stats::predict(fit, newdata = newdata, type = "response")$fitted
-    sum(abs(spec$y - fitted))
+    means <- if (growth) .growth_class_means(spec, fit$params) else
+      .mixture_class_means(spec, fit$params)
+    posterior <- expectation$tau %||%
+      expectation$posterior[spec$group_index, , drop = FALSE]
+    stopifnot("the posteriors must have one row per held-out row" =
+                identical(dim(posterior), dim(means)))
+    sum(abs(spec$y - rowSums(posterior * means)))
   } else NA_real_
-  c(log_likelihood = log_likelihood, absolute_error = absolute_error,
-    n_rows = spec$n)
+  c(log_likelihood = expectation$log_likelihood,
+    absolute_error = absolute_error, n_rows = spec$n)
 }
 
 #' Cross-validate the models of a regression grid

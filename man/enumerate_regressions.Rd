@@ -68,9 +68,11 @@ table gains \code{cv_log_likelihood} (the held-out log likelihood, marginal
 over the classes, summed over folds; higher is better), \code{cv_mean} (per
 unit), \code{cv_se} (the standard deviation of the per-unit means of the
 folds over the square root of the number of folds), \code{cv_folds_converged} and
-\code{cv_absolute_error} (the mean absolute difference between a held-out
-outcome and its prediction from the class shares and class means;
-\code{NA} for a binomial, ordinal or nominal outcome). \code{cv} equal to the
+\code{cv_absolute_error} (the cross-validation error of Nielsen et al.,
+2014: the mean absolute difference between a held-out outcome and the
+class means weighted by the posterior class probabilities of the held-out
+unit, all under the training estimates; \code{NA} for a binomial,
+ordinal or nominal outcome). \code{cv} equal to the
 number of units is leave-one-out. Not available with \code{weights}.}
 }
 \value{

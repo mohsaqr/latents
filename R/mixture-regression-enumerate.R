@@ -87,9 +87,11 @@
 #'   over the classes, summed over folds; higher is better), `cv_mean` (per
 #'   unit), `cv_se` (the standard deviation of the per-unit means of the folds
 #'   over the square root of the number of folds), `cv_folds_converged` and
-#'   `cv_absolute_error` (the mean absolute difference between a held-out
-#'   outcome and its prediction from the class shares and class means;
-#'   `NA` for a binomial, ordinal or nominal outcome). `cv` equal to the
+#'   `cv_absolute_error` (the cross-validation error of Nielsen et al.,
+#'   2014: the mean absolute difference between a held-out outcome and the
+#'   class means weighted by the held-out unit's posterior class
+#'   probabilities, all under the training estimates; `NA` for a binomial,
+#'   ordinal or nominal outcome). `cv` equal to the
 #'   number of units is leave-one-out. Not available with `weights`.
 #' @return An object of class `latents_regression_enumeration`. Its table
 #'   (from [as.data.frame()], `summary()` or `get_results(x, "fit")`) has

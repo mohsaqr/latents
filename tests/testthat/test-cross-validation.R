@@ -208,10 +208,14 @@ test_that("count trajectories: held-out log likelihood and absolute error by han
     tapply(log(row_density[, k]), held$id, sum)
   }, numeric(15))
   hand_log_likelihood <- sum(log(drop(exp(unit_terms) %*% shares)))
-  marginal_mean <- drop((rates * rep(1 - params$inflation, each = nrow(held))) %*% shares)
+  # crimCV's prediction: class means weighted by the unit's posterior.
+  joint <- sweep(exp(unit_terms), 2L, shares, "*")
+  posterior <- (joint / rowSums(joint))[as.character(held$id), ]
+  class_means <- rates * rep(1 - params$inflation, each = nrow(held))
   scores <- latents:::.mixture_holdout_scores(training, held)
   expect_equal(scores[["log_likelihood"]], hand_log_likelihood, tolerance = 1e-8)
-  expect_equal(scores[["absolute_error"]], sum(abs(held$y - marginal_mean)),
+  expect_equal(scores[["absolute_error"]],
+               sum(abs(held$y - rowSums(posterior * class_means))),
                tolerance = 1e-8)
   expect_identical(scores[["n_rows"]], 75)
 })
