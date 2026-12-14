@@ -1,0 +1,146 @@
+# Pseudo-class draws for the step-three analysis (`three_step(method =
+# "pseudo_class")`).
+#
+# Wang, Brown and Bandeen-Roche (2005): class membership is unobserved, so it
+# is treated as missing data and multiply imputed from each unit's posterior
+# class probabilities. Every draw gives a completed data set in which the
+# class is known; the auxiliary model is fitted to it as if the classes had
+# been observed (the uncorrected analysis `method = "modal"` runs on the
+# modal classes), and the draws are pooled with Rubin's rules, by the code
+# that pools imputed data sets (`.multilpa_rubin()`, R/pool-imputations.R).
+# The approach does not correct for classification error: its estimates are
+# attenuated like those of proportional assignment (Bolck, Croon and
+# Hagenaars 2004), which is why BCH is the default.
+
+#' Check the arguments of a pseudo-class analysis
+#'
+#' @param pseudo Whether `method = "pseudo_class"` was asked for.
+#' @param draws,step_one,event,contrast As given to [three_step()], the
+#'   choices matched.
+#' @param draws_missing Whether `draws` was left at its default.
+#' @param known,trajectory Whether the fit has known classes, or is a
+#'   trajectory fit.
+#' @return `NULL`, invisibly; `latents_bad_argument` for `draws` with another
+#'   method or a `draws` that is not a whole number of at least 2, and
+#'   `latents_unsupported_three_step` for an analysis the draws do not cover.
+#' @noRd
+.step3_pseudo_check <- function(pseudo, draws, draws_missing, step_one, known, event,
+                                trajectory, contrast) {
+  bad <- function(message, class = "latents_bad_argument") {
+    stop(errorCondition(message, class = class, call = NULL))
+  }
+  if (!pseudo) {
+    if (!draws_missing) {
+      bad(paste("`draws` is the number of pseudo-class draws; the other methods",
+                "draw nothing. Use `method = \"pseudo_class\"`."))
+    }
+    return(invisible(NULL))
+  }
+  if (!(is.numeric(draws) && length(draws) == 1L && is.finite(draws) &&
+        draws >= 2 && draws == round(draws))) {
+    bad(paste("`draws` must be a single whole number of at least 2: Rubin's rules",
+              "need the variance between the draws."))
+  }
+  unsupported <- c(
+    "`step_one = \"estimated\"`"[identical(step_one, "estimated")],
+    "a fit with known classes"[known],
+    "a time to an event (`event`)"[!is.null(event)],
+    "a trajectory fit"[trajectory],
+    "`contrast = \"overall\"` (a Wald test is not pooled by Rubin's rules; use `\"pairs\"`)"[
+      identical(contrast, "overall")])
+  if (length(unsupported) > 0L) {
+    bad(sprintf("`method = \"pseudo_class\"` is not available for %s.",
+                paste(unsupported, collapse = ", ")),
+        "latents_unsupported_three_step")
+  }
+  invisible(NULL)
+}
+
+#' Run the uncorrected step-three analysis on pseudo-class draws and pool it
+#'
+#' @param pieces The analysed units, with their posteriors.
+#' @param draws The number of draws.
+#' @param ci_level,adjust As in [three_step()], matched.
+#' @param analyse A function of `pieces` returning the step-three table of
+#'   the modal method.
+#' @return The pooled table (`.step3_pseudo_pool()`).
+#' @noRd
+.step3_pseudo_class <- function(pieces, draws, ci_level, adjust, analyse) {
+  classes <- seq_len(pieces$n_classes)
+  tables <- lapply(seq_len(draws), function(draw) {
+    drawn <- pieces
+    # One uniform per unit, through the inverse of its cumulative posterior.
+    drawn$modal <- .latents_draw_rows(pieces$posteriors)
+    drawn$posteriors <- outer(drawn$modal, classes, "==") + 0
+    # Rubin's rules need every draw, so a failed one is not dropped.
+    tryCatch(analyse(drawn), error = function(error) {
+      stop(errorCondition(sprintf(
+        "Pseudo-class draw %d of %d could not be analysed (%s): %s", draw, draws,
+        class(error)[1L], conditionMessage(error)),
+        class = c("latents_pseudo_class_failed", "latents_pooling_failed"),
+        call = NULL))
+    })
+  })
+  .step3_pseudo_pool(tables, ci_level, adjust)
+}
+
+#' Pool the step-three tables of the pseudo-class draws with Rubin's rules
+#'
+#' The tables have the same rows in the same order: the draws change which
+#' units a class holds, not which classes, terms or categories there are.
+#' Estimates and standard errors are pooled by `.multilpa_rubin()`; the
+#' intervals and tests use Rubin's degrees of freedom. Any other numeric
+#' column that moves with the draws (the effective sample size) is averaged.
+#' @param tables The draws' tables.
+#' @param ci_level The interval level.
+#' @param adjust A [stats::p.adjust()] method, applied to the rows the single
+#'   tables adjust.
+#' @return The first table with the pooled values, `method`
+#'   `"pseudo_class"`, and the columns `df`, `within`, `between` and `fmi`.
+#' @noRd
+.step3_pseudo_pool <- function(tables, ci_level, adjust) {
+  first <- tables[[1L]]
+  rows <- nrow(first)
+  same <- vapply(tables, function(table) {
+    identical(names(table), names(first)) && nrow(table) == rows
+  }, logical(1))
+  if (!all(same)) {
+    stop(errorCondition(
+      "The pseudo-class draws do not report the same rows, so they cannot be pooled.",
+      class = c("latents_pseudo_class_failed", "latents_pooling_failed"), call = NULL))
+  }
+  tested <- "statistic" %in% names(first)
+  pooled <- .multilpa_rubin(lapply(tables, function(table) {
+    data.frame(level = "", outcome = "", term = "", parameter = seq_len(rows),
+               estimate = table$estimate, standard_error = table$standard_error,
+               statistic = if (tested) {
+                 # A row is tested when any draw tests it.
+                 ifelse(is.na(first$statistic), NA_real_, 1)
+               } else NA_real_,
+               stringsAsFactors = FALSE)
+  }), ci_level, "none")
+  result <- first
+  moved <- setdiff(names(first)[vapply(first, is.double, logical(1))],
+                   c("estimate", "standard_error", "statistic", "p_value", "p_adjusted",
+                     "conf_low", "conf_high"))
+  result[moved] <- lapply(moved, function(name) {
+    rowMeans(matrix(vapply(tables, `[[`, numeric(rows), name), nrow = rows))
+  })
+  result$method <- "pseudo_class"
+  shared <- c("estimate", "standard_error", "conf_low", "conf_high")
+  result[shared] <- pooled[shared]
+  if (tested) {
+    result$statistic <- pooled$statistic
+    result$p_value <- pooled$p_value
+  }
+  if ("p_adjusted" %in% names(first)) {
+    family <- !is.na(first$p_adjusted)
+    result$p_adjusted <- NA_real_
+    result$p_adjusted[family] <- stats::p.adjust(result$p_value[family], method = adjust)
+  }
+  result[c("df", "within", "between", "fmi")] <- pooled[c("df", "within", "between", "fmi")]
+  attr(result, "title") <- sub("modal", sprintf("pseudo-class, %d draws", length(tables)),
+                               attr(first, "title") %||% "", fixed = TRUE)
+  attr(result, "draws") <- length(tables)
+  result
+}

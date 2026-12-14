@@ -370,7 +370,21 @@
 #'     Vermunt 2016). Numeric outcomes at `level = "individuals"`, without
 #'     `covariates`, `confounders` or `family`; the standard errors are the
 #'     sandwich of the weighted means and ignore that the step-one weights
-#'     are estimated.
+#'     are estimated;
+#'   * `"pseudo_class"`: pseudo-class draws (Wang, Brown and Bandeen-Roche
+#'     2005; Mplus's `AUXILIARY (e)`). Each unit's class is drawn `draws`
+#'     times from its posterior class probabilities, the uncorrected
+#'     analysis of `"modal"` is run on the drawn classes, and the draws are
+#'     pooled with Rubin's rules, as [pool_imputations()] pools imputed data
+#'     sets: the estimate is the mean over the draws and its variance adds
+#'     `(1 + 1/draws)` times the variance between the draws to the mean
+#'     variance within them. The table gains `df` (Rubin's degrees of
+#'     freedom, which the intervals and tests use), `within`, `between` and
+#'     `fmi` (the fraction of missing information). Like `"proportional"`,
+#'     it does not correct for classification error. The draws use R's
+#'     random number generator: call `set.seed()` first for a reproducible
+#'     table. Without `event`, `confounders`, `step_one = "estimated"` or
+#'     `contrast = "overall"`, and not for known classes or trajectory fits.
 #'
 #'   `"proportional"` and `"modal"` are the uncorrected comparisons the
 #'   correction is judged against. See *Methods*.
@@ -487,6 +501,9 @@
 #'     five units classified correctly and an outcome equal to the
 #'     confounder in both classes, they are 0.634 and 0.505 where `"class"`
 #'     gives 0.5 and 0.5.
+#' @param draws The number of pseudo-class draws of `method =
+#'   "pseudo_class"` (default 20, the number Mplus uses), a whole number of
+#'   at least 2. Giving it with another method raises `latents_bad_argument`.
 #' @param event `NULL`, or the column of an event indicator (1 or `TRUE` for
 #'   an event, 0 or `FALSE` for a right-censored time): `outcome` is then a
 #'   time to an event, and `family` its survival model in each class,
@@ -697,6 +714,11 @@
 #' modified three-step implementation. *Structural Equation Modeling*, 23(2),
 #' 278-289.
 #'
+#' Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual
+#' diagnostics for growth mixture models: Examining the impact of a
+#' preventive intervention on multiple trajectories of aggressive behavior.
+#' *Journal of the American Statistical Association*, 100(471), 1054-1076.
+#'
 #' Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
 #' outcome in mixture models: A new approach. *Structural Equation
 #' Modeling*, 20(1), 1-26.
@@ -750,7 +772,8 @@
 #' @export
 three_step <- function(x, data, outcome,
                        level = c("individuals", "groups"),
-                       method = c("bch", "proportional", "modal", "ml", "lanza"),
+                       method = c("bch", "proportional", "modal", "ml", "lanza",
+                                  "pseudo_class"),
                        ci_level = 0.95, contrast = c("none", "pairs", "overall"),
                        adjust = c("BH", "holm", "hochberg", "hommel",
                                     "bonferroni", "BY", "none"),
@@ -759,7 +782,7 @@ three_step <- function(x, data, outcome,
                        step_one = c("fixed", "estimated"),
                        missing = c("error", "exclude"), covariates = character(),
                        family = NULL, confounders = character(),
-                       ipw = c("class", "bray"), event = NULL) {
+                       ipw = c("class", "bray"), event = NULL, draws = 20) {
   .latents_known_unsupported(x, "three_step")
   known <- inherits(x, "multilpa_known_class")
   # Whether `variance` was given is read before it is matched: missing() is
@@ -791,6 +814,10 @@ three_step <- function(x, data, outcome,
   method <- if (identical(method, methods)) "bch" else
     if (length(method) == 1L && !is.na(released)) methods[released] else
       .latents_match_arg(method, methods, "method")
+  # Pseudo-class draws (R/three-step-pseudo-class.R): the uncorrected analysis
+  # of classes drawn from the posteriors, pooled over the draws.
+  pseudo <- identical(method, "pseudo_class")
+  if (pseudo) method <- "modal"
   variance <- .latents_match_formal(variance)
   if (variance_given && !identical(method, "ml")) {
     stop(errorCondition(paste(
@@ -801,6 +828,8 @@ three_step <- function(x, data, outcome,
   contrast <- .latents_match_formal(contrast)
   adjust <- .latents_match_formal(adjust)
   vcov_type <- .latents_match_formal(vcov_type)
+  .step3_pseudo_check(pseudo, draws, missing(draws), step_one, known, event,
+                      .trajectory_is_fit(x), contrast)
   if (identical(vcov_type, "observed") && !identical(method, "ml")) {
     stop(errorCondition(paste(
       "`vcov_type = \"observed\"` is the inverse information of the ML",
@@ -964,6 +993,18 @@ three_step <- function(x, data, outcome,
     analysed <- .multilpa_step_categories(values, categories, outcome)
     values <- analysed$values
     categories <- analysed$categories
+  }
+  if (pseudo) {
+    return(finish(.step3_pseudo_class(pieces, draws, ci_level, adjust, function(drawn) {
+      if (regression$used) {
+        fitted <- .step3_regression_fit(drawn, values, design, family, method, variance,
+                                        vcov_type, unit_weights = unit_weights)
+        return(.step3_regression_table(fitted, family, method, level, drawn$n_classes,
+                                       ci_level, contrast, adjust, vcov_type, variance))
+      }
+      .multilpa_three_step_estimate(drawn, values, categories, level, method, ci_level,
+                                    contrast, adjust, vcov_type, variance, NULL, family)
+    })))
   }
   if (!is.null(event)) {
     return(finish(.step3_survival(pieces, values, status, survival_family, method, level,

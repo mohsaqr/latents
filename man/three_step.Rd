@@ -10,7 +10,7 @@ three_step(
   data,
   outcome,
   level = c("individuals", "groups"),
-  method = c("bch", "proportional", "modal", "ml", "lanza"),
+  method = c("bch", "proportional", "modal", "ml", "lanza", "pseudo_class"),
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
@@ -22,7 +22,8 @@ three_step(
   family = NULL,
   confounders = character(),
   ipw = c("class", "bray"),
-  event = NULL
+  event = NULL,
+  draws = 20
 )
 }
 \arguments{
@@ -107,7 +108,21 @@ covariate relaxes the equal-variance assumption (Bakk, Oberski and
 Vermunt 2016). Numeric outcomes at \code{level = "individuals"}, without
 \code{covariates}, \code{confounders} or \code{family}; the standard errors are the
 sandwich of the weighted means and ignore that the step-one weights
-are estimated.
+are estimated;
+\item \code{"pseudo_class"}: pseudo-class draws (Wang, Brown and Bandeen-Roche
+2005; Mplus's \code{AUXILIARY (e)}). Each unit's class is drawn \code{draws}
+times from its posterior class probabilities, the uncorrected
+analysis of \code{"modal"} is run on the drawn classes, and the draws are
+pooled with Rubin's rules, as \code{\link[=pool_imputations]{pool_imputations()}} pools imputed data
+sets: the estimate is the mean over the draws and its variance adds
+\code{(1 + 1/draws)} times the variance between the draws to the mean
+variance within them. The table gains \code{df} (Rubin's degrees of
+freedom, which the intervals and tests use), \code{within}, \code{between} and
+\code{fmi} (the fraction of missing information). Like \code{"proportional"},
+it does not correct for classification error. The draws use R's
+random number generator: call \code{set.seed()} first for a reproducible
+table. Without \code{event}, \code{confounders}, \code{step_one = "estimated"} or
+\code{contrast = "overall"}, and not for known classes or trajectory fits.
 }
 
 \code{"proportional"} and \code{"modal"} are the uncorrected comparisons the
@@ -273,6 +288,9 @@ weighted events of the class); \code{contrast} compares the locations
 (differences of log time). Not with \code{covariates}, \code{confounders},
 \code{step_one = "estimated"}, \code{"lanza"}, known classes or a Cox model
 (\code{latents_unsupported_three_step}).}
+
+\item{draws}{The number of pseudo-class draws of \code{method = "pseudo_class"} (default 20, the number Mplus uses), a whole number of
+at least 2. Giving it with another method raises \code{latents_bad_argument}.}
 }
 \value{
 A data frame of class \code{latents_table} (a \code{data.frame} that
@@ -527,6 +545,11 @@ Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2016). Relating latent class
 membership to continuous distal outcomes: Improving the LTB approach and a
 modified three-step implementation. \emph{Structural Equation Modeling}, 23(2),
 278-289.
+
+Wang, C.-P., Brown, C. H., & Bandeen-Roche, K. (2005). Residual
+diagnostics for growth mixture models: Examining the impact of a
+preventive intervention on multiple trajectories of aggressive behavior.
+\emph{Journal of the American Statistical Association}, 100(471), 1054-1076.
 
 Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
 outcome in mixture models: A new approach. \emph{Structural Equation
