@@ -121,7 +121,8 @@ test_that("the table has one row per pair and indicator and one per pair", {
   expect_identical(table$measure, c("smd", "smd", "smd", "mahalanobis"))
   expect_identical(table$indicator, c("a", "b", "c", NA))
   expect_true(all(table$from == 1 & table$to == 2))
-  expect_true(all(is.finite(table$estimate)), all(table$standard_error > 0))
+  expect_true(all(is.finite(table$estimate)))
+  expect_true(all(table$standard_error > 0))
   expect_true(all(table$conf_low < table$estimate & table$estimate < table$conf_high))
   expect_gt(table$conf_low[[4L]], 0)
 
@@ -200,6 +201,22 @@ test_that("the distance agrees with the differences where it must", {
   expect_equal(one$standard_error[[2L]], one$standard_error[[1L]], tolerance = 1e-6)
 })
 
+test_that("a two-level fit has the same table for its profiles", {
+  skip_if_not_installed("numDeriv")
+  vars <- c("browse", "lectures", "forum_read")
+  fit <- quietly(multilpa(course_engagement, vars = vars, id = "student",
+                          n_profiles = 2L, n_group_classes = 2L, n_starts = 4L,
+                          seed = 1L, tol = 1e-12, max_iter = 20000L))
+  table <- get_results(fit, "separation")
+  expect_identical(nrow(table), 4L)
+  expect_lt(max(abs(table$estimate - separation_by_hand(fit, vars))), 1e-10)
+  reference <- separation_numeric_delta(fit, vars)
+  expect_lt(max(abs(table$standard_error - reference$standard_error) /
+                  reference$standard_error), 1e-6)
+  expect_lt(max(abs(table$conf_low - reference$conf_low) / abs(reference$conf_low)), 1e-6)
+  expect_lt(max(abs(table$conf_high - reference$conf_high) / abs(reference$conf_high)), 1e-6)
+})
+
 test_that("the table is asked for: every other result is what it was", {
   fit <- separation_fit("VVI")
   catalogue <- latents:::.multilpa_catalogue(fit)
@@ -236,7 +253,7 @@ test_that("a bootstrap interval roughly agrees with the delta interval", {
   table <- get_results(fit, "separation")
   # Each resample is refitted by the same call and its two profiles ordered
   # as the fit's are on the first indicator, then the closed form.
-  ascending <- diff(fit$means[, "a"]) > 0
+  ascending <- diff(fit$means[, 1L]) > 0
   set.seed(1)
   draws <- vapply(seq_len(200L), function(index) {
     resample <- data[sample.int(nrow(data), replace = TRUE), ]
@@ -244,7 +261,7 @@ test_that("a bootstrap interval roughly agrees with the delta interval", {
                          n_starts = 2L, seed = 1L, variance_model = "varying",
                          covariance_model = "diagonal"))
     value <- separation_by_hand(refit)
-    same_order <- identical(diff(refit$means[, "a"]) > 0, ascending)
+    same_order <- identical(diff(refit$means[, 1L]) > 0, ascending)
     if (same_order) value else c(-value[1:3], value[[4L]])
   }, numeric(4))
   ratio <- apply(draws, 1L, stats::sd) / table$standard_error
