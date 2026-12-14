@@ -2010,6 +2010,11 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                   conditionMessage(condition)),
                             class = "latents_bad_inference_data", call = NULL))
       })
+    # The level-weight options of the fit (R/within-weights.R), read from the
+    # same data; without them this changes nothing.
+    supplied_weights <- .latents_apply_level_weights(
+      supplied_weights, attr(object$sampling_weights, "level_weights", exact = TRUE),
+      data, object$weights, object$group_index, object$n_groups)
     if (!isTRUE(all.equal(unname(supplied_weights),
                           unname(object$sampling_weights), tolerance = 1e-12))) {
       stop(errorCondition("data must reproduce the fitted sampling weights.",
