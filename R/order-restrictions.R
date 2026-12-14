@@ -271,19 +271,29 @@
   }))
   climbs <- lapply(starts, climb)
   best <- climbs[[which.min(vapply(climbs, `[[`, numeric(1), "value"))]]
-  if (!identical(best$convergence, 0L)) {
-    warning(warningCondition(sprintf(paste(
-      "The restricted maximisation stopped without converging (%s); the",
-      "estimates are not a restricted maximum. Raise `max_iter`."),
-      best$message %||% "iteration bound"),
-      class = "latents_unconverged", call = NULL))
-  }
   # Coordinates on a bound are set exactly on it.
   solution <- pmin(pmax(best$par, map$lower), map$upper)
-  fit$params <- .mixture_unpack(spec, drop(map$to_theta %*% solution), template)
+  # Convergence is judged on the Karush-Kuhn-Tucker conditions, not on the
+  # optimiser's code (at this precision L-BFGS-B often ends in its line
+  # search): the score, on each coordinate's standard-error scale, vanishes
+  # except where it pushes a coordinate against its bound.
+  slope <- gradient(solution)
+  blocked <- (solution <= map$lower & slope > 0) | (solution >= map$upper & slope < 0)
+  stationarity <- max(abs(slope * scale)[!blocked], 0)
+  converged <- is.finite(stationarity) && stationarity <= 1e-4
+  if (!converged) {
+    warning(warningCondition(sprintf(paste(
+      "The restricted maximisation did not converge (scaled score %.2g; %s);",
+      "the estimates are not a restricted maximum. Raise `max_iter`."),
+      stationarity, best$message %||% "iteration bound"),
+      class = "latents_unconverged", call = NULL))
+  }
+  params <- .mixture_unpack(spec, drop(map$to_theta %*% solution), template)
+  # The winning candidate may number the classes as another start did.
+  fit$params <- .mixture_order_classes(spec, params, .mixture_expectation(spec, params))
   fit$expectation <- .mixture_expectation(spec, fit$params, weighted = FALSE)
   fit$log_likelihood <- .mixture_expectation(spec, fit$params)$log_likelihood
-  fit$converged <- isTRUE(fit$converged) && identical(best$convergence, 0L)
+  fit$converged <- isTRUE(fit$converged) && converged
   fit
 }
 
