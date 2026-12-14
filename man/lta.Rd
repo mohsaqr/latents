@@ -54,7 +54,8 @@ lta(
   direct_effects = character(),
   time_model = c("discrete", "continuous"),
   cluster = NULL,
-  random_logits = NULL
+  random_logits = NULL,
+  transition_structure = c("free", "symmetric", "tridiagonal", "equal_moves")
 )
 }
 \arguments{
@@ -319,6 +320,8 @@ free in every known class and the measurement is shared (see
 \link{lta-options}).}
 
 \item{constraints}{\code{NULL} (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: \code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial probability), \code{to}, and \code{value} or \code{equal} (homogeneous transitions, one group class; see \link{latents-constraints}). With group classes, a table of the logits held equal across them (see \link{lta-options}).}
+
+\item{transition_structure}{The pattern of the transition matrix (homogeneous transitions, one group class): \code{"free"} (default), \code{"symmetric"} (the probability of moving from profile i to j equals that of moving from j to i), \code{"tridiagonal"} (moves to a non-adjacent profile fixed at \code{min_probability}) or \code{"equal_moves"} (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the \code{constraints} table it stands for and is not combined with \code{constraints}.}
 
 \item{group_covariates}{Unit-level columns, constant within a unit, that
 predict its group class by a multinomial logit (group class 1 the

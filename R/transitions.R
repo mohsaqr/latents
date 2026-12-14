@@ -717,6 +717,7 @@
 #'   free in every known class and the measurement is shared (see
 #'   [lta-options]).
 #' @param constraints `NULL` (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial probability), `to`, and `value` or `equal` (homogeneous transitions, one group class; see [latents-constraints]). With group classes, a table of the logits held equal across them (see [lta-options]).
+#' @param transition_structure The pattern of the transition matrix (homogeneous transitions, one group class): `"free"` (default), `"symmetric"` (the probability of moving from profile i to j equals that of moving from j to i), `"tridiagonal"` (moves to a non-adjacent profile fixed at `min_probability`) or `"equal_moves"` (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the `constraints` table it stands for and is not combined with `constraints`.
 #' @param group_covariates Unit-level columns, constant within a unit, that
 #'   predict its group class by a multinomial logit (group class 1 the
 #'   reference); needs two or more group classes. See [lta-options].
@@ -988,7 +989,9 @@ lta <- function(data, vars, id, n_profiles, time,
                             group_covariates = character(),
                             direct_effects = character(),
                             time_model = c("discrete", "continuous"),
-                            cluster = NULL, random_logits = NULL) {
+                            cluster = NULL, random_logits = NULL,
+                            transition_structure = c("free", "symmetric",
+                                                     "tridiagonal", "equal_moves")) {
   .latents_check_data_frame(data, substitute(data))
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
@@ -1041,7 +1044,10 @@ lta <- function(data, vars, id, n_profiles, time,
                             constraints = NULL, group_covariates = character(),
                             direct_effects = character(),
                             time_model = c("discrete", "continuous"), cluster = NULL,
-                            random_logits = NULL, call = NULL) {
+                            random_logits = NULL,
+                            transition_structure = c("free", "symmetric",
+                                                     "tridiagonal", "equal_moves"),
+                            call = NULL) {
   cores <- .latents_check_cores(cores)
   time_model <- .latents_match_formal(time_model)
   # Whether the caller chose an acceleration or left the default.
@@ -1129,6 +1135,11 @@ lta <- function(data, vars, id, n_profiles, time,
                             min_probability, seed, categorical)
   # Fixed and equal initial and transition probabilities
   # (R/transition-constraints.R): the homogeneous engine, one group class.
+  # A named structure of the transition matrix is written as that table
+  # (R/transition-structure.R).
+  transition_structure <- .latents_match_formal(transition_structure)
+  constraints <- .lta_structure_constraints(transition_structure, constraints,
+                                            n_profiles, min_probability)
   transition_constraints <- NULL
   if (!is.null(constraints) && !logit_constraints) {
     .lta_check_constraint_options(c(
