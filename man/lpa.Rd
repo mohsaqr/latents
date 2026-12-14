@@ -43,6 +43,9 @@ that are not continuous; \code{count_model} (Poisson, negative binomial,
 zero-inflated), \code{censoring} (\code{"below"}, \code{"above"}, \code{"both"}) and
 \code{ordinal_model} / \code{link} (adjacent-category, or cumulative logit or
 probit) choose their models.
+\item \code{positive}, \code{proportion}: indicators in \code{vars} that are greater than
+zero and skewed (\code{positive_model}: gamma, lognormal or Weibull) or
+proportions strictly between 0 and 1 (beta).
 \item \code{n_starts} (default 10) and \code{seed}: the number of starts and the seed
 that makes them reproducible.
 \item \code{boundary}: \code{"allow"} (default) or \code{"exclude"}, whether a solution

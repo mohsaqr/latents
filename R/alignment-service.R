@@ -424,6 +424,7 @@
     x$count_dispersion <- x$count_dispersion[order, , drop = FALSE]
     rownames(x$count_dispersion) <- labels
   }
+  x <- .latents_reorder_positive(x, order, labels)
   blocks <- intersect(c("count_inflation", "censored_means", "censored_variances"),
                       names(x))
   x[blocks] <- lapply(x[blocks], function(block) {

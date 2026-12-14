@@ -1573,7 +1573,8 @@ as.data.frame.summary_multilpa_enumeration <- function(x, row.names = NULL, opti
                                   "ordinal_intercepts", "ordinal_locations",
                                   "count_means", "count_dispersion", "count_inflation",
                                   "censored_means", "censored_variances",
-                                  "categorical_effects", "location_effects"),
+                                  "categorical_effects", "location_effects",
+                                  .latents_positive_blocks()),
                                 names(model))]
   parameters$means <- if (ncol(designs$x) > 0L) {
     sweep(model$means, 2L, designs$center, "-")

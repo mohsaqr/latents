@@ -42,7 +42,7 @@ predict.multilpa <- function(object, newdata = NULL,
                                    "count_dispersion", "count_inflation",
                                    "censored_means", "censored_variances",
                                    "direct_effects", "categorical_effects",
-                                   "location_effects"),
+                                   "location_effects", .latents_positive_blocks()),
                                  names(object))]
   if (isTRUE(object$noise)) {
     # The fit reports the noise share apart from the Gaussian profiles' shares

@@ -764,7 +764,9 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   carried <- c(responses = length(x$response_probabilities) > 0L,
                ordinal = !is.null(x$extra_data$ordinal),
                count_means = !is.null(x$extra_data$count),
-               censored = !is.null(x$extra_data$censored))
+               censored = !is.null(x$extra_data$censored),
+               positive = !is.null(x$extra_data$positive),
+               proportion = !is.null(x$extra_data$proportion))
   available <- names(carried)[carried & names(carried) %in% choices]
   if (length(available) == 0L) first else available[[1L]]
 }

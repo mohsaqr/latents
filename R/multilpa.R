@@ -1121,6 +1121,20 @@
 #'   number of trials: one whole number, or the name of a column of `data`
 #'   holding each unit's trials; or one of either per count indicator, named
 #'   by the indicators.
+#' @param positive Indicators holding numbers greater than zero (costs,
+#'   durations, reaction times), modelled with the skewed distribution
+#'   `positive_model` names, every profile with its own shape and scale.
+#'   `get_results(fit, "positive")` returns them with the mean they imply.
+#' @param positive_model The distribution of the `positive` indicators within
+#'   a profile: `"gamma"` (the default), `"lognormal"` (`shape` is the
+#'   standard deviation of the logarithm, `scale` the exponential of its
+#'   mean) or `"weibull"`.
+#' @param proportion Indicators holding proportions strictly between 0 and 1,
+#'   modelled as beta-distributed with one mean (logit link) and one precision
+#'   per profile (Ferrari and Cribari-Neto, 2004), so that the variance is
+#'   `mean * (1 - mean) / (1 + precision)`. `get_results(fit, "proportion")`
+#'   returns them. A value outside the support of a `positive` or `proportion`
+#'   indicator is refused (`latents_bad_data`).
 #' @param censored Indicators modelled as censored normal (Tobit; Tobin,
 #'   1958): a normal variable with a mean per profile, observed only within
 #'   bounds, so that a value at a bound stands for every value beyond it.
@@ -1440,6 +1454,9 @@ multilpa <- function(data, vars, id, n_profiles,
                        count_trials = NULL,
                        censored = character(),
                        censoring = c("below", "above", "both"),
+                       positive = character(),
+                       positive_model = c("gamma", "lognormal", "weibull"),
+                       proportion = character(),
                        ordinal_model = c("adjacent", "cumulative"),
                        link = c("logit", "probit"),
                        scaling = c("none", "person", "grand"),
@@ -1529,6 +1546,9 @@ multilpa <- function(data, vars, id, n_profiles,
                        count_trials = NULL,
                        censored = character(),
                        censoring = c("below", "above", "both"),
+                       positive = character(),
+                       positive_model = c("gamma", "lognormal", "weibull"),
+                       proportion = character(),
                        ordinal_model = c("adjacent", "cumulative"),
                        link = c("logit", "probit"),
                        scaling = c("none", "person", "grand"),
@@ -1939,6 +1959,15 @@ multilpa <- function(data, vars, id, n_profiles,
     "`fixed`" = length(fixed) > 0L, "`start`" = !is.null(start)), censored = censored)
   .latents_refuse_count_family(count, count_model, list(
     "covariates" = length(profile_covariates) + length(group_covariates) > 0L))
+  positive_model <- .latents_match_formal(positive_model)
+  .latents_check_positive_arguments(
+    vars, positive, proportion, typed = c(categorical, ordinal, count, censored),
+    unsupported = list(
+      "`prior`" = !is.null(prior), "`noise = TRUE`" = isTRUE(noise),
+      "`fixed`" = length(fixed) > 0L, "`start`" = !is.null(start),
+      "covariates" = length(profile_covariates) + length(group_covariates) > 0L,
+      "`direct_effects`" = length(direct_effects) > 0L,
+      "`constraints`" = !is.null(constraints)))
   if (length(profile_covariates) > 0L || length(group_covariates) > 0L) {
     result <- .multilpa_covariate_model(
       data = data, vars = vars, id = id, n_profiles = n_profiles,
@@ -1976,7 +2005,8 @@ multilpa <- function(data, vars, id, n_profiles,
   time_values <- .multilpa_time_values(data, time, id, vars)
   measurement <- .multilpa_prepare_indicators(data, vars, categorical,
                                             missing, min_probability,
-                                            other = c(ordinal, count, censored),
+                                            other = c(ordinal, count, censored,
+                                                      positive, proportion),
                                             weights = weights)
   # Ordinal categories and the count checks are judged on the rows of
   # positive weight, as the other indicators are (review 2026-10-27, CORE-2).
@@ -1990,6 +2020,8 @@ multilpa <- function(data, vars, id, n_profiles,
     extra, data, count_model, count_trials,
     contributing = .multilpa_contributing_rows(data, weights),
     unsupported = list("`direct_effects`" = length(direct_effects) > 0L))
+  extra <- .latents_add_positive(extra, data, positive, proportion, positive_model,
+                                 missing, .multilpa_contributing_rows(data, weights))
   if (!is.null(direct_terms)) {
     extra <- .latents_add_direct(extra, .latents_prepare_direct(
       data, direct_terms, vars, measurement$continuous, n_profiles))
@@ -2294,6 +2326,7 @@ multilpa <- function(data, vars, id, n_profiles,
   ordinal <- extra$ordinal
   counted <- is.null(extra) ||
     ((ncol(extra$count) %||% 0L) == 0L && (ncol(extra$censored) %||% 0L) == 0L &&
+       is.null(extra$positive) && is.null(extra$proportion) &&
        is.null(extra$direct) && is.null(extra$item_direct) &&
        is.null(extra$location_direct))
   # A half-observed pair row has an NA code, so it too makes the table

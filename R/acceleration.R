@@ -16,7 +16,8 @@
     "response_probabilities", "ordinal_intercepts",
     "ordinal_locations", "count_means", "count_dispersion", "count_inflation",
     "censored_means", "censored_variances", "direct_effects",
-    "categorical_effects", "location_effects", "loadings", "factor_covariances")
+    "categorical_effects", "location_effects", "loadings", "factor_covariances",
+    .latents_positive_blocks())
 }
 
 #' Flatten the updatable blocks of a parameter list
@@ -170,6 +171,7 @@
       any(probabilities > 1 + 1e-12)) {
     return(FALSE)
   }
+  if (!.latents_positive_valid(parameters)) return(FALSE)
   normalized <- function(totals) all(is.finite(totals) & abs(totals - 1) <= 1e-8)
   if (!is.null(parameters$profile_probabilities) &&
       !normalized(rowSums(parameters$profile_probabilities))) return(FALSE)
