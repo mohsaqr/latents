@@ -195,21 +195,32 @@
 
 #' Relabel every draw to a pivot
 #'
-#' Each draw takes the class order whose response probabilities are nearest
+#' Each draw takes the class order whose signature (response probabilities,
+#' or class means in units of the indicators' standard deviations) is nearest
 #' the pivot's, found by `.multilpa_match_order()`, the matcher that
 #' `align_labels()`, the bootstrap and multiple-imputation pooling use.
 #'
-#' @param draws Draws by parameters.
-#' @param pivot Classes-by-columns response probabilities of the pivot.
+#' @param draws Draws by parameters; every parameter block has one row per
+#'   class, stored column by column, the class sizes first.
+#' @param pivot Classes-by-features signature of the pivot.
+#' @param columns The columns of `draws` that hold the signature (default:
+#'   all but the class sizes).
+#' @param scale One divisor per feature, applied to the pivot and the draws.
 #' @return A list with the relabelled `draws` and `orders` (draws by classes:
 #'   new class `j` of a draw is its sampled class `orders[, j]`).
 #' @noRd
-.latents_gibbs_relabel <- function(draws, pivot) {
+.latents_gibbs_relabel <- function(draws, pivot,
+                                   columns = seq.int(nrow(pivot) + 1L, ncol(draws)),
+                                   scale = rep(1, ncol(pivot))) {
   n_classes <- nrow(pivot)
+  stopifnot("the pivot must have one row per class and one column per feature" =
+              length(columns) == length(pivot) && length(scale) == ncol(pivot))
+  divisor <- rep(scale, each = n_classes)
+  reference <- pivot / divisor
   position <- matrix(seq_len(ncol(draws)), n_classes)
   orders <- t(vapply(seq_len(nrow(draws)), function(draw) {
-    signature <- matrix(draws[draw, -seq_len(n_classes)], n_classes)
-    .multilpa_match_order(pivot, signature)
+    .multilpa_match_order(reference,
+                          matrix(draws[draw, columns] / divisor, n_classes))
   }, integer(n_classes)))
   if (n_classes == 1L) orders <- matrix(1L, nrow(draws), 1L)
   relabelled <- t(vapply(seq_len(nrow(draws)), function(draw) {
@@ -332,20 +343,17 @@
 #' (Rao-Blackwellised: the conditional probabilities, not the sampled
 #' classes).
 #'
-#' @param design The one-hot design.
 #' @param draws Relabelled draws by parameters.
-#' @param n_classes Number of classes.
+#' @param conditional A function of one draw (a parameter vector) returning
+#'   the units-by-classes membership probabilities at it.
 #' @return A units-by-classes matrix whose rows sum to one.
 #' @noRd
-.latents_bayes_membership <- function(design, draws, n_classes) {
-  classes <- seq_len(n_classes)
-  total <- matrix(0, nrow(design), n_classes)
+.latents_bayes_membership <- function(draws, conditional) {
+  total <- conditional(draws[1L, ])
   # A `for` loop accumulates one units-by-classes matrix per draw; applying
   # over draws would hold draws x units x classes numbers at once.
-  for (draw in seq_len(nrow(draws))) {
-    total <- total + .latents_gibbs_membership(
-      design, draws[draw, classes],
-      matrix(draws[draw, -classes], n_classes))$probabilities
+  for (draw in seq_len(nrow(draws))[-1L]) {
+    total <- total + conditional(draws[draw, ])
   }
   total / nrow(draws)
 }
@@ -370,11 +378,13 @@
 #' @param arguments The call's further arguments, as a named list.
 #' @param refused Named logical: features of `lca()` given in the call that
 #'   the sampler does not support.
-#' @param call The `lca()` call.
+#' @param call The `lca()` or `lpa()` call.
+#' @param engine The sampler: `.latents_bayes_lca` or `.latents_bayes_lpa`.
 #' @return An object of class `latents_bayes`.
 #' @noRd
-.latents_bayes_dispatch <- function(data, vars, n_classes, arguments, refused, call) {
-  accepted <- setdiff(names(formals(.latents_bayes_lca)),
+.latents_bayes_dispatch <- function(data, vars, n_classes, arguments, refused, call,
+                                    engine = .latents_bayes_lca) {
+  accepted <- setdiff(names(formals(engine)),
                       c("data", "vars", "n_classes", "call"))
   unknown <- setdiff(names(arguments), accepted)
   if (any(refused) || length(unknown) > 0L || is.null(names(arguments)) && length(arguments) > 0L) {
@@ -384,8 +394,122 @@
       paste(sprintf("`%s`", accepted), collapse = ", ")),
       class = "latents_bad_argument", call = NULL))
   }
-  do.call(.latents_bayes_lca, c(list(data = data, vars = vars, n_classes = n_classes),
-                                arguments, list(call = call)))
+  do.call(engine, c(list(data = data, vars = vars, n_classes = n_classes),
+                    arguments, list(call = call)))
+}
+
+#' Validate the sampler's settings
+#'
+#' @param vars,data The indicator names and the data.
+#' @param n_classes,n_chains,n_iter,burn_in,thin,seed,class_prior,pivot As in
+#'   `.latents_bayes_lca()`.
+#' @return A list of the validated settings.
+#' @noRd
+.latents_bayes_settings <- function(data, vars, n_classes, n_chains, n_iter,
+                                    burn_in, thin, seed, class_prior, pivot) {
+  if (!is.character(vars) || length(vars) < 1L || anyNA(vars) ||
+      anyDuplicated(vars) > 0L || !all(vars %in% names(data))) {
+    stop(errorCondition(
+      "`vars` must name distinct indicator columns of `data`.",
+      class = "latents_bad_argument", call = NULL))
+  }
+  settings <- list(
+    n_classes = .latents_bayes_count(n_classes, "n_classes"),
+    n_chains = .latents_bayes_count(n_chains, "n_chains"),
+    n_iter = .latents_bayes_count(n_iter, "n_iter", lower = 2L),
+    burn_in = .latents_bayes_count(burn_in, "burn_in", lower = 0L),
+    thin = .latents_bayes_count(thin, "thin"),
+    class_prior = .latents_bayes_positive(class_prior, "class_prior"),
+    pivot = .latents_match_arg(pivot, c("ml", "map"), "pivot"))
+  if (settings$burn_in + 4L * settings$thin > settings$n_iter) {
+    stop(errorCondition(
+      "`n_iter` must leave at least four kept sweeps after `burn_in` and `thin`.",
+      class = "latents_bad_argument", call = NULL))
+  }
+  .multilpa_check_seed(seed)
+  c(settings, list(seed = seed))
+}
+
+#' Relabel, summarise and assemble the chains of a sampler
+#'
+#' @param chains One list per chain with `draws` and `log_likelihood`.
+#' @param settings The validated settings.
+#' @param log_prior A function of the draws matrix giving one log prior
+#'   density per draw.
+#' @param pivot The classes-by-features signature of the ML solution, or
+#'   `NULL` for the draw of highest posterior density.
+#' @param columns,scale The signature's columns in a draw and its divisors.
+#' @param labels One row per parameter: `parameter`, `class`, `indicator`,
+#'   `category`.
+#' @param conditional A function of one draw giving the units-by-classes
+#'   membership probabilities.
+#' @param model `"lca"` or `"lpa"`.
+#' @param vars The indicator names.
+#' @param priors One line describing the priors, for `print()`.
+#' @param call The call to record.
+#' @return An object of class `latents_bayes`.
+#' @noRd
+.latents_bayes_result <- function(chains, settings, log_prior, pivot, columns, scale,
+                                  labels, conditional, model, vars, priors, call) {
+  n_classes <- settings$n_classes
+  classes <- seq_len(n_classes)
+  raw <- do.call(rbind, lapply(chains, `[[`, "draws"))
+  kept <- nrow(chains[[1L]]$draws)
+  chain <- rep(seq_len(settings$n_chains), each = kept)
+  log_posterior <- unlist(lapply(chains, `[[`, "log_likelihood")) + log_prior(raw)
+  pivot <- pivot %||% matrix(raw[which.max(log_posterior), columns], n_classes)
+  relabelled <- .latents_gibbs_relabel(raw, pivot, columns, scale)
+  draws <- relabelled$draws
+  colnames(draws) <- ifelse(
+    is.na(labels$indicator), sprintf("%s[%d]", labels$parameter, labels$class),
+    ifelse(is.na(labels$category),
+           sprintf("%s[%d,%s]", labels$parameter, labels$class, labels$indicator),
+           sprintf("%s[%d,%s,%s]", labels$parameter, labels$class, labels$indicator,
+                   labels$category)))
+  parameters <- .latents_bayes_summary(draws, chain, labels)
+  rownames(parameters) <- NULL
+
+  membership <- .latents_bayes_membership(draws, conditional)
+  posteriors <- data.frame(row = seq_len(nrow(membership)),
+                           class = max.col(membership, ties.method = "first"),
+                           membership)
+  names(posteriors) <- c("row", "class", sprintf("probability_%d", classes))
+
+  identity <- matrix(classes, nrow(draws), n_classes, byrow = TRUE)
+  moved <- rowSums(relabelled$orders != identity) > 0L
+  order_key <- apply(relabelled$orders, 1L, paste, collapse = "-")
+  # Within a chain, the draws that left the labelling the chain mostly sat in.
+  switched <- unlist(lapply(split(order_key, chain), function(key) {
+    key != names(which.max(table(key)))
+  }), use.names = FALSE)
+  chain_table <- data.frame(
+    chain = seq_len(settings$n_chains),
+    draws = kept,
+    relabelled = as.vector(tapply(moved, chain, mean)),
+    switched = as.vector(tapply(switched, chain, mean)),
+    smallest_class = vapply(seq_len(settings$n_chains), function(one) {
+      min(colMeans(draws[chain == one, classes, drop = FALSE]))
+    }, numeric(1)),
+    log_posterior = as.vector(tapply(log_posterior, chain, mean)))
+
+  fit <- structure(list(
+    parameters = parameters, posteriors = posteriors, chains = chain_table,
+    draws = data.frame(chain = chain,
+                       iteration = rep(seq.int(settings$burn_in + settings$thin,
+                                               settings$n_iter, by = settings$thin),
+                                       times = settings$n_chains),
+                       log_posterior = log_posterior, draws, check.names = FALSE),
+    relabelled = mean(moved), pivot = settings$pivot, model = model,
+    n_classes = n_classes, vars = vars, n = nrow(membership),
+    settings = settings, priors = priors, call = call), class = "latents_bayes")
+  worst <- .latents_bayes_extreme(parameters$rhat, max)
+  if (is.finite(worst) && worst > 1.1) {
+    warning(warningCondition(sprintf(paste(
+      "The chains have not converged: the largest R-hat is %.2f (above 1.1).",
+      "Run more sweeps (`n_iter`) or a longer `burn_in`."), worst),
+      class = "latents_no_converge", call = NULL))
+  }
+  fit
 }
 
 #' Fit a latent class model by Gibbs sampling
@@ -412,61 +536,31 @@
                                thin = 1L, seed = NULL, class_prior = 1,
                                item_prior = 1, pivot = c("ml", "map"),
                                call = NULL) {
-  if (!is.character(vars) || length(vars) < 1L || anyNA(vars) ||
-      anyDuplicated(vars) > 0L || !all(vars %in% names(data))) {
-    stop(errorCondition(
-      "`vars` must name distinct indicator columns of `data`.",
-      class = "latents_bad_argument", call = NULL))
-  }
-  n_classes <- .latents_bayes_count(n_classes, "n_classes")
-  n_chains <- .latents_bayes_count(n_chains, "n_chains")
-  n_iter <- .latents_bayes_count(n_iter, "n_iter", lower = 2L)
-  burn_in <- .latents_bayes_count(burn_in, "burn_in", lower = 0L)
-  thin <- .latents_bayes_count(thin, "thin")
-  if (burn_in + 4L * thin > n_iter) {
-    stop(errorCondition(
-      "`n_iter` must leave at least four kept sweeps after `burn_in` and `thin`.",
-      class = "latents_bad_argument", call = NULL))
-  }
-  class_prior <- .latents_bayes_positive(class_prior, "class_prior")
+  settings <- .latents_bayes_settings(data, vars, n_classes, n_chains, n_iter,
+                                      burn_in, thin, seed, class_prior, pivot)
   item_prior <- .latents_bayes_positive(item_prior, "item_prior")
-  pivot <- .latents_match_arg(pivot, c("ml", "map"), "pivot")
-  .multilpa_check_seed(seed)
+  settings$item_prior <- item_prior
+  n_classes <- settings$n_classes
+  class_prior <- settings$class_prior
 
   encoded <- .multilpa_encode_categorical(data[vars])
   design <- .latents_gibbs_design(encoded$codes, encoded$n_categories)
-  incomplete <- anyNA(encoded$codes)
 
   # The pivot is found before the sampler's seed is set, so the ML search
   # does not move the chains' stream.
-  pivot_fit <- if (identical(pivot, "ml")) {
-    lca(data, vars, n_classes = n_classes, seed = seed %||% 1L,
-        missing = if (incomplete) "fiml" else "error")
+  pivot_probabilities <- if (identical(settings$pivot, "ml")) {
+    pivot_fit <- lca(data, vars, n_classes = n_classes, seed = seed %||% 1L,
+                     missing = if (anyNA(encoded$codes)) "fiml" else "error")
+    unname(do.call(cbind, lapply(pivot_fit$response_probabilities[vars], as.matrix)))
   }
 
   .latents_local_seed(seed)
-  chains <- lapply(seq_len(n_chains), function(chain) {
-    .latents_gibbs_chain(design, n_classes, n_iter, burn_in, thin,
-                         class_prior, item_prior)
+  chains <- lapply(seq_len(settings$n_chains), function(chain) {
+    .latents_gibbs_chain(design, n_classes, settings$n_iter, settings$burn_in,
+                         settings$thin, class_prior, item_prior)
   })
-  raw <- do.call(rbind, lapply(chains, `[[`, "draws"))
-  kept <- nrow(chains[[1L]]$draws)
-  chain <- rep(seq_len(n_chains), each = kept)
-  log_likelihood <- unlist(lapply(chains, `[[`, "log_likelihood"))
-  log_posterior <- log_likelihood + .latents_gibbs_log_prior(
-    raw, n_classes, encoded$n_categories, class_prior, item_prior)
 
   classes <- seq_len(n_classes)
-  pivot_probabilities <- if (identical(pivot, "ml")) {
-    unname(do.call(cbind, lapply(pivot_fit$response_probabilities[vars], as.matrix)))
-  } else {
-    matrix(raw[which.max(log_posterior), -classes], n_classes)
-  }
-  stopifnot("the pivot must have one row per class and one column per category" =
-              identical(dim(pivot_probabilities), c(n_classes, ncol(design))))
-  relabelled <- .latents_gibbs_relabel(raw, pivot_probabilities)
-  draws <- relabelled$draws
-
   item <- attr(design, "item")
   labels <- data.frame(
     parameter = rep(c("class_size", "response_probability"),
@@ -476,56 +570,23 @@
     category = c(rep(NA_character_, n_classes),
                  rep(unlist(encoded$levels, use.names = FALSE), each = n_classes)),
     stringsAsFactors = FALSE)
-  colnames(draws) <- ifelse(
-    labels$parameter == "class_size", sprintf("class_size[%d]", labels$class),
-    sprintf("response_probability[%d,%s,%s]", labels$class, labels$indicator,
-            labels$category))
-  parameters <- .latents_bayes_summary(draws, chain, labels)
-  rownames(parameters) <- NULL
-
-  membership <- .latents_bayes_membership(design, draws, n_classes)
-  posteriors <- data.frame(row = seq_len(nrow(design)),
-                           class = max.col(membership, ties.method = "first"),
-                           membership)
-  names(posteriors) <- c("row", "class", sprintf("probability_%d", classes))
-
-  identity <- matrix(classes, nrow(draws), n_classes, byrow = TRUE)
-  moved <- rowSums(relabelled$orders != identity) > 0L
-  order_key <- apply(relabelled$orders, 1L, paste, collapse = "-")
-  # Within a chain, the draws that left the labelling the chain mostly sat in.
-  switched <- unlist(lapply(split(order_key, chain), function(key) {
-    key != names(which.max(table(key)))
-  }), use.names = FALSE)
-  chain_table <- data.frame(
-    chain = seq_len(n_chains),
-    draws = kept,
-    relabelled = as.vector(tapply(moved, chain, mean)),
-    switched = as.vector(tapply(switched, chain, mean)),
-    smallest_class = vapply(seq_len(n_chains), function(one) {
-      min(colMeans(draws[chain == one, classes, drop = FALSE]))
-    }, numeric(1)),
-    log_posterior = as.vector(tapply(log_posterior, chain, mean)))
-
-  fit <- structure(list(
-    parameters = parameters, posteriors = posteriors, chains = chain_table,
-    draws = data.frame(chain = chain,
-                       iteration = rep(seq.int(burn_in + thin, n_iter, by = thin),
-                                       times = n_chains),
-                       log_posterior = log_posterior, draws, check.names = FALSE),
-    relabelled = mean(moved), pivot = pivot,
-    n_classes = n_classes, vars = vars, n = nrow(design),
-    settings = list(n_chains = n_chains, n_iter = n_iter, burn_in = burn_in,
-                    thin = thin, seed = seed, class_prior = class_prior,
-                    item_prior = item_prior),
-    call = call), class = "latents_bayes")
-  worst <- .latents_bayes_extreme(parameters$rhat, max)
-  if (is.finite(worst) && worst > 1.1) {
-    warning(warningCondition(sprintf(paste(
-      "The chains have not converged: the largest R-hat is %.2f (above 1.1).",
-      "Run more sweeps (`n_iter`) or a longer `burn_in`."), worst),
-      class = "latents_no_converge", call = NULL))
-  }
-  fit
+  .latents_bayes_result(
+    chains, settings,
+    log_prior = function(raw) {
+      .latents_gibbs_log_prior(raw, n_classes, encoded$n_categories, class_prior,
+                               item_prior)
+    },
+    pivot = pivot_probabilities,
+    columns = seq.int(n_classes + 1L, n_classes * (1L + ncol(design))),
+    scale = rep(1, ncol(design)), labels = labels,
+    conditional = function(draw) {
+      .latents_gibbs_membership(design, draw[classes],
+                                matrix(draw[-classes], n_classes))$probabilities
+    },
+    model = "lca", vars = vars,
+    priors = sprintf("class sizes Dirichlet(%s), response probabilities Dirichlet(%s)",
+                     format(class_prior), format(item_prior)),
+    call = call)
 }
 
 #' @noRd
@@ -533,15 +594,14 @@
 print.latents_bayes <- function(x, ...) {
   settings <- x$settings
   cat(sprintf(
-    "Bayesian latent class analysis (Gibbs sampling): %d classes, %d indicators, %d units\n",
+    "Bayesian latent %s analysis (Gibbs sampling): %d classes, %d indicators, %d units\n",
+    if (identical(x$model, "lpa")) "profile" else "class",
     x$n_classes, length(x$vars), x$n))
   cat(sprintf(
     "%d chains of %d sweeps, burn-in %d, thinning %d: %d draws kept\n",
     settings$n_chains, settings$n_iter, settings$burn_in, settings$thin,
     nrow(x$draws)))
-  cat(sprintf(
-    "Priors: class sizes Dirichlet(%s), response probabilities Dirichlet(%s)\n",
-    format(settings$class_prior), format(settings$item_prior)))
+  cat(sprintf("Priors: %s\n", x$priors))
   cat(sprintf("Relabelled to the %s pivot: %.1f%% of the draws\n",
               if (identical(x$pivot, "ml")) "maximum likelihood" else
                 "highest posterior density",

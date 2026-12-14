@@ -81,6 +81,20 @@
 #' @param defaults Whose defaults fill in the arguments the call leaves out:
 #'   `"latents"` (default), the package's own, or `"mplus"`, those of Mplus
 #'   9.1. An argument given in the call always wins. See *Program defaults*.
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
+#'   augmentation of profile membership, for numeric indicators that are
+#'   uncorrelated within a profile and have profile-specific variances (the
+#'   structure `"VVI"`). The priors are independent: Dirichlet(`class_prior`)
+#'   on the profile sizes (default 1), a normal on every mean (`mean_prior =
+#'   c(mean, variance)`; default the indicator's mean and 100 times its
+#'   variance) and an inverse gamma on every variance (`variance_prior =
+#'   c(shape, scale)`; default shape 1 and the indicator's variance as scale).
+#'   The sampler takes, in `...`, only `n_chains`, `n_iter`, `burn_in`,
+#'   `thin`, `seed`, `class_prior`, `mean_prior`, `variance_prior` and
+#'   `pivot`, and returns a `latents_bayes` result with the tables described
+#'   for `estimator` in [lca()]; its parameters are `class_size`, `mean` and
+#'   `variance`.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. Printing it shows the log likelihood,
@@ -310,8 +324,15 @@
 #' @export
 lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
                 invariance = c("measurement", "full", "means", "none"),
-                defaults = c("latents", "mplus")) {
+                defaults = c("latents", "mplus"), estimator = c("ml", "bayes")) {
   .latents_check_data_frame(data, substitute(data))
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    return(.latents_bayes_dispatch(
+      data, vars, n_profiles, list(...),
+      c(known_class = !is.null(known_class), invariance = !missing(invariance),
+        defaults = !missing(defaults)),
+      match.call(), engine = .latents_bayes_lpa))
+  }
   .multilpa_single_level_call("lpa", "multilpa", list(...))
   preset <- .latents_preset_resolve(
     .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
