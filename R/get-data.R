@@ -351,6 +351,14 @@
 #'     per assigned class and truth value, with `n` and `share`. Needs
 #'     `data` and `truth` (one column of `data`), and takes
 #'     `by = "class"` (default) or `"group_class"`. Not in `"all"`.}
+#'   \item{`"standardized"`}{For a Gaussian fit with `variance = "varying"`
+#'     or `"equal"` and no random effects, the standardized intercept, slopes
+#'     and residual variance of each class: `class`, `parameter`, `term`,
+#'     `standardization` (`"stdyx"`, by the model standard deviation of the
+#'     response in the class and the sample standard deviation of the predictor;
+#'     `"stdy"`, by the response alone; `"std"`, the estimate itself),
+#'     `unstandardized`, `estimate`, `std_error` (delta method), `statistic`,
+#'     `p_value`, `conf_low`, `conf_high`. Not in `"all"`.}
 #' }
 #' Identifier columns that collide with output names use an `id_` or
 #' `cluster_` prefix, with a unique suffix if needed.

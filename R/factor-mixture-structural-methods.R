@@ -882,7 +882,11 @@ plot.latents_fmm_structural <- function(x, main = NULL, subtitle = NULL, ...) {
                  lapply(.latents_rotated(x), `[[`, "transform"),
                finite_sample = TRUE)
   if (!inference) return(view)
-  view$no_inference <- if (!is.null(x$weights)) {
+  view$no_inference <- if (!.latents_factor_diagonal_model(factor$variance_model)) {
+    paste("the unique variances are constrained (`variance_model = \"",
+          factor$variance_model, "\"`), which this table's standard errors do not",
+          " take; the loadings and unique-variance tables give theirs.", sep = "")
+  } else if (!is.null(x$weights)) {
     "the fit has sampling weights, which this table's standard errors do not take."
   } else if (!isTRUE(x$converged)) {
     "the fit did not converge."
