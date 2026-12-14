@@ -420,6 +420,26 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   argument given in the call
 #'   wins. See *Program defaults* in [lpa()]; `get_results(fit, "defaults")`
 #'   lists what the preset set.
+#' @param class_variables `NULL` (default), or a named list that assigns the
+#'   indicators to two class variables, such as
+#'   `list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))`. The model then
+#'   has two latent class variables, each measured by its own indicators;
+#'   `n_classes` gives a number of classes for each, such as
+#'   `c(a = 2, b = 3)`, and `vars` can be left out. The fit has class
+#'   `latents_class_variables`; `as.data.frame(fit, what = )` returns its
+#'   tables: `"items"` (item probabilities per class variable), `"joint"`,
+#'   `"marginal"` and `"conditional"` (the class tables; the conditional
+#'   table is that of the second class variable given the first),
+#'   `"regression"` (the same table as logits of the second class variable on
+#'   the first, last classes as reference), `"posterior"`, `"classification"`
+#'   and `"fit"`. Besides the model arguments such a fit takes `n_starts`
+#'   (default 10), `seed`, `max_iter` and `tol`. Standard errors are not
+#'   computed yet.
+#' @param association With `class_variables`, the joint distribution of the
+#'   two class variables: `"saturated"` (default), a full table of joint class
+#'   probabilities, which is also the regression of the second class variable
+#'   on the first; or `"independent"`, the product of the two marginal
+#'   distributions.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -610,8 +630,25 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #' @export
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none"), constraints = NULL,
-                defaults = c("latents", "mplus")) {
+                defaults = c("latents", "mplus"), class_variables = NULL,
+                association = c("saturated", "independent")) {
   .latents_check_data_frame(data, substitute(data))
+  # Several class variables are a model of their own (R/class-variables.R);
+  # without `class_variables` the call is the one it always was.
+  if (!is.null(class_variables)) {
+    if (!is.null(known_class) || !is.null(constraints)) {
+      stop(errorCondition(paste(
+        "A model with `class_variables` does not take `known_class` or",
+        "`constraints`."), class = "latents_bad_argument", call = NULL))
+    }
+    return(.scv_fit(data, class_variables, n_classes, association,
+                    if (missing(vars)) NULL else vars, list(...), match.call()))
+  }
+  if (!missing(association)) {
+    stop(errorCondition(
+      "`association` applies to a model with `class_variables`.",
+      class = "latents_bad_argument", call = NULL))
+  }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
     stop(errorCondition(

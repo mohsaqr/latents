@@ -13,7 +13,9 @@ lca(
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
   constraints = NULL,
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  class_variables = NULL,
+  association = c("saturated", "independent")
 )
 }
 \arguments{
@@ -86,6 +88,28 @@ proportions} in \code{\link[=lpa]{lpa()}}.}
 argument given in the call
 wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
 lists what the preset set.}
+
+\item{class_variables}{\code{NULL} (default), or a named list that assigns the
+indicators to two class variables, such as
+\code{list(a = c("u1", "u2", "u3"), b = c("u4", "u5", "u6"))}. The model then
+has two latent class variables, each measured by its own indicators;
+\code{n_classes} gives a number of classes for each, such as
+\code{c(a = 2, b = 3)}, and \code{vars} can be left out. The fit has class
+\code{latents_class_variables}; \code{as.data.frame(fit, what = )} returns its
+tables: \code{"items"} (item probabilities per class variable), \code{"joint"},
+\code{"marginal"} and \code{"conditional"} (the class tables; the conditional
+table is that of the second class variable given the first),
+\code{"regression"} (the same table as logits of the second class variable on
+the first, last classes as reference), \code{"posterior"}, \code{"classification"}
+and \code{"fit"}. Besides the model arguments such a fit takes \code{n_starts}
+(default 10), \code{seed}, \code{max_iter} and \code{tol}. Standard errors are not
+computed yet.}
+
+\item{association}{With \code{class_variables}, the joint distribution of the
+two class variables: \code{"saturated"} (default), a full table of joint class
+probabilities, which is also the regression of the second class variable
+on the first; or \code{"independent"}, the product of the two marginal
+distributions.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
