@@ -285,9 +285,6 @@ test_that("a two-class design is recovered, with the right parameter count", {
     error <- matrix(table$standard_error, 2L)
     error <- rbind(error[first, ], error[-first, ])
     expect_true(all(abs(estimate - truth) < 4 * error), info = model)
-    assigned <- max.col(fit$posteriors)
-    agreement <- mean((assigned == first) == (design$profile == 1L))
-    expect_gte(agreement, 0.85)
     if (dispersed) {
       expect_true(all(abs(fit$count_dispersion - 0.15) <
                         4 * table$dispersion_standard_error), info = model)
@@ -298,8 +295,12 @@ test_that("a two-class design is recovered, with the right parameter count", {
         design$data[[name]], model, fit$count_means[, name],
         if (dispersed) fit$count_dispersion[, name], design$data$trials)
     }))
-    by_hand <- sum(log(drop(exp(by_profile) %*% colMeans(fit$posteriors))))
-    expect_equal(fit$log_likelihood, by_hand, tolerance = 1e-6, info = model)
+    joint <- sweep(exp(by_profile), 2L, as.numeric(fit$profile_probabilities), "*")
+    expect_equal(fit$log_likelihood, sum(log(rowSums(joint))), tolerance = 1e-6,
+                 info = model)
+    # Modal assignment from the fitted parameters (Bayes' rule on `joint`).
+    agreement <- mean((max.col(joint) == first) == (design$profile == 1L))
+    expect_gte(agreement, 0.85)
     # Invariant: relabelling the rows does not change the fit.
     shuffled <- count_family_fit(design$data[rev(seq_len(nrow(design$data))), ],
                                  c("a", "b", "c"), 2, count_model = model,
@@ -325,7 +326,7 @@ test_that("a constant and a column of trials agree, and lpa() takes the model be
                              count_model = "binomial", count_trials = 8,
                              n_starts = 4, seed = 1), "latents_single_level")
   expect_true(through_lpa$converged)
-  expect_identical(through_lpa$n_parameters, 1L + 2L + 2L + 6L)
+  expect_equal(through_lpa$n_parameters, 1 + 2 + 2 + 6)
   expect_true(all(through_lpa$count_means > 0 & through_lpa$count_means < 1))
 })
 
@@ -343,7 +344,7 @@ test_that("missing counts contribute nothing", {
     block
   }))
   expect_equal(fit$log_likelihood,
-               sum(log(drop(exp(by_profile) %*% colMeans(fit$posteriors)))),
+               sum(log(drop(exp(by_profile) %*% as.numeric(fit$profile_probabilities)))),
                tolerance = 1e-6)
   expect_error(count_family_fit(data, c("a", "b", "c"), 2, count_model = "binomial",
                                 count_trials = "trials"), class = "latents_bad_data")
@@ -381,11 +382,11 @@ test_that("the default Poisson fit is untouched", {
     }, numeric(nrow(design$data)))
   }))
   expect_equal(fit$log_likelihood,
-               sum(log(drop(exp(by_profile) %*% colMeans(fit$posteriors)))),
+               sum(log(drop(exp(by_profile) %*% as.numeric(fit$profile_probabilities)))),
                tolerance = 1e-8)
   expect_null(fit$extra_data$count_trials)
   expect_identical(fit$extra_data$count_model, "poisson")
-  expect_identical(fit$n_parameters, 7L)
+  expect_equal(fit$n_parameters, 7)
   explicit <- count_family_fit(design$data, c("a", "b", "c"), 2, count_model = "poisson")
   expect_identical(explicit$log_likelihood, fit$log_likelihood)
   expect_identical(explicit$count_means, fit$count_means)
