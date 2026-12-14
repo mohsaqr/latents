@@ -311,8 +311,9 @@
     contribution[pieces$observed, ] <- pieces$log_density
     contribution
   })
-  if (!offset) return(Reduce(`+`, c(ordinal, count, censored), total))
-  blocks <- c(lapply(c(ordinal, censored), function(block) {
+  positive <- .latents_positive_log_density(extra, parameters, n_rows, n_profiles)
+  if (!offset) return(Reduce(`+`, c(ordinal, count, censored, positive), total))
+  blocks <- c(lapply(c(ordinal, censored, positive), function(block) {
     list(log_density = block, offset = rep(0, n_rows))
   }), count)
   # Remove each indicator's common contribution before summing: a huge
@@ -504,7 +505,8 @@
                 dimnames = list(NULL, colnames(extra$ordinal))),
        count_means = count_means, count_dispersion = count_dispersion,
        count_inflation = count_inflation),
-    .latents_censored_maximize_all(extra, posteriors, previous))
+    .latents_censored_maximize_all(extra, posteriors, previous),
+    .latents_positive_maximize(extra, posteriors, previous))
   # The indicators with direct effects are solved with them
   # (R/direct-location.R), from the closed form above at a start.
   if (is.null(extra$location_direct)) return(blocks)
@@ -541,7 +543,7 @@
 .latents_extra_clustering <- function(extra) {
   if (is.null(extra)) return(NULL)
   columns <- cbind(extra$ordinal, if (!is.null(extra$count)) log1p(extra$count),
-                   extra$censored)
+                   extra$censored, .latents_positive_clustering(extra))
   if (is.null(columns) || ncol(columns) == 0L) return(NULL)
   matrix(vapply(seq_len(ncol(columns)), function(j) {
     value <- columns[, j]
@@ -563,6 +565,7 @@
                (ncol(extra$count) %||% 0L) * .latents_zero_inflated(extra) * n_profiles +
                (ncol(extra$censored) %||% 0L) *
                  (n_profiles + .latents_censored_variance_rows(extra, n_profiles)) +
+               .latents_positive_n_parameters(extra, n_profiles) +
                NROW(extra$direct$effects) + NROW(extra$item_direct$effects) +
                NROW(extra$location_direct$effects))
 }
@@ -572,7 +575,7 @@
 #' @noRd
 .latents_extra_matrix <- function(extra) {
   if (is.null(extra)) return(NULL)
-  cbind(extra$ordinal, extra$count, extra$censored)
+  cbind(extra$ordinal, extra$count, extra$censored, extra$positive, extra$proportion)
 }
 
 #' Validate the ordinal and count indicator names and their pairings
@@ -641,6 +644,7 @@
     dimnames(parameters$censored_variances) <- list(profile_names,
                                                     colnames(extra$censored))
   }
+  parameters <- .latents_label_positive(parameters, profile_names)
   # A class-varying effect's name starts with its class.
   class_prefix <- function(effects) {
     class <- effects$class %||% rep(NA_integer_, nrow(effects))
@@ -779,8 +783,9 @@
                             escape(item_effects$indicator), escape(item_effects$covariate),
                             ifelse(is.na(item_class), "", paste0(",", item_class))))
   }
-  unlist(c(ordinal, count, censored, list(location_direct), list(categorical_direct),
-           list(direct)))
+  unlist(c(ordinal, count, censored,
+           .latents_positive_coordinates(parameters, extra, n_profiles, scale),
+           list(location_direct), list(categorical_direct), list(direct)))
 }
 
 #' Number of ordinal and count coordinates (the same on both scales)
@@ -816,11 +821,12 @@
     list(means = take(n_profiles),
          variances = rep_len(exp(take(variance_rows)), n_profiles))
   })
+  positive <- .latents_positive_decode(take, extra, n_profiles)
   location_direct <- take(NROW(extra$location_direct$effects))
   categorical_direct <- take(NROW(extra$item_direct$effects))
   direct <- take(NROW(extra$direct$effects))
   stopifnot("the extra coordinates must be used exactly" = at == length(theta))
-  list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
+  c(positive, list(ordinal_intercepts = if (length(ordinal) == 0L) NULL else
          lapply(ordinal, `[[`, "intercepts"),
        ordinal_locations = if (length(ordinal) == 0L) NULL else
          matrix(vapply(ordinal, `[[`, numeric(n_profiles), "locations"), n_profiles),
@@ -837,7 +843,7 @@
        direct_effects = if (length(direct) == 0L) NULL else direct,
        location_effects = if (length(location_direct) == 0L) NULL else location_direct,
        categorical_effects = if (length(categorical_direct) == 0L) NULL else
-         categorical_direct)
+         categorical_direct))
 }
 
 #' Scores of the ordinal and count coordinates
@@ -925,7 +931,9 @@
   # block (R/direct-location.R).
   location <- if (is.null(extra$location_direct)) NULL else
     list(.latents_location_effect_scores(extra, posteriors, parameters))
-  rows <- do.call(cbind, c(ordinal, count, censored, location))
+  rows <- do.call(cbind, c(ordinal, count, censored,
+                           .latents_positive_scores(extra, posteriors, parameters),
+                           location))
   n_out <- if (is.null(group_index)) 1L else max(group_index)
   indicator_scores <- if (is.null(rows)) matrix(numeric(0), n_out, 0L) else
     if (is.null(group_index)) matrix(colSums(rows), 1L) else
@@ -951,8 +959,11 @@
   # p (1 - p).
   is_log <- startsWith(names(natural), "count_mean") |
     startsWith(names(natural), "count_dispersion") |
-    startsWith(names(natural), "censored_variance")
-  is_logit <- startsWith(names(natural), "count_inflation")
+    startsWith(names(natural), "censored_variance") |
+    startsWith(names(natural), "positive_") |
+    startsWith(names(natural), "proportion_precision")
+  is_logit <- startsWith(names(natural), "count_inflation") |
+    startsWith(names(natural), "proportion_mean")
   diag(ifelse(is_log, natural, ifelse(is_logit, natural * (1 - natural), 1)),
        nrow = length(natural))
 }
@@ -1061,7 +1072,8 @@
         .latents_count_frame(x, data = data), "data")),
     if (!is.null(x$extra_data$censored))
       list(censored = .multilpa_table(function(x, data = NULL)
-        .latents_censored_frame(x, data = data), "data")))
+        .latents_censored_frame(x, data = data), "data")),
+    .latents_positive_catalogue(x))
 }
 
 #' Draw ordinal and count indicators from a fit, given each row's profile
@@ -1107,7 +1119,8 @@
     drawn
   })
   names(count) <- colnames(extra$count)
-  c(ordinal, count, .latents_draw_censored(object, profile))
+  c(ordinal, count, .latents_draw_censored(object, profile),
+    .latents_draw_positive(object, profile))
 }
 
 #' Encode new rows' ordinal and count indicators as a fit encoded its own
@@ -1185,7 +1198,7 @@
   if (.latents_cumulative(extra)) {
     result[c("ordinal_model", "ordinal_link")] <- extra[c("ordinal_model", "ordinal_link")]
   }
-  result
+  c(result, .latents_positive_like(extra, newdata))
 }
 
 #' Print the ordinal and count indicators of a fit
@@ -1210,6 +1223,7 @@
       "censored %s (censored normal; get_results(x, \"censored\"))",
       paste(sprintf("%s (%s)", colnames(x$extra_data$censored), x$extra_data$censoring),
             collapse = ", ")),
+    .latents_print_positive(x),
     if (!is.null(x$extra_data$direct)) sprintf(
       "direct effects %s (get_results(x, \"direct_effects\"))",
       paste(.latents_direct_terms(x$extra_data$direct$effects), collapse = ", ")),
@@ -1242,7 +1256,8 @@
     extra$censored[, j]
   })
   names(censored) <- colnames(extra$censored)
-  c(ordinal, count, censored)
+  c(ordinal, count, censored, as.data.frame(extra$positive),
+    as.data.frame(extra$proportion))
 }
 
 #' Tidy labels of the ordinal and count coordinates
@@ -1314,7 +1329,9 @@
                paste0(profiles[pmax(item_class, 1L)], ":", item_effects$category)),
         .latents_term(item_effects$indicator, item_effects$covariate), "direct_effect")
   }
-  do.call(rbind, c(list(empty), ordinal, count, censored, list(location_direct),
+  do.call(rbind, c(list(empty), ordinal, count, censored,
+                   .latents_positive_labels(extra, profiles, free),
+                   list(location_direct),
                    list(categorical_direct), list(direct)))
 }
 
@@ -1354,6 +1371,7 @@
     extra$censored_floor <- .latents_censored_floor(extra)
     extra$censored <- extra$censored[rows, , drop = FALSE]
   }
+  extra <- .latents_positive_rows(extra, rows)
   if (!is.null(extra$direct)) {
     extra$direct$covariates <- extra$direct$covariates[rows, , drop = FALSE]
   }
