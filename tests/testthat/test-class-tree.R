@@ -188,7 +188,10 @@ test_that("a one-class design gives no split", {
   expect_gt(nodes$criterion_with, nodes$criterion_without)
   posteriors <- as.data.frame(tree, what = "posteriors")
   expect_identical(posteriors$posterior, rep(1, nrow(items)))
-  expect_identical(nrow(as.data.frame(tree, what = "parameters")), 0L)
+  parameters <- as.data.frame(tree, what = "parameters")
+  expect_identical(nrow(parameters), 0L)
+  expect_identical(names(parameters), c("parent", "node", "indicator", "category",
+                                        "probability", "threshold"))
 })
 
 test_that("continuous indicators: a nested design is a depth-2 tree", {

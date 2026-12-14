@@ -363,7 +363,19 @@ class_tree <- function(data, vars, type = c("lca", "lpa"),
     cbind(data.frame(parent = rep(parent, nrow(table)), node = child),
           table[setdiff(names(table), "profile")])
   })
-  result <- do.call(rbind, tables) %||% data.frame()
+  # A tree without a kept split has no class parameters: the same columns,
+  # no rows.
+  if (length(tables) == 0L) {
+    measures <- if (identical(x$type, "lca")) {
+      data.frame(indicator = character(), category = character(),
+                 probability = numeric(), threshold = numeric())
+    } else {
+      data.frame(indicator = character(), mean = numeric(), variance = numeric(),
+                 standard_deviation = numeric())
+    }
+    return(cbind(data.frame(parent = integer(), node = integer()), measures))
+  }
+  result <- do.call(rbind, tables)
   result <- result[order(result$node), , drop = FALSE]
   rownames(result) <- NULL
   result
