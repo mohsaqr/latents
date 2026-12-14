@@ -21,6 +21,12 @@ skip_on_cran()
   data
 }
 
+# Largest absolute difference below an absolute tolerance (the kit's tolerances
+# are absolute; `expect_equal()` compares relatively).
+expect_close <- function(object, expected, tolerance) {
+  expect_lt(max(abs(unlist(object) - unlist(expected))), tolerance)
+}
+
 .scv_binary <- function(p) cbind(1 - p, p)
 
 # D1 of the kit.
@@ -67,38 +73,35 @@ skip_on_cran()
 
 test_that("an independent model is two separate latent class models (T1, T2, T7)", {
   fit <- .scv_fit_d1("independent")
-  separate_a <- lca(.scv_d1$data, .scv_d1$sets$a, 2, n_starts = 10, seed = 1, tol = 1e-10)
-  separate_b <- lca(.scv_d1$data, .scv_d1$sets$b, 3, n_starts = 10, seed = 1, tol = 1e-10)
+  separate_a <- quietly(lca(.scv_d1$data, .scv_d1$sets$a, 2, n_starts = 10, seed = 1,
+                            tol = 1e-10))
+  separate_b <- quietly(lca(.scv_d1$data, .scv_d1$sets$b, 3, n_starts = 10, seed = 1,
+                            tol = 1e-10))
   expect_s3_class(fit, "latents_class_variables")
   expect_true(fit$converged)
-  expect_equal(fit$log_likelihood,
-               separate_a$log_likelihood + separate_b$log_likelihood, tolerance = 1e-5,
-               scale = 1)
+  expect_close(fit$log_likelihood,
+               separate_a$log_likelihood + separate_b$log_likelihood, tolerance = 1e-5)
   expect_identical(fit$n_parameters,
                    as.integer(separate_a$n_parameters + separate_b$n_parameters))
   expect_identical(fit$n_parameters, as.integer(1 + 2 + 2 * 3 + 3 * (3 + 2)))
   # Classes are matched by their sorted shares and their sorted probabilities
   # of each indicator's first category.
   marginal <- as.data.frame(fit, what = "marginal")
-  expect_equal(sort(subset(marginal, class_variable == "a")$probability),
-               sort(as.vector(separate_a$profile_probabilities)), tolerance = 1e-3,
-               scale = 1)
-  expect_equal(sort(subset(marginal, class_variable == "b")$probability),
-               sort(as.vector(separate_b$profile_probabilities)), tolerance = 1e-3,
-               scale = 1)
+  expect_close(sort(subset(marginal, class_variable == "a")$probability),
+               sort(as.vector(separate_a$profile_probabilities)), tolerance = 1e-3)
+  expect_close(sort(subset(marginal, class_variable == "b")$probability),
+               sort(as.vector(separate_b$profile_probabilities)), tolerance = 1e-3)
   ordered <- function(items, shares) {
     lapply(items, function(item) unname(item[order(shares), , drop = FALSE]))
   }
-  expect_equal(
+  expect_close(
     ordered(fit$item_probabilities$a, rowSums(fit$joint)),
     ordered(unname(separate_a$response_probabilities[.scv_d1$sets$a]),
-            as.vector(separate_a$profile_probabilities)),
-    tolerance = 1e-3, scale = 1, ignore_attr = TRUE)
-  expect_equal(
+            as.vector(separate_a$profile_probabilities)), tolerance = 1e-3)
+  expect_close(
     ordered(fit$item_probabilities$b, colSums(fit$joint)),
     ordered(unname(separate_b$response_probabilities[.scv_d1$sets$b]),
-            as.vector(separate_b$profile_probabilities)),
-    tolerance = 1e-3, scale = 1, ignore_attr = TRUE)
+            as.vector(separate_b$profile_probabilities)), tolerance = 1e-3)
   # The joint table of an independent model is the product of its margins.
   expect_equal(unname(fit$joint),
                unname(outer(rowSums(fit$joint), colSums(fit$joint))),
@@ -110,18 +113,17 @@ test_that("a saturated model is a constrained C1*C2-class model (T3, T4, T7)", {
   mapped <- .scv_mapped(fit)
   expect_true(fit$converged)
   # By hand.
-  expect_equal(.scv_plain_log_likelihood(.scv_d1$data, mapped$shares, mapped$items),
-               fit$log_likelihood, tolerance = 1e-8, scale = 1)
+  expect_close(.scv_plain_log_likelihood(.scv_d1$data, mapped$shares, mapped$items),
+               fit$log_likelihood, tolerance = 1e-8)
   # By the released single-class-variable density.
   indicators <- unlist(.scv_d1$sets, use.names = FALSE)
   codes <- vapply(indicators, function(indicator) {
     match(as.character(.scv_d1$data[[indicator]]), colnames(mapped$items[[indicator]]))
   }, integer(nrow(.scv_d1$data)))
   density <- .multilpa_categorical_log_density(codes, unname(mapped$items[indicators]))
-  expect_equal(sum(log(rowSums(exp(density) * rep(mapped$shares, each = nrow(codes))))),
-               fit$log_likelihood, tolerance = 1e-8, scale = 1)
-  expect_equal(.scv_log_likelihood(fit, .scv_d1$data), fit$log_likelihood,
-               tolerance = 1e-10, scale = 1)
+  expect_close(sum(log(rowSums(exp(density) * rep(mapped$shares, each = nrow(codes))))),
+               fit$log_likelihood, tolerance = 1e-8)
+  expect_close(.scv_log_likelihood(fit, .scv_d1$data), fit$log_likelihood, tolerance = 1e-10)
   expect_identical(fit$n_parameters, as.integer(5 + 2 * 3 + 3 * (3 + 2)))
   # Nesting: independent within saturated within the unrestricted 6-class model.
   independent <- .scv_fit_d1("independent")
@@ -223,15 +225,14 @@ test_that("missing responses are skipped, not dropped", {
       ifelse(is.na(value), 1, value)
     }))
   }, numeric(600))
-  expect_equal(sum(log(rowSums(by_hand))), fit$log_likelihood, tolerance = 1e-8,
-               scale = 1)
+  expect_close(sum(log(rowSums(by_hand))), fit$log_likelihood, tolerance = 1e-8)
 })
 
 test_that("lca() without class_variables is the call it always was", {
   indicators <- .scv_d1$sets$a
-  before <- multilca(.scv_d1$data, indicators, id = NULL, n_profiles = 2, n_starts = 2,
-                     seed = 1)
-  after <- lca(.scv_d1$data, indicators, 2, n_starts = 2, seed = 1)
+  before <- quietly(multilca(.scv_d1$data, indicators, id = NULL, n_profiles = 2,
+                             n_starts = 2, seed = 1))
+  after <- quietly(lca(.scv_d1$data, indicators, 2, n_starts = 2, seed = 1))
   expect_s3_class(after, "multilpa")
   expect_identical(after$log_likelihood, before$log_likelihood)
   expect_identical(after$response_probabilities, before$response_probabilities)
