@@ -20,6 +20,13 @@
 #   ml   L = sum_i log sum_t pi_t D[t, W_i] exp(l_i(theta_t)), with the class
 #     sizes pi and the classification errors D of step one held fixed, as for
 #     a continuous outcome (Vermunt, 2010; Bakk, Tekle and Vermunt, 2013).
+#   two_stage   L = sum_i log sum_t p_it exp(l_i(theta_t)), with p_it the
+#     posterior of class t for unit i in the stage-one model. It is the joint
+#     log likelihood of the stage-one model and the time with the stage-one
+#     parameters held at their estimates, less a constant (the stage-one log
+#     likelihood): the two-stage joint estimator of Proust-Lima et al. (2023),
+#     lcmm::externVar(method = "twoStageJoint"), and the two-step estimator
+#     of Bakk and Kuha (2018). Standard errors hold stage one fixed.
 #
 # References: Bolck, A., Croon, M., & Hagenaars, J. (2004). Estimating latent
 # structure models with categorical variables: one-step versus three-step
@@ -28,7 +35,12 @@
 # Political Analysis, 18, 450-469. Bakk, Z., Tekle, F. B., & Vermunt, J. K.
 # (2013). Estimating the association between latent class membership and
 # external variables using bias-adjusted three-step approaches. Sociological
-# Methodology, 43, 272-311.
+# Methodology, 43, 272-311. Bakk, Z., & Kuha, J. (2018). Two-step estimation
+# of models between latent classes and external variables. Psychometrika, 83,
+# 871-892. Proust-Lima, C., Saulnier, T., Philipps, V., et al. (2023).
+# Describing complex disease progression using joint latent class models for
+# multivariate longitudinal markers and clinical endpoints. Statistics in
+# Medicine, 42, 3996-4014.
 
 #' The survival families of step three
 #' @noRd
@@ -82,7 +94,7 @@
   }
   if (known || identical(step_one, "estimated") || identical(method, "lanza")) {
     bad("A time to an event (`event`) is available for `step_one = \"fixed\"`, the",
-        "methods \"bch\", \"ml\", \"proportional\" and \"modal\", and fits without known",
+        "methods \"bch\", \"ml\", \"two_stage\", \"proportional\" and \"modal\", and fits without known",
         "classes.", class = "latents_unsupported_three_step")
   }
   time <- data[[outcome]]
@@ -328,7 +340,7 @@
 #' @param pieces The classified units (`posteriors`, `modal`, `n_classes`).
 #' @param time,status The times and event indicators, one per unit.
 #' @param family The survival family.
-#' @param method `"bch"`, `"ml"`, `"proportional"` or `"modal"`.
+#' @param method `"bch"`, `"ml"`, `"two_stage"`, `"proportional"` or `"modal"`.
 #' @param level,ci_level,contrast,adjust,vcov_type,variance As in
 #'   [three_step()].
 #' @return A `latents_table`: one row per class and parameter (`"location"`,
@@ -346,10 +358,18 @@
     stop(errorCondition("No event is observed: every time is censored.",
                         class = "latents_bad_outcome", call = NULL))
   }
-  if (identical(method, "ml")) {
-    errors <- .multilpa_error_matrix(pieces)
-    fixed <- t(errors[, pieces$modal, drop = FALSE]) *
-      matrix(.multilpa_step_sizes(pieces), n, k, byrow = TRUE)
+  likelihood <- method %in% c("ml", "two_stage")
+  if (likelihood) {
+    fixed <- if (identical(method, "two_stage")) {
+      # Stage two of the two-stage joint estimator: the class of a unit has
+      # its stage-one posterior as prior (a posterior of exactly zero is kept
+      # off the log's bound).
+      pmax(pieces$posteriors, 1e-300)
+    } else {
+      errors <- .multilpa_error_matrix(pieces)
+      t(errors[, pieces$modal, drop = FALSE]) *
+        matrix(.multilpa_step_sizes(pieces), n, k, byrow = TRUE)
+    }
     # Starts: the posterior-weighted fits and the BCH fits, where they exist;
     # where neither does, the pooled model in every class.
     starts <- list(
@@ -375,8 +395,9 @@
     fit <- runs[[which.max(vapply(runs, `[[`, numeric(1), "log_likelihood"))]]
     # A class the model gives no event has a flat likelihood in its location:
     # where the search stops is not an estimate, whatever its gradient.
-    .step3_survival_require_events(fit$flat, colSums(fit$responsibilities * status),
-                                   "ML step-three model")
+    .step3_survival_require_events(
+      fit$flat, colSums(fit$responsibilities * status),
+      if (identical(method, "two_stage")) "two-stage joint model" else "ML step-three model")
     if (!fit$converged) {
       warning(warningCondition(paste(
         "The step-three survival model did not converge, so its estimates are not",
@@ -452,7 +473,7 @@
   rownames(result) <- NULL
   attr(result, "vcov_type") <- vcov_type
   attr(result, "family") <- family
-  if (identical(method, "ml")) {
+  if (likelihood) {
     attr(result, "variance") <- variance
     attr(result, "log_likelihood") <- fit$log_likelihood
   }

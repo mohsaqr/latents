@@ -10,7 +10,7 @@ three_step(
   data,
   outcome,
   level = c("individuals", "groups"),
-  method = c("bch", "proportional", "modal", "ml", "lanza"),
+  method = c("bch", "proportional", "modal", "ml", "lanza", "two_stage"),
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
@@ -107,7 +107,14 @@ covariate relaxes the equal-variance assumption (Bakk, Oberski and
 Vermunt 2016). Numeric outcomes at \code{level = "individuals"}, without
 \code{covariates}, \code{confounders} or \code{family}; the standard errors are the
 sandwich of the weighted means and ignore that the step-one weights
-are estimated.
+are estimated;
+\item \code{"two_stage"}: the two-stage joint estimator of a time to an event
+(\code{event}; Bakk and Kuha 2018; \code{lcmm::externVar(method = "twoStageJoint")}). The joint likelihood of the step-one model and the
+time is maximized over the survival model alone, with the step-one
+parameters held at their estimates: each unit's class has its
+step-one posterior probability as prior. \code{variance = "equal"} with
+the Weibull \code{family} gives the classes proportional hazards. The
+standard errors hold step one fixed.
 }
 
 \code{"proportional"} and \code{"modal"} are the uncorrected comparisons the
