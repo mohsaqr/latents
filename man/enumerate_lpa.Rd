@@ -46,7 +46,9 @@ must then be left out.}
 \item{...}{Further arguments for \code{\link[=multilpa]{multilpa()}}, used for every candidate,
 such as \code{missing} (\code{"error"} or \code{"fiml"}), \code{n_starts}, \code{seed},
 \code{boundary} (\code{"allow"} or \code{"exclude"}) and \code{categorical}. \code{id} and
-\code{n_group_classes} are not accepted.}
+\code{n_group_classes} are not accepted. \code{cv}, a number of folds, adds the
+cross-validated log likelihood of every candidate, as in
+\code{\link[=enumerate_classes]{enumerate_classes()}}.}
 
 \item{defaults}{As in \code{\link[=lpa]{lpa()}}, for every candidate: \code{"latents"} (default),
 or \code{"mplus"}. Under \code{"mplus"} every candidate has equal

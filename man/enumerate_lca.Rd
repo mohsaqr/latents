@@ -26,7 +26,8 @@ such as \code{missing} (\code{"error"} or \code{"fiml"}), \code{n_starts}, \code
 neither is \code{model}: a latent class model has no covariance structure.
 Every indicator is categorical unless named in \code{ordinal} or \code{count}.
 \code{categorical} is accepted but has no further effect; its names must be
-in \code{vars}.}
+in \code{vars}. \code{cv}, a number of folds, adds the cross-validated log
+likelihood of every candidate, as in \code{\link[=enumerate_classes]{enumerate_classes()}}.}
 
 \item{defaults}{As in \code{\link[=lca]{lca()}}, for every candidate: \code{"latents"} (default),
 or \code{"mplus"}; each candidate records the preset.}

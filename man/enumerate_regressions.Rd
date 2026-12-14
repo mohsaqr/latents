@@ -13,7 +13,8 @@ enumerate_regressions(
   bootstrap = 0L,
   bootstrap_starts = 3L,
   seed = NULL,
-  ...
+  ...,
+  cv = NULL
 )
 }
 \arguments{
@@ -58,6 +59,21 @@ mixture \code{"occasion"} or \code{"occasion_by_class"};
 the class counts are this function's own arguments, and the models are
 fitted without a stored covariance matrix. A name that is not an
 argument of \code{mixture_regression()} is refused.}
+
+\item{cv}{\code{NULL} (default, no cross-validation) or a number of folds, 2
+or more. The units (the units of \code{id}, or the rows without \code{id}) are
+split into \code{cv} folds from \code{seed}; every model is refitted on all folds
+but one and the held-out units are scored under those estimates. The
+table gains \code{cv_log_likelihood} (the held-out log likelihood, marginal
+over the classes, summed over folds; higher is better), \code{cv_mean} (per
+unit), \code{cv_se} (the standard deviation of the per-unit means of the
+folds over the square root of the number of folds), \code{cv_folds_converged} and
+\code{cv_absolute_error} (the cross-validation error of Nielsen et al.,
+2014: the mean absolute difference between a held-out outcome and the
+class means weighted by the posterior class probabilities of the held-out
+unit, all under the training estimates; \code{NA} for a binomial,
+ordinal or nominal outcome). \code{cv} equal to the
+number of units is leave-one-out. Not available with \code{weights}.}
 }
 \value{
 An object of class \code{latents_regression_enumeration}. Its table

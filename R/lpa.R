@@ -689,7 +689,9 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #' @param ... Further arguments for [multilpa()], used for every candidate,
 #'   such as `missing` (`"error"` or `"fiml"`), `n_starts`, `seed`,
 #'   `boundary` (`"allow"` or `"exclude"`) and `categorical`. `id` and
-#'   `n_group_classes` are not accepted.
+#'   `n_group_classes` are not accepted. `cv`, a number of folds, adds the
+#'   cross-validated log likelihood of every candidate, as in
+#'   [enumerate_classes()].
 #' @param defaults As in [lpa()], for every candidate: `"latents"` (default),
 #'   or `"mplus"`. Under `"mplus"` every candidate has equal
 #'   variances unless `model` (or a structure in `...`) is given; each
@@ -776,7 +778,8 @@ enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...,
 #'   neither is `model`: a latent class model has no covariance structure.
 #'   Every indicator is categorical unless named in `ordinal` or `count`.
 #'   `categorical` is accepted but has no further effect; its names must be
-#'   in `vars`.
+#'   in `vars`. `cv`, a number of folds, adds the cross-validated log
+#'   likelihood of every candidate, as in [enumerate_classes()].
 #' @param defaults As in [lca()], for every candidate: `"latents"` (default),
 #'   or `"mplus"`; each candidate records the preset.
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]

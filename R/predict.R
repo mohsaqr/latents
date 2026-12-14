@@ -13,6 +13,27 @@ predict.multilpa <- function(object, newdata = NULL,
                                  "It takes `newdata` and `type`.")
   prepared <- if (is.null(newdata)) .multilpa_training_rows(object) else
     .multilpa_prediction_rows(object, newdata)
+  parameters <- .multilpa_prediction_parameters(object, prepared)
+  if (identical(type, "density")) {
+    return(data.frame(row = prepared$rows,
+                      log_density = .multilpa_row_log_density(
+                        prepared, parameters)))
+  }
+  expectation <- .multilpa_expectation(prepared$x, prepared$group_index,
+                                       parameters, prepared$codes,
+                                       extra = prepared$extra)
+  .latents_relabel(.multilpa_prediction_table(object, prepared, expectation,
+                                              posteriors = identical(type, "posterior")),
+                   object)
+}
+
+#' The fitted parameters the E-step takes for prepared rows
+#' @param object A `multilpa` fit.
+#' @param prepared The rows, from `.multilpa_training_rows()` or
+#'   `.multilpa_prediction_rows()`.
+#' @return The parameter list of `.multilpa_expectation()`.
+#' @noRd
+.multilpa_prediction_parameters <- function(object, prepared) {
   parameters <- object[intersect(c("means", "variances", "covariances",
                                    "profile_probabilities",
                                    "group_probabilities",
@@ -41,17 +62,7 @@ predict.multilpa <- function(object, newdata = NULL,
     parameters$noise_log_density <- ifelse(observed == 0L, 0,
                                            -log(object$hypervolume))
   }
-  if (identical(type, "density")) {
-    return(data.frame(row = prepared$rows,
-                      log_density = .multilpa_row_log_density(
-                        prepared, parameters)))
-  }
-  expectation <- .multilpa_expectation(prepared$x, prepared$group_index,
-                                       parameters, prepared$codes,
-                                       extra = prepared$extra)
-  .latents_relabel(.multilpa_prediction_table(object, prepared, expectation,
-                                              posteriors = identical(type, "posterior")),
-                   object)
+  parameters
 }
 
 #' @noRd
