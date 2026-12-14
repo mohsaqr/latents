@@ -13,7 +13,8 @@ lca(
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
   constraints = NULL,
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  factor_levels = NULL
 )
 }
 \arguments{
@@ -86,6 +87,20 @@ proportions} in \code{\link[=lpa]{lpa()}}.}
 argument given in the call
 wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
 lists what the preset set.}
+
+\item{factor_levels}{\code{NULL} (default), or the number of ordered levels of each
+discrete factor, for a latent class factor model (Magidson and Vermunt
+2001; Latent GOLD's DFactor): \code{3} is one factor with three levels, \code{c(2, 2)}
+two independent dichotomous factors. The levels of a factor have the equally
+spaced scores 0 to 1, the classes are the combinations of the levels, and
+the logit of each response category against the first is an intercept plus
+one loading per factor times its score, so the response probabilities are
+restricted instead of free in every class. Leave \code{n_classes} out. The
+controls are \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed} and \code{missing}; the fit
+has class \code{latents_discrete_factors}, and \code{as.data.frame(fit, what = )}
+returns \code{"parameters"} (intercepts and loadings with standard errors),
+\code{"levels"} (level probabilities), \code{"classes"}, \code{"probabilities"} (the
+implied response probabilities of every class) or \code{"posteriors"}.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
