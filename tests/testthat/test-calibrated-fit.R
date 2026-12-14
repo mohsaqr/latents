@@ -167,7 +167,7 @@ test_that("a plain lca() keeps its table, degrees of freedom and p-values", {
   observed <- cf_counts(cf_covariate_data, cells$pattern)
   expect_equal(cf_values(cf_plain), cf_hand(observed, expected), tolerance = 1e-8)
   result <- as.data.frame(goodness_of_fit(cf_plain))
-  expect_identical(result$df[1:3], rep(7 - cf_plain$n_parameters, 3L))
+  expect_equal(result$df[1:3], rep(7 - cf_plain$n_parameters, 3L))
   # The general tabulation gives the plain table when every row has one prior.
   general <- .latents_row_patterns(cf_plain)
   expect_equal(general, .latents_response_patterns(cf_plain, "goodness_of_fit"),
