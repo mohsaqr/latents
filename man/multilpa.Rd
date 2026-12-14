@@ -43,8 +43,10 @@ multilpa(
   ordinal = character(),
   count = character(),
   count_model = c("poisson", "negative_binomial", "zero_inflated_poisson",
-    "zero_inflated_negative_binomial"),
+    "zero_inflated_negative_binomial", "binomial", "beta_binomial", "truncated_poisson",
+    "truncated_negative_binomial"),
   count_dispersion = c("varying", "equal"),
+  count_trials = NULL,
   censored = character(),
   censoring = c("below", "above", "both"),
   ordinal_model = c("adjacent", "cumulative"),
@@ -253,10 +255,28 @@ Poisson or NB2 count with excess zeros, a zero with probability \code{pi}
 (the inflation, one per profile and indicator) and the count otherwise
 (Lambert, 1992); Mplus's \verb{COUNT ARE u (i)} and \code{(nbi)}. The value
 names are those of \code{\link[=mixture_regression]{mixture_regression()}}'s \code{family}.
-}}
+\item \code{"binomial"}, \code{"beta_binomial"}: the count is a number of successes
+of \code{count_trials} trials, with one success probability per profile;
+the beta-binomial adds an intra-class correlation \code{rho} for counts
+more dispersed than a binomial, variance
+\code{n * p * (1 - p) * (1 + (n - 1) * rho)} (Skellam, 1948).
+\item \code{"truncated_poisson"}, \code{"truncated_negative_binomial"}: the Poisson
+or NB2 count observed only when positive (Grogger & Carson, 1991),
+for indicators that cannot be zero.
+}
 
-\item{count_dispersion}{Under a negative-binomial \code{count_model}, one
-dispersion per profile (\code{"varying"}, default) or one shared (\code{"equal"}).}
+In \code{get_results(fit, "count_means")} the \code{mean} of a binomial model is
+the success probability and that of a truncated model the rate of the
+count before truncation; \code{dispersion} is \code{rho} or \code{alpha}.}
+
+\item{count_dispersion}{Under a negative-binomial or beta-binomial
+\code{count_model}, one dispersion per profile (\code{"varying"}, default) or one
+shared (\code{"equal"}).}
+
+\item{count_trials}{Under a binomial or beta-binomial \code{count_model}, the
+number of trials: one whole number, or the name of a column of \code{data}
+holding each unit's trials; or one of either per count indicator, named
+by the indicators.}
 
 \item{censored}{Indicators modelled as censored normal (Tobit; Tobin,
 1958): a normal variable with a mean per profile, observed only within

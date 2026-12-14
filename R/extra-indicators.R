@@ -269,6 +269,12 @@
       return(if (offset) list(log_density = contribution, offset = rep(0, n_rows)) else
         contribution)
     }
+    if (.latents_count_family(extra)) {
+      # Binomial and zero-truncated counts (R/count-families.R).
+      contribution <- .latents_count_family_block(extra, parameters, j)
+      return(if (offset) list(log_density = contribution, offset = rep(0, n_rows)) else
+        contribution)
+    }
     value <- extra$count[, j]
     observed <- !is.na(value)
     contribution <- matrix(0, n_rows, n_profiles)
@@ -457,7 +463,14 @@
   }
   count_dispersion <- NULL
   count_inflation <- NULL
-  if (.latents_zero_inflated(extra)) {
+  family_solved <- TRUE
+  if (.latents_count_family(extra)) {
+    # Binomial and zero-truncated counts (R/count-families.R).
+    solved <- .latents_count_family_maximize_all(extra, posteriors, previous, count_means)
+    count_means <- solved$count_means
+    count_dispersion <- solved$count_dispersion
+    family_solved <- solved$solved
+  } else if (.latents_zero_inflated(extra)) {
     # Zero-inflated: an inner EM over the structural zeros, from the current
     # point or, at the start, the Poisson means, a moment dispersion and the
     # excess share of zeros.
@@ -505,6 +518,7 @@
        count_means = count_means, count_dispersion = count_dispersion,
        count_inflation = count_inflation),
     .latents_censored_maximize_all(extra, posteriors, previous))
+  if (!family_solved) attr(blocks, "solved") <- FALSE
   # The indicators with direct effects are solved with them
   # (R/direct-location.R), from the closed form above at a start.
   if (is.null(extra$location_direct)) return(blocks)
@@ -899,6 +913,9 @@
     if (located("count", j)) {
       return(.latents_location_pieces(extra, parameters, "count", j, posteriors)$scores)
     }
+    if (.latents_count_family(extra)) {
+      return(.latents_count_family_score_columns(extra, posteriors, parameters, j))
+    }
     value <- extra$count[, j]
     observed <- !is.na(value)
     means <- parameters$count_means[, j]
@@ -1095,6 +1112,12 @@
   })
   names(ordinal) <- colnames(extra$ordinal)
   count <- lapply(seq_len(ncol(extra$count) %||% 0L), function(j) {
+    if (.latents_count_family(extra)) {
+      return(.latents_count_family_draw(
+        extra, object$count_means[profile, j], object$count_dispersion[profile, j],
+        if (is.null(extra$count_trials)) NULL else
+          rep_len(extra$count_trials[, j], length(profile))))
+    }
     means <- object$count_means[profile, j] * exp(shift_of("count", j))
     drawn <- as.numeric(if (.latents_negative_binomial(extra)) {
       stats::rnbinom(length(profile), size = 1 / object$count_dispersion[profile, j],
@@ -1202,6 +1225,8 @@
     if (length(x$count) > 0L) sprintf(
       "count %s (%s; get_results(x, \"count_means\"))",
       paste(x$count, collapse = ", "),
+      if (.latents_count_family(x$extra_data))
+        .latents_count_family_label(x$extra_data) else
       paste0(if (.latents_zero_inflated(x$extra_data)) "zero-inflated ",
              if (.latents_negative_binomial(x$extra_data)) sprintf(
                "negative binomial, %s dispersion", x$extra_data$count_dispersion) else
@@ -1350,6 +1375,9 @@
   if (is.null(extra)) return(NULL)
   if (!is.null(extra$ordinal)) extra$ordinal <- extra$ordinal[rows, , drop = FALSE]
   if (!is.null(extra$count)) extra$count <- extra$count[rows, , drop = FALSE]
+  if (!is.null(extra$count_trials)) {
+    extra$count_trials <- extra$count_trials[rows, , drop = FALSE]
+  }
   if (!is.null(extra$censored)) {
     extra$censored_floor <- .latents_censored_floor(extra)
     extra$censored <- extra$censored[rows, , drop = FALSE]
@@ -1421,7 +1449,10 @@
 #' Does a fit model its counts as negative binomial (zero-inflated or not)?
 #' @noRd
 .latents_negative_binomial <- function(extra) {
-  .mixture_overdispersed(extra$count_model %||% "poisson")
+  # Also the beta-binomial and the truncated negative binomial
+  # (R/count-families.R), which keep their dispersion in the same block.
+  .mixture_overdispersed(extra$count_model %||% "poisson") ||
+    .latents_count_family_dispersed(extra$count_model %||% "poisson")
 }
 
 #' How many dispersion rows each negative-binomial count indicator has
@@ -1448,7 +1479,8 @@
     if (length(count) == 0L && !identical(count_model, "poisson"))
       list(count_model = count_model),
     if (identical(count_dispersion, "equal") &&
-        (length(count) == 0L || !.mixture_overdispersed(count_model)))
+        (length(count) == 0L || !(.mixture_overdispersed(count_model) ||
+                                    .latents_count_family_dispersed(count_model))))
       list(count_dispersion = count_dispersion))
   # Reached through lpa(), lca(), multilca() and the enumerations too, so the
   # message names the model rather than one verb.

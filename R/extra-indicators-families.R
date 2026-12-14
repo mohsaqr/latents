@@ -24,7 +24,9 @@
 #' The count models of the count indicators
 #' @noRd
 .latents_count_models <- c("poisson", "negative_binomial", "zero_inflated_poisson",
-                           "zero_inflated_negative_binomial")
+                           "zero_inflated_negative_binomial", "binomial",
+                           "beta_binomial", "truncated_poisson",
+                           "truncated_negative_binomial")
 
 #' Does a fit's count model carry a structural-zero probability?
 #' @noRd

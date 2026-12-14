@@ -1098,8 +1098,25 @@
 #'     (the inflation, one per profile and indicator) and the count otherwise
 #'     (Lambert, 1992); Mplus's `COUNT ARE u (i)` and `(nbi)`. The value
 #'     names are those of [mixture_regression()]'s `family`.
-#' @param count_dispersion Under a negative-binomial `count_model`, one
-#'   dispersion per profile (`"varying"`, default) or one shared (`"equal"`).
+#'   * `"binomial"`, `"beta_binomial"`: the count is a number of successes
+#'     of `count_trials` trials, with one success probability per profile;
+#'     the beta-binomial adds an intra-class correlation `rho` for counts
+#'     more dispersed than a binomial, variance
+#'     `n * p * (1 - p) * (1 + (n - 1) * rho)` (Skellam, 1948).
+#'   * `"truncated_poisson"`, `"truncated_negative_binomial"`: the Poisson
+#'     or NB2 count observed only when positive (Grogger & Carson, 1991),
+#'     for indicators that cannot be zero.
+#'
+#'   In `get_results(fit, "count_means")` the `mean` of a binomial model is
+#'   the success probability and that of a truncated model the rate of the
+#'   count before truncation; `dispersion` is `rho` or `alpha`.
+#' @param count_dispersion Under a negative-binomial or beta-binomial
+#'   `count_model`, one dispersion per profile (`"varying"`, default) or one
+#'   shared (`"equal"`).
+#' @param count_trials Under a binomial or beta-binomial `count_model`, the
+#'   number of trials: one whole number, or the name of a column of `data`
+#'   holding each unit's trials; or one of either per count indicator, named
+#'   by the indicators.
 #' @param censored Indicators modelled as censored normal (Tobit; Tobin,
 #'   1958): a normal variable with a mean per profile, observed only within
 #'   bounds, so that a value at a bound stands for every value beyond it.
@@ -1410,8 +1427,12 @@ multilpa <- function(data, vars, id, n_profiles,
                        count = character(),
                        count_model = c("poisson", "negative_binomial",
                                        "zero_inflated_poisson",
-                                       "zero_inflated_negative_binomial"),
+                                       "zero_inflated_negative_binomial",
+                                       "binomial", "beta_binomial",
+                                       "truncated_poisson",
+                                       "truncated_negative_binomial"),
                        count_dispersion = c("varying", "equal"),
+                       count_trials = NULL,
                        censored = character(),
                        censoring = c("below", "above", "both"),
                        ordinal_model = c("adjacent", "cumulative"),
@@ -1492,8 +1513,12 @@ multilpa <- function(data, vars, id, n_profiles,
                        count = character(),
                        count_model = c("poisson", "negative_binomial",
                                        "zero_inflated_poisson",
-                                       "zero_inflated_negative_binomial"),
+                                       "zero_inflated_negative_binomial",
+                                       "binomial", "beta_binomial",
+                                       "truncated_poisson",
+                                       "truncated_negative_binomial"),
                        count_dispersion = c("varying", "equal"),
+                       count_trials = NULL,
                        censored = character(),
                        censoring = c("below", "above", "both"),
                        ordinal_model = c("adjacent", "cumulative"),
@@ -1878,6 +1903,8 @@ multilpa <- function(data, vars, id, n_profiles,
   .latents_check_extra_arguments(vars, categorical, ordinal, count, list(
     "`prior`" = !is.null(prior), "`noise = TRUE`" = isTRUE(noise),
     "`fixed`" = length(fixed) > 0L, "`start`" = !is.null(start)), censored = censored)
+  .latents_refuse_count_family(count, count_model, list(
+    "covariates" = length(profile_covariates) + length(group_covariates) > 0L))
   if (length(profile_covariates) > 0L || length(group_covariates) > 0L) {
     result <- .multilpa_covariate_model(
       data = data, vars = vars, id = id, n_profiles = n_profiles,
@@ -1925,6 +1952,10 @@ multilpa <- function(data, vars, id, n_profiles,
                              contributing = .multilpa_contributing_rows(data, weights),
                              censored = censored, censoring = censoring),
       count_model, count_dispersion), variance_model), ordinal_model, link)
+  extra <- .latents_set_count_family(
+    extra, data, count_model, count_trials,
+    contributing = .multilpa_contributing_rows(data, weights),
+    unsupported = list("`direct_effects`" = length(direct_effects) > 0L))
   if (!is.null(direct_terms)) {
     extra <- .latents_add_direct(extra, .latents_prepare_direct(
       data, direct_terms, vars, measurement$continuous, n_profiles))
