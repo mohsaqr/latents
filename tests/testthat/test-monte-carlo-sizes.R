@@ -4,7 +4,10 @@
 
 sizes_population <- function(distance) {
   set.seed(8)
-  design <- data.frame(y1 = stats::rnorm(150), y2 = stats::rnorm(150))
+  # The carrier sample has the population's two classes (75 rows each), so
+  # that neither class of the given values is empty in it.
+  shift <- rep(c(0, distance), each = 75L)
+  design <- data.frame(y1 = stats::rnorm(150) + shift, y2 = stats::rnorm(150) + shift)
   lpa(design, c("y1", "y2"), n_profiles = 2, model = "EEI", max_iter = 0,
       start = list(means = rbind(c(0, 0), c(distance, distance)),
                    variances = rbind(c(1, 1), c(1, 1)),
@@ -16,9 +19,9 @@ sizes_criteria <- c("aic", "bic", "sabic", "icl")
 
 # Failed replications are part of a small-sample study: they are counted in
 # `n_invalid`, and their warning is not what these tests are about.
-sizes_study <- function(distance, n, seed, reps = 20L, ...) {
+sizes_study <- function(population, n, seed, reps = 20L, ...) {
   withCallingHandlers(
-    monte_carlo(sizes_population(distance), n = n, reps = reps, n_classes = 1:3,
+    monte_carlo(population, n = n, reps = reps, n_classes = 1:3,
                 n_starts = 2, seed = seed, criteria = sizes_criteria, ...),
     latents_failed_replicates = function(condition) invokeRestart("muffleWarning"))
 }
@@ -26,7 +29,7 @@ sizes_study <- function(distance, n, seed, reps = 20L, ...) {
 separated <- local({
   study <- NULL
   function() {
-    if (is.null(study)) study <<- sizes_study(4, c(200, 400), seed = 11)
+    if (is.null(study)) study <<- sizes_study(sizes_population(4), c(200, 400), seed = 11)
     study
   }
 })
@@ -63,7 +66,7 @@ test_that("a well-separated design picks the true number of classes nearly alway
 
 test_that("a tiny sample of close classes does not pick the true number", {
   skip_on_cran()
-  study <- sizes_study(1, c(20, 40), seed = 12)
+  study <- sizes_study(sizes_population(1), c(20, 40), seed = 12)
   bic <- subset(as.data.frame(study), criterion == "bic" & n == 20)
   expect_gt(bic$n_valid, 0L)
   expect_lte(bic$correct, 0.5)
@@ -136,28 +139,30 @@ test_that("the shares are the criterion's choices counted over the replications"
 
 test_that("one seed reproduces a study, whatever the order of the sample sizes", {
   skip_on_cran()
+  # The population is built first: building it draws from the caller's stream.
+  population <- sizes_population(4)
   kind <- RNGkind()
   set.seed(42)
   expected <- stats::runif(1)
   set.seed(42)
-  first <- sizes_study(4, c(150, 60), seed = 3, reps = 6L)
+  first <- sizes_study(population, c(150, 60), seed = 3, reps = 6L)
   expect_identical(RNGkind(), kind)
   expect_identical(stats::runif(1), expected)
-  second <- sizes_study(4, c(150, 60), seed = 3, reps = 6L)
-  reversed <- sizes_study(4, c(60, 150), seed = 3, reps = 6L)
+  second <- sizes_study(population, c(150, 60), seed = 3, reps = 6L)
+  reversed <- sizes_study(population, c(60, 150), seed = 3, reps = 6L)
   expect_identical(as.data.frame(second), as.data.frame(first))
   expect_identical(as.data.frame(reversed), as.data.frame(first))
   expect_identical(get_candidates(reversed), get_candidates(first))
   expect_identical(get_best(reversed), get_best(first))
   expect_identical(as.data.frame(first)$n, rep(c(60L, 150L), each = 4L))
   # A sample size's rows are the study at that size alone under the seed.
-  alone <- sizes_study(4, 60, seed = 3, reps = 6L)
+  alone <- sizes_study(population, 60, seed = 3, reps = 6L)
   expect_s3_class(alone, "latents_monte_carlo")
   together <- subset(get_candidates(first), n == 60, select = -n)
   row.names(together) <- NULL
   expect_identical(together, get_candidates(alone))
   # Another seed is another study.
-  other <- sizes_study(4, c(150, 60), seed = 4, reps = 6L)
+  other <- sizes_study(population, c(150, 60), seed = 4, reps = 6L)
   expect_false(identical(get_candidates(other)$log_likelihood,
                          get_candidates(first)$log_likelihood))
 })
