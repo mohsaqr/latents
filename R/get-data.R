@@ -1008,7 +1008,7 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     .multilpa_diagnostic_catalogue(),
     # Identification, unit log likelihoods and influence (R/inference-output.R);
     # built when asked for, so `what = "all"` and summary() are what they were.
-    .io_catalogue(),
+    .io_catalogue(x),
     .multilpa_sequence_catalogue(x),
     .multilpa_provenance_catalogue(x),
     # Only a fit made with a preset of another program's defaults has it.

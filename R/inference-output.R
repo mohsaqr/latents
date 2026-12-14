@@ -18,8 +18,20 @@
 #' @return `NULL`, invisibly; `latents_bad_argument` otherwise.
 #' @noRd
 .io_require_plain <- function(x, what) {
+  reason <- .io_plain_reason(x)
+  if (is.null(reason)) return(invisible(NULL))
+  stop(errorCondition(sprintf(
+    "%s is available for a plain lpa() or lca() fit; this object is refused because %s.",
+    what, reason), class = "latents_bad_argument", call = NULL))
+}
+
+#' Why a fit is not a plain lpa() or lca() fit
+#' @param x Any object.
+#' @return `NULL` for a plain fit, otherwise the reason as a clause.
+#' @noRd
+.io_plain_reason <- function(x) {
   other <- c("multilpa_covariates", "multilpa_transitions", "multilpa_known_class")
-  reason <- if (!inherits(x, "multilpa") || inherits(x, other) ||
+  if (!inherits(x, "multilpa") || inherits(x, other) ||
                 !isTRUE(x$single_level) || !identical(as.integer(x$n_group_classes), 1L)) {
     "it is not a single-level fit without covariates"
   } else if (isTRUE(x$noise)) {
@@ -38,10 +50,6 @@
   } else if (.latents_is_factor_structure(x$covariance_structure)) {
     "it is a factor mixture"
   } else NULL
-  if (is.null(reason)) return(invisible(NULL))
-  stop(errorCondition(sprintf(
-    "%s is available for a plain lpa() or lca() fit; this object is refused because %s.",
-    what, reason), class = "latents_bad_argument", call = NULL))
 }
 
 #' The likelihood of a plain fit as functions of its free coordinates
@@ -499,10 +507,13 @@
 
 #' The catalogue entries of the inference outputs
 #'
-#' Built when asked for, never by `what = "all"` or `summary()`.
-#' @return A named list of catalogue entries.
+#' Built when asked for, never by `what = "all"` or `summary()`. Only a plain
+#' lpa() or lca() fit has them, so every other fit's catalogue is what it was.
+#' @param x A fitted model.
+#' @return A named list of catalogue entries, empty for another fit.
 #' @noRd
-.io_catalogue <- function() {
+.io_catalogue <- function(x) {
+  if (!is.null(.io_plain_reason(x))) return(list())
   list(
     identification = .multilpa_table(
       function(x, data = NULL, n_points = 5L, seed = NULL, tol = 1e-8)

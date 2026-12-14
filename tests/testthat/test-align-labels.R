@@ -25,7 +25,9 @@ permuted_start <- function(fit, profile_order, group_order = seq_len(fit$n_group
 }
 
 expect_same_tables <- function(aligned, control) {
-  tables <- names(.multilpa_catalogue(control))
+  # The identification check is evaluated at random parameter values, drawn
+  # coordinate by coordinate, so it is not invariant to the labels.
+  tables <- setdiff(names(.multilpa_catalogue(control)), "identification")
   invisible(lapply(tables, function(table) {
     # A table that does not apply to the model is refused; both fits must
     # refuse it with the same condition.
