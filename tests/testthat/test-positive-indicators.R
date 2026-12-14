@@ -57,6 +57,10 @@ mixture_log_likelihood <- function(theta, y, model) {
   # A line search can step to where exp() overflows or underflows; there the
   # density is undefined and the point is simply not a candidate.
   if (!all(is.finite(c(one, two)) & c(one, two) > 0)) return(-Inf)
+  # A Weibull power (y / scale)^shape beyond the double range makes dweibull()
+  # return NaN; such a point is far from any maximum and is not a candidate.
+  overflows <- function(pair) max(pair[[1L]] * abs(log(y / pair[[2L]]))) > 700
+  if (identical(model, "weibull") && (overflows(one) || overflows(two))) return(-Inf)
   sum(log(share * exp(reference_density(y, model, one[[1L]], one[[2L]])) +
             (1 - share) * exp(reference_density(y, model, two[[1L]], two[[2L]]))))
 }
@@ -176,8 +180,22 @@ test_that("a lognormal mixture is the Gaussian mixture of the logarithm plus the
 # flexmix estimates a Gaussian sigma with a degrees-of-freedom correction and a
 # gamma shape from the deviance, so neither is the maximum-likelihood fit and
 # equal estimates are not expected. The comparison is of the density: ours,
-# evaluated at flexmix's estimates, reproduces flexmix's log-likelihood, and
-# our maximum is not below it.
+# evaluated at flexmix's estimates, against flexmix's own component density
+# functions at the same estimates, and so the two mixture log-likelihoods at
+# those estimates; and our maximum is not below the log-likelihood flexmix
+# reports. (The reported `logLik()` is not used for the equality: on these data
+# it differs from the likelihood at the stored estimates by 6.7e-6 and 1.6e-5,
+# CI run of 2026-12-14.)
+
+# flexmix's log densities of an intercept-only fit, rows by components, from
+# the density function each fitted component carries.
+flexmix_log_density <- function(reference, y) {
+  design <- matrix(1, length(y), 1L, dimnames = list(NULL, "(Intercept)"))
+  vapply(reference@components, function(component) {
+    as.vector(component[[1L]]@logLik(design, matrix(y, ncol = 1L)))
+  }, numeric(length(y)))
+}
+
 test_that("the lognormal density reproduces flexmix's Gaussian mixture on the log scale", {
   skip_if_not_installed("flexmix")
   data <- positive_two_class()
@@ -190,8 +208,12 @@ test_that("the lognormal density reproduces flexmix's Gaussian mixture on the lo
   density <- .latents_positive_density(
     data$lognormal, "lognormal", flexmix::parameters(reference)["sigma", ],
     exp(flexmix::fitted(reference)[1L, ]))
+  theirs <- flexmix_log_density(reference, data$log_value)
+  # The lognormal density is the Gaussian density of the logarithm over y.
+  expect_close(density, theirs - data$log_value, 1e-6)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference, as.numeric(flexmix::logLik(reference)) - jacobian, 1e-6)
+  expect_close(at_reference,
+               sum(log(exp(theirs) %*% flexmix::prior(reference))) - jacobian, 1e-6)
   expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)) - jacobian)
 })
 
@@ -206,8 +228,10 @@ test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
   shape <- flexmix::parameters(reference)["shape", ]
   density <- .latents_positive_density(data$gamma, "gamma", shape,
                                        flexmix::fitted(reference)[1L, ] / shape)
+  theirs <- flexmix_log_density(reference, data$gamma)
+  expect_close(density, theirs, 1e-6)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference, as.numeric(flexmix::logLik(reference)), 1e-6)
+  expect_close(at_reference, sum(log(exp(theirs) %*% flexmix::prior(reference))), 1e-6)
   expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)))
 })
 
