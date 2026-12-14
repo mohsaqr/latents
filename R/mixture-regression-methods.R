@@ -677,7 +677,8 @@
                      column("Estimate", "estimate"))),
     list(title = switch(what, assignments = "Class assignments",
                         groups = "Groups", fitted = "Fitted values", starts = "Starts",
-                        classification = "Classification (average posteriors)", NULL),
+                        classification = "Classification (average posteriors)",
+                        training = "Training data", NULL),
          display = NULL))
   display <- Filter(function(spec) !is.null(spec) &&
                        all(spec$column %in% names(table)), plan$display)
