@@ -487,6 +487,19 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   probabilities, which is also the regression of the second class variable
 #'   on the first; or `"independent"`, the product of the two marginal
 #'   distributions.
+#' @param factor_levels `NULL` (default), or the number of ordered levels of each
+#'   discrete factor, for a latent class factor model (Magidson and Vermunt
+#'   2001; Latent GOLD's DFactor): `3` is one factor with three levels, `c(2, 2)`
+#'   two independent dichotomous factors. The levels of a factor have the equally
+#'   spaced scores 0 to 1, the classes are the combinations of the levels, and
+#'   the logit of each response category against the first is an intercept plus
+#'   one loading per factor times its score, so the response probabilities are
+#'   restricted instead of free in every class. Leave `n_classes` out. The
+#'   controls are `n_starts`, `max_iter`, `tol`, `seed` and `missing`; the fit
+#'   has class `latents_discrete_factors`, and `as.data.frame(fit, what = )`
+#'   returns `"parameters"` (intercepts and loadings with standard errors),
+#'   `"levels"` (level probabilities), `"classes"`, `"probabilities"` (the
+#'   implied response probabilities of every class) or `"posteriors"`.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -678,7 +691,8 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none"), constraints = NULL,
                 defaults = c("latents", "mplus"), class_variables = NULL,
-                association = c("saturated", "independent")) {
+                association = c("saturated", "independent"),
+                factor_levels = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # A regularised screen of direct effects is its own engine (R/lasso-dif.R).
   if ("penalty" %in% ...names()) {
@@ -702,6 +716,16 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
     stop(errorCondition(
       "`association` applies to a model with `class_variables`.",
       class = "latents_bad_argument", call = NULL))
+  }
+  # Discrete ordered factors are their own engine (R/discrete-factors.R).
+  if (!is.null(factor_levels)) {
+    .latents_check_constraint_conflicts(c("discrete factors" = !is.null(constraints)))
+    .latents_require("`known_class` cannot be combined with `factor_levels`." =
+                       is.null(known_class))
+    return(.latents_discrete_factors(
+      data, vars, factor_levels,
+      n_classes = if (missing(n_classes)) NULL else n_classes,
+      call = match.call(), ...))
   }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
