@@ -123,8 +123,7 @@ profiles-by-categories matrix per categorical indicator).
 be complete either way (see \emph{Missing data}). \code{"error"} (default) stops,
 naming the indicators; \code{"fiml"} fits each row on the indicators it
 observes (full-information maximum likelihood), valid when the data are
-missing at random. The group-class families take it too: each group
-contributes, per indicator, the ratings it has.}
+missing at random. The group-class families take it too.}
 
 \item{profile_slopes}{With \code{profile_covariates} and more than one group
 class, whether the covariate slopes differ between group classes.
@@ -534,11 +533,8 @@ They take only \code{data}, \code{vars}, \code{id}, \code{n_group_classes}, \cod
 \code{min_variance}, \code{seed}, \code{weights}, \code{search}, \code{n_screen}, \code{screen_iter} and \code{missing}, need continuous indicators, and return a
 \code{multilpa_additive} fit with \code{summary()}, \code{plot()}, Wald inference,
 \code{\link[=enumerate_classes]{enumerate_classes()}} by \code{family} and \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} across numbers of
-group classes. Under \code{missing = "fiml"} a missing rating drops out of its
-group's terms for that indicator; given the class and the intercepts the
-indicators are independent, so this is the observed-data likelihood, valid
-under missing at random, and a bootstrap keeps the data's missing ratings
-in every replicate. They are experimental: no bootstrap inference,
+group classes. Under \code{missing = "fiml"} a missing rating drops out of its group's terms for that indicator (the observed-data likelihood under
+missing at random); a bootstrap keeps the data's missing ratings. They are experimental: no bootstrap inference,
 covariates or discrete indicators.
 
 In the two cross-level families each group's indicator means are
