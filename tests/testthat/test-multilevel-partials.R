@@ -337,41 +337,102 @@ test_that("the single-level two-step estimator matches multilevLCA's multiLCA(fi
   expect_within(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
 })
 
-test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)", {
-  skip_if_not_installed("multilevLCA")
-  data <- stepwise_data()
-  steps <- two_step(data, 2L)
-  theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
-                                  Z = "z", fixedpars = 1, verbose = FALSE)
-  expect_within(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
-  expect_within(sort(group_shares(steps$two)), sort(as.vector(theirs$vOmega)), 1e-3)
-  first <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
-                          n_starts = 20, seed = 1, tol = 1e-12))
-  multilevlca_diagnostics("two-step, fixedpars = 1", theirs, data,
-                          starting_values(steps$one, what = "measurement"),
-                          step_one_items(steps$one, data), step_one_items(first, data),
-                          steps$two)
-})
-
-test_that("the two-stage estimator matches multilevLCA's multiLCA(fixedpars = 2)", {
-  skip_if_not_installed("multilevLCA")
-  data <- stepwise_data()
-  # Stage one: the two-level model without the covariate; stage two holds its
-  # measurement and fits the structural model with the covariate.
+# multilevLCA's two-level covariate model has an intercept and a slope of the
+# covariate per group class, and its stepwise estimators hold the measurement
+# of the two-level model without the covariate (its `mPhi` equals that fit's
+# item probabilities, not the single-level ones). The matching latents model
+# is `profile_slopes = "group_class"` with that measurement held.
+multilevel_steps <- function(data) {
   first <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
                           n_starts = 20, seed = 1, tol = 1e-12))
   second <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
-                           profile_covariates = "z",
+                           profile_covariates = "z", profile_slopes = "group_class",
                            start = starting_values(first, what = "measurement"),
                            fixed = "measurement", n_starts = 10, seed = 1, tol = 1e-12))
+  list(first = first, second = second)
+}
+
+# multilevLCA's logits (its second class against its first) from latents'
+# (class 1 against class 2), whichever way multilevLCA ordered its classes.
+as_their_logits <- function(logits, first, theirs, data) {
+  ours_items <- step_one_items(first, data)
+  their_items <- matrix(as.vector(theirs$mPhi), nrow = length(step_vars))
+  same <- sum(abs(ours_items - their_items)) < sum(abs(ours_items[, 2:1] - their_items))
+  if (same) -logits else logits
+}
+
+test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)", {
+  skip_if_not_installed("multilevLCA")
+  data <- stepwise_data()
+  steps <- multilevel_steps(data)
+  theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
+                                  Z = "z", fixedpars = 1, verbose = FALSE)
+  # A group-class proportion, and an intercept and a slope per group class.
+  expect_identical(as.integer(steps$second$n_parameters), 5L)
+  expect_within(as.numeric(logLik(steps$second)),
+                utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
+  expect_within(sort(group_shares(steps$second)), sort(as.vector(theirs$vOmega)), 1e-3)
+  # Sorted, so the comparison does not depend on the order of the group classes.
+  expect_within(sort(as_their_logits(as.vector(steps$second$profile_coefficients),
+                                     steps$first, theirs, data)),
+                sort(as.vector(theirs$cGamma)), 1e-3)
+  multilevlca_diagnostics("two-step, fixedpars = 1", theirs, data,
+                          starting_values(steps$first, what = "measurement"),
+                          step_one_items(quiet(lca(data, step_vars, n_classes = 2,
+                                                   n_starts = 10, seed = 1, tol = 1e-12)),
+                                         data),
+                          step_one_items(steps$first, data), steps$second)
+})
+
+test_that("multilevLCA's two-stage estimator also holds the group-class proportions", {
+  skip_if_not_installed("multilevLCA")
+  data <- stepwise_data()
+  steps <- multilevel_steps(data)
   theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
                                   Z = "z", fixedpars = 2, verbose = FALSE)
-  expect_within(as.numeric(logLik(second)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
-  expect_within(sort(group_shares(second)), sort(as.vector(theirs$vOmega)), 1e-3)
-  single <- quiet(lca(data, step_vars, n_classes = 2, n_starts = 10, seed = 1, tol = 1e-12))
+  their_likelihood <- utils::tail(as.vector(theirs$LLKSeries), 1L)
+  # multiLCA(fixedpars = 2) holds the measurement and the group-class
+  # proportions of the model without the covariate and estimates the logits
+  # only. latents holds measurement blocks only (`fixed`), so it has no call
+  # for that estimator; the constrained maximum is computed here.
+  stage_one_shares <- unname(steps$first$group_probabilities)
+  expect_within(sort(stage_one_shares), sort(as.vector(theirs$vOmega)), 1e-3)
+  densities <- step_one_densities(steps$first, data)
+  design <- cbind(1, data$z)
+  # Minus the log likelihood over an intercept and a slope per group class.
+  objective <- function(logits) {
+    logits <- matrix(logits, 2L, 2L)
+    terms <- vapply(seq_len(2L), function(m) {
+      shares <- class_shares(design, cbind(logits[, m], 0))
+      log(stage_one_shares[[m]]) +
+        drop(rowsum(log(rowSums(shares * densities)), data$group, reorder = FALSE))
+    }, numeric(length(unique(data$group))))
+    peak <- apply(terms, 1L, max)
+    -sum(peak + log(rowSums(exp(terms - peak))))
+  }
+  # From latents' free-proportion estimates under either order of the group
+  # classes, since the second fit's labels need not be the first fit's.
+  free <- matrix(as.vector(steps$second$profile_coefficients), 2L, 2L, byrow = TRUE)
+  optima <- lapply(list(free, free[, 2:1]), function(start) {
+    stats::optim(as.vector(start), objective, method = "BFGS",
+                 control = list(reltol = 1e-14, maxit = 1000L))
+  })
+  optimum <- optima[[which.min(vapply(optima, `[[`, numeric(1), "value"))]]
+  expect_identical(optimum$convergence, 0L)
+  expect_within(-optimum$value, their_likelihood, 1e-4)
+  expect_within(sort(as_their_logits(optimum$par, steps$first, theirs, data)),
+                sort(as.vector(theirs$cGamma)), 1e-3)
+  # latents' two-step frees the proportions, so it fits at least as well.
+  expect_gte(as.numeric(logLik(steps$second)), their_likelihood - 1e-4)
   multilevlca_diagnostics("two-stage, fixedpars = 2", theirs, data,
-                          starting_values(first, what = "measurement"),
-                          step_one_items(single, data), step_one_items(first, data), second)
+                          starting_values(steps$first, what = "measurement"),
+                          step_one_items(quiet(lca(data, step_vars, n_classes = 2,
+                                                   n_starts = 10, seed = 1, tol = 1e-12)),
+                                         data),
+                          step_one_items(steps$first, data), steps$second)
+  message(sprintf("[two-stage, fixedpars = 2] stage-one proportions %s; constrained maximum %.8f at %s",
+                  paste(sprintf("%.7f", stage_one_shares), collapse = ", "), -optimum$value,
+                  paste(sprintf("%.7f", optimum$par), collapse = ", ")))
 })
 
 test_that("a held block the model does not have is refused by class", {
