@@ -88,8 +88,9 @@
     # the M-step; each unit's own classification is the unweighted posterior.
     weighted_expectation <- best$expectation
     if (!is.null(sampling_weights)) {
-      best$expectation <- .multilpa_expectation(x, group_index, parameters, codes,
-                                                extra = fitting_extra)
+      best$expectation <- .multilpa_expectation(
+        x, group_index, parameters, codes,
+        weights = .latents_report_weights(sampling_weights), extra = fitting_extra)
     }
     subject_posteriors <- best$expectation$subject_posteriors
     subject_profiles <- max.col(subject_posteriors, ties.method = "first")

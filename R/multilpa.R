@@ -37,9 +37,13 @@
   measurement <- .latents_measurement_log_density(
     x, parameters, codes, extra, noise_log_density = parameters$noise_log_density)
   result <- c(.multilpa_nested_structure(measurement$log_density, measurement$offset,
-                                         group_index, parameters),
+                                         group_index, parameters,
+                                         attr(weights, "within", exact = TRUE)),
               list(gaussian_moments = measurement$moments))
-  if (is.null(weights)) result else .multilpa_weigh(result, weights, group_index)
+  # The reported expectation of a fit with observation-level weights keeps
+  # them in the likelihood and leaves the posteriors per unit.
+  if (is.null(weights) || isTRUE(attr(weights, "report", exact = TRUE))) result else
+    .multilpa_weigh(result, weights, group_index)
 }
 
 #' Maximize the expected complete-data log likelihood
@@ -1192,6 +1196,7 @@
 #'   covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, the
 #'   bootstrap, the VLMR test and `three_step()` are refused (`latents_bad_argument`).
 #' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
+#' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups) or `"unscaled"`. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without
@@ -1423,7 +1428,10 @@ multilpa <- function(data, vars, id, n_profiles,
                        search = NULL, n_screen = NULL,
                        boundary = c("allow", "exclude"), constraints = NULL,
                        screen_iter = NULL, strata = NULL, fpc = NULL,
-                       random_membership = FALSE, integration_points = NULL) {
+                       random_membership = FALSE, integration_points = NULL,
+                       weights_within = NULL,
+                       weight_scale = c("cluster", "ecluster", "unscaled"),
+                       weight_scale_between = c("sample", "unscaled")) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1506,8 +1514,34 @@ multilpa <- function(data, vars, id, n_profiles,
                        .call = NULL,
                        .known_index = NULL, constraints = NULL,
                        .factor_structure = NULL,
-                       random_membership = FALSE, integration_points = NULL) {
+                       random_membership = FALSE, integration_points = NULL,
+                       weights_within = NULL,
+                       weight_scale = c("cluster", "ecluster", "unscaled"),
+                       weight_scale_between = c("sample", "unscaled")) {
   .call <- .call %||% match.call()
+  # Observation-level weights and the scaling of the level weights
+  # (R/within-weights.R) belong to the two-level profile model; the options
+  # that change that model or fit it by another engine are refused first.
+  level_weights <- .latents_level_weight_options(
+    weights, weights_within, weight_scale, weight_scale_between,
+    given = c(scale = !missing(weight_scale), between = !missing(weight_scale_between)),
+    conflicts = c(
+      "a fit without `id`" = missing(id) || is.null(id),
+      "`n_group_classes = 1`" = isTRUE(all.equal(n_group_classes, 1)),
+      "`random_membership = TRUE`" = isTRUE(random_membership),
+      "`profile_covariates` or `group_covariates`" =
+        length(profile_covariates) + length(group_covariates) > 0L,
+      "a `family` other than \"profiles\"" = !identical(family[[1L]], "profiles"),
+      "`centering` or `scaling`" =
+        !identical(centering[[1L]], "none") || !identical(scaling[[1L]], "none"),
+      "`prior`" = !is.null(prior), "`noise = TRUE`" = isTRUE(noise),
+      "`time`" = !is.null(time), "`fixed`" = length(fixed) > 0L,
+      "`constraints`" = !is.null(constraints),
+      "`local_dependence` or `direct_effects`" =
+        length(local_dependence) + length(direct_effects) > 0L,
+      "`ordinal`, `count` or `censored` indicators" =
+        length(c(ordinal, count, censored)) > 0L,
+      "known classes" = !is.null(.known_index)))
   # A normal random effect of the groups on the class logits
   # (R/multilevel-random.R) is fitted by its own engine, with the options
   # that engine takes.
@@ -1956,6 +1990,8 @@ multilpa <- function(data, vars, id, n_profiles,
   sampling_weights <- .latents_sampling_weights(
     data, weights, group_index, n_groups,
     rows = identical(as.integer(n_group_classes), 1L))
+  sampling_weights <- .latents_apply_level_weights(
+    sampling_weights, level_weights, data, weights, group_index, n_groups)
   # The groups that enter the likelihood. A group of weight zero is neither
   # counted nor classified, so no data check may lean on it (review
   # 2026-10-26, ML-2).
