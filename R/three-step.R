@@ -195,6 +195,9 @@
 #' @return A square matrix whose rows sum to one.
 #' @noRd
 .multilpa_error_matrix <- function(pieces) {
+  # A pair of occasions carries its own matrix, the Kronecker product of the
+  # occasion matrix (R/three-step-transitions.R).
+  if (!is.null(pieces$errors)) return(pieces$errors)
   classes <- seq_len(pieces$n_classes)
   source <- pieces$step_one %||% pieces
   weighted <- source$posteriors * (source$weights %||% 1)
@@ -345,6 +348,18 @@
 #'   * `"individuals"` (default): the profiles (classes) of the
 #'     observations;
 #'   * `"groups"`: the group classes of a two-level fit.
+#'   * `"transitions"`: the pairs (profile at one occasion, profile at the
+#'     next) of an [lta()] fit, `K^2` classes. Every pair of consecutive
+#'     occasions of a person is a unit, its outcome is read at the later
+#'     occasion, and persons are the clusters of the standard errors. Each
+#'     occasion is classified from its own indicators, so the
+#'     classification-error matrix of the pair is the Kronecker product of
+#'     the occasion matrix with itself (Di Mari, Oberski and Vermunt 2016).
+#'     The result has `from` and `to` in place of `class`. The fit may have
+#'     occasion-specific or second-order transitions; it must have one group
+#'     class, invariant measurement and no covariates. `covariates`,
+#'     `confounders`, `event`, `method = "lanza"` and
+#'     `step_one = "estimated"` raise `latents_unsupported_three_step`.
 #'
 #'   A trajectory model has person classes only: leave `level` at its
 #'   default (the result reports `level = "persons"`); `"groups"` raises
@@ -697,6 +712,10 @@
 #' modified three-step implementation. *Structural Equation Modeling*, 23(2),
 #' 278-289.
 #'
+#' Di Mari, R., Oberski, D. L., & Vermunt, J. K. (2016). Bias-adjusted
+#' three-step latent Markov modeling with covariates. *Structural Equation
+#' Modeling*, 23(5), 649-660.
+#'
 #' Lanza, S. T., Tran, Y., & Bray, B. C. (2013). Inclusion of a distal
 #' outcome in mixture models: A new approach. *Structural Equation
 #' Modeling*, 20(1), 1-26.
@@ -749,7 +768,7 @@
 #' three_step(known, example_data, "y")
 #' @export
 three_step <- function(x, data, outcome,
-                       level = c("individuals", "groups"),
+                       level = c("individuals", "groups", "transitions"),
                        method = c("bch", "proportional", "modal", "ml", "lanza"),
                        ci_level = 0.95, contrast = c("none", "pairs", "overall"),
                        adjust = c("BH", "holm", "hochberg", "hommel",
@@ -771,6 +790,9 @@ three_step <- function(x, data, outcome,
   lanza <- FALSE
   finish <- function(result) {
     if (lanza && "method" %in% names(result)) result$method <- "lanza"
+    if (identical(level, "transitions")) {
+      result <- .step3_transitions_table(result, .lta_arguments(x)$n_profiles)
+    }
     attr(result, "step_one") <- step_one
     .latents_relabel(result, labelled_fit)
   }
@@ -782,6 +804,10 @@ three_step <- function(x, data, outcome,
       class = "latents_unsupported_three_step", call = NULL))
   }
   level <- .latents_match_formal(level)
+  transitions <- identical(level, "transitions")
+  if (transitions) {
+    .step3_transitions_check(x, estimated = identical(step_one, "estimated"))
+  }
   if (known) .latents_known_three_step_check(level, step_one)
   # The released methods keep their abbreviations ("m" is "modal", as it was
   # before "ml" existed); anything else is matched against all four, so "ml"
@@ -877,7 +903,21 @@ three_step <- function(x, data, outcome,
   }
   design <- NULL
   confounding <- NULL
-  if (.trajectory_is_fit(x)) {
+  if (transitions) {
+    # The classes are the pairs of profiles at two consecutive occasions; a
+    # pair's outcome is read at its later occasion.
+    .step3_transitions_check(x, lanza = lanza, regression = regression$used,
+                             survival = !is.null(event),
+                             causal = length(confounders) > 0L)
+    if (outcome %in% c(.lta_arguments(x)$vars, .multilpa_measured_items(x))) {
+      stop(errorCondition(sprintf(
+        "`%s` helped define the fitted classes, so it is not a distal outcome.",
+        outcome), class = c("multilpa_indicator_reused", "latents_bad_outcome"),
+        call = NULL))
+    }
+    pieces <- .lta_pair_pieces(x, data)
+    values <- data[[outcome]][pieces$kept]
+  } else if (.trajectory_is_fit(x)) {
     # Trajectory models classify persons: one outcome value per person.
     if (identical(level, "groups")) {
       stop(errorCondition(paste(
