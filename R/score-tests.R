@@ -81,7 +81,9 @@
 #'   effect is flagged at, on its adjusted p-value (default 0.05).
 #' @param refit For a fit with `profile_covariates`: `TRUE` fits the model
 #'   again with the flagged direct effects freed and returns the comparison
-#'   of the two fits instead of the screen.
+#'   of the two fits instead of the screen (for categorical indicators:
+#'   direct effects on continuous indicators are not fitted together with
+#'   `profile_covariates`, and such a refit raises `latents_refit_failed`).
 #' @return A data frame of class `latents_table`, one row per pair of
 #'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`; one
 #'   `"profile_1"` row per pair for a one-class model):

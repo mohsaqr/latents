@@ -52,6 +52,35 @@ dif_likelihood_ratios <- function(screen, null, refit) {
   }, numeric(1))
 }
 
+# The profile model written out with one direct effect `indicator ~ covariate`
+# (the last coordinate): class 1 against class 2 by a logistic regression on
+# z and g, normal indicators with one variance each.
+dif_profile_log_likelihood <- function(par, data, indicator, covariate) {
+  y <- as.matrix(data[dif_profile_vars])
+  y[, indicator] <- y[, indicator] - par[[16L]] * data[[covariate]]
+  share <- stats::plogis(drop(cbind(1, data$z, data$g) %*% par[1:3]))
+  deviation <- matrix(exp(par[12:15] / 2), nrow(y), 4L, byrow = TRUE)
+  density <- function(means) {
+    exp(rowSums(stats::dnorm(y, matrix(means, nrow(y), 4L, byrow = TRUE), deviation,
+                             log = TRUE)))
+  }
+  sum(log(share * density(par[4:7]) + (1 - share) * density(par[8:11])))
+}
+
+# lpa() does not combine direct effects on continuous indicators with
+# `profile_covariates`, so the refit with one effect freed is the maximum of
+# the written-out likelihood, from the fitted estimates.
+dif_profile_refit <- function(fit, data, indicator, covariate) {
+  at <- c(fit$profile_coefficients[, 1L], fit$means[1L, ], fit$means[2L, ],
+          log(fit$variances[1L, ]), 0)
+  freed <- stats::optim(at, dif_profile_log_likelihood, data = data, indicator = indicator,
+                        covariate = covariate, method = "BFGS",
+                        control = list(fnscale = -1, maxit = 5000, reltol = 1e-14))
+  stopifnot("the written-out refit converged" = freed$convergence == 0L)
+  list(ratio = 2 * (freed$value - dif_profile_log_likelihood(at, data, indicator, covariate)),
+       estimate = freed$par[[16L]])
+}
+
 test_that("the screen has one row per covariate and indicator, adjusted by BH", {
   data <- dif_profile_data()
   fit <- dif_profile_fit(data)
@@ -126,14 +155,15 @@ test_that("profiles: the score statistic is close to the likelihood-ratio test",
   data <- dif_profile_data()
   fit <- dif_profile_fit(data)
   screen <- score_tests(fit)
-  ratios <- dif_likelihood_ratios(screen, fit, function(...) dif_profile_fit(data, ...))
+  refits <- Map(function(indicator, covariate) dif_profile_refit(fit, data, indicator, covariate),
+                screen$indicator, screen$covariate)
+  ratios <- vapply(refits, function(refit) refit$ratio, numeric(1))
   true_cell <- screen$covariate == "g" & screen$indicator == "y2"
   expect_lt(abs(screen$statistic[true_cell] / ratios[true_cell] - 1), 0.15)
   null_gap <- abs(screen$statistic - ratios)[!true_cell]
   expect_true(all(null_gap <= pmax(0.5, 0.15 * ratios[!true_cell])))
   # The EPC against the estimate of the refit.
-  freed <- dif_profile_fit(data, direct_effects = "y2 ~ g")
-  estimate <- get_results(freed, "direct_effects")$estimate
+  estimate <- refits[[which(true_cell)]]$estimate
   expect_lt(abs(screen$epc[true_cell] / estimate - 1), 0.20)
   message(sprintf(paste(
     "DIF screen, profiles: score %.3f, LR %.3f, EPC %.4f, refit estimate %.4f;",
@@ -191,26 +221,38 @@ test_that("a nominal item's direct effect has one degree of freedom per category
 })
 
 test_that("refit = TRUE refits with the flagged effects and compares", {
-  data <- dif_profile_data()
-  fit <- dif_profile_fit(data)
+  data <- dif_class_data()
+  fit <- dif_class_fit(data)
   screen <- score_tests(fit)
   comparison <- quietly(score_tests(fit, refit = TRUE))
   expect_s3_class(comparison, "latents_table")
   expect_named(comparison, c("quantity", "screened", "refitted", "change"))
   terms <- with(subset(screen, flagged), sprintf("%s ~ %s", indicator, covariate))
+  expect_true("u2 ~ g" %in% terms)
   expect_identical(attr(comparison, "direct_effects"), terms)
+  coefficients <- fit$profile_coefficients
+  expect_identical(rownames(coefficients), c("(Intercept)", "z", "g"))
   expect_identical(comparison$quantity,
-                   c("log_likelihood", "n_parameters", "bic", "(Intercept) -> profile_1",
-                     "z -> profile_1", "g -> profile_1"))
-  freed <- dif_profile_fit(data, direct_effects = terms)
+                   c("log_likelihood", "n_parameters", "bic",
+                     sprintf("%s -> %s", rownames(coefficients), colnames(coefficients))))
+  freed <- dif_class_fit(data, direct_effects = terms)
   expect_equal(comparison$screened[1:3], c(fit$log_likelihood, fit$n_parameters, fit$bic))
   expect_equal(comparison$refitted[1:3],
                c(freed$log_likelihood, freed$n_parameters, freed$bic), tolerance = 1e-8)
   expect_equal(comparison$change, comparison$refitted - comparison$screened)
-  expect_identical(comparison$change[[2L]], as.numeric(length(terms)))
-  expect_equal(comparison$screened[4:6], unname(fit$profile_coefficients[, 1L]))
+  # One logit per freed effect of a binary item.
+  expect_equal(comparison$change[[2L]], length(terms))
+  expect_equal(comparison$screened[4:6], unname(coefficients[, 1L]))
   expect_error(score_tests(fit, alpha = 1e-300, refit = TRUE),
                class = "latents_no_flagged_effects")
+})
+
+test_that("a refit the engine does not fit is refused with its message", {
+  # Direct effects on continuous indicators are not combined with
+  # `profile_covariates`.
+  data <- dif_profile_data()
+  fit <- dif_profile_fit(data)
+  expect_error(score_tests(fit, refit = TRUE), class = "latents_refit_failed")
 })
 
 test_that("the classes of a refit are matched by their posteriors", {
@@ -226,7 +268,7 @@ test_that("fits outside the screen and bad arguments are refused by class", {
   expect_error(score_tests(fit, alpha = c(0.05, 0.1)), class = "latents_bad_argument")
   expect_error(score_tests(fit, refit = NA), class = "latents_bad_argument")
   expect_error(score_tests(fit, adjust = "none-such"), class = "latents_bad_argument")
-  freed <- dif_profile_fit(data, direct_effects = "y2 ~ g")
+  freed <- dif_class_fit(dif_class_data(), direct_effects = "u2 ~ g")
   expect_error(score_tests(freed), class = "latents_unsupported_fit_statistic")
   full <- quietly(lpa(data, dif_profile_vars, n_profiles = 2, model = "VVV",
                       profile_covariates = c("z", "g"), n_starts = 2, seed = 1))

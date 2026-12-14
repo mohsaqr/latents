@@ -24,7 +24,9 @@ effect is flagged at, on its adjusted p-value (default 0.05).}
 
 \item{refit}{For a fit with \code{profile_covariates}: \code{TRUE} fits the model
 again with the flagged direct effects freed and returns the comparison
-of the two fits instead of the screen.}
+of the two fits instead of the screen (for categorical indicators:
+direct effects on continuous indicators are not fitted together with
+\code{profile_covariates}, and such a refit raises \code{latents_refit_failed}).}
 }
 \value{
 A data frame of class \code{latents_table}, one row per pair of

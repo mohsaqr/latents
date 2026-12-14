@@ -192,8 +192,16 @@
     }
     y <- x$indicator_data[, x$vars, drop = FALSE]
     if (anyNA(y)) refuse("missing indicator values are not supported.")
-    .latents_dif_gaussian(y, membership, x$means[, x$vars, drop = FALSE],
-                          x$variances[, x$vars, drop = FALSE],
+    # The variances of a fit with covariates carry no names: their columns
+    # are those of the means.
+    # One row per class, or a single row shared by the classes.
+    variances <- if (identical(dim(x$variances), dim(x$means))) x$variances else
+      if (length(x$variances) == ncol(x$means)) {
+        matrix(as.vector(x$variances), nrow(x$means), ncol(x$means), byrow = TRUE)
+      } else refuse("its variances are not one per class and indicator.")
+    columns <- match(x$vars, colnames(x$means))
+    .latents_dif_gaussian(y, membership, x$means[, columns, drop = FALSE],
+                          variances[, columns, drop = FALSE],
                           equal = identical(structure, "EEI"))
   } else {
     codes <- x$categorical_data[, x$vars, drop = FALSE]
@@ -322,7 +330,10 @@
 #' Refit with the flagged direct effects freed, and compare
 #'
 #' The fit's own call is evaluated again where score_tests() was called, with
-#' `direct_effects` set to the flagged cells (as [stats::update()] does). The classes of the refit are matched to the screened fit's
+#' `direct_effects` set to the flagged cells (as [stats::update()] does).
+#' A model the engine does not fit (direct effects on continuous indicators
+#' are not combined with `profile_covariates`) fails with the engine's own
+#' message, as `latents_refit_failed`. The classes of the refit are matched to the screened fit's
 #' by their posterior probabilities, so the membership coefficients are
 #' compared class by class in the screened fit's order and reference class.
 #'
