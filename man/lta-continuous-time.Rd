@@ -76,10 +76,18 @@ The fit has class \code{multilpa_ct_lta}. \code{\link[=get_results]{get_results(
 \itemize{
 \item \code{"transitions"} (also \code{as.data.frame(fit)}): the probability of each
 profile after \code{interval} units of time (an argument, default 1) given
-the profile before, one row per \code{from} and \code{to};
+the profile before, one row per \code{from} and \code{to}; \code{interval} may hold
+several lengths, and the table then has one row per \code{from}, \code{to} and
+\code{interval};
 \item \code{"intensities"}: the rate of each move, with \code{expected_steps}, the
 expected number of observed gaps that start in \code{from} and end in \code{to};
+\code{diagonal = TRUE} adds the diagonal of the intensity matrix (minus the
+rate of leaving each profile), so the table has one row per cell;
 \item \code{"sojourn"}: the mean time spent in each profile per visit;
+\item \code{"stationary"}: the share of time spent in each profile in the long run
+(the distribution \eqn{\pi} with \eqn{\pi Q = 0}), one row per \code{profile};
+\code{NA}, with a warning of class \code{latents_no_stationary}, when the
+intensity matrix has no unique such distribution;
 \item \code{"initial"}, \code{"profiles"} (continuous indicators), \code{"responses"}
 (categorical indicators);
 \item \code{"covariate_effects"}: the effect of each covariate on each log
@@ -92,7 +100,7 @@ against the first profile, both of the probabilities' parts above
 \code{"fit"} and \code{"starts"}.
 }
 
-\code{"transitions"}, \code{"intensities"} and \code{"sojourn"} are evaluated at the
+\code{"transitions"}, \code{"intensities"}, \code{"sojourn"} and \code{"stationary"} are evaluated at the
 means of the covariates, or at \code{covariates = c(name = value)} (a column
 that is not named stays at its mean; a factor is named by its indicator
 columns, as \code{"covariate_effects"} lists them). \code{summary()}, \code{coef()},
@@ -146,9 +154,9 @@ fit <- lta(
 )
 get_results(fit, what = "intensities")
 get_results(fit, what = "sojourn")
+get_results(fit, what = "stationary")
 # The probability of each mood a beep later and a day later.
-get_results(fit, what = "transitions", interval = 0.2)
-get_results(fit, what = "transitions", interval = 1)
+get_results(fit, what = "transitions", interval = c(0.2, 1))
 }
 }
 \references{

@@ -95,10 +95,18 @@
 #' The fit has class `multilpa_ct_lta`. [get_results()] returns:
 #' * `"transitions"` (also `as.data.frame(fit)`): the probability of each
 #'   profile after `interval` units of time (an argument, default 1) given
-#'   the profile before, one row per `from` and `to`;
+#'   the profile before, one row per `from` and `to`; `interval` may hold
+#'   several lengths, and the table then has one row per `from`, `to` and
+#'   `interval`;
 #' * `"intensities"`: the rate of each move, with `expected_steps`, the
 #'   expected number of observed gaps that start in `from` and end in `to`;
+#'   `diagonal = TRUE` adds the diagonal of the intensity matrix (minus the
+#'   rate of leaving each profile), so the table has one row per cell;
 #' * `"sojourn"`: the mean time spent in each profile per visit;
+#' * `"stationary"`: the share of time spent in each profile in the long run
+#'   (the distribution \eqn{\pi} with \eqn{\pi Q = 0}), one row per `profile`;
+#'   `NA`, with a warning of class `latents_no_stationary`, when the
+#'   intensity matrix has no unique such distribution;
 #' * `"initial"`, `"profiles"` (continuous indicators), `"responses"`
 #'   (categorical indicators);
 #' * `"covariate_effects"`: the effect of each covariate on each log
@@ -110,7 +118,7 @@
 #' * `"assignments"`, `"posteriors"`, `"entropy"`, `"information_criteria"`,
 #'   `"fit"` and `"starts"`.
 #'
-#' `"transitions"`, `"intensities"` and `"sojourn"` are evaluated at the
+#' `"transitions"`, `"intensities"`, `"sojourn"` and `"stationary"` are evaluated at the
 #' means of the covariates, or at `covariates = c(name = value)` (a column
 #' that is not named stays at its mean; a factor is named by its indicator
 #' columns, as `"covariate_effects"` lists them). `summary()`, `coef()`,
@@ -179,9 +187,9 @@
 #' )
 #' get_results(fit, what = "intensities")
 #' get_results(fit, what = "sojourn")
+#' get_results(fit, what = "stationary")
 #' # The probability of each mood a beep later and a day later.
-#' get_results(fit, what = "transitions", interval = 0.2)
-#' get_results(fit, what = "transitions", interval = 1)
+#' get_results(fit, what = "transitions", interval = c(0.2, 1))
 #' }
 #' @name lta-continuous-time
 NULL
