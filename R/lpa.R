@@ -500,6 +500,20 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   returns `"parameters"` (intercepts and loadings with standard errors),
 #'   `"levels"` (level probabilities), `"classes"`, `"probabilities"` (the
 #'   implied response probabilities of every class) or `"posteriors"`.
+#' @param response_style `NULL` (default), or `"extreme"` or `"midpoint"` to
+#'   add a response-style class to a model whose indicators are all ordinal.
+#'   Beside the `n_classes` content classes, which move every item up or down
+#'   its categories as with `ordinal`, two style classes differ in how much
+#'   they use the two end categories (`"extreme"`) or the middle category
+#'   (`"midpoint"`) of every item, by one logit shared by all items (Moors
+#'   2003; Morren, Gelissen and Vermunt 2011). Content and style classes are
+#'   independent. The fit has class `latents_response_style`;
+#'   `as.data.frame(fit)` gives its parameters, one row per parameter
+#'   (`parameter`, `indicator`, `class`, `style`, `category`, `estimate`),
+#'   `as.data.frame(fit, what = "posteriors")` one row per unit, content class
+#'   and style class, and `as.data.frame(fit, what = "fit")` the log
+#'   likelihood and criteria. Only `ordinal` and `n_starts` are taken from the
+#'   other arguments; standard errors are not computed.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -692,7 +706,8 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none"), constraints = NULL,
                 defaults = c("latents", "mplus"), class_variables = NULL,
                 association = c("saturated", "independent"),
-                factor_levels = NULL) {
+                factor_levels = NULL,
+                response_style = NULL) {
   .latents_check_data_frame(data, substitute(data))
   # A regularised screen of direct effects is its own engine (R/lasso-dif.R).
   if ("penalty" %in% ...names()) {
@@ -726,6 +741,13 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
       data, vars, factor_levels,
       n_classes = if (missing(n_classes)) NULL else n_classes,
       call = match.call(), ...))
+  }
+  if (!is.null(response_style)) {
+    return(.response_style_lca(
+      data, vars, n_classes, response_style, list(...),
+      c(known_class = !is.null(known_class), invariance = !missing(invariance),
+        constraints = !is.null(constraints), defaults = !missing(defaults)),
+      match.call()))
   }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
