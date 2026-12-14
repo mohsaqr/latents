@@ -1,0 +1,167 @@
+# Dropout models with classes for a growth mixture:
+# mixture_regression(random =, dropout = "class" | "trend") (R/growth-dropout.R).
+# Design, references and tolerances: equivalence/mnar-dropout/README.md.
+
+skip_on_cran()
+
+dropout_fixture <- function(n = 400L, seed = 20261214L, hazard = c(0.05, 0.30)) {
+  old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
+  on.exit(if (is.null(old)) rm(".Random.seed", envir = globalenv()) else
+    assign(".Random.seed", old, globalenv()), add = TRUE)
+  set.seed(seed)
+  times <- 0:4
+  class <- rep(1:2, length.out = n)
+  intercept <- stats::rnorm(n, 0, 0.7)
+  out <- data.frame(id = rep(seq_len(n), each = length(times)), time = rep(times, n))
+  out$class <- class[out$id]
+  out$y <- c(0, 4)[out$class] + c(1, -0.5)[out$class] * out$time + intercept[out$id] +
+    stats::rnorm(nrow(out), 0, 0.5)
+  # Occasions survived after the first: geometric with the class's hazard.
+  last <- pmin(1L + stats::rgeom(n, hazard[class]), length(times))
+  subset(out, match(time, times) <= last[id])
+}
+
+dropout_model <- function(data, ...) {
+  quietly(mixture_regression(y ~ time, data, n_classes = 2, id = "id",
+                             class_level = "group", random = ~ 1 + time,
+                             random_diagonal = TRUE, n_starts = 4, seed = 1, ...))
+}
+
+test_that("the dropout log density is the hand-computed sum of Bernoulli terms", {
+  # Persons last seen at occasions 5, 2, 3 of five (time 0..4).
+  group_index <- c(rep(1L, 5), rep(2L, 2), 3L, 3L)
+  times <- c(0:4, 0:1, 0, 2)
+  design <- .dropout_design(group_index, times, 3L, "class")
+  expect_equal(design$times, c(2, 3))
+  gamma <- matrix(c(-1, 0.5, 0.3, -2), 2L, 2L)
+  hazard <- stats::plogis(gamma)
+  by_hand <- rbind(
+    # Person 1 stays at both estimated occasions (2 and 3).
+    colSums(log(1 - hazard)),
+    # Person 2 leaves at occasion time 2.
+    log(hazard[1L, ]),
+    # Person 3 (occasion time 1 missing, MAR) stays at 2 and leaves at 3.
+    log(1 - hazard[1L, ]) + log(hazard[2L, ]))
+  expect_equal(unname(.dropout_log_density(design, gamma)), unname(by_hand),
+               tolerance = 1e-12)
+  trend <- .dropout_design(group_index, times, 3L, "trend")
+  expect_equal(unname(trend$basis), cbind(1, 1:4))
+  coefficients <- matrix(c(-2, 0.4, -1, 0), 2L, 2L)
+  h <- stats::plogis(trend$basis %*% coefficients)
+  hand_trend <- rbind(colSums(log(1 - h)), log(1 - h[1L, ]) + log(h[2L, ]),
+                      colSums(log(1 - h[1:2, ])) + log(h[3L, ]))
+  expect_equal(unname(.dropout_log_density(trend, coefficients)), unname(hand_trend),
+               tolerance = 1e-12)
+})
+
+test_that("a fit that does not name `dropout` is the default fit, unchanged", {
+  data <- dropout_fixture(n = 200L)
+  plain <- dropout_model(data)
+  none <- dropout_model(data, dropout = "none")
+  with_dropout <- dropout_model(data, dropout = "class")
+  expect_null(plain$dropout)
+  expect_identical(plain$params, none$params)
+  expect_identical(plain$log_likelihood, none$log_likelihood)
+  # The fit beside a dropout model is the missing-at-random fit itself.
+  expect_identical(plain$params, with_dropout$params)
+  expect_identical(get_results(plain, "coefficients"),
+                   get_results(with_dropout, "coefficients"))
+  expect_false("dropout" %in% names(get_results(plain, "all")))
+  expect_error(get_results(plain, "dropout"), class = "latents_bad_argument")
+})
+
+test_that("class-specific hazards and the growth classes are recovered (D1)", {
+  data <- dropout_fixture()
+  fit <- dropout_model(data, dropout = "class")
+  hazards <- get_results(fit, "dropout")
+  expect_s3_class(hazards, "data.frame")
+  expect_named(hazards, c("class", "time", "at_risk", "dropouts", "hazard", "se",
+                          "conf_low", "conf_high"))
+  expect_identical(nrow(hazards), 8L)
+  truth <- rep(c(0.05, 0.30), each = 4L)
+  expect_true(all(is.finite(hazards$se) & hazards$se > 0))
+  expect_true(all(abs(hazards$hazard - truth) < 3 * hazards$se))
+  expect_true(all(abs(hazards$hazard - truth) < 0.10))
+  comparison <- get_results(fit, "dropout_comparison")
+  coefficients <- subset(comparison, startsWith(parameter, "coefficient."))
+  expect_identical(nrow(coefficients), 4L)
+  expect_true(all(abs(coefficients$estimate_dropout - c(0, 1, 4, -0.5)) <
+                    3 * coefficients$se_dropout))
+  summary_row <- get_results(fit, "dropout_fit")
+  expect_true(summary_row$converged)
+  expect_identical(summary_row$n_parameters, nrow(comparison) + 8L)
+
+  # T2: the joint log likelihood recomputed by hand at the reported estimates.
+  theta <- stats::setNames(comparison$estimate_dropout, comparison$parameter)
+  beta <- matrix(theta[startsWith(names(theta), "coefficient.")], 2L, 2L)
+  sigma <- exp(theta[startsWith(names(theta), "log_sigma")])
+  tau <- exp(theta[startsWith(names(theta), "random.log_cholesky")])
+  logit <- theta[length(theta)]
+  shares <- c(1, exp(logit)) / (1 + exp(logit))
+  expect_length(sigma, 2L)
+  expect_length(tau, 2L)
+  occasions <- 1:4
+  person <- function(rows) {
+    n_seen <- nrow(rows)
+    by_class <- vapply(1:2, function(k) {
+      covariance <- tau[k]^2 + diag(sigma[k]^2, n_seen)
+      residual <- rows$y - beta[1L, k] - beta[2L, k] * rows$time
+      root <- chol(covariance)
+      growth <- -0.5 * n_seen * log(2 * pi) - sum(log(diag(root))) -
+        0.5 * sum(backsolve(root, residual, transpose = TRUE)^2)
+      h <- subset(hazards, class == levels(factor(hazards$class))[k])$hazard
+      stayed <- occasions[occasions < n_seen]
+      growth + sum(log(1 - h[stayed])) + if (n_seen < 5L) log(h[n_seen]) else 0
+    }, numeric(1))
+    log(sum(shares * exp(by_class)))
+  }
+  by_hand <- sum(vapply(split(data, data$id), person, numeric(1)))
+  expect_equal(summary_row$log_likelihood, by_hand, tolerance = 1e-6, scale = 1)
+})
+
+test_that("with dropout unrelated to class the growth estimates are the MAR ones (D2)", {
+  data <- dropout_fixture(seed = 20261215L, hazard = c(0.15, 0.15))
+  fit <- dropout_model(data, dropout = "class")
+  comparison <- get_results(fit, "dropout_comparison")
+  coefficients <- subset(comparison, startsWith(parameter, "coefficient."))
+  expect_true(all(abs(coefficients$difference_in_se) < 0.5))
+  # The joint model nests the class-free hazards: its log likelihood is at
+  # least the MAR one plus the pooled dropout log likelihood.
+  n_seen <- tabulate(data$id)
+  at_risk <- vapply(1:4, function(t) sum(n_seen >= t), numeric(1))
+  left <- vapply(1:4, function(t) sum(n_seen == t), numeric(1))
+  pooled <- sum(stats::dbinom(left, at_risk, left / at_risk, log = TRUE) -
+                  lchoose(at_risk, left))
+  summary_row <- get_results(fit, "dropout_fit")
+  expect_gte(summary_row$log_likelihood,
+             summary_row$log_likelihood_mar + pooled - 1e-6)
+  expect_equal(summary_row$log_likelihood_mar, as.numeric(logLik(fit)), tolerance = 1e-8)
+  # Invariant: the posterior-weighted counts add up to the observed ones.
+  hazards <- get_results(fit, "dropout")
+  expect_equal(sum(hazards$dropouts), sum(left))
+  expect_equal(sum(hazards$at_risk), sum(at_risk))
+})
+
+test_that("a hazard with a linear trend has two coefficients per class", {
+  data <- dropout_fixture(n = 300L)
+  fit <- dropout_model(data, dropout = "trend")
+  hazards <- get_results(fit, "dropout")
+  expect_identical(nrow(hazards), 8L)
+  expect_identical(get_results(fit, "dropout_fit")$n_parameters,
+                   nrow(get_results(fit, "dropout_comparison")) + 4L)
+  # Linear on the logit scale within each class.
+  curvature <- tapply(stats::qlogis(hazards$hazard), hazards$class,
+                      function(logits) max(abs(diff(logits, differences = 2L))))
+  expect_true(all(curvature < 1e-8))
+})
+
+test_that("a dropout model is refused where it is not defined", {
+  data <- dropout_fixture(n = 100L)
+  expect_error(mixture_regression(y ~ time, data, n_classes = 2, dropout = "class"),
+               class = "latents_bad_argument")
+  expect_error(dropout_model(data, dropout = "selection"), class = "latents_bad_argument")
+  expect_error(dropout_model(data, dropout = "class", family = "poisson"),
+               class = "latents_bad_argument")
+  complete <- subset(data, id %in% names(which(table(id) == 5L)))
+  expect_error(dropout_model(complete, dropout = "class"), class = "latents_bad_data")
+})

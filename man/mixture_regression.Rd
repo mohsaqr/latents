@@ -51,7 +51,8 @@ mixture_regression(
   random_cross_covariance = FALSE,
   positive = c("lognormal", "normal"),
   binary_random = NULL,
-  random_membership = FALSE
+  random_membership = FALSE,
+  dropout = c("none", "class", "trend")
 )
 }
 \arguments{
@@ -298,6 +299,8 @@ outcome (an error with the others); see \link{growth-two-part}.}
 \item{residual_covariance, random_cross_covariance}{With several outcomes, how the Gaussian ones covary: \link{multivariate-outcomes}.}
 
 \item{random_membership}{\code{TRUE} gives the units of \code{id} a normal random effect on the class logits of their rows (\code{class_level = "observation"}), or the clusters of \code{cluster} one on the class logits of their persons (\code{class_level = "group"}); \code{group_membership} then holds covariates of that effect. See \link{multilevel-random}. Default \code{FALSE}.}
+
+\item{dropout}{A dropout model estimated with a Gaussian growth mixture (\code{random}), as a sensitivity analysis for occasions not missing at random. \code{"none"} (default) fits no dropout model. \code{"class"} gives each class its own hazard of leaving at each occasion (latent-class dropout; Roy, 2003; Muthén et al., 2011); \code{"trend"} gives each class a hazard whose logit is linear in time. Occasions are the distinct values of the time variable of \code{random}, and a person leaves at the first occasion after the last observed one. The fit itself stays the missing-at-random fit; \code{get_results(fit, "dropout")} returns the hazards by class and occasion with standard errors, \code{get_results(fit, "dropout_comparison")} the growth parameters with and without the dropout model, and \code{get_results(fit, "dropout_fit")} its log likelihood and convergence.}
 }
 \value{
 A fitted model of class \code{latents_mixture_regression}, or of class
