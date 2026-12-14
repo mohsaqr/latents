@@ -54,6 +54,17 @@ effects. See \emph{Direct effects on categorical indicators}. On an
 log mean, and \code{list("u ~ z" = "varying")} gives one effect per class;
 \code{\link[=lpa]{lpa()}} describes both under \emph{Direct effects by class and on
 ordinal and count indicators}.
+\item \code{penalty = "lasso"}, with \code{profile_covariates} and binary indicators:
+a regularised screen for item bias. Every covariate x indicator
+direct effect is free under an L1 penalty \code{lambda} (on the effects
+of the standardised covariates, per observation; \code{NULL}, the
+default, takes a grid of 20), and the BIC, counting the non-zero
+effects, chooses one. The result is not a fit but a screen:
+\code{as.data.frame()} has one row per \code{lambda}, \code{indicator} and
+\code{covariate} with the \code{estimate}, \code{selected} (not zero at the chosen
+lambda) and \code{chosen} (the row's lambda is the chosen one);
+\code{as.data.frame(x, what = "path")} has the log likelihood and BIC per
+lambda.
 }
 
 \code{id} and \code{n_group_classes} are not accepted (they belong to the

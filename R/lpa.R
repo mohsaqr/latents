@@ -429,6 +429,17 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'     log mean, and `list("u ~ z" = "varying")` gives one effect per class;
 #'     [lpa()] describes both under *Direct effects by class and on
 #'     ordinal and count indicators*.
+#'   * `penalty = "lasso"`, with `profile_covariates` and binary indicators:
+#'     a regularised screen for item bias. Every covariate x indicator
+#'     direct effect is free under an L1 penalty `lambda` (on the effects
+#'     of the standardised covariates, per observation; `NULL`, the
+#'     default, takes a grid of 20), and the BIC, counting the non-zero
+#'     effects, chooses one. The result is not a fit but a screen:
+#'     `as.data.frame()` has one row per `lambda`, `indicator` and
+#'     `covariate` with the `estimate`, `selected` (not zero at the chosen
+#'     lambda) and `chosen` (the row's lambda is the chosen one);
+#'     `as.data.frame(x, what = "path")` has the log likelihood and BIC per
+#'     lambda.
 #'
 #'   `id` and `n_group_classes` are not accepted (they belong to the
 #'   two-level model), and neither is `n_profiles`: the number of classes is
@@ -648,6 +659,13 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none"), constraints = NULL,
                 defaults = c("latents", "mplus")) {
   .latents_check_data_frame(data, substitute(data))
+  # A regularised screen of direct effects is its own engine (R/lasso-dif.R).
+  if ("penalty" %in% ...names()) {
+    return(.latents_lasso_dif(
+      data, vars, n_classes,
+      c(list(...), if (!is.null(known_class)) list(known_class = known_class),
+        if (!is.null(constraints)) list(constraints = constraints)), match.call()))
+  }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
     stop(errorCondition(
