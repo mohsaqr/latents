@@ -13,7 +13,8 @@ lca(
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
   constraints = NULL,
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  estimator = c("ml", "bayes")
 )
 }
 \arguments{
@@ -86,6 +87,27 @@ proportions} in \code{\link[=lpa]{lpa()}}.}
 argument given in the call
 wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
 lists what the preset set.}
+
+\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
+\code{"bayes"}: the posterior distribution by Gibbs sampling with data
+augmentation of class membership, under a Dirichlet(\code{class_prior}) prior
+on the class sizes and a Dirichlet(\code{item_prior}) prior on each class's
+response probabilities of an indicator (both default 1, uniform). The
+sampler takes, in \code{...}, only \code{n_chains} (default 4), \code{n_iter} (sweeps
+per chain, default 2000), \code{burn_in} (default half of \code{n_iter}), \code{thin}
+(default 1), \code{seed}, \code{class_prior}, \code{item_prior} and \code{pivot}. Every draw
+is relabelled to the pivot, \code{"ml"} (default, the maximum likelihood
+solution) or \code{"map"} (the draw of highest posterior density), with the
+matching of \code{\link[=align_labels]{align_labels()}}. The result has class \code{latents_bayes}:
+\code{as.data.frame()} (also \code{\link[=get_results]{get_results()}}) gives one row per parameter
+with \code{parameter}, \code{class}, \code{indicator}, \code{category}, the posterior
+\code{mean}, \code{median} and \code{sd}, the 95\% credible interval \code{lower} and
+\code{upper}, the split \code{rhat} (Gelman and Rubin 1992) and the effective
+sample size \code{ess}; \code{what = "posteriors"} one row per unit with its
+posterior class probabilities; \code{what = "chains"} one row per chain with
+the share of draws relabelled; \code{what = "draws"} one row per kept draw.
+A missing response is left out of the unit's likelihood. A largest
+R-hat above 1.1 raises a \code{latents_no_converge} warning.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when

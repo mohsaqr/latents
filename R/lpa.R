@@ -420,6 +420,26 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #'   argument given in the call
 #'   wins. See *Program defaults* in [lpa()]; `get_results(fit, "defaults")`
 #'   lists what the preset set.
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution by Gibbs sampling with data
+#'   augmentation of class membership, under a Dirichlet(`class_prior`) prior
+#'   on the class sizes and a Dirichlet(`item_prior`) prior on each class's
+#'   response probabilities of an indicator (both default 1, uniform). The
+#'   sampler takes, in `...`, only `n_chains` (default 4), `n_iter` (sweeps
+#'   per chain, default 2000), `burn_in` (default half of `n_iter`), `thin`
+#'   (default 1), `seed`, `class_prior`, `item_prior` and `pivot`. Every draw
+#'   is relabelled to the pivot, `"ml"` (default, the maximum likelihood
+#'   solution) or `"map"` (the draw of highest posterior density), with the
+#'   matching of [align_labels()]. The result has class `latents_bayes`:
+#'   `as.data.frame()` (also [get_results()]) gives one row per parameter
+#'   with `parameter`, `class`, `indicator`, `category`, the posterior
+#'   `mean`, `median` and `sd`, the 95% credible interval `lower` and
+#'   `upper`, the split `rhat` (Gelman and Rubin 1992) and the effective
+#'   sample size `ess`; `what = "posteriors"` one row per unit with its
+#'   posterior class probabilities; `what = "chains"` one row per chain with
+#'   the share of draws relabelled; `what = "draws"` one row per kept draw.
+#'   A missing response is left out of the unit's likelihood. A largest
+#'   R-hat above 1.1 raises a `latents_no_converge` warning.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. The classes are numbered 1, 2, and so on
@@ -610,8 +630,15 @@ lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
 #' @export
 lca <- function(data, vars, n_classes, ..., known_class = NULL,
                 invariance = c("measurement", "full", "none"), constraints = NULL,
-                defaults = c("latents", "mplus")) {
+                defaults = c("latents", "mplus"), estimator = c("ml", "bayes")) {
   .latents_check_data_frame(data, substitute(data))
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    return(.latents_bayes_dispatch(
+      data, vars, n_classes, list(...),
+      c(known_class = !is.null(known_class), invariance = !missing(invariance),
+        constraints = !is.null(constraints), defaults = !missing(defaults)),
+      match.call()))
+  }
   .multilpa_single_level_call("lca", "multilca", list(...))
   if ("n_profiles" %in% names(list(...))) {
     stop(errorCondition(
