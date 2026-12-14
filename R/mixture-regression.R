@@ -243,6 +243,7 @@
 #'   Not combined with `id`-level classes, `random`, `cluster`, `weights`,
 #'   `known_class`, several outcomes or the survival families
 #'   (`latents_bad_argument`).
+#' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 15). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
@@ -553,7 +554,8 @@ mixture_regression <- function(formula, data, n_classes,
                    positive = c("lognormal", "normal"), binary_random = NULL,
                    random_membership = FALSE, restrict = NULL,
                    training = NULL,
-                   dropout = c("none", "class", "trend", "selection")) {
+                   dropout = c("none", "class", "trend", "selection"),
+                   cluster_random = c("none", "intercept")) {
   # Order restrictions (R/order-restrictions.R) belong to the plain mixture
   # regression; every other engine refuses them here, before it is chosen.
   .restrict_check_scope(restrict, formula, family, random, known_class, constraints,
@@ -571,6 +573,12 @@ mixture_regression <- function(formula, data, n_classes,
     "`residual_correlation = \"none\"`" = identical(residual_correlation, "none") ||
       identical(residual_correlation, eval(formals()$residual_correlation)),
     "`random_membership = FALSE`" = isFALSE(random_membership)))
+  # A continuous random intercept of the clusters of persons in a growth
+  # mixture is its own fit (R/growth-cluster-random.R); "none" changes nothing.
+  if (!missing(cluster_random) && identical(.gcr_match(cluster_random), "intercept")) {
+    .latents_check_data_frame(data, substitute(data))
+    return(.gcr_fit(as.list(environment()), names(match.call())[-1L], match.call()))
+  }
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
