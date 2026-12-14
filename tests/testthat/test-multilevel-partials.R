@@ -18,7 +18,11 @@ quiet <- function(expr) suppressMessages(expr)
 
 # The largest absolute difference is within a stated absolute tolerance.
 expect_within <- function(actual, expected, tolerance) {
-  testthat::expect_lt(max(abs(as.vector(actual) - as.vector(expected))), tolerance)
+  difference <- as.vector(actual) - as.vector(expected)
+  # The label carries the signed differences, so a failure says which side is larger.
+  testthat::expect_lt(max(abs(difference)), tolerance,
+                      label = sprintf("largest absolute difference (actual - expected: %s)",
+                                      paste(sprintf("%+.6g", difference), collapse = ", ")))
 }
 
 # --- REG-10 -------------------------------------------------------------
