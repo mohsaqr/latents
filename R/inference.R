@@ -874,7 +874,9 @@
 #'   * `"robust"`: the sandwich over the independent units (groups), with
 #'     the `G / (G - 1)` small-sample factor. It relaxes the within-group
 #'     model, not the independence of groups;
-#'   * `"opg"`: the inverse of the outer product of the group scores.
+#'   * `"opg"`: the inverse of the outer product of the group scores;
+#'   * `"expected"`: the inverse of the expected information, in closed form
+#'     over the response patterns; a plain [lca()] fit only.
 #'
 #'   `"robust"` and `"opg"` need more groups than parameters
 #'   (`latents_too_few_groups` otherwise). A fit with sampling weights
@@ -902,9 +904,13 @@
 #'     refitted to each resample within the same structure, and each
 #'     replicate's labels are realigned to the original. The standard error
 #'     is the standard deviation of the replicates and the interval their
-#'     percentile interval; there are no tests.
+#'     percentile interval; there are no tests;
+#'   * `"jackknife"`: each unit is deleted in turn and the estimate solved
+#'     again from the fitted one; the standard error is the delete-one
+#'     jackknife's, with the Wald method's intervals and tests. A plain
+#'     [lpa()] or [lca()] fit only (`latents_bad_argument` otherwise).
 #'
-#'   Both are available for all fourteen covariance structures, except that
+#'   Wald and bootstrap are available for all fourteen covariance structures, except that
 #'   a homogeneous transition fit has Wald inference under EEI, VVI, EEE and
 #'   VVV only. The bootstrap is not available
 #'   (`latents_unsupported_inference`) for a covariate fit, a group-class
@@ -1124,9 +1130,9 @@
 #' parameter_inference(moves)
 #' @export
 parameter_inference <- function(x, data = NULL, level = 0.95, step = 1e-4,
-                                vcov_type = c("observed", "robust", "opg"),
+                                vcov_type = c("observed", "robust", "opg", "expected"),
                                 adjust = .multilpa_p_adjust_methods,
-                                method = c("wald", "bootstrap"), iter = 199L,
+                                method = c("wald", "bootstrap", "jackknife"), iter = 199L,
                                 n_starts = 10L, max_iter = 1000L, tol = 1e-8,
                                 seed = NULL, boundary = c("error", "fix")) {
   # The methods build the table with numbered classes, which the package's
@@ -1172,9 +1178,9 @@ parameter_inference.default <-function(x, ...) {
 #' @noRd
 #' @export
 parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-4,
-                             vcov_type = c("observed", "robust", "opg"),
+                             vcov_type = c("observed", "robust", "opg", "expected"),
                              adjust = .multilpa_p_adjust_methods,
-                             method = c("wald", "bootstrap"), iter = 199L,
+                             method = c("wald", "bootstrap", "jackknife"), iter = 199L,
                              n_starts = 10L, max_iter = 1000L, tol = 1e-8,
                              seed = NULL, boundary = c("error", "fix")) {
   stopifnot(inherits(x, "multilpa"))
@@ -1205,6 +1211,12 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   # A seed set.seed() would not take is refused on either path, so the
   # argument means the same thing whichever method is asked for.
   .multilpa_check_seed(seed)
+  # The delete-one jackknife and the closed-form expected information of a
+  # latent class model (R/inference-output.R), for plain lpa() and lca() fits.
+  if (identical(method, "jackknife") ||
+      (identical(method, "wald") && identical(vcov_type, "expected"))) {
+    return(.io_parameter_inference(x, data, level, adjust, method))
+  }
   if (identical(method, "bootstrap")) {
     .latents_require(
       "`iter` must be a single integer of at least two" =

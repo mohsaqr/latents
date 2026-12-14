@@ -122,6 +122,28 @@
 #'     `true_class`, `assigned_class`, `probability`), and the BCH weights
 #'     that invert that matrix (`level`, `unit`, `assigned_class`, `class`,
 #'     `weight`). Take `level`. Marginal over the units on a covariate fit.}
+#'   \item{`"identification"`}{The identification check of a plain `lpa()`
+#'     or `lca()` fit, one row per evaluation point (`point`: `"estimate"`, then
+#'     `"random_1"`, ...): `n_parameters`, `rank` of the Jacobian of the
+#'     response-pattern probabilities (latent class) or of the unit scores
+#'     (profile) with respect to the free parameters, `deficiency`,
+#'     `identified`, the three smallest singular values `singular_1` to
+#'     `singular_3`, `singular_max` and `null_parameters`, the coordinates that
+#'     load on a null direction. Takes `n_points` (default 5 random parameter
+#'     values), `seed` and `tol` (default `1e-8`, relative to the largest
+#'     singular value). Not part of `"all"`.}
+#'   \item{`"unit_log_likelihood"`}{One row per unit of a plain
+#'     `lpa()` or `lca()` fit: `unit` (the row of the data) and its
+#'     `log_likelihood` contribution; they sum to the fit's log likelihood. Not
+#'     part of `"all"`.}
+#'   \item{`"influence"`}{One row per unit of a plain `lpa()` or `lca()`
+#'     fit: `unit`, `log_likelihood`, `likelihood_displacement` (twice the drop
+#'     of the full-data log likelihood at the estimate without the unit),
+#'     `cooks_distance` (the move of the estimate without the unit, in the
+#'     metric of the observed information; not divided by the number of
+#'     parameters) and `method`. Takes `method`: `"one_step"` (default, from the
+#'     unit's score and the information) or `"exact"` (every leave-one-out
+#'     estimate solved, for small samples). Not part of `"all"`.}
 #'   \item{`"entropy"`}{One row per level: `level`, `n_classes`,
 #'     `n_units`, `entropy_sum`, `relative_entropy`.}
 #'   \item{`"replication"`}{One row: the numbers of starts run, screened,
@@ -984,6 +1006,9 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     .multilpa_mixing_catalogue(x),
     .multilpa_unit_catalogue(x),
     .multilpa_diagnostic_catalogue(),
+    # Identification, unit log likelihoods and influence (R/inference-output.R);
+    # built when asked for, so `what = "all"` and summary() are what they were.
+    .io_catalogue(),
     .multilpa_sequence_catalogue(x),
     .multilpa_provenance_catalogue(x),
     # Only a fit made with a preset of another program's defaults has it.

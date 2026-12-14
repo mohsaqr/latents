@@ -132,6 +132,28 @@ that a unit of one true class is assigned to another (\code{level},
 \code{true_class}, \code{assigned_class}, \code{probability}), and the BCH weights
 that invert that matrix (\code{level}, \code{unit}, \code{assigned_class}, \code{class},
 \code{weight}). Take \code{level}. Marginal over the units on a covariate fit.}
+\item{\code{"identification"}}{The identification check of a plain \code{lpa()}
+or \code{lca()} fit, one row per evaluation point (\code{point}: \code{"estimate"}, then
+\code{"random_1"}, ...): \code{n_parameters}, \code{rank} of the Jacobian of the
+response-pattern probabilities (latent class) or of the unit scores
+(profile) with respect to the free parameters, \code{deficiency},
+\code{identified}, the three smallest singular values \code{singular_1} to
+\code{singular_3}, \code{singular_max} and \code{null_parameters}, the coordinates that
+load on a null direction. Takes \code{n_points} (default 5 random parameter
+values), \code{seed} and \code{tol} (default \code{1e-8}, relative to the largest
+singular value). Not part of \code{"all"}.}
+\item{\code{"unit_log_likelihood"}}{One row per unit of a plain
+\code{lpa()} or \code{lca()} fit: \code{unit} (the row of the data) and its
+\code{log_likelihood} contribution; they sum to the fit's log likelihood. Not
+part of \code{"all"}.}
+\item{\code{"influence"}}{One row per unit of a plain \code{lpa()} or \code{lca()}
+fit: \code{unit}, \code{log_likelihood}, \code{likelihood_displacement} (twice the drop
+of the full-data log likelihood at the estimate without the unit),
+\code{cooks_distance} (the move of the estimate without the unit, in the
+metric of the observed information; not divided by the number of
+parameters) and \code{method}. Takes \code{method}: \code{"one_step"} (default, from the
+unit's score and the information) or \code{"exact"} (every leave-one-out
+estimate solved, for small samples). Not part of \code{"all"}.}
 \item{\code{"entropy"}}{One row per level: \code{level}, \code{n_classes},
 \code{n_units}, \code{entropy_sum}, \code{relative_entropy}.}
 \item{\code{"replication"}}{One row: the numbers of starts run, screened,
