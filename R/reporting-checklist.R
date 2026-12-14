@@ -198,7 +198,8 @@
   several_levels <- length(unique(sizes$level)) > 1L
   text <- sprintf("%sclass %s: %s assigned (%.1f%%), estimated share %.1f%%",
                   if (several_levels) sprintf("%s ", sizes$level) else "",
-                  sizes$class, format(sizes$n_modal), 100 * sizes$proportion_modal,
+                  sizes$class, format(sizes$n_modal, trim = TRUE),
+                  100 * sizes$proportion_modal,
                   100 * sizes$estimated_proportion)
   .latents_guideline_answer("yes", paste(text, collapse = "; "), "get_classification(fit)")
 }
@@ -367,8 +368,10 @@
     "10" = .latents_guideline_sizes(tables),
     "11" = .latents_guideline_answer(
       "yes", sprintf("%d estimates, one row per class and indicator%s", nrow(get_results(x)),
-                     if (is.na(fit$covariance_structure)) "" else
-                       sprintf("; covariance structure %s", fit$covariance_structure)),
+                     if (is.character(fit$covariance_structure) &&
+                         !is.na(fit$covariance_structure)) {
+                       sprintf("; covariance structure %s", fit$covariance_structure)
+                     } else ""),
       "get_results(fit)"),
     "12" = .latents_guideline_answer(
       "yes", "a plot of the class profiles",
@@ -433,6 +436,12 @@
 #'   `guideline`, `answered`, `value` and `source`.
 #' @noRd
 .latents_guideline_table <- function(x, guideline, expression) {
+  if (!(is.character(guideline) && length(guideline) == 1L && !is.na(guideline))) {
+    stop(errorCondition(sprintf(
+      "`guideline` must be NULL or one of %s, not %s.",
+      paste(sprintf("\"%s\"", .latents_guidelines), collapse = ", "),
+      .latents_describe(guideline)), class = "latents_bad_argument", call = NULL))
+  }
   guideline <- .latents_match_arg(guideline, .latents_guidelines, "guideline")
   .latents_guideline_require(x, guideline, expression)
   items <- .latents_guideline_items(guideline)

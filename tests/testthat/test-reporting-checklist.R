@@ -70,7 +70,7 @@ test_that("each GRoLTS value is the one its accessor returns", {
   sizes <- get_classification(checklist_growth)
   expect_identical(answer(table, "12"), paste(sprintf(
     "class %s: %s assigned (%.1f%%), estimated share %.1f%%", sizes$class,
-    format(sizes$n_modal), 100 * sizes$proportion_modal,
+    format(sizes$n_modal, trim = TRUE), 100 * sizes$proportion_modal,
     100 * sizes$estimated_proportion), collapse = "; "))
   fit <- get_results(checklist_growth, "fit")
   expect_match(answer(table, "6b"), sprintf("random-effect covariance %s",
@@ -129,11 +129,12 @@ test_that("the list after Weller et al. is filled from an lpa() and an lca() fit
     "class %s %.3f", sizes$class, sizes$average_posterior), collapse = ", "), fixed = TRUE)
   expect_identical(answer(profiles, "10"), paste(sprintf(
     "class %s: %s assigned (%.1f%%), estimated share %.1f%%", sizes$class,
-    format(sizes$n_modal), 100 * sizes$proportion_modal,
+    format(sizes$n_modal, trim = TRUE), 100 * sizes$proportion_modal,
     100 * sizes$estimated_proportion), collapse = "; "))
-  expect_match(answer(profiles, "11"), fit$covariance_structure, fixed = TRUE)
-  expect_match(answer(profiles, "11"), sprintf("%d estimates", nrow(get_results(checklist_lpa))),
-               fixed = TRUE)
+  structure <- fit$covariance_structure
+  expect_identical(answer(profiles, "11"), sprintf(
+    "%d estimates, one row per class and indicator%s", nrow(get_results(checklist_lpa)),
+    if (is.na(structure)) "" else sprintf("; covariance structure %s", structure)))
   expect_identical(answer(profiles, "12", "source"), "plot_profiles(fit)")
   expect_identical(answer(classes, "12", "source"), "plot_responses(fit)")
   expect_identical(answer(profiles, "14", "answered"), "not determinable")
