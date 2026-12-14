@@ -253,17 +253,49 @@ test_that("a bootstrap interval roughly agrees with the delta interval", {
   table <- get_results(fit, "separation")
   # Each resample is refitted by the same call and its two profiles ordered
   # as the fit's are on the first indicator, then the closed form.
-  ascending <- diff(fit$means[, 1L]) > 0
+  ascending <- isTRUE(unname(fit$means[2L, 1L] - fit$means[1L, 1L]) > 0)
   set.seed(1)
-  draws <- vapply(seq_len(200L), function(index) {
+  drawn <- vapply(seq_len(200L), function(index) {
     resample <- data[sample.int(nrow(data), replace = TRUE), ]
     # The fit's own call (four starts, the same tolerance), as the kit README
-    # states: with fewer starts some resamples stop at another solution.
+    # states.
     refit <- separation_fit("VVI", resample)
     value <- separation_by_hand(refit)
-    same_order <- identical(diff(refit$means[, 1L]) > 0, ascending)
-    if (same_order) value else c(-value[1:3], value[[4L]])
-  }, numeric(4))
+    same_order <- identical(
+      isTRUE(unname(refit$means[2L, 1L] - refit$means[1L, 1L]) > 0), ascending)
+    # A second matching, to report only: the assignment of the refit's two
+    # profiles to the fit's with the smaller squared distance between the means
+    # over all indicators.
+    kept <- sum((unname(refit$means) - unname(fit$means))^2)
+    swapped <- sum((unname(refit$means)[2:1, , drop = FALSE] - unname(fit$means))^2)
+    c(if (same_order) value else c(-value[1:3], value[[4L]]),
+      same_order, kept <= swapped, refit$means[1L, 1L], refit$means[2L, 1L])
+  }, numeric(8))
+  draws <- drawn[1:4, , drop = FALSE]
+  # Diagnostics of the comparison (wave 2026-12-14): the draws of the
+  # difference on `a`, the delta interval, and the matching of the profiles.
+  shown <- function(values) paste(formatC(values, digits = 4L, format = "f"), collapse = " ")
+  probabilities <- c(0, 0.025, 0.25, 0.5, 0.75, 0.975, 1)
+  message("separation bootstrap, SMD on a: quantiles 0 2.5 25 50 75 97.5 100%: ",
+          shown(stats::quantile(draws[1L, ], probabilities)))
+  message("separation bootstrap, SMD on a: mean ", shown(mean(draws[1L, ])),
+          " sd ", shown(stats::sd(draws[1L, ])))
+  message("separation delta, SMD on a: estimate ", shown(table$estimate[[1L]]),
+          " se ", shown(table$standard_error[[1L]]),
+          " interval ", shown(c(table$conf_low[[1L]], table$conf_high[[1L]])))
+  message("separation fit means of a (profile 1, 2): ", shown(fit$means[, 1L]),
+          "; ascending ", ascending)
+  message("separation matching by order of a: ", sum(drawn[5L, ] == 1), " refits kept, ",
+          sum(drawn[5L, ] == 0), " swapped; by nearest means: ", sum(drawn[6L, ] == 1),
+          " kept, ", sum(drawn[6L, ] == 0), " swapped; the two rules disagree in ",
+          sum(drawn[5L, ] != drawn[6L, ]), " refits")
+  message("separation refit means of a, profile 1: quantiles ",
+          shown(stats::quantile(drawn[7L, ], probabilities)), "; profile 2: ",
+          shown(stats::quantile(drawn[8L, ], probabilities)))
+  invisible(lapply(seq_len(4L), function(row) message(
+    "separation bootstrap row ", row, ": quantiles ",
+    shown(stats::quantile(draws[row, ], probabilities)), "; delta ",
+    shown(c(table$conf_low[[row]], table$estimate[[row]], table$conf_high[[row]])))))
   ratio <- apply(draws, 1L, stats::sd) / table$standard_error
   expect_true(all(ratio > 0.6 & ratio < 1.6), info = paste(round(ratio, 3), collapse = " "))
   percentile <- apply(draws, 1L, stats::quantile, probs = c(0.025, 0.975))
