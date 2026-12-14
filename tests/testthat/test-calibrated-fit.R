@@ -59,7 +59,8 @@ cf_cells <- function(fit) {
     }, numeric(nrow(grid)))
     apply(per_item, 1L, prod)
   }, numeric(nrow(grid)))
-  list(pattern = do.call(paste, grid[cf_items]), by_class = by_class)
+  # Unnamed: the cells are identified by `pattern`, not by dimnames.
+  list(pattern = do.call(paste, grid[cf_items]), by_class = unname(by_class))
 }
 cf_counts <- function(data, pattern) {
   as.vector(table(factor(do.call(paste, data[cf_items]), levels = pattern)))
@@ -165,7 +166,14 @@ test_that("a plain lca() keeps its table, degrees of freedom and p-values", {
   cells <- cf_cells(cf_plain)
   expected <- 300 * drop(cells$by_class %*% drop(cf_plain$profile_probabilities))
   observed <- cf_counts(cf_covariate_data, cells$pattern)
-  expect_equal(cf_values(cf_plain), cf_hand(observed, expected), tolerance = 1e-8)
+  # Two classes on three binary items have 7 parameters for 7 independent
+  # cells: the statistics are zero up to convergence, so a relative
+  # comparison would compare noise. The expected counts carry the check, and
+  # the statistics are compared on the absolute scale of the kit (1e-8).
+  patterns <- as.data.frame(get_response_patterns(cf_plain))
+  expect_equal(patterns$expected, expected[match(patterns$pattern, cells$pattern)],
+               tolerance = 1e-8)
+  expect_lt(max(abs(cf_values(cf_plain) - cf_hand(observed, expected))), 1e-8)
   result <- as.data.frame(goodness_of_fit(cf_plain))
   expect_equal(result$df[1:3], rep(7 - cf_plain$n_parameters, 3L))
   # The general tabulation gives the plain table when every row has one prior.
