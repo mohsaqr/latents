@@ -54,6 +54,9 @@ mixture_log_likelihood <- function(theta, y, model) {
   }
   one <- natural(theta[2:3])
   two <- natural(theta[4:5])
+  # A line search can step to where exp() overflows or underflows; there the
+  # density is undefined and the point is simply not a candidate.
+  if (!all(is.finite(c(one, two)) & c(one, two) > 0)) return(-Inf)
   sum(log(share * exp(reference_density(y, model, one[[1L]], one[[2L]])) +
             (1 - share) * exp(reference_density(y, model, two[[1L]], two[[2L]]))))
 }
@@ -129,7 +132,7 @@ test_that("one-class gamma, lognormal and Weibull fits equal MASS::fitdistr", {
   skip_if_not_installed("MASS")
   data <- positive_one_class()
   gamma_fit <- fit_positive(data, "gamma", "gamma", 1)
-  reference <- MASS::fitdistr(data$gamma, "gamma")$estimate
+  reference <- MASS::fitdistr(data$gamma, "gamma", lower = c(1e-8, 1e-8))$estimate
   expect_lt(abs(gamma_fit$positive_shape[[1L]] / reference[["shape"]] - 1), 1e-3)
   expect_lt(abs(gamma_fit$positive_scale[[1L]] * reference[["rate"]] - 1), 1e-3)
   lognormal_fit <- fit_positive(data, "lognormal", "lognormal", 1)
@@ -137,7 +140,7 @@ test_that("one-class gamma, lognormal and Weibull fits equal MASS::fitdistr", {
   expect_lt(abs(lognormal_fit$positive_shape[[1L]] / reference[["sdlog"]] - 1), 1e-3)
   expect_lt(abs(log(lognormal_fit$positive_scale[[1L]]) / reference[["meanlog"]] - 1), 1e-3)
   weibull_fit <- fit_positive(data, "weibull", "weibull", 1)
-  reference <- MASS::fitdistr(data$weibull, "weibull")$estimate
+  reference <- MASS::fitdistr(data$weibull, "weibull", lower = c(1e-8, 1e-8))$estimate
   expect_lt(abs(weibull_fit$positive_shape[[1L]] / reference[["shape"]] - 1), 1e-3)
   expect_lt(abs(weibull_fit$positive_scale[[1L]] / reference[["scale"]] - 1), 1e-3)
 })
@@ -188,8 +191,8 @@ test_that("the lognormal density reproduces flexmix's Gaussian mixture on the lo
     data$lognormal, "lognormal", flexmix::parameters(reference)["sigma", ],
     exp(flexmix::fitted(reference)[1L, ]))
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference, as.numeric(stats::logLik(reference)) - jacobian, 1e-6)
-  expect_gte(as.numeric(fit$log_likelihood), as.numeric(stats::logLik(reference)) - jacobian)
+  expect_close(at_reference, as.numeric(flexmix::logLik(reference)) - jacobian, 1e-6)
+  expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)) - jacobian)
 })
 
 test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
@@ -204,8 +207,8 @@ test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
   density <- .latents_positive_density(data$gamma, "gamma", shape,
                                        flexmix::fitted(reference)[1L, ] / shape)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference, as.numeric(stats::logLik(reference)), 1e-6)
-  expect_gte(as.numeric(fit$log_likelihood), as.numeric(stats::logLik(reference)))
+  expect_close(at_reference, as.numeric(flexmix::logLik(reference)), 1e-6)
+  expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)))
 })
 
 test_that("the gamma mixture equals mixtools::gammamixEM", {
