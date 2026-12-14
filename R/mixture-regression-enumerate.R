@@ -79,6 +79,18 @@
 #'   the class counts are this function's own arguments, and the models are
 #'   fitted without a stored covariance matrix. A name that is not an
 #'   argument of `mixture_regression()` is refused.
+#' @param cv `NULL` (default, no cross-validation) or a number of folds, 2
+#'   or more. The units (the units of `id`, or the rows without `id`) are
+#'   split into `cv` folds from `seed`; every model is refitted on all folds
+#'   but one and the held-out units are scored under those estimates. The
+#'   table gains `cv_log_likelihood` (the held-out log likelihood, marginal
+#'   over the classes, summed over folds; higher is better), `cv_mean` (per
+#'   unit), `cv_se` (the standard deviation of the per-unit means of the folds
+#'   over the square root of the number of folds), `cv_folds_converged` and
+#'   `cv_absolute_error` (the mean absolute difference between a held-out
+#'   outcome and its prediction from the class shares and class means;
+#'   `NA` for a binomial, ordinal or nominal outcome). `cv` equal to the
+#'   number of units is leave-one-out. Not available with `weights`.
 #' @return An object of class `latents_regression_enumeration`. Its table
 #'   (from [as.data.frame()], `summary()` or `get_results(x, "fit")`) has
 #'   one row per model, with these columns:
@@ -145,7 +157,8 @@
 #' @export
 enumerate_regressions <- function(formula, data, n_classes = 1:4,
                              n_group_classes = 1L, bootstrap = 0L,
-                             bootstrap_starts = 3L, seed = NULL, ...) {
+                             bootstrap_starts = 3L, seed = NULL, ...,
+                             cv = NULL) {
   data_expression <- substitute(data)
   .latents_require(
     "`n_classes` must be positive whole numbers" =
@@ -163,6 +176,8 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
       bootstrap_starts == floor(bootstrap_starts) && bootstrap_starts <= .Machine$integer.max
   )
   .multilpa_check_seed(seed)
+  cv <- .latents_cv_check(cv)
+  if (!is.null(cv)) .latents_cv_refuse(...names(), "enumerate_regressions()")
   arguments <- list(...)
   # A misspelt argument would fail every cell with base R's "unused argument"
   # error, whose call held mixture_regression()'s body and the data by value
@@ -245,6 +260,10 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
                      as.integer(bootstrap_starts), arguments)
       }))
       table <- cbind(table, tests)
+    }
+    if (!is.null(cv)) {
+      table <- cbind(table, .mixture_cross_validate(fits, grid, formula, data,
+                                                    arguments, cv, seed))
     }
     structure(list(table = table, fits = fits, grid = grid),
               class = "latents_regression_enumeration")

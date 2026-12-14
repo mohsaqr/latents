@@ -19,7 +19,8 @@ enumerate_classes(
   ...,
   cores = 1L,
   type = NULL,
-  verbose = cores > 1L
+  verbose = cores > 1L,
+  cv = NULL
 )
 }
 \arguments{
@@ -139,6 +140,19 @@ candidates are prepared, when starts are screened, when they are fitted
 and when the grid is done; \code{FALSE} is silent. The default is \code{TRUE} when
 \code{cores > 1} and \code{FALSE} otherwise. Not reported for the group-class
 families.}
+
+\item{cv}{\code{NULL} (default, no cross-validation) or a number of folds, 2
+or more, for profile and class grids. The units (rows; groups of \code{id}
+in a two-level grid) are split into \code{cv} folds from \code{seed}; every
+candidate is refitted on all folds but one and the log likelihood of
+the held-out units is evaluated under those estimates, marginal over
+the classes. The candidates table gains \code{cv_log_likelihood} (the sum
+over folds, higher is better), \code{cv_mean} (per unit), \code{cv_se} (the
+standard deviation of the per-unit means of the folds over the square root
+of the number of folds) and \code{cv_folds_converged} (the number of
+converged training fits). \code{cv} equal to the number of units is
+leave-one-out. The refits run on one core. Not available with
+\code{weights}, \code{strata} or \code{fpc}.}
 }
 \value{
 An enumeration grid that keeps every fitted candidate. Its class

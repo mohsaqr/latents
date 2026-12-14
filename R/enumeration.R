@@ -116,6 +116,18 @@ utils::globalVariables("statistic")
 #'   and when the grid is done; `FALSE` is silent. The default is `TRUE` when
 #'   `cores > 1` and `FALSE` otherwise. Not reported for the group-class
 #'   families.
+#' @param cv `NULL` (default, no cross-validation) or a number of folds, 2
+#'   or more, for profile and class grids. The units (rows; groups of `id`
+#'   in a two-level grid) are split into `cv` folds from `seed`; every
+#'   candidate is refitted on all folds but one and the log likelihood of
+#'   the held-out units is evaluated under those estimates, marginal over
+#'   the classes. The candidates table gains `cv_log_likelihood` (the sum
+#'   over folds, higher is better), `cv_mean` (per unit), `cv_se` (the
+#'   standard deviation of the per-unit means of the folds over the square root
+#'   of the number of folds) and `cv_folds_converged` (the number of
+#'   converged training fits). `cv` equal to the number of units is
+#'   leave-one-out. The refits run on one core. Not available with
+#'   `weights`, `strata` or `fpc`.
 #'
 #' @return An enumeration grid that keeps every fitted candidate. Its class
 #'   depends on what was enumerated:
@@ -220,7 +232,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
                               seed = NULL, family = "profiles",
                               between_variance = c("varying", "equal"),
                               time = NULL, ..., cores = 1L, type = NULL,
-                              verbose = cores > 1L) {
+                              verbose = cores > 1L, cv = NULL) {
   data_expression <- substitute(data)
   # A socket worker receives the candidates' closure serialized; an unforced
   # `data` would travel as a promise naming the caller's variable, which the
@@ -238,6 +250,16 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   # seed set.seed() would not take must be refused here, once, or it comes
   # back as a grid in which every candidate failed.
   .multilpa_check_seed(seed)
+  cv <- .latents_cv_check(cv)
+  if (!is.null(cv)) {
+    .latents_cv_refuse(...names(), "enumerate_classes()")
+    if (!is.null(time) || !identical(family, "profiles")) {
+      stop(errorCondition(paste(
+        "`cv` cross-validates profile and class models; transition models",
+        "(`time`) and the group-class families (`family`) are not",
+        "cross-validated."), class = "latents_bad_argument", call = NULL))
+    }
+  }
   # A random effect on the class logits has its own fit object and criteria.
   if (any(c("random_membership", "integration_points") %in% ...names())) {
     stop(errorCondition(paste(
@@ -437,6 +459,7 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   class(result) <- "multilpa_enumeration"
   result$type <- type %||% .latents_enumeration_measurement_type(vars, extra)
   names(result$fits) <- .latents_candidate_names(result)
+  if (!is.null(cv)) result <- .multilpa_cross_validate(result, arguments, cv, seed)
   .latents_single_start_notice(.latents_keep_data(result, data))
 }
 
