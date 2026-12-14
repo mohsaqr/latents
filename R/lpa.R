@@ -81,6 +81,25 @@
 #' @param defaults Whose defaults fill in the arguments the call leaves out:
 #'   `"latents"` (default), the package's own, or `"mplus"`, those of Mplus
 #'   9.1. An argument given in the call always wins. See *Program defaults*.
+#' @param distribution The distribution of the indicators within a profile:
+#'   `"normal"` (default) or `"t"`, a multivariate t distribution with estimated
+#'   degrees of freedom (Peel and McLachlan 2000), which keeps heavy tails from
+#'   being fitted as extra profiles. A `"t"` fit takes `variance_model`,
+#'   `covariance_model`, `n_starts`, `max_iter`, `tol` and `seed` through `...`,
+#'   and `df`: `"varying"` (default; one value per profile), `"equal"`, or a
+#'   number that fixes it; estimated values stay within 2 and 200. It needs
+#'   complete data and returns a fit of class `latents_lpa_distribution` whose
+#'   tables are `"profiles"` (mean, scale, implied variance and degrees of
+#'   freedom per profile and indicator), `"covariances"`, `"degrees_of_freedom"`,
+#'   `"profile_probabilities"`, `"fit"`, `"posteriors"`, `"normality"` and
+#'   `"starts"`. `"skew_normal"` fits multivariate skew-normal profiles
+#'   (Azzalini and Dalla Valle 1996; Cabral, Lachos and Prates 2012), an
+#'   indicator being `location + skew * |u| + e` with `u` standard normal and
+#'   `e` normal with the profile's scale matrix; it takes the same arguments
+#'   without `df`, and its `"profiles"` table has the implied mean, the
+#'   location, the skew, the scale and the implied variance. `"skew_t"` is not
+#'   fitted yet and stops with an error of class
+#'   `latents_unsupported_distribution`.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when
 #'   `profile_covariates` is given, or `multilpa_known_class` with
 #'   `known_class`. Printing it shows the log likelihood,
@@ -310,8 +329,22 @@
 #' @export
 lpa <- function(data, vars, n_profiles, ..., known_class = NULL,
                 invariance = c("measurement", "full", "means", "none"),
-                defaults = c("latents", "mplus")) {
+                defaults = c("latents", "mplus"),
+                distribution = c("normal", "t", "skew_normal", "skew_t")) {
   .latents_check_data_frame(data, substitute(data))
+  distribution <- .latents_match_arg(distribution, .lpa_distribution_choices(),
+                                     "distribution")
+  # Non-normal profiles have their own engine (R/lpa-distribution.R); the
+  # normal model below is what it was.
+  if (!identical(distribution, "normal")) {
+    plain_call <- is.null(known_class) && missing(defaults)
+    .latents_require(
+      "`known_class` and `defaults` are not available with a non-normal `distribution` yet" =
+        plain_call,
+      .class = c("latents_unsupported_distribution", "latents_bad_argument"))
+    return(.lpa_distribution_fit(data, vars, n_profiles, distribution, list(...),
+                                 match.call()))
+  }
   .multilpa_single_level_call("lpa", "multilpa", list(...))
   preset <- .latents_preset_resolve(
     .latents_match_arg(defaults, c("latents", "mplus"), "defaults"),
