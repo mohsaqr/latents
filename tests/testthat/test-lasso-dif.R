@@ -5,6 +5,9 @@
 
 skip_on_cran()
 
+# The kit's tolerances are absolute differences, so they are asserted as
+# max |a - b| < tolerance (expect_equal()'s tolerance is relative).
+
 # Two classes, five binary items, covariates z and w; z moves class membership
 # and has ONE direct effect, on u5. The other nine effects are zero.
 lasso_dif_data <- function(seed = 1214, n = 600) {
@@ -95,14 +98,15 @@ test_that("lambda = 0 is the unpenalised fit with every direct effect", {
                            direct_effects = paste(lasso_items, "~ z + w"),
                            n_starts = 3, seed = 1, tol = 1e-12))
   path <- as.data.frame(screen, what = "path")
-  expect_equal(path$log_likelihood, reference$log_likelihood, tolerance = 1e-5,
-               scale = 1)
+  expect_lt(max(abs(path$log_likelihood -
+                    (reference$log_likelihood))), 1e-5)
   expect_identical(path$df, 10L)
   expect_identical(path$n_parameters, as.integer(reference$n_parameters))
   both <- merge(as.data.frame(screen), get_results(reference, "direct_effects"),
                 by = c("indicator", "covariate"), suffixes = c("_lasso", "_engine"))
   expect_identical(nrow(both), 10L)
-  expect_equal(both$estimate_lasso, both$estimate_engine, tolerance = 1e-4, scale = 1)
+  expect_lt(max(abs(both$estimate_lasso -
+                    (both$estimate_engine))), 1e-4)
 })
 
 test_that("a large lambda sets every effect to exactly zero: the fit without DIF", {
@@ -114,12 +118,11 @@ test_that("a large lambda sets every effect to exactly zero: the fit without DIF
   expect_identical(effects$estimate, numeric(10))
   expect_false(any(effects$selected))
   path <- as.data.frame(screen, what = "path")
-  expect_equal(path$log_likelihood, reference$log_likelihood, tolerance = 1e-5,
-               scale = 1)
+  expect_lt(max(abs(path$log_likelihood -
+                    (reference$log_likelihood))), 1e-5)
   expect_identical(path$n_parameters, as.integer(reference$n_parameters))
-  expect_equal(path$bic,
-               -2 * reference$log_likelihood + reference$n_parameters * log(nrow(data)),
-               tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(path$bic -
+                    (-2 * reference$log_likelihood + reference$n_parameters * log(nrow(data))))), 1e-5)
   expect_identical(nrow(as.data.frame(screen, what = "selected")), 0L)
 })
 
@@ -143,11 +146,11 @@ test_that("the Karush-Kuhn-Tucker conditions hold at the solution", {
   expect_true(any(zero))
   expect_true(any(!zero))
   expect_true(all(abs(gradient[zero]) <= lambda + 1e-5))
-  expect_equal(gradient[!zero], lambda * sign(theta$effects[!zero]), tolerance = 1e-5,
-               scale = 1)
+  expect_lt(max(abs(gradient[!zero] -
+                    (lambda * sign(theta$effects[!zero])))), 1e-5)
   # The log likelihood the screen reports is the definition's.
-  expect_equal(as.data.frame(screen, what = "path")$log_likelihood,
-               lasso_definition_log_likelihood(theta, data), tolerance = 1e-8, scale = 1)
+  expect_lt(max(abs(as.data.frame(screen, what = "path")$log_likelihood -
+                    (lasso_definition_log_likelihood(theta, data)))), 1e-8)
   # The free parameters are stationary: intercepts and membership logits.
   free <- function(name, index) {
     up <- down <- theta
@@ -176,7 +179,8 @@ test_that("the screen does not depend on the unit of a covariate", {
   second <- as.data.frame(lasso_screen(rescaled, lambda = c(0.05, 0.02), tol = 1e-9))
   expect_identical(first$selected, second$selected)
   unit <- ifelse(first$covariate == "z", 10, 1)
-  expect_equal(second$estimate * unit, first$estimate, tolerance = 1e-5, scale = 1)
+  expect_lt(max(abs(second$estimate * unit -
+                    (first$estimate))), 1e-5)
 })
 
 test_that("without `penalty`, lca() is the fit it was", {
