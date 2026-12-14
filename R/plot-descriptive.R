@@ -6,7 +6,9 @@ utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
                          "sd_between", "sd_within", "part", "icc_label",
                          "group_mean", "low", "high", "rank", "grand", "mean_of_means",
                          "occasion", "value", "group", "xmin", "xmax", "y", "tag",
-                         "from", "to"))
+                         "from", "to", "label", "orange_label", "grey_label",
+                         "orange_side", "grey_side", "orange_y", "grey_y", "count",
+                         "stratum"))
 
 #' The data, indicators and group identifier a descriptive plot draws
 #'
@@ -190,9 +192,11 @@ utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
 #' A multilevel profile analysis needs variance between groups: an ICC(1)
 #' near zero leaves the groups nothing to differ in.
 #'
-#' @param x A data frame, with `vars` and `id` naming its columns, or a
+#' @param x A data frame, with `vars` and `id` naming its columns; a
 #'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
-#'   [lta()]), which is drawn on its own indicators and groups.
+#'   [lta()]), which is drawn on its own indicators and groups; or a
+#'   [descriptives()] result computed with `id`, which is drawn as it stands
+#'   (one panel per stratum when it was computed with `by`).
 #' @param vars For a data frame: the numeric columns to draw; `NULL`
 #'   (default) draws every numeric column except `id`.
 #' @param id For a data frame: the column that identifies the groups.
@@ -218,20 +222,52 @@ utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
 #'          id = "student")
 #' @export
 plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
+  if (inherits(x, "latents_descriptives")) {
+    if (!is.null(vars) || !is.null(id)) {
+      stop(errorCondition(paste(
+        "A descriptives() result carries its own variables and groups;",
+        "drop `vars` and `id`."), class = "latents_bad_argument", call = NULL))
+    }
+    if (!"icc" %in% names(x)) {
+      stop(errorCondition(paste(
+        "This description has no groups, so no intraclass correlation:",
+        "describe the data with `id`, as in descriptives(data, vars, id = )."),
+        class = "latents_nothing_to_plot", call = NULL))
+    }
+    .gg_require()
+    return(.plot_icc_table(as.data.frame(x), main, subtitle, .descriptives_stratum(x)))
+  }
   source <- .latents_descriptive_source(x, vars, id, "plot_icc", substitute(x))
   .gg_require()
-  table <- descriptives(source$data, vars = source$vars, id = source$id)
+  table <- as.data.frame(descriptives(source$data, vars = source$vars, id = source$id))
+  .plot_icc_table(table, main, subtitle, NULL)
+}
+
+#' Draw the between- and within-group spread from a descriptives() table
+#' @param table A plain descriptives() table with `sd_between`, `sd_within`
+#'   and `icc`.
+#' @param stratum Name of the stratifier column, or `NULL`; each stratum gets
+#'   its own panel.
+#' @return A ggplot object.
+#' @noRd
+.plot_icc_table <- function(table, main, subtitle, stratum) {
   if (anyNA(table$icc)) {
     stop(errorCondition(sprintf(paste(
       "No intraclass correlation for %s: each needs at least two groups and",
       "values that vary."), .latents_name_list(table$variable[is.na(table$icc)])),
       class = "latents_nothing_to_plot", call = NULL))
   }
-  levels <- table$variable[order(table$icc, table$variable)]
+  # Variables are ordered by their ICC, averaged over the strata when there
+  # are strata, so every panel lists them in the same order.
+  average_icc <- tapply(table$icc, table$variable, mean)
+  levels <- names(average_icc)[order(average_icc, names(average_icc))]
   table$variable <- factor(table$variable, levels = levels)
+  table$stratum <- if (is.null(stratum)) "all" else table[[stratum]]
   ends <- rbind(
-    data.frame(variable = table$variable, part = "Between groups", value = table$sd_between),
-    data.frame(variable = table$variable, part = "Within groups", value = table$sd_within))
+    data.frame(variable = table$variable, stratum = table$stratum,
+               part = "Between groups", value = table$sd_between),
+    data.frame(variable = table$variable, stratum = table$stratum,
+               part = "Within groups", value = table$sd_within))
   right <- max(ends$value) * 1.06
   table$icc_label <- sprintf("ICC %.2f", table$icc)
   colours <- c("Between groups" = "#D55E00", "Within groups" = "#56B4E9")
@@ -252,6 +288,7 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
                                 breaks = pretty(c(0, max(ends$value)))) +
     ggplot2::scale_y_discrete(expand = ggplot2::expansion(add = 0.6)) +
     ggplot2::coord_cartesian(clip = "off") +
+    (if (!is.null(stratum)) ggplot2::facet_wrap(ggplot2::vars(stratum))) +
     .gg_titles(main, subtitle, "How much of each variable lies between groups",
                "Standard deviation of the group means, and of the values around each group's mean") +
     ggplot2::labs(x = "Standard deviation", y = NULL) +
@@ -269,8 +306,9 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
 #'
 #' `plot_group_means()` plots, in one panel per variable, every group's mean
 #' as a point, the groups ranked up the vertical axis from the lowest mean to
-#' the highest, with a line from one standard deviation below the mean to one
-#' above it. Below the groups sits the density of the group means.
+#' the highest, with a line over the middle 80% of the group's values, from
+#' its 10th to its 90th percentile. Below the groups sits the density of the
+#' group means.
 #'
 #' @details
 #' The panel separates the two parts of a variable's spread. Each group's line
@@ -283,19 +321,48 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
 #' Two vertical lines mark two means, which differ when the groups have
 #' different numbers of values. The orange dashed line, which also crosses the
 #' density, is the mean of the group means, each group counted once: the
-#' centre of the between-group distribution. The grey line is the mean of all
-#' the values, each value counted once, which is the group means weighted by
-#' their sizes.
+#' centre of the between-group distribution. The grey line is the grand
+#' mean, the mean of all the values, each value counted once, which is the
+#' group means weighted by their sizes. Both values are printed in the panel,
+#' in their lines' colours and named in words; `mean_labels` chooses where,
+#' and `digits` how many decimals.
 #'
-#' A group's mean and standard deviation use its observed values of the
-#' variable; a group with one value has no line, and a group with none is
-#' left out of that panel. The density needs at least two distinct group
-#' means and is left out of a panel that has fewer.
+#' The line is a percentile range, not the mean plus or minus a standard
+#' deviation, so it never leaves the range of the observed values: on a
+#' bounded, skewed scale, such as ratings piled up at zero, a standard
+#' deviation either side would run into values nobody gave. The line also
+#' shows the skew: a group whose values sit at the floor has a line that runs
+#' from the floor up into its tail.
 #'
+#' The density is a Gaussian kernel density of the group means with the
+#' default bandwidth ([stats::bw.nrd0()]), reflected at the smallest and the
+#' largest observed value of the variable (Silverman, 1986), so
+#' that group means piled up at a bound peak at the bound rather than falling
+#' away from it. It is drawn over the range of the group means.
+#'
+#' A group's mean and percentiles use its observed values of the variable; a
+#' group with one value has no line, and a group with none is left out of
+#' that panel. The density needs at least two distinct group means and is
+#' left out of a panel that has fewer.
+#'
+#' @param x A data frame, with `vars` and `id` naming its columns, or a
+#'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
+#'   [lta()]), which is drawn on its own indicators and groups.
 #' @inheritParams plot_icc
+#' @param mean_labels Where the two means are printed: `"corner"` (default)
+#'   writes both in each panel's top-left corner, `"line"` beside their own
+#'   lines at the top of the panel, `"title"` in the panel title, `"below"`
+#'   under the density where the lines end, and `"none"` leaves them out.
+#' @param digits Decimal places of the printed means. `NULL` (default)
+#'   chooses them per variable from its standard deviation, three significant
+#'   digits of it: one decimal for ratings on 0 to 100.
 #' @return A ggplot object.
 #'
-#'   Errors: as [plot_icc()], except that a variable needs only one group.
+#'   Errors: as [plot_icc()], except that a variable needs only one group;
+#'   `latents_bad_argument` for a `mean_labels` or `digits` it cannot use.
+#' @references
+#' Silverman, B. W. (1986). *Density estimation for statistics and data
+#' analysis*. Chapman and Hall.
 #' @seealso [plot_icc()] for the same spread summarised by variable;
 #'   [plot_group_series()] for the groups' values in order;
 #'   [descriptives()] for the numbers.
@@ -304,9 +371,18 @@ plot_icc <- function(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL) {
 #'                  id = "student")
 #' @export
 plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
-                             subtitle = NULL) {
+                             subtitle = NULL,
+                             mean_labels = c("corner", "line", "title", "below", "none"),
+                             digits = NULL) {
   source <- .latents_descriptive_source(x, vars, id, "plot_group_means",
                                         substitute(x))
+  mean_labels <- .latents_match_formal(mean_labels)
+  if (!is.null(digits) && !(is.numeric(digits) && length(digits) == 1L &&
+                             is.finite(digits) && digits >= 0 &&
+                             isTRUE(all.equal(digits, round(digits))))) {
+    stop(errorCondition("`digits` must be NULL or a single whole number of at least 0.",
+                        class = "latents_bad_argument", call = NULL))
+  }
   .gg_require()
   groups <- source$data[[source$id]]
   pieces <- lapply(source$vars, function(v) {
@@ -314,8 +390,12 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
     kept <- is.finite(values) & !is.na(groups)
     by_group <- split(values[kept], groups[kept], drop = TRUE)
     means <- vapply(by_group, mean, numeric(1))
-    spreads <- vapply(by_group, function(g) if (length(g) > 1L) stats::sd(g) else NA_real_,
-                      numeric(1))
+    # Each group's spread is the range of its middle 80%, its own 10th to
+    # 90th percentile: unlike the mean plus or minus a standard deviation it
+    # stays inside the values the variable can take and shows their skew.
+    spreads <- vapply(by_group, function(g) {
+      if (length(g) > 1L) stats::quantile(g, c(0.1, 0.9), names = FALSE) else c(NA_real_, NA_real_)
+    }, numeric(2))
     ordering <- order(means, names(means))
     count <- length(means)
     mean_of_means <- mean(means)
@@ -323,7 +403,7 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
     # peak 0.2 J above the base, in the units of the rank axis.
     base <- -0.24 * count
     curve <- if (length(unique(means)) > 1L) {
-      d <- stats::density(means, cut = 0)
+      d <- .reflected_density(means, min(values[kept]), max(values[kept]))
       data.frame(variable = v, x = d$x, base = base,
                  top = base + 0.2 * count * d$y / max(d$y))
     }
@@ -335,12 +415,14 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
     list(
       groups = data.frame(variable = v, group = names(means)[ordering],
                           group_mean = unname(means[ordering]),
-                          low = unname(means[ordering] - spreads[ordering]),
-                          high = unname(means[ordering] + spreads[ordering]),
+                          low = unname(spreads[1L, ordering]),
+                          high = unname(spreads[2L, ordering]),
                           rank = seq_along(ordering)),
       curve = curve, stroke = stroke,
       means = data.frame(variable = v, grand = mean(values[kept]),
-                         mean_of_means = mean_of_means))
+                         mean_of_means = mean_of_means, base = base,
+                         count = count,
+                         decimals = digits %||% .decimals_for(values[kept])))
   })
   bind <- function(part) {
     frame <- do.call(rbind, lapply(pieces, `[[`, part))
@@ -355,7 +437,11 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
   curve <- bind("curve")
   stroke <- bind("stroke")
   means <- bind("means")
-  ggplot2::ggplot() +
+  # Adding zero turns a rounded -0 into 0, so a mean of -0.0001 prints "0.00".
+  shown <- function(value, decimals = means$decimals) {
+    sprintf("%.*f", as.integer(decimals), round(value, decimals) + 0)
+  }
+  plot <- ggplot2::ggplot() +
     ggplot2::geom_ribbon(data = curve, ggplot2::aes(x = x, ymin = base, ymax = top),
                          fill = "#D55E00", alpha = 0.15) +
     ggplot2::geom_line(data = curve, ggplot2::aes(x = x, y = top),
@@ -372,20 +458,159 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
                           ggplot2::aes(x = x, xend = x, y = base, yend = top),
                           colour = "#D55E00", linewidth = 0.8) +
     ggplot2::geom_point(data = cells, ggplot2::aes(x = group_mean, y = rank),
-                        colour = "#0072B2", size = 0.9) +
+                        colour = "#0072B2", size = 0.9)
+  panel_titles <- if (identical(mean_labels, "title")) {
+    ggplot2::as_labeller(stats::setNames(
+      sprintf("%s\nmean of means %s \u00b7 grand mean %s", means$variable,
+              shown(means$mean_of_means), shown(means$grand)),
+      as.character(means$variable)))
+  } else {
+    "label_value"
+  }
+  plot <- plot + .group_mean_labels(means, mean_labels, shown) +
     ggplot2::facet_wrap(ggplot2::vars(variable),
-                        nrow = if (length(source$vars) > 4L) 2L else 1L) +
+                        nrow = if (length(source$vars) > 4L) 2L else 1L,
+                        labeller = panel_titles) +
     .gg_titles(main, subtitle, "Each group's mean, ranked, with its spread",
-               paste("Point: the group's mean; blue line: one standard deviation either",
-                     "side. Below: the density of the group means"),
+               paste("Point: the group's mean; blue line: its middle 80% of values",
+                     "(10th to 90th percentile). Below: the density of the group means"),
                caption = paste(
                  "Orange dashed line: the mean of the group means (each group once).",
-                 "Grey line: the mean of all values (each value once).")) +
+                 "Grey line: the grand mean, the mean of all values (each value once).")) +
     ggplot2::labs(x = NULL, y = "Groups, from the lowest mean to the highest") +
     .gg_theme() +
     ggplot2::theme(axis.text.y = ggplot2::element_blank(),
                    panel.grid.major.y = ggplot2::element_blank(),
                    panel.grid.minor = ggplot2::element_blank())
+  if (identical(mean_labels, "title")) {
+    plot <- plot + ggplot2::theme(strip.text = ggplot2::element_text(
+      hjust = 0, lineheight = 1.1, size = ggplot2::rel(0.85)))
+  }
+  plot
+}
+
+#' @rdname descriptives
+#' @param main,subtitle Title and subtitle of the plot. `NULL` (default)
+#'   keeps the plot's own text.
+#' @export
+plot.latents_descriptives <- function(x, main = NULL, subtitle = NULL, ...) {
+  .latents_warn_unused_arguments(list(...), "plot()", "It takes `main` and `subtitle`.")
+  .gg_require()
+  table <- as.data.frame(x)
+  stratum <- .descriptives_stratum(x)
+  if ("icc" %in% names(table) && !all(is.na(table$icc))) {
+    return(.plot_icc_table(table, main, subtitle, stratum))
+  }
+  table$stratum <- if (is.null(stratum)) "All values" else
+    ifelse(is.na(table[[stratum]]), "(missing)", as.character(table[[stratum]]))
+  table$variable <- factor(table$variable, levels = unique(table$variable))
+  ggplot2::ggplot(table, ggplot2::aes(y = stratum)) +
+    ggplot2::geom_linerange(ggplot2::aes(xmin = min, xmax = max), colour = "grey60",
+                            linewidth = 1.6, na.rm = TRUE) +
+    ggplot2::geom_point(ggplot2::aes(x = mean), shape = 21, size = 3.4,
+                        fill = "#0072B2", colour = "white", na.rm = TRUE) +
+    ggplot2::facet_wrap(ggplot2::vars(variable), scales = "free_x", ncol = 1L) +
+    .gg_titles(main, subtitle, "Each variable's mean and range",
+               "Point: the mean; grey line: from the smallest to the largest value") +
+    ggplot2::labs(x = NULL, y = if (is.null(stratum)) NULL else stratum) +
+    .gg_theme() +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank(),
+                   axis.text.y = if (is.null(stratum)) ggplot2::element_blank() else
+                     ggplot2::element_text())
+}
+
+#' The stratifier column of a descriptives() table, or NULL
+#' @noRd
+.descriptives_stratum <- function(x) {
+  columns <- c("variable", "n", "n_missing", "mean", "sd", "min", "max",
+               "n_distinct", "n_groups", "sd_within", "sd_between", "icc")
+  extra <- setdiff(names(x), columns)
+  if (length(extra) == 0L) NULL else extra[[1L]]
+}
+
+#' Decimal places that give three significant digits of a variable's spread
+#'
+#' One decimal for a standard deviation from 10 to 100 (ratings on 0 to 100),
+#' two for one from 1 to 10, and so on; two for a constant variable.
+#' @return A single non-negative integer.
+#' @noRd
+.decimals_for <- function(values) {
+  spread <- if (length(values) > 1L) stats::sd(values) else NA_real_
+  if (!is.finite(spread) || spread <= 0) return(2L)
+  as.integer(max(0, 2 - floor(log10(spread))))
+}
+
+#' Layers that print the mean of the group means and the grand mean
+#'
+#' `"corner"` writes both in each panel's top-left corner, `"line"` writes
+#' each beside its own line at the top of the panel, `"below"` writes them
+#' under the density where the lines end; `"title"` and `"none"` add no layer
+#' (the panel title carries the values, or nothing does). Each value is in
+#' its line's colour, and its text names it, so colour is never the only cue.
+#' @param means One row per variable: `variable`, `grand`, `mean_of_means`,
+#'   `base` and `count`.
+#' @param placement One of the five placements.
+#' @param shown Function formatting a value.
+#' @return A list of ggplot components, possibly empty.
+#' @noRd
+.group_mean_labels <- function(means, placement, shown) {
+  orange <- "#D55E00"
+  grey <- "grey30"
+  if (placement %in% c("title", "none") || nrow(means) == 0L) return(list())
+  if (identical(placement, "corner")) {
+    return(list(
+      ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = c(0.02, 0.14))),
+      ggplot2::geom_text(data = transform(means, label = paste("Mean of means",
+                                                               shown(mean_of_means))),
+                         ggplot2::aes(x = -Inf, y = Inf, label = label),
+                         hjust = -0.05, vjust = 1.3, colour = orange, size = 3.2),
+      ggplot2::geom_text(data = transform(means, label = paste("Grand mean",
+                                                               shown(grand))),
+                         ggplot2::aes(x = -Inf, y = Inf, label = label),
+                         hjust = -0.05, vjust = 2.9, colour = grey, size = 3.2)))
+  }
+  if (identical(placement, "line")) {
+    # Rotated text reads upward, so a negative vjust sets it left of its line
+    # and one above 1 sets it right: the larger mean is labelled on the right.
+    sides <- transform(means,
+                       orange_side = ifelse(mean_of_means >= grand, 1.4, -0.4),
+                       grey_side = ifelse(mean_of_means >= grand, -0.4, 1.4),
+                       orange_label = shown(mean_of_means), grey_label = shown(grand))
+    return(list(
+      ggplot2::geom_text(data = sides,
+                         ggplot2::aes(x = mean_of_means, y = Inf, label = orange_label,
+                                      vjust = orange_side),
+                         angle = 90, hjust = 1.1, colour = orange, size = 3.2),
+      ggplot2::geom_text(data = sides,
+                         ggplot2::aes(x = grand, y = Inf, label = grey_label,
+                                      vjust = grey_side),
+                         angle = 90, hjust = 1.1, colour = grey, size = 3.2)))
+  }
+  under <- transform(means, orange_y = base - 0.05 * count, grey_y = base - 0.12 * count,
+                     orange_label = shown(mean_of_means), grey_label = shown(grand))
+  list(
+    ggplot2::geom_text(data = under,
+                       ggplot2::aes(x = mean_of_means, y = orange_y, label = orange_label),
+                       colour = orange, size = 3.2, fontface = "bold"),
+    ggplot2::geom_text(data = under,
+                       ggplot2::aes(x = grand, y = grey_y, label = grey_label),
+                       colour = grey, size = 3.2))
+}
+
+#' Kernel density of `x` reflected at `lower` and `upper`
+#'
+#' The sample is mirrored at both bounds and the density of the three copies,
+#' with the bandwidth of `x` alone, is evaluated over the range of `x` and
+#' multiplied by three, which removes the kernel's boundary bias at a bound
+#' the values reach.
+#' @return A data frame with columns `x` and `y`, 512 rows.
+#' @noRd
+.reflected_density <- function(x, lower, upper) {
+  stopifnot("`x` must have at least two distinct values" = length(unique(x)) > 1L,
+            "`lower` and `upper` must bound `x`" = lower <= min(x) && upper >= max(x))
+  d <- stats::density(c(x, 2 * lower - x, 2 * upper - x), bw = stats::bw.nrd0(x),
+                      from = min(x), to = max(x), n = 512L)
+  data.frame(x = d$x, y = 3 * d$y)
 }
 
 #' Plot each group's series of values, with a few groups picked out and their
@@ -411,6 +636,9 @@ plot_group_means <- function(x, vars = NULL, id = NULL, main = NULL,
 #' Each panel has its own value axis. Without `time`, a group's values are
 #' taken in the order of its rows.
 #'
+#' @param x A data frame, with `vars` and `id` naming its columns, or a
+#'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
+#'   [lta()]), which is drawn on its own indicators and groups.
 #' @inheritParams plot_icc
 #' @param time Optional name of a numeric column that orders each group's
 #'   values and places them on the x-axis. `NULL` (the default) uses the

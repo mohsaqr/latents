@@ -5,7 +5,15 @@
 \title{Plot each group's mean of each variable, ranked, with its spread and the
 distribution of the group means}
 \usage{
-plot_group_means(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL)
+plot_group_means(
+  x,
+  vars = NULL,
+  id = NULL,
+  main = NULL,
+  subtitle = NULL,
+  mean_labels = c("corner", "line", "title", "below", "none"),
+  digits = NULL
+)
 }
 \arguments{
 \item{x}{A data frame, with \code{vars} and \code{id} naming its columns, or a
@@ -19,17 +27,28 @@ two-level profile fit that \code{\link[=descriptives]{descriptives()}} accepts (
 
 \item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
 keeps the plot's own text.}
+
+\item{mean_labels}{Where the two means are printed: \code{"corner"} (default)
+writes both in each panel's top-left corner, \code{"line"} beside their own
+lines at the top of the panel, \code{"title"} in the panel title, \code{"below"}
+under the density where the lines end, and \code{"none"} leaves them out.}
+
+\item{digits}{Decimal places of the printed means. \code{NULL} (default)
+chooses them per variable from its standard deviation, three significant
+digits of it: one decimal for ratings on 0 to 100.}
 }
 \value{
 A ggplot object.
 
-Errors: as \code{\link[=plot_icc]{plot_icc()}}, except that a variable needs only one group.
+Errors: as \code{\link[=plot_icc]{plot_icc()}}, except that a variable needs only one group;
+\code{latents_bad_argument} for a \code{mean_labels} or \code{digits} it cannot use.
 }
 \description{
 \code{plot_group_means()} plots, in one panel per variable, every group's mean
 as a point, the groups ranked up the vertical axis from the lowest mean to
-the highest, with a line from one standard deviation below the mean to one
-above it. Below the groups sits the density of the group means.
+the highest, with a line over the middle 80\% of the group's values, from
+its 10th to its 90th percentile. Below the groups sits the density of the
+group means.
 }
 \details{
 The panel separates the two parts of a variable's spread. Each group's line
@@ -42,20 +61,39 @@ differs mostly between them.
 Two vertical lines mark two means, which differ when the groups have
 different numbers of values. The orange dashed line, which also crosses the
 density, is the mean of the group means, each group counted once: the
-centre of the between-group distribution. The grey line is the mean of all
-the values, each value counted once, which is the group means weighted by
-their sizes.
+centre of the between-group distribution. The grey line is the grand
+mean, the mean of all the values, each value counted once, which is the
+group means weighted by their sizes. Both values are printed in the panel,
+in their lines' colours and named in words; \code{mean_labels} chooses where,
+and \code{digits} how many decimals.
 
-A group's mean and standard deviation use its observed values of the
-variable; a group with one value has no line, and a group with none is
-left out of that panel. The density needs at least two distinct group
-means and is left out of a panel that has fewer.
+The line is a percentile range, not the mean plus or minus a standard
+deviation, so it never leaves the range of the observed values: on a
+bounded, skewed scale, such as ratings piled up at zero, a standard
+deviation either side would run into values nobody gave. The line also
+shows the skew: a group whose values sit at the floor has a line that runs
+from the floor up into its tail.
+
+The density is a Gaussian kernel density of the group means with the
+default bandwidth (\code{\link[stats:bw.nrd0]{stats::bw.nrd0()}}), reflected at the smallest and the
+largest observed value of the variable (Silverman, 1986), so
+that group means piled up at a bound peak at the bound rather than falling
+away from it. It is drawn over the range of the group means.
+
+A group's mean and percentiles use its observed values of the variable; a
+group with one value has no line, and a group with none is left out of
+that panel. The density needs at least two distinct group means and is
+left out of a panel that has fewer.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 plot_group_means(course_engagement, vars = c("browse", "lectures"),
                  id = "student")
 \dontshow{\}) # examplesIf}
+}
+\references{
+Silverman, B. W. (1986). \emph{Density estimation for statistics and data
+analysis}. Chapman and Hall.
 }
 \seealso{
 \code{\link[=plot_icc]{plot_icc()}} for the same spread summarised by variable;

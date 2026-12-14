@@ -71,8 +71,9 @@
 #' @param ... Not used. For a data frame, any further argument raises a
 #'   `latents_unused_argument` warning; for a fit, it raises
 #'   `latents_bad_argument`.
-#' @return A base `data.frame`, one row per variable (or per variable and `by`
-#'   level), with the columns
+#' @return A data frame of class `latents_descriptives` (a `data.frame` that
+#'   prints as one; [as.data.frame()] returns the plain table), one row per
+#'   variable (or per variable and `by` level), with the columns
 #'   \describe{
 #'     \item{`variable`}{character: the column described.}
 #'     \item{`n`}{integer: observations with a value.}
@@ -111,6 +112,12 @@
 #'   assignment is used as the stratifier without replacing an indicator of
 #'   the same name.
 #'
+#'   `plot()` on the result draws it: with groups (`id`), each variable's
+#'   standard deviations between and within groups and its intraclass
+#'   correlation, as [plot_icc()]; without groups, each variable's mean and
+#'   range. With `by`, each stratum is drawn in its own panel. It returns a
+#'   ggplot object.
+#'
 #'   Errors: `latents_not_a_fit` for an `x` that is neither a data frame
 #'   nor a supported fit; `latents_bad_data` for a `vars` name the data
 #'   frame does not have, a matrix-valued column, or a `by` named like one
@@ -119,7 +126,8 @@
 #'   invalid argument. Describing a fit with sampling weights warns with
 #'   `latents_unweighted_descriptives`.
 #' @seealso [multilpa()] for model estimation and [diagnostics()] for
-#'   diagnostics of a fitted model.
+#'   diagnostics of a fitted model; [plot_icc()], [plot_group_means()],
+#'   [plot_group_series()] and [plot_raincloud()] for plots of the data.
 #' @examples
 #' descriptives(
 #'   course_engagement,
@@ -139,6 +147,11 @@
 #' )
 #' descriptives(fit)
 #' descriptives(fit, by = "profile")
+#'
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   plot(descriptives(course_engagement, vars = c("browse", "lectures"),
+#'                     id = "student"))
+#' }
 #' @export
 descriptives <- function(x, ...) {
   UseMethod("descriptives")
@@ -184,8 +197,26 @@ descriptives.data.frame <- function(x, vars = NULL, id = NULL, by = NULL, ...) {
                         class = "latents_nothing_to_describe", call = NULL))
   }
   .multilpa_check_descriptive_columns(x, unique(c(vars, id, by)))
-  if (is.null(by)) return(.multilpa_describe(x, vars, id))
-  .multilpa_describe_by(x, vars, id, x[[by]], by)
+  if (is.null(by)) return(.latents_as_descriptives(.multilpa_describe(x, vars, id)))
+  .latents_as_descriptives(.multilpa_describe_by(x, vars, id, x[[by]], by))
+}
+
+#' Mark a summary table as a descriptives() result
+#'
+#' The class adds a plot() method; the table is otherwise the plain data
+#' frame it was, and prints as one.
+#' @noRd
+.latents_as_descriptives <- function(table) {
+  class(table) <- c("latents_descriptives", "data.frame")
+  table
+}
+
+#' @rdname descriptives
+#' @param row.names,optional Not used; part of the [as.data.frame()] generic.
+#' @export
+as.data.frame.latents_descriptives <- function(x, row.names = NULL, optional = FALSE, ...) {
+  class(x) <- "data.frame"
+  x
 }
 
 #' @noRd
@@ -225,8 +256,9 @@ descriptives.multilpa <-function(x, by = NULL, ...) {
   # The assignment is metadata, not a measurement: it is carried beside the
   # frame rather than written into it, so an indicator the caller named
   # `profile` or `group_class` keeps its own values.
-  .latents_relabel(.multilpa_describe_by(frame, x$vars, id,
-                                         .multilpa_assignment_values(x, by), by), x)
+  .latents_as_descriptives(
+    .latents_relabel(.multilpa_describe_by(frame, x$vars, id,
+                                           .multilpa_assignment_values(x, by), by), x))
 }
 
 #' @noRd

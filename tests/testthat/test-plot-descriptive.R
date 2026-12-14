@@ -35,13 +35,34 @@ test_that("plot_group_means() plots each group's mean, ranked within each variab
   invisible(lapply(split(points$x, points$PANEL), function(x) {
     expect_true(all(diff(x) >= 0))
   }))
+  # The line runs from each group's own 10th to its 90th percentile.
   lines <- layer_data(plot, 3)
-  spread <- unlist(lapply(descriptive_vars, function(v) {
+  ends <- do.call(rbind, lapply(descriptive_vars, function(v) {
     means <- tapply(course_engagement[[v]], course_engagement$student, mean)
-    sds <- tapply(course_engagement[[v]], course_engagement$student, stats::sd)
-    unname(sds[order(means, names(means))])
+    by_group <- split(course_engagement[[v]], course_engagement$student)
+    ordered <- by_group[order(means, names(means))]
+    data.frame(low = vapply(ordered, stats::quantile, numeric(1), probs = 0.1,
+                            names = FALSE),
+               high = vapply(ordered, stats::quantile, numeric(1), probs = 0.9,
+                             names = FALSE))
   }))
-  expect_equal((lines$xmax - lines$xmin) / 2, spread, tolerance = 1e-12)
+  expect_equal(lines$xmin, ends$low, tolerance = 1e-12)
+  expect_equal(lines$xmax, ends$high, tolerance = 1e-12)
+})
+
+test_that("plot_group_means() keeps every line inside the observed values", {
+  # Ratings on 0..100 piled at zero with a long right tail: a standard
+  # deviation either side of the mean would run below zero.
+  set.seed(20261214)
+  floor_data <- data.frame(id = rep(seq_len(40), each = 25),
+                           y = pmin(100, round(rexp(1000, rate = 1 / 8))))
+  plot <- plot_group_means(floor_data, vars = "y", id = "id")
+  lines <- layer_data(plot, 3)
+  expect_true(all(lines$xmin >= 0 & lines$xmax <= 100))
+  expect_true(all(lines$xmin <= lines$xmax))
+  sds <- tapply(floor_data$y, floor_data$id, stats::sd)
+  means <- tapply(floor_data$y, floor_data$id, mean)
+  expect_true(any(means - sds < 0))  # the old line would have left the scale
 })
 
 test_that("plot_group_means() marks the mean of the group means and the mean of all values", {
@@ -56,15 +77,33 @@ test_that("plot_group_means() marks the mean of the group means and the mean of 
                stats::weighted.mean(as.numeric(means), as.numeric(sizes)), tolerance = 1e-12)
   expect_false(isTRUE(all.equal(layer_data(plot, 4)$xintercept,
                                 layer_data(plot, 5)$xintercept)))
-  # The density is that of the group means, below the ranked groups.
+  # The density is that of the group means, reflected at the smallest and
+  # largest value, over the range of the means, below the ranked groups.
   curve <- layer_data(plot, 1)
-  expected <- stats::density(as.numeric(means), cut = 0)
-  expect_equal(curve$x, expected$x, tolerance = 1e-12)
+  m <- as.numeric(means)
+  lower <- min(unequal$browse)
+  upper <- max(unequal$browse)
+  bw <- stats::bw.nrd0(m)
+  by_hand <- vapply(curve$x, function(at) {
+    mean(stats::dnorm(at, m, bw) + stats::dnorm(at, 2 * lower - m, bw) +
+           stats::dnorm(at, 2 * upper - m, bw))
+  }, numeric(1))
+  expect_equal(range(curve$x), range(m), tolerance = 1e-12)
+  height <- curve$ymax - curve$ymin
+  expect_equal(height / max(height), by_hand / max(by_hand), tolerance = 1e-3)
   expect_true(all(curve$ymax <= 0))
-  expect_equal(which.max(curve$ymax), which.max(expected$y))
   stroke <- layer_data(plot, 6)
   expect_equal(stroke$x, mean(as.numeric(means)), tolerance = 1e-12)
   expect_gt(stroke$yend, stroke$y)
+})
+
+test_that("plot_group_means() puts the density's peak at a bound the means pile up at", {
+  # Most groups never leave zero; a few have positive means.
+  piled <- data.frame(id = rep(seq_len(30), each = 4),
+                      y = c(rep(0, 4 * 24), rep(c(10, 20, 30, 40, 50, 60), each = 4)))
+  curve <- layer_data(plot_group_means(piled, vars = "y", id = "id"), 1)
+  expect_identical(which.max(curve$ymax), 1L)
+  expect_equal(curve$x[1L], 0)
 })
 
 test_that("plot_group_means() leaves out the density when the group means do not vary", {
@@ -178,4 +217,89 @@ test_that("plot_group_series() orders each group by time and refuses bad argumen
   expect_error(plot_group_series(course_engagement, vars = "browse", id = "student",
                                  highlight = 1.5))
   expect_error(plot_group_series(1:3), class = "latents_not_a_fit")
+})
+
+test_that("plot_group_means() prints the mean of the group means and the grand mean", {
+  unequal <- course_engagement[-seq(1, 400, by = 3), ]
+  means <- as.numeric(tapply(unequal$browse, unequal$student, mean))
+  grand <- mean(unequal$browse)
+  # Three significant digits of the standard deviation (just under 1, so
+  # 0.xxx): three decimals.
+  expect_lt(stats::sd(unequal$browse), 1)
+  expect_gt(stats::sd(unequal$browse), 0.1)
+  plot <- plot_group_means(unequal, vars = "browse", id = "student")
+  expect_identical(layer_data(plot, 8)$label,
+                   paste("Mean of means", sprintf("%.3f", round(mean(means), 3) + 0)))
+  expect_identical(layer_data(plot, 9)$label,
+                   paste("Grand mean", sprintf("%.3f", round(grand, 3) + 0)))
+  # Each value is printed in its line's colour and named in words.
+  expect_identical(layer_data(plot, 8)$colour, layer_data(plot, 5)$colour)
+  expect_identical(layer_data(plot, 9)$colour, "grey30")
+  four <- plot_group_means(unequal, vars = "browse", id = "student", digits = 4)
+  expect_identical(layer_data(four, 8)$label,
+                   paste("Mean of means", sprintf("%.4f", round(mean(means), 4) + 0)))
+})
+
+test_that("plot_group_means() places the printed means where `mean_labels` says", {
+  args <- list(course_engagement, vars = c("browse", "lectures"), id = "student")
+  layers <- function(placement) {
+    length(do.call(plot_group_means, c(args, mean_labels = placement))$layers)
+  }
+  expect_identical(vapply(c("corner", "line", "below", "title", "none"), layers, integer(1)),
+                   c(corner = 9L, line = 9L, below = 9L, title = 7L, none = 7L))
+  line <- do.call(plot_group_means, c(args, mean_labels = "line"))
+  expect_equal(layer_data(line, 8)$x, layer_data(line, 5)$xintercept, tolerance = 1e-12)
+  expect_equal(layer_data(line, 9)$x, layer_data(line, 4)$xintercept, tolerance = 1e-12)
+  below <- do.call(plot_group_means, c(args, mean_labels = "below"))
+  expect_true(all(layer_data(below, 8)$y < min(layer_data(below, 1)$ymin)))
+  titled <- do.call(plot_group_means, c(args, mean_labels = "title"))
+  strips <- ggplot2::ggplot_build(titled)$layout$facet$params$labeller(
+    data.frame(variable = c("browse", "lectures")))$variable
+  expect_match(strips, "^browse\nmean of means -?[0-9.]+ · grand mean -?[0-9.]+$",
+               all = FALSE)
+  expect_error(do.call(plot_group_means, c(args, mean_labels = "top")),
+               class = "latents_bad_argument")
+  expect_error(do.call(plot_group_means, c(args, digits = -1)), class = "latents_bad_argument")
+  expect_error(do.call(plot_group_means, c(args, digits = 1.5)), class = "latents_bad_argument")
+})
+
+test_that("printed means get decimals from the variable's spread, and no negative zero", {
+  ratings <- data.frame(id = rep(1:20, each = 5),
+                        y = rep(c(0, 25, 50, 75, 100), 20) + rep(seq(0, 3.8, by = 0.2), each = 5))
+  plot <- plot_group_means(ratings, vars = "y", id = "id")
+  expect_match(layer_data(plot, 8)$label, "^Mean of means [0-9]+\\.[0-9]$")
+  centred <- data.frame(id = rep(1:4, each = 2), y = c(-1, 1, -1, 1, -1, 1, -1, 1) + 1e-9)
+  centred_plot <- plot_group_means(centred, vars = "y", id = "id")
+  expect_false(any(grepl("-0\\.0+$", c(layer_data(centred_plot, 8)$label,
+                                     layer_data(centred_plot, 9)$label))))
+})
+
+test_that("descriptives() results plot themselves and stay plain tables", {
+  described <- descriptives(course_engagement, vars = descriptive_vars, id = "student")
+  expect_s3_class(described, "latents_descriptives")
+  expect_s3_class(described, "data.frame")
+  expect_identical(class(as.data.frame(described)), "data.frame")
+  expect_identical(utils::capture.output(print(described)),
+                   utils::capture.output(print(as.data.frame(described))))
+  # With groups: the between/within plot, the same numbers as plot_icc().
+  grouped <- plot(described)
+  expect_equal(layer_data(grouped, 2)$x,
+               layer_data(plot_icc(course_engagement, vars = descriptive_vars,
+                                   id = "student"), 2)$x, tolerance = 1e-12)
+  expect_equal(layer_data(plot_icc(described), 2)$x, layer_data(grouped, 2)$x,
+               tolerance = 1e-12)
+  # Without groups: each variable's mean and range.
+  plain <- descriptives(course_engagement, vars = descriptive_vars)
+  ranges <- layer_data(plot(plain), 1)
+  expect_equal(ranges$xmin, plain$min, tolerance = 1e-12)
+  expect_equal(ranges$xmax, plain$max, tolerance = 1e-12)
+  expect_equal(layer_data(plot(plain), 2)$x, plain$mean, tolerance = 1e-12)
+  # With `by`: one panel per stratum.
+  stratified <- descriptives(course_engagement, vars = descriptive_vars, id = "student",
+                             by = "student_type")
+  panels <- length(unique(layer_data(plot(stratified), 2)$PANEL))
+  expect_identical(panels, length(unique(course_engagement$student_type)))
+  expect_error(plot_icc(plain), class = "latents_nothing_to_plot")
+  expect_error(plot_icc(described, vars = "browse"), class = "latents_bad_argument")
+  expect_warning(plot(described, colour = "red"), class = "latents_unused_argument")
 })

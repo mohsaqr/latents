@@ -7,9 +7,11 @@
 plot_icc(x, vars = NULL, id = NULL, main = NULL, subtitle = NULL)
 }
 \arguments{
-\item{x}{A data frame, with \code{vars} and \code{id} naming its columns, or a
+\item{x}{A data frame, with \code{vars} and \code{id} naming its columns; a
 two-level profile fit that \code{\link[=descriptives]{descriptives()}} accepts (from \code{\link[=multilpa]{multilpa()}} or
-\code{\link[=lta]{lta()}}), which is drawn on its own indicators and groups.}
+\code{\link[=lta]{lta()}}), which is drawn on its own indicators and groups; or a
+\code{\link[=descriptives]{descriptives()}} result computed with \code{id}, which is drawn as it stands
+(one panel per stratum when it was computed with \code{by}).}
 
 \item{vars}{For a data frame: the numeric columns to draw; \code{NULL}
 (default) draws every numeric column except \code{id}.}
