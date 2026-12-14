@@ -59,6 +59,14 @@
 #' the dependence is strong); a large score marks a dependence to free and
 #' refit, not an estimate of the likelihood-ratio statistic.
 #'
+#' For a fit with `profile_covariates` the rows are instead the direct
+#' effects of every covariate on every indicator, the same in every class
+#' (differential item functioning; Masyn 2017): the shift of a continuous
+#' indicator's mean, or of each baseline-category logit of a categorical one
+#' (`df` is its categories minus one), per unit of the covariate, as
+#' `direct_effects = "indicator ~ covariate"` would estimate it. Such a fit
+#' meets the conditions of `x` below other than the membership covariates.
+#'
 #' @param x A single-level fitted model from [lpa()] (diagonal covariance,
 #'   `"EEI"` or `"VVI"`, every indicator continuous) or [lca()] (every
 #'   indicator categorical), converged, without missing values, membership
@@ -69,6 +77,11 @@
 #'   component.
 #' @param adjust Multiplicity correction across the rows, any
 #'   [stats::p.adjust()] method (default `"BH"`).
+#' @param alpha For a fit with `profile_covariates`: the level a direct
+#'   effect is flagged at, on its adjusted p-value (default 0.05).
+#' @param refit For a fit with `profile_covariates`: `TRUE` fits the model
+#'   again with the flagged direct effects freed and returns the comparison
+#'   of the two fits instead of the screen.
 #' @return A data frame of class `latents_table`, one row per pair of
 #'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`; one
 #'   `"profile_1"` row per pair for a one-class model):
@@ -76,6 +89,16 @@
 #'   `indicator_2`, `parameter` (`"covariance"` or `"association"`), `df`,
 #'   `statistic`, `p_value`, `p_adjusted`, `epc` and `epc_z` (`NA` when
 #'   `df > 1`; `epc_z` is positive for a positive dependence).
+#'
+#'   For a fit with `profile_covariates`, one row per covariate and
+#'   indicator: `covariate`, `indicator`, `df`, `statistic`, `p_value`,
+#'   `p_adjusted`, `epc` (the expected direct effect, in the units of
+#'   `get_results(fit, "direct_effects")`; `NA` when `df > 1`) and `flagged`
+#'   (`p_adjusted < alpha`). With `refit = TRUE`, one row per quantity:
+#'   `quantity` (`"log_likelihood"`, `"n_parameters"`, `"bic"`, then every
+#'   membership coefficient as `"<term> -> <class>"`), `screened`,
+#'   `refitted` and `change`; `latents_no_flagged_effects` is raised when
+#'   no effect is flagged.
 #'
 #'   Errors: `latents_unsupported_fit_statistic` for a fit outside the
 #'   models above; `latents_not_a_fit` for an object that is not a fit;
@@ -90,6 +113,10 @@
 #' Carlo evaluation of three methods to detect local dependence in binary
 #' data latent class models. *Advances in Data Analysis and
 #' Classification*, 7(3), 267-279.
+#'
+#' Masyn, K. E. (2017). Measurement invariance and differential item
+#' functioning in latent class analysis with stepwise multiple indicator
+#' multiple cause modeling. *Structural Equation Modeling*, 24(2), 180-197.
 #'
 #' Sorbom, D. (1989). Model modification. *Psychometrika*, 54(3), 371-384.
 #'
@@ -111,8 +138,25 @@
 #'            n_starts = 2, seed = 1)
 #' score_tests(fit)
 #' @export
-score_tests <- function(x, adjust = "BH") {
+score_tests <- function(x, adjust = "BH", alpha = 0.05, refit = FALSE) {
   adjust <- .latents_match_arg(adjust, .multilpa_p_adjust_methods, "adjust")
+  if (!(is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha) && alpha > 0 && alpha < 1) ||
+      !(isTRUE(refit) || isFALSE(refit))) {
+    stop(errorCondition(
+      "`alpha` must be a single number between 0 and 1, and `refit` `TRUE` or `FALSE`.",
+      class = "latents_bad_argument", call = NULL))
+  }
+  # A fit with membership covariates is screened for their direct effects on
+  # the indicators (R/dif-screen.R).
+  if (inherits(x, "multilpa_covariates")) {
+    return(.latents_dif_screen(x, adjust, alpha, refit, env = parent.frame()))
+  }
+  if (refit) {
+    stop(errorCondition(paste(
+      "`refit = TRUE` refits with the flagged direct effects of a fit with",
+      "`profile_covariates`; this fit has none."),
+      class = "latents_bad_argument", call = NULL))
+  }
   model <- .latents_score_model(x)
   theta <- model$theta
   p <- length(theta)

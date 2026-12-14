@@ -4,7 +4,7 @@
 \alias{score_tests}
 \title{Score tests and expected parameter changes for omitted local dependencies}
 \usage{
-score_tests(x, adjust = "BH")
+score_tests(x, adjust = "BH", alpha = 0.05, refit = FALSE)
 }
 \arguments{
 \item{x}{A single-level fitted model from \code{\link[=lpa]{lpa()}} (diagonal covariance,
@@ -18,6 +18,13 @@ component.}
 
 \item{adjust}{Multiplicity correction across the rows, any
 \code{\link[stats:p.adjust]{stats::p.adjust()}} method (default \code{"BH"}).}
+
+\item{alpha}{For a fit with \code{profile_covariates}: the level a direct
+effect is flagged at, on its adjusted p-value (default 0.05).}
+
+\item{refit}{For a fit with \code{profile_covariates}: \code{TRUE} fits the model
+again with the flagged direct effects freed and returns the comparison
+of the two fits instead of the screen.}
 }
 \value{
 A data frame of class \code{latents_table}, one row per pair of
@@ -27,6 +34,16 @@ indicators and scope (\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}
 \code{indicator_2}, \code{parameter} (\code{"covariance"} or \code{"association"}), \code{df},
 \code{statistic}, \code{p_value}, \code{p_adjusted}, \code{epc} and \code{epc_z} (\code{NA} when
 \code{df > 1}; \code{epc_z} is positive for a positive dependence).
+
+For a fit with \code{profile_covariates}, one row per covariate and
+indicator: \code{covariate}, \code{indicator}, \code{df}, \code{statistic}, \code{p_value},
+\code{p_adjusted}, \code{epc} (the expected direct effect, in the units of
+\code{get_results(fit, "direct_effects")}; \code{NA} when \code{df > 1}) and \code{flagged}
+(\code{p_adjusted < alpha}). With \code{refit = TRUE}, one row per quantity:
+\code{quantity} (\code{"log_likelihood"}, \code{"n_parameters"}, \code{"bic"}, then every
+membership coefficient as \code{"<term> -> <class>"}), \code{screened},
+\code{refitted} and \code{change}; \code{latents_no_flagged_effects} is raised when
+no effect is flagged.
 
 Errors: \code{latents_unsupported_fit_statistic} for a fit outside the
 models above; \code{latents_not_a_fit} for an object that is not a fit;
@@ -80,6 +97,14 @@ observed information the statistic depends on how the omitted parameter
 enters (a covariance gives another value than the precision element when
 the dependence is strong); a large score marks a dependence to free and
 refit, not an estimate of the likelihood-ratio statistic.
+
+For a fit with \code{profile_covariates} the rows are instead the direct
+effects of every covariate on every indicator, the same in every class
+(differential item functioning; Masyn 2017): the shift of a continuous
+indicator's mean, or of each baseline-category logit of a categorical one
+(\code{df} is its categories minus one), per unit of the covariate, as
+\code{direct_effects = "indicator ~ covariate"} would estimate it. Such a fit
+meets the conditions of \code{x} below other than the membership covariates.
 }
 \examples{
 # Three scores that depend on each other only through the profile.
@@ -97,6 +122,10 @@ Oberski, D. L., van Kollenburg, G. H., & Vermunt, J. K. (2013). A Monte
 Carlo evaluation of three methods to detect local dependence in binary
 data latent class models. \emph{Advances in Data Analysis and
 Classification}, 7(3), 267-279.
+
+Masyn, K. E. (2017). Measurement invariance and differential item
+functioning in latent class analysis with stepwise multiple indicator
+multiple cause modeling. \emph{Structural Equation Modeling}, 24(2), 180-197.
 
 Sorbom, D. (1989). Model modification. \emph{Psychometrika}, 54(3), 371-384.
 
