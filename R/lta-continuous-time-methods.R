@@ -9,7 +9,7 @@
 #' @noRd
 .lta_ct_tables <- function(fit = NULL) {
   any_fit <- is.null(fit)
-  c("transitions", "intensities", "sojourn", "initial",
+  c("transitions", "intensities", "sojourn", "stationary", "initial",
     if (any_fit || length(fit$spec$continuous) > 0L) "profiles",
     if (any_fit || length(fit$spec$categorical) > 0L) "responses",
     if (any_fit || length(fit$spec$covariates) > 0L) "covariate_effects",
@@ -103,12 +103,14 @@
 
 #' The reported quantities that are functions of the packed parameters
 #'
-#' Transition probabilities over `interval`, intensities and mean sojourn
-#' times (at the covariates' means, or at `covariates`), initial
-#' probabilities, response probabilities, means and variances.
+#' Transition probabilities over each `interval`, intensities, rates of
+#' leaving, mean sojourn times and the stationary distribution (at the
+#' covariates' means, or at `covariates`), initial probabilities, response
+#' probabilities, means and variances.
 #'
 #' @param fit A `multilpa_ct_lta` fit.
-#' @param interval Length of the interval of the transition probabilities.
+#' @param interval Lengths of the intervals of the transition probabilities;
+#'   the `"transition"` rows are by interval, then destination, then origin.
 #' @param covariates As for `.lta_ct_covariate_offset()`.
 #' @return A list with `layout`, a data frame with one row per quantity
 #'   (`kind`, `profile`, `item` and `category` as positions, and `scale`, the
@@ -129,11 +131,14 @@
                scale = rep(scale, n_rows))
   }
   layout <- do.call(rbind, c(
-    list(rows("transition", rep(profiles, times = n_profiles),
-              category = rep(profiles, each = n_profiles)),
+    list(rows("transition", rep(profiles, times = n_profiles * length(interval)),
+              category = rep(rep(profiles, each = n_profiles),
+                             times = length(interval))),
          rows("intensity", spec$moves[, 1L], category = spec$moves[, 2L],
               scale = "positive"),
+         rows("leaving", profiles, scale = "positive"),
          rows("sojourn", profiles, scale = "positive"),
+         rows("stationary", profiles),
          rows("initial", profiles)),
     lapply(seq_along(spec$categorical), function(item) {
       categories <- seq_len(spec$n_categories[item])
@@ -150,9 +155,13 @@
       drop(parameters$intensity[, -1L, drop = FALSE] %*% offset)
     rate <- exp(log_rate)
     leaving <- as.vector(rowsum(rate, spec$moves[, 1L], reorder = TRUE))
-    c(as.vector(.lta_ct_transition_probabilities(
-        log_rate, n_profiles, interval, derivatives = FALSE)$probabilities),
-      rate, 1 / leaving, parameters$initial,
+    # One row of the probabilities per interval, so the transpose is by
+    # interval and then by cell.
+    c(as.vector(t(.lta_ct_transition_probabilities(
+        log_rate, n_profiles, interval, derivatives = FALSE)$probabilities)),
+      rate, leaving, 1 / leaving,
+      .lta_ct_stationary(.lta_ct_generator(log_rate, n_profiles)),
+      parameters$initial,
       unlist(lapply(parameters$response_probabilities, as.vector)),
       as.vector(parameters$means), as.vector(parameters$variances))
   }
@@ -204,17 +213,20 @@
 #' @param what Table name.
 #' @param level,vcov_type Confidence level and covariance type of the tables
 #'   that carry standard errors.
-#' @param interval Length of the interval of `"transitions"`.
-#' @param covariates Where `"transitions"`, `"intensities"` and `"sojourn"`
-#'   are evaluated, as for `.lta_ct_covariate_offset()`.
+#' @param interval Lengths of the intervals of `"transitions"`.
+#' @param covariates Where `"transitions"`, `"intensities"`, `"sojourn"` and
+#'   `"stationary"` are evaluated, as for `.lta_ct_covariate_offset()`.
+#' @param diagonal Whether `"intensities"` also has the diagonal of the
+#'   intensity matrix.
 #' @return A data frame.
 #' @noRd
 .lta_ct_table <- function(fit, what, level = 0.95, vcov_type = "observed",
-                          interval = 1, covariates = NULL) {
+                          interval = 1, covariates = NULL, diagonal = FALSE) {
   spec <- fit$spec
   n_profiles <- spec$n_profiles
   profiles <- seq_len(n_profiles)
-  inference <- if (what %in% c("transitions", "intensities", "sojourn", "initial",
+  inference <- if (what %in% c("transitions", "intensities", "sojourn",
+                               "stationary", "initial",
                                "responses", "profiles", "covariate_effects",
                                "coefficients")) {
     .lta_ct_inference(fit, level, vcov_type, interval, covariates)
@@ -234,21 +246,29 @@
       # the other transition fits; the cells are stored column by column.
       cells <- derived("transition", "probability")
       names(cells)[match(c("profile", "category"), names(cells))] <- c("from", "to")
-      cells <- cells[order(cells$from, cells$to), ]
-      data.frame(cells[c("from", "to")], interval = interval,
+      # The intervals stay in the order they were asked for.
+      asked <- rep(seq_along(interval), each = n_profiles^2)
+      cells <- cells[order(asked, cells$from, cells$to), ]
+      data.frame(cells[c("from", "to")], interval = rep(interval, each = n_profiles^2),
                  cells[c("probability", measured)],
                  stable = cells$from == cells$to, row.names = NULL)
     },
     intensities = {
       cells <- derived("intensity", "intensity")
       names(cells)[match(c("profile", "category"), names(cells))] <- c("from", "to")
-      data.frame(cells[c("from", "to", "intensity", measured)],
+      cells <- cells[c("from", "to", "intensity", measured)]
+      if (diagonal) {
+        cells <- .lta_ct_with_diagonal(cells, derived("leaving", "intensity"))
+      }
+      data.frame(cells,
                  expected_steps = fit$transition_counts[cbind(cells$from, cells$to)],
                  row.names = NULL)
     },
     sojourn = data.frame(
       derived("sojourn", "mean_time")[c("profile", "mean_time", measured)],
       row.names = NULL),
+    stationary = .lta_ct_stationary_table(
+      derived("stationary", "probability")[c("profile", "probability", measured)]),
     initial = data.frame(
       derived("initial", "probability")[c("profile", "probability", measured)],
       prevalence = unname(colMeans(
@@ -338,16 +358,22 @@ get_results.multilpa_ct_lta <- function(x, what = "transitions", level = 0.95,
   extra <- list(...)
   .multilpa_check_table_arguments(what, c(
     if (what %in% c("transitions", "all")) "interval",
-    if (what %in% c("transitions", "intensities", "sojourn", "all")) "covariates"),
+    if (what %in% c("transitions", "intensities", "sojourn", "stationary", "all")) {
+      "covariates"
+    },
+    if (identical(what, "intensities")) "diagonal"),
     extra)
-  interval <- .lta_ct_check_interval(extra$interval %||% 1)
+  interval <- .lta_ct_check_intervals(extra$interval %||% 1)
+  diagonal <- extra$diagonal %||% FALSE
+  .latents_require("`diagonal` must be `TRUE` or `FALSE`" =
+                     isTRUE(diagonal) || isFALSE(diagonal))
   vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type")
   if (identical(what, "all")) {
     return(stats::setNames(lapply(.lta_ct_tables(x), function(name) {
       .lta_ct_table(x, name, level, vcov_type, interval, extra$covariates)
     }), .lta_ct_tables(x)))
   }
-  .lta_ct_table(x, what, level, vcov_type, interval, extra$covariates)
+  .lta_ct_table(x, what, level, vcov_type, interval, extra$covariates, diagonal)
 }
 
 #' @noRd
@@ -381,7 +407,8 @@ print.multilpa_ct_lta <- function(x, ...) {
     x$median_gap, x$log_likelihood, x$n_parameters, x$bic,
     if (x$converged) "yes" else "no"))
   cat(paste("Tables: get_results(x, what = ), e.g. \"transitions\" (with",
-            "`interval = `), \"intensities\", \"sojourn\"; summary(x).\n"))
+            "`interval = `), \"intensities\", \"sojourn\", \"stationary\";",
+            "summary(x).\n"))
   invisible(x)
 }
 
