@@ -64,11 +64,14 @@ pgmm_fits <- local({
       frame <- pgmm_data()
       grid <- expand.grid(variance_model = c("equal", "varying", pgmm_models),
                           loadings = c("equal", "varying"), stringsAsFactors = FALSE)
-      cache <<- list(frame = frame, grid = grid, fits = Map(function(loadings, variance_model) {
+      fits <- Map(function(loadings, variance_model) {
         fmm(frame, pgmm_vars, loadings = loadings, variance_model = variance_model,
             n_starts = 6, seed = 5, tol = 1e-11, max_iter = 20000)
-      }, grid$loadings, grid$variance_model))
-      names(cache$fits) <- paste(grid$loadings, grid$variance_model)
+      }, grid$loadings, grid$variance_model)
+      # Named before the cache is stored: Map() names its result by the
+      # loadings alone, and a name set after `<<-` would stay on a local copy.
+      names(fits) <- paste(grid$loadings, grid$variance_model)
+      cache <<- list(frame = frame, grid = grid, fits = fits)
     }
     cache
   }
