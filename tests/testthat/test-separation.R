@@ -257,9 +257,9 @@ test_that("a bootstrap interval roughly agrees with the delta interval", {
   set.seed(1)
   draws <- vapply(seq_len(200L), function(index) {
     resample <- data[sample.int(nrow(data), replace = TRUE), ]
-    refit <- quietly(lpa(resample, vars = c("a", "b", "c"), n_profiles = 2L,
-                         n_starts = 2L, seed = 1L, variance_model = "varying",
-                         covariance_model = "diagonal"))
+    # The fit's own call (four starts, the same tolerance), as the kit README
+    # states: with fewer starts some resamples stop at another solution.
+    refit <- separation_fit("VVI", resample)
     value <- separation_by_hand(refit)
     same_order <- identical(diff(refit$means[, 1L]) > 0, ascending)
     if (same_order) value else c(-value[1:3], value[[4L]])
