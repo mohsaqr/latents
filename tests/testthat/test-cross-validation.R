@@ -185,10 +185,14 @@ cv_counts <- latents:::.mixture_with_seed(103, {
 
 test_that("count trajectories: held-out log likelihood and absolute error by hand", {
   skip_on_cran()
-  grid <- enumerate_regressions(y ~ time, data = cv_counts, n_classes = 1:2,
-                                id = "id", class_level = "group",
-                                family = "zero_inflated_poisson", n_starts = 4,
-                                seed = 3, cv = 4)
+  # Some training folds estimate a zero-inflation probability at its bound;
+  # the training fits' warnings are reported once, with their own class.
+  expect_warning(
+    grid <- enumerate_regressions(y ~ time, data = cv_counts, n_classes = 1:2,
+                                  id = "id", class_level = "group",
+                                  family = "zero_inflated_poisson", n_starts = 4,
+                                  seed = 3, cv = 4),
+    class = "latents_cv_training")
   table <- as.data.frame(grid)
   expect_true(all(c(cv_columns, "cv_absolute_error") %in% names(table)))
   expect_identical(table$n_classes[which.max(table$cv_log_likelihood)], 2L)
