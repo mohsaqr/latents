@@ -243,6 +243,51 @@ step_two_log_likelihood <- function(fit, densities, data) {
   sum(peak + log(rowSums(exp(terms - peak))))
 }
 
+# Diagnostics for the two-level comparisons with multilevLCA, emitted as
+# messages so one run shows which model multiLCA() fitted: the structure of
+# its result, its item probabilities against two candidate held measurements,
+# and latents' fit with a slope per group class.
+multilevlca_diagnostics <- function(label, theirs, data, held_start, single_items,
+                                    two_level_items, ours) {
+  show <- function(title, value) {
+    message(sprintf("[%s] %s\n%s", label, title,
+                    paste(utils::capture.output(value), collapse = "\n")))
+  }
+  show("str(multiLCA result)", utils::str(theirs, max.level = 1L, give.attr = FALSE))
+  logit_fields <- grep("amma", names(theirs), value = TRUE)
+  invisible(lapply(logit_fields, function(field) show(field, print(theirs[[field]]))))
+  show("LLKSeries, last value", print(utils::tail(as.vector(theirs$LLKSeries), 1L), digits = 12))
+  show("vOmega", print(theirs$vOmega))
+  show("latents: log likelihood, profile and group coefficients",
+       print(list(log_likelihood = as.numeric(logLik(ours)),
+                  profile_coefficients = ours$profile_coefficients,
+                  group_coefficients = ours$group_coefficients), digits = 10))
+  if (is.null(theirs$mPhi)) {
+    message(sprintf("[%s] the multiLCA result has no `mPhi`", label))
+  } else {
+    show("mPhi", print(theirs$mPhi, digits = 8))
+    their_items <- matrix(as.vector(theirs$mPhi), nrow = length(step_vars))
+    # The smaller of the two class orders, for each candidate measurement.
+    gap <- function(items) {
+      min(max(abs(items - their_items)), max(abs(items[, 2:1] - their_items)))
+    }
+    message(sprintf(paste("[%s] largest |mPhi - item probabilities|: single-level lca() %.3g;",
+                          "two-level multilca() without the covariate %.3g"),
+                    label, gap(single_items), gap(two_level_items)))
+  }
+  by_group_class <- quiet(multilca(data, step_vars, "group", n_profiles = 2,
+                                   n_group_classes = 2, profile_covariates = "z",
+                                   profile_slopes = "group_class", start = held_start,
+                                   fixed = "measurement", n_starts = 10, seed = 1,
+                                   tol = 1e-12))
+  show("latents with profile_slopes = \"group_class\" on the same held measurement",
+       print(list(log_likelihood = as.numeric(logLik(by_group_class)),
+                  n_parameters = by_group_class$n_parameters,
+                  profile_coefficients = by_group_class$profile_coefficients,
+                  group_coefficients = by_group_class$group_coefficients), digits = 10))
+  invisible(NULL)
+}
+
 test_that("the single-level two-step logit is the maximum with the measurement held", {
   data <- stepwise_data()
   steps <- two_step(data, 1L)
@@ -300,6 +345,12 @@ test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixed
                                   Z = "z", fixedpars = 1, verbose = FALSE)
   expect_within(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
   expect_within(sort(group_shares(steps$two)), sort(as.vector(theirs$vOmega)), 1e-3)
+  first <- quiet(multilca(data, step_vars, "group", n_profiles = 2, n_group_classes = 2,
+                          n_starts = 20, seed = 1, tol = 1e-12))
+  multilevlca_diagnostics("two-step, fixedpars = 1", theirs, data,
+                          starting_values(steps$one, what = "measurement"),
+                          step_one_items(steps$one, data), step_one_items(first, data),
+                          steps$two)
 })
 
 test_that("the two-stage estimator matches multilevLCA's multiLCA(fixedpars = 2)", {
@@ -317,6 +368,10 @@ test_that("the two-stage estimator matches multilevLCA's multiLCA(fixedpars = 2)
                                   Z = "z", fixedpars = 2, verbose = FALSE)
   expect_within(as.numeric(logLik(second)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
   expect_within(sort(group_shares(second)), sort(as.vector(theirs$vOmega)), 1e-3)
+  single <- quiet(lca(data, step_vars, n_classes = 2, n_starts = 10, seed = 1, tol = 1e-12))
+  multilevlca_diagnostics("two-stage, fixedpars = 2", theirs, data,
+                          starting_values(first, what = "measurement"),
+                          step_one_items(single, data), step_one_items(first, data), second)
 })
 
 test_that("a held block the model does not have is refused by class", {
