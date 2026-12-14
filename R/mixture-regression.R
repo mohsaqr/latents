@@ -215,6 +215,16 @@
 #'   regression coefficients, one row per coefficient: `class` (`NA` for a
 #'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
 #'   `value` or `equal`. See [latents-constraints].
+#' @param restrict `NULL` (default), or a named list of order restrictions on
+#'   the regression effects of a Gaussian, binomial or Poisson mixture
+#'   regression, e.g. `list(x1 = "positive", dose = "increasing")`. A design
+#'   column takes `"positive"` or `"negative"` (the sign of its coefficient);
+#'   a factor predictor takes `"increasing"` or `"decreasing"` (its effect
+#'   across its levels, in their order). A class-specific term is restricted
+#'   in every class. A coefficient estimated on its bound has no standard
+#'   error, and the other standard errors are conditional on the bounds that
+#'   hold; `get_results(fit, "restrictions")` lists the bounds, with `active`
+#'   marking those the estimate is on. The number of parameters is unchanged.
 #' @param integration_points Quadrature points per random effect of a growth
 #'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
 #' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`), or the clusters of `cluster` one on the class logits of their persons (`class_level = "group"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
@@ -526,7 +536,11 @@ mixture_regression <- function(formula, data, n_classes,
                    residual_covariance = c("none", "equal", "varying"),
                    random_cross_covariance = FALSE,
                    positive = c("lognormal", "normal"), binary_random = NULL,
-                   random_membership = FALSE) {
+                   random_membership = FALSE, restrict = NULL) {
+  # Order restrictions (R/order-restrictions.R) belong to the plain mixture
+  # regression; every other engine refuses them here, before it is chosen.
+  .restrict_check_scope(restrict, formula, family, random, known_class, constraints,
+                        weights, cluster, n_group_classes, random_membership)
   # Several outcomes (a list of formulas) are one joint model
   # (R/mixture-regression-multivariate.R).
   if (.mvr_is_multivariate(formula)) {
@@ -727,6 +741,7 @@ mixture_regression <- function(formula, data, n_classes,
     .mixture_check_constraint_options(family, random, known_class)
     spec$coefficient_constraints <- .mixture_compile_constraints(constraints, spec)
   }
+  if (!is.null(restrict)) spec$restrictions <- .restrict_compile(restrict, spec, data)
   # A growth mixture's own EM ends in a quasi-Newton finish; its seeds, from
   # the model without random effects, stay plain EM to a loose tolerance.
   spec$acceleration <- if (is.null(random)) acceleration else "none"
@@ -823,6 +838,9 @@ mixture_regression <- function(formula, data, n_classes,
       carrying, as.integer(n_starts), as.integer(max_iter), tol, search))
     fit <- .mixture_select(carrying, results, select_start,
                           tie = tol * max(1, .mixture_observed(carrying)))
+    if (!is.null(spec$restrictions)) {
+      fit <- .restrict_fit(fit, results, as.integer(max_iter))
+    }
     if (carrying$n < spec$n) {
       fit$spec <- spec
       fit$expectation <- .mixture_expectation(spec, fit$params, weighted = FALSE)

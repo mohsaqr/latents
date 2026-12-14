@@ -395,6 +395,15 @@
     return(.mixture_constrained_inference(spec, params, theta, chart, phi, scores,
                                           vcov_type))
   }
+  # Order restrictions on their bounds are held (R/order-restrictions.R).
+  if (!is.null(spec$restrictions)) {
+    map <- .restrict_map(spec$restrictions, spec, names(theta))
+    active <- .restrict_active(map, theta)
+    if (any(active)) {
+      return(.restrict_inference(spec, params, theta, chart, chart_params, scores,
+                                 active, map, vcov_type))
+    }
+  }
   clustered_on <- if (identical(spec$nesting, "observation") &&
                       !is.null(spec$id)) spec$id else if (
     !identical(spec$nesting, "observation")) spec$id else "row"
