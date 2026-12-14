@@ -47,6 +47,9 @@ multilpa(
   count_dispersion = c("varying", "equal"),
   censored = character(),
   censoring = c("below", "above", "both"),
+  positive = character(),
+  positive_model = c("gamma", "lognormal", "weibull"),
+  proportion = character(),
   ordinal_model = c("adjacent", "cumulative"),
   link = c("logit", "probit"),
   scaling = c("none", "person", "grand"),
@@ -254,6 +257,23 @@ Poisson or NB2 count with excess zeros, a zero with probability \code{pi}
 (Lambert, 1992); Mplus's \verb{COUNT ARE u (i)} and \code{(nbi)}. The value
 names are those of \code{\link[=mixture_regression]{mixture_regression()}}'s \code{family}.
 }}
+
+\item{positive}{Indicators holding numbers greater than zero (costs,
+durations, reaction times), modelled with the skewed distribution
+\code{positive_model} names, every profile with its own shape and scale.
+\code{get_results(fit, "positive")} returns them with the mean they imply.}
+
+\item{positive_model}{The distribution of the \code{positive} indicators within
+a profile: \code{"gamma"} (the default), \code{"lognormal"} (\code{shape} is the
+standard deviation of the logarithm, \code{scale} the exponential of its
+mean) or \code{"weibull"}.}
+
+\item{proportion}{Indicators holding proportions strictly between 0 and 1,
+modelled as beta-distributed with one mean (logit link) and one precision
+per profile (Ferrari and Cribari-Neto, 2004), so that the variance is
+\code{mean * (1 - mean) / (1 + precision)}. \code{get_results(fit, "proportion")}
+returns them. A value outside the support of a \code{positive} or \code{proportion}
+indicator is refused (\code{latents_bad_data}).}
 
 \item{count_dispersion}{Under a negative-binomial \code{count_model}, one
 dispersion per profile (\code{"varying"}, default) or one shared (\code{"equal"}).}
