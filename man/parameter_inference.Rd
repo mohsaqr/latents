@@ -10,9 +10,9 @@ parameter_inference(
   data = NULL,
   level = 0.95,
   step = 1e-04,
-  vcov_type = c("observed", "robust", "opg"),
+  vcov_type = c("observed", "robust", "opg", "expected"),
   adjust = .multilpa_p_adjust_methods,
-  method = c("wald", "bootstrap"),
+  method = c("wald", "bootstrap", "jackknife"),
   iter = 199L,
   n_starts = 10L,
   max_iter = 1000L,
@@ -63,7 +63,9 @@ mixture defaults to the type it was fitted with instead;
 \item \code{"robust"}: the sandwich over the independent units (groups), with
 the \code{G / (G - 1)} small-sample factor. It relaxes the within-group
 model, not the independence of groups;
-\item \code{"opg"}: the inverse of the outer product of the group scores.
+\item \code{"opg"}: the inverse of the outer product of the group scores;
+\item \code{"expected"}: the inverse of the expected information, in closed form
+over the response patterns; a plain \code{\link[=lca]{lca()}} fit only.
 }
 
 \code{"robust"} and \code{"opg"} need more groups than parameters
@@ -97,10 +99,14 @@ mixture) are resampled with replacement \code{iter} times, the model is
 refitted to each resample within the same structure, and each
 replicate's labels are realigned to the original. The standard error
 is the standard deviation of the replicates and the interval their
-percentile interval; there are no tests.
+percentile interval; there are no tests;
+\item \code{"jackknife"}: each unit is deleted in turn and the estimate solved
+again from the fitted one; the standard error is the delete-one
+jackknife's, with the Wald method's intervals and tests. A plain
+\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} fit only (\code{latents_bad_argument} otherwise).
 }
 
-Both are available for all fourteen covariance structures, except that
+Wald and bootstrap are available for all fourteen covariance structures, except that
 a homogeneous transition fit has Wald inference under EEI, VVI, EEE and
 VVV only. The bootstrap is not available
 (\code{latents_unsupported_inference}) for a covariate fit, a group-class
