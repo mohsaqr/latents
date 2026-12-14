@@ -10,6 +10,9 @@
 \alias{simulate.multilpa_additive}
 \alias{simulate.multilpa_known_class}
 \alias{simulate.multilpa_cross_level}
+\alias{simulate.multilpa_ct_lta}
+\alias{simulate.latents_fmm_categorical}
+\alias{simulate.latents_fmm_structural}
 \title{Simulate data from a fitted profile, class or transition model}
 \usage{
 \method{simulate}{multilpa}(object, nsim = 1, seed = NULL, n = NULL, ...)
@@ -27,6 +30,12 @@
 \method{simulate}{multilpa_known_class}(object, nsim = 1, seed = NULL, n = NULL, ...)
 
 \method{simulate}{multilpa_cross_level}(object, nsim = 1, seed = NULL, n = NULL, ...)
+
+\method{simulate}{multilpa_ct_lta}(object, nsim = 1, seed = NULL, n = NULL, ...)
+
+\method{simulate}{latents_fmm_categorical}(object, nsim = 1, seed = NULL, n = NULL, ...)
+
+\method{simulate}{latents_fmm_structural}(object, nsim = 1, seed = NULL, n = NULL, ...)
 }
 \arguments{
 \item{object}{A fitted model from \code{\link[=lpa]{lpa()}}, \code{\link[=lca]{lca()}}, \code{\link[=multilpa]{multilpa()}},
@@ -54,7 +63,8 @@ stacked:
 \item \code{sim}: the data set, \verb{1..nsim};
 \item the columns of the fitted data, with every indicator drawn (missing
 values of the fitted data are drawn too) and the other columns as
-fitted;
+fitted; a person a continuous-time transition model left out, having
+no observed indicator, keeps missing indicators and has no class;
 \item \code{true_class}: the class (profile, or state of a transition model) the
 row was drawn from; absent for a model with group classes only
 (\code{family = "additive"});
@@ -90,6 +100,13 @@ normal; two items with a local dependence are drawn jointly. A fit with
 constraints draws from its constrained estimates. A factor mixture from
 \code{\link[=fmm]{fmm()}} draws from each profile's implied covariance. A random-intercept
 transition model draws each person's intercept from the standard normal.
+A continuous-time transition model draws each state from the transition
+probabilities of the fitted intensities over the gap to the next
+observation, at the observation times and covariates of the data. A factor
+mixture of categorical indicators draws each row's factor and then its
+responses; one with membership covariates, factor regressions or direct
+effects draws the profile from its covariates' multinomial logit and the
+indicators from the profile's structural equations.
 
 The draws are on the scale of the data the model was fitted to: a fit with
 \code{centering = "grand"} or \code{scaling = "grand"} is drawn on its transformed

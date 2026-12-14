@@ -13,10 +13,14 @@
 #' The kind of draw a fitted model takes
 #'
 #' @param object A fitted model.
-#' @return One string: `"known"`, `"random_intercept"`, `"transition"`,
+#' @return One string: `"continuous_time"`, `"factor_categorical"`,
+#'   `"factor_structural"`, `"known"`, `"random_intercept"`, `"transition"`,
 #'   `"additive"`, `"covariates"`, `"cross_level"` or `"profile"`.
 #' @noRd
 .latents_simulate_kind <- function(object) {
+  if (inherits(object, "multilpa_ct_lta")) return("continuous_time")
+  if (inherits(object, "latents_fmm_categorical")) return("factor_categorical")
+  if (inherits(object, "latents_fmm_structural")) return("factor_structural")
   if (inherits(object, "multilpa_known_class")) return("known")
   if (inherits(object, "multilpa_ri_lta")) return("random_intercept")
   if (inherits(object, c("multilpa_transitions", "multilpa_lta"))) return("transition")
@@ -93,6 +97,9 @@
 .latents_simulate_once <- function(object, design) {
   kind <- .latents_simulate_kind(object)
   drawn <- switch(kind,
+    continuous_time = .lta_ct_simulate(object, design),
+    factor_categorical = .fmc_simulate(object, design),
+    factor_structural = .fms_simulate(object, design),
     known = .latents_known_simulate(object, design),
     random_intercept = .lta_ri_simulate(object, design),
     transition = .lta_simulate_truth(object, design, carry_missing = FALSE),
@@ -112,7 +119,8 @@
   joint_values <- values[joined]
   if (!is.null(pairs)) values <- .latents_split_simulated_pairs(values, pairs)
   indicators <- .latents_simulate_indicators(object)
-  replaced <- intersect(setdiff(names(values), c(object$id, object$time)), indicators)
+  replaced <- intersect(setdiff(names(values), c(object[["id"]], object[["time"]])),
+                        indicators)
   absent <- setdiff(replaced, names(data))
   present <- intersect(replaced, names(data))
   data[present] <- lapply(present, function(name) {
@@ -302,10 +310,14 @@
   if (inherits(object, "multilpa_lta") && !is.null(object$designs$cluster)) {
     return(object$designs$cluster$name)
   }
-  if (isTRUE(object$single_level) || is.null(object$id)) return(NULL)
-  if (identical(object$n_groups, object$n_observations) &&
-      identical(object$id, ".observation")) return(NULL)
-  object$id
+  # Exact names: `$` matches partially, and a fit without `id` may hold
+  # another field that begins with it (a structural factor mixture's
+  # `identified`), which is not a column.
+  id <- object[["id"]]
+  if (isTRUE(object[["single_level"]]) || is.null(id)) return(NULL)
+  if (identical(object[["n_groups"]], object[["n_observations"]]) &&
+      identical(id, ".observation")) return(NULL)
+  id
 }
 
 #' The column naming the units nested in a fit's independent units
@@ -388,6 +400,13 @@
 #' constraints draws from its constrained estimates. A factor mixture from
 #' [fmm()] draws from each profile's implied covariance. A random-intercept
 #' transition model draws each person's intercept from the standard normal.
+#' A continuous-time transition model draws each state from the transition
+#' probabilities of the fitted intensities over the gap to the next
+#' observation, at the observation times and covariates of the data. A factor
+#' mixture of categorical indicators draws each row's factor and then its
+#' responses; one with membership covariates, factor regressions or direct
+#' effects draws the profile from its covariates' multinomial logit and the
+#' indicators from the profile's structural equations.
 #'
 #' The draws are on the scale of the data the model was fitted to: a fit with
 #' `centering = "grand"` or `scaling = "grand"` is drawn on its transformed
@@ -414,7 +433,8 @@
 #'   * `sim`: the data set, `1..nsim`;
 #'   * the columns of the fitted data, with every indicator drawn (missing
 #'     values of the fitted data are drawn too) and the other columns as
-#'     fitted;
+#'     fitted; a person a continuous-time transition model left out, having
+#'     no observed indicator, keeps missing indicators and has no class;
 #'   * `true_class`: the class (profile, or state of a transition model) the
 #'     row was drawn from; absent for a model with group classes only
 #'     (`family = "additive"`);
