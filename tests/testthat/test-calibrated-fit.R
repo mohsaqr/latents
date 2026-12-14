@@ -114,11 +114,11 @@ test_that("the covariate table agrees with poLCA's Gsq and Chisq", {
   reference <- withr::with_seed(3, poLCA::poLCA(
     cbind(y1, y2, y3) ~ x, data = coded, nclass = 2, nrep = 5, tol = 1e-12,
     maxiter = 20000, verbose = FALSE))
-  expect_equal(reference$llik, cf_covariates$log_likelihood, tolerance = 1e-5,
-               scale = 1)
+  # Absolute tolerances, fixed in the kit README before the comparison.
+  expect_lt(abs(reference$llik - cf_covariates$log_likelihood), 1e-5)
   values <- cf_values(cf_covariates)
-  expect_equal(values[["likelihood_ratio"]], reference$Gsq, tolerance = 1e-3, scale = 1)
-  expect_equal(values[["pearson"]], reference$Chisq, tolerance = 1e-3, scale = 1)
+  expect_lt(abs(values[["likelihood_ratio"]] - reference$Gsq), 1e-3)
+  expect_lt(abs(values[["pearson"]] - reference$Chisq), 1e-3)
 })
 
 test_that("a two-level fit's table is the rows' table, marginal over the group classes", {
