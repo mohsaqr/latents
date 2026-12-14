@@ -13,7 +13,8 @@ lca(
   known_class = NULL,
   invariance = c("measurement", "full", "none"),
   constraints = NULL,
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  response_style = NULL
 )
 }
 \arguments{
@@ -86,6 +87,21 @@ proportions} in \code{\link[=lpa]{lpa()}}.}
 argument given in the call
 wins. See \emph{Program defaults} in \code{\link[=lpa]{lpa()}}; \code{get_results(fit, "defaults")}
 lists what the preset set.}
+
+\item{response_style}{\code{NULL} (default), or \code{"extreme"} or \code{"midpoint"} to
+add a response-style class to a model whose indicators are all ordinal.
+Beside the \code{n_classes} content classes, which move every item up or down
+its categories as with \code{ordinal}, two style classes differ in how much
+they use the two end categories (\code{"extreme"}) or the middle category
+(\code{"midpoint"}) of every item, by one logit shared by all items (Moors
+2003; Morren, Gelissen and Vermunt 2011). Content and style classes are
+independent. The fit has class \code{latents_response_style};
+\code{as.data.frame(fit)} gives its parameters, one row per parameter
+(\code{parameter}, \code{indicator}, \code{class}, \code{style}, \code{category}, \code{estimate}),
+\code{as.data.frame(fit, what = "posteriors")} one row per unit, content class
+and style class, and \code{as.data.frame(fit, what = "fit")} the log
+likelihood and criteria. Only \code{ordinal} and \code{n_starts} are taken from the
+other arguments; standard errors are not computed.}
 }
 \value{
 A fitted model of class \code{multilpa}, or \code{multilpa_covariates} when
