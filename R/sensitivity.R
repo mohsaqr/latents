@@ -76,6 +76,23 @@ utils::globalVariables(c("seed", "status"))
 #' only: if refits fail more often where the classes are unstable, the mean
 #' Jaccard overstates their stability, the more so the more are dropped.
 #'
+#' For a grid from [enumerate_lpa()] or [enumerate_lca()], every fitted
+#' candidate is refitted to each resample with its own controls, and each
+#' information criterion picks its minimum among the candidates whose refit
+#' converged, as `summary()` of the grid does. The table has one row per
+#' criterion and candidate: `criterion` and `convention` (as in the grid's
+#' summary), `candidate`, `n_profiles`, `model`, `selected` (the number of
+#' resamples in which the criterion picked the candidate), `selection_rate`
+#' (its share of `n_resamples`), `reference` (whether the grid's own pick is
+#' this candidate), `refit_rate` (the share of resamples in which the
+#' candidate's refit converged), `n_resamples` (the resamples with at least
+#' one converged candidate) and `n_dropped`. A candidate that often fails to
+#' converge is picked less often for that reason alone: read `refit_rate`
+#' with the shares; one `latents_unconverged` warning names such candidates. The refits use about 63% of the units, so criteria that
+#' penalise by the sample size lean to fewer classes than on the full data.
+#' Grids over group classes, transition, family and regression grids are
+#' refused with `latents_unsupported_sensitivity`.
+#'
 #' @details
 #' Replication across seeds complements replication across starts within one
 #' fit. Each refit uses the reference fit's estimation controls unless
@@ -98,6 +115,9 @@ utils::globalVariables(c("seed", "status"))
 #'   Refused with `latents_not_a_fit`: the other `multilpa()` families
 #'   (additive, dispersion and cross-level) and a mixture regression without
 #'   `random`.
+#'
+#'   With `resample = "bootstrap"`, also a grid from [enumerate_lpa()] or
+#'   [enumerate_lca()] (see "Bootstrap stability").
 #' @param data The data the model was fitted to, in its original row order.
 #'   Optional for a profile or class fit and for a growth mixture, which
 #'   carry the columns they were built from; required for an [lta()] fit
@@ -236,10 +256,14 @@ sensitivity <- function(x, data = NULL, seeds = 1:10, n_starts = NULL,
       "refitting this family needs arguments the shared refit does not carry."),
       class = "latents_unsupported_sensitivity", call = NULL))
   }
-  .latents_require_fit(x, substitute(x),
-                       c("multilpa", "multilpa_transitions", "multilpa_lta",
-                         "latents_growth_mixture"),
-                       "a fitted profile, class, transition or growth mixture model")
+  # A grid is taken only by the bootstrap, which refits every candidate.
+  grid <- identical(resample, "bootstrap") && inherits(x, .latents_enumeration_classes)
+  if (!grid) {
+    .latents_require_fit(x, substitute(x),
+                         c("multilpa", "multilpa_transitions", "multilpa_lta",
+                           "latents_growth_mixture"),
+                         "a fitted profile, class, transition or growth mixture model")
+  }
   .latents_require(
     "`n_starts` must be a single positive whole number, or NULL" =
       is.null(n_starts) || (is.numeric(n_starts) && length(n_starts) == 1L &&
@@ -273,8 +297,8 @@ sensitivity <- function(x, data = NULL, seeds = 1:10, n_starts = NULL,
       "`iter` must be a single whole number of at least 2" =
         is.numeric(iter) && length(iter) == 1L && is.finite(iter) &&
           iter >= 2 && iter == floor(iter) && iter <= .Machine$integer.max)
-    return(.sensitivity_bootstrap(x, data, as.integer(iter), n_starts,
-                                  max_iter, tol, cores))
+    resampler <- if (grid) .sensitivity_bootstrap_grid else .sensitivity_bootstrap
+    return(resampler(x, data, as.integer(iter), n_starts, max_iter, tol, cores))
   }
   if (!missing(iter)) {
     stop(errorCondition(paste(
