@@ -195,6 +195,109 @@ print.latents_table <- function(x, n = 20L, ...) {
   invisible(x)
 }
 
+#' The displayed cells of a result table, for a document
+#'
+#' The columns, labels and decimals of the printed table. Numbers take a true
+#' minus sign, interval bounds lose the padding that aligns them in the
+#' console, and the marks of a table (a boundary estimate) are a last column
+#' without a header.
+#' @param x A `latents_table` with at least one row.
+#' @param n Most rows shown.
+#' @return A list: `cells` (a character data frame), `labels` (the headers,
+#'   `NULL` for a one-row table shown as label and value), `align` (one of
+#'   `"l"`, `"c"`, `"r"` a column) and `more` (the number of rows left out).
+#' @noRd
+.latents_document_cells <- function(x, n = 20L) {
+  display <- attr(x, "display") %||% .latents_default_display(x)
+  marks <- trimws(attr(x, "marks") %||% character())
+  frame <- as.data.frame(x)
+  shown <- utils::head(frame, n)
+  cells <- lapply(display, function(spec) {
+    text <- .latents_cells(shown, spec)
+    if (spec$format %in% c("text", "label")) return(text)
+    numeric <- grepl("^[][0-9.,%< -]*$", text)
+    text[numeric] <- gsub("-", "\u2212", gsub(" +", " ", sub("\\[ +", "[", text[numeric])),
+                          fixed = TRUE)
+    trimws(text)
+  })
+  labels <- vapply(display, `[[`, character(1), "label")
+  formats <- vapply(display, `[[`, character(1), "format")
+  if (isTRUE(attr(x, "card")) && nrow(x) == 1L) {
+    values <- vapply(cells, `[`, character(1), 1L)
+    present <- nzchar(values)
+    return(list(cells = data.frame(label = labels[present], value = values[present]),
+                labels = NULL, align = c("l", "r"), more = 0L))
+  }
+  align <- ifelse(formats %in% c("text", "label"), "l", ifelse(formats == "ci", "c", "r"))
+  # A class column is text, whatever number format its plan gave it.
+  named <- vapply(display, function(spec) is.character(shown[[spec$column[1L]]]), logical(1))
+  align[named] <- "l"
+  if (any(nzchar(marks))) {
+    cells <- c(cells, list(utils::head(marks, nrow(shown))))
+    labels <- c(labels, "")
+    align <- c(align, "l")
+  }
+  cells <- stats::setNames(cells, paste0("column_", seq_along(cells)))
+  list(cells = as.data.frame(cells, stringsAsFactors = FALSE), labels = labels,
+       align = align, more = nrow(frame) - nrow(shown))
+}
+
+#' The style of a result table in an HTML document
+#'
+#' Rules above and below the table and under its header, no vertical lines;
+#' font and colours are those of the page.
+#' @noRd
+.latents_table_style <- function() {
+  paste(
+    "<style>",
+    "table.latents-table { width: auto; max-width: 100%; margin: 1em 0; border-collapse: collapse;",
+    "border-top: 2px solid currentColor; border-bottom: 2px solid currentColor;",
+    "font-variant-numeric: tabular-nums; }",
+    "table.latents-table caption { caption-side: top; text-align: left; font-style: italic;",
+    "color: inherit; padding: 0 0 0.5em; }",
+    "table.latents-table thead th { font-weight: normal; border: 0;",
+    "border-bottom: 1px solid currentColor; }",
+    "table.latents-table th, table.latents-table td { padding: 0.3em 0.8em; white-space: nowrap; }",
+    "table.latents-table td { border: 0; background: none; }",
+    "</style>", sep = "\n")
+}
+
+#' A result table in a knitted document
+#'
+#' A table that a chunk prints is set as a table of the document: ruled HTML,
+#' a booktabs table in LaTeX, a Markdown table elsewhere (Word). `print(x)`
+#' in the chunk gives the console table.
+#' @param x A `latents_table`.
+#' @param ... Unused; for the generic.
+#' @return Text for knitr to place as it is.
+#' @exportS3Method knitr::knit_print
+#' @noRd
+knit_print.latents_table <- function(x, ...) {
+  if (nrow(x) == 0L || ncol(x) == 0L) return(knitr::normal_print(x))
+  pieces <- .latents_document_cells(x)
+  format <- if (knitr::is_html_output(excludes = c("markdown", "gfm"))) "html" else
+    if (knitr::is_latex_output()) "latex" else "pipe"
+  headers <- pieces$labels %||% c("", "")
+  text <- if (identical(format, "latex")) {
+    knitr::kable(pieces$cells, format, col.names = headers, align = pieces$align,
+                 caption = attr(x, "title"), booktabs = TRUE, linesep = "")
+  } else if (identical(format, "html")) {
+    knitr::kable(pieces$cells, format, col.names = headers, align = pieces$align,
+                 caption = attr(x, "title"), table.attr = "class=\"latents-table\"")
+  } else {
+    knitr::kable(pieces$cells, format, col.names = headers, align = pieces$align,
+                 caption = attr(x, "title"))
+  }
+  text <- paste(text, collapse = "\n")
+  if (identical(format, "html")) {
+    if (is.null(pieces$labels)) text <- sub("(?s) *<thead>.*?</thead>\n?", "", text, perl = TRUE)
+    text <- paste(.latents_table_style(), text, sep = "\n")
+  }
+  knitr::asis_output(paste0("\n\n", text, "\n\n", if (pieces$more > 0L) {
+    sprintf("%d more rows.\n\n", pieces$more)
+  }))
+}
+
 #' @noRd
 #' @export
 as.data.frame.latents_table <- function(x, row.names = NULL, optional = FALSE, ...) {
