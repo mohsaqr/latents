@@ -1597,6 +1597,7 @@
     .tp_warn_separation(separation)
     separated <- separation$held
   }
+  .gi_warn_separation(spec, params, evaluation$posterior)
   if (length(boundary) || length(singular)) {
     described <- c(
       if (length(boundary)) sprintf(paste(
@@ -1637,6 +1638,60 @@
        singular_covariance = singular,
        n_best_replicated = replicated, replication_tolerance = tolerance,
        quadrature_change = quadrature_change)
+}
+
+#' Classes of a binary outcome whose coefficients have no finite maximum
+#'
+#' A class whose outcome the predictors determine (one side of a value of x
+#' all ones, the other all zeros) has a likelihood that rises towards a limit
+#' as its coefficients run to infinity: the search stops somewhere on the
+#' flat part. Such a class has a fitted logit or probit (random effects
+#' at zero) beyond `.mixture_extreme_predictor()`, or a curvature that has
+#' vanished along some direction (`.mixture_flat_curvature()`), for a search
+#' that stopped before that bound. Both are free of the predictors' units.
+#' @param spec The integrated specification.
+#' @param params The parameter list.
+#' @param posterior Persons-by-classes posterior probabilities.
+#' @return The numbers of the classes concerned; none for another family.
+#' @noRd
+.gi_separated_classes <- function(spec, params, posterior) {
+  if (!identical(spec$family, "binomial")) return(integer())
+  eta <- .mixture_linear_predictors(spec, params)
+  bound <- .mixture_extreme_predictor(.mixture_link(spec))
+  trials <- rep_len(spec$trials %||% 1, spec$n)
+  design <- spec$x
+  separated <- vapply(seq_len(spec$n_classes), function(k) {
+    if (any(abs(eta[, k]) > bound)) return(TRUE)
+    if (ncol(design) == 0L) return(FALSE)
+    weight <- posterior[spec$group_index, k] * trials
+    # The outcome's variance per trial: the curvature's weight for the logit,
+    # and vanishing with it for the probit.
+    tail <- if (.mixture_probit(spec)) stats::pnorm(-abs(eta[, k])) else
+      stats::plogis(-abs(eta[, k]))
+    .mixture_flat_curvature(crossprod(design, weight * tail * (1 - tail) * design),
+                            crossprod(design, weight * design))
+  }, logical(1))
+  which(separated)
+}
+
+#' Warn about the classes of `.gi_separated_classes()`
+#'
+#' The warning is all that happens: estimates, standard errors and the choice
+#' of the solution are those of the fit without it.
+#' @inheritParams .gi_separated_classes
+#' @return `NULL`, invisibly.
+#' @noRd
+.gi_warn_separation <- function(spec, params, posterior) {
+  classes <- .gi_separated_classes(spec, params, posterior)
+  if (length(classes) == 0L) return(invisible(NULL))
+  warning(warningCondition(sprintf(paste(
+    "Class %s: the predictors separate the outcome almost perfectly, so the",
+    "coefficients have no finite estimate. Their reported size is only where",
+    "the search stopped; other values fit equally well. Do not interpret these",
+    "coefficients, their standard errors, intervals or p-values."),
+    paste(classes, collapse = ", ")),
+    class = "latents_separation", call = NULL))
+  invisible(NULL)
 }
 
 #' Largest change of the log likelihood under a finer rule that goes unremarked
