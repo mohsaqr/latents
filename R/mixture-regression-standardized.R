@@ -1,19 +1,23 @@
 # Standardized estimates of a mixture of Gaussian regressions.
 #
 # Within class k the response has the model variance
-# Var(y | k) = b_k' S b_k + sigma_k^2, with b_k the slopes of the class (its
-# own and the common ones) and S the sample covariance (divisor n) of the
-# design columns they multiply. As in Mplus (OUTPUT: STANDARDIZED;
-# Muthen & Muthen, 2017, ch. 18):
+# Var(y | k) = b_k' S_k b_k + sigma_k^2, with b_k the slopes of the class (its
+# own and the common ones) and S_k the covariance, within the class, of the
+# design columns they multiply: each row weighted by its posterior probability
+# of the class. As in Mplus (OUTPUT: STANDARDIZED; Muthen & Muthen, 2017,
+# ch. 18), whose printed values it reproduces (equivalence/fmm-leftovers,
+# 2026-12-15; the covariance of the whole sample does not):
 #   StdYX: slope b sd(x) / sd(y | k); intercept a / sd(y | k); residual
 #          variance sigma^2 / Var(y | k)
 #   StdY:  slope b / sd(y | k); intercept and residual variance as StdYX
 #   Std:   the estimate itself (the model has no latent variable to
 #          standardize by)
 # The errors are the delta method over the fit's coefficients and the
-# covariances in S, whose sampling covariance is the normal-theory one,
-# cov(s_ij, s_kl) = (s_ik s_jl + s_il s_jk) / n, independent of the
-# coefficients (the convention of the factor mixtures' table,
+# covariances in S_k, whose sampling covariance is the normal-theory one,
+# cov(s_ij, s_kl) = (s_ik s_jl + s_il s_jk) / n with n the whole sample's
+# size, independent of the coefficients and between the classes. That size, not
+# the class's posterior count, gives Mplus's errors (to 1e-7 on the same data;
+# the convention of the factor mixtures' table,
 # R/factor-mixture-structural-methods.R).
 
 #' Whether a mixture regression has a standardized table
@@ -106,18 +110,31 @@
   p <- ncol(design)
   weights <- spec$row_weights %||% rep(1, nrow(design))
   # Without predictors there is nothing to standardize by.
-  moments <- if (p == 0L) matrix(0, 0L, 0L) else
-    stats::cov.wt(design, wt = weights / sum(weights), method = "ML")$cov
+  # One row of class probabilities per design row (a unit's rows share them).
+  posterior <- if (identical(spec$nesting, "group"))
+    x$expectation$group_tau[spec$group_index, , drop = FALSE] else x$expectation$tau
+  stopifnot("the posteriors must have one row per design row" =
+              nrow(posterior) == nrow(design))
+  class_weights <- weights * posterior
+  moments <- lapply(seq_len(spec$n_classes), function(k) {
+    if (p == 0L) return(matrix(0, 0L, 0L))
+    share <- class_weights[, k] / sum(class_weights[, k])
+    stats::cov.wt(design, wt = share, method = "ML")$cov
+  })
   n <- sum(weights)
+  n_moments <- p * (p + 1L) / 2L
   n_theta <- length(theta)
   kinds <- c("stdyx", "stdy", "std")
   # The three standardizations of every row, stacked: a function of the
-  # coefficients and of the lower triangle of the covariates' covariance.
+  # coefficients and of the lower triangles of the classes' covariances of the
+  # covariates.
   standardize <- function(point) {
     values <- point[seq_len(n_theta)]
-    covariance <- .mixture_unvech(point[n_theta + seq_len(p * (p + 1L) / 2L)], p)
-    spread <- sqrt(diag(covariance))
-    by_class <- lapply(layout$classes, function(class) {
+    by_class <- lapply(seq_along(layout$classes), function(k) {
+      class <- layout$classes[[k]]
+      covariance <- .mixture_unvech(
+        point[n_theta + (k - 1L) * n_moments + seq_len(n_moments)], p)
+      spread <- sqrt(diag(covariance))
       slopes <- values[class$slopes]
       residual <- exp(2 * values[[class$log_sigma]])
       total <- residual + sum(slopes * (covariance %*% slopes))
@@ -128,7 +145,7 @@
     })
     unlist(lapply(kinds, function(kind) lapply(by_class, `[[`, kind)), use.names = FALSE)
   }
-  point <- c(unname(theta), .mixture_vech(moments))
+  point <- c(unname(theta), unlist(lapply(moments, .mixture_vech), use.names = FALSE))
   estimate <- standardize(point)
   # A coefficient the constraints hold is a constant: it carries no error.
   vcov <- inference$vcov
@@ -136,14 +153,23 @@
     vcov[inference$held, ] <- 0
     vcov[, inference$held] <- 0
   }
-  pairs <- which(lower.tri(moments, diag = TRUE), arr.ind = TRUE)
-  moment_covariance <- outer(seq_len(nrow(pairs)), seq_len(nrow(pairs)), function(a, b) {
-    (moments[cbind(pairs[a, 1L], pairs[b, 1L])] * moments[cbind(pairs[a, 2L], pairs[b, 2L])] +
-       moments[cbind(pairs[a, 1L], pairs[b, 2L])] * moments[cbind(pairs[a, 2L], pairs[b, 1L])]) / n
-  })
+  pairs <- which(lower.tri(matrix(0, p, p), diag = TRUE), arr.ind = TRUE)
+  n_all <- spec$n_classes * n_moments
+  at_class <- lapply(seq_len(spec$n_classes), function(k) (k - 1L) * n_moments + seq_len(n_moments))
+  # One diagonal block per class.
+  moment_covariance <- Reduce(function(whole, k) {
+    s <- moments[[k]]
+    whole[at_class[[k]], at_class[[k]]] <-
+      outer(seq_len(n_moments), seq_len(n_moments), function(a, b) {
+        (s[cbind(pairs[a, 1L], pairs[b, 1L])] * s[cbind(pairs[a, 2L], pairs[b, 2L])] +
+           s[cbind(pairs[a, 1L], pairs[b, 2L])] * s[cbind(pairs[a, 2L], pairs[b, 1L])]) /
+          n
+      })
+    whole
+  }, seq_len(spec$n_classes), matrix(0, n_all, n_all))
   jacobian <- .inference_numeric_jacobian(standardize, point)
-  joint <- rbind(cbind(vcov, matrix(0, n_theta, nrow(pairs))),
-                 cbind(matrix(0, nrow(pairs), n_theta), moment_covariance))
+  joint <- rbind(cbind(vcov, matrix(0, n_theta, n_all)),
+                 cbind(matrix(0, n_all, n_theta), moment_covariance))
   std_error <- sqrt(pmax(rowSums((jacobian %*% joint) * jacobian), 0))
   # A value with no sampling variation (a held coefficient left as it is)
   # has no test.

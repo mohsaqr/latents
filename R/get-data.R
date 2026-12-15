@@ -357,7 +357,8 @@
 #'     or `"equal"` and no random effects, the standardized intercept, slopes
 #'     and residual variance of each class: `class`, `parameter`, `term`,
 #'     `standardization` (`"stdyx"`, by the model standard deviation of the
-#'     response in the class and the sample standard deviation of the predictor;
+#'     response in the class and the predictor's standard deviation in the class,
+#'     rows weighted by their posterior probabilities;
 #'     `"stdy"`, by the response alone; `"std"`, the estimate itself),
 #'     `unstandardized`, `estimate`, `std_error` (delta method), `statistic`,
 #'     `p_value`, `conf_low`, `conf_high`. Not in `"all"`.}

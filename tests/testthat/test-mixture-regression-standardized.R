@@ -37,12 +37,17 @@ test_that("the standardized estimates are the hand formula", {
   # 2 classes x (intercept, 2 slopes, residual variance) x 3 standardizations.
   expect_identical(nrow(table), 2L * 4L * 3L)
   coefficients <- get_results(fit, "coefficients")
-  # Sample moments of the predictors with divisor n.
   x <- as.matrix(data[c("x", "w")])
-  moments <- crossprod(sweep(x, 2L, colMeans(x))) / nrow(x)
+  # Each class's moments of the predictors: rows weighted by their posteriors.
+  class_moments <- function(k) {
+    weight <- fit$expectation$tau[, k]
+    centred <- sweep(x, 2L, colSums(weight * x) / sum(weight))
+    crossprod(centred, weight * centred) / sum(weight)
+  }
   theta <- coef(fit)
   invisible(lapply(1:2, function(k) {
     label <- paste0("class_", k)
+    moments <- class_moments(k)
     rows <- subset(coefficients, class == label)
     slopes <- c(x = subset(rows, term == "x")$estimate, w = subset(rows, term == "w")$estimate)
     intercept <- subset(rows, term == "(Intercept)")$estimate
@@ -74,6 +79,44 @@ test_that("the standardized estimates are the hand formula", {
   expect_equal(slope(other), slope(table), tolerance = 1e-5)
 })
 
+test_that("the standardized estimates are those Mplus prints", {
+  # Mplus 9.1.1, OUTPUT: STANDARDIZED, on these data
+  # (equivalence/fmm-leftovers/mplus/regression-standardized.out): intercept,
+  # slopes of x and w, residual variance; the class with the negative slope
+  # first. Printed to three decimals.
+  mplus <- rbind(
+    data.frame(standardization = "stdyx", estimate = c(-1.217, -0.890, 0.383, 0.521,
+                                                       0.272, 0.838, 0.212, 0.039)),
+    data.frame(standardization = "stdy", estimate = c(-1.217, -0.446, 0.296, 0.521,
+                                                      0.272, 0.420, 0.167, 0.039)))
+  table <- get_results(standardized_fit()$fit, "standardized")
+  slopes <- subset(table, standardization == "std" & parameter == "coefficient" & term == "x")
+  classes <- slopes$class[order(slopes$estimate)]
+  ours <- unlist(lapply(c("stdyx", "stdy"), function(kind) lapply(classes, function(label) {
+    subset(table, standardization == kind & class == label)$estimate
+  })))
+  expect_lt(max(abs(ours - mplus$estimate)), 1e-3)
+  # The StdYX standard errors, from the file Mplus saved them to.
+  errors <- c(0.082444414, 0.056286551, 0.073913962, 0.052085370,
+              0.021828709, 0.015795002, 0.020218085, 0.0052669346)
+  ours_errors <- unlist(lapply(classes, function(label) {
+    subset(table, standardization == "stdyx" & class == label)$std_error
+  }))
+  expect_lt(max(abs(ours_errors - errors)), 1e-5)
+})
+
+test_that("rows of one unit share the unit's class probabilities in the moments", {
+  data <- transform(standardized_data(), id = rep(seq_len(80), each = 5))
+  fit <- mixture_regression(y ~ x + w, data, n_classes = 2, id = "id", class_level = "group",
+                            n_starts = 5, seed = 3)
+  weight <- fit$expectation$group_tau[data$id, 1L]
+  spread <- sqrt(sum(weight * (data$x - sum(weight * data$x) / sum(weight))^2) / sum(weight))
+  rows <- subset(get_results(fit, "standardized"),
+                 class == "class_1" & parameter == "coefficient" & term == "x")
+  expect_equal(subset(rows, standardization == "stdyx")$estimate,
+               subset(rows, standardization == "stdy")$estimate * spread, tolerance = 1e-10)
+})
+
 test_that("the errors are the delta method, by numDeriv", {
   skip_if_not_installed("numDeriv")
   built <- standardized_fit()
@@ -82,8 +125,10 @@ test_that("the errors are the delta method, by numDeriv", {
   table <- get_results(fit, "standardized")
   theta <- coef(fit)
   x <- as.matrix(data[c("x", "w")])
+  weight <- fit$expectation$tau[, 1L]
+  centred <- sweep(x, 2L, colSums(weight * x) / sum(weight))
+  moments <- crossprod(centred, weight * centred) / sum(weight)
   n <- nrow(x)
-  moments <- crossprod(sweep(x, 2L, colMeans(x))) / n
   # StdYX of the slope of x in class 1, as a function of the coefficients and
   # of (s_xx, s_xw, s_ww), written out by hand.
   stdyx <- function(point) {

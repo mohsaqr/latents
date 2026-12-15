@@ -372,7 +372,8 @@ per assigned class and truth value, with \code{n} and \code{share}. Needs
 or \code{"equal"} and no random effects, the standardized intercept, slopes
 and residual variance of each class: \code{class}, \code{parameter}, \code{term},
 \code{standardization} (\code{"stdyx"}, by the model standard deviation of the
-response in the class and the sample standard deviation of the predictor;
+response in the class and the predictor's standard deviation in the class,
+rows weighted by their posterior probabilities;
 \code{"stdy"}, by the response alone; \code{"std"}, the estimate itself),
 \code{unstandardized}, \code{estimate}, \code{std_error} (delta method), \code{statistic},
 \code{p_value}, \code{conf_low}, \code{conf_high}. Not in \code{"all"}.}
