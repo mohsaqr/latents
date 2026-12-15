@@ -308,194 +308,9 @@
 #' }
 #'
 #' @section Tables of the other model families:
-#' Each family has its own tables; the first is the primary one. Tables
-#' with intervals take `level` (the confidence level, default 0.95) and
-#' `vcov_type` (`"observed"`, `"robust"` or `"opg"`; `NULL` reuses the type
-#' stored with a regression fit).
-#'
-#' A mixture regression ([mixture_regression()]):
-#' \describe{
-#'   \item{`"coefficients"`}{One row per class and term: `class`, `term`,
-#'     `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`,
-#'     `p_adjusted` (Benjamini-Hochberg over the non-intercepts) and, for an odds
-#'     or rate ratio link, `exp_estimate` (`NA` for intercepts).}
-#'   \item{`"classes"`}{One row per class: `class`, `share`, `count`, `n_assigned`,
-#'     `mean_posterior`, `prior`, `prior_std_error`, and for a Gaussian or censored-normal
-#'     model the residual standard deviation `sigma` with `sigma_std_error`.}
-#'   \item{`"membership"`}{One row per coefficient of the class
-#'     membership model: the logit `estimate` against a `reference` class,
-#'     with its standard error, test, interval and `odds_ratio`.}
-#'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row per group class
-#'     and class, the `probability` of the class within it and `group_share`.}
-#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row per coefficient
-#'     of the structural-zero logit, `class` (`class_k`, `all` if shared, `common` for
-#'     `inflation_covariates` slopes), `term`, its test, interval and `odds_ratio`.}
-#'   \item{`"fit"`}{One row: the family, nesting, class counts, numbers of
-#'     observations and groups, log likelihood, number of parameters, `aic`,
-#'     `bic` (on the rows under observation nesting, on the groups under
-#'     group or two-level nesting), `bic_rows`, `sabic`, `icl`, `entropy`,
-#'     `group_entropy`, `smallest_share`, convergence and replication.}
-#'   \item{`"assignments"`}{One row per observation: `row`, the identifier,
-#'     `class`, `posterior` and one `probability_class_*` column per class.}
-#'   \item{`"groups"`}{Fits with `id` (empty otherwise): one row per group,
-#'     with its number of rows, its class or group class and the
-#'     posterior probabilities.}
-#'   \item{`"fitted"`}{One row per observation: `row`, `observed`,
-#'     `fitted`, `fitted_modal`, `residual`, `class`. An ordinal outcome
-#'     is scored `1,...,C`.}
-#'   \item{`"starts"`}{One row per start: `start`, `kind`,
-#'     `log_likelihood`, `converged`, `iterations`, `stage` (`"screened"`
-#'     or `"completed"`), `degenerate`, `selected`.}
-#'   \item{`"classification"`}{For the units assigned to each class,
-#'     their mean posterior of every class: `assigned`, `class`,
-#'     `mean_posterior`, `n_assigned`.}
-#'   \item{`"recovery"`}{The assigned classes against known ones: one row
-#'     per assigned class and truth value, with `n` and `share`. Needs
-#'     `data` and `truth` (one column of `data`), and takes
-#'     `by = "class"` (default) or `"group_class"`. Not in `"all"`.}
-#'   \item{`"standardized"`}{For a Gaussian fit with `variance = "varying"`
-#'     or `"equal"` and no random effects, the standardized intercept, slopes
-#'     and residual variance of each class: `class`, `parameter`, `term`,
-#'     `standardization` (`"stdyx"`, by the model standard deviation of the
-#'     response in the class and the predictor's standard deviation in the class,
-#'     rows weighted by their posterior probabilities;
-#'     `"stdy"`, by the response alone; `"std"`, the estimate itself),
-#'     `unstandardized`, `estimate`, `std_error` (delta method), `statistic`,
-#'     `p_value`, `conf_low`, `conf_high`. Not in `"all"`.}
-#' }
-#' Identifier columns that collide with output names use an `id_` or
-#' `cluster_` prefix, with a unique suffix if needed.
-#'
-#' A growth mixture ([mixture_regression()] with `random`):
-#' \describe{
-#'   \item{`"coefficients"`}{One row per class and term of the growth
-#'     curve, with standard error, test and interval.}
-#'   \item{`"classes"`}{One row per class: `share` with its standard error
-#'     and interval, `expected_persons`, `assigned_persons`,
-#'     `average_posterior`, `residual_sd` (`NA` with occasion-specific
-#'     residual variances).}
-#'   \item{`"random"`}{Variances, standard deviations and correlations of
-#'     the random effects, one row per class and parameter, with intervals
-#'     on the log and Fisher scales.}
-#'   \item{`"membership"`}{The coefficients of the class membership model.}
-#'   \item{`"fit"`}{One row: class count, persons, observations, the
-#'     random-effect structure, number of parameters, log likelihood, `aic`,
-#'     `bic`, `bic_rows`, `sabic`, `icl`, `entropy`, `smallest_share`,
-#'     convergence and replication. In a multilevel growth mixture `bic` is
-#'     on the clusters and `bic_persons` on the persons.}
-#'   \item{`"assignments"`}{One row per person: the identifier, `class`,
-#'     `probability` and one `posterior_*` column per class.}
-#'   \item{`"random_effects"`}{One row per person: the identifier,
-#'     `class` and the predicted random effects.}
-#'   \item{`"trajectories"`, `"individual"`}{Each class's mean curve with
-#'     its band (`class`, the time variable, `estimate`, `std_error`,
-#'     `conf_low`, `conf_high`), and each person's curve (the identifier,
-#'     the time variable, `class`, `observed`, `class_mean`, `predicted`).
-#'     Both take `time`, the name of the numeric time variable.}
-#'   \item{`"starts"`}{One row per start, as for a mixture regression.}
-#'   \item{`"group_classes"`, `"clusters"`}{Only in a multilevel growth
-#'     mixture: its group classes and its clusters.}
-#'   \item{`"residual_variances"`}{Only under `variance = "occasion"` or
-#'     `"occasion_by_class"`: one row per occasion (and class, when each has
-#'     its own) with `class` (`"all"` when shared), `occasion`, the time
-#'     column's value, `n_observations`, the variance as `estimate`,
-#'     `std_error`, `conf_low`, `conf_high` (log scale) and `boundary`.}
-#'   \item{`"recovery"`}{As for a mixture regression, without `by`. Not
-#'     in `"all"`.}
-#' }
-#'
-#' An additive fit (`multilpa()` with `family = "additive"`, `"dispersion"`
-#' or `"additive_dispersion"`):
-#' \describe{
-#'   \item{`"parameters"`}{Class means, between- and within-group
-#'     variances and class weights: `level`, `group_class`, `indicator`,
-#'     `parameter`, `estimate`, `standard_error`, `statistic`, `p_value`,
-#'     `p_adjusted`, `conf_low`, `conf_high`. Variance intervals are
-#'     formed on the log scale and weight intervals on the logit scale.
-#'     Takes `adjust` (`"none"` by default).}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`,
-#'     `weight`, `count`, `n_assigned`, `mean_posterior` and
-#'     `effective_groups`, the number of perfectly classified groups that
-#'     would estimate the weight as precisely (below 50, intervals warn).}
-#'   \item{`"groups"`}{One row per group: the identifier, `n`, `group_class`,
-#'     `posterior` and one `probability_group_class_*` column per group class.}
-#'   \item{`"intercepts"`, `"conditional_intercepts"`}{The predicted
-#'     intercept of each group on each indicator (`intercept_mean`,
-#'     `intercept_variance`): one row per group and indicator, and one row
-#'     per group, indicator and group class.}
-#'   \item{`"assignments"`}{One row per observation, with the group class
-#'     of its group.}
-#'   \item{`"classification"`}{For the groups assigned to each group
-#'     class, their mean posterior of every group class.}
-#'   \item{`"fit"`, `"starts"`, `"data"`}{One row describing the fit; one row
-#'     per start; the fitted data, every column.}
-#'   \item{`"recovery"`}{The assigned group classes against known ones.
-#'     Needs `data` and `truth`. Not in `"all"`.}
-#' }
-#'
-#' A cross-level fit (`multilpa(family = "restricted_cross_level")` or
-#' `"full_cross_level"`):
-#' \describe{
-#'   \item{`"profiles"`}{The profiles, then the group classes' means of
-#'     the group means: `level`, `profile`, `indicator`, `mean`,
-#'     `variance`, `prevalence`.}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`,
-#'     `weight`, `count`, `n_assigned`.}
-#'   \item{`"composition"`}{The share of each profile within each group class
-#'     (`group_class`, `profile`, `share`): model-implied for the full family, a
-#'     posterior-weighted description for the restricted one.}
-#'   \item{`"groups"`, `"assignments"`}{One row per group, and one row per
-#'     observation, with their classes and posterior probabilities.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
-#'     describing the fit; the record of the starts (for the restricted family,
-#'     one row per part of the search); one row per Gaussian component; the data.}
-#' }
-#' The criteria of a cross-level fit come from a working likelihood and do
-#' not choose the number of group classes or the form; see [multilpa()].
-#'
-#' A general transition fit, the [lta()] fit of class `multilpa_lta` that
-#' the extensions of the basic transition model listed in [lta()] return:
-#' \describe{
-#'   \item{`"transitions"`, `"initial"`}{The transition and initial
-#'     probabilities the model implies, averaged over the groups and the
-#'     occasions they apply to. `"transitions"` has one row per group class,
-#'     occasion (`NA` when the transitions do not differ by occasion) and
-#'     ordered pair of profiles: `group_class`, `occasion`, `from`, `to`,
-#'     `probability`, `origin_expected_count`, `supported`, `estimated`.
-#'     `"initial"` has `group_class`, `profile`, `probability`.}
-#'   \item{`"transition_coefficients"`, `"initial_coefficients"`}{The same
-#'     parameters as log odds, one row per coefficient, with standard error,
-#'     test, interval and `odds_ratio`.} \item{`"second_order_transitions"`,
-#'     `"second_order_coefficients"`}{Only for `order = 2`.} \item{`"profiles"`,
-#'     `"covariances"`, `"responses"`, `"ordinal"`, `"count_means"`,
-#'     `"censored"`}{The measurement model, each with an `occasion` column:
-#'     profile means and variances, covariances (under `covariance_model =
-#'     "full"`), and the categorical, ordinal, count and censored models of
-#'     fits with such indicators.}
-#'   \item{`"group_classes"`}{One row per group class: `group_class`, `weight`,
-#'     `count`.} \item{`"assignments"`, `"posteriors"`, `"entropy"`,
-#'     `"information_criteria"`}{As for the other transition fits, with the same
-#'     arguments.}
-#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
-#'     describing the fit; one row per start; for continuous indicators, one
-#'     row per Gaussian component; the fitted data, every column.}
-#' }
-#' `profile` is `"profile_1"`, ... in `"profiles"`, `"responses"` and the
-#' transition tables of a general transition fit, and the profile's number
-#' in its other tables.
-#'
-#' Pooled imputations ([pool_imputations()]):
-#' \describe{
-#'   \item{`"estimates"`}{One row per pooled parameter: `level`, `outcome`,
-#'     `term`, `parameter`, `estimate`, `standard_error`, `statistic`,
-#'     `p_value`, `p_adjusted`, `conf_low`, `conf_high`, `df`, and the
-#'     `within` and `between` variances with `riv` and `fmi`.}
-#'   \item{`"imputations"`}{Each imputation's aligned estimates, one row
-#'     per imputation and parameter.}
-#'   \item{`"fits"`}{One row per imputation: `imputation`, `log_likelihood`,
-#'     `n_parameters`, `converged` and the label orders used to align it.}
-#' }
-#'
+#' The tables of mixture regressions, growth mixtures, factor mixtures,
+#' survival mixtures and the other families are listed in [get-results-
+#' models].
 #' @section Table arguments:
 #' \describe{
 #'   \item{`data`}{One row per observation of the fit, in the fitted order;
@@ -1527,3 +1342,202 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   cat("\nEvery other table: get_results(x, what = ), or get_results(x, \"all\").\n")
   invisible(NULL)
 }
+
+#' Tables of regression, growth, factor and survival mixtures
+#'
+#' @description
+#' The tables `get_results()` returns for fits other than profile, class and
+#' transition models, by the class of the fit.
+#'
+#' @section Tables of the other model families:
+#' Each family has its own tables; the first is the primary one. Tables
+#' with intervals take `level` (the confidence level, default 0.95) and
+#' `vcov_type` (`"observed"`, `"robust"` or `"opg"`; `NULL` reuses the type
+#' stored with a regression fit).
+#'
+#' A mixture regression ([mixture_regression()]):
+#' \describe{
+#'   \item{`"coefficients"`}{One row per class and term: `class`, `term`,
+#'     `estimate`, `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`,
+#'     `p_adjusted` (Benjamini-Hochberg over the non-intercepts) and, for an odds
+#'     or rate ratio link, `exp_estimate` (`NA` for intercepts).}
+#'   \item{`"classes"`}{One row per class: `class`, `share`, `count`, `n_assigned`,
+#'     `mean_posterior`, `prior`, `prior_std_error`, and for a Gaussian or censored-normal
+#'     model the residual standard deviation `sigma` with `sigma_std_error`.}
+#'   \item{`"membership"`}{One row per coefficient of the class
+#'     membership model: the logit `estimate` against a `reference` class,
+#'     with its standard error, test, interval and `odds_ratio`.}
+#'   \item{`"group_classes"`}{Two-level fits (empty otherwise): one row per group class
+#'     and class, the `probability` of the class within it and `group_share`.}
+#'   \item{`"inflation"`}{Zero-inflated families (empty otherwise): one row per coefficient
+#'     of the structural-zero logit, `class` (`class_k`, `all` if shared, `common` for
+#'     `inflation_covariates` slopes), `term`, its test, interval and `odds_ratio`.}
+#'   \item{`"fit"`}{One row: the family, nesting, class counts, numbers of
+#'     observations and groups, log likelihood, number of parameters, `aic`,
+#'     `bic` (on the rows under observation nesting, on the groups under
+#'     group or two-level nesting), `bic_rows`, `sabic`, `icl`, `entropy`,
+#'     `group_entropy`, `smallest_share`, convergence and replication.}
+#'   \item{`"assignments"`}{One row per observation: `row`, the identifier,
+#'     `class`, `posterior` and one `probability_class_*` column per class.}
+#'   \item{`"groups"`}{Fits with `id` (empty otherwise): one row per group,
+#'     with its number of rows, its class or group class and the
+#'     posterior probabilities.}
+#'   \item{`"fitted"`}{One row per observation: `row`, `observed`,
+#'     `fitted`, `fitted_modal`, `residual`, `class`. An ordinal outcome
+#'     is scored `1,...,C`.}
+#'   \item{`"starts"`}{One row per start: `start`, `kind`,
+#'     `log_likelihood`, `converged`, `iterations`, `stage` (`"screened"`
+#'     or `"completed"`), `degenerate`, `selected`.}
+#'   \item{`"classification"`}{For the units assigned to each class,
+#'     their mean posterior of every class: `assigned`, `class`,
+#'     `mean_posterior`, `n_assigned`.}
+#'   \item{`"recovery"`}{The assigned classes against known ones: one row
+#'     per assigned class and truth value, with `n` and `share`. Needs
+#'     `data` and `truth` (one column of `data`), and takes
+#'     `by = "class"` (default) or `"group_class"`. Not in `"all"`.}
+#'   \item{`"standardized"`}{For a Gaussian fit with `variance = "varying"`
+#'     or `"equal"` and no random effects, the standardized intercept, slopes
+#'     and residual variance of each class: `class`, `parameter`, `term`,
+#'     `standardization` (`"stdyx"`, by the model standard deviation of the
+#'     response in the class and the predictor's standard deviation in the class,
+#'     rows weighted by their posterior probabilities;
+#'     `"stdy"`, by the response alone; `"std"`, the estimate itself),
+#'     `unstandardized`, `estimate`, `std_error` (delta method), `statistic`,
+#'     `p_value`, `conf_low`, `conf_high`. Not in `"all"`.}
+#' }
+#' Identifier columns that collide with output names use an `id_` or
+#' `cluster_` prefix, with a unique suffix if needed.
+#'
+#' A growth mixture ([mixture_regression()] with `random`):
+#' \describe{
+#'   \item{`"coefficients"`}{One row per class and term of the growth
+#'     curve, with standard error, test and interval.}
+#'   \item{`"classes"`}{One row per class: `share` with its standard error
+#'     and interval, `expected_persons`, `assigned_persons`,
+#'     `average_posterior`, `residual_sd` (`NA` with occasion-specific
+#'     residual variances).}
+#'   \item{`"random"`}{Variances, standard deviations and correlations of
+#'     the random effects, one row per class and parameter, with intervals
+#'     on the log and Fisher scales.}
+#'   \item{`"membership"`}{The coefficients of the class membership model.}
+#'   \item{`"fit"`}{One row: class count, persons, observations, the
+#'     random-effect structure, number of parameters, log likelihood, `aic`,
+#'     `bic`, `bic_rows`, `sabic`, `icl`, `entropy`, `smallest_share`,
+#'     convergence and replication. In a multilevel growth mixture `bic` is
+#'     on the clusters and `bic_persons` on the persons.}
+#'   \item{`"assignments"`}{One row per person: the identifier, `class`,
+#'     `probability` and one `posterior_*` column per class.}
+#'   \item{`"random_effects"`}{One row per person: the identifier,
+#'     `class` and the predicted random effects.}
+#'   \item{`"trajectories"`, `"individual"`}{Each class's mean curve with
+#'     its band (`class`, the time variable, `estimate`, `std_error`,
+#'     `conf_low`, `conf_high`), and each person's curve (the identifier,
+#'     the time variable, `class`, `observed`, `class_mean`, `predicted`).
+#'     Both take `time`, the name of the numeric time variable.}
+#'   \item{`"starts"`}{One row per start, as for a mixture regression.}
+#'   \item{`"group_classes"`, `"clusters"`}{Only in a multilevel growth
+#'     mixture: its group classes and its clusters.}
+#'   \item{`"residual_variances"`}{Only under `variance = "occasion"` or
+#'     `"occasion_by_class"`: one row per occasion (and class, when each has
+#'     its own) with `class` (`"all"` when shared), `occasion`, the time
+#'     column's value, `n_observations`, the variance as `estimate`,
+#'     `std_error`, `conf_low`, `conf_high` (log scale) and `boundary`.}
+#'   \item{`"recovery"`}{As for a mixture regression, without `by`. Not
+#'     in `"all"`.}
+#' }
+#'
+#' An additive fit (`multilpa()` with `family = "additive"`, `"dispersion"`
+#' or `"additive_dispersion"`):
+#' \describe{
+#'   \item{`"parameters"`}{Class means, between- and within-group
+#'     variances and class weights: `level`, `group_class`, `indicator`,
+#'     `parameter`, `estimate`, `standard_error`, `statistic`, `p_value`,
+#'     `p_adjusted`, `conf_low`, `conf_high`. Variance intervals are
+#'     formed on the log scale and weight intervals on the logit scale.
+#'     Takes `adjust` (`"none"` by default).}
+#'   \item{`"group_classes"`}{One row per group class: `group_class`,
+#'     `weight`, `count`, `n_assigned`, `mean_posterior` and
+#'     `effective_groups`, the number of perfectly classified groups that
+#'     would estimate the weight as precisely (below 50, intervals warn).}
+#'   \item{`"groups"`}{One row per group: the identifier, `n`, `group_class`,
+#'     `posterior` and one `probability_group_class_*` column per group class.}
+#'   \item{`"intercepts"`, `"conditional_intercepts"`}{The predicted
+#'     intercept of each group on each indicator (`intercept_mean`,
+#'     `intercept_variance`): one row per group and indicator, and one row
+#'     per group, indicator and group class.}
+#'   \item{`"assignments"`}{One row per observation, with the group class
+#'     of its group.}
+#'   \item{`"classification"`}{For the groups assigned to each group
+#'     class, their mean posterior of every group class.}
+#'   \item{`"fit"`, `"starts"`, `"data"`}{One row describing the fit; one row
+#'     per start; the fitted data, every column.}
+#'   \item{`"recovery"`}{The assigned group classes against known ones.
+#'     Needs `data` and `truth`. Not in `"all"`.}
+#' }
+#'
+#' A cross-level fit (`multilpa(family = "restricted_cross_level")` or
+#' `"full_cross_level"`):
+#' \describe{
+#'   \item{`"profiles"`}{The profiles, then the group classes' means of
+#'     the group means: `level`, `profile`, `indicator`, `mean`,
+#'     `variance`, `prevalence`.}
+#'   \item{`"group_classes"`}{One row per group class: `group_class`,
+#'     `weight`, `count`, `n_assigned`.}
+#'   \item{`"composition"`}{The share of each profile within each group class
+#'     (`group_class`, `profile`, `share`): model-implied for the full family, a
+#'     posterior-weighted description for the restricted one.}
+#'   \item{`"groups"`, `"assignments"`}{One row per group, and one row per
+#'     observation, with their classes and posterior probabilities.}
+#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
+#'     describing the fit; the record of the starts (for the restricted family,
+#'     one row per part of the search); one row per Gaussian component; the data.}
+#' }
+#' The criteria of a cross-level fit come from a working likelihood and do
+#' not choose the number of group classes or the form; see [multilpa()].
+#'
+#' A general transition fit, the [lta()] fit of class `multilpa_lta` that
+#' the extensions of the basic transition model listed in [lta()] return:
+#' \describe{
+#'   \item{`"transitions"`, `"initial"`}{The transition and initial
+#'     probabilities the model implies, averaged over the groups and the
+#'     occasions they apply to. `"transitions"` has one row per group class,
+#'     occasion (`NA` when the transitions do not differ by occasion) and
+#'     ordered pair of profiles: `group_class`, `occasion`, `from`, `to`,
+#'     `probability`, `origin_expected_count`, `supported`, `estimated`.
+#'     `"initial"` has `group_class`, `profile`, `probability`.}
+#'   \item{`"transition_coefficients"`, `"initial_coefficients"`}{The same
+#'     parameters as log odds, one row per coefficient, with standard error,
+#'     test, interval and `odds_ratio`.} \item{`"second_order_transitions"`,
+#'     `"second_order_coefficients"`}{Only for `order = 2`.} \item{`"profiles"`,
+#'     `"covariances"`, `"responses"`, `"ordinal"`, `"count_means"`,
+#'     `"censored"`}{The measurement model, each with an `occasion` column:
+#'     profile means and variances, covariances (under `covariance_model =
+#'     "full"`), and the categorical, ordinal, count and censored models of
+#'     fits with such indicators.}
+#'   \item{`"group_classes"`}{One row per group class: `group_class`, `weight`,
+#'     `count`.} \item{`"assignments"`, `"posteriors"`, `"entropy"`,
+#'     `"information_criteria"`}{As for the other transition fits, with the same
+#'     arguments.}
+#'   \item{`"fit"`, `"starts"`, `"gaussian_diagnostics"`, `"data"`}{One row
+#'     describing the fit; one row per start; for continuous indicators, one
+#'     row per Gaussian component; the fitted data, every column.}
+#' }
+#' `profile` is `"profile_1"`, ... in `"profiles"`, `"responses"` and the
+#' transition tables of a general transition fit, and the profile's number
+#' in its other tables.
+#'
+#' Pooled imputations ([pool_imputations()]):
+#' \describe{
+#'   \item{`"estimates"`}{One row per pooled parameter: `level`, `outcome`,
+#'     `term`, `parameter`, `estimate`, `standard_error`, `statistic`,
+#'     `p_value`, `p_adjusted`, `conf_low`, `conf_high`, `df`, and the
+#'     `within` and `between` variances with `riv` and `fmi`.}
+#'   \item{`"imputations"`}{Each imputation's aligned estimates, one row
+#'     per imputation and parameter.}
+#'   \item{`"fits"`}{One row per imputation: `imputation`, `log_likelihood`,
+#'     `n_parameters`, `converged` and the label orders used to align it.}
+#' }
+#' @return Nothing; this page documents [get_results()].
+#' @seealso [get_results()]
+#' @name get-results-models
+NULL

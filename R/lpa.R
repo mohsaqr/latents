@@ -112,6 +112,9 @@
 #'   c(mean, variance)`; default the indicator's mean and 100 times its
 #'   variance) and an inverse gamma on every variance (`variance_prior =
 #'   c(shape, scale)`; default shape 1 and the indicator's variance as scale).
+#'   That default moves the variance of a tight profile up by about 10% at 120
+#'   units; give `variance_prior` a smaller scale for estimates nearer to
+#'   maximum likelihood.
 #'   The sampler takes, in `...`, only `n_chains`, `n_iter`, `burn_in`,
 #'   `thin`, `seed`, `class_prior`, `mean_prior`, `variance_prior` and
 #'   `pivot`, and returns a `latents_bayes` result with the tables described

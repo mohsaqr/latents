@@ -352,129 +352,8 @@
 #' group classes.
 #'
 #' @section Families:
-#' `"gaussian"`: identity link, a residual standard deviation per class or
-#' one shared. `"binomial"`: logit link, or with `link = "probit"` the probit
-#' \eqn{P(Y = 1 \mid x, k) = \Phi(x'\beta_k)}{P(Y = 1 | x, k) = pnorm(x' beta_k)}
-#' (Bliss, 1934); the outcome is 0/1, logical, a
-#' two-level factor (second level the success) or `cbind(successes,
-#' failures)`. `"poisson"`: log link, `offset()` honoured.
-#' `"negative_binomial"`: log link, NB2 (variance `mu + alpha * mu^2`) with a
-#' dispersion per class or one shared; a dispersion estimated at zero is the
-#' Poisson limit, reported with a warning and no standard error.
-#' `"zero_inflated_poisson"`: in each class a count is a structural zero with
-#' probability `inflation`, and otherwise Poisson with a log link (Lambert,
-#' 1992), so the class mean is `(1 - inflation) * exp(eta)`. Each class has
-#' its own `inflation`, or all share one (`inflation = "equal"`). One
-#' estimated at 0 is a class with no excess zeros, reported with a warning
-#' and no standard error. A probability per class needs several outcomes per
-#' class assignment (`id` with `class_level = "group"`) or a `membership`
-#' covariate; otherwise the fit is refused with `latents_not_identified`.
-#' `inflation_covariates` regresses the logit of the probability on
-#' covariates, with slopes shared by the classes: `logit(inflation) = a_k +
-#' w * g` for one covariate `w` with slope `g`, and `a_k` the class's (or
-#' the shared) intercept. This is the default of Mplus (`u#1 ON x` in
-#' `\%OVERALL\%`, the inflation intercept
-#' equal across classes as `inflation = "equal"`; User's Guide examples 7.2
-#' and 8.11). `get_results(fit, "inflation")` gives the logits; the classes
-#' table gives each class's probability averaged over its rows.
-#' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
-#' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
-#'
-#' `"censored_normal"`: a latent normal outcome with an identity link and a
-#' residual standard deviation per class or one shared (`variance`),
-#' observed at the censoring point when it lies beyond it (Tobin, 1958): a
-#' value at the point contributes the probability of lying beyond it, any
-#' other value the normal density. The points are the observed minimum and
-#' maximum, as Mplus takes them (`CENSORED ARE y (b)` and `(a)`), on the
-#' sides `censoring` names. The coefficients and the residual standard
-#' deviation are those of the latent outcome; the class mean (fitted values)
-#' is the mean of the censored outcome. With a time predictor, `id` and
-#' `class_level = "group"` it is the censored-normal trajectory model of
-#' PROC TRAJ (`CNORM`).
-#'
-#' `"ordinal"`: a cumulative-logit (proportional-odds) regression within each
-#' class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
-#' - x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
-#' and the sign convention of `MASS::polr()`: a positive slope raises the
-#' probability of a higher category. The outcome is an ordered factor, a
-#' factor (levels in order) or whole numbers; the categories are those
-#' observed, at least two. The formula keeps its intercept, which the
-#' thresholds replace. Thresholds appear in the
-#' coefficient table as `"threshold:<lower>|<upper>"`, and `exp_estimate` of a
-#' slope is a cumulative odds ratio. The class mean of an ordinal outcome
-#' (fitted values, trajectories) is the expected category score with
-#' categories scored 1 to C; `predict(type = "probabilities")` gives the
-#' category probabilities. With `link = "probit"` it is the ordered probit,
-#' \eqn{P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)}{P(Y <= c | x, k) =
-#' pnorm(t_kc - x' beta_k)}, the parameterization of `MASS::polr(method =
-#' "probit")`, of Mplus's `LINK = PROBIT` (whose thresholds are these) and of
-#' Latent GOLD's `probit` dependent variables.
-#'
-#' `"nominal"`: a multinomial (baseline-category) logit regression within
-#' each class (McFadden, 1974), \eqn{\log P(Y = c \mid x, k) / P(Y = 1 \mid
-#' x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
-#' for every category \eqn{c}{c} but the first, which is the reference, as in
-#' `nnet::multinom()`. The outcome is a factor (levels in order), text
-#' (sorted) or whole numbers; the categories are those observed, at least
-#' two, and none may contain `:`, which separates category and term in a
-#' coefficient's name. A class has a coefficient for every term and category but the
-#' first, and a `common` term one per category, shared by the classes; the
-#' coefficient table has a `category` column naming the category each row
-#' compares with the reference, and `exp_estimate` of a slope is that odds
-#' ratio. `offset()` is refused: it would have no single linear predictor
-#' to enter. A nominal outcome has no class mean: `predict()` gives each
-#' row's category probabilities (`type = "response"`, under its class
-#' mixture; `"class_response"` and `"probabilities"`, under every class),
-#' `get_results(fit, "fitted")` the observed and most probable categories
-#' with the posterior-weighted probability of the observed one, and `plot()`
-#' the classes' category probabilities along a numeric predictor
-#' (trajectory views are refused with `latents_bad_argument`).
-#'
-#' With `thresholds = "equal"` the classes share the thresholds and differ in
-#' level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
-#' x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
-#' \eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
-#' level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
-#' thresholds appear once, under class `"common"`, and each class but the
-#' first has an `"(Intercept)"`, its level against the first class's; a
-#' positive intercept raises the probability of a higher category. With a
-#' time predictor and `class_level = "group"` this is Mplus's latent class
-#' growth model of an ordinal outcome, whose thresholds are held equal across
-#' classes and whose last class has the zero level.
-#'
-#' Identification. Call the thing that carries a class the unit: a row, or
-#' an `id` group under `class_level = "group"`. An ordinal mixture whose
-#' units have one outcome each and no predictors is not identified (a
-#' mixture of categorical distributions is itself one) and is refused, as is
-#' such a nominal mixture. A
-#' binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
-#' outcome per unit and two categories, are refused too: whether such a
-#' model is identified depends on the covariate design, which the package
-#' does not assess. Give each unit several
-#' outcomes (`class_level = "group"`) or, for binomial, counts with more than
-#' one trial per row. A single-level ordinal or nominal mixture is also refused when it
-#' has more free parameters than the distinct covariate patterns of its rows
-#' of positive weight can identify. Groups of one row each count as rows.
-#' Repeated binary, ordinal or nominal outcomes without predictors must also have
-#' enough distinct response-count patterns to identify the class parameters,
-#' and repeated ordinal or nominal ones at least three outcomes from some
-#' unit: with two, the class probabilities are not identified (Kruskal,
-#' 1977; Allman, Matias and Rhodes, 2009).
-#' A growth model is refused when its random-effects and residual covariance
-#' components cannot be separated by the observed designs. With class-specific
-#' residual variances, two common waves do not identify an unrestricted random
-#' intercept and slope covariance. A diagonal covariance can be identified
-#' there, as can proportional class covariances with a shared residual variance.
-#'
-#' Unused factor levels in membership and random-effects formulas are dropped
-#' before fitting. In output tables, an identifier whose name conflicts with
-#' a result column is prefixed with `id_` or `cluster_` (for example, an
-#' `id = "class"` column is returned as `id_class`, beside the latent `class`).
-#' A numeric suffix is added if that name is also occupied.
-#'
-#' Every refusal and warning is a classed condition; [latents-conditions]
-#' lists them.
-#'
+#' The outcome distributions of `family`, with their links, parameters and
+#' arguments, are described in [mixture-regression-families].
 #' @seealso [enumerate_regressions()] to compare numbers of classes;
 #'   [plot_trajectories()], [plot_coefficients()] and, for fits that classify
 #'   persons, [plot_classification()]; [known-classes-mixture] for
@@ -1739,3 +1618,137 @@ mixture_regression <- function(formula, data, n_classes,
   rownames(collapsed) <- NULL
   collapsed
 }
+
+#' Outcome families of a mixture regression
+#'
+#' @description
+#' The outcome distributions `mixture_regression()` fits with `family`, their
+#' links and parameters, and the arguments each one takes.
+#'
+#' @section Families:
+#' `"gaussian"`: identity link, a residual standard deviation per class or
+#' one shared. `"binomial"`: logit link, or with `link = "probit"` the probit
+#' \eqn{P(Y = 1 \mid x, k) = \Phi(x'\beta_k)}{P(Y = 1 | x, k) = pnorm(x' beta_k)}
+#' (Bliss, 1934); the outcome is 0/1, logical, a
+#' two-level factor (second level the success) or `cbind(successes,
+#' failures)`. `"poisson"`: log link, `offset()` honoured.
+#' `"negative_binomial"`: log link, NB2 (variance `mu + alpha * mu^2`) with a
+#' dispersion per class or one shared; a dispersion estimated at zero is the
+#' Poisson limit, reported with a warning and no standard error.
+#' `"zero_inflated_poisson"`: in each class a count is a structural zero with
+#' probability `inflation`, and otherwise Poisson with a log link (Lambert,
+#' 1992), so the class mean is `(1 - inflation) * exp(eta)`. Each class has
+#' its own `inflation`, or all share one (`inflation = "equal"`). One
+#' estimated at 0 is a class with no excess zeros, reported with a warning
+#' and no standard error. A probability per class needs several outcomes per
+#' class assignment (`id` with `class_level = "group"`) or a `membership`
+#' covariate; otherwise the fit is refused with `latents_not_identified`.
+#' `inflation_covariates` regresses the logit of the probability on
+#' covariates, with slopes shared by the classes: `logit(inflation) = a_k +
+#' w * g` for one covariate `w` with slope `g`, and `a_k` the class's (or
+#' the shared) intercept. This is the default of Mplus (`u#1 ON x` in
+#' `\%OVERALL\%`, the inflation intercept
+#' equal across classes as `inflation = "equal"`; User's Guide examples 7.2
+#' and 8.11). `get_results(fit, "inflation")` gives the logits; the classes
+#' table gives each class's probability averaged over its rows.
+#' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
+#' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
+#'
+#' `"censored_normal"`: a latent normal outcome with an identity link and a
+#' residual standard deviation per class or one shared (`variance`),
+#' observed at the censoring point when it lies beyond it (Tobin, 1958): a
+#' value at the point contributes the probability of lying beyond it, any
+#' other value the normal density. The points are the observed minimum and
+#' maximum, as Mplus takes them (`CENSORED ARE y (b)` and `(a)`), on the
+#' sides `censoring` names. The coefficients and the residual standard
+#' deviation are those of the latent outcome; the class mean (fitted values)
+#' is the mean of the censored outcome. With a time predictor, `id` and
+#' `class_level = "group"` it is the censored-normal trajectory model of
+#' PROC TRAJ (`CNORM`).
+#'
+#' `"ordinal"`: a cumulative-logit (proportional-odds) regression within each
+#' class, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
+#' - x'\beta_k)}{P(Y <= c | x, k) = plogis(t_kc - x' beta_k)}, with ordered thresholds per class in place of the intercept
+#' and the sign convention of `MASS::polr()`: a positive slope raises the
+#' probability of a higher category. The outcome is an ordered factor, a
+#' factor (levels in order) or whole numbers; the categories are those
+#' observed, at least two. The formula keeps its intercept, which the
+#' thresholds replace. Thresholds appear in the
+#' coefficient table as `"threshold:<lower>|<upper>"`, and `exp_estimate` of a
+#' slope is a cumulative odds ratio. The class mean of an ordinal outcome
+#' (fitted values, trajectories) is the expected category score with
+#' categories scored 1 to C; `predict(type = "probabilities")` gives the
+#' category probabilities. With `link = "probit"` it is the ordered probit,
+#' \eqn{P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)}{P(Y <= c | x, k) =
+#' pnorm(t_kc - x' beta_k)}, the parameterization of `MASS::polr(method =
+#' "probit")`, of Mplus's `LINK = PROBIT` (whose thresholds are these) and of
+#' Latent GOLD's `probit` dependent variables.
+#'
+#' `"nominal"`: a multinomial (baseline-category) logit regression within
+#' each class (McFadden, 1974), \eqn{\log P(Y = c \mid x, k) / P(Y = 1 \mid
+#' x, k) = x'\beta_{kc}}{log P(Y = c | x, k) / P(Y = 1 | x, k) = x' beta_kc}
+#' for every category \eqn{c}{c} but the first, which is the reference, as in
+#' `nnet::multinom()`. The outcome is a factor (levels in order), text
+#' (sorted) or whole numbers; the categories are those observed, at least
+#' two, and none may contain `:`, which separates category and term in a
+#' coefficient's name. A class has a coefficient for every term and category but the
+#' first, and a `common` term one per category, shared by the classes; the
+#' coefficient table has a `category` column naming the category each row
+#' compares with the reference, and `exp_estimate` of a slope is that odds
+#' ratio. `offset()` is refused: it would have no single linear predictor
+#' to enter. A nominal outcome has no class mean: `predict()` gives each
+#' row's category probabilities (`type = "response"`, under its class
+#' mixture; `"class_response"` and `"probabilities"`, under every class),
+#' `get_results(fit, "fitted")` the observed and most probable categories
+#' with the posterior-weighted probability of the observed one, and `plot()`
+#' the classes' category probabilities along a numeric predictor
+#' (trajectory views are refused with `latents_bad_argument`).
+#'
+#' With `thresholds = "equal"` the classes share the thresholds and differ in
+#' level, \eqn{P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
+#' x'\beta_k)}{P(Y <= c | x, k) = plogis(t_c - a_k - x' beta_k)} with
+#' \eqn{a_1 = 0}{a_1 = 0}: \eqn{C - 1 + K - 1}{C - 1 + K - 1} threshold and
+#' level parameters instead of \eqn{(C - 1) K}{(C - 1) K}. The shared
+#' thresholds appear once, under class `"common"`, and each class but the
+#' first has an `"(Intercept)"`, its level against the first class's; a
+#' positive intercept raises the probability of a higher category. With a
+#' time predictor and `class_level = "group"` this is Mplus's latent class
+#' growth model of an ordinal outcome, whose thresholds are held equal across
+#' classes and whose last class has the zero level.
+#'
+#' Identification. Call the thing that carries a class the unit: a row, or
+#' an `id` group under `class_level = "group"`. An ordinal mixture whose
+#' units have one outcome each and no predictors is not identified (a
+#' mixture of categorical distributions is itself one) and is refused, as is
+#' such a nominal mixture. A
+#' binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
+#' outcome per unit and two categories, are refused too: whether such a
+#' model is identified depends on the covariate design, which the package
+#' does not assess. Give each unit several
+#' outcomes (`class_level = "group"`) or, for binomial, counts with more than
+#' one trial per row. A single-level ordinal or nominal mixture is also refused when it
+#' has more free parameters than the distinct covariate patterns of its rows
+#' of positive weight can identify. Groups of one row each count as rows.
+#' Repeated binary, ordinal or nominal outcomes without predictors must also have
+#' enough distinct response-count patterns to identify the class parameters,
+#' and repeated ordinal or nominal ones at least three outcomes from some
+#' unit: with two, the class probabilities are not identified (Kruskal,
+#' 1977; Allman, Matias and Rhodes, 2009).
+#' A growth model is refused when its random-effects and residual covariance
+#' components cannot be separated by the observed designs. With class-specific
+#' residual variances, two common waves do not identify an unrestricted random
+#' intercept and slope covariance. A diagonal covariance can be identified
+#' there, as can proportional class covariances with a shared residual variance.
+#'
+#' Unused factor levels in membership and random-effects formulas are dropped
+#' before fitting. In output tables, an identifier whose name conflicts with
+#' a result column is prefixed with `id_` or `cluster_` (for example, an
+#' `id = "class"` column is returned as `id_class`, beside the latent `class`).
+#' A numeric suffix is added if that name is also occupied.
+#'
+#' Every refusal and warning is a classed condition; [latents-conditions]
+#' lists them.
+#' @return Nothing; this page documents [mixture_regression()].
+#' @seealso [mixture_regression()]
+#' @name mixture-regression-families
+NULL

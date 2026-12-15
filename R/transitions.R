@@ -844,51 +844,8 @@
 #' definite.
 #'
 #' @section Random intercept:
-#' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
-#' at every occasion, the linear predictor
-#' \deqn{\nu_{sd} + \lambda_d \eta,}
-#' where the intercept \eqn{\eta} is standard normal and is the same at
-#' every occasion of the unit. The predictor is the logit of the second
-#' category of a binary indicator (one named in `categorical`), the slope of
-#' the adjacent-category logits of an indicator in `ordinal`, whose category
-#' intercepts the profiles share, the log of the mean of an indicator in
-#' `count`, and the mean of a continuous indicator, whose residual variance
-#' follows `variance_model`. The loadings \eqn{\lambda_d} are free, one
-#' per indicator, and are reported with a positive sum (the likelihood is the
-#' same with all their signs reversed). With every loading at zero the model
-#' is the one fitted without the intercept, whose log likelihood and number
-#' of parameters the print method and the `"fit"` table show beside the
-#' fit's own.
-#'
-#' The model is the basic one: one group class, homogeneous first-order
-#' transitions, invariant measurement, no covariates or stayer class
-#' (`weights` are taken), `drop_empty` and `min_probability` at defaults. An
-#' indicator in `categorical` has two categories, counts are Poisson, and
-#' continuous indicators are uncorrelated within a profile, without `model`,
-#' their variances bounded below by `min_variance` as without the intercept.
-#' Missing responses are handled under `missing = "fiml"`, sequences may
-#' differ in length, and a person of weight zero is not part of the sample.
-#'
-#' The intercept is integrated out numerically, on equally spaced nodes
-#' placed at each response pattern's posterior mean and standard deviation.
-#' The number of nodes is doubled, from 31 up to 481, until doubling it
-#' again moves the patterns' log likelihoods, added in absolute value, by no
-#' more than `1e-9` per observed value;
-#' the `"fit"` table reports the number used (`n_nodes`) and the remaining
-#' change (`quadrature_error`). The likelihood is maximised by a
-#' quasi-Newton method from `n_starts` starting values, the first taken from
-#' the model without the intercept, and finished with Newton steps on the
-#' observed information. `max_iter` bounds the quasi-Newton iterations of a
-#' start, and a start stops at the larger of `tol` and `1e-7` per observed
-#' value, the error allowed in the integral while starts are compared. The
-#' fit takes longer than the model without the intercept: seconds to
-#' minutes, growing with the number of distinct response patterns, which
-#' with a count or a continuous indicator is the number of units.
-#'
-#' The model has local maxima, some of them close in log likelihood; the
-#' `"starts"` table shows how many starts reached the reported one. Rows
-#' with no observed indicator are not classified.
-#'
+#' The model of `random_intercept = TRUE` is described in [lta-random-
+#' intercept].
 #' @section Occasions without data:
 #' A transition the data never observe is not estimated. A profile that no
 #' unit of a group class occupies before the unit's last occasion has no
@@ -1826,3 +1783,59 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
                       category = category, labels = labels, intervals = intervals,
                       cell_labels = cell_labels, main = main, subtitle = subtitle)
 }
+
+#' Random intercept of a latent transition model
+#'
+#' @description
+#' The random-intercept latent transition model that `lta()` fits with
+#' `random_intercept = TRUE`.
+#'
+#' @section Random intercept:
+#' With `random_intercept = TRUE` indicator `d` of a unit in profile `s` has,
+#' at every occasion, the linear predictor
+#' \deqn{\nu_{sd} + \lambda_d \eta,}
+#' where the intercept \eqn{\eta} is standard normal and is the same at
+#' every occasion of the unit. The predictor is the logit of the second
+#' category of a binary indicator (one named in `categorical`), the slope of
+#' the adjacent-category logits of an indicator in `ordinal`, whose category
+#' intercepts the profiles share, the log of the mean of an indicator in
+#' `count`, and the mean of a continuous indicator, whose residual variance
+#' follows `variance_model`. The loadings \eqn{\lambda_d} are free, one
+#' per indicator, and are reported with a positive sum (the likelihood is the
+#' same with all their signs reversed). With every loading at zero the model
+#' is the one fitted without the intercept, whose log likelihood and number
+#' of parameters the print method and the `"fit"` table show beside the
+#' fit's own.
+#'
+#' The model is the basic one: one group class, homogeneous first-order
+#' transitions, invariant measurement, no covariates or stayer class
+#' (`weights` are taken), `drop_empty` and `min_probability` at defaults. An
+#' indicator in `categorical` has two categories, counts are Poisson, and
+#' continuous indicators are uncorrelated within a profile, without `model`,
+#' their variances bounded below by `min_variance` as without the intercept.
+#' Missing responses are handled under `missing = "fiml"`, sequences may
+#' differ in length, and a person of weight zero is not part of the sample.
+#'
+#' The intercept is integrated out numerically, on equally spaced nodes
+#' placed at each response pattern's posterior mean and standard deviation.
+#' The number of nodes is doubled, from 31 up to 481, until doubling it
+#' again moves the patterns' log likelihoods, added in absolute value, by no
+#' more than `1e-9` per observed value;
+#' the `"fit"` table reports the number used (`n_nodes`) and the remaining
+#' change (`quadrature_error`). The likelihood is maximised by a
+#' quasi-Newton method from `n_starts` starting values, the first taken from
+#' the model without the intercept, and finished with Newton steps on the
+#' observed information. `max_iter` bounds the quasi-Newton iterations of a
+#' start, and a start stops at the larger of `tol` and `1e-7` per observed
+#' value, the error allowed in the integral while starts are compared. The
+#' fit takes longer than the model without the intercept: seconds to
+#' minutes, growing with the number of distinct response patterns, which
+#' with a count or a continuous indicator is the number of units.
+#'
+#' The model has local maxima, some of them close in log likelihood; the
+#' `"starts"` table shows how many starts reached the reported one. Rows
+#' with no observed indicator are not classified.
+#' @return Nothing; this page documents [lta()].
+#' @seealso [lta()]
+#' @name lta-random-intercept
+NULL

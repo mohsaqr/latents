@@ -20,18 +20,11 @@ estimation failed has no rows;
 \item the result of \code{\link[=diagnostics]{diagnostics()}}. The table is the one the result holds.
 }}
 
-\item{guideline}{\code{NULL} (the default) for the table of checks, or the name
-of a reporting guideline, for a table with one row per item of it:
-\itemize{
-\item \code{"grolts"}: the Guidelines for Reporting on Latent Trajectory Studies
-(van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
-model: a \code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random
-effects.
-}
-
-\code{x} is then one fitted model. \code{"weller"}, the reporting list of Weller,
-Bowen and Faubert (2020) for \code{\link[=lpa]{lpa()}} and \code{\link[=lca]{lca()}} fits, is not available
-yet and is refused.}
+\item{guideline}{\code{NULL} (the default) for the table of checks, or
+\code{"grolts"} for a table with one row per item of the Guidelines for
+Reporting on Latent Trajectory Studies (van de Schoot et al., 2017; 16
+items in 21 rows). \code{x} is then one trajectory model: a
+\code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random effects.}
 }
 \value{
 A data frame with one row per check (per candidate and check for
@@ -74,8 +67,7 @@ answer the fit holds;
 }
 
 Errors with \code{guideline}: \code{latents_bad_argument} for an unknown
-guideline; \code{latents_guideline_unavailable} for \code{"weller"};
-\code{latents_not_a_fit} when \code{x} is not one fitted model;
+guideline; \code{latents_not_a_fit} when \code{x} is not one fitted model;
 \code{latents_unsupported_guideline} when the fit is not a trajectory model.
 }
 \description{
@@ -97,10 +89,6 @@ van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
 J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
 Trajectory Studies. \emph{Structural Equation Modeling}, 24(3), 451-467.
 \doi{10.1080/10705511.2016.1247646}
-
-Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
-analysis: A guide to best practice. \emph{Journal of Black Psychology}, 46(4),
-287-311. \doi{10.1177/0095798420930932}
 }
 \seealso{
 \code{\link[=diagnostics]{diagnostics()}} for the checks and their rules; \code{\link[=get_entropy]{get_entropy()}},

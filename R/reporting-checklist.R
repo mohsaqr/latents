@@ -12,9 +12,7 @@
 #' The items of a reporting guideline
 #'
 #' GRoLTS: the 16 items (21 rows with the sub-items 3a-3c, 6a-6b, 14a-14c) of
-#' van de Schoot et al. (2017), in the checklist's wording. The list of
-#' Weller, Bowen and Faubert (2020) is not held: its published items have not
-#' been supplied, and no reconstruction of them is shown to a user.
+#' van de Schoot et al. (2017), in the checklist's wording.
 #' @param guideline `"grolts"`.
 #' @return A data frame with the columns `item` and `guideline`.
 #' @noRd
@@ -313,9 +311,7 @@
 
 #' The reporting-guideline table of a fit
 #' @param x A fitted model.
-#' @param guideline `"grolts"`. `"weller"` is refused with
-#'   `latents_guideline_unavailable`: the published items of Weller, Bowen and
-#'   Faubert (2020) are not in the package yet.
+#' @param guideline `"grolts"`.
 #' @param expression The caller's expression for `x`.
 #' @return A data frame with one row per item and the columns `item`,
 #'   `guideline`, `answered`, `value` and `source`.
@@ -325,13 +321,6 @@
     stop(errorCondition(sprintf(
       "`guideline` must be NULL or \"grolts\", not %s.", .latents_describe(guideline)),
       class = "latents_bad_argument", call = NULL))
-  }
-  if (identical(guideline, "weller")) {
-    stop(errorCondition(paste(
-      "get_checks(guideline = \"weller\") is not available yet: the items of",
-      "Weller, Bowen and Faubert (2020) have not been entered from the published",
-      "list. For a trajectory model use guideline = \"grolts\"."),
-      class = c("latents_guideline_unavailable", "latents_bad_argument"), call = NULL))
   }
   guideline <- .latents_match_arg(guideline, .latents_guidelines, "guideline")
   .latents_guideline_require(x, guideline, expression)

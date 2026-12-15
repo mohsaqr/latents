@@ -1650,16 +1650,11 @@ plot_all <- function(x) {
 #'     `candidate` that names the candidate of each row. A candidate whose
 #'     estimation failed has no rows;
 #'   * the result of [diagnostics()]. The table is the one the result holds.
-#' @param guideline `NULL` (the default) for the table of checks, or the name
-#'   of a reporting guideline, for a table with one row per item of it:
-#'   * `"grolts"`: the Guidelines for Reporting on Latent Trajectory Studies
-#'     (van de Schoot et al., 2017), 16 items in 21 rows, for a trajectory
-#'     model: a [mixture_regression()] fit with `id`, with or without random
-#'     effects.
-#'
-#'   `x` is then one fitted model. `"weller"`, the reporting list of Weller,
-#'   Bowen and Faubert (2020) for [lpa()] and [lca()] fits, is not available
-#'   yet and is refused.
+#' @param guideline `NULL` (the default) for the table of checks, or
+#'   `"grolts"` for a table with one row per item of the Guidelines for
+#'   Reporting on Latent Trajectory Studies (van de Schoot et al., 2017; 16
+#'   items in 21 rows). `x` is then one trajectory model: a
+#'   [mixture_regression()] fit with `id`, with or without random effects.
 #' @return A data frame with one row per check (per candidate and check for
 #'   a grid) and the columns:
 #'   * `domain`: the group of the check, one of `"Estimation"`,
@@ -1696,18 +1691,13 @@ plot_all <- function(x) {
 #'   * `source`: the call that returns the table or plot behind `value`.
 #'
 #'   Errors with `guideline`: `latents_bad_argument` for an unknown
-#'   guideline; `latents_guideline_unavailable` for `"weller"`;
-#'   `latents_not_a_fit` when `x` is not one fitted model;
+#'   guideline; `latents_not_a_fit` when `x` is not one fitted model;
 #'   `latents_unsupported_guideline` when the fit is not a trajectory model.
 #' @references
 #' van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
 #' J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
 #' Trajectory Studies. *Structural Equation Modeling*, 24(3), 451-467.
 #' \doi{10.1080/10705511.2016.1247646}
-#'
-#' Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
-#' analysis: A guide to best practice. *Journal of Black Psychology*, 46(4),
-#' 287-311. \doi{10.1177/0095798420930932}
 #' @seealso [diagnostics()] for the checks and their rules; [get_entropy()],
 #'   [get_classification()], [get_avepp()], [get_replication()] and
 #'   [get_residuals()] for the tables behind them; [overview()].

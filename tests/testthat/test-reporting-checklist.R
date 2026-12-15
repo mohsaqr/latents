@@ -106,15 +106,6 @@ test_that("items only the author can answer are marked, with the same wording fo
   expect_identical(get_checks(checklist_growth, guideline = "grolts"), growth)
 })
 
-test_that("the list after Weller et al. is refused until its published items are entered", {
-  expect_error(get_checks(checklist_lpa, guideline = "weller"),
-               class = "latents_guideline_unavailable")
-  expect_error(get_checks(checklist_lca, guideline = "weller"),
-               class = "latents_guideline_unavailable")
-  expect_error(get_checks(checklist_growth, guideline = "weller"),
-               class = "latents_bad_argument")
-})
-
 test_that("a guideline that does not cover the object is refused by class", {
   expect_error(get_checks(checklist_lpa, guideline = "grolts"),
                class = "latents_unsupported_guideline")

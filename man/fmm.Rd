@@ -362,70 +362,8 @@ covariance of all rows independent of the estimates (Mplus; both \code{vcov_type
 
 \section{Categorical indicators}{
 
-Within profile \code{k} one factor \code{f} is normal with mean \code{alpha_k} and
-variance \code{psi_k}, and an indicator responds to \code{lambda_kj f} through its
-thresholds \code{tau_kjc}: a binary one with \verb{logit P(u = 2) = lambda f - tau}, an ordinal one with \verb{logit P(u > c) = lambda f - tau_c} under
-\code{ordinal_model = "cumulative"} (the graded response model, Mplus's
-thresholds) or \verb{log P(u = c + 1) / P(u = c) = lambda f - tau_c} under
-the default \code{"adjacent"} (the generalized partial credit model), a count
-as Poisson with log mean \verb{nu + lambda f}. The arguments set:\tabular{lll}{
-   Argument \tab Value \tab Model \cr
-   \code{intercepts} \tab \code{"varying"} \tab thresholds in every profile, factor means zero \cr
-    \tab \code{"equal"} \tab thresholds shared, factor means free (the first zero) \cr
-   \code{loadings} \tab \code{"equal"}, \code{"varying"} \tab loadings shared, or in every profile \cr
-    \tab \code{"rasch"} \tab every loading one \cr
-   \code{factor_variances} \tab \code{"equal"} \tab variance one (Rasch: one free variance) \cr
-    \tab \code{"varying"} \tab a variance in every profile; the first indicator's loading one \cr
-}
-
-
-Mixture IRT as in Mplus (User's Guide ex7.27) is \verb{loadings = "varying", factor_variances = "varying"}; the mixed Rasch model (Rost, 1990) by
-marginal likelihood is \code{loadings = "rasch"}; the random-effect latent
-class model of Qu, Tan and Kutner (1996) is \code{loadings = "equal"} (and
-\code{"varying"} for randomLCA's \code{byclass = TRUE}; its \code{constload = TRUE} is
-\code{loadings = "rasch"}). \code{n_factors} must be one, and \code{variance_model}
-and \code{factor_variances = "zero"} are refused.
-
-The factor is integrated out of each response pattern in each profile by
-adaptive quadrature, equally spaced nodes at the pattern's posterior
-mean and spread (Naylor & Smith, 1982), doubled until two further
-doublings no longer move the log likelihood and the nodes lie closer
-together than the steepest indicator's response curve is wide (Trefethen
-& Weideman, 2014). Estimation is EM over the profiles and the factor
-(Bock & Aitkin, 1981), each step halved where it would lower the
-likelihood, then Newton steps on the marginal likelihood, whose observed
-information gives the standard errors (\code{vcov_type = "robust"} for the
-sandwich). Cumulative thresholds are searched as the first one and the
-logs of the gaps between them, so they stay in order. A gap that closes
-or a response probability below \code{1e-6} (a category with no probability
-in a profile) and a factor variance on \code{min_variance} are boundaries:
-the fit says so (\code{latents_boundary}) and gives no Wald inference there,
-and none when it has not converged. A
-model of categorical and ordinal indicators whose parameters the
-response table cannot tell apart is refused (\code{latents_not_identified};
-tables of up to 4096 cells are judged, by the rank of the Jacobian of
-their probabilities). The controls in \code{...} are \code{n_starts} (default 4)
-and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
-\code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
-\verb{STITERATIONS = 10} (raise them for a model that will be reported, and
-check that the best log likelihood is replicated in
-\code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the EM iterations of a
-start, default 1000; \code{0} evaluates the starts and moves nothing), \code{tol}
-(the largest score per observed value at a maximum, default \code{1e-8}: the
-Newton steps stop below it), \code{min_variance}
-(the factor variance's lower bound, default \code{1e-4}), \code{missing}
-(\code{"fiml"} integrates missing responses out), \code{ordinal_model} and
-\code{select_start}. The fit, of class \code{latents_fmm_categorical}, has
-\code{\link[=print]{print()}}, \code{\link[=summary]{summary()}}, \code{\link[=coef]{coef()}}, \code{\link[=vcov]{vcov()}}, \code{\link[=logLik]{logLik()}}, \code{\link[=plot]{plot()}} (the
-loadings) and \code{\link[=as.data.frame]{as.data.frame()}}; \code{\link[=get_results]{get_results()}} returns the tables
-\code{"coefficients"} (the primary table: every free parameter with its
-standard error, interval and test), \code{"thresholds"}, \code{"intercepts"}
-(counts), \code{"loadings"}, \code{"factor_means"}, \code{"factor_covariances"},
-\code{"profile_probabilities"}, \code{"responses"}, \code{"ordinal"} and
-\code{"count_means"} (each profile's response distribution averaged over its
-factor), \code{"assignments"}, \code{"posteriors"}, \code{"factor_scores"} (the
-factor's posterior mean and standard deviation per row), \code{"entropy"},
-\code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
+Models with \code{categorical}, \code{ordinal} or \code{count} indicators are described
+in \link{fmm-categorical}.
 }
 
 \section{Conditions}{

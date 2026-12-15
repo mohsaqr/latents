@@ -907,72 +907,8 @@
 #'   posterior-weighted one, with the sampling variability of a normal sample
 #'   covariance of all rows independent of the estimates (Mplus; both `vcov_type`).
 #' @section Categorical indicators:
-#'   Within profile `k` one factor `f` is normal with mean `alpha_k` and
-#'   variance `psi_k`, and an indicator responds to `lambda_kj f` through its
-#'   thresholds `tau_kjc`: a binary one with `logit P(u = 2) = lambda f -
-#'   tau`, an ordinal one with `logit P(u > c) = lambda f - tau_c` under
-#'   `ordinal_model = "cumulative"` (the graded response model, Mplus's
-#'   thresholds) or `log P(u = c + 1) / P(u = c) = lambda f - tau_c` under
-#'   the default `"adjacent"` (the generalized partial credit model), a count
-#'   as Poisson with log mean `nu + lambda f`. The arguments set:
-#'
-#'   | Argument | Value | Model |
-#'   |---|---|---|
-#'   | `intercepts` | `"varying"` | thresholds in every profile, factor means zero |
-#'   | | `"equal"` | thresholds shared, factor means free (the first zero) |
-#'   | `loadings` | `"equal"`, `"varying"` | loadings shared, or in every profile |
-#'   | | `"rasch"` | every loading one |
-#'   | `factor_variances` | `"equal"` | variance one (Rasch: one free variance) |
-#'   | | `"varying"` | a variance in every profile; the first indicator's loading one |
-#'
-#'   Mixture IRT as in Mplus (User's Guide ex7.27) is `loadings = "varying",
-#'   factor_variances = "varying"`; the mixed Rasch model (Rost, 1990) by
-#'   marginal likelihood is `loadings = "rasch"`; the random-effect latent
-#'   class model of Qu, Tan and Kutner (1996) is `loadings = "equal"` (and
-#'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
-#'   `loadings = "rasch"`). `n_factors` must be one, and `variance_model`
-#'   and `factor_variances = "zero"` are refused.
-#'
-#'   The factor is integrated out of each response pattern in each profile by
-#'   adaptive quadrature, equally spaced nodes at the pattern's posterior
-#'   mean and spread (Naylor & Smith, 1982), doubled until two further
-#'   doublings no longer move the log likelihood and the nodes lie closer
-#'   together than the steepest indicator's response curve is wide (Trefethen
-#'   & Weideman, 2014). Estimation is EM over the profiles and the factor
-#'   (Bock & Aitkin, 1981), each step halved where it would lower the
-#'   likelihood, then Newton steps on the marginal likelihood, whose observed
-#'   information gives the standard errors (`vcov_type = "robust"` for the
-#'   sandwich). Cumulative thresholds are searched as the first one and the
-#'   logs of the gaps between them, so they stay in order. A gap that closes
-#'   or a response probability below `1e-6` (a category with no probability
-#'   in a profile) and a factor variance on `min_variance` are boundaries:
-#'   the fit says so (`latents_boundary`) and gives no Wald inference there,
-#'   and none when it has not converged. A
-#'   model of categorical and ordinal indicators whose parameters the
-#'   response table cannot tell apart is refused (`latents_not_identified`;
-#'   tables of up to 4096 cells are judged, by the rank of the Jacobian of
-#'   their probabilities). The controls in `...` are `n_starts` (default 4)
-#'   and `n_screen` (default `5 * n_starts`) random starts screened by
-#'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
-#'   `STITERATIONS = 10` (raise them for a model that will be reported, and
-#'   check that the best log likelihood is replicated in
-#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the EM iterations of a
-#'   start, default 1000; `0` evaluates the starts and moves nothing), `tol`
-#'   (the largest score per observed value at a maximum, default `1e-8`: the
-#'   Newton steps stop below it), `min_variance`
-#'   (the factor variance's lower bound, default `1e-4`), `missing`
-#'   (`"fiml"` integrates missing responses out), `ordinal_model` and
-#'   `select_start`. The fit, of class `latents_fmm_categorical`, has
-#'   [print()], [summary()], [coef()], [vcov()], [logLik()], [plot()] (the
-#'   loadings) and [as.data.frame()]; [get_results()] returns the tables
-#'   `"coefficients"` (the primary table: every free parameter with its
-#'   standard error, interval and test), `"thresholds"`, `"intercepts"`
-#'   (counts), `"loadings"`, `"factor_means"`, `"factor_covariances"`,
-#'   `"profile_probabilities"`, `"responses"`, `"ordinal"` and
-#'   `"count_means"` (each profile's response distribution averaged over its
-#'   factor), `"assignments"`, `"posteriors"`, `"factor_scores"` (the
-#'   factor's posterior mean and standard deviation per row), `"entropy"`,
-#'   `"information_criteria"`, `"fit"` and `"starts"`.
+#' Models with `categorical`, `ordinal` or `count` indicators are described
+#' in [fmm-categorical].
 #' @section Conditions:
 #'   Errors: `latents_bad_argument` for an argument outside its range, a
 #'   non-numeric indicator, an indicator named twice in `vars`, `n_factors`
@@ -1627,3 +1563,81 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   id <- x$id
   function(data, ...) fmm(data[setdiff(names(data), id)], ...)
 }
+
+#' Factor mixtures of binary, ordinal and count indicators
+#'
+#' @description
+#' Factor mixture models with `categorical`, `ordinal` or `count` indicators
+#' in `fmm()`: the model, its estimation and what is refused.
+#'
+#' @section Categorical indicators:
+#'   Within profile `k` one factor `f` is normal with mean `alpha_k` and
+#'   variance `psi_k`, and an indicator responds to `lambda_kj f` through its
+#'   thresholds `tau_kjc`: a binary one with `logit P(u = 2) = lambda f -
+#'   tau`, an ordinal one with `logit P(u > c) = lambda f - tau_c` under
+#'   `ordinal_model = "cumulative"` (the graded response model, Mplus's
+#'   thresholds) or `log P(u = c + 1) / P(u = c) = lambda f - tau_c` under
+#'   the default `"adjacent"` (the generalized partial credit model), a count
+#'   as Poisson with log mean `nu + lambda f`. The arguments set:
+#'
+#'   | Argument | Value | Model |
+#'   |---|---|---|
+#'   | `intercepts` | `"varying"` | thresholds in every profile, factor means zero |
+#'   | | `"equal"` | thresholds shared, factor means free (the first zero) |
+#'   | `loadings` | `"equal"`, `"varying"` | loadings shared, or in every profile |
+#'   | | `"rasch"` | every loading one |
+#'   | `factor_variances` | `"equal"` | variance one (Rasch: one free variance) |
+#'   | | `"varying"` | a variance in every profile; the first indicator's loading one |
+#'
+#'   Mixture IRT as in Mplus (User's Guide ex7.27) is `loadings = "varying",
+#'   factor_variances = "varying"`; the mixed Rasch model (Rost, 1990) by
+#'   marginal likelihood is `loadings = "rasch"`; the random-effect latent
+#'   class model of Qu, Tan and Kutner (1996) is `loadings = "equal"` (and
+#'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
+#'   `loadings = "rasch"`). `n_factors` must be one, and `variance_model`
+#'   and `factor_variances = "zero"` are refused.
+#'
+#'   The factor is integrated out of each response pattern in each profile by
+#'   adaptive quadrature, equally spaced nodes at the pattern's posterior
+#'   mean and spread (Naylor & Smith, 1982), doubled until two further
+#'   doublings no longer move the log likelihood and the nodes lie closer
+#'   together than the steepest indicator's response curve is wide (Trefethen
+#'   & Weideman, 2014). Estimation is EM over the profiles and the factor
+#'   (Bock & Aitkin, 1981), each step halved where it would lower the
+#'   likelihood, then Newton steps on the marginal likelihood, whose observed
+#'   information gives the standard errors (`vcov_type = "robust"` for the
+#'   sandwich). Cumulative thresholds are searched as the first one and the
+#'   logs of the gaps between them, so they stay in order. A gap that closes
+#'   or a response probability below `1e-6` (a category with no probability
+#'   in a profile) and a factor variance on `min_variance` are boundaries:
+#'   the fit says so (`latents_boundary`) and gives no Wald inference there,
+#'   and none when it has not converged. A
+#'   model of categorical and ordinal indicators whose parameters the
+#'   response table cannot tell apart is refused (`latents_not_identified`;
+#'   tables of up to 4096 cells are judged, by the rank of the Jacobian of
+#'   their probabilities). The controls in `...` are `n_starts` (default 4)
+#'   and `n_screen` (default `5 * n_starts`) random starts screened by
+#'   `screen_iter` (default 10) EM iterations, Mplus's `STARTS = 20 4` and
+#'   `STITERATIONS = 10` (raise them for a model that will be reported, and
+#'   check that the best log likelihood is replicated in
+#'   `get_results(fit, "starts")`); `seed`, `max_iter` (the EM iterations of a
+#'   start, default 1000; `0` evaluates the starts and moves nothing), `tol`
+#'   (the largest score per observed value at a maximum, default `1e-8`: the
+#'   Newton steps stop below it), `min_variance`
+#'   (the factor variance's lower bound, default `1e-4`), `missing`
+#'   (`"fiml"` integrates missing responses out), `ordinal_model` and
+#'   `select_start`. The fit, of class `latents_fmm_categorical`, has
+#'   [print()], [summary()], [coef()], [vcov()], [logLik()], [plot()] (the
+#'   loadings) and [as.data.frame()]; [get_results()] returns the tables
+#'   `"coefficients"` (the primary table: every free parameter with its
+#'   standard error, interval and test), `"thresholds"`, `"intercepts"`
+#'   (counts), `"loadings"`, `"factor_means"`, `"factor_covariances"`,
+#'   `"profile_probabilities"`, `"responses"`, `"ordinal"` and
+#'   `"count_means"` (each profile's response distribution averaged over its
+#'   factor), `"assignments"`, `"posteriors"`, `"factor_scores"` (the
+#'   factor's posterior mean and standard deviation per row), `"entropy"`,
+#'   `"information_criteria"`, `"fit"` and `"starts"`.
+#' @return Nothing; this page documents [fmm()].
+#' @seealso [fmm()]
+#' @name fmm-categorical
+NULL

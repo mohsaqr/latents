@@ -214,138 +214,8 @@ together with \code{latents_bad_outcome} or \code{latents_bad_covariate}.}
 
 \section{Unsupported requests}{
 
-These are raised when the package does not implement the requested
-analysis.
-\describe{
-\item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
-fit (cross-level family, noise component, person-centred or -scaled
-indicators, a joint model with a time to an event), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
-(known classes, random-intercept transitions, additive or cross-level
-family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
-of classes).}
-\item{\code{latents_unsupported_inference}}{Standard errors are not available
-for this fit. Raised by \code{\link[=parameter_inference]{parameter_inference()}} for a fit made with
-\code{prior} (Wald method), for the cross-level families, for a covariate fit
-made by an older version, and for a fit recording a covariance
-structure code this version does not know; and by
-\code{parameter_inference(method = "bootstrap")} for an additive or
-covariate fit, a multilevel growth mixture, or a fit holding a
-measurement block through \code{fixed}, or a staged fit whose measurement
-was estimated on different data or has unknown provenance. Also raised by
-\code{vcov(scale = "unconstrained")} for a bootstrap covariance, and by the
-bootstrap, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}} and seed sensitivity for a fit with a pair
-dependent in some classes only (\code{local_dependence = list(...)}); and
-by \code{compare_models(test = "vuong")} for known-class, membership-covariate
-and transition fits.}
-\item{\code{latents_unsupported_fit_statistic}}{A fit statistic was requested
-for a fit it is not defined or implemented for: \code{\link[=goodness_of_fit]{goodness_of_fit()}}
-and \code{\link[=get_response_patterns]{get_response_patterns()}} for continuous or count indicators,
-membership covariates, transitions, two-level fits, direct effects on
-any indicator, sampling weights or a survey design (\code{strata}, \code{fpc});
-\code{\link[=get_indicator_entropy]{get_indicator_entropy()}} for membership covariates, group classes, a
-noise component or a direct effect on a discrete indicator;
-\code{\link[=get_moment_residuals]{get_moment_residuals()}} without continuous indicators, with missing
-continuous values, direct effects, centering or scaling, or a noise
-component; \code{\link[=score_tests]{score_tests()}} outside its single-level, diagonal (EEI,
-VVI) or all-categorical scope, or for a fit with constraints, a
-parameter on its bound, a survey design or a prior.}
-\item{\code{latents_unsupported_prior}}{\code{multilpa(prior = )} was combined
-with an option the conjugate prior is not defined for: the VEE, EVE,
-VVE or EVV covariance structure (mclust defines none), categorical
-indicators, a \code{fixed} block, membership covariates, or missing
-indicator values; or \code{prior = bayes_constants()} was combined with an
-option its priors are not defined for here (see \code{\link[=bayes_constants]{bayes_constants()}}),
-when it also inherits from \code{latents_bad_argument}.}
-\item{\code{latents_unsupported_noise}}{\code{multilpa(noise = TRUE)} was combined
-with more than one group class, categorical indicators, a \code{fixed}
-block, membership covariates or missing indicator values; or a fit with
-a noise component was given to a function that does not support one:
-\code{\link[=parameter_inference]{parameter_inference()}}, \code{\link[=three_step]{three_step()}}, \code{\link[=r3step]{r3step()}}, \code{\link[=bootstrap_lrt]{bootstrap_lrt()}},
-\code{\link[=starting_values]{starting_values()}}, bivariate residuals, \code{\link[=fit_staged]{fit_staged()}} or a
-posterior plot. Also raised by \code{predict()} for partially observed rows
-when the fitted model has a noise component, because its stored
-hypervolume does not define the required marginal noise density.}
-\item{\code{latents_bch_out_of_range}}{Warning from \code{\link[=three_step]{three_step()}} when the
-BCH weights give a categorical outcome a class probability outside
-\verb{[0, 1]}, or a count outcome a negative class mean; it is reported
-without an interval or test.}
-\item{\code{latents_bad_weights}}{\code{weights} does not name a column, or its
-values are missing, negative, non-finite, vary within a unit, or are
-positive for fewer than two units.}
-\item{\code{latents_unsupported_weights}}{A weighted fit was given to a function
-or option that does not support sampling weights: \code{\link[=bootstrap_lrt]{bootstrap_lrt()}},
-\code{enumerate_regressions(bootstrap = )}, \code{\link[=three_step]{three_step()}}, \code{\link[=r3step]{r3step()}},
-\code{prior} or \code{noise}; or a \code{vcov_type} other than \code{"robust"} was
-requested for it.}
-\item{\code{latents_unsupported_indicator}}{\code{ordinal} or \code{count} indicators
-were combined with an option that does not support them: membership
-covariates, \code{start}, \code{fixed}, \code{prior} or \code{noise}.}
-\item{\code{latents_pooling_failed}}{A fit or its inference failed for one
-imputation in \code{\link[=pool_imputations]{pool_imputations()}}, or the imputations' fits report
-different parameters. No imputation is dropped; the message names the
-imputation and gives the original reason.}
-\item{\code{latents_bootstrap_failed}}{Fewer than two resamples produced a
-usable fit. Raised by \code{parameter_inference(method = "bootstrap")}; the
-message gives the first reason a resample failed.}
-\item{\code{latents_no_free_parameters}}{The fit holds every parameter fixed,
-so there is no standard error to report. Raised by
-\code{\link[=parameter_inference]{parameter_inference()}} and \code{\link[=vcov]{vcov()}}.}
-\item{\code{latents_held_parameter}}{A parameter named in \code{parm} was held
-fixed by the fit and has no confidence interval. Raised by
-\code{\link[=confint]{confint()}}.}
-\item{\code{latents_unsupported_sensitivity}}{\code{\link[=sensitivity]{sensitivity()}} cannot refit the
-requested model or align its class labels: a membership-covariate fit,
-or a directly fitted fixed-measurement model whose original free
-starting values were not retained.}
-\item{\code{latents_unsupported_three_step}}{\code{\link[=three_step]{three_step()}} or \code{\link[=r3step]{r3step()}} was
-called on a fit the correction does not cover: a membership-covariate
-fit, whose classification errors depend on the predictors (the
-correction uses one unconditional error matrix); a multilevel growth
-mixture; a general \code{\link[=lta]{lta()}} fit (occasion-varying, second-order or
-covariate transitions, occasion-specific measurement, a stayer class,
-or ordinal or count indicators), except that \code{\link[=r3step]{r3step()}} takes
-\code{initial_covariates} and \code{transition_covariates} for one with
-invariant measurement, one group class, no covariates and no stayer
-class; an additive, dispersion or cross-level \code{\link[=multilpa]{multilpa()}} fit; or a
-mixture regression with observation classes. Also raised by
-\code{three_step(step_one = "estimated")} for a transition fit, a
-trajectory model, a staged fit or a fit holding a measurement block
-fixed, and for a fit with known classes by \code{invariance = "none"} or
-\code{step_one = "estimated"}.}
-\item{\code{latents_unsupported_bootstrap}}{\code{\link[=bootstrap_lrt]{bootstrap_lrt()}} was called on a
-person-centred fit, for which raw data cannot be simulated under the
-null model because the group baselines were removed before
-estimation; or on an \code{\link[=lta]{lta()}} fit with \code{group_covariates},
-\code{direct_effects} or partially invariant measurement, which it cannot
-yet simulate from; or the case bootstrap of an \code{\link[=lta]{lta()}} fit with \code{cluster}.}
-\item{\code{latents_unsupported_tna}}{\code{\link[=get_tna]{get_tna()}} or \code{\link[=get_group_tna]{get_group_tna()}} was
-called on a general transition fit (an \code{\link[=lta]{lta()}} fit with
-occasion-varying or covariate-dependent transitions, a second order,
-movers and stayers, or ordinal, count or weighted data), which has no
-single transition matrix; its transitions are given by
-\code{get_results(x, "transitions")}.}
-\item{\code{latents_unsupported_decoding}}{\code{\link[=get_viterbi]{get_viterbi()}} or \code{\link[=get_filtered]{get_filtered()}}
-on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}; \code{\link[=get_filtered]{get_filtered()}} also with \code{cluster}.}
-\item{\code{latents_no_plot}}{\code{plot(x, what = "all")} was called on an object
-whose plot method has no views to draw.}
-\item{\code{latents_no_time}}{A sequence table or function was requested for a
-fit made without \code{time}.}
-\item{\code{latents_unsupported_prediction}}{\code{predict()} was called on a
-latent transition fit with covariates, occasion-specific transitions
-or measurement, or known classes, or on a \link{joint-survival} fit, for which
-prediction is not implemented; the posterior probabilities of the
-fitted rows are \code{get_results(x, "posteriors")}.}
-\item{\code{latents_unsupported_scoring}}{\code{\link[=get_scoring]{get_scoring()}} was called on a
-fit whose classification rule has no scoring equations: a two-level
-model, a noise component, ordinal, count or censored indicators,
-direct effects, local dependence, known classes, or centred or scaled
-indicators. Also inherits \code{latents_bad_argument}.}
-\item{\code{latents_missing_package}}{A required package from \code{Suggests} is
-not installed. Raised by the plot functions when \code{ggplot2} is absent,
-by \code{\link[=get_tna]{get_tna()}} and \code{\link[=get_group_tna]{get_group_tna()}} when \code{tna} is absent, and by
-\code{\link[=pool_imputations]{pool_imputations()}} for a \code{mids} object when \code{mice} is absent; the
-message names the package and how to install it.}
-}
+The classes raised when a model or a verb does not cover a request are
+listed in \link{latents-conditions-unsupported}.
 }
 
 \section{Plotting}{
@@ -595,9 +465,6 @@ that is not fitted yet. Also inherits from \code{latents_bad_argument}.}
 \item{\code{latents_unsupported_guideline}}{\code{get_checks(guideline = )} was
 asked for a guideline that does not apply to the fit, such as GRoLTS
 for a model that is not a trajectory model. Also inherits from
-\code{latents_bad_argument}.}
-\item{\code{latents_guideline_unavailable}}{\code{get_checks(guideline = )} named
-a guideline whose items are not entered yet. Also inherits from
 \code{latents_bad_argument}.}
 \item{\code{latents_no_flagged_effects}}{A refit of the flagged direct
 effects was asked for, and the screen flags none.}

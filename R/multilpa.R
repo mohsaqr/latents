@@ -1306,93 +1306,10 @@
 #' estimator, whose criteria and standard errors condition on the held
 #' measurement. [three_step()] and [r3step()] are the staged alternatives.
 #'
-#' @section Indicator types:
-#' Continuous indicators are Gaussian within profiles; `categorical`, `ordinal`
-#' and `count` indicators are independent of each other and of the continuous
-#' ones given the profile. Ordinal and count indicators work with FIML, weights,
-#' two-level fits, covariates, inference, [predict()] and [lta()], but not with
-#' `start`, `fixed`, `prior`, `noise` or the other families. A categorical
-#' `local_dependence` pair becomes one indicator over the combinations of its
-#' categories; an unobserved combination sits on the `min_probability` floor and
-#' still counts as a parameter. `local_dependence` is not combined with the
-#' structure arguments (`covariance_model`, `model`, `volume`, `shape`,
-#' `orientation`), `time`, `prior`, `noise` or held variances, and a continuous
-#' pair not with covariates either; `direct_effects` on continuous indicators
-#' needs a diagonal covariance and complete covariates, and is not combined with
-#' membership covariates, continuous pairs, `time`, `prior`, `noise`, `fixed`,
-#' `start`, `centering` or `scaling`. On categorical indicators (binary or
-#' nominal) it combines with membership covariates and moves logits; [lca()]
-#' describes that model under *Direct effects on categorical indicators*. The
-#' tables `"ordinal"`, `"count_means"`, `"local_dependence"` and
-#' `"direct_effects"` of [get_results()] hold the estimates.
-#'
-#' @section Scale:
-#' Centring and scaling are applied before fitting and stored on the fit, so
-#' [get_results()] returns the supplied data and [predict()] transforms new
-#' units the same way. Estimates, likelihood and criteria are on the fitted
-#' scale, so only fits with the same centring and scaling are comparable. Grand
-#' scaling changes only the units under a structure unchanged by rescaling each
-#' indicator (EEI, VEI, EVI, VVI, EEE, VEE, EVV, VVV) and changes the solution
-#' under the others. Person centring needs each group observed more than once on
-#' each indicator, and refuses singly observed indicators even when other groups
-#' have repeats; person scaling also needs variation within the group, and a
-#' group observed exactly twice is flagged as uninformative. Grand offsets and
-#' scales use sampling weights when supplied. Grand scaling divides by the
-#' population standard deviation (observed weight in the denominator); person
-#' scaling uses the within-group sample standard deviation.
-#'
-#' @section Weights:
-#' The fit maximizes the pseudo log likelihood `sum(w_j * log(L_j))`, the
-#' weights scaled to sum to the number of units of
-#' positive weight as Mplus does, so integer weights act as repeated units.
-#' A unit of weight zero changes nothing, enters no statistic, and keeps
-#' its row and posterior in the assignment tables. Standard errors are
-#' sandwich estimates (`vcov_type = "robust"`); the bootstrap resamples
-#' units with their weights. Weights work with every family, covariates,
-#' categorical indicators and FIML; [bootstrap_lrt()], [three_step()],
-#' [r3step()], `prior` and `noise` refuse a weighted fit.
-#'
-#' @section Model families:
-#' In the three group-class-only families each group has a Gaussian intercept
-#' per indicator drawn from its class's distribution, and its members vary
-#' around it; the additive family has one within-group variance per indicator.
-#' They take only `data`, `vars`, `id`, `n_group_classes`, `between_variance`, `n_starts`, `max_iter`, `tol`,
-#' `min_variance`, `seed`, `weights`, `search`, `n_screen`, `screen_iter` and `missing`, need continuous indicators, and return a
-#' `multilpa_additive` fit with `summary()`, `plot()`, Wald inference,
-#' [enumerate_classes()] by `family` and [bootstrap_lrt()] across numbers of
-#' group classes. Under `missing = "fiml"` a missing rating drops out of its group's terms for that indicator (the observed-data likelihood under
-#' missing at random); a bootstrap keeps the data's missing ratings. They are experimental: no bootstrap inference,
-#' covariates or discrete indicators.
-#'
-#' In the two cross-level families each group's indicator means are
-#' between-level indicators of its class, and the restricted family estimates
-#' the two levels separately. They take the same arguments except `missing`
-#' (they need complete ratings), and `n_profiles` and `variance_model`, have no standard errors, and return a
-#' `multilpa_cross_level` fit whose likelihood is computed on the same scale
-#' only between cross-level fits of the same data. It counts the ratings twice,
-#' once directly and once through their group means, so its criteria favour
-#' group classes and the full form even on data with no group structure: they do
-#' not choose the number of group classes or the form, and a fit with group
-#' classes warns with class `latents_cross_level_criteria`.
-#'
-#' @section Prior and noise:
-#' `prior` is available for EII, VII, EEI, VEI, EVI, VVI, EEE, EEV, VEV and VVV
-#' with complete continuous indicators and without `fixed` or covariates; the
-#' mixing proportions have no prior. As in mclust, the likelihood and criteria
-#' are unpenalized values at the posterior mode; Wald inference is not defined
-#' there, and the bootstrap refits each resample with the same prior.
-#'
-#' `noise` is available for complete continuous indicators with one group class,
-#' under any structure, with or without `prior`, and not with `fixed` or
-#' covariates. The component's density is `1 / V`, with `V` mclust's `hypvol()`,
-#' and it adds two parameters; a supplied `start` includes `noise_probability`.
-#' It is profile `0` in the classification: `subject_profiles` is `0` there, the
-#' assignment table has `posterior_noise`, and the posterior and
-#' profile-probability tables have profile-0 rows, while the measurement tables
-#' describe the Gaussian profiles only. Inference, the three-step functions,
-#' [bootstrap_lrt()], [starting_values()], [fit_staged()], bivariate residuals
-#' and the posterior plots refuse a noise fit.
-#'
+#' @section Indicators, weights, families and priors:
+#' The indicator types, the scale of the estimates, sampling weights, the
+#' model families of `family`, and `prior` and `noise` are described in
+#' [multilpa-options].
 #' @references
 #' Asparouhov, T. (2005). Sampling weights in latent variable modeling.
 #' *Structural Equation Modeling*, 12(3), 411-434.
@@ -2803,3 +2720,101 @@ multilpa <- function(data, vars, id, n_profiles,
       }
     })
 }
+
+#' Indicators, weights, model families and priors of a two-level profile model
+#'
+#' @description
+#' Options of `multilpa()` that change what the indicators are, how they are
+#' scaled and weighted, which two-level model is fitted, and how the
+#' estimates are regularized.
+#'
+#' @section Indicator types:
+#' Continuous indicators are Gaussian within profiles; `categorical`, `ordinal`
+#' and `count` indicators are independent of each other and of the continuous
+#' ones given the profile. Ordinal and count indicators work with FIML, weights,
+#' two-level fits, covariates, inference, [predict()] and [lta()], but not with
+#' `start`, `fixed`, `prior`, `noise` or the other families. A categorical
+#' `local_dependence` pair becomes one indicator over the combinations of its
+#' categories; an unobserved combination sits on the `min_probability` floor and
+#' still counts as a parameter. `local_dependence` is not combined with the
+#' structure arguments (`covariance_model`, `model`, `volume`, `shape`,
+#' `orientation`), `time`, `prior`, `noise` or held variances, and a continuous
+#' pair not with covariates either; `direct_effects` on continuous indicators
+#' needs a diagonal covariance and complete covariates, and is not combined with
+#' membership covariates, continuous pairs, `time`, `prior`, `noise`, `fixed`,
+#' `start`, `centering` or `scaling`. On categorical indicators (binary or
+#' nominal) it combines with membership covariates and moves logits; [lca()]
+#' describes that model under *Direct effects on categorical indicators*. The
+#' tables `"ordinal"`, `"count_means"`, `"local_dependence"` and
+#' `"direct_effects"` of [get_results()] hold the estimates.
+#'
+#' @section Scale:
+#' Centring and scaling are applied before fitting and stored on the fit, so
+#' [get_results()] returns the supplied data and [predict()] transforms new
+#' units the same way. Estimates, likelihood and criteria are on the fitted
+#' scale, so only fits with the same centring and scaling are comparable. Grand
+#' scaling changes only the units under a structure unchanged by rescaling each
+#' indicator (EEI, VEI, EVI, VVI, EEE, VEE, EVV, VVV) and changes the solution
+#' under the others. Person centring needs each group observed more than once on
+#' each indicator, and refuses singly observed indicators even when other groups
+#' have repeats; person scaling also needs variation within the group, and a
+#' group observed exactly twice is flagged as uninformative. Grand offsets and
+#' scales use sampling weights when supplied. Grand scaling divides by the
+#' population standard deviation (observed weight in the denominator); person
+#' scaling uses the within-group sample standard deviation.
+#'
+#' @section Weights:
+#' The fit maximizes the pseudo log likelihood `sum(w_j * log(L_j))`, the
+#' weights scaled to sum to the number of units of
+#' positive weight as Mplus does, so integer weights act as repeated units.
+#' A unit of weight zero changes nothing, enters no statistic, and keeps
+#' its row and posterior in the assignment tables. Standard errors are
+#' sandwich estimates (`vcov_type = "robust"`); the bootstrap resamples
+#' units with their weights. Weights work with every family, covariates,
+#' categorical indicators and FIML; [bootstrap_lrt()], [three_step()],
+#' [r3step()], `prior` and `noise` refuse a weighted fit.
+#'
+#' @section Model families:
+#' In the three group-class-only families each group has a Gaussian intercept
+#' per indicator drawn from its class's distribution, and its members vary
+#' around it; the additive family has one within-group variance per indicator.
+#' They take only `data`, `vars`, `id`, `n_group_classes`, `between_variance`, `n_starts`, `max_iter`, `tol`,
+#' `min_variance`, `seed`, `weights`, `search`, `n_screen`, `screen_iter` and `missing`, need continuous indicators, and return a
+#' `multilpa_additive` fit with `summary()`, `plot()`, Wald inference,
+#' [enumerate_classes()] by `family` and [bootstrap_lrt()] across numbers of
+#' group classes. Under `missing = "fiml"` a missing rating drops out of its group's terms for that indicator (the observed-data likelihood under
+#' missing at random); a bootstrap keeps the data's missing ratings. They are experimental: no bootstrap inference,
+#' covariates or discrete indicators.
+#'
+#' In the two cross-level families each group's indicator means are
+#' between-level indicators of its class, and the restricted family estimates
+#' the two levels separately. They take the same arguments except `missing`
+#' (they need complete ratings), and `n_profiles` and `variance_model`, have no standard errors, and return a
+#' `multilpa_cross_level` fit whose likelihood is computed on the same scale
+#' only between cross-level fits of the same data. It counts the ratings twice,
+#' once directly and once through their group means, so its criteria favour
+#' group classes and the full form even on data with no group structure: they do
+#' not choose the number of group classes or the form, and a fit with group
+#' classes warns with class `latents_cross_level_criteria`.
+#'
+#' @section Prior and noise:
+#' `prior` is available for EII, VII, EEI, VEI, EVI, VVI, EEE, EEV, VEV and VVV
+#' with complete continuous indicators and without `fixed` or covariates; the
+#' mixing proportions have no prior. As in mclust, the likelihood and criteria
+#' are unpenalized values at the posterior mode; Wald inference is not defined
+#' there, and the bootstrap refits each resample with the same prior.
+#'
+#' `noise` is available for complete continuous indicators with one group class,
+#' under any structure, with or without `prior`, and not with `fixed` or
+#' covariates. The component's density is `1 / V`, with `V` mclust's `hypvol()`,
+#' and it adds two parameters; a supplied `start` includes `noise_probability`.
+#' It is profile `0` in the classification: `subject_profiles` is `0` there, the
+#' assignment table has `posterior_noise`, and the posterior and
+#' profile-probability tables have profile-0 rows, while the measurement tables
+#' describe the Gaussian profiles only. Inference, the three-step functions,
+#' [bootstrap_lrt()], [starting_values()], [fit_staged()], bivariate residuals
+#' and the posterior plots refuse a noise fit.
+#' @return Nothing; this page documents [multilpa()].
+#' @seealso [multilpa()]
+#' @name multilpa-options
+NULL

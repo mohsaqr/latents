@@ -199,139 +199,8 @@
 #' }
 #'
 #' @section Unsupported requests:
-#' These are raised when the package does not implement the requested
-#' analysis.
-#' \describe{
-#'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
-#'     fit (cross-level family, noise component, person-centred or -scaled
-#'     indicators, a joint model with a time to an event), or [monte_carlo()] cannot refit a model as specified
-#'     (known classes, random-intercept transitions, additive or cross-level
-#'     family, [fit_staged()], sampling design, `fixed` under another number
-#'     of classes).}
-#'   \item{`latents_unsupported_inference`}{Standard errors are not available
-#'     for this fit. Raised by [parameter_inference()] for a fit made with
-#'     `prior` (Wald method), for the cross-level families, for a covariate fit
-#'     made by an older version, and for a fit recording a covariance
-#'     structure code this version does not know; and by
-#'     `parameter_inference(method = "bootstrap")` for an additive or
-#'     covariate fit, a multilevel growth mixture, or a fit holding a
-#'     measurement block through `fixed`, or a staged fit whose measurement
-#'     was estimated on different data or has unknown provenance. Also raised by
-#'     `vcov(scale = "unconstrained")` for a bootstrap covariance, and by the
-#'     bootstrap, [bootstrap_lrt()] and seed sensitivity for a fit with a pair
-#'     dependent in some classes only (`local_dependence = list(...)`); and
-#'     by `compare_models(test = "vuong")` for known-class, membership-covariate
-#'     and transition fits.}
-#'   \item{`latents_unsupported_fit_statistic`}{A fit statistic was requested
-#'     for a fit it is not defined or implemented for: [goodness_of_fit()]
-#'     and [get_response_patterns()] for continuous or count indicators,
-#'     membership covariates, transitions, two-level fits, direct effects on
-#'     any indicator, sampling weights or a survey design (`strata`, `fpc`);
-#'     [get_indicator_entropy()] for membership covariates, group classes, a
-#'     noise component or a direct effect on a discrete indicator;
-#'     [get_moment_residuals()] without continuous indicators, with missing
-#'     continuous values, direct effects, centering or scaling, or a noise
-#'     component; [score_tests()] outside its single-level, diagonal (EEI,
-#'     VVI) or all-categorical scope, or for a fit with constraints, a
-#'     parameter on its bound, a survey design or a prior.}
-#'   \item{`latents_unsupported_prior`}{`multilpa(prior = )` was combined
-#'     with an option the conjugate prior is not defined for: the VEE, EVE,
-#'     VVE or EVV covariance structure (mclust defines none), categorical
-#'     indicators, a `fixed` block, membership covariates, or missing
-#'     indicator values; or `prior = bayes_constants()` was combined with an
-#'     option its priors are not defined for here (see [bayes_constants()]),
-#'     when it also inherits from `latents_bad_argument`.}
-#'   \item{`latents_unsupported_noise`}{`multilpa(noise = TRUE)` was combined
-#'     with more than one group class, categorical indicators, a `fixed`
-#'     block, membership covariates or missing indicator values; or a fit with
-#'     a noise component was given to a function that does not support one:
-#'     [parameter_inference()], [three_step()], [r3step()], [bootstrap_lrt()],
-#'     [starting_values()], bivariate residuals, [fit_staged()] or a
-#'     posterior plot. Also raised by `predict()` for partially observed rows
-#'     when the fitted model has a noise component, because its stored
-#'     hypervolume does not define the required marginal noise density.}
-#'   \item{`latents_bch_out_of_range`}{Warning from [three_step()] when the
-#'     BCH weights give a categorical outcome a class probability outside
-#'     `[0, 1]`, or a count outcome a negative class mean; it is reported
-#'     without an interval or test.}
-#'   \item{`latents_bad_weights`}{`weights` does not name a column, or its
-#'     values are missing, negative, non-finite, vary within a unit, or are
-#'     positive for fewer than two units.}
-#'   \item{`latents_unsupported_weights`}{A weighted fit was given to a function
-#'     or option that does not support sampling weights: [bootstrap_lrt()],
-#'     `enumerate_regressions(bootstrap = )`, [three_step()], [r3step()],
-#'     `prior` or `noise`; or a `vcov_type` other than `"robust"` was
-#'     requested for it.}
-#'   \item{`latents_unsupported_indicator`}{`ordinal` or `count` indicators
-#'     were combined with an option that does not support them: membership
-#'     covariates, `start`, `fixed`, `prior` or `noise`.}
-#'   \item{`latents_pooling_failed`}{A fit or its inference failed for one
-#'     imputation in [pool_imputations()], or the imputations' fits report
-#'     different parameters. No imputation is dropped; the message names the
-#'     imputation and gives the original reason.}
-#'   \item{`latents_bootstrap_failed`}{Fewer than two resamples produced a
-#'     usable fit. Raised by `parameter_inference(method = "bootstrap")`; the
-#'     message gives the first reason a resample failed.}
-#'   \item{`latents_no_free_parameters`}{The fit holds every parameter fixed,
-#'     so there is no standard error to report. Raised by
-#'     [parameter_inference()] and [vcov()].}
-#'   \item{`latents_held_parameter`}{A parameter named in `parm` was held
-#'     fixed by the fit and has no confidence interval. Raised by
-#'     [confint()].}
-#'   \item{`latents_unsupported_sensitivity`}{[sensitivity()] cannot refit the
-#'     requested model or align its class labels: a membership-covariate fit,
-#'     or a directly fitted fixed-measurement model whose original free
-#'     starting values were not retained.}
-#'   \item{`latents_unsupported_three_step`}{[three_step()] or [r3step()] was
-#'     called on a fit the correction does not cover: a membership-covariate
-#'     fit, whose classification errors depend on the predictors (the
-#'     correction uses one unconditional error matrix); a multilevel growth
-#'     mixture; a general [lta()] fit (occasion-varying, second-order or
-#'     covariate transitions, occasion-specific measurement, a stayer class,
-#'     or ordinal or count indicators), except that [r3step()] takes
-#'     `initial_covariates` and `transition_covariates` for one with
-#'     invariant measurement, one group class, no covariates and no stayer
-#'     class; an additive, dispersion or cross-level [multilpa()] fit; or a
-#'     mixture regression with observation classes. Also raised by
-#'     `three_step(step_one = "estimated")` for a transition fit, a
-#'     trajectory model, a staged fit or a fit holding a measurement block
-#'     fixed, and for a fit with known classes by `invariance = "none"` or
-#'     `step_one = "estimated"`.}
-#'   \item{`latents_unsupported_bootstrap`}{[bootstrap_lrt()] was called on a
-#'     person-centred fit, for which raw data cannot be simulated under the
-#'     null model because the group baselines were removed before
-#'     estimation; or on an [lta()] fit with `group_covariates`,
-#'     `direct_effects` or partially invariant measurement, which it cannot
-#'     yet simulate from; or the case bootstrap of an [lta()] fit with `cluster`.}
-#'   \item{`latents_unsupported_tna`}{[get_tna()] or [get_group_tna()] was
-#'     called on a general transition fit (an [lta()] fit with
-#'     occasion-varying or covariate-dependent transitions, a second order,
-#'     movers and stayers, or ordinal, count or weighted data), which has no
-#'     single transition matrix; its transitions are given by
-#'     `get_results(x, "transitions")`.}
-#'   \item{`latents_unsupported_decoding`}{[get_viterbi()] or [get_filtered()]
-#'     on an [lta()] fit with `random_intercept = TRUE`; [get_filtered()] also with `cluster`.}
-#'   \item{`latents_no_plot`}{`plot(x, what = "all")` was called on an object
-#'     whose plot method has no views to draw.}
-#'   \item{`latents_no_time`}{A sequence table or function was requested for a
-#'     fit made without `time`.}
-#'   \item{`latents_unsupported_prediction`}{`predict()` was called on a
-#'     latent transition fit with covariates, occasion-specific transitions
-#'     or measurement, or known classes, or on a [joint-survival] fit, for which
-#'     prediction is not implemented; the posterior probabilities of the
-#'     fitted rows are `get_results(x, "posteriors")`.}
-#'   \item{`latents_unsupported_scoring`}{[get_scoring()] was called on a
-#'     fit whose classification rule has no scoring equations: a two-level
-#'     model, a noise component, ordinal, count or censored indicators,
-#'     direct effects, local dependence, known classes, or centred or scaled
-#'     indicators. Also inherits `latents_bad_argument`.}
-#'   \item{`latents_missing_package`}{A required package from `Suggests` is
-#'     not installed. Raised by the plot functions when `ggplot2` is absent,
-#'     by [get_tna()] and [get_group_tna()] when `tna` is absent, and by
-#'     [pool_imputations()] for a `mids` object when `mice` is absent; the
-#'     message names the package and how to install it.}
-#' }
-#'
+#' The classes raised when a model or a verb does not cover a request are
+#' listed in [latents-conditions-unsupported].
 #' @section Plotting:
 #' \describe{
 #'   \item{`latents_no_continuous`, `latents_no_categorical`}{The requested
@@ -579,9 +448,6 @@
 #'     asked for a guideline that does not apply to the fit, such as GRoLTS
 #'     for a model that is not a trajectory model. Also inherits from
 #'     `latents_bad_argument`.}
-#'   \item{`latents_guideline_unavailable`}{`get_checks(guideline = )` named
-#'     a guideline whose items are not entered yet. Also inherits from
-#'     `latents_bad_argument`.}
 #'   \item{`latents_no_flagged_effects`}{A refit of the flagged direct
 #'     effects was asked for, and the screen flags none.}
 #'   \item{`latents_refit_failed`}{The refit with the flagged direct effects
@@ -623,4 +489,149 @@
 #' tryCatch(three_step(fit, faithful, "eruptions"),
 #'          latents_bad_outcome = function(condition) conditionMessage(condition))
 #' @name latents-conditions
+NULL
+
+#' Conditions raised for requests a model does not support
+#'
+#' @description
+#' The condition classes latents raises when a model, an argument or a verb
+#' does not cover what was asked. They follow the contract of [latents-
+#' conditions].
+#'
+#' @section Unsupported requests:
+#' These are raised when the package does not implement the requested
+#' analysis.
+#' \describe{
+#'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
+#'     fit (cross-level family, noise component, person-centred or -scaled
+#'     indicators, a joint model with a time to an event), or [monte_carlo()] cannot refit a model as specified
+#'     (known classes, random-intercept transitions, additive or cross-level
+#'     family, [fit_staged()], sampling design, `fixed` under another number
+#'     of classes).}
+#'   \item{`latents_unsupported_inference`}{Standard errors are not available
+#'     for this fit. Raised by [parameter_inference()] for a fit made with
+#'     `prior` (Wald method), for the cross-level families, for a covariate fit
+#'     made by an older version, and for a fit recording a covariance
+#'     structure code this version does not know; and by
+#'     `parameter_inference(method = "bootstrap")` for an additive or
+#'     covariate fit, a multilevel growth mixture, or a fit holding a
+#'     measurement block through `fixed`, or a staged fit whose measurement
+#'     was estimated on different data or has unknown provenance. Also raised by
+#'     `vcov(scale = "unconstrained")` for a bootstrap covariance, and by the
+#'     bootstrap, [bootstrap_lrt()] and seed sensitivity for a fit with a pair
+#'     dependent in some classes only (`local_dependence = list(...)`); and
+#'     by `compare_models(test = "vuong")` for known-class, membership-covariate
+#'     and transition fits.}
+#'   \item{`latents_unsupported_fit_statistic`}{A fit statistic was requested
+#'     for a fit it is not defined or implemented for: [goodness_of_fit()]
+#'     and [get_response_patterns()] for continuous or count indicators,
+#'     membership covariates, transitions, two-level fits, direct effects on
+#'     any indicator, sampling weights or a survey design (`strata`, `fpc`);
+#'     [get_indicator_entropy()] for membership covariates, group classes, a
+#'     noise component or a direct effect on a discrete indicator;
+#'     [get_moment_residuals()] without continuous indicators, with missing
+#'     continuous values, direct effects, centering or scaling, or a noise
+#'     component; [score_tests()] outside its single-level, diagonal (EEI,
+#'     VVI) or all-categorical scope, or for a fit with constraints, a
+#'     parameter on its bound, a survey design or a prior.}
+#'   \item{`latents_unsupported_prior`}{`multilpa(prior = )` was combined
+#'     with an option the conjugate prior is not defined for: the VEE, EVE,
+#'     VVE or EVV covariance structure (mclust defines none), categorical
+#'     indicators, a `fixed` block, membership covariates, or missing
+#'     indicator values; or `prior = bayes_constants()` was combined with an
+#'     option its priors are not defined for here (see [bayes_constants()]),
+#'     when it also inherits from `latents_bad_argument`.}
+#'   \item{`latents_unsupported_noise`}{`multilpa(noise = TRUE)` was combined
+#'     with more than one group class, categorical indicators, a `fixed`
+#'     block, membership covariates or missing indicator values; or a fit with
+#'     a noise component was given to a function that does not support one:
+#'     [parameter_inference()], [three_step()], [r3step()], [bootstrap_lrt()],
+#'     [starting_values()], bivariate residuals, [fit_staged()] or a
+#'     posterior plot. Also raised by `predict()` for partially observed rows
+#'     when the fitted model has a noise component, because its stored
+#'     hypervolume does not define the required marginal noise density.}
+#'   \item{`latents_bch_out_of_range`}{Warning from [three_step()] when the
+#'     BCH weights give a categorical outcome a class probability outside
+#'     `[0, 1]`, or a count outcome a negative class mean; it is reported
+#'     without an interval or test.}
+#'   \item{`latents_bad_weights`}{`weights` does not name a column, or its
+#'     values are missing, negative, non-finite, vary within a unit, or are
+#'     positive for fewer than two units.}
+#'   \item{`latents_unsupported_weights`}{A weighted fit was given to a function
+#'     or option that does not support sampling weights: [bootstrap_lrt()],
+#'     `enumerate_regressions(bootstrap = )`, [three_step()], [r3step()],
+#'     `prior` or `noise`; or a `vcov_type` other than `"robust"` was
+#'     requested for it.}
+#'   \item{`latents_unsupported_indicator`}{`ordinal` or `count` indicators
+#'     were combined with an option that does not support them: membership
+#'     covariates, `start`, `fixed`, `prior` or `noise`.}
+#'   \item{`latents_pooling_failed`}{A fit or its inference failed for one
+#'     imputation in [pool_imputations()], or the imputations' fits report
+#'     different parameters. No imputation is dropped; the message names the
+#'     imputation and gives the original reason.}
+#'   \item{`latents_bootstrap_failed`}{Fewer than two resamples produced a
+#'     usable fit. Raised by `parameter_inference(method = "bootstrap")`; the
+#'     message gives the first reason a resample failed.}
+#'   \item{`latents_no_free_parameters`}{The fit holds every parameter fixed,
+#'     so there is no standard error to report. Raised by
+#'     [parameter_inference()] and [vcov()].}
+#'   \item{`latents_held_parameter`}{A parameter named in `parm` was held
+#'     fixed by the fit and has no confidence interval. Raised by
+#'     [confint()].}
+#'   \item{`latents_unsupported_sensitivity`}{[sensitivity()] cannot refit the
+#'     requested model or align its class labels: a membership-covariate fit,
+#'     or a directly fitted fixed-measurement model whose original free
+#'     starting values were not retained.}
+#'   \item{`latents_unsupported_three_step`}{[three_step()] or [r3step()] was
+#'     called on a fit the correction does not cover: a membership-covariate
+#'     fit, whose classification errors depend on the predictors (the
+#'     correction uses one unconditional error matrix); a multilevel growth
+#'     mixture; a general [lta()] fit (occasion-varying, second-order or
+#'     covariate transitions, occasion-specific measurement, a stayer class,
+#'     or ordinal or count indicators), except that [r3step()] takes
+#'     `initial_covariates` and `transition_covariates` for one with
+#'     invariant measurement, one group class, no covariates and no stayer
+#'     class; an additive, dispersion or cross-level [multilpa()] fit; or a
+#'     mixture regression with observation classes. Also raised by
+#'     `three_step(step_one = "estimated")` for a transition fit, a
+#'     trajectory model, a staged fit or a fit holding a measurement block
+#'     fixed, and for a fit with known classes by `invariance = "none"` or
+#'     `step_one = "estimated"`.}
+#'   \item{`latents_unsupported_bootstrap`}{[bootstrap_lrt()] was called on a
+#'     person-centred fit, for which raw data cannot be simulated under the
+#'     null model because the group baselines were removed before
+#'     estimation; or on an [lta()] fit with `group_covariates`,
+#'     `direct_effects` or partially invariant measurement, which it cannot
+#'     yet simulate from; or the case bootstrap of an [lta()] fit with `cluster`.}
+#'   \item{`latents_unsupported_tna`}{[get_tna()] or [get_group_tna()] was
+#'     called on a general transition fit (an [lta()] fit with
+#'     occasion-varying or covariate-dependent transitions, a second order,
+#'     movers and stayers, or ordinal, count or weighted data), which has no
+#'     single transition matrix; its transitions are given by
+#'     `get_results(x, "transitions")`.}
+#'   \item{`latents_unsupported_decoding`}{[get_viterbi()] or [get_filtered()]
+#'     on an [lta()] fit with `random_intercept = TRUE`; [get_filtered()] also with `cluster`.}
+#'   \item{`latents_no_plot`}{`plot(x, what = "all")` was called on an object
+#'     whose plot method has no views to draw.}
+#'   \item{`latents_no_time`}{A sequence table or function was requested for a
+#'     fit made without `time`.}
+#'   \item{`latents_unsupported_prediction`}{`predict()` was called on a
+#'     latent transition fit with covariates, occasion-specific transitions
+#'     or measurement, or known classes, or on a [joint-survival] fit, for which
+#'     prediction is not implemented; the posterior probabilities of the
+#'     fitted rows are `get_results(x, "posteriors")`.}
+#'   \item{`latents_unsupported_scoring`}{[get_scoring()] was called on a
+#'     fit whose classification rule has no scoring equations: a two-level
+#'     model, a noise component, ordinal, count or censored indicators,
+#'     direct effects, local dependence, known classes, or centred or scaled
+#'     indicators. Also inherits `latents_bad_argument`.}
+#'   \item{`latents_missing_package`}{A required package from `Suggests` is
+#'     not installed. Raised by the plot functions when `ggplot2` is absent,
+#'     by [get_tna()] and [get_group_tna()] when `tna` is absent, and by
+#'     [pool_imputations()] for a `mids` object when `mice` is absent; the
+#'     message names the package and how to install it.}
+#' }
+#' @return Nothing; this page documents [latents-conditions].
+#' @seealso [latents-conditions]
+#' @name latents-conditions-unsupported
 NULL
