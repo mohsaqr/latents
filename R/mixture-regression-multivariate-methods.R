@@ -461,12 +461,16 @@
   log_lik <- x$log_likelihood
   n_units <- spec$n_units
   bic <- -2 * log_lik + k * log(n_units)
+  # `n_observations` counts every value of every outcome; the rows are those
+  # of the data with at least one of them.
+  n_rows <- length(spec$kept_rows)
   data.frame(
     n_outcomes = spec$n_outcomes,
     family = paste(vapply(spec$outcomes, `[[`, character(1), "family"), collapse = ", "),
     nesting = spec$nesting, n_classes = spec$n_classes, n_units = n_units,
     n_observations = spec$n_observations, log_likelihood = log_lik, n_parameters = k,
     aic = -2 * log_lik + 2 * k, bic = bic,
+    bic_rows = -2 * log_lik + k * log(n_rows),
     sabic = -2 * log_lik + k * log((n_units + 2) / 24),
     icl = bic + 2 * .multilpa_entropy_sum(tau),
     entropy = .mixture_relative_entropy(tau), smallest_share = min(colMeans(tau)),

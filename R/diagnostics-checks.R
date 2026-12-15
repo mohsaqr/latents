@@ -154,9 +154,8 @@
       x$expectation$posterior
     # Sampling weights are supported for persons, not the hierarchical model.
     weights <- if (identical(level, "individuals")) x$spec$sampling_weights
-  } else if (inherits(x, "latents_growth_integrated")) {
-    # Persons only, and no sampling weights: the model refuses them.
-    posterior <- if (identical(level, "individuals")) x$evaluation$posterior
+  } else if (!is.null(.latents_one_level_posteriors(x))) {
+    posterior <- if (identical(level, "individuals")) .latents_one_level_posteriors(x)
   } else {
     posterior <- .latents_level_posteriors(x, level)
     weights <- .latents_posterior_weights(x, level)
@@ -257,7 +256,7 @@
              if (!is.null(x$expectation$structure$rho))
                c(groups = ncol(x$expectation$structure$rho))))
   }
-  if (inherits(x, "latents_growth_integrated")) return(c(individuals = x$spec$n_classes))
+  if (!is.null(.latents_one_level_posteriors(x))) return(c(individuals = x$spec$n_classes))
   if (inherits(x, "multilpa_cross_level")) {
     classes <- c(individuals = ncol(x$subject_posteriors), groups = ncol(x$group_posteriors))
     return(classes[classes > 1L | names(classes) == "individuals"])

@@ -363,7 +363,7 @@ utils::globalVariables(c("row_facet", "col_facet", "row", "xmin", "xmax",
 #' @noRd
 .latents_tree_posteriors <- function(fit, level) {
   if (inherits(fit, c("latents_mixture_regression", "latents_growth_mixture",
-                      "latents_growth_integrated"))) {
+                      "latents_growth_integrated", "latents_multivariate_regression"))) {
     posteriors <- .latents_regression_posteriors(fit, level)
     if (is.null(posteriors)) {
       stop(errorCondition(

@@ -18,8 +18,8 @@ enumerate_regressions(
 )
 }
 \arguments{
-\item{formula}{A model formula \code{outcome ~ predictors}. Factors,
-interactions and \code{offset()} are supported.}
+\item{formula}{A model formula \code{outcome ~ predictors} (factors, interactions
+and \code{offset()} are supported), or a list of them: \link{multivariate-outcomes}.}
 
 \item{data}{A data frame.}
 
@@ -33,7 +33,8 @@ group classes.}
 test of \code{k - 1} against \code{k} classes. \code{0} (the default) skips the test.
 A positive number adds the \code{blrt_} columns to the table; each replicate
 refits two models, so the run time grows with it. Not available with
-sampling weights or for a two-part outcome with random effects.}
+sampling weights, for several outcomes (a list of formulas) or for a
+two-part outcome.}
 
 \item{bootstrap_starts}{Random starts for each bootstrap refit. Default 3.}
 
@@ -102,8 +103,8 @@ valid.
 }
 
 \code{get_results(x, "model", n_classes = , n_group_classes = )} returns one
-fitted model (a \code{latents_mixture_regression}, \code{latents_growth_mixture} or
-\code{latents_growth_integrated} fit), \code{get_results(x, "tree")} the class tree
+fitted model (a \code{latents_mixture_regression}, \code{latents_growth_mixture},
+\code{latents_growth_integrated} or \code{latents_multivariate_regression} fit), \code{get_results(x, "tree")} the class tree
 and \code{get_results(x, "all")} the named list of the \code{fit} and \code{tree}
 tables; any other \code{what} raises \code{latents_bad_argument}. \code{print()} shows
 the main columns of the table.

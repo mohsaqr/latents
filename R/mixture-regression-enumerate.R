@@ -62,7 +62,8 @@
 #'   test of `k - 1` against `k` classes. `0` (the default) skips the test.
 #'   A positive number adds the `blrt_` columns to the table; each replicate
 #'   refits two models, so the run time grows with it. Not available with
-#'   sampling weights or for a two-part outcome with random effects.
+#'   sampling weights, for several outcomes (a list of formulas) or for a
+#'   two-part outcome.
 #' @param bootstrap_starts Random starts for each bootstrap refit. Default 3.
 #' @param seed Optional integer seed for the starts and the bootstrap; when
 #'   given, the caller's random-number state is restored on exit.
@@ -121,8 +122,8 @@
 #'     valid.
 #'
 #'   `get_results(x, "model", n_classes = , n_group_classes = )` returns one
-#'   fitted model (a `latents_mixture_regression`, `latents_growth_mixture` or
-#'   `latents_growth_integrated` fit), `get_results(x, "tree")` the class tree
+#'   fitted model (a `latents_mixture_regression`, `latents_growth_mixture`,
+#'   `latents_growth_integrated` or `latents_multivariate_regression` fit), `get_results(x, "tree")` the class tree
 #'   and `get_results(x, "all")` the named list of the `fit` and `tree`
 #'   tables; any other `what` raises `latents_bad_argument`. `print()` shows
 #'   the main columns of the table.
@@ -229,12 +230,14 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
       "the bootstrap likelihood ratio test: it draws samples from the fitted",
       "model, not from the sampling design. Compare weighted fits on BIC"))
   }
-  if (bootstrap > 0 && identical(arguments$family, "two_part")) {
-    stop(errorCondition(paste(
-      "The bootstrap likelihood-ratio test is not implemented for",
-      "`family = \"two_part\"`: it draws samples from the fitted model, and draws",
-      "of a two-part growth mixture are not available. Leave `bootstrap` at 0",
-      "and compare the models on BIC."),
+  # The test refits draws of the smaller model, and simulate() has none here.
+  without_draws <- if (.mvr_is_multivariate(formula)) "several outcomes" else
+    if (identical(arguments$family, "two_part")) "`family = \"two_part\"`"
+  if (bootstrap > 0 && !is.null(without_draws)) {
+    stop(errorCondition(sprintf(paste(
+      "The bootstrap likelihood-ratio test is not implemented for %s: it draws",
+      "samples from the fitted model, and draws of this model are not available.",
+      "Leave `bootstrap` at 0 and compare the models on BIC."), without_draws),
       class = "latents_bad_argument", call = NULL))
   }
   if (any(c("n_classes", "n_group_classes", "vcov_type") %in% names(arguments))) {
@@ -491,6 +494,8 @@ get_results.latents_regression_enumeration <-function(x, what = "fit",
     .growth_resolve_inference(fit)
   } else if (inherits(fit, "latents_growth_integrated")) {
     .gi_resolve_inference(fit)
+  } else if (inherits(fit, "latents_multivariate_regression")) {
+    .mvr_resolve_inference(fit)
   } else .mixture_resolve_inference(fit, NULL)
   fit
 }

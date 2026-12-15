@@ -204,6 +204,19 @@
     stringsAsFactors = FALSE)
 }
 
+#' The posteriors of a regression fit that classifies one kind of unit
+#'
+#' Growth mixtures with integrated random effects and regressions with
+#' several outcomes have no group classes and no sampling weights.
+#' @param fit A fit.
+#' @return A units-by-classes matrix; `NULL` for a fit of another class.
+#' @noRd
+.latents_one_level_posteriors <- function(fit) {
+  if (inherits(fit, "latents_growth_integrated")) return(fit$evaluation$posterior)
+  if (inherits(fit, "latents_multivariate_regression")) return(fit$expectation$tau)
+  NULL
+}
+
 #' The posteriors of one regression-grid fit at one level
 #' @param fit A cell of a regression grid: a fit, or the condition it raised.
 #' @param level `"individuals"` (the units classified into classes) or
@@ -212,10 +225,8 @@
 #' @noRd
 .latents_regression_posteriors <- function(fit, level) {
   if (inherits(fit, "condition") || is.null(fit)) return(NULL)
-  if (inherits(fit, "latents_growth_integrated")) {
-    # Persons are classified; there are no group classes.
-    return(if (identical(level, "individuals")) fit$evaluation$posterior)
-  }
+  one_level <- .latents_one_level_posteriors(fit)
+  if (!is.null(one_level)) return(if (identical(level, "individuals")) one_level)
   expectation <- fit$expectation
   if (inherits(fit, "latents_growth_mixture")) {
     if (identical(level, "groups")) return(expectation$structure$rho)

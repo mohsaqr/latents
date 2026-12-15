@@ -357,3 +357,60 @@ test_that("a call with one formula is unchanged by the new arguments", {
                             seed = 1, residual_covariance = "none",
                             random_cross_covariance = FALSE)), coef(one))
 })
+
+# --- enumerate_regressions() over several outcomes ---
+
+mvr_grid <- function(...) {
+  quietly(enumerate_regressions(
+    list(y ~ x, count ~ x), mvr_rows(), n_classes = 1:2,
+    family = c("gaussian", "poisson"), n_starts = 3, seed = 1, ...))
+}
+
+test_that("enumerate_regressions() tabulates regressions with several outcomes", {
+  grid <- mvr_grid()
+  table <- as.data.frame(grid)
+  expect_true(all(is.na(table$note)))
+  k <- table$n_parameters
+  expect_equal(table$bic, -2 * table$log_likelihood + log(400) * k)
+  # A class per row: the rows are the units, not the 800 values.
+  expect_equal(table$bic_rows, table$bic)
+  # The data have two classes.
+  expect_identical(which(table$best_bic), 2L)
+  alone <- quietly(mixture_regression(
+    list(y ~ x, count ~ x), mvr_rows(), n_classes = 1, family = c("gaussian", "poisson"),
+    n_starts = 3, seed = 1))
+  taken <- get_results(grid, "model", n_classes = 1)
+  expect_s3_class(taken, "latents_multivariate_regression")
+  expect_equal(coef(taken), coef(alone), tolerance = 1e-6)
+  expect_identical(taken$inference$vcov_type, "observed")
+  expect_equal(vcov(taken), vcov(alone), tolerance = 1e-5)
+  expect_output(print(grid), "best_bic")
+})
+
+test_that("a grid of several outcomes has its tree and classification quality", {
+  skip_if_not_installed("ggplot2")
+  grid <- mvr_grid()
+  expect_gt(nrow(get_results(grid, "tree")), 0L)
+  expect_s3_class(plot(grid), "ggplot")
+  quality <- .latents_grid_quality_table(grid)
+  classes <- get_results(get_results(grid, "model", n_classes = 2), "classes")
+  expect_equal(quality$avepp_min[[2L]], min(classes$mean_posterior), tolerance = 1e-12)
+})
+
+test_that("persons' classes count persons in `bic` and data rows in `bic_rows`", {
+  panel <- mvr_panel()
+  # One outcome unobserved on some rows, both on others: 600 rows, 590 used.
+  panel$a[1:30] <- NA
+  panel$count[21:30] <- NA
+  table <- as.data.frame(quietly(enumerate_regressions(
+    list(a ~ time, count ~ time), panel, n_classes = 1:2, id = "id", class_level = "group",
+    family = c("gaussian", "poisson"), missing = "omit", n_starts = 2, seed = 1)))
+  persons <- length(unique(panel$id[-(21:30)]))
+  expect_equal(table$bic, -2 * table$log_likelihood + log(persons) * table$n_parameters)
+  expect_equal(table$bic_rows, -2 * table$log_likelihood + log(590) * table$n_parameters)
+})
+
+test_that("the bootstrap test of several outcomes is refused before any fit", {
+  local_mocked_bindings(.mixture_try_fit = function(...) stop("fitted"))
+  expect_error(mvr_grid(bootstrap = 2), "several outcomes", class = "latents_bad_argument")
+})
