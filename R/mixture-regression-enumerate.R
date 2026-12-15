@@ -40,8 +40,12 @@
 #' replicates.
 #'
 #' A replicate is invalid if a refit fails, does not converge, produces a
-#' separation or degenerate random-effect covariance warning, or yields a
-#' negative likelihood-ratio statistic beyond numerical tolerance. The p-value
+#' separation, degenerate random-effect covariance or inaccurate quadrature
+#' warning, or yields a negative likelihood-ratio statistic beyond numerical
+#' tolerance. For random effects of a non-Gaussian outcome, a separation
+#' warning or a random-effect variance of zero does not make a replicate
+#' invalid: its likelihood is at its maximum or limit, and leaving such
+#' replicates out would remove large statistics. The p-value
 #' uses valid replicates only. Both valid and invalid counts are reported, and
 #' `latents_failed_replicates` warns when any replicate is invalid. The p-value
 #' is `NA` when fewer than half of the requested replicates are valid.
@@ -58,7 +62,7 @@
 #'   test of `k - 1` against `k` classes. `0` (the default) skips the test.
 #'   A positive number adds the `blrt_` columns to the table; each replicate
 #'   refits two models, so the run time grows with it. Not available with
-#'   sampling weights.
+#'   sampling weights or for a two-part outcome with random effects.
 #' @param bootstrap_starts Random starts for each bootstrap refit. Default 3.
 #' @param seed Optional integer seed for the starts and the bootstrap; when
 #'   given, the caller's random-number state is restored on exit.
@@ -117,8 +121,8 @@
 #'     valid.
 #'
 #'   `get_results(x, "model", n_classes = , n_group_classes = )` returns one
-#'   fitted model (a `latents_mixture_regression` or
-#'   `latents_growth_mixture` fit), `get_results(x, "tree")` the class tree
+#'   fitted model (a `latents_mixture_regression`, `latents_growth_mixture` or
+#'   `latents_growth_integrated` fit), `get_results(x, "tree")` the class tree
 #'   and `get_results(x, "all")` the named list of the `fit` and `tree`
 #'   tables; any other `what` raises `latents_bad_argument`. `print()` shows
 #'   the main columns of the table.
@@ -224,6 +228,14 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
     .latents_refuse_weights(paste(
       "the bootstrap likelihood ratio test: it draws samples from the fitted",
       "model, not from the sampling design. Compare weighted fits on BIC"))
+  }
+  if (bootstrap > 0 && identical(arguments$family, "two_part")) {
+    stop(errorCondition(paste(
+      "The bootstrap likelihood-ratio test is not implemented for",
+      "`family = \"two_part\"`: it draws samples from the fitted model, and draws",
+      "of a two-part growth mixture are not available. Leave `bootstrap` at 0",
+      "and compare the models on BIC."),
+      class = "latents_bad_argument", call = NULL))
   }
   if (any(c("n_classes", "n_group_classes", "vcov_type") %in% names(arguments))) {
     stop(errorCondition(paste(
@@ -361,10 +373,17 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
   # drawn as successes and refilled as successes and failures of the same
   # trials, so the refits keep their trial counts (review 2026-12-11).
   observed_response <- base_data[[response]]
+  # With integrated random effects a variance of zero is an ordinary maximum
+  # and a separated class has reached the limit of its likelihood: the
+  # statistic is that of the data drawn. Leaving those replicates out removed
+  # the larger statistics and so made the p-value too small.
+  integrated <- inherits(null_fit, "latents_growth_integrated")
   statistics <- vapply(seq_len(replicates), function(b) {
     simulated <- base_data
     draw <- if (inherits(null_fit, "latents_growth_mixture")) {
       .growth_draw(null_fit)
+    } else if (integrated) {
+      .gi_draw(null_fit)
     } else .mixture_draw(null_fit)
     if (is.matrix(observed_response)) {
       counts <- observed_response
@@ -385,10 +404,14 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
         latents_boundary = function(w) invokeRestart("muffleWarning"),
         latents_failed_starts = function(w) invokeRestart("muffleWarning"),
         latents_random_boundary = function(w) {
-          warned <<- TRUE
+          if (!integrated) warned <<- TRUE
           invokeRestart("muffleWarning")
         },
         latents_separation = function(w) {
+          if (!integrated) warned <<- TRUE
+          invokeRestart("muffleWarning")
+        },
+        latents_quadrature_inaccurate = function(w) {
           warned <<- TRUE
           invokeRestart("muffleWarning")
         }), error = identity)
@@ -466,6 +489,8 @@ get_results.latents_regression_enumeration <-function(x, what = "fit",
   fit <- x$fits[[row]]
   fit$inference <- if (inherits(fit, "latents_growth_mixture")) {
     .growth_resolve_inference(fit)
+  } else if (inherits(fit, "latents_growth_integrated")) {
+    .gi_resolve_inference(fit)
   } else .mixture_resolve_inference(fit, NULL)
   fit
 }

@@ -393,22 +393,25 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
   entropy_sum <- -sum(posterior * log(pmax(posterior, .Machine$double.xmin)))
   bic <- -2 * log_likelihood + n_parameters * log(n_persons)
   two_part <- .tp_is(x$spec)
+  # A two-part outcome is fitted as two stacked rows; it is observed once.
+  n_observations <- if (two_part) sum(x$spec$part_binary) else x$spec$n
   out <- data.frame(
     n_classes = x$spec$n_classes, n_persons = n_persons,
-    n_observations = if (two_part) sum(x$spec$part_binary) else x$spec$n,
+    n_observations = n_observations,
     family = x$spec$family,
     random = .growth_random_description(x$spec),
     random_covariance = x$spec$random_covariance,
     integration_points = x$spec$integration_points,
     n_parameters = n_parameters, log_likelihood = log_likelihood,
     aic = -2 * log_likelihood + 2 * n_parameters, bic = bic,
+    bic_rows = -2 * log_likelihood + n_parameters * log(n_observations),
     sabic = -2 * log_likelihood + n_parameters * log((n_persons + 2) / 24),
     icl = bic + 2 * entropy_sum,
     entropy = if (x$spec$n_classes > 1L)
       1 - entropy_sum / (n_persons * log(x$spec$n_classes)) else 1,
     smallest_share = min(colMeans(posterior)),
     quadrature_change = x$quadrature_change,
-    converged = x$converged,
+    converged = x$converged, n_best_replicated = x$n_best_replicated,
     random_boundary = length(x$boundary) + length(x$singular_covariance) > 0L,
     stringsAsFactors = FALSE)
   if (!two_part) return(out)

@@ -212,6 +212,10 @@
 #' @noRd
 .latents_regression_posteriors <- function(fit, level) {
   if (inherits(fit, "condition") || is.null(fit)) return(NULL)
+  if (inherits(fit, "latents_growth_integrated")) {
+    # Persons are classified; there are no group classes.
+    return(if (identical(level, "individuals")) fit$evaluation$posterior)
+  }
   expectation <- fit$expectation
   if (inherits(fit, "latents_growth_mixture")) {
     if (identical(level, "groups")) return(expectation$structure$rho)

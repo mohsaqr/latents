@@ -33,7 +33,7 @@ group classes.}
 test of \code{k - 1} against \code{k} classes. \code{0} (the default) skips the test.
 A positive number adds the \code{blrt_} columns to the table; each replicate
 refits two models, so the run time grows with it. Not available with
-sampling weights.}
+sampling weights or for a two-part outcome with random effects.}
 
 \item{bootstrap_starts}{Random starts for each bootstrap refit. Default 3.}
 
@@ -102,8 +102,8 @@ valid.
 }
 
 \code{get_results(x, "model", n_classes = , n_group_classes = )} returns one
-fitted model (a \code{latents_mixture_regression} or
-\code{latents_growth_mixture} fit), \code{get_results(x, "tree")} the class tree
+fitted model (a \code{latents_mixture_regression}, \code{latents_growth_mixture} or
+\code{latents_growth_integrated} fit), \code{get_results(x, "tree")} the class tree
 and \code{get_results(x, "all")} the named list of the \code{fit} and \code{tree}
 tables; any other \code{what} raises \code{latents_bad_argument}. \code{print()} shows
 the main columns of the table.
@@ -140,8 +140,12 @@ at least as large as the observed statistic and \code{V} is the number of valid
 replicates.
 
 A replicate is invalid if a refit fails, does not converge, produces a
-separation or degenerate random-effect covariance warning, or yields a
-negative likelihood-ratio statistic beyond numerical tolerance. The p-value
+separation, degenerate random-effect covariance or inaccurate quadrature
+warning, or yields a negative likelihood-ratio statistic beyond numerical
+tolerance. For random effects of a non-Gaussian outcome, a separation
+warning or a random-effect variance of zero does not make a replicate
+invalid: its likelihood is at its maximum or limit, and leaving such
+replicates out would remove large statistics. The p-value
 uses valid replicates only. Both valid and invalid counts are reported, and
 \code{latents_failed_replicates} warns when any replicate is invalid. The p-value
 is \code{NA} when fewer than half of the requested replicates are valid.
