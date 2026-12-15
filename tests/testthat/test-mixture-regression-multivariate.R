@@ -404,7 +404,8 @@ test_that("persons' classes count persons in `bic` and data rows in `bic_rows`",
   panel$count[21:30] <- NA
   table <- as.data.frame(quietly(enumerate_regressions(
     list(a ~ time, count ~ time), panel, n_classes = 1:2, id = "id", class_level = "group",
-    family = c("gaussian", "poisson"), missing = "omit", n_starts = 2, seed = 1)))
+    family = c("gaussian", "poisson"), missing = "omit", n_starts = 2, seed = 1),
+    classes = c(.multilpa_expected_warnings, "latents_rows_dropped")))
   persons <- length(unique(panel$id[-(21:30)]))
   expect_equal(table$bic, -2 * table$log_likelihood + log(persons) * table$n_parameters)
   expect_equal(table$bic_rows, -2 * table$log_likelihood + log(590) * table$n_parameters)
