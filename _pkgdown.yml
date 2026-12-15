@@ -30,10 +30,19 @@ reference:
   contents:
   - lpa
   - lca
+  - class_tree
   - fmm
+  - fmm-categorical
+  - fmm-rotation
   - multilpa
+  - multilpa-options
   - multilca
+  - multilevel-random
   - lta
+  - lta-options
+  - lta-random-intercept
+  - lta-random-logits
+  - lta-continuous-time
   - fit_staged
   - starting_values
   - polish
@@ -44,6 +53,7 @@ reference:
   desc: Every table of a fitted model, retrieved by name.
   contents:
   - get_results
+  - get-results-models
   - descriptives
   - diagnostics
   - report
@@ -54,6 +64,19 @@ reference:
   - get_avepp
   - get_residuals
   - get_replication
+  - get_scoring
+  - impute_from
+
+- title: Testing and residuals
+  desc: Goodness of fit, residuals, and tests of hypotheses and omitted terms.
+  contents:
+  - goodness_of_fit
+  - get_response_patterns
+  - get_indicator_entropy
+  - get_moment_residuals
+  - get_transition_checks
+  - score_tests
+  - wald_test
 
 - title: Evaluating a model
   contents:
@@ -74,12 +97,20 @@ reference:
   - starts_with("parameter_inference")
   - pool_imputations
 
+- title: Simulation
+  contents:
+  - latents-simulate
+  - monte_carlo
+
 - title: Mixture regression and growth models
   desc: Regressions whose coefficients differ across latent classes, at one or
     two levels, for continuous, binary and count outcomes; classes of
     trajectories, with random effects within classes (growth mixture models).
   contents:
   - mixture_regression
+  - mixture-regression-families
+  - growth-integration
+  - growth-two-part
   - survival-mixtures
   - joint-survival
   - known-classes-mixture
@@ -161,9 +192,8 @@ reference:
 - title: Conditions
   contents:
   - latents-conditions
+  - latents-conditions-unsupported
   - latents-constraints
-  - lta-options
-  - lta-continuous-time
 
 articles:
 - title: Vignettes
