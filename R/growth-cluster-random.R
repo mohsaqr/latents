@@ -36,7 +36,7 @@
 }
 
 #' The quadrature rule of a cluster random intercept
-#' @param integration_points `NULL` (15) or an odd whole number from 5 to 101.
+#' @param integration_points `NULL` (31) or an odd whole number from 5 to 101.
 #' @return A rule of `.quadrature_rule()`; raises `latents_bad_argument`.
 #' @noRd
 .gcr_rule <- function(integration_points) {
@@ -47,7 +47,7 @@
          is.finite(integration_points) && integration_points == round(integration_points) &&
          integration_points >= 5 && integration_points <= 101 &&
          integration_points %% 2 == 1))
-  .quadrature_rule(as.integer(integration_points %||% 15L))
+  .quadrature_rule(as.integer(integration_points %||% 31L))
 }
 
 #' Shift the intercept of every class

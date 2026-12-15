@@ -243,7 +243,7 @@
 #'   Not combined with `id`-level classes, `random`, `cluster`, `weights`,
 #'   `known_class`, several outcomes or the survival families
 #'   (`latents_bad_argument`).
-#' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 15). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
+#' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 31). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].

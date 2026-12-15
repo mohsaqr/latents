@@ -202,3 +202,10 @@ test_that("the default is unchanged and bad calls are refused by class", {
   crossed$school[1L] <- 5L
   expect_error(two_level(data = crossed), class = "latents_bad_data")
 })
+
+test_that("the default integration is fine enough for separated classes (Mplus kit D3)", {
+  # equivalence/two-level-fmm-growth: with 15 points the D3 fit was 0.016 above
+  # Mplus 9.1.1's -1925.510 and reported itself unconverged; 31 points agree.
+  expect_identical(.gcr_rule(NULL)$nodes, .gcr_rule(31)$nodes)
+  expect_gt(length(.gcr_rule(NULL)$nodes), length(.gcr_rule(15)$nodes))
+})
