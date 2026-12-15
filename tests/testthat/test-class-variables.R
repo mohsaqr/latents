@@ -183,6 +183,9 @@ test_that("the tables are tidy and consistent (T5)", {
   expect_equal(as.numeric(logLik(fit)), fit$log_likelihood)
   expect_output(print(fit), "two class variables: a \\(2 classes, 3 indicators\\), b \\(3 classes, 4 indicators\\)")
   expect_output(print(fit), "Association: saturated")
+  # Registered, so a fit prints this way at the console and not as a list.
+  expect_false(is.null(utils::getS3method("print", "latents_class_variables",
+                                          optional = TRUE, envir = globalenv())))
 })
 
 test_that("the generating parameters are recovered (T6)", {
