@@ -59,6 +59,8 @@ test_that("a restriction the unrestricted estimate satisfies changes nothing", {
   bounds <- get_results(kept, "restrictions")
   expect_identical(nrow(bounds), 2L)
   expect_false(any(bounds$active))
+  # The slope of the log likelihood at the EM's stopping point: about zero.
+  expect_lt(max(abs(bounds$multiplier)), 0.05)
 })
 
 test_that("the default fit is the one without the argument", {

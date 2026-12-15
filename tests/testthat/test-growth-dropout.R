@@ -288,6 +288,13 @@ test_that("dropout on the unobserved outcome is recovered with classes (D3, T8)"
   hazards <- get_results(fit, "dropout")
   expect_true(all(hazards$hazard > 0 & hazards$hazard < 1))
   expect_true(all(is.na(hazards$se)))
+  # At the maximum the dropouts equal the hazards of those at risk, a leaver's
+  # hazard averaged over the unseen outcome given that the person left. The
+  # table averages it before that is known, E(p) <= E(p^2) / E(p), so its
+  # expected dropouts are at most the observed ones, and not far below.
+  expected <- sum(hazards$hazard * hazards$at_risk)
+  expect_lt(expected, sum(hazards$dropouts) * (1 + 1e-3))
+  expect_gt(expected, sum(hazards$dropouts) * 0.75)
 })
 
 test_that("the selection model refuses occasions missing in between", {
