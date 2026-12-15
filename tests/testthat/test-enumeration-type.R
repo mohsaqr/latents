@@ -44,7 +44,7 @@ test_that("enumeration appends type without moving existing formals", {
   expect_identical(names(formals(enumerate_classes)),
     c("data", "vars", "id", "n_profiles", "n_group_classes", "model",
       "seed", "family", "between_variance", "time", "...", "cores", "type",
-      "verbose"))
+      "verbose", "cv"))
   expect_null(formals(enumerate_classes)$type)
 })
 

@@ -571,6 +571,43 @@
 #'     message gives the reason. Passing `data` to
 #'     `get_results(x, "profiles")` or `"responses"` raises the underlying
 #'     condition instead.}
+#'   \item{`latents_unsupported_distribution`}{A non-normal `distribution`
+#'     of [lpa()] was combined with something it does not take yet (missing
+#'     indicator values, `known_class`, `defaults`), or names a distribution
+#'     that is not fitted yet. Also inherits from `latents_bad_argument`.}
+#'   \item{`latents_unsupported_guideline`}{`get_checks(guideline = )` was
+#'     asked for a guideline that does not apply to the fit, such as GRoLTS
+#'     for a model that is not a trajectory model. Also inherits from
+#'     `latents_bad_argument`.}
+#'   \item{`latents_guideline_unavailable`}{`get_checks(guideline = )` named
+#'     a guideline whose items are not entered yet. Also inherits from
+#'     `latents_bad_argument`.}
+#'   \item{`latents_no_flagged_effects`}{A refit of the flagged direct
+#'     effects was asked for, and the screen flags none.}
+#'   \item{`latents_refit_failed`}{The refit with the flagged direct effects
+#'     stopped; the message carries the cause, whose classes it also has.}
+#'   \item{`latents_nothing_to_impute`}{[impute_from()] was given a fit whose
+#'     data have no missing indicator value.}
+#'   \item{`latents_unsupported_imputation`}{[impute_from()] was given a fit
+#'     it cannot draw from: it needs a single-level latent profile or class
+#'     model fitted with `missing = "fiml"`.}
+#'   \item{`latents_imputation_failed`}{The bootstrap refit behind one
+#'     imputation stopped; the message names the imputation and the cause.}
+#'   \item{`latents_pseudo_class_failed`}{A pseudo-class draw of
+#'     [three_step()] could not be analysed, or the draws do not report the
+#'     same rows. Also inherits from `latents_pooling_failed`.}
+#'   \item{`latents_class_tree_node`}{Warning: a node of [class_tree()]
+#'     could not be split and was kept as a leaf; the message gives the node
+#'     and the reason.}
+#'   \item{`latents_cv_training`}{Warning: training fits of a
+#'     cross-validated enumeration failed or warned. A candidate with a
+#'     failed fold has `NA` cross-validation columns.}
+#'   \item{`latents_influence_not_finite`}{Warning: the likelihood is not
+#'     finite at the one-step deleted estimate of some units, whose
+#'     likelihood displacement is `NA`.}
+#'   \item{`latents_no_stationary`}{Warning: the intensity matrix of a
+#'     continuous-time transition fit has no unique stationary distribution,
+#'     so the `"stationary"` table holds `NA`.}
 #' }
 #'
 #' @return Nothing; this page documents conditions rather than a function.

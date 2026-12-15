@@ -52,7 +52,7 @@ name; an enumerated option such as \code{missing}, \code{boundary},
 value outside its choices; or an argument the function or table ignores.}
 \item{\code{latents_bad_time}}{\code{time} is missing, repeats in a group, or overflows.}
 \item{\code{latents_bad_categorical}}{A categorical indicator cannot be
- encoded, or \code{min_probability} is too large for its categories.}
+encoded, or \code{min_probability} is too large for its categories.}
 \item{\code{latents_bad_start}}{Supplied starting values lack a block the
 model needs, have the wrong shape, or carry labels naming an indicator
 or category the fit does not have.}
@@ -114,10 +114,10 @@ the fit uses the machine's count instead.}
 workers than \code{cores} asks for; the fit uses the number that fits (fields
 \code{requested}, \code{used} and \code{available}, in bytes). Results are unchanged.}
 \item{\code{latents_memory_required}}{\code{\link[=fmm]{fmm()}} with categorical indicators
- needs more memory for its response patterns than the option
- \code{latents.fmm_memory_limit} (fields \code{required}, \code{limit}, bytes); an error.}
+needs more memory for its response patterns than the option
+\code{latents.fmm_memory_limit} (fields \code{required}, \code{limit}, bytes); an error.}
 \item{\code{latents_unknown_cores}}{\code{cores} is above one but the platform (for
- example R in WebAssembly) reports no processor count; one core is used.}
+example R in WebAssembly) reports no processor count; one core is used.}
 \item{\code{latents_no_converge}}{A required fit did not converge.}
 \item{\code{latents_vanished_density}}{Every component density is zero, or one
 overflowed, at a point EM reached: the start is recorded as failed
@@ -191,9 +191,9 @@ done. Muffle it with \code{suppressMessages(classes = "latents_progress")}
 or \code{verbose = FALSE}.}
 \item{\code{latents_candidate_failed}}{A candidate of an enumeration that was
 fitted as one worker task lost that worker twice. It is recorded as the
- candidate's error in its grid row; the other candidates are returned.}
+candidate's error in its grid row; the other candidates are returned.}
 \item{\code{latents_reversed_likelihood}}{The larger nested model has a lower
- likelihood, so at least one fit has not reached its global maximum.}
+likelihood, so at least one fit has not reached its global maximum.}
 \item{\code{latents_bad_outcome}}{A distal outcome given to \code{\link[=three_step]{three_step()}} is
 a measurement indicator, varies within a group when a group-level
 outcome is requested (within a person, for a trajectory model), or
@@ -218,11 +218,11 @@ These are raised when the package does not implement the requested
 analysis.
 \describe{
 \item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
- fit (cross-level family, noise component, person-centred or -scaled
- indicators, a joint model with a time to an event), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
- (known classes, random-intercept transitions, additive or cross-level
- family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
- of classes).}
+fit (cross-level family, noise component, person-centred or -scaled
+indicators, a joint model with a time to an event), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
+(known classes, random-intercept transitions, additive or cross-level
+family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
+of classes).}
 \item{\code{latents_unsupported_inference}}{Standard errors are not available
 for this fit. Raised by \code{\link[=parameter_inference]{parameter_inference()}} for a fit made with
 \code{prior} (Wald method), for the cross-level families, for a covariate fit
@@ -325,7 +325,7 @@ movers and stayers, or ordinal, count or weighted data), which has no
 single transition matrix; its transitions are given by
 \code{get_results(x, "transitions")}.}
 \item{\code{latents_unsupported_decoding}}{\code{\link[=get_viterbi]{get_viterbi()}} or \code{\link[=get_filtered]{get_filtered()}}
- on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}; \code{\link[=get_filtered]{get_filtered()}} also with \code{cluster}.}
+on an \code{\link[=lta]{lta()}} fit with \code{random_intercept = TRUE}; \code{\link[=get_filtered]{get_filtered()}} also with \code{cluster}.}
 \item{\code{latents_no_plot}}{\code{plot(x, what = "all")} was called on an object
 whose plot method has no views to draw.}
 \item{\code{latents_no_time}}{A sequence table or function was requested for a
@@ -441,13 +441,13 @@ without standard errors, intervals or tests), or when a class variance
 of a numeric outcome reached its lower bound.}
 \item{\code{latents_atomic_groups}}{Under \code{centering = "person"} with
 \code{scaling = "person"}, some groups have fewer than three observations of
- an indicator. Two standardized values are exactly \code{-1/sqrt(2)} and
- \code{1/sqrt(2)}, a sign pattern a profile can collapse onto. The message
- gives the share of such rows; when every group is like that, the fit
- is refused with \code{latents_bad_data}.}
+an indicator. Two standardized values are exactly \code{-1/sqrt(2)} and
+\code{1/sqrt(2)}, a sign pattern a profile can collapse onto. The message
+gives the share of such rows; when every group is like that, the fit
+is refused with \code{latents_bad_data}.}
 \item{\code{latents_negative_scaling}}{Under \code{compare_models(test = "scaled_lrt")}, the scaling of a difference came out zero or negative
- (small samples, or a badly fitting restricted model); that row's
- scaled statistic and p-value are \code{NA}.}
+(small samples, or a badly fitting restricted model); that row's
+scaled statistic and p-value are \code{NA}.}
 \item{\code{latents_small_classes}}{A profile or group class has an effective
 membership below one observation; or, in \code{\link[=three_step]{three_step()}} with any
 \code{method}, a class is carried by a single unit (fewer than 1.5 effective
@@ -493,11 +493,11 @@ information given the free parameters is not positive definite), so
 its statistic is \code{NA}.}
 \item{\code{latents_failed_replicates}}{Some bootstrap replicates failed
 validation, so the bootstrap p-value is \code{NA}. Also raised by
- \code{goodness_of_fit(iter = )} when replicates fail to refit, and by
- \code{\link[=monte_carlo]{monte_carlo()}} for replications that fail, do not converge, lack
- standard errors or cannot be matched (\code{\link[=get_candidates]{get_candidates()}} lists them).}
+\code{goodness_of_fit(iter = )} when replicates fail to refit, and by
+\code{\link[=monte_carlo]{monte_carlo()}} for replications that fail, do not converge, lack
+standard errors or cannot be matched (\code{\link[=get_candidates]{get_candidates()}} lists them).}
 \item{\code{latents_no_population_values}}{\code{\link[=monte_carlo]{monte_carlo()}} has no parameter
- table of the population model: population, bias, MSE, coverage \code{NA}.}
+table of the population model: population, bias, MSE, coverage \code{NA}.}
 \item{\code{latents_single_level}}{A message, not a warning: \code{id = NULL} was
 passed, so the fit has one observation per unit and no second level.
 Raised by \code{\link[=multilpa]{multilpa()}} on every such fit and once by an
@@ -554,7 +554,7 @@ little fitted information to verify row order (for example only a
 repeated group identifier). The result assumes the rows are in fitting
 order.}
 \item{\code{latents_pooled_errors}}{\code{\link[=three_step]{three_step()}} on a fit with direct
- effects: classification errors vary with the covariate but are pooled.}
+effects: classification errors vary with the covariate but are pooled.}
 \item{\code{latents_random_boundary}}{A growth mixture's random-effect
 covariance is degenerate in a class (a variance at its floor, or
 perfectly correlated random effects), or, with \code{residual_correlation},
@@ -588,6 +588,43 @@ family or noise component without inference), so they are \code{NA} and the
 message gives the reason. Passing \code{data} to
 \code{get_results(x, "profiles")} or \code{"responses"} raises the underlying
 condition instead.}
+\item{\code{latents_unsupported_distribution}}{A non-normal \code{distribution}
+of \code{\link[=lpa]{lpa()}} was combined with something it does not take yet (missing
+indicator values, \code{known_class}, \code{defaults}), or names a distribution
+that is not fitted yet. Also inherits from \code{latents_bad_argument}.}
+\item{\code{latents_unsupported_guideline}}{\code{get_checks(guideline = )} was
+asked for a guideline that does not apply to the fit, such as GRoLTS
+for a model that is not a trajectory model. Also inherits from
+\code{latents_bad_argument}.}
+\item{\code{latents_guideline_unavailable}}{\code{get_checks(guideline = )} named
+a guideline whose items are not entered yet. Also inherits from
+\code{latents_bad_argument}.}
+\item{\code{latents_no_flagged_effects}}{A refit of the flagged direct
+effects was asked for, and the screen flags none.}
+\item{\code{latents_refit_failed}}{The refit with the flagged direct effects
+stopped; the message carries the cause, whose classes it also has.}
+\item{\code{latents_nothing_to_impute}}{\code{\link[=impute_from]{impute_from()}} was given a fit whose
+data have no missing indicator value.}
+\item{\code{latents_unsupported_imputation}}{\code{\link[=impute_from]{impute_from()}} was given a fit
+it cannot draw from: it needs a single-level latent profile or class
+model fitted with \code{missing = "fiml"}.}
+\item{\code{latents_imputation_failed}}{The bootstrap refit behind one
+imputation stopped; the message names the imputation and the cause.}
+\item{\code{latents_pseudo_class_failed}}{A pseudo-class draw of
+\code{\link[=three_step]{three_step()}} could not be analysed, or the draws do not report the
+same rows. Also inherits from \code{latents_pooling_failed}.}
+\item{\code{latents_class_tree_node}}{Warning: a node of \code{\link[=class_tree]{class_tree()}}
+could not be split and was kept as a leaf; the message gives the node
+and the reason.}
+\item{\code{latents_cv_training}}{Warning: training fits of a
+cross-validated enumeration failed or warned. A candidate with a
+failed fold has \code{NA} cross-validation columns.}
+\item{\code{latents_influence_not_finite}}{Warning: the likelihood is not
+finite at the one-step deleted estimate of some units, whose
+likelihood displacement is \code{NA}.}
+\item{\code{latents_no_stationary}}{Warning: the intensity matrix of a
+continuous-time transition fit has no unique stationary distribution,
+so the \code{"stationary"} table holds \code{NA}.}
 }
 }
 
