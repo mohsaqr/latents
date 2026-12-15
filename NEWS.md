@@ -1,11 +1,117 @@
+# latents 1.7.0
+
+Refit if a model has
+
+* a random intercept in `lta()` with continuous or count indicators: two
+  different response patterns could be read as one;
+* `lta(transitions = "occasion")` with a profile that nobody occupies before
+  a move: parameters that the data cannot inform were counted in AIC and BIC.
+
+Compute again
+
+* `get_residuals()` of a model with direct effects: the association that the
+  covariates induce is no longer reported as residual;
+* `parameter_inference(method = "bootstrap")` of a model with several direct
+  effects: replicates could exchange the effects' terms.
+
+Other results of 1.6.0 are unchanged.
+
+## Growth mixtures and regressions
+
+* `mixture_regression(random = )` fits binary, ordinal, count and censored
+  outcomes, and semicontinuous ones with `family = "two_part"`.
+* A list of formulas fits several outcomes with one class variable: parallel
+  processes, multi-trajectory models, a distal outcome, and a trajectory with
+  a time to an event.
+* Survival mixtures: `family = "exponential"`, `"weibull"`, `"lognormal"`,
+  `"loglogistic"`, `"cox"` and `"discrete_survival"`.
+* `dropout = ` compares a growth mixture with models of dropout that is not at
+  random.
+* `constraints = ` fixes or equates coefficients, `restrict = ` sets their
+  sign or order, `training = ` takes partly known classes, and
+  `random_membership = TRUE` lets class proportions vary between clusters.
+* `get_marginal_effects()` and `get_marginal_means()`.
+* `enumerate_regressions()` and `enumerate_classes()` take `cv = ` for
+  cross-validation.
+
+## Profile and class models
+
+* `lpa()` and `lca()`: fixed or equal means, variances, proportions and
+  response probabilities (`constraints = `); direct effects that vary by class
+  and on ordinal and count indicators.
+* New indicators: positive (gamma, lognormal, Weibull), proportions (beta),
+  and binomial, beta-binomial and zero-truncated counts.
+* `lpa(distribution = )` fits skewed and heavy-tailed profiles.
+* `lca()`: two class variables (`class_variables = `), ordered latent levels
+  (`factor_levels = `), a response-style factor (`response_style = `) and a
+  lasso screen of direct effects (`penalty = "lasso"`).
+* `estimator = "bayes"` in `lpa()` and `lca()`: Gibbs sampling.
+* `bayes_constants()`: Latent GOLD's Bayes constants as priors.
+* `strata = ` and `fpc = `: standard errors of stratified samples; weights
+  within and between groups in `multilpa()`.
+* `class_tree()`: a tree of two-class splits.
+* `multilpa(family = "additive")` and the dispersion families take
+  `missing = "fiml"`.
+
+## Factor mixtures
+
+* `fmm()` takes binary, ordinal and count indicators, including mixture Rasch
+  models (`loadings = "rasch"`).
+* Covariates of membership, factors and indicators, and regressions among
+  factors (`profile_covariates = `, `factor_regressions = `,
+  `direct_effects = `).
+* `rotation = `: geomin, oblimin, varimax and target rotation with standard
+  errors. Factor scores and standardized estimates.
+
+## Transition models
+
+* `lta()`: Markov models of observed states (`measurement = "perfect"`),
+  partial invariance, direct effects, covariates of the group classes, and
+  fixed, equal or structured transitions.
+* `time_model = "continuous"` for unequal intervals between occasions.
+* `cluster = ` with group classes or random effects (`random_logits = `) of
+  clusters.
+* The random-intercept model takes sampling weights.
+* `get_viterbi()`, `get_filtered()` and `get_transition_checks()`.
+
+## External variables
+
+* `three_step()`: covariates of the outcome, Poisson, negative binomial and
+  survival outcomes, inverse propensity weights, outcomes of transitions, and
+  the methods `"lanza"`, `"two_stage"` and `"pseudo_class"`.
+* `r3step(dif = )`: classification errors that differ between groups.
+
+## Evaluation
+
+* `goodness_of_fit()`, `get_response_patterns()`, `get_moment_residuals()` and
+  `get_indicator_entropy()`.
+* `wald_test()`, `score_tests()` and `compare_models(test = "vuong")`.
+* `monte_carlo()`: simulation studies of power and of the number of classes;
+  `simulate()` for nearly every model.
+* `impute_from()`: multiple imputation from a fitted model.
+* `get_scoring()`: the equations that classify new cases.
+* `get_checks(guideline = "grolts")`: the GRoLTS reporting list.
+* AIC3 among the information criteria.
+
+## Reports
+
+* Result tables in a knitted document are set as tables: ruled HTML, booktabs
+  in PDF, a Markdown table in Word. `print()` gives the console table.
+
+# latents 1.6.0
+
+Closes the second parity milestone. No function changes its results from
+1.5.18.
+
+* Verification: every equivalence shard, the validation harness, the argument
+  sweep and the recovery kits were rerun on this code (results under
+  `validation/matrix-refresh-2026-12-12/`), and every `has` row of the parity
+  ledger has current evidence.
+* The equivalence workflow installs AER, censReg, fpc, pscl and survival,
+  which the censored, zero-inflated, indicator-family and bootstrap
+  comparisons call.
+
 # latents 1.5.18
-
-## New features
-
-* `multilpa(family = "additive" | "dispersion" | "additive_dispersion")` takes
-  `missing = "fiml"`: a group contributes, per indicator, the ratings it has.
-  Wald inference, `enumerate_classes()` and `bootstrap_lrt()` follow; a
-  bootstrap keeps the data's missing ratings in every replicate.
 
 ## Bug fixes
 
