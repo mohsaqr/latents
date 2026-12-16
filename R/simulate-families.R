@@ -210,6 +210,8 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
           "which the model does not describe")
   } else if (inherits(object, "latents_multivariate_regression")) {
     "a mixture regression with several outcomes"
+  } else if (inherits(object, "latents_fmm_two_level")) {
+    "a two-level factor mixture"
   } else if (inherits(object, "latents_sequential_growth")) {
     "a mixture with a class variable per outcome"
   } else if (inherits(object, "latents_growth_two_part")) {
@@ -228,6 +230,10 @@ simulate.latents_multivariate_regression <- .latents_simulate_unsupported
 #' @noRd
 #' @export
 simulate.latents_sequential_growth <- .latents_simulate_unsupported
+
+#' @noRd
+#' @export
+simulate.latents_fmm_two_level <- .latents_simulate_unsupported
 
 #' @noRd
 #' @export

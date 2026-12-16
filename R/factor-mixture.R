@@ -714,6 +714,10 @@
 #'   and its settings. The loadings are then reported rotated, with
 #'   delta-method standard errors, and the fit has the tables
 #'   `"factor_correlations"` and `"rotation"`. See [fmm-rotation].
+#' @param cluster `NULL` (default), or the column of `data` naming the cluster
+#'   of every person, for a two-level factor mixture: see [fmm-two-level].
+#' @param n_group_classes With `cluster`, the number of classes of clusters;
+#'   1 (default) gives the clusters a continuous factor instead.
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -1089,7 +1093,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 categorical = character(), ordinal = character(),
                 count = character(), profile_covariates = character(),
                 factor_regressions = character(), direct_effects = character(),
-                rotation = "none") {
+                rotation = "none", cluster = NULL, n_group_classes = 1) {
   call <- match.call()
   # Read before `variance_model` is matched, which makes it supplied.
   variance_given <- !missing(variance_model)
@@ -1116,6 +1120,22 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   controls <- list(...)
   structural <- length(profile_covariates) > 0L || length(factor_regressions) > 0L ||
     length(direct_effects) > 0L
+  if (is.null(cluster) && !identical(as.numeric(n_group_classes), 1)) {
+    stop(errorCondition(paste(
+      "`n_group_classes` are classes of the clusters of `cluster`; name their column."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.null(cluster)) {
+    return(.ftl_entry(
+      data, vars, n_profiles, n_factors,
+      list(loadings = loadings, intercepts = intercepts, factor_variances = factor_variances),
+      categorical, cluster, n_group_classes,
+      c("`ordinal` or `count` indicators" = length(c(ordinal, count)) > 0L,
+        "`variance_model` other than \"equal\"" =
+          variance_given && !identical(variance_model, "equal"),
+        "`profile_covariates`, `factor_regressions` or `direct_effects`" = structural,
+        "`rotation`" = .latents_rotation_requested(rotation)), controls, call))
+  }
   .latents_factor_check_variance_model(
     variance_model,
     c("`categorical`, `ordinal` or `count` indicators" =

@@ -379,6 +379,10 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       all(vapply(fits, inherits, logical(1), "latents_sequential_growth"))) {
     return(.gsq_compare(fits, labels, test))
   }
+  if (length(fits) >= 2L &&
+      all(vapply(fits, inherits, logical(1), "latents_fmm_two_level"))) {
+    return(.ftl_compare(fits, labels, test))
+  }
   if (length(fits) >= 1L && all(vapply(fits, .latents_comparison_measurement_fit, logical(1)))) {
     return(tested(.multilpa_compare_fits(fits, labels, cutoff)))
   }

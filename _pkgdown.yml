@@ -34,6 +34,7 @@ reference:
   - fmm
   - fmm-categorical
   - fmm-rotation
+  - fmm-two-level
   - multilpa
   - multilpa-options
   - multilca

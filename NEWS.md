@@ -63,6 +63,8 @@ Other results of 1.6.0 are unchanged.
 
 * `fmm()` takes binary, ordinal and count indicators, including mixture Rasch
   models (`loadings = "rasch"`).
+* `fmm(cluster = )` fits two-level factor mixtures, with a factor of the
+  clusters or, with `n_group_classes = `, classes of clusters.
 * Covariates of membership, factors and indicators, and regressions among
   factors (`profile_covariates = `, `factor_regressions = `,
   `direct_effects = `).

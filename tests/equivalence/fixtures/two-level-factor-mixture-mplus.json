@@ -1,0 +1,1964 @@
+{
+  "fit": [
+    {
+      "design": "ug10_4",
+      "log_likelihood": -5334.233,
+      "n_parameters": 23,
+      "estimator": "MLR"
+    },
+    {
+      "design": "means10_4",
+      "log_likelihood": -5331.882,
+      "n_parameters": 28,
+      "estimator": "MLR"
+    },
+    {
+      "design": "classes10_4",
+      "log_likelihood": -5346.762,
+      "n_parameters": 32,
+      "estimator": "ML"
+    },
+    {
+      "design": "ug10_5",
+      "log_likelihood": -9004.545,
+      "n_parameters": 43,
+      "estimator": "ML"
+    }
+  ],
+  "parameters": [
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.857,
+      "se": 0.045
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.721,
+      "se": 0.038
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.795,
+      "se": 0.043
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.745,
+      "se": 0.041
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.779,
+      "se": 0.095
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.018
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.24,
+      "se": 0.015
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.246,
+      "se": 0.013
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.242,
+      "se": 0.014
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.264,
+      "se": 0.013
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.857,
+      "se": 0.045
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.721,
+      "se": 0.038
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.795,
+      "se": 0.043
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.745,
+      "se": 0.041
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.779,
+      "se": 0.095
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.018
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.24,
+      "se": 0.015
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.246,
+      "se": 0.013
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.242,
+      "se": 0.014
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.264,
+      "se": 0.013
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y2",
+      "estimate": 0.774,
+      "se": 0.024
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y3",
+      "estimate": 0.824,
+      "se": 0.024
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y4",
+      "estimate": 0.769,
+      "se": 0.023
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y5",
+      "estimate": 0.807,
+      "se": 0.025
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Means",
+      "parameter": "FB",
+      "estimate": 2.181,
+      "se": 0.119
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y1",
+      "estimate": -0.02,
+      "se": 0.116
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y2",
+      "estimate": -0.016,
+      "se": 0.092
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y3",
+      "estimate": -0.073,
+      "se": 0.095
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y4",
+      "estimate": 0.011,
+      "se": 0.089
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y5",
+      "estimate": -0.068,
+      "se": 0.096
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Variances",
+      "parameter": "FB",
+      "estimate": 0.412,
+      "se": 0.097
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y2",
+      "estimate": 0.774,
+      "se": 0.024
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y3",
+      "estimate": 0.824,
+      "se": 0.024
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y4",
+      "estimate": 0.769,
+      "se": 0.023
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y5",
+      "estimate": 0.807,
+      "se": 0.025
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y1",
+      "estimate": -0.02,
+      "se": 0.116
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y2",
+      "estimate": -0.016,
+      "se": 0.092
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y3",
+      "estimate": -0.073,
+      "se": 0.095
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y4",
+      "estimate": 0.011,
+      "se": 0.089
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y5",
+      "estimate": -0.068,
+      "se": 0.096
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Variances",
+      "parameter": "FB",
+      "estimate": 0.412,
+      "se": 0.097
+    },
+    {
+      "design": "ug10_4",
+      "level": "Within",
+      "class": "",
+      "section": "Means",
+      "parameter": "C#1",
+      "estimate": 0.037,
+      "se": 0.205
+    },
+    {
+      "design": "ug10_4",
+      "level": "Between",
+      "class": "",
+      "section": "Variances",
+      "parameter": "C#1",
+      "estimate": 0.971,
+      "se": 0.375
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.844,
+      "se": 0.059
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.734,
+      "se": 0.076
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.784,
+      "se": 0.046
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.756,
+      "se": 0.103
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.596,
+      "se": 0.28
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.019
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.241,
+      "se": 0.014
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.248,
+      "se": 0.013
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.242,
+      "se": 0.013
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "1",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.265,
+      "se": 0.014
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.844,
+      "se": 0.059
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.734,
+      "se": 0.076
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.784,
+      "se": 0.046
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.756,
+      "se": 0.103
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.92,
+      "se": 0.186
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.019
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.241,
+      "se": 0.014
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.248,
+      "se": 0.013
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.242,
+      "se": 0.013
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "2",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.265,
+      "se": 0.014
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y2",
+      "estimate": 0.731,
+      "se": 0.034
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y3",
+      "estimate": 0.812,
+      "se": 0.028
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y4",
+      "estimate": 0.736,
+      "se": 0.03
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "FB BY",
+      "parameter": "Y5",
+      "estimate": 0.775,
+      "se": 0.052
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y1",
+      "estimate": 2.357,
+      "se": 0.411
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y2",
+      "estimate": 1.852,
+      "se": 0.28
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y3",
+      "estimate": 1.877,
+      "se": 0.282
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y4",
+      "estimate": 1.86,
+      "se": 0.313
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Intercepts",
+      "parameter": "Y5",
+      "estimate": 1.855,
+      "se": 0.234
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "1",
+      "section": "Variances",
+      "parameter": "FB",
+      "estimate": 0.43,
+      "se": 0.095
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y2",
+      "estimate": 0.731,
+      "se": 0.034
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y3",
+      "estimate": 0.812,
+      "se": 0.028
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y4",
+      "estimate": 0.736,
+      "se": 0.03
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "FB BY",
+      "parameter": "Y5",
+      "estimate": 0.775,
+      "se": 0.052
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y1",
+      "estimate": 0.159,
+      "se": 0.303
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y2",
+      "estimate": 0.102,
+      "se": 0.274
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y3",
+      "estimate": 0.079,
+      "se": 0.285
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y4",
+      "estimate": 0.132,
+      "se": 0.245
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Intercepts",
+      "parameter": "Y5",
+      "estimate": 0.073,
+      "se": 0.314
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "2",
+      "section": "Variances",
+      "parameter": "FB",
+      "estimate": 0.43,
+      "se": 0.095
+    },
+    {
+      "design": "means10_4",
+      "level": "Within",
+      "class": "",
+      "section": "Means",
+      "parameter": "C#1",
+      "estimate": -0.378,
+      "se": 0.778
+    },
+    {
+      "design": "means10_4",
+      "level": "Between",
+      "class": "",
+      "section": "Variances",
+      "parameter": "C#1",
+      "estimate": 1.072,
+      "se": 0.491
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.763,
+      "se": 0.049
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.83,
+      "se": 0.067
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.862,
+      "se": 0.05
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.794,
+      "se": 0.054
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.861,
+      "se": 0.11
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.017
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.237,
+      "se": 0.018
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.25,
+      "se": 0.015
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.232,
+      "se": 0.016
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.266,
+      "se": 0.014
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.763,
+      "se": 0.049
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.83,
+      "se": 0.067
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.862,
+      "se": 0.05
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.794,
+      "se": 0.054
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.861,
+      "se": 0.11
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.017
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.237,
+      "se": 0.018
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.25,
+      "se": 0.015
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.232,
+      "se": 0.016
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.266,
+      "se": 0.014
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.763,
+      "se": 0.049
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.83,
+      "se": 0.067
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.862,
+      "se": 0.05
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.794,
+      "se": 0.054
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.861,
+      "se": 0.11
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.017
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.237,
+      "se": 0.018
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.25,
+      "se": 0.015
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.232,
+      "se": 0.016
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.266,
+      "se": 0.014
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "FW BY",
+      "parameter": "Y2",
+      "estimate": 0.763,
+      "se": 0.049
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "FW BY",
+      "parameter": "Y3",
+      "estimate": 0.83,
+      "se": 0.067
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "FW BY",
+      "parameter": "Y4",
+      "estimate": 0.862,
+      "se": 0.05
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "FW BY",
+      "parameter": "Y5",
+      "estimate": 0.794,
+      "se": 0.054
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Variances",
+      "parameter": "FW",
+      "estimate": 0.861,
+      "se": 0.11
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.263,
+      "se": 0.017
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.237,
+      "se": 0.018
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.25,
+      "se": 0.015
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.232,
+      "se": 0.016
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.266,
+      "se": 0.014
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Means",
+      "parameter": "Y1",
+      "estimate": -0.572,
+      "se": 0.128
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Means",
+      "parameter": "Y2",
+      "estimate": -0.534,
+      "se": 0.113
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Means",
+      "parameter": "Y3",
+      "estimate": -0.441,
+      "se": 0.102
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Means",
+      "parameter": "Y4",
+      "estimate": -0.377,
+      "se": 0.096
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Means",
+      "parameter": "Y5",
+      "estimate": -0.489,
+      "se": 0.092
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Means",
+      "parameter": "Y1",
+      "estimate": 1.414,
+      "se": 0.129
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Means",
+      "parameter": "Y2",
+      "estimate": 1.173,
+      "se": 0.099
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Means",
+      "parameter": "Y3",
+      "estimate": 1.058,
+      "se": 0.143
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Means",
+      "parameter": "Y4",
+      "estimate": 1.107,
+      "se": 0.118
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Means",
+      "parameter": "Y5",
+      "estimate": 1.106,
+      "se": 0.125
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Means",
+      "parameter": "Y1",
+      "estimate": 0.735,
+      "se": 0.144
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Means",
+      "parameter": "Y2",
+      "estimate": 0.492,
+      "se": 0.134
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Means",
+      "parameter": "Y3",
+      "estimate": 0.629,
+      "se": 0.125
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Means",
+      "parameter": "Y4",
+      "estimate": 0.669,
+      "se": 0.135
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Means",
+      "parameter": "Y5",
+      "estimate": 0.561,
+      "se": 0.127
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Means",
+      "parameter": "Y1",
+      "estimate": 2.839,
+      "se": 0.144
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Means",
+      "parameter": "Y2",
+      "estimate": 2.253,
+      "se": 0.097
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Means",
+      "parameter": "Y3",
+      "estimate": 2.183,
+      "se": 0.116
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Means",
+      "parameter": "Y4",
+      "estimate": 2.108,
+      "se": 0.106
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Means",
+      "parameter": "Y5",
+      "estimate": 2.169,
+      "se": 0.112
+    },
+    {
+      "design": "classes10_4",
+      "level": "Within",
+      "class": "",
+      "section": "Means",
+      "parameter": "C#1",
+      "estimate": -0.191,
+      "se": 0.175
+    },
+    {
+      "design": "classes10_4",
+      "level": "Between",
+      "class": "",
+      "section": "Means",
+      "parameter": "CB#1",
+      "estimate": 0.308,
+      "se": 0.285
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U2",
+      "estimate": 1.046,
+      "se": 0.117
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U3",
+      "estimate": 1.113,
+      "se": 0.13
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U4",
+      "estimate": 1.148,
+      "se": 0.135
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U5",
+      "estimate": 1.129,
+      "se": 0.147
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U6",
+      "estimate": 1.005,
+      "se": 0.136
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U7",
+      "estimate": 1.035,
+      "se": 0.142
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "F BY",
+      "parameter": "U8",
+      "estimate": 1.07,
+      "se": 0.148
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 1",
+      "section": "Variances",
+      "parameter": "F",
+      "estimate": 2.335,
+      "se": 0.548
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U2",
+      "estimate": 1.046,
+      "se": 0.117
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U3",
+      "estimate": 1.113,
+      "se": 0.13
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U4",
+      "estimate": 1.148,
+      "se": 0.135
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U5",
+      "estimate": 1.129,
+      "se": 0.147
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U6",
+      "estimate": 1.005,
+      "se": 0.136
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U7",
+      "estimate": 1.035,
+      "se": 0.142
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "F BY",
+      "parameter": "U8",
+      "estimate": 1.07,
+      "se": 0.148
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "1 2",
+      "section": "Variances",
+      "parameter": "F",
+      "estimate": 2.492,
+      "se": 0.492
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U2",
+      "estimate": 1.046,
+      "se": 0.117
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U3",
+      "estimate": 1.113,
+      "se": 0.13
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U4",
+      "estimate": 1.148,
+      "se": 0.135
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U5",
+      "estimate": 1.129,
+      "se": 0.147
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U6",
+      "estimate": 1.005,
+      "se": 0.136
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U7",
+      "estimate": 1.035,
+      "se": 0.142
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "F BY",
+      "parameter": "U8",
+      "estimate": 1.07,
+      "se": 0.148
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 1",
+      "section": "Variances",
+      "parameter": "F",
+      "estimate": 2.335,
+      "se": 0.548
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U2",
+      "estimate": 1.046,
+      "se": 0.117
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U3",
+      "estimate": 1.113,
+      "se": 0.13
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U4",
+      "estimate": 1.148,
+      "se": 0.135
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U5",
+      "estimate": 1.129,
+      "se": 0.147
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U6",
+      "estimate": 1.005,
+      "se": 0.136
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U7",
+      "estimate": 1.035,
+      "se": 0.142
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "F BY",
+      "parameter": "U8",
+      "estimate": 1.07,
+      "se": 0.148
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "2 2",
+      "section": "Variances",
+      "parameter": "F",
+      "estimate": 2.492,
+      "se": 0.492
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": -1.992,
+      "se": 0.216
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U2$1",
+      "estimate": -1.884,
+      "se": 0.214
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U3$1",
+      "estimate": -1.954,
+      "se": 0.225
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U4$1",
+      "estimate": -2.311,
+      "se": 0.244
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U5$1",
+      "estimate": 2.07,
+      "se": 0.23
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U6$1",
+      "estimate": 2.273,
+      "se": 0.227
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U7$1",
+      "estimate": 1.878,
+      "se": 0.213
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 1",
+      "section": "Thresholds",
+      "parameter": "U8$1",
+      "estimate": 1.837,
+      "se": 0.214
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": 1.635,
+      "se": 0.161
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U2$1",
+      "estimate": 1.915,
+      "se": 0.175
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U3$1",
+      "estimate": 2.233,
+      "se": 0.196
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U4$1",
+      "estimate": 2.04,
+      "se": 0.183
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U5$1",
+      "estimate": -1.729,
+      "se": 0.169
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U6$1",
+      "estimate": -1.99,
+      "se": 0.173
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U7$1",
+      "estimate": -1.965,
+      "se": 0.172
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "1 2",
+      "section": "Thresholds",
+      "parameter": "U8$1",
+      "estimate": -1.973,
+      "se": 0.175
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": -2.019,
+      "se": 0.275
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U2$1",
+      "estimate": -2.123,
+      "se": 0.278
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U3$1",
+      "estimate": -2.215,
+      "se": 0.302
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U4$1",
+      "estimate": 1.584,
+      "se": 0.237
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U5$1",
+      "estimate": 1.776,
+      "se": 0.249
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U6$1",
+      "estimate": 1.745,
+      "se": 0.234
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U7$1",
+      "estimate": 1.78,
+      "se": 0.234
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 1",
+      "section": "Thresholds",
+      "parameter": "U8$1",
+      "estimate": 2.012,
+      "se": 0.254
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U1$1",
+      "estimate": 1.053,
+      "se": 0.145
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U2$1",
+      "estimate": 0.898,
+      "se": 0.143
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U3$1",
+      "estimate": 1.131,
+      "se": 0.157
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U4$1",
+      "estimate": 1.151,
+      "se": 0.154
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U5$1",
+      "estimate": 0.007,
+      "se": 0.147
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U6$1",
+      "estimate": 0.02,
+      "se": 0.138
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U7$1",
+      "estimate": -0.073,
+      "se": 0.138
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "2 2",
+      "section": "Thresholds",
+      "parameter": "U8$1",
+      "estimate": -0.045,
+      "se": 0.143
+    },
+    {
+      "design": "ug10_5",
+      "level": "Within",
+      "class": "",
+      "section": "Means",
+      "parameter": "C#1",
+      "estimate": -0.5,
+      "se": 0.063
+    },
+    {
+      "design": "ug10_5",
+      "level": "Between",
+      "class": "",
+      "section": "Means",
+      "parameter": "CB#1",
+      "estimate": -0.358,
+      "se": 0.204
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-two-level-factor-mixture-references.R",
+    "generated_at": "2026-12-16T22:53:19+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/ex10.4.dat",
+        "sha256": "b15236b77cf399adeeebf9f277c005640496b49c0c9d5643cc393bc353057250"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/ex10.5.dat",
+        "sha256": "3c5a8edf829afc7999417ce9a8a33928d51536c88c5b2795852340e181f3142c"
+      }
+    ],
+    "source": "equivalence/two-level-factor-mixture, full Mplus 9.1.1, User's Guide examples 10.4 and 10.5, ESTIMATOR = ML, INFORMATION = OBSERVED; returned/ug10_4_fixed50.out, returned/means10_4_fixed50.out, returned/classes10_4.out, returned/ug10_5_gh30.out"
+  }
+}

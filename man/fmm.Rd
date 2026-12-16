@@ -22,7 +22,9 @@ fmm(
   profile_covariates = character(),
   factor_regressions = character(),
   direct_effects = character(),
-  rotation = "none"
+  rotation = "none",
+  cluster = NULL,
+  n_group_classes = 1
 )
 }
 \arguments{
@@ -116,6 +118,12 @@ factors: \code{"none"} (default, the form the model is estimated in),
 and its settings. The loadings are then reported rotated, with
 delta-method standard errors, and the fit has the tables
 \code{"factor_correlations"} and \code{"rotation"}. See \link{fmm-rotation}.}
+
+\item{cluster}{\code{NULL} (default), or the column of \code{data} naming the cluster
+of every person, for a two-level factor mixture: see \link{fmm-two-level}.}
+
+\item{n_group_classes}{With \code{cluster}, the number of classes of clusters;
+1 (default) gives the clusters a continuous factor instead.}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an
