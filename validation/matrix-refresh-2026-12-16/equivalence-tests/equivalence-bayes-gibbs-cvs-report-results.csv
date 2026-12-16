@@ -1,0 +1,25 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-bayes-gibbs.R","bayes-gibbs","lca_sep, K = 3: the posterior equals that of Stan and BayesLCA",4,0,FALSE,FALSE,0,0.0159999999999982,0.001,0.0180000000000007,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_small, K = 2: the posterior equals that of Stan and BayesLCA",4,0,FALSE,FALSE,0,0.0120000000000005,0.001,0.0139999999999958,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_sep, K = 3: the posterior equals that of Mplus",4,0,FALSE,FALSE,0,0.00199999999999889,0,0.00300000000000011,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_small, K = 2: the posterior equals that of Mplus",4,0,FALSE,FALSE,0,0.00199999999999889,0,0.00199999999999534,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_sep, K = 3: the posterior equals that of JStats",4,0,FALSE,FALSE,0,0.00199999999999889,0.001,0.00199999999999534,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_small, K = 2: the posterior equals that of JStats",4,0,FALSE,FALSE,0,0.00199999999999889,0,0.00200000000000244,4
+"test-bayes-gibbs.R","bayes-gibbs","lca_sep, K = 3: the chains mix and lie as near the ML estimate as Stan's",2,0,FALSE,FALSE,0,0.000999999999997669,0.001,0.00100000000000477,2
+"test-bayes-gibbs.R","bayes-gibbs","lpa_sep, VVI, K = 3, weak priors: the posterior equals that of Stan",4,0,FALSE,FALSE,0,0.00200000000000244,0.001,0.00300000000000011,4
+"test-bayes-gibbs.R","bayes-gibbs","lpa_sep, VVI, K = 3, weak priors: the posterior equals that of Mplus",4,0,FALSE,FALSE,0,0.00200000000000244,0,0.00300000000000011,4
+"test-bayes-gibbs.R","bayes-gibbs","lpa_sep, VVI, K = 3, weak priors: the means lie near the ML estimate",1,0,FALSE,FALSE,0,0.000999999999997669,0,0.000999999999997669,1
+"test-cvs-report.R","cvs-report","testthat results keep each block's outcome",12,0,FALSE,FALSE,0,0.0949999999999989,0.003,0.097999999999999,12
+"test-cvs-report.R","cvs-report","harness quantities keep their difference, tolerance and reference",12,0,FALSE,FALSE,0,0.017000000000003,0,0.0160000000000053,12
+"test-cvs-report.R","cvs-report","every other reason the harness fails a run reaches CVS as a failure",6,0,FALSE,FALSE,0,0.027000000000001,0,0.027000000000001,6
+"test-cvs-report.R","cvs-report","sweep statuses map to CVS statuses, and an unknown one stops",6,0,FALSE,FALSE,0,0.0309999999999988,0.001,0.0330000000000013,6
+"test-cvs-report.R","cvs-report","a report goes to the inbox and to tmp/cvs, or only to tmp/cvs when reporting is off",20,0,FALSE,FALSE,0,0.0730000000000004,0.00799999999999998,0.080999999999996,20
+"test-cvs-report.R","cvs-report","simulation recovery is an internal check in CVS, never a source",2,0,FALSE,FALSE,0,0.00200000000000244,0,0.00300000000000011,2
+"test-cvs-report.R","cvs-report","each kind of reference maps to its CVS axis and authority",4,0,FALSE,FALSE,0,0.00300000000000011,0.001,0.00399999999999778,4
+"test-cvs-report.R","cvs-report","an unknown commercial program stops with a classed error",5,0,FALSE,FALSE,0,0.0609999999999999,0,0.0609999999999999,5
+"test-cvs-report.R","cvs-report","assertions are tagged by the matrix's rules, and the untaggable are left as they are",14,0,FALSE,FALSE,0,0.0259999999999962,0.002,0.0289999999999964,14
+"test-cvs-report.R","cvs-report","tagging only adds fields: nothing is dropped, renamed or reordered",3,0,FALSE,FALSE,0,0.0210000000000008,0.001,0.0229999999999961,3
+"test-cvs-report.R","cvs-report","a saved report is tagged again with its own name, run, start and version",6,0,FALSE,FALSE,0,0.017000000000003,0,0.017000000000003,6
+"test-cvs-report.R","cvs-report","sweep checks reach CVS tagged with the reference their run recorded",4,0,FALSE,FALSE,0,0.00900000000000034,0,0.00900000000000034,4
+"test-cvs-report.R","cvs-report","the sweep's rules give every reference check a reference and stop on an unnamed check",4,0,FALSE,FALSE,0,0.00900000000000034,0,0.00800000000000267,4
+"test-cvs-report.R","cvs-report","every attribution rule of a reported test names references on one CVS axis",2,0,FALSE,FALSE,0,0.116,0,0.116,2

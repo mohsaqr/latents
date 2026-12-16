@@ -1,0 +1,511 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-accessors-additive.R","accessors-additive","the dense likelihood at coef() is the additive fit's log likelihood",1,0,FALSE,FALSE,0,0.0399999999999998,0,0.0409999999999999,1
+"test-accessors-additive.R","accessors-additive","the additive parameter tables are Wald inference from numDeriv's Hessian of the dense likelihood",11,0,FALSE,FALSE,0,4.958,0.007,4.965,11
+"test-accessors-additive.R","accessors-additive","the additive group posteriors are Bayes' rule on the dense densities",1,0,FALSE,FALSE,0,0.0109999999999992,0,0.0109999999999992,1
+"test-accessors-additive.R","accessors-additive","nobs() of the additive fit is the number of groups",1,0,FALSE,FALSE,0,0.00100000000000033,0,0.00200000000000067,1
+"test-accessors-additive.R","accessors-additive","nobs() of the additive fit is the number of groups lme4 counts",1,0,FALSE,FALSE,0,0.42,0.008,0.428,1
+"test-accessors-additive.R","accessors-additive","the cross-level estimates are the maximum of the published likelihood, continued by optim()",5,0,FALSE,FALSE,0,2.164,0.013,2.177,5
+"test-accessors-additive.R","accessors-additive","the cross-level group posteriors are Bayes' rule on the published likelihood",1,0,FALSE,FALSE,0,0.00399999999999956,0,0.00399999999999956,1
+"test-accessors-additive.R","accessors-additive","nobs() of the cross-level fit is the number of teams",1,0,FALSE,FALSE,0,0.000999999999999446,0,0.00100000000000122,1
+"test-accessors-additive.R","accessors-additive","nobs() of the cross-level fit is the number of teams lme4 counts",1,0,FALSE,FALSE,0,0.00600000000000023,0,0.00600000000000023,1
+"test-accessors-additive.R","accessors-additive","parameter_inference() refuses the cross-level families",1,0,FALSE,FALSE,0,0.0299999999999994,0.002,0.032,1
+"test-accessors-covariates.R","accessors-covariates","log likelihood, posteriors and nobs follow their definitions",3,0,FALSE,FALSE,0,0.00899999999999856,0,0.00900000000000034,3
+"test-accessors-covariates.R","accessors-covariates","estimates, standard errors and intervals agree with numDeriv on the dense likelihood",5,0,FALSE,FALSE,0,0.415000000000001,0,0.414999999999999,5
+"test-accessors-enumeration.R","accessors-enumeration","the grid's likelihoods, parameter counts and BIC equal mclust::mclustBIC()",6,0,FALSE,FALSE,0,0.228999999999999,0.001,0.228999999999999,6
+"test-accessors-enumeration.R","accessors-enumeration","three VVI profiles: mclust's EM started from latents' posteriors stays at latents' maximum",2,0,FALSE,FALSE,0,0.0169999999999995,0,0.0169999999999995,2
+"test-accessors-enumeration.R","accessors-enumeration","differences, best candidates and the knee follow from mclust's criteria",4,0,FALSE,FALSE,0,0.077,0,0.0780000000000012,4
+"test-accessors-growth.R","accessors-growth","one class: log likelihood, estimates and persons equal nlme::lme() by maximum likelihood",6,0,FALSE,FALSE,0,0.0829999999999984,0,0.0839999999999996,6
+"test-accessors-growth.R","accessors-growth","one class: standard errors, intervals and tests are the inverse numerical Hessian's",6,0,FALSE,FALSE,0,1.079,0,1.079,6
+"test-accessors-lpa.R","accessors-lpa","posteriors and log likelihood equal mclust's E-step at latents' estimates",2,0,FALSE,FALSE,0,0.00400000000000134,0.001,0.00499999999999901,2
+"test-accessors-lpa.R","accessors-lpa","the estimates are the maximum mclust's EM reaches from latents' posteriors",5,0,FALSE,FALSE,0,0.343,0.001,0.344000000000001,5
+"test-accessors-lpa.R","accessors-lpa","information criteria, entropy and classification summaries follow their definitions",5,0,FALSE,FALSE,0,0.0869999999999997,0,0.0879999999999974,5
+"test-accessors-lpa.R","accessors-lpa","standard errors are the inverse of numDeriv's Hessian of the dense likelihood",5,0,FALSE,FALSE,0,0.0460000000000029,0,0.0459999999999994,5
+"test-accessors-misc.R","accessors-misc","the pooled table, its summary and its intervals follow Rubin's rules (mice)",3,0,FALSE,FALSE,0,0.0620000000000012,0,0.0620000000000012,3
+"test-accessors-misc.R","accessors-misc","the pooled estimates and covariance matrix equal mitools::MIcombine()",3,0,FALSE,FALSE,0,0.152000000000001,0.001,0.154,3
+"test-accessors-misc.R","accessors-misc","the summary's likelihood range is a dense mixture likelihood at each imputation's estimates",1,0,FALSE,FALSE,0,0.00700000000000145,0,0.00800000000000267,1
+"test-accessors-misc.R","accessors-misc","diagnostics() tables follow their definitions from mclust's posteriors",6,0,FALSE,FALSE,0,0.0280000000000022,0,0.0279999999999987,6
+"test-accessors-misc.R","accessors-misc","the replicated log likelihood is mclust's maximum and the tolerance its definition",2,0,FALSE,FALSE,0,0.0209999999999972,0,0.0210000000000008,2
+"test-accessors-misc.R","accessors-misc","starting values read from a fit are mclust's maximum",3,0,FALSE,FALSE,0,0.0120000000000005,0,0.0120000000000005,3
+"test-accessors-misc.R","accessors-misc","every seed's refit reaches mclust's maximum",1,0,FALSE,FALSE,0,0.117000000000001,0.002,0.121000000000002,1
+"test-accessors-misc.R","accessors-misc","aligned profiles are the reference's nearest profiles, with mclust's estimates",1,0,FALSE,FALSE,0,0.225000000000001,0.01,0.236999999999998,1
+"test-accessors-misc.R","accessors-misc","the first stage of fit_staged() is mclust's single-level maximum",2,0,FALSE,FALSE,0,0.0269999999999975,0,0.0269999999999975,2
+"test-accessors-misc.R","accessors-misc","the second stage of fit_staged() maximises the two-level likelihood with the measurement held",3,0,FALSE,FALSE,0,0.239999999999998,0,0.240000000000002,3
+"test-accessors-mixture-regression.R","accessors-mixture-regression","one class: estimates and log likelihood equal lm() fitted by maximum likelihood",4,0,FALSE,FALSE,0,0.00499999999999901,0,0.00499999999999901,4
+"test-accessors-mixture-regression.R","accessors-mixture-regression","one class: the covariance is the ML-scaled vcov(lm), and inference follows from it",7,0,FALSE,FALSE,0,0.0749999999999993,0,0.0749999999999993,7
+"test-accessors-mixture-regression.R","accessors-mixture-regression","one class: fitted values and predictions equal lm()'s",2,0,FALSE,FALSE,0,0.0199999999999996,0,0.0199999999999996,2
+"test-accessors-selection.R","accessors-selection","compare_models() reports mclust's likelihoods, criteria and likelihood-ratio test",6,0,FALSE,FALSE,0,0.054000000000002,0,0.0549999999999997,6
+"test-accessors-selection.R","accessors-selection","enumerate_lca() reaches poLCA's maxima on the carcinoma data",3,0,FALSE,FALSE,0,1.122,0.001,1.126,3
+"test-accessors-selection.R","accessors-selection","one class of enumerate_regressions() is stats::lm()",2,0,FALSE,FALSE,0,0.0489999999999995,0,0.0480000000000018,2
+"test-accessors-selection.R","accessors-selection","the regression grid's likelihoods and criteria follow from each candidate's estimates",3,0,FALSE,FALSE,0,0.0289999999999999,0,0.0289999999999999,3
+"test-accessors-selection.R","accessors-selection","get_tree() carries the posterior mass consecutive candidates share",1,0,FALSE,FALSE,0,0.0150000000000006,0,0.0150000000000006,1
+"test-accessors-selection.R","accessors-selection","one group class of the additive family is two random-intercept models (lme4)",4,0,FALSE,FALSE,0,0.0139999999999993,0.002,0.0159999999999982,4
+"test-accessors-selection.R","accessors-selection","the family grid's likelihoods and criteria are the dense additive model's",3,0,FALSE,FALSE,0,0.0160000000000018,0,0.0160000000000018,3
+"test-accessors-selection.R","accessors-selection","the transition grid's likelihoods and criteria are the forward algorithm's",3,0,FALSE,FALSE,0,0.0489999999999995,0,0.0489999999999995,3
+"test-accessors-selection.R","accessors-selection","bootstrap_lrt()'s observed statistic is twice mclust's log-likelihood difference",4,0,FALSE,FALSE,0,1.539,0.00700000000000001,1.557,4
+"test-accessors-selection.R","accessors-selection","the bootstrap table's estimates are the maximum mclust's EM keeps",1,0,FALSE,FALSE,0,0.571000000000002,0.002,0.579999999999998,1
+"test-accessors-transitions.R","accessors-transitions","homogeneous lta(): estimates, standard errors and intervals equal the path likelihood's",9,0,FALSE,FALSE,0,1.231,0,1.231,9
+"test-accessors-transitions.R","accessors-transitions","homogeneous lta(): nobs() is the number of sequences",1,0,FALSE,FALSE,0,0.00199999999999889,0,0.00199999999999889,1
+"test-accessors-transitions.R","accessors-transitions","covariate lta(): estimates, covariance and Wald tables equal the path likelihood's",15,0,FALSE,FALSE,0,2.332,0.002,2.334,15
+"test-accessors-transitions.R","accessors-transitions","covariate lta(): posteriors are Bayes' rule over the paths, and nobs() counts the sequences",2,0,FALSE,FALSE,0,0.0069999999999979,0,0.00700000000000145,2
+"test-accessors-transitions.R","accessors-transitions","get_tna() and get_group_tna() of an lta() fit carry its enumerated expected transitions",4,0,FALSE,FALSE,0,1.612,0.002,1.615,4
+"test-accessors-transitions.R","accessors-transitions","get_tna() and get_group_tna() of a multilpa() fit count its modal sequences",3,0,FALSE,FALSE,0,0.0820000000000007,0,0.083000000000002,3
+"test-accessors-transitions.R","accessors-transitions","get_tna() and get_group_tna() of a multilpa() fit with a group covariate count its modal sequences",3,0,FALSE,FALSE,0,0.574999999999999,0.001,0.578000000000003,3
+"test-additive-engine.R","additive-engine","compact density equals the full-covariance Cholesky density",2,0,FALSE,FALSE,0,0.00400000000000134,0,0.00400000000000134,2
+"test-additive-engine.R","additive-engine","group posteriors are normalized and match Bayes' rule on dense densities",4,0,FALSE,FALSE,0,0.00600000000000023,0,0.00600000000000023,4
+"test-additive-engine.R","additive-engine","intercept moments match joint-Gaussian conditioning",1,0,FALSE,FALSE,0,0.00800000000000267,0,0.00799999999999912,1
+"test-additive-engine.R","additive-engine","one-indicator density equals numerical integration over the intercept",1,0,FALSE,FALSE,0,0.00199999999999889,0,0.00199999999999889,1
+"test-additive-families.R","additive-families","scores equal numerical derivatives for every family structure",1,0,FALSE,FALSE,0,0.0519999999999996,0,0.0519999999999996,1
+"test-additive-families.R","additive-families","fitted points are stationary and EM is monotone in the new families",10,0,FALSE,FALSE,0,0.381,0,0.382000000000001,10
+"test-additive-families.R","additive-families","shared means are pooled by precision when classes are unequal",4,0,FALSE,FALSE,0,0.0240000000000009,0,0.0240000000000009,4
+"test-additive-families.R","additive-families","class-specific within variances: compact density equals dense",1,0,FALSE,FALSE,0,0.0279999999999987,0,0.0279999999999987,1
+"test-additive-fit.R","additive-fit","the fitted point is stationary for the dense likelihood",4,0,FALSE,FALSE,0,0.620000000000001,0,0.623000000000001,4
+"test-additive-fit.R","additive-fit","the between-variance score equals a numerical derivative",2,0,FALSE,FALSE,0,0.0069999999999979,0.001,0.00800000000000267,2
+"test-additive-fit.R","additive-fit","with between variances held at zero, EM matches the group-level mixture",5,0,FALSE,FALSE,0,0.0420000000000016,0,0.0419999999999945,5
+"test-additive-methods.R","additive-methods","analytic scores equal numerical derivatives away from the optimum",1,0,FALSE,FALSE,0,0.0339999999999989,0,0.0339999999999989,1
+"test-additive-methods.R","additive-methods","observed information matches a numerical Hessian of the package likelihood",2,0,FALSE,FALSE,0,0.147999999999996,0,0.148000000000003,2
+"test-astra-core.R","astra-core","constant raw outcomes can have identified regression residuals (A03)",8,0,FALSE,FALSE,0,0.0339999999999989,0,0.0330000000000013,8
+"test-audit-extension-repairs.R","audit-extension-repairs","Gaussian regression MLE is stable under extreme predictor units",4,0,FALSE,FALSE,0,0.0159999999999982,0,0.017000000000003,4
+"test-audit-extension-repairs.R","audit-extension-repairs","binomial separation warning does not depend on predictor units",7,0,FALSE,FALSE,0,0.0229999999999961,0,0.0219999999999985,7
+"test-audit-extension-repairs.R","audit-extension-repairs","Gaussian regression information is stable around a large predictor origin",9,0,FALSE,FALSE,0,0.0220000000000056,0.001,0.0230000000000032,9
+"test-audit-ml3-optimizer.R","audit-ml3-optimizer","equal-variance step three reaches the retained higher regular maximum",9,0,FALSE,FALSE,0,3.691,0.002,3.693,9
+"test-audit-services-fixes.R","audit-services-fixes","weighted Gaussian residuals use the fitted distribution's weights",3,0,FALSE,FALSE,0,0.0110000000000028,0,0.0120000000000005,3
+"test-audit-services-fixes.R","audit-services-fixes","weighted categorical residuals use weighted cell counts",2,0,FALSE,FALSE,0,0.0259999999999962,0,0.0260000000000034,2
+"test-audit-services-fixes.R","audit-services-fixes","Rubin pooling handles both zero-variance limits",8,0,FALSE,FALSE,0,0.0140000000000029,0.001,0.0140000000000029,8
+"test-audit-services-fixes.R","audit-services-fixes","R3STEP estimates and errors are invariant to predictor units",6,0,FALSE,FALSE,0,0.149999999999999,0,0.150999999999996,6
+"test-bayes-constants.R","bayes-constants","bayes_constants() reproduces Latent GOLD 6.1's posterior modes",18,0,FALSE,FALSE,0,3.309,0.00900000000000001,3.325,18
+"test-bayes-constants.R","bayes-constants","bayes_constants() on binary items is BayesLCA's posterior mode",1,0,FALSE,FALSE,0,0.381,0.002,0.384,1
+"test-bayes-constants.R","bayes-constants","the variances constant's M-step is mclust's conjugate-prior M-step",4,0,FALSE,FALSE,0,0.920999999999999,0.002,0.927,4
+"test-bootstrap-inference.R","bootstrap-inference","the maximum bootstrapped is mclust's",2,0,FALSE,FALSE,0,0.158000000000001,0.001,0.158999999999999,2
+"test-bootstrap-inference.R","bootstrap-inference","bootstrap standard errors agree with MclustBootstrap within Monte Carlo error",2,0,FALSE,FALSE,0,27.365,0.078,28.006,2
+"test-censored-regression.R","censored-regression","one censored-normal class is AER::tobit, censored below, above and on both sides",9,0,FALSE,FALSE,0,0.445000000000007,0.004,0.454999999999998,9
+"test-censored-regression.R","censored-regression","one censored-normal class is censReg::censReg, censored below, above and on both sides",9,0,FALSE,FALSE,0,0.634,0.003,0.655000000000001,9
+"test-censored-regression.R","censored-regression","one weighted censored-normal class is AER::tobit with case weights",1,0,FALSE,FALSE,0,0.157999999999987,0,0.158999999999992,1
+"test-censored-regression.R","censored-regression","two censored-normal classes have the pnorm()/dnorm() likelihood",1,0,FALSE,FALSE,0,7.964,0.011,7.97500000000001,1
+"test-censored-regression.R","censored-regression","a Tobit mixture regression and CNORM trajectories are Mplus 9.1.1's",6,0,FALSE,FALSE,0,3.24100000000001,0.00600000000000001,3.24799999999999,6
+"test-censored-regression.R","censored-regression","heavy floor censoring, a three-class ceiling and CNORM trajectories with a ceiling are Mplus 9.1.1's",7,0,FALSE,FALSE,0,7.694,0.00900000000000001,7.703,7
+"test-cluster-robust-cr1.R","cluster-robust-cr1","the sandwich equals sandwich::vcovCL() with its default adjustment",1,0,FALSE,FALSE,0,0.00199999999999534,0,0.00199999999999534,1
+"test-cluster-robust-cr1.R","cluster-robust-cr1","a one-class robust regression reproduces sandwich::vcovCL()",1,0,FALSE,FALSE,0,0.0100000000000051,0,0.0100000000000051,1
+"test-cluster-robust-cr1.R","cluster-robust-cr1","the sandwich is the hand-built CR1 variance",1,0,FALSE,FALSE,0,0.00100000000000477,0,0.00100000000000477,1
+"test-cluster-robust-cr1.R","cluster-robust-cr1","a one-class robust regression gives the hand-built CR1 standard errors",1,0,FALSE,FALSE,0,0.00900000000000034,0,0.00999999999999091,1
+"test-constraints-coefficients.R","constraints-coefficients","fixed and equal coefficients are Mplus 9.1.1's (ML)",15,0,FALSE,FALSE,0,0.0439999999999969,0,0.0450000000000017,15
+"test-constraints-coefficients.R","constraints-coefficients","fixed and equal coefficients are Mplus 9.1.1's (MLR)",15,0,FALSE,FALSE,0,0.0659999999999883,0.00199999999999995,0.0679999999999978,15
+"test-constraints-coefficients.R","constraints-coefficients","fixed and equal coefficients are Latent GOLD 6.1's",15,0,FALSE,FALSE,0,0.0229999999999961,0,0.0229999999999961,15
+"test-constraints-coefficients.R","constraints-coefficients","the zero class of example 7.25 is pscl's zero-inflated Poisson regression",3,0,FALSE,FALSE,0,0.701000000000008,0.001,0.705999999999989,3
+"test-constraints-coefficients.R","constraints-coefficients","a slope equal in every class is flexmix's fixed coefficient",3,0,FALSE,FALSE,0,1.595,0.00900000000000001,1.60299999999999,3
+"test-constraints-coefficients.R","constraints-coefficients","pois2 is the maximum, Hessian and sandwich of its definition",4,0,FALSE,FALSE,0,0.0769999999999982,0,0.0769999999999982,4
+"test-constraints-covariates.R","constraints-covariates","constraints with a membership covariate are Mplus 9.1.1's (ML)",10,0,FALSE,FALSE,0,0.141000000000005,0.003,0.143999999999991,10
+"test-constraints-covariates.R","constraints-covariates","constraints with a membership covariate are Mplus 9.1.1's (MLR)",10,0,FALSE,FALSE,0,0.0379999999999967,0,0.0379999999999967,10
+"test-constraints-covariates.R","constraints-covariates","constraints with a membership covariate are Latent GOLD 6.1's",10,0,FALSE,FALSE,0,0.0330000000000013,0,0.0330000000000013,10
+"test-constraints-parameters.R","constraints-parameters","fixed and equal means, variances and proportions are Mplus 9.1.1's (ML)",19,0,FALSE,FALSE,0,0.210000000000008,0.001,0.210999999999999,19
+"test-constraints-parameters.R","constraints-parameters","fixed and equal means, variances and proportions are Mplus 9.1.1's (MLR)",19,0,FALSE,FALSE,0,0.0820000000000078,0,0.0829999999999984,19
+"test-constraints-parameters.R","constraints-parameters","fixed and equal means, variances and proportions are Latent GOLD 6.1's",15,0,FALSE,FALSE,0,0.0400000000000063,0,0.0409999999999968,15
+"test-constraints-parameters.R","constraints-parameters","the constrained maximum is the maximum of the model's definition",3,0,FALSE,FALSE,0,0.0529999999999973,0.001,0.054000000000002,3
+"test-constraints-parameters.R","constraints-parameters","with one proportion fixed, the errors are the inverse Hessian of the definition",3,0,FALSE,FALSE,0,0.144000000000005,0.002,0.146000000000001,3
+"test-constraints-parameters.R","constraints-parameters","equal proportions are mclust's equalPro, MoEClust's and Rmixmod's",12,0,FALSE,FALSE,0,1.991,0.00800000000000001,2.014,12
+"test-constraints-transitions.R","constraints-transitions","fixed and equal transition probabilities are Mplus 9.1.1's (ML)",10,0,FALSE,FALSE,0,0.156999999999982,0.002,0.159999999999997,10
+"test-constraints-transitions.R","constraints-transitions","fixed and equal transition probabilities are Mplus 9.1.1's (MLR)",10,0,FALSE,FALSE,0,0.0240000000000009,0,0.0240000000000009,10
+"test-constraints-transitions.R","constraints-transitions","fixed and equal transition probabilities are Latent GOLD 6.1's",5,0,FALSE,FALSE,0,0.00900000000001455,0.001,0.00999999999999091,5
+"test-constraints-transitions.R","constraints-transitions","the constrained maximum is that of depmixS4's likelihood",6,0,FALSE,FALSE,0,14.136,0.003,14.15,6
+"test-covariate-measurement.R","covariate-measurement","every measurement model reproduces the likelihood written from its definition",2,0,FALSE,FALSE,0,0.207999999999998,0.00199999999999995,0.214999999999975,2
+"test-covariate-measurement.R","covariate-measurement","full-covariance standard errors match a numerical information matrix of the package likelihood",3,0,FALSE,FALSE,0,0.238,0.001,0.240000000000009,3
+"test-covariate-missing.R","covariate-missing","a FIML covariate fit reproduces the observed-data likelihood",2,0,FALSE,FALSE,0,0.38300000000001,0,0.384999999999991,2
+"test-covariate-missing.R","covariate-missing","scores and standard errors with missing indicators match numerical ones",3,0,FALSE,FALSE,0,2.79900000000001,0.001,2.803,3
+"test-covariate-slopes.R","covariate-slopes","slopes by group class reproduce the likelihood written from its definition",2,0,FALSE,FALSE,0,1.893,0.001,1.89699999999999,2
+"test-covariate-slopes.R","covariate-slopes","scores and standard errors with slopes by group class match numerical ones",4,0,FALSE,FALSE,0,0.673000000000002,0.001,0.675999999999988,4
+"test-covariates.R","covariates","one-step covariates recover slopes and have consistent diagnostics",21,0,FALSE,FALSE,0,0.120000000000005,0.002,0.126000000000005,21
+"test-cross-level.R","cross-level","full cross-level likelihood equals the published formula",5,0,FALSE,FALSE,1,0.14500000000001,0,0.146000000000015,4
+"test-cross-level.R","cross-level","restricted cross-level is the product of its two profile models",4,0,FALSE,FALSE,1,0.168999999999983,0,0.171999999999997,3
+"test-cross-level.R","cross-level","the full cross-level EM reaches a stationary point of the formula",2,0,FALSE,FALSE,1,0.762,0.001,0.763999999999982,1
+"test-cross-level.R","cross-level","with one group class the cross-level likelihood is mclust's VVI maximum plus the group means' normal",1,0,FALSE,FALSE,0,0.122000000000014,0,0.124000000000024,1
+"test-descriptives.R","descriptives","a data frame's descriptives equal base R and the ANOVA intraclass correlation",1,0,FALSE,FALSE,0,0.0289999999999964,0,0.02800000000002,1
+"test-descriptives.R","descriptives","a fit's descriptives are those of the data it was fitted to",3,0,FALSE,FALSE,0,0.287000000000006,0.003,0.292999999999978,3
+"test-descriptives.R","descriptives","ICC(2) equals multilevel and psych with unequal groups",3,0,FALSE,FALSE,0,0.0180000000000007,0.001,0.0250000000000057,3
+"test-descriptives.R","descriptives","with balanced groups every statistic equals multilevel, psych, misty and lme4",4,0,FALSE,FALSE,0,0.0520000000000209,0.001,0.0570000000000164,4
+"test-descriptives.R","descriptives","Mplus prints a maximum-likelihood intraclass correlation close to the ANOVA one",1,0,FALSE,FALSE,0,0.0029999999999859,0,0.0029999999999859,1
+"test-direct-effects-m3.R","direct-effects-m3","direct effects by class and on ordinal and count indicators are Mplus 9.1.1's (ML)",40,0,FALSE,FALSE,0,1.09200000000001,0.003,1.095,40
+"test-direct-effects-m3.R","direct-effects-m3","their robust errors are Mplus 9.1.1's MLR errors",40,0,FALSE,FALSE,0,0.846000000000004,0.001,0.844999999999999,40
+"test-direct-effects-m3.R","direct-effects-m3","direct effects by class and on ordinal and count indicators are Latent GOLD 6.1's",40,0,FALSE,FALSE,0,0.813999999999993,0,0.814000000000021,40
+"test-direct-effects-m3.R","direct-effects-m3","class-varying effects on every continuous indicator are MoEClust's expert network",12,0,FALSE,FALSE,0,8.119,0.00600000000000001,8.13,12
+"test-direct-effects-m3.R","direct-effects-m3","one class: the effects are those of glm, polr, vglm(acat), glm.nb and zeroinfl",8,0,FALSE,FALSE,0,0.324000000000012,0.002,0.329999999999984,8
+"test-direct-effects-m3.R","direct-effects-m3","a Poisson effect by class is the maximum of the model's definition",3,0,FALSE,FALSE,0,0.879999999999995,0.002,0.881,3
+"test-direct-effects-m3.R","direct-effects-m3","a cumulative-logit effect is the maximum of the model's definition",3,0,FALSE,FALSE,0,1.06,0.001,1.06100000000001,3
+"test-direct-effects.R","direct-effects","a direct effect agrees with Latent GOLD",6,0,FALSE,FALSE,0,0.396000000000015,0.002,0.399000000000001,6
+"test-enumeration.R","enumeration","Kneedle reproduces a hand-worked curve and a published value",7,0,FALSE,FALSE,0,0.00600000000000023,0,0.00600000000000023,7
+"test-extra-indicators.R","extra-indicators","fits agree with Latent GOLD 6.1",2,0,FALSE,FALSE,0,18.592,0.011,18.609,2
+"test-extra-indicators.R","extra-indicators","the ordinal M-step maximizes its concave objective",3,0,FALSE,FALSE,0,0.00399999999999068,0,0.0040000000000191,3
+"test-features-direct-effects.R","features-direct-effects","one profile is a linear regression of each indicator",4,0,FALSE,FALSE,0,0.0130000000000052,0,0.0130000000000052,4
+"test-features-ml-three-step.R","features-ml-three-step","the step-three likelihood is the fixed-error mixture of Vermunt (2010)",3,0,FALSE,FALSE,0,1.24700000000001,0.003,1.251,3
+"test-features-ml-three-step.R","features-ml-three-step","the step-three model reaches the best of many random starts",2,0,FALSE,FALSE,0,0.760999999999996,0.001,0.760999999999996,2
+"test-fit-statistics.R","fit-statistics","goodness_of_fit() matches Latent GOLD's chi-squared statistics",16,0,FALSE,FALSE,0,0.0660000000000025,0,0.0660000000000025,16
+"test-fit-statistics.R","fit-statistics","goodness_of_fit() matches Mplus TECH10 and poLCA",5,0,FALSE,FALSE,0,0.168999999999983,0.002,0.170999999999992,5
+"test-fit-statistics.R","fit-statistics","goodness_of_fit(iter = ) agrees with Latent GOLD's bootstrap p of L-squared",1,0,FALSE,FALSE,0,10.668,0.016,10.759,1
+"test-fit-statistics.R","fit-statistics","get_response_patterns() matches Mplus TECH10's response patterns",2,0,FALSE,FALSE,0,0.0159999999999627,0,0.0149999999999864,2
+"test-fit-statistics.R","fit-statistics","wald_test() matches Mplus MODEL TEST and Latent GOLD's Wald(=)",5,0,FALSE,FALSE,0,0.153999999999996,0,0.156000000000006,5
+"test-fit-statistics.R","fit-statistics","score_tests() matches Latent GOLD's ScoreTest for categorical items",4,0,FALSE,FALSE,0,7.68099999999998,0,7.68200000000002,4
+"test-fit-statistics.R","fit-statistics","score_tests() matches Mplus MODINDICES and Latent GOLD for continuous items",4,0,FALSE,FALSE,0,3.13200000000001,0.002,3.13499999999999,4
+"test-fit-statistics.R","fit-statistics","compare_models(test = ""vuong"") matches Latent GOLD's Vuong output",2,0,FALSE,FALSE,0,0.209000000000003,0.001,0.20999999999998,2
+"test-fit-statistics.R","fit-statistics","get_indicator_entropy() matches Mplus's univariate entropy",4,0,FALSE,FALSE,0,0.0739999999999554,0,0.0750000000000455,4
+"test-fit-statistics.R","fit-statistics","get_moment_residuals() matches Mplus RESIDUAL and TECH7",2,0,FALSE,FALSE,0,0.0330000000000155,0,0.0329999999999586,2
+"test-fit-statistics.R","fit-statistics","AIC3 matches Latent GOLD's AIC3 (based on LL)",2,0,FALSE,FALSE,0,0.00499999999999545,0.001,0.00600000000002865,2
+"test-fmm-categorical.R","fmm-categorical","the aligned order carries the delta method's standard errors",6,0,FALSE,FALSE,0,0.221000000000004,0,0.221000000000004,6
+"test-fmm-categorical.R","fmm-categorical","fmm() reaches Latent GOLD's maximum on every categorical factor mixture",1,0,FALSE,FALSE,0,0.0029999999999859,0,0.00200000000000955,1
+"test-fmm-categorical.R","fmm-categorical","the random-effect latent class model reaches randomLCA's maximum",1,0,FALSE,FALSE,0,0.00200000000000955,0,0.00200000000000955,1
+"test-fmm-categorical.R","fmm-categorical","ex7.27 reaches the converged-integral maximum JStats states",1,0,FALSE,FALSE,0,0.00200000000000955,0,0.00199999999995271,1
+"test-fmm-categorical.R","fmm-categorical","fmm() and Mplus reach the same maxima; Mplus's log likelihood carries its rule's error",4,0,FALSE,FALSE,0,2.31299999999999,0.03,2.34300000000002,4
+"test-fmm-categorical.R","fmm-categorical","fmm()'s estimates and robust errors agree with Mplus",2,0,FALSE,FALSE,0,0.149000000000001,0.002,0.151999999999987,2
+"test-fmm-categorical.R","fmm-categorical","Mplus's posted ex7.27 log likelihoods are those of its 15-point rule",1,0,FALSE,FALSE,0,0.00200000000000955,0,0.00200000000000955,1
+"test-fmm-rotation.R","fmm-rotation","one class: rotated loadings, factor correlations and errors are Mplus's ESEM",11,0,FALSE,FALSE,0,7.65299999999996,0.00700000000000001,7.66900000000004,11
+"test-fmm-rotation.R","fmm-rotation","two classes: the mixture EFA of Mplus under geomin and oblimin rotations",9,0,FALSE,FALSE,0,15.425,0.014,15.444,9
+"test-fmm-rotation.R","fmm-rotation","Mplus User's Guide example 4.4: exploratory factor mixture analysis",10,0,FALSE,FALSE,0,5.29100000000005,0.004,5.29599999999999,10
+"test-fmm-rotation.R","fmm-rotation","one class: rotated loadings and factor correlations are Latent GOLD's",7,0,FALSE,FALSE,0,2.02799999999996,0.002,2.03200000000004,7
+"test-fmm-rotation.R","fmm-rotation","two classes: rotated loadings and factor correlations are Latent GOLD's",3,0,FALSE,FALSE,0,9.30200000000002,0.005,9.31099999999998,3
+"test-fmm-rotation.R","fmm-rotation","criterion values and rotated loadings are GPArotation's",2,0,FALSE,FALSE,0,4.79399999999998,0.00700000000000001,4.81100000000004,2
+"test-fmm-rotation.R","fmm-rotation","Kaiser-normalized varimax is that of stats::varimax() on factanal()'s loadings",1,0,FALSE,FALSE,0,0.620000000000005,0.001,0.62299999999999,1
+"test-fmm-rotation.R","fmm-rotation","rotated loadings, factor correlations and delta-method errors are lavaan's",6,0,FALSE,FALSE,0,2.77800000000002,0.003,2.81299999999999,6
+"test-fmm-structural.R","fmm-structural","fit statistics of the structural factor mixtures are Mplus's",14,0,FALSE,FALSE,0,0.0149999999999864,0,0.0149999999999864,14
+"test-fmm-structural.R","fmm-structural","estimates and MLR errors of the structural factor mixtures are Mplus's",12,0,FALSE,FALSE,0,0.853000000000065,0.001,0.854000000000042,12
+"test-fmm-structural.R","fmm-structural","standardized estimates and their errors are Mplus's",42,0,FALSE,FALSE,0,3.005,0.00600000000000001,3.00999999999999,42
+"test-fmm-structural.R","fmm-structural","R-square by class is Mplus's",14,0,FALSE,FALSE,0,0.879000000000019,0.001,0.880999999999972,14
+"test-fmm-structural.R","fmm-structural","factor scores are Mplus's saved FSCORES",16,0,FALSE,FALSE,0,0.76400000000001,0.001,0.766000000000076,16
+"test-fmm-structural.R","fmm-structural","the structural factor mixtures have Latent GOLD's maximum and estimates",12,0,FALSE,FALSE,0,0.3599999999999,0.003,0.363000000000056,12
+"test-fmm-structural.R","fmm-structural","standard errors of the structural factor mixtures are Latent GOLD's",4,0,FALSE,FALSE,0,0.344000000000051,0.001,0.345000000000027,4
+"test-fmm-structural.R","fmm-structural","Latent GOLD's class effect on a regressed factor is another parameter",2,0,FALSE,FALSE,0,0.158999999999992,0,0.158999999999992,2
+"test-fmm-structural.R","fmm-structural","posterior-weighted factor scores are Latent GOLD's",5,0,FALSE,FALSE,0,0.296000000000049,0,0.296000000000049,5
+"test-fmm-structural.R","fmm-structural","coef(), vcov() and as.data.frame() carry the numbers of Mplus and Latent GOLD",5,0,FALSE,FALSE,0,0.0489999999999782,0,0.0489999999999782,5
+"test-fmm-structural.R","fmm-structural","one profile with regressions is lavaan's structural equation model",10,0,FALSE,FALSE,0,0.225999999999999,0.002,0.232999999999947,10
+"test-fmm-structural.R","fmm-structural","standardized estimates, R-square and factor scores of one profile are lavaan's",17,0,FALSE,FALSE,0,0.256999999999948,0.003,0.269999999999982,17
+"test-fmm.R","fmm","mixtures of factor analysers: log likelihood, parameter count and BIC are pgmm's",5,0,FALSE,FALSE,0,0.0109999999999673,0,0.0110000000000809,5
+"test-fmm.R","fmm","mixtures of factor analysers: implied proportions, means and covariances are pgmm's",1,0,FALSE,FALSE,0,1.79000000000008,0,1.78999999999996,1
+"test-fmm.R","fmm","log likelihoods are OpenMx's: mixtures of factor analysers and FMM-1 to FMM-4R (one_factor)",3,0,FALSE,FALSE,0,0.00599999999997181,0,0.00499999999999545,3
+"test-fmm.R","fmm","mixtures of factor analysers: estimates and ML errors are Mplus's (one_factor, q = 1)",3,0,FALSE,FALSE,0,0.437000000000012,0.001,0.437999999999988,3
+"test-fmm.R","fmm","FMM-1 to FMM-3: estimates and ML errors are Mplus's (one_factor)",3,0,FALSE,FALSE,0,1.14300000000003,0,1.14300000000003,3
+"test-fmm.R","fmm","FMM-2: robust errors and the MLR scaling correction are Mplus's",2,0,FALSE,FALSE,0,0.183999999999969,0,0.182999999999993,2
+"test-fmm.R","fmm","one profile is the factor analysis model of factanal() and of Mplus",2,0,FALSE,FALSE,0,0.0750000000000455,0.001,0.0760000000000218,2
+"test-fmm.R","fmm","fmm() reproduces the User's Guide factor mixtures ex7.17 and ex7.26",6,0,FALSE,FALSE,0,9.78099999999995,0.00900000000000001,9.79300000000001,6
+"test-fmm.R","fmm","enumerate_fmm() candidates are pgmm's mixtures of factor analysers at one and two profiles",2,0,FALSE,FALSE,0,4.26200000000006,0.005,4.27199999999993,2
+"test-growth-calendar-reference.R","growth-calendar-reference","a one-class calendar-year random slope matches lme4",4,0,FALSE,FALSE,0,0.388000000000034,0.002,0.389999999999986,4
+"test-growth-correlated.R","growth-correlated","the correlated likelihood equals a dense computation",6,0,FALSE,FALSE,0,18.139,0.0139999999999999,18.153,6
+"test-growth-correlated.R","growth-correlated","conditional predictions add the empirical Bayes effects with the process",4,0,FALSE,FALSE,0,3.09400000000005,0.001,3.09500000000003,4
+"test-growth-distal.R","growth-distal","User's Guide example 8.6 agrees with Mplus, ML and MLR",137,0,FALSE,FALSE,0,0.350999999999999,0.002,0.353000000000065,137
+"test-growth-distal.R","growth-distal","a three-category distal outcome agrees with Mplus, ordinal and nominal",124,0,FALSE,FALSE,0,0.159000000000106,0.002,0.160999999999945,124
+"test-growth-distal.R","growth-distal","class-specific occasion variances and growth covariances agree with Mplus",59,0,FALSE,FALSE,0,0.107999999999947,0,0.109000000000037,59
+"test-growth-distal.R","growth-distal","latents' robust covariance is Mplus's MLR with the factor n / (n - 1)",3,0,FALSE,FALSE,0,0.0080000000000382,0,0.0080000000000382,3
+"test-growth-distal.R","growth-distal","the likelihood is that of the growth factors integrated numerically",1,0,FALSE,FALSE,0,0.285999999999945,0,0.285999999999945,1
+"test-growth-distal.R","growth-distal","Latent GOLD's 10-node rule is reproduced, and differs from the model's value",6,0,FALSE,FALSE,0,0.435000000000059,0,0.436000000000035,6
+"test-growth-integrated.R","growth-integrated","the censored growth mixture is Mplus 9.1.1's (User's Guide example 8.3)",53,0,FALSE,FALSE,0,10.279,0.00099999999999989,10.2809999999999,53
+"test-growth-integrated.R","growth-integrated","the ordinal growth mixture is Mplus 9.1.1's (User's Guide example 8.4)",50,0,FALSE,FALSE,0,35.8209999999999,0.073,35.897,50
+"test-growth-integrated.R","growth-integrated","the zero-inflated Poisson growth mixture is Mplus 9.1.1's (example 8.5, part 1)",64,0,FALSE,FALSE,0,85.655,0.00500000000000034,85.664,64
+"test-growth-integrated.R","growth-integrated","Mplus's negative binomial maximum of example 8.5 is a three-person class",4,0,FALSE,FALSE,1,24.1780000000001,0.00499999999999989,24.184,3
+"test-growth-integrated.R","growth-integrated","latents under Latent GOLD 6.1's quadrature reproduces its likelihood and estimates",7,0,FALSE,FALSE,0,61.298,0.00999999999999979,61.3120000000001,7
+"test-growth-integrated.R","growth-integrated","one class is the exact maximum likelihood GLMM with a random intercept and slope",8,0,FALSE,FALSE,0,1.91100000000006,0.00100000000000033,1.91200000000003,8
+"test-growth-integrated.R","growth-integrated","one adaptive point is lme4::glmer's Laplace approximation",2,0,FALSE,FALSE,0,0.311999999999898,0.00099999999999989,0.313999999999851,2
+"test-growth-integrated.R","growth-integrated","one adaptive point is ordinal::clmm's Laplace approximation",3,0,FALSE,FALSE,1,2.09300000000007,0.00099999999999989,2.09500000000003,2
+"test-growth-integrated.R","growth-integrated","one class is GLMMadaptive's negative binomial and zero-inflated Poisson models",7,0,FALSE,FALSE,0,2.97299999999996,0.00499999999999989,3.01999999999998,7
+"test-growth-mixture.R","growth-mixture","analytic growth scores equal numerical derivatives",4,0,FALSE,FALSE,0,8.07299999999987,0.0150000000000001,8.08799999999997,4
+"test-growth-mixture.R","growth-mixture","observed standard errors equal the inverse numerical Hessian",1,0,FALSE,FALSE,0,0.628000000000156,0,0.627999999999929,1
+"test-growth-mixture.R","growth-mixture","the growth mixture likelihood equals an independent dense likelihood",9,0,FALSE,FALSE,0,6.298,0.00499999999999989,6.30300000000011,9
+"test-growth-occasion.R","growth-occasion","one class: log likelihood, fixed effects and variances equal nlme::lme(varIdent)",5,0,FALSE,FALSE,0,3.16699999999992,0.00100000000000033,3.16799999999989,5
+"test-growth-occasion.R","growth-occasion","two classes: the log likelihood equals the dense marginal likelihood",2,0,FALSE,FALSE,0,14.1270000000002,0.00099999999999989,14.1279999999999,2
+"test-growth-predict.R","growth-predict","conditional curves match a dense empirical Bayes computation",2,0,FALSE,FALSE,0,1.09799999999996,0.00300000000000011,1.10100000000011,2
+"test-growth-r3step.R","growth-r3step","r3step on a growth mixture maximizes the fixed-error likelihood",4,0,FALSE,FALSE,0,1.13900000000012,0.00099999999999989,1.13999999999987,4
+"test-growth-two-part.R","growth-two-part","random intercepts of both parts: Mplus started at latents' estimates stays there",35,0,FALSE,FALSE,0,376.821,0.012,376.853,35
+"test-growth-two-part.R","growth-two-part","Mplus's own starts stop at a lower maximum of that model, which latents reproduces",2,0,FALSE,FALSE,0,0.0679999999999836,0.00100000000000033,0.0679999999999836,2
+"test-growth-two-part.R","growth-two-part","a random slope of the continuous part as well: the same maximum from each program's starts",37,0,FALSE,FALSE,0,260.286,0.336,260.638,37
+"test-growth-two-part.R","growth-two-part","positive = ""normal"" is Mplus's two-part model of the untransformed amounts (TRANSFORM = NONE)",20,0,FALSE,FALSE,0,9.01200000000017,0.00800000000000001,9.02100000000019,20
+"test-growth-two-part.R","growth-two-part","random intercepts of both parts: Latent GOLD 6.1's likelihood, estimates and standard errors",4,0,FALSE,FALSE,0,56.482,0.00199999999999978,56.4869999999999,4
+"test-growth-two-part.R","growth-two-part","one class is GLMMadaptive's hurdle lognormal model with correlated random intercepts",4,0,FALSE,FALSE,0,14.5439999999999,0.00100000000000033,14.546,4
+"test-growth-two-part.R","growth-two-part","a random slope in the binary part: GLMMadaptive's hurdle model with three random effects",4,0,FALSE,FALSE,0,171.183,0.00499999999999989,171.198,4
+"test-indicator-families.R","indicator-families","one censored profile is AER::tobit, censored below, above and on both sides",9,0,FALSE,FALSE,0,0.20699999999988,0,0.209999999999582,9
+"test-indicator-families.R","indicator-families","one zero-inflated profile is pscl::zeroinfl, Poisson and negative binomial",6,0,FALSE,FALSE,0,0.458000000000084,0.00099999999999989,0.46100000000024,6
+"test-indicator-families.R","indicator-families","one negative-binomial profile is MASS::glm.nb",2,0,FALSE,FALSE,0,0.0430000000001201,0.00099999999999989,0.0459999999998217,2
+"test-indicator-families.R","indicator-families","one cumulative ordinal profile is MASS::polr, logistic and probit",6,0,FALSE,FALSE,0,0.105000000000018,0.00100000000000033,0.108000000000175,6
+"test-indicator-families.R","indicator-families","a two-profile Poisson mixture is flexmix's",2,0,FALSE,FALSE,0,0.416000000000167,0.00099999999999989,0.41800000000012,2
+"test-indicator-families.R","indicator-families","two profiles of mixed families have the pnorm()/dnorm()/dnbinom() likelihood",1,0,FALSE,FALSE,0,0.771000000000186,0.00099999999999989,0.771999999999935,1
+"test-indicator-families.R","indicator-families","ten indicator-family models and UG ex7.11 are Mplus 9.1.1's",7,0,FALSE,FALSE,0,39.8040000000001,0.032,39.846,7
+"test-indicator-families.R","indicator-families","censored, count, zero-inflated and cumulative-logit fits are Latent GOLD 6.1's",2,0,FALSE,FALSE,0,43.6529999999998,0.0500000000000003,43.7109999999998,2
+"test-indicator-families.R","indicator-families","the cumulative probit differs from Latent GOLD's by 1.9e-4 in log likelihood",2,0,FALSE,FALSE,0,5.18599999999969,0.00499999999999989,5.19200000000001,2
+"test-inference-fixed-measurement.R","inference-fixed-measurement","held-measurement standard errors match an independent numerical information",5,0,FALSE,FALSE,0,0.44800000000032,0,0.449000000000069,5
+"test-inference-fixed-measurement.R","inference-fixed-measurement","holding only the means leaves the variances estimated and correct",8,0,FALSE,FALSE,0,1.39699999999993,0.00199999999999978,1.39899999999989,8
+"test-joint-survival.R","joint-survival","one class is lcmm::Jointlcmm()'s",5,0,FALSE,FALSE,1,0.44800000000032,0,0.460999999999785,4
+"test-joint-survival.R","joint-survival","two classes with class-specific Weibull hazards are lcmm::Jointlcmm()'s",13,0,FALSE,FALSE,4,6.779,0.00200000000000022,6.78099999999995,9
+"test-joint-survival.R","joint-survival","Weibull hazards proportional between the classes are lcmm's hazardtype PH",6,0,FALSE,FALSE,2,3.84799999999996,0.00199999999999978,3.84999999999991,4
+"test-joint-survival.R","joint-survival","a growth mixture with a Cox time to an event is Mplus 9.1.1's",5,0,FALSE,FALSE,0,6.1850000000004,0.00299999999999967,6.18899999999985,5
+"test-joint-survival.R","joint-survival","the Cox joint model's standard errors are those of the profile likelihood, and Mplus's those of its baseline convention",11,0,FALSE,FALSE,0,20.2370000000001,0.004,20.2429999999999,11
+"test-known-class-growth-lta.R","known-class-growth-lta","User's Guide ex8.13, a transition model with a known class, is Mplus 9.1.1's",5,0,FALSE,FALSE,0,15.364,0.00500000000000034,15.3710000000001,5
+"test-known-class-growth-lta.R","known-class-growth-lta","User's Guide ex8.8, a growth mixture with a known class, is Mplus 9.1.1's (MLR)",5,0,FALSE,FALSE,0,27.067,0.00599999999999978,27.0750000000003,5
+"test-known-class-growth-lta.R","known-class-growth-lta","case 19's growth models with three known classes are Mplus 9.1.1's",9,0,FALSE,FALSE,0,38.4089999999997,0.00800000000000001,38.4189999999999,9
+"test-known-class-growth-lta.R","known-class-growth-lta","case 19's transition models with known classes are Mplus 9.1.1's",10,0,FALSE,FALSE,0,7.26999999999998,0.00900000000000034,7.28099999999995,10
+"test-known-class-growth-lta.R","known-class-growth-lta","case 19's small twins are Mplus 9.1.1's",8,0,FALSE,FALSE,0,2.78099999999995,0.00299999999999967,2.78499999999985,8
+"test-known-class-growth-lta.R","known-class-growth-lta","latent class growth with known classes is lcmm::hlme's with the known class in classmb",4,0,FALSE,FALSE,0,32.9059999999999,0.004,32.9139999999998,4
+"test-known-class-growth-lta.R","known-class-growth-lta","ex8.13's transition model with a known class is LMest's with the class on the initial and transition logits",3,0,FALSE,FALSE,0,40.607,0.028,40.6550000000002,3
+"test-known-class-growth-lta.R","known-class-growth-lta","latent class growth with known classes is Latent GOLD 6.1's with g on the classes",9,0,FALSE,FALSE,0,3.08000000000038,0.00099999999999989,3.08100000000013,9
+"test-known-class-growth-lta.R","known-class-growth-lta","ex8.13's transition model with a known class is Latent GOLD 6.1's with g on the dynamics",5,0,FALSE,FALSE,0,17.174,0.00700000000000012,17.183,5
+"test-latents-controls.R","latents-controls","OPG standard errors reproduce glca on the same data",3,0,FALSE,FALSE,0,0.184999999999945,0,0.184999999999945,3
+"test-lmr.R","lmr","the Imhof tail matches exact weighted chi-square probabilities",10,0,FALSE,FALSE,0,0.411000000000058,0,0.411000000000058,10
+"test-lmr.R","lmr","VLMR and adjusted LMR agree with Latent GOLD",2,0,FALSE,FALSE,0,9.85500000000002,0.0180000000000002,9.8760000000002,2
+"test-local-dependence.R","local-dependence","a jointly modelled pair agrees with Latent GOLD's class-specific association",5,0,FALSE,FALSE,0,0.6550000000002,0.00099999999999989,0.657999999999902,5
+"test-local-dependence.R","local-dependence","a covariance for a continuous pair agrees with Latent GOLD",6,0,FALSE,FALSE,0,0.260000000000218,0.00199999999999978,0.26299999999992,6
+"test-lta-acceleration.R","lta-acceleration","scaled homogeneous messages and counts match the log recursion",12,0,FALSE,FALSE,0,0.0529999999998836,0,0.0530000000003383,12
+"test-lta-acceleration.R","lta-acceleration","the general per-group per-occasion kernel preserves log messages",6,0,FALSE,FALSE,0,0.0089999999995598,0,0.00900000000001455,6
+"test-lta-completion.R","lta-completion","partial measurement invariance is Mplus 9.1.1's",3,0,FALSE,FALSE,0,0.0100000000002183,0,0.00999999999976353,3
+"test-lta-completion.R","lta-completion","a categorical direct effect is Mplus 9.1.1's",3,0,FALSE,FALSE,0,0.121999999999844,0.00100000000000033,0.121999999999844,3
+"test-lta-completion.R","lta-completion","a mixture of Markov chains with a covariate is Mplus 9.1.1's",4,0,FALSE,FALSE,0,0.425000000000182,0.00099999999999989,0.426000000000386,4
+"test-lta-completion.R","lta-completion","Markov and mixture Markov chains are Latent GOLD 6.1's",6,0,FALSE,FALSE,0,0.415999999999713,0,0.416000000000167,6
+"test-lta-completion.R","lta-completion","profile-varying continuous direct effects are Latent GOLD 6.1's",6,0,FALSE,FALSE,0,0.115000000000236,0.00099999999999989,0.114999999999782,6
+"test-lta-completion.R","lta-completion","filtered probabilities are Latent GOLD 6.1's classification=forward",1,0,FALSE,FALSE,0,0.01299999999992,0,0.01299999999992,1
+"test-lta-completion.R","lta-completion","filtering and Viterbi decoding are depmixS4's at the same estimates",3,0,FALSE,FALSE,0,0.0579999999999927,0,0.0590000000001965,3
+"test-lta-completion.R","lta-completion","Markov and mixture Markov likelihoods are seqHMM's",4,0,FALSE,FALSE,0,0.249000000000251,0.00200000000000022,0.264999999999873,4
+"test-lta-continuous-time.R","lta-continuous-time","two Gaussian indicators: msm's maximum, intensities and standard errors",13,0,FALSE,FALSE,0,0.0969999999997526,0,0.0960000000000036,13
+"test-lta-continuous-time.R","lta-continuous-time","two Gaussian indicators: msm's decoding",2,0,FALSE,FALSE,0,0.0440000000003238,0,0.0430000000001201,2
+"test-lta-continuous-time.R","lta-continuous-time","mixed indicators with a covariate on the intensities: msm",11,0,FALSE,FALSE,0,0.126999999999953,0.00099999999999989,0.126999999999953,11
+"test-lta-continuous-time.R","lta-continuous-time","Latent GOLD's continuous-time Markov models reach the same fits",8,0,FALSE,FALSE,0,0.0679999999997563,0,0.0679999999997563,8
+"test-lta-continuous-time.R","lta-continuous-time","with one gap the model is depmixS4's discrete-time hidden Markov model",2,0,FALSE,FALSE,0,0.702999999999975,0.00199999999999978,0.704999999999927,2
+"test-lta-general.R","lta-general","analytic scores equal numerical derivatives in every extension",3,0,FALSE,FALSE,0,21.8399999999997,0.00500000000000034,21.8489999999997,3
+"test-lta-general.R","lta-general","occasion-specific measurement agrees with Mplus (bundled fixture)",2,0,FALSE,FALSE,0,0.723999999999705,0.00099999999999989,0.726000000000113,2
+"test-lta-general.R","lta-general","missing indicators (FIML) in the extended model match the exact path sum",2,0,FALSE,FALSE,0,0.501000000000204,0,0.501999999999953,2
+"test-lta-general.R","lta-general","covariate transitions and initial distribution match the exact path sum",6,0,FALSE,FALSE,0,0.469000000000051,0,0.469000000000051,6
+"test-lta-general.R","lta-general","occasion-varying transitions and measurement match the exact path sum",5,0,FALSE,FALSE,0,0.827999999999975,0.00099999999999989,0.829999999999927,5
+"test-lta-general.R","lta-general","second-order transitions match the exact path sum and nest first order",4,0,FALSE,FALSE,0,0.8100000000004,0,0.811999999999898,4
+"test-lta-general.R","lta-general","covariate transitions agree with depmixS4 (bundled fixture)",3,0,FALSE,FALSE,0,0.432000000000244,0,0.431999999999789,3
+"test-lta-general.R","lta-general","occasion-varying transitions agree with LMest (bundled fixture)",2,0,FALSE,FALSE,0,0.342999999999847,0,0.344000000000051,2
+"test-lta-general.R","lta-general","mover-stayer: the stayer class never moves and matches the exact path sum",6,0,FALSE,FALSE,0,6.44599999999991,0,6.44699999999966,6
+"test-lta-group-constraints.R","lta-group-constraints","User's Guide example 10.13 is reproduced: Mplus 9.1.1",15,0,FALSE,FALSE,0,5.76200000000017,0.004,5.76800000000003,15
+"test-lta-group-constraints.R","lta-group-constraints","partial equalities across a cluster-level class: Mplus 9.1.1 Demo",32,0,FALSE,FALSE,0,5.3159999999998,0.00099999999999989,5.31799999999976,32
+"test-lta-group-constraints.R","lta-group-constraints","partial equalities across a cluster-level class: Latent GOLD 6.1",16,0,FALSE,FALSE,0,1.33899999999994,0,1.34000000000015,16
+"test-lta-random-intercept-weights.R","lta-random-intercept-weights","a weighted random-intercept transition model equals Mplus's",7,0,FALSE,FALSE,0,0.00900000000001455,0,0.00800000000026557,7
+"test-lta-random-logits.R","lta-random-logits","User's Guide example 10.12 under Gauss-Hermite integration: Mplus 9.1.1",16,0,FALSE,FALSE,0,10.9070000000002,0.0150000000000001,10.9229999999998,16
+"test-lta-random-logits.R","lta-random-logits","User's Guide example 10.12 as posted: Mplus 9.1.1, its default integration",7,0,FALSE,FALSE,0,0.0220000000003893,0,0.0230000000001382,7
+"test-lta-random-logits.R","lta-random-logits","random intercepts of the class variables: Mplus 9.1.1 Demo",15,0,FALSE,FALSE,0,0.333000000000084,0,0.333999999999833,15
+"test-lta-random-logits.R","lta-random-logits","a variance estimated at zero: Mplus 9.1.1 Demo and Latent GOLD 6.1",12,0,FALSE,FALSE,0,0.0950000000002547,0.00099999999999989,0.0949999999997999,12
+"test-lta-random-logits.R","lta-random-logits","group-level continuous factors on the Markov logits: Latent GOLD 6.1",24,0,FALSE,FALSE,0,0.612999999999829,0.00300000000000011,0.615999999999985,24
+"test-lta-three-step.R","lta-three-step","the step-three likelihood equals a sum over every path",6,0,FALSE,FALSE,0,1.54200000000037,0.00099999999999989,1.54300000000012,6
+"test-math-core-audit.R","math-core-audit","mixed full-covariance FIML agrees with exhaustive latent assignments",3,0,FALSE,FALSE,0,0.00900000000001455,0.00099999999999989,0.00900000000001455,3
+"test-math-core-audit.R","math-core-audit","bounded multinomial M-steps satisfy the constrained optimum",18,0,FALSE,FALSE,0,0.0149999999998727,0,0.0149999999998727,18
+"test-missing-covariance.R","missing-covariance","full covariance FIML agrees with independent direct Gaussian likelihood",5,0,FALSE,FALSE,0,0.0289999999999964,0,0.0289999999999964,5
+"test-mixture-marginal-effects.R","mixture-marginal-effects","average marginal effects and estimated values match Latent GOLD",24,0,FALSE,FALSE,0,0.208000000000084,0,0.20699999999988,24
+"test-mixture-marginal-effects.R","mixture-marginal-effects","a one-class fit's effects match marginaleffects on the glm",2,0,FALSE,FALSE,0,0.068000000000211,0.00100000000000033,0.0679999999997563,2
+"test-mixture-regression-prediction-design.R","mixture-regression-prediction-design","a single group slope is optimized as a slope rather than an intercept",1,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,1
+"test-mixture-regression.R","mixture-regression","one class reduces to lm() and glm()",5,0,FALSE,FALSE,0,0.0339999999996508,0,0.0329999999999018,5
+"test-mixture-regression.R","mixture-regression","the likelihood is the mixture likelihood, in every nesting",5,0,FALSE,FALSE,0,0.452999999999975,0.00099999999999989,0.452999999999975,5
+"test-mixture-regression.R","mixture-regression","binomial counts with several trials are identified row by row",2,0,FALSE,FALSE,0,0.0340000000001055,0,0.0340000000001055,2
+"test-mplus-classification.R","mplus-classification","AvePP, entropy and class counts of a three-profile EEI model are Mplus's",5,0,FALSE,FALSE,0,7.43399999999974,0.00999999999999979,7.44500000000016,5
+"test-mplus-classification.R","mplus-classification","AvePP, entropy and class counts of a three-class model of binary items are Mplus's",5,0,FALSE,FALSE,0,16.143,0.00800000000000001,16.1519999999996,5
+"test-multilevel-growth.R","multilevel-growth","the analytic cluster scores are the likelihood's gradient",2,0,FALSE,FALSE,0,1.40599999999995,0.00499999999999989,1.40999999999985,2
+"test-multilevel-growth.R","multilevel-growth","the likelihood equals the dense multilevel likelihood",3,0,FALSE,FALSE,0,1.42099999999982,0,1.42099999999982,3
+"test-multilevel-lcga.R","multilevel-lcga","the fits agree with Mplus at 40 Gauss-Hermite points",12,0,FALSE,FALSE,0,0.0300000000002001,0,0.0309999999999491,12
+"test-multilevel-lcga.R","multilevel-lcga","User's Guide example 10.11 is reproduced as posted",4,0,FALSE,FALSE,0,0.00500000000010914,0,0.00500000000010914,4
+"test-multilevel-lcga.R","multilevel-lcga","the fits agree with Latent GOLD at 50 nodes",12,0,FALSE,FALSE,0,0.0160000000000764,0.00099999999999989,0.0160000000000764,12
+"test-multilevel-lcga.R","multilevel-lcga","the tables of get_results() carry the references' estimates and standard errors",18,0,FALSE,FALSE,0,1.22199999999975,0.00199999999999978,1.22400000000016,18
+"test-multilevel-lcga.R","multilevel-lcga","the log likelihood is the cluster integral by an independent rule",3,0,FALSE,FALSE,0,0.135000000000218,0.00100000000000033,0.135000000000218,3
+"test-multilevel-lcga.R","multilevel-lcga","Latent GOLD's rule of 15 nodes is reproduced and its difference declared",9,0,FALSE,FALSE,0,0.00999999999976353,0,0.0089999999995598,9
+"test-multilevel-random.R","multilevel-random","Latent GOLD's likelihood is latents' under its rule, and its maximum latents'",239,0,FALSE,FALSE,0,152.76,0.012,152.784,239
+"test-multilevel-random.R","multilevel-random","Mplus's two-level mixtures with random effects are reproduced",447,0,FALSE,FALSE,0,122.842,0.00599999999999978,122.856,447
+"test-multilevel-random.R","multilevel-random","a one-class random intercept is lmer's maximum likelihood fit",4,0,FALSE,FALSE,0,0.942000000000007,0,0.942000000000007,4
+"test-multilevlca-stepwise.R","multilevlca-stepwise","the two-level latent class model matches multilevLCA's multiLCA()",3,0,FALSE,FALSE,0,0.5,0,0.500999999999749,3
+"test-multilevlca-stepwise.R","multilevlca-stepwise","r3step()'s three-step logit and multilevLCA's two-step logit differ as estimators",1,0,FALSE,FALSE,0,0.297999999999774,0,0.298999999999978,1
+"test-multilpa.R","multilpa","explicit starts give the independently calculated initial likelihood",7,0,FALSE,FALSE,0,0.012000000000171,0,0.012000000000171,7
+"test-multivariate-outcomes.R","multivariate-outcomes","four outcomes of three families with a residual covariance are Mplus's",102,0,FALSE,FALSE,0,5.26699999999983,0.00299999999999967,5.27100000000019,102
+"test-multivariate-outcomes.R","multivariate-outcomes","two parallel growth processes with cross-process covariances are Mplus's",110,0,FALSE,FALSE,0,6.529,0.00500000000000034,6.53400000000011,110
+"test-multivariate-outcomes.R","multivariate-outcomes","class-specific covariances of the growth factors stop at the boundary Mplus crosses",4,0,FALSE,FALSE,0,7.13900000000012,0.00299999999999967,7.14199999999983,4
+"test-multivariate-outcomes.R","multivariate-outcomes","User's Guide example 8.6, growth with a binary distal outcome, is Mplus's",44,0,FALSE,FALSE,0,4.01199999999972,0.00200000000000022,4.01299999999992,44
+"test-multivariate-outcomes.R","multivariate-outcomes","several outcomes with and without a residual covariance are Latent GOLD's",137,0,FALSE,FALSE,0,6.61599999999999,0.00300000000000011,6.61899999999969,137
+"test-multivariate-outcomes.R","multivariate-outcomes","a multi-trajectory model of two Gaussian outcomes and a count is Latent GOLD's",37,0,FALSE,FALSE,0,1.05999999999995,0.00199999999999978,1.0619999999999,37
+"test-multivariate-outcomes.R","multivariate-outcomes","a count and a binary outcome are flexmix's two components",8,0,FALSE,FALSE,0,7.60799999999972,0.00200000000000022,7.61099999999988,8
+"test-multivariate-outcomes.R","multivariate-outcomes","with a Gaussian outcome flexmix stops beside the maximum: its sigma is not the ML one",3,0,FALSE,FALSE,0,2.66899999999987,0.00199999999999978,2.67200000000003,3
+"test-multivariate-outcomes.R","multivariate-outcomes","one class of two processes is nlme's bivariate growth model",5,0,FALSE,FALSE,0,0.539000000000215,0,0.53899999999976,5
+"test-multivariate-outcomes.R","multivariate-outcomes","two processes with their own random effects are lcmm's mpjlcmm",11,0,FALSE,FALSE,0,4.94200000000001,0.00300000000000011,4.95299999999997,11
+"test-negative-binomial-regression.R","negative-binomial-regression","one class is MASS::glm.nb",5,0,FALSE,FALSE,0,0.0460000000002765,0,0.0460000000002765,5
+"test-negative-binomial-regression.R","negative-binomial-regression","the likelihood is the dense NB mixture and the scores its gradient",2,0,FALSE,FALSE,0,0.647999999999683,0,0.648000000000138,2
+"test-noise.R","noise","the hypervolume is mclust's",2,0,FALSE,FALSE,0,0.00600000000031287,0,0.00500000000010914,2
+"test-noise.R","noise","a noise fit reproduces mclust's EM from the same start",4,0,FALSE,FALSE,0,0.0380000000000109,0,0.0400000000004184,4
+"test-noise.R","noise","the likelihood is the mixture with a uniform component",5,0,FALSE,FALSE,0,0.0360000000000582,0.00099999999999989,0.0380000000000109,5
+"test-numerical-safeguards.R","numerical-safeguards","an unbalanced-group update agrees with exhaustive assignments",5,0,FALSE,FALSE,0,0.00900000000001455,0.00099999999999989,0.0109999999999673,5
+"test-ordinal-regression.R","ordinal-regression","one class is MASS::polr(method = ""logistic"")",4,0,FALSE,FALSE,0,0.0509999999999309,0,0.0509999999999309,4
+"test-ordinal-regression.R","ordinal-regression","the analytic scores are the gradient of the log likelihood",4,0,FALSE,FALSE,0,1.86499999999978,0.00200000000000022,1.86699999999973,4
+"test-ordinal-regression.R","ordinal-regression","the likelihood is the dense mixture of plogis differences",3,0,FALSE,FALSE,0,2.02799999999979,0.00099999999999989,2.029,3
+"test-outside-classification.R","outside-classification","entropy and modal proportions of the faithful fit are tidyLPA's",4,0,FALSE,FALSE,0,1.61799999999994,0.004,1.64699999999993,4
+"test-outside-classification.R","outside-classification","entropy and modal proportions of a simulab three-profile fit are tidyLPA's",4,0,FALSE,FALSE,0,10.9340000000002,0,10.9349999999999,4
+"test-outside-classification.R","outside-classification","diagnostics() reports tidyLPA's entropy and modal proportions",4,0,FALSE,FALSE,0,1.52300000000014,0,1.52399999999989,4
+"test-outside-depmixs4.R","outside-depmixs4","homogeneous lta(): depmixS4's forward-backward pass at latents' estimates",4,0,FALSE,FALSE,0,0.0160000000000764,0,0.0160000000000764,4
+"test-outside-depmixs4.R","outside-depmixs4","homogeneous lta(): the estimates are the maximum depmixS4's EM reaches",6,0,FALSE,FALSE,0,0.31899999999996,0,0.322999999999865,6
+"test-outside-depmixs4.R","outside-depmixs4","covariate lta(): depmixS4's forward-backward pass at latents' estimates",2,0,FALSE,FALSE,0,0.01299999999992,0,0.01299999999992,2
+"test-outside-depmixs4.R","outside-depmixs4","covariate lta(): the estimates and transition table are the maximum depmixS4's EM reaches",4,0,FALSE,FALSE,0,0.206000000000131,0,0.206000000000131,4
+"test-outside-depmixs4.R","outside-depmixs4","lta() with two group classes: depmixS4's forward-backward pass of the four-state model",3,0,FALSE,FALSE,0,0.0140000000001237,0,0.0140000000001237,3
+"test-outside-depmixs4.R","outside-depmixs4","the transition grid's maxima, parameter counts and criteria are depmixS4's",5,0,FALSE,FALSE,0,0.253000000000156,0,0.253999999999905,5
+"test-outside-mixture-regression.R","outside-mixture-regression","the regression grid's maxima are mixtools' (regmixEM continued from latents' estimates)",3,0,FALSE,FALSE,0,0.138999999999669,0.00199999999999978,0.144999999999982,3
+"test-outside-mixture-regression.R","outside-mixture-regression","get_tree()'s flows are those of mixtools' posteriors",1,0,FALSE,FALSE,0,0.0180000000000291,0,0.0179999999995744,1
+"test-outside-mixture-regression.R","outside-mixture-regression","simulate() of a mixture regression: flexmix recovers the fitted parameters from the draws",21,0,FALSE,FALSE,0,16.8490000000002,0.0140000000000002,16.8629999999998,21
+"test-outside-tna.R","outside-tna","get_tna() and get_group_tna() of a multilpa() fit are tna's networks of its modal sequences",3,0,FALSE,FALSE,0,0.081000000000131,0,0.0820000000003347,3
+"test-outside-tna.R","outside-tna","get_tna() and get_group_tna() of a multilpa() fit with a group covariate are tna's networks",3,0,FALSE,FALSE,0,0.51700000000028,0,0.51700000000028,3
+"test-packages-bayes-gibbs.R","packages-bayes-gibbs","split R-hat and the effective sample size equal the posterior package's",7,0,FALSE,FALSE,2,0.0429999999996653,0,0.0430000000001201,5
+"test-packages-bayes-gibbs.R","packages-bayes-gibbs","the posterior means agree with BayesLCA::blca.gibbs within Monte Carlo error",2,0,FALSE,FALSE,0,4.42500000000018,0.00499999999999989,4.42999999999984,2
+"test-packages-calibrated-fit.R","packages-calibrated-fit","the covariate table agrees with poLCA's Gsq and Chisq",3,0,FALSE,FALSE,0,0.0409999999997126,0,0.0419999999999163,3
+"test-packages-class-tree.R","packages-class-tree","the root split agrees with poLCA",2,0,FALSE,FALSE,0,0.19800000000032,0.00099999999999989,0.201000000000022,2
+"test-packages-count-families.R","packages-count-families","the beta-binomial density equals VGAM::dbetabinom",1,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,1
+"test-packages-count-families.R","packages-count-families","one-class fits equal VGAM's beta-binomial and positive Poisson",4,0,FALSE,FALSE,0,0.117000000000189,0.00100000000000033,0.119000000000142,4
+"test-packages-discrete-factors.R","packages-discrete-factors","one factor with two levels is the two-class model (D1)",5,0,FALSE,FALSE,0,1.19799999999987,0.00099999999999989,1.20100000000002,5
+"test-packages-lpa-distribution.R","packages-lpa-distribution","the t log density equals the hand formula, dt() and mvtnorm",5,0,FALSE,FALSE,0,0.00999999999976353,0.00099999999999989,0.0109999999999673,5
+"test-packages-lpa-distribution.R","packages-lpa-distribution","the t fit agrees with teigen",60,0,FALSE,FALSE,24,0.619000000000142,0.00099999999999989,0.619999999999891,36
+"test-packages-lpa-distribution.R","packages-lpa-distribution","Mardia's skewness and kurtosis equal the hand computation",6,0,FALSE,FALSE,0,0.0149999999998727,0.00100000000000033,0.0149999999998727,6
+"test-packages-lpa-distribution.R","packages-lpa-distribution","the skew-normal log density equals its definition and sn::dmsn",3,0,FALSE,FALSE,0,0.0309999999999491,0,0.0309999999999491,3
+"test-packages-lpa-distribution.R","packages-lpa-distribution","the skew-normal fit agrees with mixsmsn",9,0,FALSE,FALSE,4,1.54799999999977,0.00199999999999978,1.54999999999973,5
+"test-packages-multilevel-partials.R","packages-multilevel-partials","the single-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)",3,0,FALSE,FALSE,0,0.401000000000295,0,0.402999999999793,3
+"test-packages-multilevel-partials.R","packages-multilevel-partials","the two-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)",4,0,FALSE,FALSE,0,1.54699999999957,0.00100000000000033,1.55300000000034,4
+"test-packages-multilevel-partials.R","packages-multilevel-partials","multilevLCA's two-stage estimator also holds the group-class proportions",5,0,FALSE,FALSE,0,1.77700000000004,0.00199999999999978,1.7829999999999,5
+"test-packages-positive-indicators.R","packages-positive-indicators","the lognormal density reproduces flexmix's Gaussian mixture on the log scale",3,0,FALSE,FALSE,0,0.135000000000218,0,0.135000000000218,3
+"test-packages-positive-indicators.R","packages-positive-indicators","the gamma density reproduces flexmix's gamma GLM mixture",3,0,FALSE,FALSE,0,0.166999999999916,0,0.166999999999916,3
+"test-packages-positive-indicators.R","packages-positive-indicators","the gamma mixture equals mixtools::gammamixEM",5,0,FALSE,FALSE,0,0.626999999999953,0,0.627999999999702,5
+"test-packages-scoring-new-data.R","packages-scoring-new-data","lca: predict equals poLCA::poLCA.posterior at the same estimates",4,0,FALSE,FALSE,0,0.182999999999993,0.00200000000000022,0.187000000000353,4
+"test-packages-training-data.R","packages-training-data","two-stage least squares by hand is ivreg's",1,0,FALSE,FALSE,0,0.00299999999970169,0.00099999999999989,0.00299999999970169,1
+"test-pool-imputations.R","pool-imputations","Rubin's rules agree with mice::pool.scalar for every parameter",2,0,FALSE,FALSE,0,0.164999999999964,0,0.168999999999869,2
+"test-post-submission-review.R","post-submission-review","one-class binary regression agrees with an ordinary logistic GLM",3,0,FALSE,FALSE,0,0.00999999999976353,0,0.00900000000001455,3
+"test-post-submission-review.R","post-submission-review","trajectory estimates include offsets and errors are on the response scale",2,0,FALSE,FALSE,0,0.0260000000002947,0,0.0259999999998399,2
+"test-predict.R","predict","predictions match mclust's E-step at the same parameters",2,0,FALSE,FALSE,0,0.0460000000002765,0,0.0470000000000255,2
+"test-prior.R","prior","the MAP M-step matches mclust's EM step from the same posteriors",2,0,FALSE,FALSE,0,0.0499999999997272,0,0.0500000000001819,2
+"test-probit-nominal-programs.R","probit-nominal-programs","probit and nominal mixtures and trajectories are Mplus 9.1.1's",9,0,FALSE,FALSE,0,21.1300000000001,0.00600000000000023,21.1379999999999,9
+"test-probit-nominal-programs.R","probit-nominal-programs","probit and nominal mixtures and trajectories are Latent GOLD 6.1's",9,0,FALSE,FALSE,0,0.0189999999997781,0,0.0190000000002328,9
+"test-probit-nominal-regression.R","probit-nominal-regression","one ordered-probit class is MASS::polr(method = ""probit"")",3,0,FALSE,FALSE,0,0.101000000000113,0,0.100000000000364,3
+"test-probit-nominal-regression.R","probit-nominal-regression","one binary-probit class is stats::glm(binomial(""probit"")), whose errors are expected information",4,0,FALSE,FALSE,0,0.106000000000222,0,0.105999999999767,4
+"test-probit-nominal-regression.R","probit-nominal-regression","one nominal class is nnet::multinom, on rows and on a panel",6,0,FALSE,FALSE,0,0.154999999999745,0,0.1550000000002,6
+"test-probit-nominal-regression.R","probit-nominal-regression","two nominal classes are flexmix's FLXMRmultinom, on rows and on a panel",4,0,FALSE,FALSE,0,10.7640000000001,0.00499999999999989,10.7690000000002,4
+"test-probit-nominal-regression.R","probit-nominal-regression","two-class probit and nominal fits have the likelihood written out, and its Hessian's errors",8,0,FALSE,FALSE,0,0.221999999999753,0.00099999999999989,0.222999999999956,8
+"test-regression-families-latentgold.R","regression-families-latentgold","censored-normal mixtures below, above and on both sides, and CNORM trajectories, are Latent GOLD 6.1's",4,0,FALSE,FALSE,0,5.77600000000029,0.0089999999999999,5.78499999999985,4
+"test-regression-families-latentgold.R","regression-families-latentgold","Poisson and negative-binomial mixture regressions are Latent GOLD 6.1's",4,0,FALSE,FALSE,0,6.52700000000004,0.00500000000000034,6.53300000000036,4
+"test-regression-families-latentgold.R","regression-families-latentgold","zero-inflated Poisson and NB mixtures, with Latent GOLD's zero class or a record-level one, are Latent GOLD 6.1's",4,0,FALSE,FALSE,0,78.5319999999997,0.028,78.5650000000001,4
+"test-review-0970-estimation.R","review-0970-estimation","direct effects fit correlated full-rank covariates by weighted QR",1,0,FALSE,FALSE,0,0.00700000000006185,0.00099999999999989,0.00900000000001455,1
+"test-review-1015-covariates.R","review-1015-covariates","r3step() reaches the maximum of its likelihood",2,0,FALSE,FALSE,0,0.111000000000331,0.00099999999999989,0.11200000000008,2
+"test-review-1015-regression.R","review-1015-regression","a factor predictor can be shared by every class through `common`",4,0,FALSE,FALSE,0,0.0999999999999091,0.00099999999999989,0.100999999999658,4
+"test-review-1020-inference.R","review-1020-inference","direct-effect inference transforms the full covariance across predictor origins",17,0,FALSE,FALSE,0,0.0880000000001928,0.00099999999999989,0.0910000000003492,17
+"test-review-1020-inference.R","review-1020-inference","direct-effect charts use target-specific observations and preserve public covariates",7,0,FALSE,FALSE,0,0.0459999999998217,0,0.0479999999997744,7
+"test-review-1020-integration.R","review-1020-integration","paired mixed measurement retains direct-effect inference through data adapters",11,0,FALSE,FALSE,0,0.231000000000222,0.00099999999999989,0.233999999999924,11
+"test-review-1026-additive.R","review-1026-additive","analytic scores and information match numerical derivatives in every family",12,0,FALSE,FALSE,0,0.545000000000073,0.00200000000000022,0.546000000000276,12
+"test-review-1026-additive.R","review-1026-additive","standard errors are translation invariant and scale equivariant",8,0,FALSE,FALSE,0,0.338000000000193,0,0.338000000000193,8
+"test-review-1026-additive.R","review-1026-additive","fitted maxima cannot be improved and integer weights equal duplicated groups",5,0,FALSE,FALSE,0,0.304000000000087,0.00300000000000011,0.309000000000196,5
+"test-review-1026-additive.R","review-1026-additive","cross-level likelihoods equal their brute-force definitions",6,0,FALSE,FALSE,0,0.166999999999916,0.00099999999999989,0.170000000000073,6
+"test-review-1026-additive.R","review-1026-additive","covariance-structure charts have mclust's parameter counts",1,0,FALSE,FALSE,0,0.00199999999995271,0,0.000999999999748979,1
+"test-review-1026-additive.R","review-1026-additive","covariance-structure charts have analytic Jacobians and positive definite maps",11,0,FALSE,FALSE,0,0.0509999999999309,0.00099999999999989,0.0529999999998836,11
+"test-review-1026-additive.R","review-1026-additive","the covariance gradient is the derivative of the weighted Gaussian log density",2,0,FALSE,FALSE,0,0.00400000000036016,0.00099999999999989,0.00399999999990541,2
+"test-review-1026-categorical-r2.R","review-1026-categorical-r2","the NB M-step keeps a shared interior dispersion that beats the floor (C2-1)",3,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,3
+"test-review-1026-categorical-r2.R","review-1026-categorical-r2","lpa() fits a shared NB dispersion at its interior maximum (C2-1)",2,0,FALSE,FALSE,0,0.0640000000003056,0.00099999999999989,0.0650000000000546,2
+"test-review-1026-categorical-r2.R","review-1026-categorical-r2","lta() fits a shared NB dispersion at its interior maximum (C2-1)",1,0,FALSE,FALSE,0,0.527000000000044,0,0.526999999999589,1
+"test-review-1026-categorical-r2.R","review-1026-categorical-r2","a half-observed pair contributes its observed item to the likelihood (C2-2)",3,0,FALSE,FALSE,0,1.16699999999992,0.00099999999999989,1.16800000000012,3
+"test-review-1026-categorical-r2.R","review-1026-categorical-r2","observed and robust SEs with half-observed pairs match numDeriv (C2-2)",2,0,FALSE,FALSE,0,3.89399999999978,0.00099999999999989,3.89499999999998,2
+"test-review-1026-categorical.R","review-1026-categorical","adjacent-category ordinal probabilities and their Newton M-step",5,0,FALSE,FALSE,0,0.00800000000026557,0,0.00799999999981083,5
+"test-review-1026-categorical.R","review-1026-categorical","negative-binomial Hessian and M-step match numDeriv and optim",4,0,FALSE,FALSE,0,0.0100000000002183,0,0.0100000000002183,4
+"test-review-1026-categorical.R","review-1026-categorical","ordinal and count scores are the gradient of the observed log likelihood",2,0,FALSE,FALSE,0,0.112999999999829,0,0.11200000000008,2
+"test-review-1026-categorical.R","review-1026-categorical","a mixed-indicator fit's posteriors and likelihood match hand computation",3,0,FALSE,FALSE,0,0.0320000000001528,0,0.0320000000001528,3
+"test-review-1026-codex.R","review-1026-codex","two-level regression ICL charges the brute-force joint entropy",1,0,FALSE,FALSE,0,1.45899999999983,0.00200000000000022,1.46100000000024,1
+"test-review-1026-codex.R","review-1026-codex","zero-weight outcomes cannot change Gaussian residual floors",8,0,FALSE,FALSE,0,0.112999999999829,0,0.113000000000284,8
+"test-review-1026-codex.R","review-1026-codex","Brownian growth residuals preserve their model when time units change",8,0,FALSE,FALSE,0,0.275000000000091,0,0.27599999999984,8
+"test-review-1026-growth.R","review-1026-growth","the per-person log density and posteriors equal a dense computation",6,0,FALSE,FALSE,0,1.64499999999998,0.00499999999999989,1.65099999999984,6
+"test-review-1026-growth.R","review-1026-growth","the correlated-residual log density equals a dense computation",2,0,FALSE,FALSE,0,0.670000000000073,0,0.671000000000276,2
+"test-review-1026-growth.R","review-1026-growth","a random-effect covariance in small units is factorized without an absolute jitter",2,0,FALSE,FALSE,0,0.00199999999995271,0.00099999999999989,0.00299999999970169,2
+"test-review-1026-inference.R","review-1026-inference","observed, robust (CR1) and OPG covariances match independent numDeriv computations",9,0,FALSE,FALSE,0,0.112999999999829,0.00100000000000033,0.112999999999829,9
+"test-review-1026-inference.R","review-1026-inference","boundary = 'fix' inverts the Hessian of the free coordinates only",4,0,FALSE,FALSE,0,0.0639999999998508,0,0.0650000000000546,4
+"test-review-1026-inference.R","review-1026-inference","Rubin's rules match hand computation and mice::pool.scalar",4,0,FALSE,FALSE,0,0.00500000000010914,0.00099999999999989,0.00599999999985812,4
+"test-review-1026-kernel-r2.R","review-1026-kernel-r2","K2-1: VEI fits indicators whose scales differ by 1e9, as mclust does",2,0,FALSE,FALSE,0,0.0180000000000291,0,0.0190000000002328,2
+"test-review-1026-kernel-r2.R","review-1026-kernel-r2","K2-1, K2-4: VEI, EVE and VVE M-steps are mclust's and unit-free at 1e-9 and 1e9",9,0,FALSE,FALSE,0,0.376999999999953,0.00099999999999989,0.377999999999702,9
+"test-review-1026-kernel.R","review-1026-kernel","structure posteriors match brute force, and survive a -5e15 offset per row",10,0,FALSE,FALSE,0,0.0279999999997926,0,0.0280000000002474,10
+"test-review-1026-kernel.R","review-1026-kernel","the forward-backward recursions equal path enumeration",4,0,FALSE,FALSE,0,0.01299999999992,0,0.0139999999996689,4
+"test-review-1026-kernel.R","review-1026-kernel","the analytic FIML score is the numerical gradient of the likelihood",2,0,FALSE,FALSE,0,0.561999999999898,0,0.564000000000306,2
+"test-review-1026-kernel.R","review-1026-kernel","each covariance M-step reproduces mclust's, or attains a lower objective",16,0,FALSE,FALSE,0,0.0489999999999782,0,0.0489999999999782,16
+"test-review-1026-kernel.R","review-1026-kernel","a floored axis-parallel M-step stays the constrained maximizer",7,0,FALSE,FALSE,0,0.0790000000001783,0,0.0799999999999272,7
+"test-review-1026-kernel.R","review-1026-kernel","the noise hypervolume is mclust's, in logs",2,0,FALSE,FALSE,0,0.00299999999970169,0,0.00300000000015643,2
+"test-review-1026-lta.R","review-1026-lta","homogeneous lta() matches the brute-force path sum on unequal sequences",6,0,FALSE,FALSE,0,0.0489999999999782,0.00099999999999989,0.0509999999999309,6
+"test-review-1026-lta.R","review-1026-lta","covariate transitions and initial states match the brute-force path sum",4,0,FALSE,FALSE,0,0.193000000000211,0,0.193000000000211,4
+"test-review-1026-lta.R","review-1026-lta","second-order and mover-stayer likelihoods match the brute-force path sum",2,0,FALSE,FALSE,0,3.70899999999983,0,3.70999999999958,2
+"test-review-1026-lta.R","review-1026-lta","the brute-force likelihood is invariant to relabelling the profiles",2,0,FALSE,FALSE,0,0.0260000000002947,0.00100000000000033,0.0270000000000437,2
+"test-review-1026-lta.R","review-1026-lta","the step-three chain matches its brute-force likelihood and numerical scores",10,0,FALSE,FALSE,0,0.114000000000033,0,0.115000000000236,10
+"test-review-1026-mixreg-r2.R","review-1026-mixreg-r2","standard errors do not depend on a predictor's origin (N6)",3,0,FALSE,FALSE,0,0.171000000000276,0,0.170999999999822,3
+"test-review-1026-mixreg.R","review-1026-mixreg","one-class gaussian, binomial and poisson fits are glm()",9,0,FALSE,FALSE,0,0.0280000000002474,0,0.0280000000002474,9
+"test-review-1026-mixreg.R","review-1026-mixreg","one-class negative-binomial and ordinal fits are glm.nb() and polr()",6,0,FALSE,FALSE,0,0.0350000000003092,0,0.0349999999998545,6
+"test-review-1026-mixreg.R","review-1026-mixreg","observed-information errors equal a numerical Hessian of the likelihood",6,0,FALSE,FALSE,0,1.70399999999972,0.00299999999999967,1.70700000000033,6
+"test-review-1026-mixreg.R","review-1026-mixreg","the robust covariance of a one-class Poisson fit is the GLM sandwich",1,0,FALSE,FALSE,0,0.00700000000006185,0.00100000000000033,0.00700000000006185,1
+"test-review-1026-mixreg.R","review-1026-mixreg","the large-origin least-squares step keeps an empty or tiny class solvable",4,0,FALSE,FALSE,0,0.0360000000000582,0,0.0359999999996035,4
+"test-review-1026-mixreg.R","review-1026-mixreg","predictions use prior class probabilities and posteriors reproduce the fit",4,0,FALSE,FALSE,0,0.0579999999999927,0,0.0579999999999927,4
+"test-review-1026-mixreg.R","review-1026-mixreg","the negative-binomial dispersion step never falls back to a lower Poisson limit",3,0,FALSE,FALSE,0,0.00300000000015643,0,0.00300000000015643,3
+"test-review-1026-mixreg.R","review-1026-mixreg","standard errors do not depend on a predictor's origin (MR-F5, MR-F6)",3,0,FALSE,FALSE,0,0.813999999999851,0,0.813000000000102,3
+"test-review-1026-multilevel-r2.R","review-1026-multilevel-r2","restricted cross-level pseudo likelihood ignores zero-weight groups (CL-1)",4,0,FALSE,FALSE,2,0.633000000000266,0.00199999999999978,0.639000000000124,2
+"test-review-1026-multilevel.R","review-1026-multilevel","the nested likelihood and both posteriors equal brute-force enumeration",3,0,FALSE,FALSE,0,0.0380000000000109,0,0.0380000000000109,3
+"test-review-1026-multilevel.R","review-1026-multilevel","one group class is the single-level mixture, at least as high as mclust",4,0,FALSE,FALSE,0,0.190999999999804,0.00100000000000033,0.19399999999996,4
+"test-review-1026-multilevel.R","review-1026-multilevel","the membership Newton step reaches an independent optimizer's minimum",3,0,FALSE,FALSE,0,0.055000000000291,0,0.0540000000000873,3
+"test-review-1026-multilevel.R","review-1026-multilevel","the membership Newton step with two categories is glm's weighted logit",1,0,FALSE,FALSE,0,0.00500000000010914,0,0.00499999999965439,1
+"test-review-1026-multilevel.R","review-1026-multilevel","the covariate likelihood equals an independent two-level computation",4,0,FALSE,FALSE,0,0.134999999999764,0.00099999999999989,0.137000000000171,4
+"test-review-1026-multilevel.R","review-1026-multilevel","covariate scores and observed information match numerical derivatives",2,0,FALSE,FALSE,0,1.28600000000006,0.00199999999999978,1.29199999999992,2
+"test-review-1026-selection.R","review-1026-selection","every information criterion equals its definition (Nylund et al. 2007; Masyn 2013)",4,1,FALSE,FALSE,0,0.0629999999996471,0,0.0639999999998508,3
+"test-review-1026-selection.R","review-1026-selection","ML step three matches an independent likelihood and sandwich (Bakk et al. 2013)",3,0,FALSE,FALSE,0,0.561000000000149,0,0.563000000000102,3
+"test-review-1026-selection.R","review-1026-selection","ICC(1) equals the one-way ANOVA estimator with n0 for unbalanced groups",6,0,FALSE,FALSE,0,0.00500000000010914,0.00100000000000033,0.00700000000006185,6
+"test-review-1026-selection.R","review-1026-selection","the weighted chi-square tail agrees with independent integrals",3,0,FALSE,FALSE,0,0.0150000000003274,0,0.0149999999998727,3
+"test-review-1026-selection.R","review-1026-selection","VLMR weights equal the eigenvalues of Vuong's W from independent derivatives",5,0,FALSE,FALSE,0,2.03499999999985,0.00099999999999989,2.03800000000001,5
+"test-review-families.R","review-families","reviewed family scores and information match dense Gaussian derivatives",3,0,FALSE,FALSE,0,17.0920000000001,0,17.0909999999999,3
+"test-review-families.R","review-families","all cross-level variance restrictions reproduce weighted raw formulas",50,0,FALSE,FALSE,8,6.07000000000016,0.0369999999999999,6.11799999999994,42
+"test-review-followup.R","review-followup","near-Poisson negative-binomial dispersion reaches the profile maximum",4,0,FALSE,FALSE,0,0.0479999999997744,0,0.0499999999997272,4
+"test-review-followup.R","review-followup","the negative-binomial M-step ascends from either side of an indefinite region",1,0,FALSE,FALSE,0,0.0570000000002437,0,0.0570000000002437,1
+"test-review-growth-quadratic.R","review-growth-quadratic","the growth quadratic preserves the random-intercept within-person scatter",1,0,FALSE,FALSE,0,0.00999999999976353,0,0.0109999999999673,1
+"test-review-growth-quadratic.R","review-growth-quadratic","extreme growth scores retain the random variance and residual derivatives",1,0,FALSE,FALSE,0,0.00199999999995271,0,0.00199999999995271,1
+"test-review-lta.R","review-lta","all general LTA extensions match independent path likelihoods and scores",29,0,FALSE,FALSE,3,38.8959999999997,0.00300000000000011,38.9029999999998,26
+"test-review-structures.R","review-structures","all fourteen structures preserve weighted multilevel mixture likelihood",71,0,FALSE,FALSE,0,0.0850000000000364,0.00299999999999967,0.0869999999999891,71
+"test-selection-second-references.R","selection-second-references","compare_models() reports the log likelihoods Rmixmod reaches, and their likelihood ratio",2,0,FALSE,FALSE,0,0.123000000000047,0,0.122000000000298,2
+"test-selection-second-references.R","selection-second-references","bootstrap_lrt()'s observed statistic is twice Rmixmod's log-likelihood difference",1,0,FALSE,FALSE,0,1.59699999999975,0.00499999999999989,1.61400000000003,1
+"test-selection-second-references.R","selection-second-references","enumerate_lca() reaches randomLCA's and glca's maxima on the carcinoma data",2,0,FALSE,FALSE,0,1.08199999999988,0.0089999999999999,1.11799999999994,2
+"test-sensitivity-bootstrap.R","sensitivity-bootstrap","T1: latents' Jaccard reproduces fpc::clujaccard() on the saved resamples",9,0,FALSE,FALSE,0,0.0659999999998035,0,0.0659999999998035,9
+"test-sensitivity-bootstrap.R","sensitivity-bootstrap","T2: latents' refits of the same resamples agree with clusterboot()",19,0,FALSE,FALSE,0,41.8469999999998,0.107,42.2539999999999,19
+"test-sensitivity-bootstrap.R","sensitivity-bootstrap","T3: true classes are stable and a spurious class is not, in both programs",4,0,FALSE,FALSE,0,43.652,0.0779999999999998,43.8849999999998,4
+"test-simulab-recovery.R","simulab-recovery","lpa() recovers the parameters of simulab::simulate_lpa()",57,0,FALSE,FALSE,0,4.25599999999986,0.00200000000000022,4.26000000000022,57
+"test-simulab-recovery.R","simulab-recovery","lca() recovers the parameters of simulab::simulate_lca()",63,0,FALSE,FALSE,0,2.79300000000012,0.00199999999999978,2.79700000000003,63
+"test-simulab-recovery.R","simulab-recovery","lta() recovers the parameters of simulab::simulate_hmm()",36,0,FALSE,FALSE,0,19.6660000000002,0.0100000000000002,19.6819999999998,36
+"test-simulab-recovery.R","simulab-recovery","multilpa() recovers the parameters of simulab::simulate_ml_lpa()",60,0,FALSE,FALSE,0,4.9060000000004,0.00599999999999978,4.91499999999996,60
+"test-simulab-recovery.R","simulab-recovery","mixture_regression() recovers the parameters of simulab::simulate_regression()",21,0,FALSE,FALSE,0,0.530999999999949,0,0.530999999999949,21
+"test-simulate-power.R","simulate-power","simulate() draws the moments its population implies",5,0,FALSE,FALSE,0,2.20000000000027,0.0329999999999999,2.23300000000017,5
+"test-simulate-power.R","simulate-power","simulate() draws the Gaussian mixture mclust::sim() draws",2,0,FALSE,FALSE,0,1.38700000000017,0.0270000000000001,1.41400000000021,2
+"test-simulate-power.R","simulate-power","a model refitted to a large simulated sample recovers its population",2,0,FALSE,FALSE,0,6.32799999999997,0,6.32899999999972,2
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Mplus MONTECARLO design A within Monte Carlo error",10,0,FALSE,FALSE,0,0.0160000000000764,0,0.0160000000000764,10
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Mplus and Latent GOLD design B within Monte Carlo error",7,0,FALSE,FALSE,0,23.6839999999997,0.0529999999999999,24.0720000000001,7
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Latent GOLD's MCstudy of design A within Monte Carlo error",6,0,FALSE,FALSE,0,0.00900000000001455,0,0.00900000000001455,6
+"test-simulate-power.R","simulate-power","monte_carlo() enumerates classes as Mplus designs C1 and C2 do",3,0,FALSE,FALSE,0,10.9860000000003,0.0249999999999999,11.2419999999997,3
+"test-simulate-power.R","simulate-power","monte_carlo() gives Latent GOLD's power of the likelihood-ratio test",5,0,FALSE,FALSE,0,328.748,0.698,330.691,5
+"test-simulate.R","simulate","simulated mixture-regression outcomes have the fitted model's mean, cross moment and second moment",3,0,FALSE,FALSE,0,0.326000000000022,0.00100000000000033,0.326000000000022,3
+"test-simulate.R","simulate","simulated growth-mixture outcomes have the fitted model's mean and second moment at each time",2,0,FALSE,FALSE,0,4.59899999999971,0,4.59899999999971,2
+"test-step-three-causal-dif.R","step-three-causal-dif","inverse propensity weighted class means match Latent GOLD's propensity option",12,0,FALSE,FALSE,0,0.557999999999993,0,0.559000000000196,12
+"test-step-three-causal-dif.R","step-three-causal-dif","the membership regression with dif matches Latent GOLD's dif option",16,0,FALSE,FALSE,0,0.995000000000346,0.00199999999999978,0.998000000000047,16
+"test-step-three-lanza.R","step-three-lanza","the step-one models with the outcome as a covariate match Latent GOLD's",2,0,FALSE,FALSE,0,0.00299999999970169,0,0.00399999999990541,2
+"test-step-three-lanza.R","step-three-lanza","LTB class means match Latent GOLD's profile = LTB",4,0,FALSE,FALSE,0,0.0270000000000437,0,0.0280000000002474,4
+"test-step-three-regression.R","step-three-regression","BCH class regressions match Mplus's manual BCH (TRAINING) and Latent GOLD's step3 bch",20,0,FALSE,FALSE,0,0.427000000000135,0,0.427000000000135,20
+"test-step-three-regression.R","step-three-regression","ML class regressions match Mplus's manual ML step three and Latent GOLD's step3 ml",40,0,FALSE,FALSE,0,10.8130000000001,0.00300000000000011,10.8160000000003,40
+"test-step-three-regression.R","step-three-regression","the per-term Wald test of equal class coefficients matches Latent GOLD's Wald(=)",20,0,FALSE,FALSE,0,2.81800000000021,0.000999999999999446,2.81900000000041,20
+"test-step-three-regression.R","step-three-regression","the ML step-three log likelihood matches Mplus and Latent GOLD",10,0,FALSE,FALSE,0,2.59799999999996,0.00199999999999978,2.59999999999945,10
+"test-structure-inference.R","structure-inference","constrained-structure standard errors match an independent Hessian",18,0,FALSE,FALSE,0,2.51999999999998,0.00400000000000045,2.53600000000006,18
+"test-survey-design.R","survey-design","strata, weights and the finite population correction reproduce Mplus TYPE = COMPLEX",20,0,FALSE,FALSE,0,1.15700000000015,0.00699999999999967,1.16599999999926,20
+"test-survey-design.R","survey-design","a one-class stratified fit is survey's design-based mean and variance",4,0,FALSE,FALSE,0,0.0670000000000073,0,0.068000000000211,4
+"test-survey-design.R","survey-design","the stratified meat is survey's variance of the total of the unit scores",1,0,FALSE,FALSE,0,0.384000000000015,0,0.385000000000218,1
+"test-survival-mixture.R","survival-mixture","one accelerated failure time class is survival::survreg",16,0,FALSE,FALSE,0,0.153000000000247,0,0.153000000000247,16
+"test-survival-mixture.R","survival-mixture","survival curves and hazard ratios of one class are flexsurv's",10,0,FALSE,FALSE,0,0.201000000000022,0.000999999999999446,0.21599999999944,10
+"test-survival-mixture.R","survival-mixture","one Cox class is survival::coxph with Breslow ties, baseline and survival included",14,0,FALSE,FALSE,0,4.40099999999984,0.00500000000000078,4.40599999999995,14
+"test-survival-mixture.R","survival-mixture","two-class accelerated failure time mixtures are Latent GOLD 6.1's",12,0,FALSE,FALSE,0,8.94599999999991,0.00599999999999934,8.95100000000002,12
+"test-survival-mixture.R","survival-mixture","Weibull and exponential hazard ratios are Latent GOLD's log-linear hazard effects",4,0,FALSE,FALSE,0,2.89699999999993,0.00300000000000011,2.89999999999964,4
+"test-survival-mixture.R","survival-mixture","one Cox class is Latent GOLD 6.1's, the log likelihood up to its constant of the data",4,0,FALSE,FALSE,0,1.8779999999997,0,1.87800000000061,4
+"test-survival-mixture.R","survival-mixture","one Cox class is Mplus 9.1.1's, with untied and tied event times",8,0,FALSE,FALSE,0,2.20899999999983,0,2.20899999999983,8
+"test-survival-mixture.R","survival-mixture","two-class Cox mixtures are Mplus 9.1.1's",18,0,FALSE,FALSE,0,19.6289999999999,0.00900000000000034,19.6390000000001,18
+"test-survival-mixture.R","survival-mixture","an exponential mixture is Mplus's one-interval parametric baseline",3,0,FALSE,FALSE,0,1.60399999999936,0.00199999999999978,1.60599999999977,3
+"test-survival-mixture.R","survival-mixture","a Cox regression with known classes is the User's Guide example 7.30",3,0,FALSE,FALSE,0,0.608000000000175,0.00100000000000033,0.610000000000582,3
+"test-survival-mixture.R","survival-mixture","a discrete-time survival mixture is Mplus 9.1.1's",4,0,FALSE,FALSE,0,8.43900000000031,0,8.4399999999996,4
+"test-survival-mixture.R","survival-mixture","the discrete-time likelihood is the latent class model of the period indicators",2,0,FALSE,FALSE,0,7.89800000000014,0.00300000000000011,7.90300000000025,2
+"test-three-step-ml.R","three-step-ml","both variance models converge and agree with Latent GOLD's step three",8,0,FALSE,FALSE,0,1.42900000000009,0.000999999999999446,1.43100000000049,8
+"test-three-step-survival.R","three-step-survival","with separated classes every method is survival::survreg() per class",32,0,FALSE,FALSE,0,0.377000000000407,0.00199999999999978,0.380000000000109,32
+"test-three-step-survival.R","three-step-survival","the weighted Weibull estimates solve the profiled score equation",12,0,FALSE,FALSE,0,0.126999999999498,0,0.127999999999702,12
+"test-three-step-two-stage.R","three-step-two-stage","two_stage is lcmm's twoStageJoint with a Weibull hazard in each class",2,0,FALSE,TRUE,0,0.187000000000808,0,0.1899999999996,2
+"test-tidy-diagnostics.R","tidy-diagnostics","Cramer's V matches an independent computation",6,0,FALSE,FALSE,0,0.0069999999996071,0,0.0069999999996071,6
+"test-tidy-three-step.R","tidy-three-step","the pairwise standard error agrees with a cluster bootstrap",2,0,FALSE,FALSE,0,0.0410000000001673,0,0.0419999999994616,2
+"test-transition-inference.R","transition-inference","standard errors match a Hessian of the likelihood alone",2,0,FALSE,FALSE,0,1.86099999999988,0,1.86300000000028,2
+"test-transitions-numerics.R","transitions-numerics","expected counts match explicit path enumeration",1,0,FALSE,FALSE,0,0.0879999999997381,0,0.0900000000001455,1
+"test-transitions.R","transitions","the recursion reproduces the likelihood enumeration gives",1,0,FALSE,FALSE,0,0.123000000000502,0.00100000000000033,0.126999999999498,1
+"test-transitions.R","transitions","enumeration agrees for categorical, mixed and incomplete indicators",4,0,FALSE,FALSE,0,0.0690000000004147,0.000999999999999446,0.0720000000001164,4
+"test-transitions.R","transitions","groups of one occasion contribute an initial state and no transition",3,0,FALSE,FALSE,0,0.0199999999995271,0.00100000000000033,0.0209999999997308,3
+"test-weighted-logits.R","weighted-logits","binary soft counts give the weighted logistic regression",3,0,FALSE,FALSE,0,0.00399999999990541,0,0.00399999999990541,3
+"test-zero-inflated-regression.R","zero-inflated-regression","one zero-inflated Poisson class with an inflation covariate is pscl::zeroinfl",4,0,FALSE,FALSE,0,0.429000000000087,0,0.429000000000087,4
+"test-zero-inflated-regression.R","zero-inflated-regression","one zero-inflated negative-binomial class with an inflation covariate is pscl::zeroinfl",2,0,FALSE,FALSE,0,1.22500000000036,0.00199999999999978,1.22699999999986,2
+"test-zero-inflated-regression.R","zero-inflated-regression","two classes with an inflation covariate have the dense dpois() likelihood",1,0,FALSE,FALSE,0,2.77400000000034,0.00199999999999978,2.77499999999964,1
+"test-zero-inflated-regression.R","zero-inflated-regression","two Poisson classes, and two with a zero-inflated component, are flexmix's mixtures",6,0,FALSE,FALSE,0,2.38299999999981,0.00200000000000067,2.38500000000022,6
+"test-zero-inflated-regression.R","zero-inflated-regression","ZIP trajectories with an inflation probability per class are crimCV's dmZIP",2,0,FALSE,FALSE,0,13.5980000000009,0.00199999999999978,13.6040000000003,2
+"test-zero-inflated-regression.R","zero-inflated-regression","User's Guide examples 7.2 and 8.11 are Mplus 9.1.1's zero-inflated Poisson mixtures",5,0,FALSE,FALSE,0,7.52300000000014,0.00399999999999956,7.52700000000004,5
+"test-zero-inflated-regression.R","zero-inflated-regression","a ZINB regression with an inflation covariate and ZIP and ZINB trajectories are Mplus 9.1.1's",7,0,FALSE,FALSE,0,33.7839999999997,0.0149999999999997,33.799,7

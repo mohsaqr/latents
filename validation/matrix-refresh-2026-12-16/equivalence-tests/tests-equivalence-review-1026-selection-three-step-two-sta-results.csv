@@ -1,0 +1,63 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-fit-statistics.R","fit-statistics","goodness_of_fit() matches Latent GOLD's chi-squared statistics",16,0,FALSE,FALSE,0,0.150000000000002,0.002,0.151,16
+"test-fit-statistics.R","fit-statistics","goodness_of_fit() matches Mplus TECH10",4,0,FALSE,FALSE,0,0.0249999999999986,0,0.0240000000000009,4
+"test-fit-statistics.R","fit-statistics","goodness_of_fit() matches poLCA",1,0,FALSE,FALSE,0,0.155999999999999,0.002,0.157,1
+"test-fit-statistics.R","fit-statistics","goodness_of_fit(iter = ) agrees with Latent GOLD's bootstrap p of L-squared",1,0,FALSE,FALSE,0,11.14,0.018,11.241,1
+"test-fit-statistics.R","fit-statistics","get_response_patterns() matches Mplus TECH10's response patterns",2,0,FALSE,FALSE,0,0.0159999999999982,0,0.0169999999999995,2
+"test-fit-statistics.R","fit-statistics","wald_test() matches Mplus MODEL TEST",4,0,FALSE,FALSE,0,0.466999999999999,0.001,0.467000000000002,4
+"test-fit-statistics.R","fit-statistics","wald_test() matches Latent GOLD's Wald(=)",1,0,FALSE,FALSE,0,0.0300000000000011,0,0.0300000000000011,1
+"test-fit-statistics.R","fit-statistics","score_tests() matches Latent GOLD's ScoreTest for categorical items",4,0,FALSE,FALSE,0,7.904,0,7.904,4
+"test-fit-statistics.R","fit-statistics","score_tests() matches Mplus MODINDICES for continuous items",2,0,FALSE,FALSE,0,2.067,0.002,2.069,2
+"test-fit-statistics.R","fit-statistics","score_tests() matches Latent GOLD's ScoreTest for continuous items",2,0,FALSE,FALSE,0,0.955000000000005,0,0.954999999999998,2
+"test-fit-statistics.R","fit-statistics","compare_models(test = ""vuong"") matches Latent GOLD's Vuong output",2,0,FALSE,FALSE,0,0.243000000000002,0.001,0.244,2
+"test-fit-statistics.R","fit-statistics","get_indicator_entropy() matches Mplus's univariate entropy",4,0,FALSE,FALSE,0,0.119,0,0.119,4
+"test-fit-statistics.R","fit-statistics","get_moment_residuals() matches Mplus RESIDUAL and TECH7",2,0,FALSE,FALSE,0,0.0259999999999962,0,0.0260000000000034,2
+"test-fit-statistics.R","fit-statistics","AIC3 matches Latent GOLD's AIC3 (based on LL)",2,0,FALSE,FALSE,0,0.007000000000005,0,0.0069999999999979,2
+"test-fmm-structural.R","fmm-structural","fit statistics of the structural factor mixtures are Mplus's",14,0,FALSE,FALSE,0,0.0120000000000005,0.001,0.0139999999999958,14
+"test-fmm-structural.R","fmm-structural","estimates and MLR errors of the structural factor mixtures are Mplus's",12,0,FALSE,FALSE,0,0.921000000000006,0.00499999999999998,0.926000000000002,12
+"test-fmm-structural.R","fmm-structural","standardized estimates and their errors are Mplus's",42,0,FALSE,FALSE,0,3.185,0.00900000000000001,3.193,42
+"test-fmm-structural.R","fmm-structural","R-square by class is Mplus's",14,0,FALSE,FALSE,0,0.894999999999996,0.003,0.897000000000006,14
+"test-fmm-structural.R","fmm-structural","factor scores are Mplus's saved FSCORES",16,0,FALSE,FALSE,0,0.778999999999996,0.001,0.781000000000006,16
+"test-fmm-structural.R","fmm-structural","the structural factor mixtures have Latent GOLD's maximum and estimates",12,0,FALSE,FALSE,0,0.371999999999986,0,0.37299999999999,12
+"test-fmm-structural.R","fmm-structural","standard errors of the structural factor mixtures are Latent GOLD's",4,0,FALSE,FALSE,0,0.358000000000004,0,0.358000000000004,4
+"test-fmm-structural.R","fmm-structural","Latent GOLD's class effect on a regressed factor is another parameter",2,0,FALSE,FALSE,0,0.158000000000015,0,0.156999999999982,2
+"test-fmm-structural.R","fmm-structural","posterior-weighted factor scores are Latent GOLD's",5,0,FALSE,FALSE,0,0.309999999999974,0,0.310000000000002,5
+"test-fmm-structural.R","fmm-structural","coef() and vcov() carry Mplus's estimates and errors",2,0,FALSE,FALSE,0,0.0129999999999768,0.001,0.0149999999999864,2
+"test-fmm-structural.R","fmm-structural","vcov() and as.data.frame() carry Latent GOLD's estimates and errors",3,0,FALSE,FALSE,0,0.0270000000000152,0,0.0269999999999868,3
+"test-fmm-structural.R","fmm-structural","one profile with regressions is lavaan's structural equation model",10,0,FALSE,FALSE,0,0.310000000000002,0.002,0.312999999999988,10
+"test-fmm-structural.R","fmm-structural","standardized estimates, R-square and factor scores of one profile are lavaan's",17,0,FALSE,FALSE,0,0.271999999999991,0.001,0.274000000000001,17
+"test-lta-random-logits.R","lta-random-logits","User's Guide example 10.12 under Gauss-Hermite integration: Mplus 9.1.1",16,0,FALSE,FALSE,0,14.252,0.019,14.271,16
+"test-lta-random-logits.R","lta-random-logits","User's Guide example 10.12 as posted: Mplus 9.1.1, its default integration",7,0,FALSE,FALSE,0,0.0270000000000437,0.001,0.0289999999999964,7
+"test-lta-random-logits.R","lta-random-logits","random intercepts of the class variables: Mplus 9.1.1 Demo",15,0,FALSE,FALSE,0,0.421999999999969,0.001,0.424000000000035,15
+"test-lta-random-logits.R","lta-random-logits","a variance estimated at zero: Mplus 9.1.1 Demo",7,0,FALSE,FALSE,0,0.0240000000000009,0.001,0.0249999999999773,7
+"test-lta-random-logits.R","lta-random-logits","a variance estimated at zero: Latent GOLD 6.1",5,0,FALSE,FALSE,0,0.0869999999999891,0,0.0869999999999891,5
+"test-lta-random-logits.R","lta-random-logits","group-level continuous factors on the Markov logits: Latent GOLD 6.1",24,0,FALSE,FALSE,0,0.761000000000024,0.003,0.76400000000001,24
+"test-multilevel-lcga.R","multilevel-lcga","the fits agree with Mplus at 40 Gauss-Hermite points",12,0,FALSE,FALSE,0,0.0389999999999873,0,0.0400000000000205,12
+"test-multilevel-lcga.R","multilevel-lcga","User's Guide example 10.11 is reproduced as posted",4,0,FALSE,FALSE,0,0.0040000000000191,0.001,0.00599999999997181,4
+"test-multilevel-lcga.R","multilevel-lcga","the fits agree with Latent GOLD at 50 nodes",12,0,FALSE,FALSE,0,0.0240000000000009,0,0.0240000000000009,12
+"test-multilevel-lcga.R","multilevel-lcga","the tables of get_results() carry Latent GOLD's estimates and standard errors",9,0,FALSE,FALSE,0,0.831000000000017,0,0.831000000000017,9
+"test-multilevel-lcga.R","multilevel-lcga","the tables of get_results() carry Mplus's estimates and standard errors",9,0,FALSE,FALSE,0,0.860000000000014,0,0.86099999999999,9
+"test-multilevel-lcga.R","multilevel-lcga","the log likelihood is the cluster integral by an independent rule",3,0,FALSE,FALSE,0,0.158000000000015,0.005,0.164000000000044,3
+"test-multilevel-lcga.R","multilevel-lcga","Latent GOLD's rule of 15 nodes is reproduced and its difference declared",9,0,FALSE,FALSE,0,0.0110000000000241,0,0.0110000000000241,9
+"test-review-1026-selection.R","review-1026-selection","every information criterion equals its definition (Nylund et al. 2007; Masyn 2013)",4,0,FALSE,FALSE,0,0.0799999999999841,0.003,0.0889999999999986,4
+"test-review-1026-selection.R","review-1026-selection","ML step three matches an independent likelihood and sandwich (Bakk et al. 2013)",3,0,FALSE,FALSE,0,0.742999999999995,0.001,0.747000000000014,3
+"test-review-1026-selection.R","review-1026-selection","ICC(1) equals the one-way ANOVA estimator with n0 for unbalanced groups",6,0,FALSE,FALSE,0,0.021000000000015,0,0.021000000000015,6
+"test-review-1026-selection.R","review-1026-selection","the weighted chi-square tail agrees with independent integrals",3,0,FALSE,FALSE,0,0.0160000000000196,0,0.0160000000000196,3
+"test-review-1026-selection.R","review-1026-selection","VLMR weights equal the eigenvalues of Vuong's W from independent derivatives",5,0,FALSE,FALSE,0,2.50900000000001,0.005,2.517,5
+"test-simulate-power.R","simulate-power","simulate() draws the moments its population implies",5,0,FALSE,FALSE,0,2.82900000000001,0.021,2.851,5
+"test-simulate-power.R","simulate-power","simulate() draws the Gaussian mixture mclust::sim() draws",2,0,FALSE,FALSE,0,1.15899999999999,0,1.15999999999997,2
+"test-simulate-power.R","simulate-power","a model refitted to a large simulated sample recovers its population",2,0,FALSE,FALSE,0,7.44600000000003,0.015,7.46300000000002,2
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Mplus MONTECARLO design A within Monte Carlo error",10,0,FALSE,FALSE,0,0.021000000000015,0,0.021000000000015,10
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Mplus MONTECARLO design B within Monte Carlo error",5,0,FALSE,FALSE,0,0.0360000000000582,0,0.0350000000000819,5
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Latent GOLD design B within Monte Carlo error",2,0,FALSE,FALSE,0,0.00499999999999545,0.001,0.00499999999999545,2
+"test-simulate-power.R","simulate-power","monte_carlo() reproduces Latent GOLD's MCstudy of design A within Monte Carlo error",6,0,FALSE,FALSE,0,0.0149999999999864,0,0.0149999999999864,6
+"test-simulate-power.R","simulate-power","monte_carlo() enumerates classes as Mplus designs C1 and C2 do",3,0,FALSE,FALSE,0,14.1519999999999,0.088,14.76,3
+"test-simulate-power.R","simulate-power","monte_carlo() gives Latent GOLD's power of the likelihood-ratio test",5,0,FALSE,FALSE,0,404.4,1.482,408.175,5
+"test-step-three-regression.R","step-three-regression","BCH class regressions match Mplus's manual BCH (TRAINING)",10,0,FALSE,FALSE,0,0.466000000000008,0.00099999999999989,0.466999999999985,10
+"test-step-three-regression.R","step-three-regression","BCH class regressions match Latent GOLD's step3 bch",10,0,FALSE,FALSE,0,0.248000000000047,0.00099999999999989,0.249000000000024,10
+"test-step-three-regression.R","step-three-regression","ML class regressions match Mplus's manual ML step three",20,0,FALSE,FALSE,0,6.42600000000004,0.00300000000000011,6.43299999999999,20
+"test-step-three-regression.R","step-three-regression","ML class regressions match Latent GOLD's step3 ml",20,0,FALSE,FALSE,0,6.23399999999992,0.004,6.24000000000001,20
+"test-step-three-regression.R","step-three-regression","the per-term Wald test of equal class coefficients matches Latent GOLD's Wald(=)",20,0,FALSE,FALSE,0,3.43299999999999,0.00599999999999978,3.44200000000001,20
+"test-step-three-regression.R","step-three-regression","the ML step-three log likelihood matches Mplus",5,0,FALSE,FALSE,0,3.28200000000004,0.00100000000000033,3.28300000000002,5
+"test-step-three-regression.R","step-three-regression","the ML step-three log likelihood matches Latent GOLD",5,0,FALSE,FALSE,0,3.20299999999997,0.00099999999999989,3.20699999999999,5
+"test-three-step-two-stage.R","three-step-two-stage","two_stage is lcmm's twoStageJoint with a Weibull hazard in each class",4,0,FALSE,TRUE,2,0.538999999999987,0.00099999999999989,0.54200000000003,2
