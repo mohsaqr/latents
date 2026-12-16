@@ -14,6 +14,8 @@
 # (each row of M has a single 1), the score in psi is M' of the score in
 # theta, and the covariance of theta is M Var(psi) M'.
 
+utils::globalVariables("end_label")
+
 #' Refuse what a sequential-process mixture does not take
 #' @param sizes The numbers of classes.
 #' @param outcomes,family The outcomes' names and families.
