@@ -1326,8 +1326,8 @@ plot.latents_fmm_two_level <- function(x, main = NULL, subtitle = NULL, ...) {
 #' \donttest{
 #' set.seed(1)
 #' school <- rep(1:40, each = 10)
-#' climate <- rnorm(40, sd = 0.6)[school]
-#' engaged <- rbinom(400, 1, plogis(rnorm(40))[school])
+#' climate <- rep(rnorm(40, sd = 0.6), each = 10)
+#' engaged <- rbinom(400, 1, rep(plogis(rnorm(40)), each = 10))
 #' ability <- rnorm(400)
 #' pupils <- data.frame(
 #'   school = school,
