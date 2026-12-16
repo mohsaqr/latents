@@ -422,7 +422,7 @@ test_that("random intercepts of the class variables: Mplus 9.1.1 Demo", {
                    tolerance = mplus_tolerance, key = c("estimate", "se"))
 })
 
-test_that("a variance estimated at zero: Mplus 9.1.1 Demo and Latent GOLD 6.1", {
+test_that("a variance estimated at zero: Mplus 9.1.1 Demo", {
   fit <- fits$b
   expect_true(fit$converged)
   # The second effect is on its boundary: its loading is reported as zero
@@ -432,6 +432,9 @@ test_that("a variance estimated at zero: Mplus 9.1.1 Demo and Latent GOLD 6.1", 
   mplus <- compare_program("b", mplus_demo, "Mplus", "robust", decimals = 3L,
                            estimate_slack = 1e-4, se_slack = 1e-4)
   expect_identical(sum(is.na(mplus$se)), 1L)
+})
+
+test_that("a variance estimated at zero: Latent GOLD 6.1", {
   gold <- compare_program("b", latentgold, "Latent GOLD", "observed", decimals = 4L,
                           estimate_slack = 2e-5, se_slack = 2e-5)
   expect_identical(sum(is.na(gold$se)), 1L)

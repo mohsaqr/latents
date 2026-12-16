@@ -114,7 +114,7 @@ test_that("goodness_of_fit() matches Latent GOLD's chi-squared statistics", {
   }
 })
 
-test_that("goodness_of_fit() matches Mplus TECH10 and poLCA", {
+test_that("goodness_of_fit() matches Mplus TECH10", {
   covers <- "goodness_of_fit()"
   fits <- list(m1 = lca_f1, m2 = lca_f2, ug7_3 = lca_ug7_3)
   for (case in names(fits)) {
@@ -145,7 +145,10 @@ test_that("goodness_of_fit() matches Mplus TECH10 and poLCA", {
                                          "covers the complete cases' table only; latents follows",
                                          "Latent GOLD, which sums over the missing-data patterns."),
                           agrees_with = "Latent GOLD 6.1 (L-squared 53.2407, df 57)")
+})
 
+test_that("goodness_of_fit() matches poLCA", {
+  covers <- "goodness_of_fit()"
   skip_without_reference("poLCA")
   set.seed(4)
   responses <- f1[paste0("u", 1:5)] + 1L
@@ -197,20 +200,22 @@ test_that("get_response_patterns() matches Mplus TECH10's response patterns", {
   }
 })
 
-test_that("wald_test() matches Mplus MODEL TEST and Latent GOLD's Wald(=)", {
+# The Wald test of each mean equal across the two profiles.
+wald_singles_of <- function(fit) {
+  do.call(rbind, lapply(paste0("y", 1:4), function(name) {
+    single <- data.frame(outcome = c("profile_1", "profile_2"), term = name,
+                         parameter = "mean", weight = c(1, -1))
+    data.frame(test = name, statistic = as.data.frame(wald_test(fit, single))$statistic)
+  }))
+}
+
+test_that("wald_test() matches Mplus MODEL TEST", {
   covers <- "wald_test()"
-  # y1 and y2 equal across the profiles, jointly (Mplus MODEL TEST) and
-  # each alone (Mplus's equality tests of means; Latent GOLD's Wald(=)).
+  # y1 and y2 equal across the profiles, jointly (MODEL TEST) and each alone
+  # (Mplus's equality tests of means).
   hypothesis <- data.frame(outcome = rep(c("profile_1", "profile_2"), 2),
                            term = rep(c("y1", "y2"), each = 2), parameter = "mean",
                            weight = c(1, -1, 1, -1), restriction = rep(c("y1", "y2"), each = 2))
-  singles_of <- function(fit) {
-    do.call(rbind, lapply(paste0("y", 1:4), function(name) {
-      single <- data.frame(outcome = c("profile_1", "profile_2"), term = name,
-                           parameter = "mean", weight = c(1, -1))
-      data.frame(test = name, statistic = as.data.frame(wald_test(fit, single))$statistic)
-    }))
-  }
   for (case in names(profile_fits)) {
     joint <- as.data.frame(wald_test(profile_fits[[case]], hypothesis))
     expected <- mplus$wald[mplus$wald$case == case, ]
@@ -220,14 +225,17 @@ test_that("wald_test() matches Mplus MODEL TEST and Latent GOLD's Wald(=)", {
                      reference = mplus, covers = covers,
                      quantity = sprintf("Wald statistic of two restrictions (MODEL TEST), %s", case),
                      tolerance = 0.0005)
-    expect_reference(singles_of(profile_fits[[case]]),
+    expect_reference(wald_singles_of(profile_fits[[case]]),
                      expected[expected$test != "joint", c("test", "statistic")],
                      reference = mplus, covers = covers,
                      quantity = sprintf("Wald test of each mean equal across profiles, %s", case),
                      tolerance = 0.0005, key = "test")
   }
-  singles <- singles_of(lpa_vvi)
-  expect_reference(singles, latentgold$wald[c("test", "statistic")],
+})
+
+test_that("wald_test() matches Latent GOLD's Wald(=)", {
+  covers <- "wald_test()"
+  expect_reference(wald_singles_of(lpa_vvi), latentgold$wald[c("test", "statistic")],
                    reference = latentgold, covers = covers,
                    quantity = "Wald(=) of each mean across profiles, f3",
                    tolerance = 0.00005, key = "test")
@@ -286,39 +294,45 @@ test_that("score_tests() matches Latent GOLD's ScoreTest for categorical items",
                         key = "key")
 })
 
-test_that("score_tests() matches Mplus MODINDICES and Latent GOLD for continuous items", {
+# The rows of a score table that a reference reports.
+reported_scores <- function(table, keys, columns) table[table$key %in% keys, c("key", columns)]
+# Rows keyed by pair and Mplus class ("shared" and "varying" keep their scope).
+keyed_scores <- function(fit, case) {
+  table <- as.data.frame(score_tests(fit))
+  class_of <- mplus_class_of(fit, case)
+  profile <- suppressWarnings(as.integer(sub("profile_", "", table$class)))
+  table$key <- ifelse(is.na(profile), paste(table$indicator_1, table$indicator_2, table$class),
+                      paste(table$indicator_1, table$indicator_2, class_of[profile]))
+  table
+}
+
+test_that("score_tests() matches Mplus MODINDICES for continuous items", {
   covers <- "score_tests()"
-  reported <- function(table, keys, columns) table[table$key %in% keys, c("key", columns)]
-  # Rows keyed by pair and Mplus class ("shared" and "varying" keep their scope).
-  keyed_scores <- function(fit, case) {
-    table <- as.data.frame(score_tests(fit))
-    class_of <- mplus_class_of(fit, case)
-    profile <- suppressWarnings(as.integer(sub("profile_", "", table$class)))
-    table$key <- ifelse(is.na(profile), paste(table$indicator_1, table$indicator_2, table$class),
-                        paste(table$indicator_1, table$indicator_2, class_of[profile]))
-    table
-  }
   for (case in names(profile_fits)) {
     ours <- keyed_scores(profile_fits[[case]], case)
     expected <- mplus$modindices[mplus$modindices$case == case, ]
     expected$key <- paste(expected$indicator_1, expected$indicator_2, expected$class)
-    expect_reference(reported(ours, expected$key, c("statistic", "epc")),
+    expect_reference(reported_scores(ours, expected$key, c("statistic", "epc")),
                      stats::setNames(expected[c("key", "mi", "epc")], c("key", "statistic", "epc")),
                      reference = mplus, covers = covers,
                      quantity = sprintf("M.I. and E.P.C. of WITH within each profile, %s", case),
                      tolerance = 0.0005, key = "key")
   }
+})
+
+test_that("score_tests() matches Latent GOLD's ScoreTest for continuous items", {
+  covers <- "score_tests()"
   ours <- keyed_scores(lpa_vvi, "m3")
   rows <- subset(latentgold$score, case == "lg03b")
   rows$key <- paste(rows$indicator_1, rows$indicator_2, rows$scope)
   varying <- subset(rows, scope == "varying")
-  expect_reference(reported(ours, varying$key, c("statistic", "df")),
+  expect_reference(reported_scores(ours, varying$key, c("statistic", "df")),
                    stats::setNames(varying[c("key", "score", "df")], c("key", "statistic", "df")),
                    reference = latentgold, covers = covers,
                    quantity = "score statistics of y <-> y | Class, f3",
                    tolerance = score_tolerance, measure = "scaled", key = "key")
   shared <- subset(rows, scope == "shared")
-  expect_known_difference(reported(ours, shared$key, c("statistic", "epc")),
+  expect_known_difference(reported_scores(ours, shared$key, c("statistic", "epc")),
                           data.frame(key = shared$key, statistic = shared$score,
                                      epc = as.numeric(shared$epc)),
                           reference = latentgold, covers = covers,

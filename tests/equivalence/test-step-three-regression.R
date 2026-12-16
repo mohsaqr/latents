@@ -87,14 +87,20 @@ compare <- function(source, method, errors, vcov_type, error_factor = function(n
   }
 }
 
-test_that("BCH class regressions match Mplus's manual BCH (TRAINING) and Latent GOLD's step3 bch", {
+test_that("BCH class regressions match Mplus's manual BCH (TRAINING)", {
   compare("Mplus", "bch", "robust", "independent", function(n) sqrt((n - 1) / n))
+})
+
+test_that("BCH class regressions match Latent GOLD's step3 bch", {
   compare("Latent GOLD", "bch", "robust", "independent")
 })
 
-test_that("ML class regressions match Mplus's manual ML step three and Latent GOLD's step3 ml", {
+test_that("ML class regressions match Mplus's manual ML step three", {
   compare("Mplus", "ml", "observed", "observed")
   compare("Mplus", "ml", "robust", "independent", function(n) sqrt((n - 1) / n))
+})
+
+test_that("ML class regressions match Latent GOLD's step3 ml", {
   compare("Latent GOLD", "ml", "model-based", "observed")
   compare("Latent GOLD", "ml", "robust", "independent")
 })
@@ -135,7 +141,7 @@ test_that("the per-term Wald test of equal class coefficients matches Latent GOL
   }
 })
 
-test_that("the ML step-three log likelihood matches Mplus and Latent GOLD", {
+test_that("the ML step-three log likelihood matches Mplus", {
   for (analysis in analyses$name) {
     row <- analyses[analyses$name == analysis, ]
     covariates <- strsplit(row$covariates, " ", fixed = TRUE)[[1L]]
@@ -148,13 +154,26 @@ test_that("the ML step-three log likelihood matches Mplus and Latent GOLD", {
     mplus <- parameters$log_likelihood[parameters$reference == "Mplus" &
                                          parameters$analysis == analysis &
                                          parameters$method == "ml"][[1L]]
-    lg <- parameters$log_likelihood[parameters$reference == "Latent GOLD" &
-                                      parameters$analysis == analysis &
-                                      parameters$method == "ml"][[1L]]
     expect_reference(fitted$log_likelihood, mplus, reference = "Mplus", covers = "three_step()",
                      quantity = sprintf("%s: ML step-three log likelihood", analysis),
                      tolerance = 5e-4 + 1e-8, measure = "absolute",
                      note = "Package side: the internal fit behind three_step(method = 'ml', covariates =).")
+  }
+})
+
+test_that("the ML step-three log likelihood matches Latent GOLD", {
+  for (analysis in analyses$name) {
+    row <- analyses[analyses$name == analysis, ]
+    covariates <- strsplit(row$covariates, " ", fixed = TRUE)[[1L]]
+    covariates <- covariates[nzchar(covariates)]
+    data <- case_data[[row$case]]
+    pieces <- latents:::.multilpa_level_assignments(fits[[row$case]], "individuals")
+    design <- cbind(`(Intercept)` = 1, as.matrix(data[covariates]))
+    fitted <- latents:::.step3_regression_fit(pieces, data[[row$outcome]], design, row$family,
+                                              "ml", "varying", "observed")
+    lg <- parameters$log_likelihood[parameters$reference == "Latent GOLD" &
+                                      parameters$analysis == analysis &
+                                      parameters$method == "ml"][[1L]]
     expect_reference(fitted$log_likelihood, lg, reference = "Latent GOLD", covers = "three_step()",
                      quantity = sprintf("%s: ML step-three log likelihood", analysis),
                      tolerance = 5e-5 + 1e-8, measure = "absolute",

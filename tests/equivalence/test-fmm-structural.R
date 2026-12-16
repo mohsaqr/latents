@@ -417,29 +417,35 @@ test_that("posterior-weighted factor scores are Latent GOLD's", {
 # profiles (m2's loadings and its effects of covariates, equal across the
 # classes): coef() and vcov() hold them as coordinates, as.data.frame() as
 # rows of the coefficient table.
-test_that("coef(), vcov() and as.data.frame() carry the numbers of Mplus and Latent GOLD", {
+# Rows of model m2 that both programs report, by latents' coefficient names.
+fs_coordinates <- c(sprintf("loading[shared,y%d,factor_1]", 2:6),
+                    "factor_regression[shared,factor_1,x1]",
+                    "factor_regression[shared,factor_1,x2]", "direct_effect[shared,y3,x2]")
+
+test_that("coef() and vcov() carry Mplus's estimates and errors", {
   fit <- fs_fits$m2
-  coordinates <- c(sprintf("loading[shared,y%d,factor_1]", 2:6),
-                   "factor_regression[shared,factor_1,x1]",
-                   "factor_regression[shared,factor_1,x2]", "direct_effect[shared,y3,x2]")
   mplus <- fs_models$m2$parameters
   mplus <- mplus[mplus$section == "unstandardized" & mplus$class == "1", ]
   mplus_key <- c(paste("F.BY", paste0("Y", 2:6)), "F.ON X1", "F.ON X2", "Y3.ON X2")
   mplus <- mplus[match(mplus_key, paste(mplus$header, mplus$name)), ]
-  latentgold <- fs_lg$m2$parameters
-  latentgold_key <- c(paste0("y", 2:6, " <- F1"), "F1 <- x1", "F1 <- x2", "y3 <- x2")
-  latentgold <- latentgold[match(latentgold_key, latentgold$key), ]
-  stopifnot("every row is in both references" = !anyNA(mplus$estimate),
-            !anyNA(latentgold$estimate))
-  expect_reference(unname(coef(fit)[coordinates]), mplus$estimate, reference = "Mplus",
+  stopifnot("every row is in the reference" = !anyNA(mplus$estimate))
+  expect_reference(unname(coef(fit)[fs_coordinates]), mplus$estimate, reference = "Mplus",
                    covers = c("fmm()", "coef.latents_fmm_structural()"), tolerance = 5e-4,
                    key = mplus_key, quantity = "coef(): loadings and covariate effects, m2")
-  expect_reference(unname(sqrt(diag(vcov(fit, type = "robust")))[coordinates]), mplus$se,
+  expect_reference(unname(sqrt(diag(vcov(fit, type = "robust")))[fs_coordinates]), mplus$se,
                    reference = "Mplus",
                    covers = c("fmm()", "vcov.latents_fmm_structural()"), tolerance = 5e-4,
                    key = mplus_key,
                    quantity = "vcov(type = \"robust\"): MLR errors of the same rows, m2")
-  expect_reference(unname(sqrt(diag(vcov(fit)))[coordinates]), latentgold$se_numerical,
+})
+
+test_that("vcov() and as.data.frame() carry Latent GOLD's estimates and errors", {
+  fit <- fs_fits$m2
+  latentgold <- fs_lg$m2$parameters
+  latentgold_key <- c(paste0("y", 2:6, " <- F1"), "F1 <- x1", "F1 <- x2", "y3 <- x2")
+  latentgold <- latentgold[match(latentgold_key, latentgold$key), ]
+  stopifnot("every row is in the reference" = !anyNA(latentgold$estimate))
+  expect_reference(unname(sqrt(diag(vcov(fit)))[fs_coordinates]), latentgold$se_numerical,
                    reference = "Latent GOLD",
                    covers = c("fmm()", "vcov.latents_fmm_structural()"), tolerance = 5e-5,
                    key = latentgold_key,

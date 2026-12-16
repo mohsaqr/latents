@@ -262,7 +262,7 @@ table_quantities <- function(fit, r, vcov_type) {
   rows
 }
 
-test_that("the tables of get_results() carry the references' estimates and standard errors", {
+test_that("the tables of get_results() carry Latent GOLD's estimates and standard errors", {
   for (name in sets) {
     fit <- fits[[name]]
     # Latent GOLD at 50 nodes, four decimals, observed information.
@@ -281,6 +281,12 @@ test_that("the tables of get_results() carry the references' estimates and stand
                      stats::setNames(theirs$se[at[shared]], ours$quantity[shared]),
                      reference = latentgold, covers = table_covers, tolerance = 1.5e-4,
                      quantity = sprintf("%s: standard errors of the tables (observed)", name))
+  }
+})
+
+test_that("the tables of get_results() carry Mplus's estimates and standard errors", {
+  for (name in sets) {
+    fit <- fits[[name]]
     # Mplus at 40 points, three decimals, its sandwich without G / (G - 1).
     theirs <- mplus_table(mplus_runs[[name]])
     ours <- table_quantities(fit, class_of(fit, theirs$estimate[theirs$quantity == "slope_r"]),

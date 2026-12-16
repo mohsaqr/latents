@@ -223,10 +223,12 @@ test_that("monte_carlo() reproduces Mplus MONTECARLO design A within Monte Carlo
                    note = "AIC, BIC and SABIC are -2 LL plus a constant: their error is twice the log likelihood's")
 })
 
-test_that("monte_carlo() reproduces Mplus and Latent GOLD design B within Monte Carlo error", {
+# One study of design B, compared with each program.
+reps_b <- 500L
+study_b <- quiet(monte_carlo(population_b, n = 500, reps = reps_b, seed = 4533))
+
+test_that("monte_carlo() reproduces Mplus MONTECARLO design B within Monte Carlo error", {
   covers <- c("monte_carlo()", "get_replication()", "summary.latents_monte_carlo()")
-  reps_b <- 500L
-  study_b <- quiet(monte_carlo(population_b, n = 500, reps = reps_b, seed = 4533))
   replications <- get_replication(study_b)
   mplus_b <- mplus$parameters[mplus$parameters$design == "designB" &
                                 startsWith(mplus$parameters$parameter, "Thresholds"), ]
@@ -264,7 +266,9 @@ test_that("monte_carlo() reproduces Mplus and Latent GOLD design B within Monte 
   expect_reference(c(aic = fit_b$aic_mean, bic = fit_b$bic_mean), c(aic = ll$aic_mean, bic = ll$bic_mean),
                    reference = mplus, covers = covers, quantity = "mean AIC and BIC, design B",
                    tolerance = 4 * 2 * mc_se_mean(ll$ll_sd, reps_b, r_mplus))
+})
 
+test_that("monte_carlo() reproduces Latent GOLD design B within Monte Carlo error", {
   # Latent GOLD reports the response probabilities themselves.
   lg_b <- latentgold$parameters[latentgold$parameters$design == "B" & latentgold$parameters$section == "Profile" &
                                   grepl("^P\\(u[0-9]=1\\)$", latentgold$parameters$parameter) &

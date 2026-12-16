@@ -41,7 +41,8 @@ test_that("every information criterion equals its definition (Nylund et al. 2007
   q <- fit$n_parameters
   entropy <- -sum(posterior[posterior > 0] * log(posterior[posterior > 0]))
   hand <- c(deviance = -2 * log_lik, aic = -2 * log_lik + 2 * q,
-            kic = -2 * log_lik + 3 * (q + 1), bic = -2 * log_lik + q * log(n),
+            kic = -2 * log_lik + 3 * (q + 1), aic3 = -2 * log_lik + 3 * q,
+            bic = -2 * log_lik + q * log(n),
             sabic = -2 * log_lik + q * log((n + 2) / 24),
             caic = -2 * log_lik + q * (log(n) + 1),
             awe = -2 * (log_lik - entropy) + 2 * q * (1.5 + log(n)),
