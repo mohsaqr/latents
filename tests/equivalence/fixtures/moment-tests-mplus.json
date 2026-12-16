@@ -1,0 +1,917 @@
+{
+  "tech12": [
+    {
+      "case": "m3",
+      "moment": "skewness",
+      "indicator": "y1",
+      "observed": 0.268,
+      "estimated": 0.259
+    },
+    {
+      "case": "m3",
+      "moment": "skewness",
+      "indicator": "y2",
+      "observed": 0.083,
+      "estimated": 0.131
+    },
+    {
+      "case": "m3",
+      "moment": "skewness",
+      "indicator": "y3",
+      "observed": 0.165,
+      "estimated": 0.173
+    },
+    {
+      "case": "m3",
+      "moment": "skewness",
+      "indicator": "y4",
+      "observed": 0.073,
+      "estimated": 0.076
+    },
+    {
+      "case": "m3",
+      "moment": "kurtosis",
+      "indicator": "y1",
+      "observed": -0.069,
+      "estimated": -0.229
+    },
+    {
+      "case": "m3",
+      "moment": "kurtosis",
+      "indicator": "y2",
+      "observed": -0.105,
+      "estimated": -0.071
+    },
+    {
+      "case": "m3",
+      "moment": "kurtosis",
+      "indicator": "y3",
+      "observed": -0.337,
+      "estimated": -0.31
+    },
+    {
+      "case": "m3",
+      "moment": "kurtosis",
+      "indicator": "y4",
+      "observed": -0.381,
+      "estimated": -0.103
+    },
+    {
+      "case": "ug7_10",
+      "moment": "skewness",
+      "indicator": "y1",
+      "observed": 0.025,
+      "estimated": -0.007
+    },
+    {
+      "case": "ug7_10",
+      "moment": "skewness",
+      "indicator": "y2",
+      "observed": 0.014,
+      "estimated": -0.024
+    },
+    {
+      "case": "ug7_10",
+      "moment": "skewness",
+      "indicator": "y3",
+      "observed": 0.086,
+      "estimated": 0.085
+    },
+    {
+      "case": "ug7_10",
+      "moment": "skewness",
+      "indicator": "y4",
+      "observed": -0.114,
+      "estimated": -0.141
+    },
+    {
+      "case": "ug7_10",
+      "moment": "kurtosis",
+      "indicator": "y1",
+      "observed": -0.495,
+      "estimated": -0.484
+    },
+    {
+      "case": "ug7_10",
+      "moment": "kurtosis",
+      "indicator": "y2",
+      "observed": -0.608,
+      "estimated": -0.559
+    },
+    {
+      "case": "ug7_10",
+      "moment": "kurtosis",
+      "indicator": "y3",
+      "observed": -0.283,
+      "estimated": -0.411
+    },
+    {
+      "case": "ug7_10",
+      "moment": "kurtosis",
+      "indicator": "y4",
+      "observed": -0.59,
+      "estimated": -0.504
+    },
+    {
+      "case": "m3_one",
+      "moment": "skewness",
+      "indicator": "y1",
+      "observed": 0.268,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "skewness",
+      "indicator": "y2",
+      "observed": 0.083,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "skewness",
+      "indicator": "y3",
+      "observed": 0.165,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "skewness",
+      "indicator": "y4",
+      "observed": 0.073,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "kurtosis",
+      "indicator": "y1",
+      "observed": -0.069,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "kurtosis",
+      "indicator": "y2",
+      "observed": -0.105,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "kurtosis",
+      "indicator": "y3",
+      "observed": -0.337,
+      "estimated": 0
+    },
+    {
+      "case": "m3_one",
+      "moment": "kurtosis",
+      "indicator": "y4",
+      "observed": -0.381,
+      "estimated": 0
+    }
+  ],
+  "tech13": [
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 0.635,
+      "mean": 0.372,
+      "sd": 0.132,
+      "p_value": 0.06
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": 0.267,
+      "mean": 0.25,
+      "sd": 0.123,
+      "p_value": 0.86
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": 0.083,
+      "mean": 0.139,
+      "sd": 0.127,
+      "p_value": 0.66
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": 0.164,
+      "mean": 0.166,
+      "sd": 0.111,
+      "p_value": 0.93
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": 0.073,
+      "mean": 0.081,
+      "sd": 0.129,
+      "p_value": 0.9
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 0.248,
+      "mean": 0.137,
+      "sd": 0.081,
+      "p_value": 0.24
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 0.102,
+      "mean": 0.142,
+      "sd": 0.091,
+      "p_value": 0.78
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 0.083,
+      "mean": 0.125,
+      "sd": 0.076,
+      "p_value": 0.72
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 0.054,
+      "mean": 0.098,
+      "sd": 0.063,
+      "p_value": 0.57
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 0.028,
+      "mean": 0.082,
+      "sd": 0.057,
+      "p_value": 0.27
+    },
+    {
+      "case": "m3",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 0.039,
+      "mean": 0.088,
+      "sd": 0.055,
+      "p_value": 0.33
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 23.368,
+      "mean": 23.359,
+      "sd": 0.635,
+      "p_value": 0.87
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": -0.08,
+      "mean": -0.237,
+      "sd": 0.192,
+      "p_value": 0.37
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": -0.117,
+      "mean": -0.072,
+      "sd": 0.219,
+      "p_value": 0.89
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": -0.348,
+      "mean": -0.343,
+      "sd": 0.184,
+      "p_value": 0.96
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": -0.392,
+      "mean": -0.123,
+      "sd": 0.199,
+      "p_value": 0.14
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 8.118,
+      "mean": 7.685,
+      "sd": 0.336,
+      "p_value": 0.28
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 7.641,
+      "mean": 7.476,
+      "sd": 0.323,
+      "p_value": 0.54
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 7.472,
+      "mean": 7.612,
+      "sd": 0.342,
+      "p_value": 0.7
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 7.56,
+      "mean": 7.591,
+      "sd": 0.37,
+      "p_value": 0.92
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 7.497,
+      "mean": 7.757,
+      "sd": 0.348,
+      "p_value": 0.47
+    },
+    {
+      "case": "m3",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 7.11,
+      "mean": 7.514,
+      "sd": 0.297,
+      "p_value": 0.14
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 0.19,
+      "mean": 0.273,
+      "sd": 0.092,
+      "p_value": 0.35
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": 0.025,
+      "mean": -0.011,
+      "sd": 0.111,
+      "p_value": 0.77
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": 0.014,
+      "mean": -0.012,
+      "sd": 0.103,
+      "p_value": 0.8
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": 0.086,
+      "mean": 0.082,
+      "sd": 0.108,
+      "p_value": 0.96
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": -0.114,
+      "mean": -0.132,
+      "sd": 0.113,
+      "p_value": 0.93
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 0.017,
+      "mean": 0.049,
+      "sd": 0.039,
+      "p_value": 0.34
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 0.012,
+      "mean": 0.063,
+      "sd": 0.043,
+      "p_value": 0.15
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 0.023,
+      "mean": 0.068,
+      "sd": 0.049,
+      "p_value": 0.29
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 0.029,
+      "mean": 0.057,
+      "sd": 0.039,
+      "p_value": 0.6
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 0.031,
+      "mean": 0.065,
+      "sd": 0.045,
+      "p_value": 0.51
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 0.076,
+      "mean": 0.078,
+      "sd": 0.049,
+      "p_value": 0.9
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 22.413,
+      "mean": 22.716,
+      "sd": 0.501,
+      "p_value": 0.51
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": -0.505,
+      "mean": -0.489,
+      "sd": 0.14,
+      "p_value": 0.92
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": -0.617,
+      "mean": -0.553,
+      "sd": 0.134,
+      "p_value": 0.68
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": -0.294,
+      "mean": -0.427,
+      "sd": 0.16,
+      "p_value": 0.33
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": -0.6,
+      "mean": -0.517,
+      "sd": 0.14,
+      "p_value": 0.58
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 7.064,
+      "mean": 7.104,
+      "sd": 0.231,
+      "p_value": 0.89
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 7.082,
+      "mean": 7.184,
+      "sd": 0.261,
+      "p_value": 0.74
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 6.906,
+      "mean": 7.118,
+      "sd": 0.278,
+      "p_value": 0.47
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 6.947,
+      "mean": 7.16,
+      "sd": 0.303,
+      "p_value": 0.43
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 7.006,
+      "mean": 7.084,
+      "sd": 0.266,
+      "p_value": 0.81
+    },
+    {
+      "case": "ug7_10",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 7.068,
+      "mean": 7.157,
+      "sd": 0.286,
+      "p_value": 0.85
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 0.635,
+      "mean": 0.25,
+      "sd": 0.08,
+      "p_value": 0
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": 0.267,
+      "mean": -0.007,
+      "sd": 0.108,
+      "p_value": 0.01
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": 0.083,
+      "mean": 0.004,
+      "sd": 0.114,
+      "p_value": 0.45
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": 0.164,
+      "mean": 0.01,
+      "sd": 0.105,
+      "p_value": 0.13
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": 0.073,
+      "mean": 0.004,
+      "sd": 0.113,
+      "p_value": 0.47
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 0.248,
+      "mean": 0.05,
+      "sd": 0.034,
+      "p_value": 0
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 0.102,
+      "mean": 0.048,
+      "sd": 0.033,
+      "p_value": 0.13
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 0.083,
+      "mean": 0.05,
+      "sd": 0.036,
+      "p_value": 0.28
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 0.054,
+      "mean": 0.047,
+      "sd": 0.032,
+      "p_value": 0.6
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 0.028,
+      "mean": 0.054,
+      "sd": 0.039,
+      "p_value": 0.55
+    },
+    {
+      "case": "m3_one",
+      "statistic": "skewness",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 0.039,
+      "mean": 0.05,
+      "sd": 0.036,
+      "p_value": 0.97
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "multivariate",
+      "indicator_1": null,
+      "indicator_2": null,
+      "value": 23.368,
+      "mean": 23.911,
+      "sd": 0.572,
+      "p_value": 0.38
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y1",
+      "indicator_2": null,
+      "value": -0.08,
+      "mean": -0.018,
+      "sd": 0.205,
+      "p_value": 0.86
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y2",
+      "indicator_2": null,
+      "value": -0.117,
+      "mean": -0.012,
+      "sd": 0.223,
+      "p_value": 0.69
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y3",
+      "indicator_2": null,
+      "value": -0.348,
+      "mean": -0.042,
+      "sd": 0.205,
+      "p_value": 0.07
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "univariate",
+      "indicator_1": "y4",
+      "indicator_2": null,
+      "value": -0.392,
+      "mean": -0.021,
+      "sd": 0.2,
+      "p_value": 0.04
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "value": 8.118,
+      "mean": 8.003,
+      "sd": 0.351,
+      "p_value": 0.72
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y3",
+      "value": 7.641,
+      "mean": 7.932,
+      "sd": 0.287,
+      "p_value": 0.28
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y1",
+      "indicator_2": "y4",
+      "value": 7.472,
+      "mean": 7.98,
+      "sd": 0.329,
+      "p_value": 0.06
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y3",
+      "value": 7.56,
+      "mean": 7.968,
+      "sd": 0.36,
+      "p_value": 0.21
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y2",
+      "indicator_2": "y4",
+      "value": 7.497,
+      "mean": 7.981,
+      "sd": 0.342,
+      "p_value": 0.1
+    },
+    {
+      "case": "m3_one",
+      "statistic": "kurtosis",
+      "level": "bivariate",
+      "indicator_1": "y3",
+      "indicator_2": "y4",
+      "value": 7.11,
+      "mean": 7.961,
+      "sd": 0.341,
+      "p_value": 0.01
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-moment-tests-references.R",
+    "generated_at": "2026-12-16T21:54:05+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fit-statistics/f3.csv",
+        "sha256": "3e89ac91b35c76b39499f58e4c28148413932bf0b37984bfcbf82566b206773b"
+      },
+      {
+        "path": "tests/equivalence/data/fit-statistics/ex7.10.dat",
+        "sha256": "e40183505de452c648c4b14a2976b94fa51103ce9a8f7c6a7a2c71ad258a5360"
+      }
+    ],
+    "source": "equivalence/moment-tests, full Mplus 9.1.1, ESTIMATOR = ML, OUTPUT: TECH12 TECH13; returned/m3.out and m3_one.out (f3), ug7_10.out (User's Guide example 7.10)"
+  }
+}

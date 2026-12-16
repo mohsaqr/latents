@@ -2,13 +2,15 @@
 % Please edit documentation in R/goodness-of-fit.R
 \name{goodness_of_fit}
 \alias{goodness_of_fit}
-\title{Overall goodness of fit of a model for categorical indicators}
+\title{Overall goodness of fit of a class or profile model}
 \usage{
 goodness_of_fit(x, iter = 0L, seed = NULL, n_starts = NULL)
 }
 \arguments{
-\item{x}{A converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
-whose indicators are all categorical or ordinal, without direct effects,
+\item{x}{A converged profile model from \code{\link[=lpa]{lpa()}}, \code{\link[=multilpa]{multilpa()}} or \code{\link[=fmm]{fmm()}}
+whose indicators are all continuous, complete and not centred or scaled,
+or a converged class model from \code{\link[=lca]{lca()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=lta]{lta()}}
+whose indicators are all categorical or ordinal, in both cases without direct effects,
 sampling weights, a survey design (\code{strata}, \code{fpc}) or a prior (other
 than \code{bayes_constants(0, 0, 0)}, which is maximum likelihood). Membership
 covariates and groups of several rows are allowed; a transition model
@@ -21,17 +23,23 @@ reports the asymptotic p-values only.}
 \item{seed}{\code{NULL}, or a whole number making the bootstrap reproducible.}
 
 \item{n_starts}{\code{NULL} (default) refits each replicate with the starts
-the model was fitted with; a number overrides them.}
+the model was fitted with; a number overrides them. Class models only.}
 }
 \value{
 A data frame of class \code{latents_table}, one row per statistic:
 \code{statistic} (\code{"likelihood_ratio"}, \code{"pearson"}, \code{"cressie_read"},
 \code{"dissimilarity"}), \code{value}, \code{df}, \code{p_value}, \code{bootstrap_p},
 \code{bootstrap_se} (its Monte Carlo standard error) and \code{n_valid} (the valid
-replicates; the bootstrap columns are \code{NA} when \code{iter = 0}).
+replicates; the bootstrap columns are \code{NA} when \code{iter = 0}). For a
+profile model, one row per test: \code{statistic} (\code{"skewness"},
+\code{"kurtosis"}), \code{level} (\code{"multivariate"}, \code{"univariate"},
+\code{"bivariate"}), \code{indicator_1}, \code{indicator_2} (\code{NA} where the level has
+none), \code{value}, \code{bootstrap_mean} and \code{bootstrap_sd} (of the simulated
+samples), \code{bootstrap_p} and \code{n_valid}.
 
-Errors: \code{latents_unsupported_fit_statistic} for a fit with a continuous,
-count or censored indicator, direct effects or a survey design, and for
+Errors: \code{latents_unsupported_fit_statistic} for a fit that mixes
+continuous and categorical indicators, a count or censored indicator,
+missing values of continuous indicators, a noise component, direct effects or a survey design, and for
 a transition model with covariates, occasion-specific or second-order
 transitions, movers and stayers, known classes or clusters;
 \code{latents_unsupported_weights} for a weighted fit; \code{latents_no_converge}
@@ -46,7 +54,9 @@ implies with those observed: the likelihood-ratio statistic \code{L2}
 (also written \code{G2}), Pearson's \code{X2}, the Cressie-Read statistic and the
 dissimilarity index, with degrees of freedom, asymptotic p-values and,
 on request, parametric bootstrap p-values. \code{\link[=get_response_patterns]{get_response_patterns()}}
-returns the pattern-by-pattern table the statistics are summed from.
+returns the pattern-by-pattern table the statistics are summed from. For a
+profile model it tests whether the indicators' skewness and kurtosis are
+those the mixture implies.
 }
 \details{
 Cases are grouped by their response pattern (a cell of the table of all
@@ -94,12 +104,29 @@ the first start) and recompute the four statistics; \code{bootstrap_p} is
 \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}. A replicate is invalid when its refit fails or does
 not converge, or when its draw misses a category of an indicator, since
 its refit would then be a smaller model.
+
+A profile model (continuous indicators only) is tested on its moments
+(Mplus TECH13): Mardia's (1970) multivariate skewness and kurtosis of all
+indicators and of each pair, and each indicator's own skewness and excess
+kurtosis. \code{iter} samples drawn from the fitted model give each statistic's
+reference distribution. Each sample has its own parameters, drawn from the
+normal distribution of the estimates (observed information), so that their
+uncertainty enters; nothing is refitted, since the statistics are of the
+data alone. The p-value is two-sided, twice the smaller tail. A small
+one says that the mixture does not reproduce the shape of the data, as
+when the components are not normal or a class is missing. Mplus divides by
+\code{n - 1} in the variance of its univariate tests, which changes their value
+slightly and their p-value not at all.
 }
 \examples{
 fit <- lca(student_esm, c("time_with_friends", "on_social_media", "sports",
                          "tv_video_games"),
            n_classes = 2, n_starts = 2, seed = 1)
 goodness_of_fit(fit)
+
+profiles <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
+                n_starts = 2, seed = 1)
+goodness_of_fit(profiles, iter = 100, seed = 1)
 }
 \references{
 Agresti, A. (2013). \emph{Categorical data analysis} (3rd ed.). Wiley.
@@ -110,6 +137,9 @@ Cressie, N., & Read, T. R. C. (1984). Multinomial goodness-of-fit tests.
 Langeheine, R., Pannekoek, J., & van de Pol, F. (1996). Bootstrapping
 goodness-of-fit measures in categorical data analysis. \emph{Sociological
 Methods & Research}, 24(4), 492-516.
+
+Mardia, K. V. (1970). Measures of multivariate skewness and kurtosis with
+applications. \emph{Biometrika}, 57(3), 519-530.
 
 Vermunt, J. K., & Magidson, J. (2016). \emph{Technical guide for Latent GOLD
 5.1: Basic, advanced, and syntax}. Statistical Innovations.

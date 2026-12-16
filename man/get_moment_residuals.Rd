@@ -16,8 +16,9 @@ missing continuous values.}
 \value{
 A data frame of class \code{latents_table}, one row per profile (then
 \code{"overall"}), moment and indicator pair: \code{profile} (\code{"profile_1"}, ...,
-\code{"overall"}), \code{moment} (\code{"mean"}, \code{"variance"}, \code{"covariance"}),
-\code{indicator_1}, \code{indicator_2} (\code{NA} for a mean), \code{observed},
+\code{"overall"}), \code{moment} (\code{"mean"}, \code{"variance"}, \code{"covariance"} and, for
+\code{"overall"}, \code{"skewness"}, \code{"kurtosis"}), \code{indicator_1}, \code{indicator_2}
+(\code{NA} for a moment of one indicator), \code{observed},
 \code{estimated}, \code{residual} and \code{scaled_residual}.
 
 Errors: \code{latents_unsupported_fit_statistic} for a fit without
@@ -29,10 +30,13 @@ object that is not a fit.
 \description{
 \code{get_moment_residuals()} compares the means, variances and covariances of
 a profile model's continuous indicators with those the model implies:
-within each profile, and over the whole sample. Large covariance
+within each profile, and over the whole sample, where each indicator's
+skewness and kurtosis are compared too. Large covariance
 residuals within a profile point to local dependence the model leaves
 out; large overall residuals, to a mixture that does not reproduce the
-observed covariance matrix.
+observed covariance matrix; a skewness or kurtosis residual, to an
+indicator whose distribution the normal components do not reproduce.
+\code{\link[=goodness_of_fit]{goodness_of_fit()}} tests the skewness and kurtosis.
 }
 \details{
 Within profile \code{k}, each unit is weighted by its posterior probability
@@ -50,7 +54,10 @@ covariates imply. \code{residual} is
 observed minus estimated (Mplus RESIDUAL), and \code{scaled_residual} the
 residual divided by the estimated standard deviation of a mean, or by
 the product of the two estimated standard deviations of a variance or
-covariance: a residual correlation.
+covariance: a residual correlation. Skewness is \code{m3 / m2^1.5} and
+kurtosis \code{m4 / m2^2 - 3} (zero for a normal distribution), with \code{m} the
+central moments of the sample (divisor \code{n}) and of the mixture (Mplus
+TECH12). They have no scale, so their \code{scaled_residual} is the residual.
 
 At a maximum of the likelihood the within-profile mean residuals of a
 model whose means are free are zero, as are the variance residuals of a
@@ -65,9 +72,10 @@ get_moment_residuals(fit)
 McLachlan, G. J., & Peel, D. (2000). \emph{Finite mixture models}. Wiley.
 
 Muthén, L. K., & Muthén, B. O. (1998-2017). \emph{Mplus user's guide} (8th
-ed.), OUTPUT: RESIDUAL and TECH7. Muthén & Muthén.
+ed.), OUTPUT: RESIDUAL, TECH7 and TECH12. Muthén & Muthén.
 }
 \seealso{
+\code{\link[=goodness_of_fit]{goodness_of_fit()}} for tests of skewness and kurtosis;
 \code{\link[=get_residuals]{get_residuals()}} for bivariate residuals of every indicator
 type.
 }

@@ -65,7 +65,6 @@ test_that("goodness_of_fit(iter = ) gives a reproducible bootstrap p-value", {
 })
 
 test_that("goodness_of_fit() and get_response_patterns() refuse fits they do not cover", {
-  expect_error(goodness_of_fit(fs_lpa), class = "latents_unsupported_fit_statistic")
   expect_error(get_response_patterns(fs_lpa), class = "latents_unsupported_fit_statistic")
   expect_error(goodness_of_fit(fs_data), class = "latents_not_a_fit")
   expect_error(goodness_of_fit(fs_lca, iter = -1), class = "latents_bad_argument")

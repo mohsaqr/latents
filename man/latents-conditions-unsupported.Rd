@@ -38,7 +38,9 @@ by \code{compare_models(test = "vuong")} for known-class, membership-covariate
 and transition fits.}
 \item{\code{latents_unsupported_fit_statistic}}{A fit statistic was requested
 for a fit it is not defined or implemented for: \code{\link[=goodness_of_fit]{goodness_of_fit()}}
-and \code{\link[=get_response_patterns]{get_response_patterns()}} for continuous or count indicators,
+for continuous and categorical indicators together, missing
+continuous values or a noise component; it
+and \code{\link[=get_response_patterns]{get_response_patterns()}} for count indicators,
 membership covariates, transitions, two-level fits, direct effects on
 any indicator, sampling weights or a survey design (\code{strata}, \code{fpc});
 \code{\link[=get_indicator_entropy]{get_indicator_entropy()}} for membership covariates, group classes, a

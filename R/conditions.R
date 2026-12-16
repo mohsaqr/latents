@@ -524,7 +524,9 @@ NULL
 #'     and transition fits.}
 #'   \item{`latents_unsupported_fit_statistic`}{A fit statistic was requested
 #'     for a fit it is not defined or implemented for: [goodness_of_fit()]
-#'     and [get_response_patterns()] for continuous or count indicators,
+#'     for continuous and categorical indicators together, missing
+#'     continuous values or a noise component; it
+#'     and [get_response_patterns()] for count indicators,
 #'     membership covariates, transitions, two-level fits, direct effects on
 #'     any indicator, sampling weights or a survey design (`strata`, `fpc`);
 #'     [get_indicator_entropy()] for membership covariates, group classes, a

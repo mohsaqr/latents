@@ -220,7 +220,7 @@
     dissimilarity = (sum(abs(observed - expected)) + max(0, n - sum(expected))) / (2 * n))
 }
 
-#' Overall goodness of fit of a model for categorical indicators
+#' Overall goodness of fit of a class or profile model
 #'
 #' @description
 #' `goodness_of_fit()` compares the response patterns a latent class model
@@ -228,7 +228,9 @@
 #' (also written `G2`), Pearson's `X2`, the Cressie-Read statistic and the
 #' dissimilarity index, with degrees of freedom, asymptotic p-values and,
 #' on request, parametric bootstrap p-values. [get_response_patterns()]
-#' returns the pattern-by-pattern table the statistics are summed from.
+#' returns the pattern-by-pattern table the statistics are summed from. For a
+#' profile model it tests whether the indicators' skewness and kurtosis are
+#' those the mixture implies.
 #'
 #' @details
 #' Cases are grouped by their response pattern (a cell of the table of all
@@ -277,8 +279,23 @@
 #' not converge, or when its draw misses a category of an indicator, since
 #' its refit would then be a smaller model.
 #'
-#' @param x A converged class model from [lca()], [multilca()] or [lta()]
-#'   whose indicators are all categorical or ordinal, without direct effects,
+#' A profile model (continuous indicators only) is tested on its moments
+#' (Mplus TECH13): Mardia's (1970) multivariate skewness and kurtosis of all
+#' indicators and of each pair, and each indicator's own skewness and excess
+#' kurtosis. `iter` samples drawn from the fitted model give each statistic's
+#' reference distribution. Each sample has its own parameters, drawn from the
+#' normal distribution of the estimates (observed information), so that their
+#' uncertainty enters; nothing is refitted, since the statistics are of the
+#' data alone. The p-value is two-sided, twice the smaller tail. A small
+#' one says that the mixture does not reproduce the shape of the data, as
+#' when the components are not normal or a class is missing. Mplus divides by
+#' `n - 1` in the variance of its univariate tests, which changes their value
+#' slightly and their p-value not at all.
+#'
+#' @param x A converged profile model from [lpa()], [multilpa()] or [fmm()]
+#'   whose indicators are all continuous, complete and not centred or scaled,
+#'   or a converged class model from [lca()], [multilca()] or [lta()]
+#'   whose indicators are all categorical or ordinal, in both cases without direct effects,
 #'   sampling weights, a survey design (`strata`, `fpc`) or a prior (other
 #'   than `bayes_constants(0, 0, 0)`, which is maximum likelihood). Membership
 #'   covariates and groups of several rows are allowed; a transition model
@@ -288,15 +305,21 @@
 #'   reports the asymptotic p-values only.
 #' @param seed `NULL`, or a whole number making the bootstrap reproducible.
 #' @param n_starts `NULL` (default) refits each replicate with the starts
-#'   the model was fitted with; a number overrides them.
+#'   the model was fitted with; a number overrides them. Class models only.
 #' @return A data frame of class `latents_table`, one row per statistic:
 #'   `statistic` (`"likelihood_ratio"`, `"pearson"`, `"cressie_read"`,
 #'   `"dissimilarity"`), `value`, `df`, `p_value`, `bootstrap_p`,
 #'   `bootstrap_se` (its Monte Carlo standard error) and `n_valid` (the valid
-#'   replicates; the bootstrap columns are `NA` when `iter = 0`).
+#'   replicates; the bootstrap columns are `NA` when `iter = 0`). For a
+#'   profile model, one row per test: `statistic` (`"skewness"`,
+#'   `"kurtosis"`), `level` (`"multivariate"`, `"univariate"`,
+#'   `"bivariate"`), `indicator_1`, `indicator_2` (`NA` where the level has
+#'   none), `value`, `bootstrap_mean` and `bootstrap_sd` (of the simulated
+#'   samples), `bootstrap_p` and `n_valid`.
 #'
-#'   Errors: `latents_unsupported_fit_statistic` for a fit with a continuous,
-#'   count or censored indicator, direct effects or a survey design, and for
+#'   Errors: `latents_unsupported_fit_statistic` for a fit that mixes
+#'   continuous and categorical indicators, a count or censored indicator,
+#'   missing values of continuous indicators, a noise component, direct effects or a survey design, and for
 #'   a transition model with covariates, occasion-specific or second-order
 #'   transitions, movers and stayers, known classes or clusters;
 #'   `latents_unsupported_weights` for a weighted fit; `latents_no_converge`
@@ -314,6 +337,9 @@
 #' goodness-of-fit measures in categorical data analysis. *Sociological
 #' Methods & Research*, 24(4), 492-516.
 #'
+#' Mardia, K. V. (1970). Measures of multivariate skewness and kurtosis with
+#' applications. *Biometrika*, 57(3), 519-530.
+#'
 #' Vermunt, J. K., & Magidson, J. (2016). *Technical guide for Latent GOLD
 #' 5.1: Basic, advanced, and syntax*. Statistical Innovations.
 #' @seealso [get_response_patterns()] for the cells; [get_residuals()] for
@@ -323,9 +349,16 @@
 #'                          "tv_video_games"),
 #'            n_classes = 2, n_starts = 2, seed = 1)
 #' goodness_of_fit(fit)
+#'
+#' profiles <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
+#'                 n_starts = 2, seed = 1)
+#' goodness_of_fit(profiles, iter = 100, seed = 1)
 #' @export
 goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
-  parts <- .latents_response_patterns(x, "goodness_of_fit")
+  profile <- .latents_is_profile_model(x) && identical(
+    length(.multilpa_continuous_names(x)), length(x$vars))
+  # A profile model has no cells to count; its moments are tested instead.
+  if (!profile) parts <- .latents_response_patterns(x, "goodness_of_fit")
   .latents_require(
     "`iter` must be a single whole number, 0 or at least 2" =
       is.numeric(iter) && length(iter) == 1L && is.finite(iter) &&
@@ -334,6 +367,15 @@ goodness_of_fit <- function(x, iter = 0L, seed = NULL, n_starts = NULL) {
       is.null(n_starts) || (is.numeric(n_starts) && length(n_starts) == 1L &&
         is.finite(n_starts) && n_starts >= 1 && n_starts == round(n_starts)))
   .multilpa_check_seed(seed)
+  if (profile) {
+    if (!is.null(n_starts)) {
+      stop(errorCondition(paste(
+        "`n_starts` is for class models, whose replicates are refitted; the",
+        "skewness and kurtosis tests of a profile model refit nothing."),
+        class = "latents_bad_argument", call = NULL))
+    }
+    return(.latents_moment_tests(x, as.integer(iter), seed))
+  }
   patterns <- parts$patterns
   values <- .latents_fit_statistics(patterns$observed, patterns$expected, parts$n)
   df <- min(parts$independent_cells, parts$n) - parts$n_parameters

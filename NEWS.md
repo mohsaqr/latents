@@ -89,6 +89,8 @@ Other results of 1.6.0 are unchanged.
 
 * `goodness_of_fit()`, `get_response_patterns()`, `get_moment_residuals()` and
   `get_indicator_entropy()`.
+* `goodness_of_fit()` of a profile model tests the indicators' skewness and
+  kurtosis against the fitted mixture, together, in pairs and one by one.
 * `wald_test()`, `score_tests()` and `compare_models(test = "vuong")`.
 * `monte_carlo()`: simulation studies of power and of the number of classes;
   `simulate()` for nearly every model.
