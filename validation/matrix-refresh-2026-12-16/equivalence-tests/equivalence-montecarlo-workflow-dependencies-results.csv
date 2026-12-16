@@ -1,0 +1,13 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-montecarlo.R","montecarlo","the kit holds 8 configurations of 15 replicates, each with both outputs",5,0,FALSE,FALSE,0,0.034,0.005,0.0390000000000015,5
+"test-montecarlo.R","montecarlo","every case reproduces Mplus",1410,0,FALSE,FALSE,0,3.955,0.06,4.01899999999999,1410
+"test-montecarlo.R","montecarlo","two-level cases reproduce Mplus at the group level",121,0,FALSE,FALSE,0,1.149,0.005,1.154,121
+"test-montecarlo.R","montecarlo","every case reproduces Latent GOLD, rows with nothing observed included",600,0,FALSE,FALSE,0,0.903,0.00899999999999995,0.912000000000006,600
+"test-montecarlo.R","montecarlo","Mplus finds no higher maximum than the package",1,0,FALSE,FALSE,0,0.722,0.00600000000000001,0.727999999999994,1
+"test-montecarlo.R","montecarlo","Latent GOLD finds no higher maximum than the package",1,0,FALSE,FALSE,0,0.358000000000001,0.003,0.361000000000004,1
+"test-montecarlo.R","montecarlo","the retained global-maximum audit covers every case and found no lower maximum",4,0,FALSE,FALSE,0,0.0179999999999989,0,0.0169999999999959,4
+"test-montecarlo.R","montecarlo","criteria, the AvePP matrix and OCC follow from Mplus's own quantities",1200,0,FALSE,FALSE,0,4.467,0.015,4.483,1200
+"test-montecarlo.R","montecarlo","predict() on the data reproduces Mplus's posteriors",90,0,FALSE,FALSE,0,0.779999999999999,0.001,0.781999999999996,90
+"test-montecarlo.R","montecarlo","drop_empty = FALSE counts every row, as Latent GOLD does",30,0,FALSE,FALSE,0,36.965,0.014,37.001,30
+"test-workflow-dependencies.R","workflow-dependencies","the equivalence job installs every package tests/equivalence calls",3,0,FALSE,FALSE,0,0.131,0.024,0.157000000000011,3
+"test-workflow-dependencies.R","workflow-dependencies","the job reader finds a package that is missing",3,0,FALSE,FALSE,0,0.00600000000000023,0,0.00699999999997658,3

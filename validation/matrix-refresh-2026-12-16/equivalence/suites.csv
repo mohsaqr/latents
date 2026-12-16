@@ -1,0 +1,25 @@
+"suite","status","compared","agreed","values","outputs_not_covered","warnings","seconds","reason","first_warning"
+"covariates","ran",583,583,41767,0,0,52.48,NA,NA
+"depmixs4","ran",470,470,25896,0,0,13.59,NA,NA
+"flexmix","ran",433,433,29933,0,0,21.62,NA,NA
+"glca","ran",366,366,57404,0,0,20.03,NA,NA
+"hard-depmixs4","ran",1163,1163,143766,0,2,186.84,NA,"An initial, transition or group-class probability is at its numerical boundary; Wald inference is withheld."
+"hard-mclust","ran",1652,1652,67065,0,4,98.4,NA,"Profiles 1, 2, 3: 14.0, 13.0, 13.0 Gaussian membership mass for 20 free means and variances each. This is a conservative diagnostic, not an identification test; inspect the Gaussian covariance diagnostics."
+"hard-polca","ran",969,969,89884,0,0,140.68,NA,NA
+"invariance","ran",805,805,31201,0,0,7.19,NA,NA
+"lcmm","ran",467,467,34865,0,0,46.82,NA,NA
+"lta-general","ran",154,154,14297,0,0,36.23,NA,NA
+"lta-mixed","ran",364,364,48026,0,0,20.34,NA,NA
+"mclust","ran",455,455,16722,0,0,18.44,NA,NA
+"mplus-twolevel-lca","ran",772,772,395794,0,0,140.58,NA,NA
+"multilevlca","ran",364,364,2041619,0,0,120.31,NA,NA
+"ordinal-count","ran",517,517,28293,0,0,11.61,NA,NA
+"polca","ran",830,830,86195,0,0,79.22,NA,NA
+"pool-imputations","ran",92,92,2396,0,0,5.02,NA,NA
+"predict-newdata","ran",75,75,8113,0,0,3.8,NA,NA
+"published","ran",41,41,41,NA,0,280.26,NA,NA
+"refusals","ran",50,50,50,NA,0,0.85,NA,NA
+"robust-se","ran",546,546,24395,0,0,8.95,NA,NA
+"stability","ran",9,9,9,NA,0,66.12,NA,NA
+"three-step","ran",271,271,897,0,0,31.96,NA,NA
+"twolevel-lpa","ran",1241,1241,134832,0,0,47.64,NA,NA

@@ -1,0 +1,2 @@
+"file","context","test","nb","failed","skipped","error","warning","user","system","real","passed"
+"test-three-step-two-stage.R","three-step-two-stage","two_stage is lcmm's twoStageJoint with a Weibull hazard in each class",8,0,FALSE,FALSE,2,0.905,0.004,0.909,6
