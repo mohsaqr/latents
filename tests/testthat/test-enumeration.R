@@ -220,8 +220,8 @@ test_that("printing a grid shows the criteria and the diagnostics", {
                                     n_group_classes = 1:2, n_starts = 1,
                                     max_iter = 20, seed = 1))
   printed <- paste(utils::capture.output(print(grid)), collapse = "\n")
-  invisible(lapply(c("aic", "bic_groups", "bic_individual", "icl_individual",
-                     "group_entropy", "boundary", "n_best_replicated"),
+  invisible(lapply(c("AIC", "BIC groups", "BIC individual", "ICL",
+                     "Group entropy", "Best replicated"),
                    function(column) expect_match(printed, column, fixed = TRUE)))
 })
 
@@ -434,9 +434,10 @@ test_that("the grid compares every candidate's AvePP and entropy", {
   old$table$avepp_min <- -1
   old$table$profile_min_average_posterior <- -1
   expect_identical(as.data.frame(old), grid)
-  expect_identical(get_results(summary(old), "candidates"), grid)
+  expect_identical(as.data.frame(get_results(summary(old), "candidates")), grid)
   printed <- paste(utils::capture.output(print(old)), collapse = "\n")
-  invisible(lapply(summaries, \(column) expect_match(printed, column, fixed = TRUE)))
+  invisible(lapply(c("Entropy", "Group entropy", "Lowest AvePP", "Lowest group AvePP"),
+                   \(column) expect_match(printed, column, fixed = TRUE)))
 })
 
 test_that("AvePP summaries handle empty and single classes", {

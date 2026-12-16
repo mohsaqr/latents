@@ -230,7 +230,8 @@ get_results.multilpa_additive <- function(x, what = "parameters", level = 0.95,
       .additive_table(x, name, level, vcov_type, adjust)
     }), .additive_tables(x)), x))
   }
-  .latents_relabel(.additive_table(x, what, level, vcov_type, adjust, data, truth), x)
+  .latents_relabel(.additive_table(x, what, level, vcov_type, adjust, data, truth), x,
+                   what)
 }
 
 #' @noRd
@@ -238,7 +239,7 @@ get_results.multilpa_additive <- function(x, what = "parameters", level = 0.95,
 #' @export
 as.data.frame.multilpa_additive <- function(x, row.names = NULL, optional = FALSE,
                                             what = "parameters", ...) {
-  get_results.multilpa_additive(x, what = what, ...)
+  .latents_unrounded(get_results.multilpa_additive(x, what = what, ...))
 }
 
 #' @noRd
@@ -392,12 +393,12 @@ summary.multilpa_additive <- function(object, level = 0.95,
 
 #' @noRd
 #' @export
-print.summary_multilpa_additive <- function(x, digits = 4L, ...) {
+print.summary_multilpa_additive <- function(x, digits = NULL, ...) {
   headings <- c(fit = "Model fit", parameters = "Parameters",
                 group_classes = "Group classes")
   invisible(lapply(names(x), function(name) {
     cat(headings[[name]], "\n", sep = "")
-    print(x[[name]], digits = digits, row.names = FALSE)
+    print(.latents_result(x[[name]]), digits = digits, row.names = FALSE)
     cat("\n")
   }))
   cat("Every table: get_results(x, what = ), e.g. \"groups\", \"intercepts\", \"starts\".\n")

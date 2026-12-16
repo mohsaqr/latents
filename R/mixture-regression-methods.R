@@ -723,7 +723,8 @@ get_results.latents_mixture_regression <- function(x, what = "coefficients", lev
       .mixture_table(x, name, level, vcov_type)
     }), tables), x))
   }
-  .latents_relabel(.mixture_table(x, what, level, vcov_type, data, truth, by), x)
+  .latents_relabel(.mixture_table(x, what, level, vcov_type, data, truth, by), x,
+                   what)
 }
 
 #' @noRd
@@ -735,8 +736,8 @@ as.data.frame.latents_mixture_regression <- function(x, row.names = NULL, option
   .multilpa_reject_extra_arguments(list(...), "as.data.frame()", paste(
     "It takes `what`, `level` and `vcov_type`; get_results(x, what = ) has",
     "every table and its arguments."))
-  get_results.latents_mixture_regression(x, what = what, level = level,
-                                         vcov_type = vcov_type)
+  .latents_unrounded(get_results.latents_mixture_regression(x, what = what, level = level,
+                                         vcov_type = vcov_type))
 }
 
 #' Refuse a confidence level outside (0, 1)
@@ -810,7 +811,7 @@ summary.latents_mixture_regression <- function(object, level = 0.95, vcov_type =
 
 #' @noRd
 #' @export
-print.summary_latents_mixture_regression <- function(x, digits = 4L, ...) {
+print.summary_latents_mixture_regression <- function(x, digits = NULL, ...) {
   # Each table carries its own title and layout.
   invisible(lapply(x, function(table) {
     if (nrow(table) == 0L) return(NULL)
@@ -853,6 +854,7 @@ as.data.frame.summary_latents_mixture_regression <- function(x, row.names = NULL
   if (identical(what, "all")) return(stats::setNames(lapply(names(x), function(name) {
     x[[name]]
   }), names(x)))
+  if (identical(verb, "as.data.frame()")) return(.latents_unrounded(x[[what]]))
   x[[what]]
 }
 

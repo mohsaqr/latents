@@ -809,8 +809,7 @@ print.latents_transition_enumeration <- function(x, ...) {
               .latents_enumeration_type_label(x)))
   print(table[, c("candidate", "n_profiles", "n_group_classes", "model",
                   "log_likelihood", "n_parameters", "bic", "aic", "entropy",
-                  "converged", "boundary")],
-        digits = 4, row.names = FALSE)
+                  "converged", "boundary")] |> .latents_result())
   # A failed candidate is an NA row; say so, as the profile grid does (API-2).
   failed <- !is.na(table$error)
   if (any(failed)) {

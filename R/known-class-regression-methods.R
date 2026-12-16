@@ -298,7 +298,7 @@ as.data.frame.latents_known_mixture <- function(x, row.names = NULL, optional = 
   .multilpa_reject_extra_arguments(list(...), "as.data.frame()", paste(
     "It takes `what`, `level` and `vcov_type`; get_results(x, what = ) has",
     "every table and its arguments."))
-  get_results.latents_known_mixture(x, what = what, level = level, vcov_type = vcov_type)
+  .latents_unrounded(get_results.latents_known_mixture(x, what = what, level = level, vcov_type = vcov_type))
 }
 
 #' @noRd

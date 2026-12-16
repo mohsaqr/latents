@@ -275,7 +275,7 @@ test_that("an indicator named profile is printed with the others", {
 test_that("diagnostics keeps 0.9.21's default table, the entropy", {
   skip_on_cran()
   checked <- diagnostics(diagnostic_fits()$lpa, plots = FALSE)
-  expect_identical(as.data.frame(checked), get_results(checked, "entropy"))
+  expect_identical(as.data.frame(checked), as.data.frame(get_results(checked, "entropy")))
   expect_identical(get_results(checked), get_results(checked, "entropy"))
   expect_identical(names(get_results(checked, "all"))[1:4],
                    c("entropy", "classification", "average_posteriors", "residuals"))

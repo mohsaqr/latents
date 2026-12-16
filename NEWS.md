@@ -95,8 +95,11 @@ Other results of 1.6.0 are unchanged.
 
 ## Reports
 
-* Result tables in a knitted document are set as tables: ruled HTML, booktabs
-  in PDF, a Markdown table in Word. `print()` gives the console table.
+* Every result table and enumeration grid prints as a readable table: plain
+  headers, rounded numbers, intervals in one column. `as.data.frame()` has
+  every column unrounded, and `print(x, digits = )` the former print.
+* `print(x, html = TRUE)` opens a table as a page; a knitted document sets it
+  as a table (HTML, PDF or Word).
 
 # latents 1.6.0
 

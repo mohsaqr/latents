@@ -26,7 +26,7 @@ test_that("an all-ordinal fit's primary table is its ordinal table", {
   fit <- .ordinal_view_fit()
   ordinal <- get_results(fit, "ordinal")
   expect_identical(get_results(fit), ordinal)
-  expect_identical(as.data.frame(fit), ordinal)
+  expect_identical(as.data.frame(fit), as.data.frame(ordinal))
   expect_gt(nrow(ordinal), 0L)
 })
 

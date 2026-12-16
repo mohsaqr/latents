@@ -138,7 +138,7 @@ test_that("every newly supported family has entropy as the primary diagnostic ta
     function(name) {
       dg <- diagnostics(fits[[name]], plots = FALSE)
       entropy <- get_results(dg, "entropy")
-      expect_equal(as.data.frame(dg), entropy, label = name)
+      expect_equal(as.data.frame(dg), as.data.frame(entropy), label = name)
       expect_true(all(c("entropy", "classification", "average_posteriors") %in%
                         names(get_results(dg, "all"))), label = name)
       expect_named(entropy, c("level", "n_classes", "n_units", "entropy_sum", "relative_entropy"))
@@ -187,7 +187,7 @@ test_that("hierarchical growth diagnostics retain person and cluster classificat
   expect_equal(entropy$n_units, c(112, 14))
   expected <- astra_hand_quality(fit$expectation$structure$rho)
   expect_equal(entropy$relative_entropy[entropy$level == "groups"], expected$entropy)
-  expect_equal(as.data.frame(dg), entropy)
+  expect_equal(as.data.frame(dg), as.data.frame(entropy))
 })
 
 
@@ -202,7 +202,7 @@ test_that("weighted growth diagnostics and grid views use eligible persons", {
   entropy <- get_results(dg, "entropy")
   expect_equal(entropy$n_units, expected$n)
   expect_equal(entropy$relative_entropy, expected$entropy)
-  expect_equal(as.data.frame(dg), entropy)
+  expect_equal(as.data.frame(dg), as.data.frame(entropy))
   quality <- .latents_grid_quality_table(grid)
   expect_equal(quality$avepp_min, min(expected$average, na.rm = TRUE))
   classes <- get_results(dg, "classification")
@@ -217,7 +217,7 @@ test_that("older weighted cross-level objects explicitly mark an unavailable row
   dg <- diagnostics(fit, plots = FALSE)
   entropy <- get_results(dg, "entropy")
   expect_true(all(is.na(entropy$relative_entropy[entropy$level == "individuals"])))
-  expect_equal(as.data.frame(dg), entropy)
+  expect_equal(as.data.frame(dg), as.data.frame(entropy))
   checks <- get_results(dg, "checks")
   rows <- checks$level == "individuals"
   expect_true(all(checks$status[rows] == "n/a"))
@@ -227,5 +227,5 @@ test_that("older weighted cross-level objects explicitly mark an unavailable row
   dg <- diagnostics(fit, plots = FALSE)
   expect_equal(nrow(get_results(dg, "classification")), 0L)
   expect_equal(nrow(get_results(dg, "average_posteriors")), 0L)
-  expect_equal(as.data.frame(dg), get_results(dg, "entropy"))
+  expect_equal(as.data.frame(dg), as.data.frame(get_results(dg, "entropy")))
 })

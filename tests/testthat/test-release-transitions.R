@@ -185,7 +185,8 @@ test_that("summary() of a general transition fit is a summary, not a list dump (
   expect_s3_class(summarised, "summary_multilpa_lta")
   expect_identical(get_results(summarised, "transitions"),
                    get_results(general, "transitions"))
-  expect_identical(as.data.frame(summarised), get_results(general, "transitions"))
+  expect_identical(as.data.frame(summarised),
+                   as.data.frame(get_results(general, "transitions")))
   expect_error(get_results(summarised, "nope"), class = "latents_bad_argument")
   expect_error(get_results(summarised, NA_character_), class = "latents_bad_argument")
   expect_error(get_results(summarised, c("transitions", "profiles")),

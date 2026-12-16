@@ -159,9 +159,10 @@ test_that("summary, print and as.data.frame return the documented objects", {
   summary_object <- summary(fit)
   expect_s3_class(summary_object, "summary_multilpa_additive")
   expect_named(summary_object, c("fit", "parameters", "group_classes"))
-  expect_identical(as.data.frame(summary_object), get_results(fit))
-  expect_identical(as.data.frame(fit), get_results(fit))
-  expect_identical(as.data.frame(fit, what = "groups"), get_results(fit, "groups"))
+  expect_identical(as.data.frame(summary_object), as.data.frame(get_results(fit)))
+  expect_identical(as.data.frame(fit), as.data.frame(get_results(fit)))
+  expect_identical(as.data.frame(fit, what = "groups"),
+                   as.data.frame(get_results(fit, "groups")))
   expect_output(print(summary_object), "Group classes")
   expect_output(print(fit), "get_results")
 })

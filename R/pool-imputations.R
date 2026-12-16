@@ -406,12 +406,12 @@ as.data.frame.latents_pooled <- function(x, row.names = NULL, optional = FALSE,
                                          what = "estimates", ...) {
   # One table: "all" is a list, which is get_results()'s to return.
   what <- .latents_match_arg(what, c("estimates", "imputations", "fits"), "what")
-  get_results.latents_pooled(x, what = what)
+  .latents_unrounded(get_results.latents_pooled(x, what = what))
 }
 
 #' @noRd
 #' @export
-print.latents_pooled <- function(x, digits = 4L, rows = 20L, ...) {
+print.latents_pooled <- function(x, digits = NULL, rows = 20L, ...) {
   cat(sprintf(paste(
     "Pooled over %d imputations (Rubin's rules): %s, %d profiles,",
     "%d group classes\n"), x$m, x$model, x$n_profiles, x$n_group_classes))
@@ -420,7 +420,7 @@ print.latents_pooled <- function(x, digits = 4L, rows = 20L, ...) {
   shown <- utils::head(x$estimates[c("level", "outcome", "term", "parameter",
                                      "estimate", "standard_error", "conf_low",
                                      "conf_high", "fmi")], rows)
-  print(shown, digits = digits, row.names = FALSE)
+  print(.latents_result(shown), digits = digits, row.names = FALSE)
   if (nrow(x$estimates) > rows) {
     cat(sprintf("... %d more rows: as.data.frame(x)\n",
                 nrow(x$estimates) - rows))

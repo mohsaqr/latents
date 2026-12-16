@@ -628,7 +628,7 @@ get_results.latents_survival_mixture <- function(x, what = "coefficients", level
       .survmix_table(x, table, level, vcov_type, times)
     }), tables), x))
   }
-  .latents_relabel(.survmix_table(x, what, level, vcov_type, times), x)
+  .latents_relabel(.survmix_table(x, what, level, vcov_type, times), x, what)
 }
 
 #' @noRd
@@ -636,7 +636,7 @@ get_results.latents_survival_mixture <- function(x, what = "coefficients", level
 #' @export
 as.data.frame.latents_survival_mixture <- function(x, row.names = NULL, optional = FALSE,
                                                    what = "coefficients", ...) {
-  get_results.latents_survival_mixture(x, what = what, ...)
+  .latents_unrounded(get_results.latents_survival_mixture(x, what = what, ...))
 }
 
 #' One-line description of the model

@@ -221,7 +221,8 @@ test_that("noise shares retain all cases and sequence plots preserve noise cells
   counts <- counts[counts$level == "individuals", ]
   expect_equal(sum(counts$effective_count), fit$n_observations)
   expect_equal(counts$effective_count[counts$class == 0], sum(fit$noise_posteriors))
-  expect_equal(latents:::.multilpa_count_frame(summary(fit)), get_results(fit, "counts"))
+  expect_equal(latents:::.multilpa_count_frame(summary(fit)),
+               as.data.frame(get_results(fit, "counts")))
   sequences <- get_results(fit, "sequences", format = "wide")
   expect_equal(sum(as.matrix(sequences[-c(1, 2)]) == "0", na.rm = TRUE),
                sum(fit$subject_profiles == 0L))

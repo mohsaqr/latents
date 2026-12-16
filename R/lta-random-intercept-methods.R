@@ -344,7 +344,7 @@ as.data.frame.multilpa_ri_lta <- function(x, row.names = NULL, optional = FALSE,
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
       "returns them all."), class = "latents_bad_argument", call = NULL))
   }
-  result <- get_results.multilpa_ri_lta(x, what = what, ...)
+  result <- .latents_unrounded(get_results.multilpa_ri_lta(x, what = what, ...))
   row.names(result) <- row.names
   result
 }
@@ -395,7 +395,7 @@ summary.multilpa_ri_lta <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_ri_lta <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_ri_lta <- function(x, digits = NULL, rows = 10L, ...) {
   .latents_require("`x` must be a `summary_multilpa_ri_lta` object" =
                      inherits(x, "summary_multilpa_ri_lta"))
   .multilpa_check_print_arguments(digits, rows)

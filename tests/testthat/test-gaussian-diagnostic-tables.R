@@ -17,7 +17,7 @@ test_that("ordinary and covariate fits expose the same Gaussian table in summari
     lpa(data, c("a", "b"), 2L, profile_covariates = "z", n_starts = 1L, seed = 1))
   invisible(lapply(fits, function(fit) {
     table <- get_results(fit, "gaussian_diagnostics")
-    expect_identical(table, fit$gaussian_diagnostics)
+    expect_identical(as.data.frame(table), fit$gaussian_diagnostics)
     expect_identical(get_results(summary(fit), "gaussian_diagnostics"), table)
     expect_equal(table$context, rep("profiles", 2L))
     expect_equal(table$profile, paste0("profile_", seq_len(2L)))
@@ -43,13 +43,13 @@ test_that("homogeneous and general LTA Gaussian diagnostics follow measurement o
     measurement = "occasion", n_starts = 1L, seed = 1, max_iter = 0L),
     "latents_unconverged")
   shared_table <- get_results(shared, "gaussian_diagnostics")
-  expect_identical(shared_table, shared$gaussian_diagnostics)
+  expect_identical(as.data.frame(shared_table), shared$gaussian_diagnostics)
   expect_identical(get_results(suppressMessages(summary(shared)), "gaussian_diagnostics"),
                    shared_table)
   expect_equal(shared_table$context, rep("profiles", 2L))
   expect_equal(shared_table$gaussian_mass, unname(colSums(shared$subject_posteriors)))
   occasion_table <- get_results(occasion, "gaussian_diagnostics")
-  expect_identical(occasion_table, occasion$gaussian_diagnostics)
+  expect_identical(as.data.frame(occasion_table), occasion$gaussian_diagnostics)
   # A general LTA summary serves its tables through get_results(), as every
   # other summary does (release review API-6).
   expect_identical(get_results(suppressMessages(summary(occasion)), "gaussian_diagnostics"),
@@ -107,7 +107,7 @@ test_that("cross-level tables distinguish individual and group Gaussian densitie
       between_variance = "varying", n_starts = 1L, seed = 1L, max_iter = 0L),
       "latents_unconverged"), class = "latents_cross_level_criteria")
     table <- get_results(fit, "gaussian_diagnostics")
-    expect_identical(table, fit$gaussian_diagnostics)
+    expect_identical(as.data.frame(table), fit$gaussian_diagnostics)
     expect_identical(summary(fit)$gaussian_diagnostics, table)
     expect_equal(table$context, rep(c("individual profiles", "group classes"), each = 2L))
     individual <- table$context == "individual profiles"

@@ -24,7 +24,7 @@ bootstrap_case <- local({
 
 test_that("a bootstrap table keeps its rows and gains a class", {
   boot <- bootstrap_case()$boot
-  expect_s3_class(boot, c("latents_bootstrap", "data.frame"), exact = TRUE)
+  expect_s3_class(boot, c("latents_bootstrap", "latents_result", "data.frame"), exact = TRUE)
   table <- as.data.frame(boot)
   expect_identical(class(table), "data.frame")
   expect_identical(names(table), names(boot))

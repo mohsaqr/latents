@@ -31,6 +31,11 @@
 #'   those built only when asked for (`"lmr"`, `"recovery"`, and
 #'   `"group_posteriors"` of a fit with fewer than two group classes).
 #'
+#'   A table prints rounded, under readable headers, without its empty and
+#'   repeated columns; `as.data.frame()` on it gives every column unrounded.
+#'   `print(x, html = TRUE)` opens it as a page, and a knitted document sets it
+#'   as a table. The caller's `data` and the `assignments` print as they are.
+#'
 #'   `latents_bad_argument` is raised when `what` is not a table of the
 #'   object (the message lists those it has), `...` holds an argument the
 #'   table does not take, or `x` is not an object of this package; the
@@ -531,7 +536,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   .multilpa_reject_extra_arguments(
     extra, "as.data.frame()",
     "It coerces to the primary table; get_results(x, what = ) has the others.")
-  result <- get_results(x)
+  # A base data frame: the unrounded table, under its column names.
+  result <- as.data.frame(get_results(x))
   row.names(result) <- row.names
   result
 }
@@ -557,7 +563,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
   entry <- catalogue[[what]]
   .multilpa_check_table_arguments(what, entry$args, extra)
   .latents_relabel(
-    do.call(entry$build, c(list(x), extra[intersect(names(extra), entry$args)])), x)
+    do.call(entry$build, c(list(x), extra[intersect(names(extra), entry$args)])), x,
+    what)
 }
 
 #' The primary table of an object: what `get_results(x)` and
@@ -1116,10 +1123,10 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
 #'
 #' @param tables A named list of `data.frame`s, as `get_results(x, "all")` gives.
 #' @param rows How many rows of each table to show.
-#' @param digits Printed significant digits.
+#' @param digits `NULL` for readable decimals, or printed significant digits.
 #' @return `NULL`, invisibly. Called for the printing.
 #' @noRd
-.multilpa_print_tables <- function(tables, rows = 10L, digits = 4L) {
+.multilpa_print_tables <- function(tables, rows = 10L, digits = NULL) {
   stopifnot(
     "`rows` must be a single non-negative whole number" =
       is.numeric(rows) && length(rows) == 1L && is.finite(rows) && rows >= 0 &&
@@ -1136,7 +1143,12 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
     }
     # `rows = 0` asks for the headings alone; printing a zero-row head would
     # dump the column names as if the table were empty.
-    if (rows > 0) print(utils::head(frame, rows), digits = digits, row.names = FALSE)
+    if (rows > 0) {
+      shown <- .latents_result(utils::head(frame, rows), name)
+      if (inherits(shown, c("latents_result", "latents_table"))) {
+        print(shown, n = rows, digits = digits, row.names = FALSE)
+      } else print(shown, digits = digits %||% 4L, row.names = FALSE)
+    }
     if (nrow(frame) > rows) {
       cat(sprintf("   ... %d more rows.  get_results(x, what = \"%s\")\n",
                   nrow(frame) - rows, name))
@@ -1165,8 +1177,8 @@ get_results.summary_multilpa_bootstrap_lrt <-function(x, what = NULL, ...) {
 .multilpa_check_print_arguments <- function(digits, rows) {
   stopifnot(
     "`digits` must be a single number between 1 and 22" =
-      is.numeric(digits) && length(digits) == 1L && is.finite(digits) &&
-      digits >= 1 && digits <= 22,
+      is.null(digits) || (is.numeric(digits) && length(digits) == 1L &&
+                            is.finite(digits) && digits >= 1 && digits <= 22),
     "`rows` must be a single non-negative whole number" =
       is.numeric(rows) && length(rows) == 1L && is.finite(rows) && rows >= 0 &&
       rows == as.integer(rows))

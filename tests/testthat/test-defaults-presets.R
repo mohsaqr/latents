@@ -122,7 +122,7 @@ test_that("an argument the call gives wins over the preset", {
 
 test_that("the fit records the preset and prints it", {
   mplus <- lpa(srl, preset_vars, 2, n_starts = 2, seed = 1, defaults = "mplus")
-  expect_identical(get_results(mplus, "defaults"), data.frame(
+  expect_identical(as.data.frame(get_results(mplus, "defaults")), data.frame(
     preset = "mplus", program = "Mplus 9.1", argument = c("variance_model", "missing"),
     value = c("equal", "fiml"), applied = TRUE, stringsAsFactors = FALSE))
   expect_true("defaults" %in% names(get_results(mplus, "all")))

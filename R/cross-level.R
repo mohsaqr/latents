@@ -528,7 +528,7 @@ get_results.multilpa_cross_level <- function(x, what = "profiles", ...) {
       .cross_level_table(x, name)
     }), .cross_level_tables(x)), x))
   }
-  .latents_relabel(.cross_level_table(x, what), x)
+  .latents_relabel(.cross_level_table(x, what), x, what)
 }
 
 #' Build one table of a cross-level fit
@@ -605,7 +605,7 @@ get_results.multilpa_cross_level <- function(x, what = "profiles", ...) {
 #' @export
 as.data.frame.multilpa_cross_level <- function(x, row.names = NULL, optional = FALSE,
                                                what = "profiles", ...) {
-  get_results.multilpa_cross_level(x, what = what, ...)
+  .latents_unrounded(get_results.multilpa_cross_level(x, what = what, ...))
 }
 
 #' @noRd

@@ -226,7 +226,7 @@ test_that("the table is asked for: every other result is what it was", {
   expect_identical(
     get_results(fit, "all"),
     latents:::.latents_relabel(latents:::.multilpa_all_tables(fit, without, list()), fit))
-  expect_identical(as.data.frame(fit), get_results(fit, "profiles"))
+  expect_identical(as.data.frame(fit), as.data.frame(get_results(fit, "profiles")))
 })
 
 test_that("refusals are classed", {

@@ -200,7 +200,7 @@ test_that("the accessors return the tidy tables they promise", {
   # Coercion gives the measurement model for every fitted family now, so the
   # transition matrix is asked for by name.
   expect_identical(get_results(fit, "transitions"), moves)
-  expect_identical(as.data.frame(fit), get_results(fit, "profiles"))
+  expect_identical(as.data.frame(fit), as.data.frame(get_results(fit, "profiles")))
   # group_class_probability is a group-class attribute repeated down its rows:
   # it must be constant within a class and sum to one over the classes.
   shares <- split(moves$group_class_probability, moves$group_class)
@@ -286,7 +286,7 @@ test_that("the summary keeps named fields only, and reports its own tables", {
   expect_false(any(vapply(digest, is.null, logical(1))))
   expect_false("response_probabilities" %in% names(digest))
 
-  expect_identical(as.data.frame(digest), get_results(fit, "profiles"))
+  expect_identical(as.data.frame(digest), as.data.frame(get_results(fit, "profiles")))
   expect_identical(get_results(digest, "transitions"),
                    get_results(fit, "transitions"))
   # A summary serves its stored tables, so a restriction that would rebuild
@@ -295,7 +295,7 @@ test_that("the summary keeps named fields only, and reports its own tables", {
                class = "latents_bad_argument")
   expect_identical(get_results(digest, "initial"),
                    get_results(fit, "initial"))
-  expect_identical(get_results(digest, "starts"), fit$starts)
+  expect_identical(as.data.frame(get_results(digest, "starts")), fit$starts)
   expect_error(get_results(digest, "nonsense"), class = "latents_bad_argument")
 
   # a fit missing a mandatory field is refused, not summarized with a hole

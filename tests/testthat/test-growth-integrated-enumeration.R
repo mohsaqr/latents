@@ -58,7 +58,7 @@ test_that("a model taken from the grid is the model fitted on its own", {
   expect_equal(vcov(taken), vcov(alone), tolerance = 1e-4)
   two <- get_results(grid, "model", n_classes = 2)
   expect_true(all(is.finite(get_results(two, "coefficients")$std_error)))
-  expect_output(print(grid), "n_best_replicated|best_bic")
+  expect_output(print(grid), "Lowest BIC")
 })
 
 test_that("the class tree and the classification views read the persons' posteriors", {

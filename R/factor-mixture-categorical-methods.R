@@ -364,7 +364,7 @@ as.data.frame.latents_fmm_categorical <- function(x, row.names = NULL, optional 
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
       "returns them all."), class = "latents_bad_argument", call = NULL))
   }
-  result <- get_results.latents_fmm_categorical(x, what = what, ...)
+  result <- .latents_unrounded(get_results.latents_fmm_categorical(x, what = what, ...))
   row.names(result) <- row.names
   result
 }
@@ -421,7 +421,7 @@ summary.latents_fmm_categorical <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_latents_fmm_categorical <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_latents_fmm_categorical <- function(x, digits = NULL, rows = 10L, ...) {
   .multilpa_check_print_arguments(digits, rows)
   cat(.fmc_model_name(x), "\n", sep = "")
   cat(sprintf("Observations: %d; parameters: %d; converged: %s; quadrature nodes: %d\n",

@@ -207,12 +207,12 @@ test_that("the tables name the known classes by their values", {
   data <- known_profile_data()
   vars <- c("y1", "y2", "y3")
   fit <- lpa(data, vars, n_profiles = 2, known_class = "region", n_starts = 2, seed = 1)
-  expect_identical(get_results(fit, "known_classes"),
+  expect_identical(as.data.frame(get_results(fit, "known_classes")),
                    data.frame(known_class = c("north", "south"), n = c(140L, 160L),
                               proportion = c(140, 160) / 300))
   profiles <- get_results(fit, "profiles")
   expect_identical(unique(profiles$known_class), c("north", "south"))
-  expect_identical(as.data.frame(fit), profiles)
+  expect_identical(as.data.frame(fit), as.data.frame(profiles))
   sizes <- get_results(fit, "profile_probabilities")
   expect_equal(as.vector(tapply(sizes$probability, sizes$known_class, sum)), c(1, 1))
   assignments <- get_results(fit, "assignments")

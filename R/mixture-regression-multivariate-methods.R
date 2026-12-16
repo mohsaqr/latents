@@ -778,7 +778,7 @@ get_results.latents_multivariate_regression <- function(x, what = "coefficients"
 as.data.frame.latents_multivariate_regression <- function(x, row.names = NULL,
                                                           optional = FALSE,
                                                           what = "coefficients", ...) {
-  get_results.latents_multivariate_regression(x, what = what, ...)
+  .latents_unrounded(get_results.latents_multivariate_regression(x, what = what, ...))
 }
 
 #' @noRd

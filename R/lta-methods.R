@@ -488,9 +488,9 @@ get_results.multilpa_lta <- function(x, what = "transitions", level = 0.95,
     }), .lta_tables(x)), x))
   }
   if (identical(what, "assignments")) {
-    return(.latents_relabel(do.call(.lta_assignments, c(list(x), extra)), x))
+    return(.latents_relabel(do.call(.lta_assignments, c(list(x), extra)), x, what))
   }
-  .latents_relabel(.lta_table(x, what, level, vcov_type, extra), x)
+  .latents_relabel(.lta_table(x, what, level, vcov_type, extra), x, what)
 }
 
 #' @noRd
@@ -498,7 +498,7 @@ get_results.multilpa_lta <- function(x, what = "transitions", level = 0.95,
 #' @export
 as.data.frame.multilpa_lta <- function(x, row.names = NULL, optional = FALSE,
                                        what = "transitions", ...) {
-  get_results.multilpa_lta(x, what = what, ...)
+  .latents_unrounded(get_results.multilpa_lta(x, what = what, ...))
 }
 
 #' @noRd
@@ -573,7 +573,7 @@ summary.multilpa_lta <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_lta <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_lta <- function(x, digits = NULL, rows = 10L, ...) {
   .latents_require("`x` must be a `summary_multilpa_lta` object" =
                      inherits(x, "summary_multilpa_lta"))
   .multilpa_check_print_arguments(digits, rows)

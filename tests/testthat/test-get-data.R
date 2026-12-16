@@ -97,7 +97,7 @@ test_that("the classification tables default to every level the fit has", {
 test_that("as.data.frame coerces to the primary table and takes nothing else", {
   skip_on_cran()
   fit <- two_level()
-  expect_identical(as.data.frame(fit), get_results(fit, "profiles"))
+  expect_identical(as.data.frame(fit), as.data.frame(get_results(fit, "profiles")))
   expect_error(as.data.frame(fit, what = "entropy"),
                class = "latents_bad_argument")
   expect_error(as.data.frame(fit, scale = "standardized"),
@@ -107,8 +107,9 @@ test_that("as.data.frame coerces to the primary table and takes nothing else", {
                            time = "sequence", n_starts = 1, seed = 1)
   # The primary table is the measurement model for every fitted family, so a
   # transition fit coerces to its profiles and not to its transition matrix.
-  expect_identical(as.data.frame(moves), get_results(moves, "profiles"))
-  expect_false(identical(as.data.frame(moves), get_results(moves, "transitions")))
+  expect_identical(as.data.frame(moves), as.data.frame(get_results(moves, "profiles")))
+  expect_false(identical(as.data.frame(moves),
+                         as.data.frame(get_results(moves, "transitions"))))
 })
 
 test_that("a summary serves back exactly the tables its fit produced", {
@@ -119,7 +120,7 @@ test_that("a summary serves back exactly the tables its fit produced", {
   for (what in names(from_fit)) {
     expect_identical(get_results(summarised, what), from_fit[[what]], info = what)
   }
-  expect_identical(as.data.frame(summarised), get_results(fit, "profiles"))
+  expect_identical(as.data.frame(summarised), as.data.frame(get_results(fit, "profiles")))
 })
 
 test_that("the summary print shows every table and honours `rows`", {
@@ -139,7 +140,8 @@ test_that("the enumeration and bootstrap objects carry their own tables", {
   candidates <- enumerate_classes(engagement_small, activity, "student",
                                   n_profiles = 1:2, n_group_classes = 1,
                                   n_starts = 1, seed = 1)
-  expect_identical(as.data.frame(candidates), get_results(candidates, "candidates"))
+  expect_identical(as.data.frame(candidates),
+                   as.data.frame(get_results(candidates, "candidates")))
   expect_s3_class(get_results(candidates, "best"), "data.frame")
   expect_named(get_results(candidates, "all"),
                c("candidates", "best", "criteria", "classification", "deltas", "knees",
@@ -161,7 +163,7 @@ test_that("a starting-value set and a diagnostics object have catalogues", {
   skip_on_cran()
   fit <- two_level()
   start <- starting_values(fit)
-  expect_identical(as.data.frame(start), get_results(start, "profiles"))
+  expect_identical(as.data.frame(start), as.data.frame(get_results(start, "profiles")))
   expect_named(get_results(start, "all"),
                c("profiles", "responses", "profile_probabilities",
                  "covariances"))

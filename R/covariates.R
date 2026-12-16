@@ -650,7 +650,7 @@ summary.multilpa_covariates <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_covariates <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_covariates <- function(x, digits = NULL, rows = 10L, ...) {
   stopifnot("`x` must be a `summary_multilpa_covariates` object" =
               inherits(x, "summary_multilpa_covariates"))
   .multilpa_check_print_arguments(digits, rows)

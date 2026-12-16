@@ -752,7 +752,7 @@ get_results.latents_growth_integrated <- function(x, what = "coefficients", leve
       .gi_table(x, w, level, vcov_type, time)
     }), .gi_tables(x)), x))
   }
-  .latents_relabel(.gi_table(x, what, level, vcov_type, time), x)
+  .latents_relabel(.gi_table(x, what, level, vcov_type, time), x, what)
 }
 
 #' @noRd
@@ -760,7 +760,7 @@ get_results.latents_growth_integrated <- function(x, what = "coefficients", leve
 #' @export
 as.data.frame.latents_growth_integrated <- function(x, row.names = NULL, optional = FALSE,
                                                     what = "coefficients", ...) {
-  get_results.latents_growth_integrated(x, what = what, ...)
+  .latents_unrounded(get_results.latents_growth_integrated(x, what = what, ...))
 }
 
 #' @noRd

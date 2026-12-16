@@ -208,8 +208,8 @@ descriptives.data.frame <- function(x, vars = NULL, id = NULL, by = NULL, ...) {
                         class = "latents_nothing_to_describe", call = NULL))
   }
   .multilpa_check_descriptive_columns(x, unique(c(vars, id, by)))
-  if (is.null(by)) return(.multilpa_describe(x, vars, id))
-  .multilpa_describe_by(x, vars, id, x[[by]], by)
+  .latents_result(if (is.null(by)) .multilpa_describe(x, vars, id) else
+    .multilpa_describe_by(x, vars, id, x[[by]], by))
 }
 
 #' @noRd

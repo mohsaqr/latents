@@ -145,7 +145,7 @@ test_that("print, summary and plot describe the known classes", {
   expect_output(print(fit), "known classes of `g` \\(boys, girls\\)")
   expect_output(print(summary(fit)), "known_classes")
   expect_s3_class(plot(fit), "ggplot")
-  expect_identical(as.data.frame(fit), get_results(fit))
+  expect_identical(as.data.frame(fit), as.data.frame(get_results(fit)))
   expect_error(label_groups(fit, c("A", "B")), class = "latents_bad_argument")
   expect_s3_class(label_profiles(fit, c("Low", "High")), "multilpa_known_transitions")
 })

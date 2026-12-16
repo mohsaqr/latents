@@ -981,7 +981,7 @@ summary.multilpa_enumeration <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_enumeration <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_enumeration <- function(x, digits = NULL, rows = 10L, ...) {
   stopifnot("`x` must be a `summary_multilpa_enumeration` object" =
               inherits(x, "summary_multilpa_enumeration"))
   .multilpa_check_print_arguments(digits, rows)
@@ -1008,7 +1008,10 @@ print.summary_multilpa_enumeration <- function(x, digits = 4L, rows = 10L, ...) 
   # a `rows` the caller gives limits it as it limits every other table, and
   # `rows = 0` asks for the headings alone.
   limit <- if (missing(rows)) nrow(shown) else rows
-  if (limit > 0) print(utils::head(shown, limit), digits = digits, row.names = FALSE)
+  if (limit > 0) {
+    print(.latents_result(utils::head(shown, limit)), n = limit, digits = digits,
+          row.names = FALSE)
+  }
   if (nrow(shown) > limit) cat(sprintf("   ... %d more rows.\n", nrow(shown) - limit))
   knees <- x$tables$knees
   if (is.data.frame(knees) && nrow(knees) > 0L) {
@@ -2107,7 +2110,7 @@ summary.multilpa_bootstrap_lrt <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_bootstrap_lrt <- function(x, digits = 4L, rows = 10L,
+print.summary_multilpa_bootstrap_lrt <- function(x, digits = NULL, rows = 10L,
                                                  ...) {
   stopifnot("`x` must be a `summary_multilpa_bootstrap_lrt` object" =
               inherits(x, "summary_multilpa_bootstrap_lrt"))

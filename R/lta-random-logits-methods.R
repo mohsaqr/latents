@@ -553,7 +553,7 @@ as.data.frame.multilpa_random_lta <- function(x, row.names = NULL, optional = FA
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
       "returns them all."), class = "latents_bad_argument", call = NULL))
   }
-  result <- get_results.multilpa_random_lta(x, what = what, ...)
+  result <- .latents_unrounded(get_results.multilpa_random_lta(x, what = what, ...))
   row.names(result) <- row.names
   result
 }
@@ -613,7 +613,7 @@ summary.multilpa_random_lta <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_multilpa_random_lta <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_random_lta <- function(x, digits = NULL, rows = 10L, ...) {
   .multilpa_check_print_arguments(digits, rows)
   cat(.lrl_model_name(x), "\n", sep = "")
   cat(sprintf(paste0("Units: %d in %d clusters; parameters: %d; converged: %s; ",
@@ -644,7 +644,7 @@ get_results.summary_multilpa_random_lta <- function(x, what = NULL, ...) {
 #' @export
 as.data.frame.summary_multilpa_random_lta <- function(x, row.names = NULL,
                                                       optional = FALSE, what = NULL, ...) {
-  result <- get_results.summary_multilpa_random_lta(x, what = what, ...)
+  result <- .latents_unrounded(get_results.summary_multilpa_random_lta(x, what = what, ...))
   if (!is.data.frame(result)) {
     stop(errorCondition(paste(
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",

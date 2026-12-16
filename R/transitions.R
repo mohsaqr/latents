@@ -1718,7 +1718,7 @@ as.data.frame.summary_multilpa_transitions <- function(x, row.names = NULL, opti
 
 #' @noRd
 #' @export
-print.summary_multilpa_transitions <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa_transitions <- function(x, digits = NULL, rows = 10L, ...) {
   stopifnot("`x` must be a `summary_multilpa_transitions` object" =
               inherits(x, "summary_multilpa_transitions"))
   .multilpa_check_print_arguments(digits, rows)

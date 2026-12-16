@@ -527,7 +527,7 @@ plot.latents_regression_enumeration <-function(x, what = c("aic", "bic", "sabic"
 
 #' @noRd
 #' @export
-print.latents_regression_enumeration <-function(x, digits = 4L, ...) {
+print.latents_regression_enumeration <-function(x, digits = NULL, ...) {
   cat("Mixture regression class enumeration\n\n")
   shown <- x$table[intersect(c("n_classes", "n_group_classes",
                                "log_likelihood", "n_parameters", "bic",
@@ -535,7 +535,7 @@ print.latents_regression_enumeration <-function(x, digits = 4L, ...) {
                                "converged", "blrt_p_value", "blrt_n_invalid",
                                "best_bic"),
                              names(x$table))]
-  print(shown, digits = digits, row.names = FALSE)
+  print(.latents_result(shown), digits = digits, row.names = FALSE)
   failed <- !is.na(x$table$note)
   if (any(failed)) {
     cat(sprintf(paste("\n%d model(s) could not be fitted; the `note` column of",

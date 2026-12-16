@@ -35,7 +35,7 @@ monte_carlo(
 
 \method{as.data.frame}{summary_latents_monte_carlo}(x, row.names = NULL, optional = FALSE, ...)
 
-\method{print}{summary_latents_monte_carlo}(x, digits = 4L, ...)
+\method{print}{summary_latents_monte_carlo}(x, digits = NULL, ...)
 
 \method{print}{latents_monte_carlo}(x, digits = 3L, ...)
 

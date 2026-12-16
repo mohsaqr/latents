@@ -910,6 +910,30 @@ as.data.frame.multilpa_enumeration <- function(x, row.names = NULL, optional = F
   grepl("^(profile|group)_probability\\[", parameter)
 }
 
+#' The columns of a grid worth reading side by side
+#'
+#' The candidate's name says its numbers of profiles and group classes and
+#' its structure. Convergence and boundary are shown when a candidate needs
+#' them, and a single-level grid's two BICs agree.
+#' @param x A `multilpa_enumeration`.
+#' @return A data frame; as.data.frame(x) has every column.
+#' @noRd
+.multilpa_enumeration_shown <- function(x) {
+  table <- .multilpa_enumeration_grid(x)
+  columns <- intersect(c("candidate", "log_likelihood", "n_parameters", "aic", "bic_groups",
+                         "bic_individual", "icl_individual", "profile_entropy",
+                         "group_entropy", "avepp_min", "group_avepp_min",
+                         "n_best_replicated", "converged", "boundary"),
+                       names(table))
+  if (all(c("bic_groups", "bic_individual") %in% columns) &&
+      isTRUE(all.equal(table$bic_groups, table$bic_individual))) {
+    columns <- setdiff(columns, "bic_individual")
+  }
+  if (all(table$converged %in% TRUE)) columns <- setdiff(columns, "converged")
+  if (!any(table$boundary %in% TRUE)) columns <- setdiff(columns, "boundary")
+  table[, columns, drop = FALSE]
+}
+
 #' @noRd
 #' @export
 print.multilpa_enumeration <- function(x, ...) {
@@ -918,37 +942,7 @@ print.multilpa_enumeration <- function(x, ...) {
   table <- .multilpa_enumeration_grid(x)
   cat(sprintf("Class enumeration: %d candidate models%s\n", nrow(table),
               .latents_enumeration_type_label(x)))
-  # Printed rounded; every column at full precision is in as.data.frame(x).
-  columns <- intersect(c("candidate", "n_profiles", "n_group_classes", "model",
-                         "log_likelihood", "n_parameters", "aic", "bic_groups",
-                         "bic_individual", "icl_individual", "profile_entropy",
-                         "group_entropy", "avepp_min", "avepp_max",
-                         "avepp_mean", "avepp_below",
-                         "group_avepp_min", "group_avepp_max",
-                         "group_avepp_mean", "group_avepp_below",
-                         "converged", "boundary",
-                         "n_best_replicated"),
-                       names(table))
-  # A column with no value in any row (the covariance structure of an LCA
-  # grid) carries nothing to read, and a single-level grid's two BICs agree.
-  columns <- columns[vapply(columns, function(column) !all(is.na(table[[column]])),
-                            logical(1))]
-  if (all(c("bic_groups", "bic_individual") %in% columns) &&
-      isTRUE(all.equal(table$bic_groups, table$bic_individual))) {
-    columns <- setdiff(columns, "bic_individual")
-  }
-  if ("n_group_classes" %in% columns && all(table$n_group_classes %in% 1L)) {
-    columns <- setdiff(columns, "n_group_classes")
-  }
-  shown <- table[, columns, drop = FALSE]
-  two <- intersect(c("log_likelihood", "aic", "bic_groups", "bic_individual",
-                     "icl_individual"), columns)
-  three <- intersect(c("profile_entropy", "group_entropy", "avepp_min", "avepp_max",
-                       "avepp_mean", "group_avepp_min", "group_avepp_max",
-                       "group_avepp_mean"), columns)
-  shown[two] <- lapply(shown[two], round, digits = 2L)
-  shown[three] <- lapply(shown[three], round, digits = 3L)
-  print(shown, row.names = FALSE, ...)
+  print(.latents_result(.multilpa_enumeration_shown(x)), ...)
   cat("Every column, unrounded: as.data.frame(x).\n")
   # A candidate that produced no fit is reported apart from one that was
   # fitted but stopped short of convergence: the remedies differ.

@@ -250,7 +250,7 @@ as.data.frame.multilpa_diagnostics <-function(x, row.names = NULL,
   .multilpa_reject_extra_arguments(
     list(...), "as.data.frame()",
     "It coerces to the primary table; get_results(x, what = ) has the others.")
-  result <- get_results(x)
+  result <- .latents_unrounded(get_results(x))
   row.names(result) <- row.names
   result
 }

@@ -378,7 +378,7 @@ as.data.frame.summary_multilpa <- function(x, row.names = NULL, optional = FALSE
 
 #' @noRd
 #' @export
-print.summary_multilpa <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_multilpa <- function(x, digits = NULL, rows = 10L, ...) {
   stopifnot("`x` must be a `summary_multilpa` object" =
               inherits(x, "summary_multilpa"))
   .multilpa_check_print_arguments(digits, rows)

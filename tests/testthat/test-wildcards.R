@@ -352,7 +352,7 @@ test_that("the grid summary respects an explicit `rows` (finding 4)", {
   all_rows <- capture.output(print(summarised))
   one_row <- capture.output(print(summarised, rows = 1))
   headings <- capture.output(print(summarised, rows = 0))
-  criteria <- "^ +(aic|kic|aic3|bic|sabic|caic|awe|icl|clc) "
+  criteria <- "^(aic|kic|aic3|bic|sabic|caic|awe|icl|clc) "
   expect_equal(sum(grepl(criteria, all_rows)), nrow(get_best(wild_grid)))
   expect_equal(sum(grepl(criteria, one_row)), 1L)
   expect_equal(sum(grepl(criteria, headings)), 0L)

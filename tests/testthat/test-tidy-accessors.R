@@ -201,7 +201,7 @@ test_that("the summary tables report the quantities the summary was built from",
   expect_identical(fit_row$n_informative, fit$n_informative)
   expect_equal(fit_row$log_likelihood, fit$log_likelihood)
   expect_equal(fit_row$bic_individual, fit$bic_individual)
-  expect_identical(get_results(summarized, "starts"), fit$starts)
+  expect_identical(as.data.frame(get_results(summarized, "starts")), fit$starts)
 })
 
 test_that("the summary reports a covariance matrix under either parameterization", {

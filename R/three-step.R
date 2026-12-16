@@ -2195,6 +2195,7 @@ r3step <- function(x, data, covariates = character(),
     conf_high = estimates + quantile * errors,
     row.names = NULL, stringsAsFactors = FALSE)
   attr(result, "reference_class") <- n_classes
+  attr(result, "level") <- ci_level
   attr(result, "vcov_type") <- vcov_type
   attr(result, "adjust") <- adjust
   result

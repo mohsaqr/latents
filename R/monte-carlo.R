@@ -1583,7 +1583,7 @@ as.data.frame.summary_latents_monte_carlo <- function(x, row.names = NULL,
 #' @rdname monte_carlo
 #' @param digits Significant digits printed.
 #' @export
-print.summary_latents_monte_carlo <- function(x, digits = 4L, ...) {
+print.summary_latents_monte_carlo <- function(x, digits = NULL, ...) {
   cat("Monte Carlo study: the analysis models across the replications\n\n")
   print(as.data.frame(x), digits = digits, row.names = FALSE)
   invisible(x)

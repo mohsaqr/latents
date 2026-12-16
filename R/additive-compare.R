@@ -344,7 +344,7 @@ print.latents_family_enumeration <- function(x, ...) {
               .latents_enumeration_type_label(x)))
   print(table[, c("candidate", "model", "n_group_classes", "log_likelihood",
                   "n_parameters", "bic", "aic", "entropy", "min_effective_groups",
-                  "converged", "boundary")], digits = 4, row.names = FALSE)
+                  "converged", "boundary")] |> .latents_result())
   cat("Pick one by its name: get_candidate(x, \"<candidate>\").\n")
   invisible(x)
 }

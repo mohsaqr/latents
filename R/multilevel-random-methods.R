@@ -803,7 +803,7 @@ as.data.frame.latents_multilevel_random <- function(x, row.names = NULL, optiona
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",
       "returns them all."), class = "latents_bad_argument", call = NULL))
   }
-  result <- get_results.latents_multilevel_random(x, what = what, ...)
+  result <- .latents_unrounded(get_results.latents_multilevel_random(x, what = what, ...))
   row.names(result) <- row.names
   result
 }
@@ -881,7 +881,7 @@ summary.latents_multilevel_random <- function(object, ...) {
 
 #' @noRd
 #' @export
-print.summary_latents_multilevel_random <- function(x, digits = 4L, rows = 10L, ...) {
+print.summary_latents_multilevel_random <- function(x, digits = NULL, rows = 10L, ...) {
   .multilpa_check_print_arguments(digits, rows)
   cat(.mlr_model_name(x), "\n", sep = "")
   cat(sprintf(paste0("Observations: %d in %d clusters; parameters: %d; converged: %s; ",
@@ -914,7 +914,7 @@ get_results.summary_latents_multilevel_random <- function(x, what = NULL, ...) {
 as.data.frame.summary_latents_multilevel_random <- function(x, row.names = NULL,
                                                             optional = FALSE,
                                                             what = NULL, ...) {
-  result <- get_results.summary_latents_multilevel_random(x, what = what, ...)
+  result <- .latents_unrounded(get_results.summary_latents_multilevel_random(x, what = what, ...))
   if (!is.data.frame(result)) {
     stop(errorCondition(paste(
       "`as.data.frame()` returns one table; `get_results(x, what = \"all\")`",

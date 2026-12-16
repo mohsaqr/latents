@@ -1591,7 +1591,7 @@ plot_all <- function(x) {
   }
   result <- do.call(rbind, tables)
   row.names(result) <- NULL
-  result
+  .latents_result(result)
 }
 
 #' Refuse a table a fit's family does not define, naming the ones it has

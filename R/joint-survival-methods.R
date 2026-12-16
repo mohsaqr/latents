@@ -453,7 +453,7 @@ get_results.latents_joint_survival <- function(x, what = "coefficients", level =
       .jsurv_table(x, table, level, vcov_type, times, time)
     }), tables), x))
   }
-  .latents_relabel(.jsurv_table(x, what, level, vcov_type, times, time), x)
+  .latents_relabel(.jsurv_table(x, what, level, vcov_type, times, time), x, what)
 }
 
 #' @noRd
@@ -461,7 +461,7 @@ get_results.latents_joint_survival <- function(x, what = "coefficients", level =
 #' @export
 as.data.frame.latents_joint_survival <- function(x, row.names = NULL, optional = FALSE,
                                                  ...) {
-  get_results.latents_joint_survival(x, "coefficients", ...)
+  .latents_unrounded(get_results.latents_joint_survival(x, "coefficients", ...))
 }
 
 #' @noRd

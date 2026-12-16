@@ -900,7 +900,8 @@ get_results.latents_growth_mixture <- function(x, what = "coefficients", level =
       .growth_table(x, w, level, vcov_type, time)
     }), .growth_tables(x)), x))
   }
-  .latents_relabel(.growth_table(x, what, level, vcov_type, time, data, truth), x)
+  .latents_relabel(.growth_table(x, what, level, vcov_type, time, data, truth), x,
+                   what)
 }
 
 #' @noRd
@@ -909,7 +910,7 @@ get_results.latents_growth_mixture <- function(x, what = "coefficients", level =
 as.data.frame.latents_growth_mixture <- function(x, row.names = NULL, optional = FALSE,
                                                  what = "coefficients", ...) {
   # get_results() names any argument its tables do not take.
-  get_results.latents_growth_mixture(x, what = what, ...)
+  .latents_unrounded(get_results.latents_growth_mixture(x, what = what, ...))
 }
 
 #' @noRd
@@ -984,7 +985,7 @@ summary.latents_growth_mixture <- function(object, level = 0.95, vcov_type = NUL
 
 #' @noRd
 #' @export
-print.summary_latents_growth_mixture <- function(x, digits = 4L, ...) {
+print.summary_latents_growth_mixture <- function(x, digits = NULL, ...) {
   invisible(lapply(x, function(table) {
     print(table)
     cat("\n")

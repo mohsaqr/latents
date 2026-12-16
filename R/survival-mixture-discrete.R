@@ -377,7 +377,7 @@ get_results.latents_discrete_survival <- function(x, what = "coefficients", leve
 #' @export
 as.data.frame.latents_discrete_survival <- function(x, row.names = NULL, optional = FALSE,
                                                     what = "coefficients", ...) {
-  get_results.latents_discrete_survival(x, what = what, ...)
+  .latents_unrounded(get_results.latents_discrete_survival(x, what = what, ...))
 }
 
 #' Covariance of a discrete-time fit, without that of a held coefficient

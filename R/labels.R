@@ -344,17 +344,19 @@ label_groups <- function(x, labels = NULL, colours = NULL) {
 #' @param result A data frame, or a list of them (as `what = "all"` returns);
 #'   anything else is returned as it is.
 #' @param x The object the result describes.
+#' @param what The table's name; the caller's `data` and the `assignments`
+#'   beside them stay plain data frames. A list is named by its tables.
 #' @return `result`, its class-identifying columns holding the names. An
 #'   object without names returns `result` untouched.
 #' @noRd
-.latents_relabel <- function(result, x) {
+.latents_relabel <- function(result, x, what = NULL) {
   labelling <- .latents_labelling(x)
   if (is.null(labelling$profiles) && is.null(labelling$groups)) {
-    return(.latents_unmark_data(result))
+    return(.latents_unmark_data(.latents_result(result, what)))
   }
   labelling$stayer <- match("stayers", names(x$group_probabilities %||%
                                                 x$fit$group_probabilities))
-  .latents_unmark_data(.latents_relabel_with(result, labelling))
+  .latents_unmark_data(.latents_result(.latents_relabel_with(result, labelling), what))
 }
 
 #' @noRd

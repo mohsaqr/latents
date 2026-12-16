@@ -384,7 +384,7 @@ test_that("enumerate_regressions() tabulates regressions with several outcomes",
   expect_equal(coef(taken), coef(alone), tolerance = 1e-6)
   expect_identical(taken$inference$vcov_type, "observed")
   expect_equal(vcov(taken), vcov(alone), tolerance = 1e-5)
-  expect_output(print(grid), "best_bic")
+  expect_output(print(grid), "Lowest BIC")
 })
 
 test_that("a grid of several outcomes has its tree and classification quality", {

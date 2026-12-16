@@ -33,6 +33,11 @@ arguments. The list leaves out the tables this object cannot produce
 those built only when asked for (\code{"lmr"}, \code{"recovery"}, and
 \code{"group_posteriors"} of a fit with fewer than two group classes).
 
+A table prints rounded, under readable headers, without its empty and
+repeated columns; \code{as.data.frame()} on it gives every column unrounded.
+\code{print(x, html = TRUE)} opens it as a page, and a knitted document sets it
+as a table. The caller's \code{data} and the \code{assignments} print as they are.
+
 \code{latents_bad_argument} is raised when \code{what} is not a table of the
 object (the message lists those it has), \code{...} holds an argument the
 table does not take, or \code{x} is not an object of this package; the
