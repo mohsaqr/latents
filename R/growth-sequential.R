@@ -185,20 +185,6 @@
   stats::setNames(theta[match(seq_along(ties$names), ties$index)], ties$names)
 }
 
-#' The observed information in the free parameters
-#' @param objective From `.gsq_objective()`.
-#' @param psi The free vector.
-#' @return A square matrix.
-#' @noRd
-.gsq_information <- function(objective, psi) {
-  spread <- sqrt(colSums(objective$scores(psi)^2))
-  information <- .inference_score_information(
-    function(point) colSums(objective$scores(point)), psi, 1e-3, scheme = "central",
-    h_rule = "scaled", scale = 1 / pmax(spread, 1e-8 * max(spread)))
-  dimnames(information) <- list(names(psi), names(psi))
-  information
-}
-
 #' Finish a start on the full likelihood
 #'
 #' L-BFGS-B with the analytic gradient in the free parameters, from the EM
@@ -249,39 +235,17 @@
 
 #' Newton steps to the maximum
 #' @param spec,params,ties As for `.gsq_objective()`.
-#' @return A list with `params`, `psi`, `information`, `held` and
-#'   `max_score`.
+#' @return The result of `.latents_newton_finish()` with `params`.
 #' @noRd
 .gsq_newton <- function(spec, params, ties) {
   objective <- .gsq_objective(spec, params, ties)
-  state_at <- function(psi) {
-    current <- objective$params(psi)
-    expectation <- .mvr_expectation(spec, current)
-    held <- .gsq_held(spec, current, ties, expectation$tau)
-    total <- colSums(objective$scores(psi))
-    list(psi = psi, value = expectation$log_likelihood, held = held, total = total,
-         max_score = max(abs(total[!held]), 0))
-  }
-  advance <- function(at, remaining) {
-    information <- .gsq_information(objective, at$psi)
-    at$information <- information
-    if (remaining == 0L || at$max_score <= 1e-7) return(at)
-    free <- !at$held
-    inverse <- tryCatch(.inference_invert(information[free, free, drop = FALSE]),
-                        latents_singular_information = function(condition) NULL)
-    if (is.null(inverse)) return(at)
-    direction <- replace(numeric(length(at$psi)), which(free), drop(inverse %*% at$total[free]))
-    accepted <- Find(function(size) {
-      reached <- objective$value(at$psi + size * direction)
-      is.finite(reached) && reached >= at$value - 1e-10 * max(1, abs(at$value))
-    }, 2^-(0:8))
-    if (is.null(accepted)) return(at)
-    reached <- state_at(at$psi + accepted * direction)
-    if (reached$max_score >= at$max_score) return(at)
-    advance(reached, remaining - 1L)
-  }
-  at <- advance(state_at(.gsq_free(spec, params, ties)), 8L)
-  c(list(params = objective$params(at$psi)), at[c("psi", "information", "held", "max_score")])
+  at <- .latents_newton_finish(
+    .gsq_free(spec, params, ties), objective$value, objective$scores,
+    held = function(psi) {
+      current <- objective$params(psi)
+      .gsq_held(spec, current, ties, .mvr_expectation(spec, current)$tau)
+    })
+  c(list(params = objective$params(at$theta)), at)
 }
 
 #' Fit a sequential-process mixture
@@ -407,7 +371,7 @@
       log_likelihood = expectation$log_likelihood, n_parameters = length(ties$names),
       converged = fit_converged), class = "latents_multivariate_regression"),
     outcome_names = spec$outcome_names, n_classes = sizes, cells = cells, ties = ties,
-    coefficients = settled$psi, information = settled$information, held = settled$held,
+    coefficients = settled$theta, information = settled$information, held = settled$held,
     max_score = settled$max_score, log_likelihood = expectation$log_likelihood,
     n_parameters = length(ties$names), converged = fit_converged,
     iterations = as.integer(results[[best]]$iterations),
