@@ -96,6 +96,7 @@
     multilpa_lta = "a fitted transition model (from lta())",
     multilpa_ri_lta = "a fitted transition model with a random intercept (from lta(random_intercept = TRUE))",
     multilpa_ct_lta = "a fitted continuous-time transition model (from lta(time_model = \"continuous\"))",
+    latents_occasion_profiles = "a fitted transition model with its own number of profiles at each occasion (from lta(n_profiles = c(...)))",
     multilpa_random_lta = "a fitted transition model with random effects of clusters (from lta(random_logits = ))",
     multilpa_covariates = "a fitted model with membership covariates",
     multilpa_additive = "a fitted additive group-class model",

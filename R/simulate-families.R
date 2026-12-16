@@ -300,3 +300,7 @@ simulate.latents_growth_integrated <- function(object, nsim = 1, seed = NULL, ..
     stats::setNames(as.data.frame(draws), paste0("sim_", seq_len(nsim)))
   })
 }
+
+#' @noRd
+#' @export
+simulate.latents_occasion_profiles <- simulate.multilpa_ct_lta

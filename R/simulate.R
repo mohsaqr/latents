@@ -13,12 +13,14 @@
 #' The kind of draw a fitted model takes
 #'
 #' @param object A fitted model.
-#' @return One string: `"continuous_time"`, `"factor_categorical"`,
+#' @return One string: `"continuous_time"`, `"occasion_profiles"`,
+#'   `"factor_categorical"`,
 #'   `"factor_structural"`, `"known"`, `"random_intercept"`, `"transition"`,
 #'   `"additive"`, `"covariates"`, `"cross_level"` or `"profile"`.
 #' @noRd
 .latents_simulate_kind <- function(object) {
   if (inherits(object, "multilpa_ct_lta")) return("continuous_time")
+  if (inherits(object, "latents_occasion_profiles")) return("occasion_profiles")
   if (inherits(object, "latents_fmm_categorical")) return("factor_categorical")
   if (inherits(object, "latents_fmm_structural")) return("factor_structural")
   if (inherits(object, "multilpa_known_class")) return("known")
@@ -98,6 +100,7 @@
   kind <- .latents_simulate_kind(object)
   drawn <- switch(kind,
     continuous_time = .lta_ct_simulate(object, design),
+    occasion_profiles = .lop_simulate(object, design),
     factor_categorical = .fmc_simulate(object, design),
     factor_structural = .fms_simulate(object, design),
     known = .latents_known_simulate(object, design),

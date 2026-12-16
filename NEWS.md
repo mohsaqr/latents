@@ -89,6 +89,8 @@ Other results of 1.6.0 are unchanged.
 
 * `goodness_of_fit()`, `get_response_patterns()`, `get_moment_residuals()` and
   `get_indicator_entropy()`.
+* `lta(n_profiles = c(2, 3, 3))` fits a different number of profiles at each
+  occasion.
 * `goodness_of_fit()` of a profile model tests the indicators' skewness and
   kurtosis against the fitted mixture, together, in pairs and one by one.
 * `wald_test()`, `score_tests()` and `compare_models(test = "vuong")`.

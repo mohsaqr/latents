@@ -68,7 +68,9 @@ lta(
 occasions are followed (character, factor or numeric, without missing
 values). Required.}
 
-\item{n_profiles}{Number of profiles, at least two.}
+\item{n_profiles}{Number of profiles, at least two. One number per
+occasion, such as \code{c(2, 3, 3)}, fits a model whose number of profiles
+differs between occasions; see \emph{Different numbers of profiles}.}
 
 \item{time}{Column giving each row's occasion within its group. Required;
 values must be unique within a group and sort in their intended order
@@ -481,6 +483,31 @@ definite.
 
 The model of \code{random_intercept = TRUE} is described in [lta-random-
 intercept].
+}
+
+\section{Different numbers of profiles}{
+
+\code{n_profiles = c(2, 3, 3)} gives each occasion its own number of profiles,
+Mplus's model with one class variable per occasion (\verb{CLASSES = c1(2) c2(3) c3(3)}, each regressed on the one before). The profiles then belong to their
+occasion: the means, variances and response probabilities are estimated
+separately at each, and each transition matrix has one row per profile of
+the occasion it leaves and one column per profile of the next. The numbers
+are given in the order of the distinct values of \code{time}, and a unit's
+missing occasion (under \code{missing = "fiml"}, or a row that is not there)
+stays at its place. Within an occasion the profiles are numbered by the
+mean, or the expected category, of the first indicator; the same number at
+two occasions does not mean the same profile.
+
+The fit has class \code{latents_occasion_profiles}. \code{\link[=get_results]{get_results()}} returns
+\code{"transitions"} (by default), \code{"prevalence"} (the share of the units in each
+profile at each occasion), \code{"profiles"}, \code{"responses"}, \code{"coefficients"},
+\code{"assignments"}, \code{"posteriors"}, \code{"entropy"}, \code{"fit"} and \code{"starts"}, with
+observed-information standard errors (or \code{vcov_type = "robust"}, \code{"opg"}); a
+probability estimated at zero is held there for the standard errors of the
+others. \code{\link[=compare_models]{compare_models()}} compares such fits, and \code{\link[=simulate]{simulate()}} and \code{\link[=plot]{plot()}}
+take them. The model takes continuous and categorical indicators,
+\code{variance_model}, \code{missing} and the settings of the starts; other arguments
+are refused (\code{latents_bad_argument}).
 }
 
 \section{Occasions without data}{

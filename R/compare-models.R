@@ -369,6 +369,11 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
     }
     return(.latents_known_compare(fits, labels, test))
   }
+  # Transition models with their own number of profiles at each occasion.
+  if (length(fits) >= 2L &&
+      all(vapply(fits, inherits, logical(1), "latents_occasion_profiles"))) {
+    return(.lop_compare(fits, labels, test))
+  }
   if (length(fits) >= 1L && all(vapply(fits, .latents_comparison_measurement_fit, logical(1)))) {
     return(tested(.multilpa_compare_fits(fits, labels, cutoff)))
   }

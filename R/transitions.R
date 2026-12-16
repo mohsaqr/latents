@@ -561,7 +561,9 @@
 #' @param id Name of the column identifying the units (persons) whose
 #'   occasions are followed (character, factor or numeric, without missing
 #'   values). Required.
-#' @param n_profiles Number of profiles, at least two.
+#' @param n_profiles Number of profiles, at least two. One number per
+#'   occasion, such as `c(2, 3, 3)`, fits a model whose number of profiles
+#'   differs between occasions; see *Different numbers of profiles*.
 #' @param time Column giving each row's occasion within its group. Required;
 #'   values must be unique within a group and sort in their intended order
 #'   (numbers numerically, factors by level, text alphabetically, so `"T2"`,
@@ -846,6 +848,29 @@
 #' @section Random intercept:
 #' The model of `random_intercept = TRUE` is described in [lta-random-
 #' intercept].
+#' @section Different numbers of profiles:
+#' `n_profiles = c(2, 3, 3)` gives each occasion its own number of profiles,
+#' Mplus's model with one class variable per occasion (`CLASSES = c1(2) c2(3)
+#' c3(3)`, each regressed on the one before). The profiles then belong to their
+#' occasion: the means, variances and response probabilities are estimated
+#' separately at each, and each transition matrix has one row per profile of
+#' the occasion it leaves and one column per profile of the next. The numbers
+#' are given in the order of the distinct values of `time`, and a unit's
+#' missing occasion (under `missing = "fiml"`, or a row that is not there)
+#' stays at its place. Within an occasion the profiles are numbered by the
+#' mean, or the expected category, of the first indicator; the same number at
+#' two occasions does not mean the same profile.
+#'
+#' The fit has class `latents_occasion_profiles`. [get_results()] returns
+#' `"transitions"` (by default), `"prevalence"` (the share of the units in each
+#' profile at each occasion), `"profiles"`, `"responses"`, `"coefficients"`,
+#' `"assignments"`, `"posteriors"`, `"entropy"`, `"fit"` and `"starts"`, with
+#' observed-information standard errors (or `vcov_type = "robust"`, `"opg"`); a
+#' probability estimated at zero is held there for the standard errors of the
+#' others. [compare_models()] compares such fits, and [simulate()] and [plot()]
+#' take them. The model takes continuous and categorical indicators,
+#' `variance_model`, `missing` and the settings of the starts; other arguments
+#' are refused (`latents_bad_argument`).
 #' @section Occasions without data:
 #' A transition the data never observe is not estimated. A profile that no
 #' unit of a group class occupies before the unit's last occasion has no
@@ -950,6 +975,14 @@ lta <- function(data, vars, id, n_profiles, time,
                             transition_structure = c("free", "symmetric",
                                                      "tridiagonal", "equal_moves")) {
   .latents_check_data_frame(data, substitute(data))
+  # One number of profiles per occasion (R/lta-occasion-profiles.R).
+  if (length(n_profiles) > 1L) {
+    fitting_call <- match.call()
+    supplied <- intersect(names(as.list(fitting_call)), names(formals(.lop_fit)))
+    fit <- do.call(.lop_fit, c(mget(supplied, envir = environment()),
+                               list(call = fitting_call)), quote = TRUE)
+    return(.latents_keep_data(fit, data))
+  }
   # Setup forces the public arguments and draws every start in its seed frame.
   # It is called with the formals as symbols so that a condition raised while
   # validating the input names the arguments instead of embedding the data.
