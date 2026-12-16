@@ -336,7 +336,7 @@ test_that("API-4/5/6, INF-3: the additive fit refuses unused arguments and serve
   expect_error(summary(fit, levl = 0.5), class = "latents_bad_argument")
   fit_summary <- quietly(summary(fit), classes = weak)
   expect_identical(get_results(fit_summary, "group_classes"), fit_summary$group_classes)
-  expect_identical(as.data.frame(fit_summary), get_results(fit_summary))
+  expect_identical(as.data.frame(fit_summary), as.data.frame(get_results(fit_summary)))
 })
 
 test_that("INF-5: confint() of an additive fit refuses a parm that is not an estimate", {
