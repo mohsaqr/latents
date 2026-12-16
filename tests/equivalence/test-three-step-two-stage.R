@@ -41,9 +41,13 @@ test_that("two_stage is lcmm's twoStageJoint with a Weibull hazard in each class
   ours_fit <- mixture_regression(y ~ visit, data, n_classes = 2, id = "id",
                                  class_level = "group", variance = "equal", n_starts = 4,
                                  seed = 1)
-  one <- lcmm::hlme(y ~ visit, subject = "id", ng = 1, data = data, verbose = FALSE)
-  primary <- lcmm::hlme(y ~ visit, mixture = ~visit, subject = "id", ng = 2, data = data,
-                        B = one, verbose = FALSE, convB = 1e-9, convL = 1e-9, convG = 1e-9)
+  # externVar() reads the function's name and the random part back from the
+  # fit's call: `lcmm::hlme` is three names there, and a random part left at its
+  # default is absent, each an error.
+  hlme <- lcmm::hlme
+  one <- hlme(y ~ visit, random = ~ -1, subject = "id", ng = 1, data = data, verbose = FALSE)
+  primary <- hlme(y ~ visit, mixture = ~visit, random = ~ -1, subject = "id", ng = 2,
+                  data = data, B = one, verbose = FALSE, convB = 1e-9, convL = 1e-9, convG = 1e-9)
   expect_equal(primary$conv, 1)
   # latents' class of each of hlme's classes, by the posteriors.
   ours_posteriors <- .trajectory_three_step_inputs(ours_fit, data, "years")$pieces$posteriors
