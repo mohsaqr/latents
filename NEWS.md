@@ -12,7 +12,11 @@ Compute again
 * `get_residuals()` of a model with direct effects: the association that the
   covariates induce is no longer reported as residual;
 * `parameter_inference(method = "bootstrap")` of a model with several direct
-  effects: replicates could exchange the effects' terms.
+  effects: replicates could exchange the effects' terms;
+* `enumerate_regressions(bootstrap = )` of a binary, ordinal, nominal or count
+  outcome: replicates with a separated class are now kept. Leaving them out
+  made the p-value too small where they were common, which favoured too many
+  classes.
 
 Other results of 1.6.0 are unchanged.
 
@@ -92,6 +96,13 @@ Other results of 1.6.0 are unchanged.
 * `get_scoring()`: the equations that classify new cases.
 * `get_checks(guideline = "grolts")`: the GRoLTS reporting list.
 * AIC3 among the information criteria.
+
+## Describing the data
+
+* `plot_icc()`, `plot_group_means()` and `plot_group_series()` draw how
+  variables differ between and within groups.
+* `plot_raincloud()` takes a data frame with `vars = `, and `descriptives()`
+  has a `plot()` method.
 
 ## Reports
 

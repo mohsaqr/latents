@@ -5,11 +5,12 @@
 \title{Plot the distribution of each continuous indicator in each profile as a
 density, its quartiles and the points}
 \usage{
-plot_raincloud(x, main = NULL, subtitle = NULL)
+plot_raincloud(x, main = NULL, subtitle = NULL, vars = NULL)
 }
 \arguments{
 \item{x}{One of:
 \itemize{
+\item a data frame, with \code{vars} naming the numeric columns to draw;
 \item a profile fit from \code{\link[=lpa]{lpa()}} or \code{\link[=multilpa]{multilpa()}}, with or without
 covariates, that has at least one continuous indicator and was fitted
 without centering or scaling;
@@ -20,20 +21,27 @@ without centering or scaling;
 
 \item{main, subtitle}{Title and subtitle of the plot. \code{NULL} (default)
 keeps the view's own text.}
+
+\item{vars}{For a data frame: the numeric columns to draw; \code{NULL}
+(default) draws every numeric column. A fit draws its own indicators
+and refuses \code{vars}.}
 }
 \value{
 A ggplot object.
 
 Errors:
 \itemize{
+\item for a data frame, \code{latents_bad_data} for a column it does not have, a
+non-numeric column, or a variable with no observed value;
 \item \code{latents_nothing_to_plot} when the package returned \code{x} but this
 function has no plot of it: a fit without continuous indicators (a
 latent class fit), a centred or scaled fit, a general transition fit
 (class \code{multilpa_lta}), an additive or cross-level fit, a mixture
 regression, a growth mixture or an enumeration grid. For an object of
 the wrong kind, the message names the plot functions that apply to it;
-\item \code{latents_not_a_fit} when \code{x} is not a fit, grid or other result of the
-package, for example a data frame;
+\item \code{latents_not_a_fit} when \code{x} is neither a data frame nor a fit, grid
+or other result of the package;
+\item \code{latents_bad_argument} when a fit is given \code{vars};
 \item \code{latents_missing_package} when ggplot2 is not installed.
 }
 }
@@ -57,15 +65,24 @@ of a unit, counted for its most likely state.
 
 \code{plot_profiles(x, what = "raincloud", scale = "standardized")} draws the
 same view in standard deviations.
+
+\strong{A data frame.} With a data frame, the plot describes the data rather
+than a model: one row per variable in \code{vars}, each with its density, the
+interquartile range with the median, and its values as points (at most
+1,500 per variable, evenly spaced over the sorted values). The variables
+share one x-axis, so they should be on one scale. Missing values are left
+out variable by variable.
 }
 \examples{
 \dontshow{if (requireNamespace("ggplot2", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
            n_starts = 2, seed = 1)
 plot_raincloud(fit)
+plot_raincloud(course_engagement, vars = c("browse", "lectures", "forum_read"))
 \dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=plot_parallel]{plot_parallel()}} and \code{\link[=plot_pairs]{plot_pairs()}} for the other views of the
-cases; \code{\link[=plot_profiles]{plot_profiles()}} for the profile means.
+cases; \code{\link[=plot_profiles]{plot_profiles()}} for the profile means; \code{\link[=plot_icc]{plot_icc()}} and
+\code{\link[=plot_group_means]{plot_group_means()}} for the other descriptive plots of a data frame.
 }
