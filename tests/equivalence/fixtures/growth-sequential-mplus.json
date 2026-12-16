@@ -1,0 +1,525 @@
+{
+  "fit": [
+    {
+      "design": "ug8_7",
+      "log_likelihood": -6606.707,
+      "n_parameters": 33
+    },
+    {
+      "design": "nocross",
+      "log_likelihood": -6613.283,
+      "n_parameters": 23
+    }
+  ],
+  "parameters": [
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "S1 WITH",
+      "parameter": "I1",
+      "estimate": 0.022,
+      "se": 0.048
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "I2 WITH",
+      "parameter": "I1",
+      "estimate": 0.006,
+      "se": 0.103
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "I2 WITH",
+      "parameter": "S1",
+      "estimate": 0.069,
+      "se": 0.043
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "S2 WITH",
+      "parameter": "I1",
+      "estimate": -0.029,
+      "se": 0.052
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "S2 WITH",
+      "parameter": "S1",
+      "estimate": -0.003,
+      "se": 0.022
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "S2 WITH",
+      "parameter": "I2",
+      "estimate": -0.079,
+      "se": 0.038
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Variances",
+      "parameter": "I1",
+      "estimate": 1.015,
+      "se": 0.166
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Variances",
+      "parameter": "S1",
+      "estimate": 0.221,
+      "se": 0.034
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Variances",
+      "parameter": "I2",
+      "estimate": 1.169,
+      "se": 0.124
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Variances",
+      "parameter": "S2",
+      "estimate": 0.241,
+      "se": 0.03
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.579,
+      "se": 0.07
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.46,
+      "se": 0.041
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.5,
+      "se": 0.05
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.401,
+      "se": 0.086
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.367,
+      "se": 0.061
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y6",
+      "estimate": 0.483,
+      "se": 0.042
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y7",
+      "estimate": 0.56,
+      "se": 0.053
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y8",
+      "estimate": 0.446,
+      "se": 0.089
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#1",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": 4.099,
+      "se": 0.192
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#1",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 1.458,
+      "se": 0.064
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#2",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": 2.068,
+      "se": 0.179
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#2",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 1.017,
+      "se": 0.075
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#3",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": -0.054,
+      "se": 0.119
+    },
+    {
+      "design": "ug8_7",
+      "class": "C1#3",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 0.053,
+      "se": 0.058
+    },
+    {
+      "design": "ug8_7",
+      "class": "C2#1",
+      "section": "Means",
+      "parameter": "I2",
+      "estimate": -0.012,
+      "se": 0.075
+    },
+    {
+      "design": "ug8_7",
+      "class": "C2#1",
+      "section": "Means",
+      "parameter": "S2",
+      "estimate": -0.05,
+      "se": 0.039
+    },
+    {
+      "design": "ug8_7",
+      "class": "C2#2",
+      "section": "Means",
+      "parameter": "I2",
+      "estimate": -2.061,
+      "se": 0.123
+    },
+    {
+      "design": "ug8_7",
+      "class": "C2#2",
+      "section": "Means",
+      "parameter": "S2",
+      "estimate": -1.07,
+      "se": 0.053
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "C2#1 ON",
+      "parameter": "C1#1",
+      "estimate": -1.696,
+      "se": 0.371
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "C2#1 ON",
+      "parameter": "C1#2",
+      "estimate": -0.303,
+      "se": 0.41
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Means",
+      "parameter": "C1#1",
+      "estimate": -0.183,
+      "se": 0.196
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Means",
+      "parameter": "C1#2",
+      "estimate": 0.027,
+      "se": 0.159
+    },
+    {
+      "design": "ug8_7",
+      "class": null,
+      "section": "Means",
+      "parameter": "C2#1",
+      "estimate": 1.33,
+      "se": 0.263
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "S1 WITH",
+      "parameter": "I1",
+      "estimate": 0.005,
+      "se": 0.045
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "S2 WITH",
+      "parameter": "I2",
+      "estimate": -0.053,
+      "se": 0.035
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Variances",
+      "parameter": "I1",
+      "estimate": 1.054,
+      "se": 0.155
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Variances",
+      "parameter": "S1",
+      "estimate": 0.219,
+      "se": 0.03
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Variances",
+      "parameter": "I2",
+      "estimate": 1.101,
+      "se": 0.117
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Variances",
+      "parameter": "S2",
+      "estimate": 0.226,
+      "se": 0.028
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y1",
+      "estimate": 0.483,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y2",
+      "estimate": 0.483,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y3",
+      "estimate": 0.483,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y4",
+      "estimate": 0.483,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y5",
+      "estimate": 0.487,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y6",
+      "estimate": 0.487,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y7",
+      "estimate": 0.487,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Residual Variances",
+      "parameter": "Y8",
+      "estimate": 0.487,
+      "se": 0.022
+    },
+    {
+      "design": "nocross",
+      "class": "C1#1",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": 2.05,
+      "se": 0.166
+    },
+    {
+      "design": "nocross",
+      "class": "C1#1",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 1.015,
+      "se": 0.07
+    },
+    {
+      "design": "nocross",
+      "class": "C1#2",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": -0.051,
+      "se": 0.118
+    },
+    {
+      "design": "nocross",
+      "class": "C1#2",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 0.046,
+      "se": 0.057
+    },
+    {
+      "design": "nocross",
+      "class": "C1#3",
+      "section": "Means",
+      "parameter": "I1",
+      "estimate": 4.107,
+      "se": 0.175
+    },
+    {
+      "design": "nocross",
+      "class": "C1#3",
+      "section": "Means",
+      "parameter": "S1",
+      "estimate": 1.463,
+      "se": 0.063
+    },
+    {
+      "design": "nocross",
+      "class": "C2#1",
+      "section": "Means",
+      "parameter": "I2",
+      "estimate": -2.069,
+      "se": 0.121
+    },
+    {
+      "design": "nocross",
+      "class": "C2#1",
+      "section": "Means",
+      "parameter": "S2",
+      "estimate": -1.067,
+      "se": 0.053
+    },
+    {
+      "design": "nocross",
+      "class": "C2#2",
+      "section": "Means",
+      "parameter": "I2",
+      "estimate": 0,
+      "se": 0.075
+    },
+    {
+      "design": "nocross",
+      "class": "C2#2",
+      "section": "Means",
+      "parameter": "S2",
+      "estimate": -0.048,
+      "se": 0.039
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "C2#1 ON",
+      "parameter": "C1#1",
+      "estimate": -1.404,
+      "se": 0.385
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "C2#1 ON",
+      "parameter": "C1#2",
+      "estimate": -1.645,
+      "se": 0.326
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Means",
+      "parameter": "C1#1",
+      "estimate": 0.207,
+      "se": 0.224
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Means",
+      "parameter": "C1#2",
+      "estimate": 0.177,
+      "se": 0.182
+    },
+    {
+      "design": "nocross",
+      "class": null,
+      "section": "Means",
+      "parameter": "C2#1",
+      "estimate": 0.364,
+      "se": 0.245
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-sequential-references.R",
+    "generated_at": "2026-12-16T22:22:33+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-sequential/ex8.7.dat",
+        "sha256": "9915d0bcfca5d6e7815fe1f9e2486f21aadf6733e5409e506c0c8938c38f009d"
+      }
+    ],
+    "source": "equivalence/growth-sequential, full Mplus 9.1.1, User's Guide example 8.7, ESTIMATOR = ML, INFORMATION = OBSERVED; returned/ug8_7.out, nocross.out"
+  }
+}

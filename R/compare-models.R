@@ -374,6 +374,11 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
       all(vapply(fits, inherits, logical(1), "latents_occasion_profiles"))) {
     return(.lop_compare(fits, labels, test))
   }
+  # Mixtures with one class variable per outcome.
+  if (length(fits) >= 2L &&
+      all(vapply(fits, inherits, logical(1), "latents_sequential_growth"))) {
+    return(.gsq_compare(fits, labels, test))
+  }
   if (length(fits) >= 1L && all(vapply(fits, .latents_comparison_measurement_fit, logical(1)))) {
     return(tested(.multilpa_compare_fits(fits, labels, cutoff)))
   }
@@ -886,4 +891,53 @@ plot.latents_comparison <-function(x, main = NULL, subtitle = NULL, ...) {
   list(discrete = if (length(discrete) == 0L) NULL else
          discrete[order(names(discrete), method = "radix")],
        count = if (length(count) == 0L) NULL else count)
+}
+
+#' Compare fits whose numbers of classes are several numbers
+#'
+#' Models with one class variable per occasion or outcome are compared on
+#' their information criteria.
+#' @param fits A list of fits of one kind.
+#' @param labels Their names.
+#' @param test The `test` argument of [compare_models()]; only `"none"`.
+#' @param signatures For each fit, the data its likelihood was computed on.
+#' @param heading The printed heading of the numbers of classes.
+#' @param describe A function of a fit returning one row: the numbers of
+#'   classes first, then `n_parameters`, `log_likelihood`, `aic`, `bic`,
+#'   `entropy`, `smallest_share`, `converged` and `n_best_replicated`.
+#' @return A `latents_comparison` table, one row per fit.
+#' @noRd
+.latents_compare_by_criteria <- function(fits, labels, test, signatures, heading, describe) {
+  if (!identical(test, "none")) {
+    stop(errorCondition(paste(
+      "Likelihood-ratio tests are not available for models with several class",
+      "variables; compare them on their information criteria (`test = \"none\"`)."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (anyDuplicated(labels)) {
+    stop(errorCondition("Every model needs a distinct name.", class = "latents_bad_argument",
+                        call = NULL))
+  }
+  same <- vapply(signatures, identical, logical(1), signatures[[1L]])
+  if (!all(same)) {
+    stop(errorCondition(sprintf(paste(
+      "%s %s fitted to different data from %s: information criteria compare models only",
+      "on the same indicators and observations."), paste(labels[!same], collapse = ", "),
+      if (sum(!same) > 1L) "are" else "is", labels[[1L]]),
+      class = "latents_incomparable_models", call = NULL))
+  }
+  table <- cbind(model = labels, do.call(rbind, unname(lapply(fits, describe))))
+  table$delta_bic <- table$bic - min(table$bic)
+  relative <- exp(-table$delta_bic / 2)
+  table$bic_weight <- relative / sum(relative)
+  column <- .latents_column
+  table <- .latents_table(table, title = "Model comparison", display = list(
+    column("Model", "model", "text"), column(heading, names(table)[[2L]], "text"),
+    column("k", "n_parameters", "integer"), column("LogLik", "log_likelihood"),
+    column("BIC", "bic"),
+    column(if (isTRUE(l10n_info()$`UTF-8`)) "\u0394BIC" else "dBIC", "delta_bic"),
+    column("Weight", "bic_weight", "share"), column("Lowest entropy", "entropy")))
+  attr(table, "models") <- stats::setNames(fits, labels)
+  class(table) <- c("latents_comparison", class(table))
+  table
 }

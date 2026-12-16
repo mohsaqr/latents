@@ -179,7 +179,9 @@
     "A list `formula` must hold two-sided formulas, one per outcome" =
       length(formulas) >= 1L && all(two_sided),
     "`data` must be a data frame" = is.data.frame(args$data),
-    "`n_classes` must be a single positive integer" = .mixture_is_count(args$n_classes),
+    "`n_classes` must be a single positive integer, or one per outcome" =
+      is.numeric(args$n_classes) && length(args$n_classes) >= 1L &&
+        all(vapply(args$n_classes, .mixture_is_count, logical(1))),
     "`id` must be NULL or a single column name" =
       is.null(args$id) || (is.character(args$id) && length(args$id) == 1L &&
                              !is.na(args$id)),
@@ -402,24 +404,36 @@
     bad_argument(paste("A list `formula` with one outcome is a single-outcome model:",
                        "pass the formula itself."))
   }
+  # One number of classes per outcome: each outcome has its own class variable
+  # (R/growth-sequential.R).
+  sizes <- as.integer(args$n_classes)
+  sequential <- length(sizes) > 1L
+  if (sequential) {
+    .gsq_check(sizes, outcomes, family, class_level, args$id, membership,
+               residual_covariance, random_covariance, any(has_random), given)
+    if (any(has_random)) random_covariance <- "equal"
+  }
   options <- list(family = family, variance = variance, thresholds = thresholds,
                   inflation = inflation, censoring = censoring, link = link,
                   common = common, random = random,
                   inflation_covariates = inflation_covariates,
                   occasion_time = occasion_time)
-  spec <- .mvr_spec(formulas, args$data, as.integer(args$n_classes), options, args$id,
+  spec <- .mvr_spec(formulas, args$data, prod(sizes), options, args$id,
                     class_level, membership, args$min_variance, missing,
                     residual_covariance, random_covariance, isTRUE(args$random_diagonal),
                     isTRUE(args$random_cross_covariance))
   n_starts <- as.integer(args$n_starts)
   max_iter <- as.integer(args$max_iter)
-  fit <- .mixture_with_seed(args$seed, .mvr_fit(spec, n_starts, max_iter, args$tol,
-                                                select_start, search))
+  fit <- .mixture_with_seed(args$seed, if (sequential) {
+    .gsq_fit(spec, sizes, n_starts, max_iter, args$tol, select_start, search)
+  } else .mvr_fit(spec, n_starts, max_iter, args$tol, select_start, search))
   fit$call <- call
   fit$settings <- list(n_starts = n_starts, max_iter = max_iter, tol = args$tol,
                        min_variance = args$min_variance, seed = args$seed,
                        select_start = select_start, search = search)
-  if (!identical(vcov_type, "none")) fit$inference <- .mvr_inference(fit, vcov_type)
+  if (!sequential && !identical(vcov_type, "none")) {
+    fit$inference <- .mvr_inference(fit, vcov_type)
+  }
   fit
 }
 
@@ -2039,6 +2053,27 @@
 #' likelihood with its probability at zero is within 0.01 of the maximum
 #' (the class expects it, and the units showing it count, less than a
 #' hundredth of once), whatever logit the search stopped at.
+#'
+#' @section A class variable per outcome:
+#' With two formulas and two numbers in `n_classes`, as in `n_classes = c(3, 2)`,
+#' each outcome has its own latent classes and the classes of the second are
+#' regressed on those of the first: the sequential-process growth mixture of
+#' Mplus User's Guide example 8.7 (`CLASSES = c1 (3) c2 (2); c2 ON c1;`), for
+#' two developmental periods, or two processes, linked by their classes. The
+#' outcomes are Gaussian and belong to the persons of `id`
+#' (`class_level = "group"`); `random` with `random_cross_covariance`,
+#' `variance` and `common` are as above, and the classes share the covariance
+#' matrix of the random effects (`random_covariance = "equal"`). Covariates of
+#' the classes and `residual_covariance` are refused (`latents_bad_argument`).
+#' The outcomes need not be measured on the same rows: `missing = "omit"`
+#' leaves a row out of the outcome it lacks.
+#'
+#' The fit has class `latents_sequential_growth`. [get_results()] returns
+#' `"coefficients"`, `"transitions"` (the probability of each class of the
+#' second outcome, `to`, given the class of the first, `from`), `"classes"`,
+#' `"residual"`, `"random"`, `"fit"`, `"assignments"`, `"trajectories"` and
+#' `"starts"`; a pair of classes nobody is in has no standard error
+#' (`latents_boundary`). [compare_models()] compares numbers of classes.
 #'
 #' @section Estimation:
 #' Every start is a partition of the units: random ones and, under

@@ -64,7 +64,10 @@ and \code{offset()} are supported), or a list of them: \link{multivariate-outcom
 
 \item{data}{A data frame.}
 
-\item{n_classes}{Number of regression classes; a positive integer.}
+\item{n_classes}{Number of regression classes; a positive integer. With a
+list of two formulas, two numbers such as \code{c(3, 2)} give each outcome its
+own class variable: see \emph{A class variable per outcome} in
+\link{multivariate-outcomes}.}
 
 \item{family}{The distribution of the outcome within a class:
 \code{"gaussian"} (default) for a continuous outcome, \code{"binomial"} for a

@@ -20,7 +20,10 @@
 #' @param formula A model formula `outcome ~ predictors` (factors, interactions
 #'   and `offset()` are supported), or a list of them: [multivariate-outcomes].
 #' @param data A data frame.
-#' @param n_classes Number of regression classes; a positive integer.
+#' @param n_classes Number of regression classes; a positive integer. With a
+#'   list of two formulas, two numbers such as `c(3, 2)` give each outcome its
+#'   own class variable: see *A class variable per outcome* in
+#'   [multivariate-outcomes].
 #' @param family The distribution of the outcome within a class:
 #'   `"gaussian"` (default) for a continuous outcome, `"binomial"` for a
 #'   binary outcome or counts of successes and failures, `"poisson"` and

@@ -27,6 +27,8 @@ Other results of 1.6.0 are unchanged.
 * A list of formulas fits several outcomes with one class variable: parallel
   processes, multi-trajectory models, a distal outcome, and a trajectory with
   a time to an event.
+* `n_classes = c(3, 2)` with two formulas gives each outcome its own classes,
+  the second regressed on the first (sequential growth processes).
 * Survival mixtures: `family = "exponential"`, `"weibull"`, `"lognormal"`,
   `"loglogistic"`, `"cox"` and `"discrete_survival"`.
 * `dropout = ` compares a growth mixture with models of dropout that is not at

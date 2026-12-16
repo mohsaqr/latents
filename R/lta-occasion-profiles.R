@@ -914,44 +914,15 @@
 #' @return A `latents_comparison` table, one row per fit.
 #' @noRd
 .lop_compare <- function(fits, labels, test) {
-  if (!identical(test, "none")) {
-    .lop_bad_argument(paste(
-      "Models with different numbers of profiles are not nested in the regular sense;",
-      "compare them on their information criteria (`test = \"none\"`)."))
-  }
-  if (anyDuplicated(labels)) .lop_bad_argument("Every model needs a distinct name.")
-  signature <- \(fit) fit$data_signature
-  same <- vapply(fits, \(fit) identical(signature(fit), signature(fits[[1L]])), logical(1))
-  if (!all(same)) {
-    stop(errorCondition(sprintf(paste(
-      "%s %s fitted to different data from %s: information criteria compare models only",
-      "on the same indicators and observations."), paste(labels[!same], collapse = ", "),
-      if (sum(!same) > 1L) "are" else "is", labels[[1L]]),
-      class = "latents_incomparable_models", call = NULL))
-  }
-  table <- do.call(rbind, Map(function(fit, label) {
-    entropy <- .lop_table(fit, "entropy")
-    data.frame(model = label, n_profiles = paste(fit$spec$n_profiles, collapse = ", "),
+  .latents_compare_by_criteria(fits, labels, test, lapply(fits, `[[`, "data_signature"),
+                               "Profiles", function(fit) {
+    data.frame(n_profiles = paste(fit$spec$n_profiles, collapse = ", "),
                n_parameters = fit$n_parameters, log_likelihood = fit$log_likelihood,
                aic = fit$aic, bic = fit$bic,
-               entropy = min(entropy$relative_entropy, na.rm = TRUE),
+               entropy = min(.lop_table(fit, "entropy")$relative_entropy, na.rm = TRUE),
                smallest_share = min(.lop_prevalence(fit$parameters)),
                converged = fit$converged, n_best_replicated = fit$n_best_replicated)
-  }, fits, labels))
-  rownames(table) <- NULL
-  table$delta_bic <- table$bic - min(table$bic)
-  relative <- exp(-table$delta_bic / 2)
-  table$bic_weight <- relative / sum(relative)
-  column <- .latents_column
-  table <- .latents_table(table, title = "Model comparison", display = list(
-    column("Model", "model", "text"), column("Profiles", "n_profiles", "text"),
-    column("k", "n_parameters", "integer"), column("LogLik", "log_likelihood"),
-    column("BIC", "bic"),
-    column(if (isTRUE(l10n_info()$`UTF-8`)) "\u0394BIC" else "dBIC", "delta_bic"),
-    column("Weight", "bic_weight", "share"), column("Lowest entropy", "entropy")))
-  attr(table, "models") <- stats::setNames(fits, labels)
-  class(table) <- c("latents_comparison", class(table))
-  table
+  })
 }
 
 #' @noRd

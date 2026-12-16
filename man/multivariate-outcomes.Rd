@@ -159,6 +159,29 @@ likelihood with its probability at zero is within 0.01 of the maximum
 hundredth of once), whatever logit the search stopped at.
 }
 
+\section{A class variable per outcome}{
+
+With two formulas and two numbers in \code{n_classes}, as in \code{n_classes = c(3, 2)},
+each outcome has its own latent classes and the classes of the second are
+regressed on those of the first: the sequential-process growth mixture of
+Mplus User's Guide example 8.7 (\verb{CLASSES = c1 (3) c2 (2); c2 ON c1;}), for
+two developmental periods, or two processes, linked by their classes. The
+outcomes are Gaussian and belong to the persons of \code{id}
+(\code{class_level = "group"}); \code{random} with \code{random_cross_covariance},
+\code{variance} and \code{common} are as above, and the classes share the covariance
+matrix of the random effects (\code{random_covariance = "equal"}). Covariates of
+the classes and \code{residual_covariance} are refused (\code{latents_bad_argument}).
+The outcomes need not be measured on the same rows: \code{missing = "omit"}
+leaves a row out of the outcome it lacks.
+
+The fit has class \code{latents_sequential_growth}. \code{\link[=get_results]{get_results()}} returns
+\code{"coefficients"}, \code{"transitions"} (the probability of each class of the
+second outcome, \code{to}, given the class of the first, \code{from}), \code{"classes"},
+\code{"residual"}, \code{"random"}, \code{"fit"}, \code{"assignments"}, \code{"trajectories"} and
+\code{"starts"}; a pair of classes nobody is in has no standard error
+(\code{latents_boundary}). \code{\link[=compare_models]{compare_models()}} compares numbers of classes.
+}
+
 \section{Estimation}{
 
 Every start is a partition of the units: random ones and, under
