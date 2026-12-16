@@ -1,8 +1,8 @@
 # Bayesian latent class analysis by Gibbs sampling, `lca(estimator = "bayes")`
 # (R/bayes-gibbs.R). Here: the two full conditionals against a hand
-# computation, the diagnostics against the posterior package, the posterior
-# against the ML fit and against BayesLCA::blca.gibbs, the relabelling, the
-# refusals. The stored Mplus BAYES / Stan / BayesLCA / JStats posteriors are
+# computation, the posterior against the ML fit, the relabelling, the refusals.
+# The comparisons with the posterior and BayesLCA packages are in
+# tests/equivalence/test-packages-bayes-gibbs.R. The stored Mplus BAYES / Stan / BayesLCA / JStats posteriors are
 # compared in equivalence/test-bayes-gibbs.R (kit equivalence/bayes-gibbs).
 
 gibbs_items <- function(n = 300, seed = 4201) {
@@ -63,28 +63,6 @@ test_that("Dirichlet draws sum to one within every item", {
   expect_equal(rowSums(draws[, 1:2]), c(1, 1), tolerance = 1e-12)
   expect_equal(rowSums(draws[, 3:5]), c(1, 1), tolerance = 1e-12)
   expect_true(all(draws > 0))
-})
-
-test_that("split R-hat and the effective sample size equal the posterior package's", {
-  skip_if_not_installed("posterior")
-  chains <- withr::with_seed(8, vapply(c(0, 0.3, 0.6, 0.9), function(rho) {
-    as.numeric(stats::arima.sim(list(ar = rho), n = 501)) + rho
-  }, numeric(501)))
-  expect_equal(latents:::.latents_mcmc_rhat(chains),
-               posterior::rhat_basic(chains, split = TRUE), tolerance = 1e-10)
-  expect_equal(latents:::.latents_mcmc_ess(chains),
-               posterior::ess_basic(chains, split = TRUE), tolerance = 1e-8)
-  mixed <- withr::with_seed(9, matrix(stats::rnorm(4000), 1000))
-  expect_equal(latents:::.latents_mcmc_rhat(mixed),
-               posterior::rhat_basic(mixed, split = TRUE), tolerance = 1e-10)
-  expect_equal(latents:::.latents_mcmc_ess(mixed),
-               posterior::ess_basic(mixed, split = TRUE), tolerance = 1e-8)
-  # An antithetic chain, where the effective size exceeds the number of draws.
-  antithetic <- withr::with_seed(10, vapply(1:2, function(i) {
-    as.numeric(stats::arima.sim(list(ar = -0.7), n = 400))
-  }, numeric(400)))
-  expect_equal(latents:::.latents_mcmc_ess(antithetic),
-               posterior::ess_basic(antithetic, split = TRUE), tolerance = 1e-8)
 })
 
 test_that("the effective sample size follows the autocorrelation of the chain", {
@@ -217,35 +195,6 @@ test_that("a missing response is left out of the likelihood", {
   expect_identical(nrow(posteriors), nrow(holed))
   expect_false(anyNA(posteriors))
   expect_identical(nrow(as.data.frame(fit)), 22L)
-})
-
-test_that("the posterior means agree with BayesLCA::blca.gibbs within Monte Carlo error", {
-  skip_if_not_installed("BayesLCA")
-  reference <- withr::with_seed(11, BayesLCA::blca.gibbs(
-    as.matrix(gibbs_data), G = 2, alpha = 1, beta = 1, delta = 1, iter = 6000,
-    burn.in = 500, relabel = TRUE, verbose = FALSE))
-  ours <- as.data.frame(gibbs_shared)
-  ours_yes <- subset(ours, parameter == "response_probability" & category == "1")
-  ours_probabilities <- matrix(ours_yes$mean, 2L)
-  item <- reference$samples$itemprob                    # draws x classes x items
-  reference_probabilities <- apply(item, c(2, 3), mean)
-  # BayesLCA numbers the classes its own way.
-  order <- latents:::.multilpa_match_order(ours_probabilities, reference_probabilities)
-  reference_error <- apply(item, c(2, 3), function(draws) {
-    stats::sd(draws) / sqrt(latents:::.latents_mcmc_ess(matrix(draws, ncol = 1L)))
-  })
-  ours_error <- matrix(ours_yes$sd / sqrt(ours_yes$ess), 2L)
-  z <- (ours_probabilities - reference_probabilities[order, ]) /
-    sqrt(ours_error^2 + reference_error[order, ]^2)
-  expect_lt(max(abs(z)), 4)
-  sizes <- subset(ours, parameter == "class_size")
-  reference_sizes <- reference$samples$classprob[, order]
-  size_error <- apply(reference_sizes, 2, function(draws) {
-    stats::sd(draws) / sqrt(latents:::.latents_mcmc_ess(matrix(draws, ncol = 1L)))
-  })
-  z_sizes <- (sizes$mean - colMeans(reference_sizes)) /
-    sqrt((sizes$sd / sqrt(sizes$ess))^2 + size_error^2)
-  expect_lt(max(abs(z_sizes)), 4)
 })
 
 test_that("the sampler refuses what it cannot do, by class", {

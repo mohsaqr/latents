@@ -2,8 +2,8 @@
 # lca(): membership covariates, two-level multilca() and lta() with
 # categorical indicators (BEY-04). The formulas are checked against a hand
 # computation from the fitted class-conditional response probabilities on
-# three binary items (8 cells per occasion); poLCA is the independent
-# reference for the covariate table. Kit: equivalence/calibrated-fit.
+# three binary items (8 cells per occasion); the comparison with poLCA is in
+# tests/equivalence/test-packages-calibrated-fit.R. Kit: equivalence/calibrated-fit.
 
 cf_items <- c("y1", "y2", "y3")
 cf_truth <- rbind(c(0.85, 0.80, 0.75), c(0.20, 0.25, 0.30))
@@ -106,20 +106,6 @@ test_that("a covariate fit's table is the hand-computed table collapsed over the
   result <- as.data.frame(goodness_of_fit(cf_covariates))
   expect_true(all(is.na(result$df)))
   expect_true(all(is.na(result$p_value)))
-})
-
-test_that("the covariate table agrees with poLCA's Gsq and Chisq", {
-  skip_if_not_installed("poLCA")
-  coded <- cf_covariate_data
-  coded[cf_items] <- lapply(coded[cf_items], \(v) as.integer(factor(v)))
-  reference <- withr::with_seed(3, poLCA::poLCA(
-    cbind(y1, y2, y3) ~ x, data = coded, nclass = 2, nrep = 5, tol = 1e-12,
-    maxiter = 20000, verbose = FALSE))
-  # Absolute tolerances, fixed in the kit README before the comparison.
-  expect_lt(abs(reference$llik - cf_covariates$log_likelihood), 1e-5)
-  values <- cf_values(cf_covariates)
-  expect_lt(abs(values[["likelihood_ratio"]] - reference$Gsq), 1e-3)
-  expect_lt(abs(values[["pearson"]] - reference$Chisq), 1e-3)
 })
 
 test_that("a two-level fit's table is the rows' table, marginal over the group classes", {

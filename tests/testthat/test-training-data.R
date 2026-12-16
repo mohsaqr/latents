@@ -231,15 +231,6 @@ test_that("the CACE mixture agrees with the instrumental-variable estimator", {
   expect_lte(abs(wald - 1), 3 * iv_error)
 })
 
-test_that("two-stage least squares by hand is ivreg's", {
-  package <- if (requireNamespace("ivreg", quietly = TRUE)) "ivreg" else "AER"
-  skip_if_not_installed(package)
-  data <- cace_design()
-  reference <- getExportedValue(package, "ivreg")(y ~ d | z, data = data)
-  wald <- stats::cov(data$y, data$z) / stats::cov(data$d, data$z)
-  expect_equal(unname(stats::coef(reference)[["d"]]), wald, tolerance = 1e-8)
-})
-
 test_that("training data is refused where it is not fitted or cannot hold", {
   data <- transform(training_design(), person = rep(seq_len(100L), 3L),
                     wrong = 3, text = "a")

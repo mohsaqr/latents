@@ -48,7 +48,10 @@ gcr_dense_cluster <- function(y, design, random, person, beta, covariances, sigm
         random[rows, , drop = FALSE] %*% covariances[[k]] %*% t(random[rows, , drop = FALSE]) +
         diag(sigma2[k], length(rows))
     }
-    sum(log(shares[classes])) + mvtnorm::dmvnorm(y, mean, covariance, log = TRUE)
+    root <- chol(covariance)
+    scaled <- backsolve(root, y - mean, transpose = TRUE)
+    sum(log(shares[classes])) -
+      0.5 * (length(y) * log(2 * pi) + sum(scaled^2)) - sum(log(diag(root)))
   })
   top <- max(terms)
   top + log(sum(exp(terms - top)))
@@ -61,7 +64,6 @@ gcr_small <- function() {
 }
 
 test_that("a cluster's marginal likelihood equals the dense multivariate normal", {
-  skip_if_not_installed("mvtnorm")
   data <- gcr_small()
   check <- function(n_classes) {
     single <- mixture_regression(y ~ time, data, n_classes = n_classes, id = "person",

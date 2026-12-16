@@ -25,7 +25,7 @@ hand_t_log_density <- function(y, mean, scale, df) {
     0.5 * log(det(scale)) - ((df + p) / 2) * log(1 + distance / df)
 }
 
-test_that("the t log density equals the hand formula, dt() and mvtnorm", {
+test_that("the t log density equals the hand formula and dt()", {
   set.seed(1)
   y <- matrix(rnorm(30), 10, 3)
   mean <- c(0.5, -1, 2)
@@ -35,14 +35,6 @@ test_that("the t log density equals the hand formula, dt() and mvtnorm", {
   expect_equal(ours$distance, mahalanobis(y, mean, scale), tolerance = 1e-10)
   one <- .lpa_t_log_density(y[, 1L, drop = FALSE], 0.5, matrix(2.25), 7)
   expect_equal(one$log_density, dt((y[, 1L] - 0.5) / 1.5, 7, log = TRUE) - log(1.5),
-               tolerance = 1e-10)
-  skip_if_not_installed("mvtnorm")
-  expect_equal(ours$log_density,
-               mvtnorm::dmvt(y, delta = mean, sigma = scale, df = 4.5, log = TRUE),
-               tolerance = 1e-10)
-  diagonal <- diag(c(1, 2, 3))
-  expect_equal(.lpa_t_log_density(y, mean, diagonal, 12)$log_density,
-               mvtnorm::dmvt(y, delta = mean, sigma = diagonal, df = 12, log = TRUE),
                tolerance = 1e-10)
 })
 
@@ -134,47 +126,6 @@ test_that("the fitted t model is a maximum with the right parameter count", {
                    1L + 6L + 6L + 0L)
 })
 
-test_that("the t fit agrees with teigen", {
-  skip_if_not_installed("teigen")
-  data <- t_design()
-  y <- as.matrix(data)
-  compare <- function(model, ...) {
-    reference <- teigen::teigen(y, Gs = 2, models = model, scale = FALSE,
-                                dfupdate = "numeric", init = "kmeans", verbose = FALSE,
-                                eps = c(1e-10, 1e-10))
-    expect_identical(reference$G, 2L)
-    order_reference <- order(reference$parameters$mean[, 1L])
-    theirs <- list(
-      proportions = reference$parameters$pig[order_reference],
-      means = reference$parameters$mean[order_reference, , drop = FALSE],
-      scales = lapply(order_reference, function(k) reference$parameters$sigma[, , k]),
-      df = reference$parameters$df[order_reference])
-    # Row 3: their solution through our density gives their log likelihood.
-    expect_equal(.lpa_t_e_step(y, theirs)$log_likelihood, reference$logl, tolerance = 1e-6,
-                 scale = 1)
-    fit <- lpa(data, c("a", "b", "c"), 2, distribution = "t", n_starts = 3, seed = 1,
-               tol = 1e-10, max_iter = 5000, ...)
-    ours <- as.data.frame(fit, what = "fit")
-    # Row 4: the same maximum.
-    expect_gte(ours$log_likelihood, reference$logl - 1e-4)
-    expect_equal(ours$log_likelihood, reference$logl, tolerance = 1e-3, scale = 1)
-    # Rows 5 and 6.
-    expect_equal(fit$parameters$means, theirs$means, tolerance = 1e-3, scale = 1,
-                 ignore_attr = TRUE)
-    expect_equal(fit$parameters$scales, theirs$scales, tolerance = 1e-3, scale = 1,
-                 ignore_attr = TRUE)
-    expect_equal(fit$parameters$proportions, theirs$proportions, tolerance = 1e-3, scale = 1)
-    expect_equal(fit$parameters$df, theirs$df, tolerance = 1e-2, scale = 1)
-    # Row 7: teigen's BIC is 2 logL - m log(n).
-    expect_equal((2 * reference$logl - reference$bic) / log(nrow(y)), ours$n_parameters,
-                 tolerance = 1e-8)
-  }
-  compare("UUUU", covariance_model = "full")
-  compare("UUUC", covariance_model = "full", df = "equal")
-  compare("CCCU", covariance_model = "full", variance_model = "equal")
-  compare("UIUU", covariance_model = "diagonal")
-})
-
 test_that("the t fit is invariant to row order and equivariant to scale", {
   data <- t_design()
   fit <- lpa(data, c("a", "b", "c"), 2, distribution = "t", n_starts = 2, seed = 1,
@@ -259,13 +210,6 @@ test_that("Mardia's skewness and kurtosis equal the hand computation", {
   both <- .latents_mardia_table(y, cbind(rep(c(1, 0), each = 20), rep(c(0, 1), each = 20)))
   first <- .latents_mardia_table(y[1:20, ], matrix(1, 20, 1L))
   expect_equal(both$value[1:2], first$value, tolerance = 1e-10)
-  if (requireNamespace("psych", quietly = TRUE)) {
-    # psych standardises with the n - 1 covariance, Mardia (1970) with the n one:
-    # the distances differ by the factor (n - 1) / n, cubed and squared.
-    reference <- psych::mardia(y, plot = FALSE)
-    expect_equal(table$value * c(((n - 1) / n)^3, ((n - 1) / n)^2),
-                 c(reference$b1p, reference$b2p), tolerance = 1e-8)
-  }
 })
 
 test_that("the normality table is returned for normal and t fits", {
@@ -313,7 +257,7 @@ hand_sn_density <- function(row, location, skew, scale) {
   integrate(integrand, 0, Inf, rel.tol = 1e-10, subdivisions = 500L)$value
 }
 
-test_that("the skew-normal log density equals its definition and sn::dmsn", {
+test_that("the skew-normal log density equals its definition", {
   set.seed(2)
   y <- matrix(rnorm(24), 8, 3)
   location <- c(0.2, -0.5, 1)
@@ -326,16 +270,6 @@ test_that("the skew-normal log density equals its definition and sn::dmsn", {
   normal <- .lpa_sn_log_density(y, location, c(0, 0, 0), scale)$log_density
   expect_equal(normal, -1.5 * log(2 * pi) - 0.5 * log(det(scale)) -
                  0.5 * mahalanobis(y, location, scale), tolerance = 1e-10)
-  skip_if_not_installed("sn")
-  # Azzalini's (Omega, alpha) from (scale, skew): Omega = scale + skew skew',
-  # delta = skew / omega, alpha = Omega_z^-1 delta / sqrt(1 - delta' Omega_z^-1 delta).
-  omega_matrix <- scale + tcrossprod(skew)
-  omega <- sqrt(diag(omega_matrix))
-  delta <- skew / omega
-  solved <- solve(cov2cor(omega_matrix), delta)
-  alpha <- solved / sqrt(1 - sum(delta * solved))
-  expect_equal(ours, sn::dmsn(y, xi = location, Omega = omega_matrix, alpha = alpha,
-                              log = TRUE), tolerance = 1e-10)
 })
 
 test_that("the skew-normal EM raises the likelihood and reaches a stationary point", {
@@ -380,45 +314,4 @@ test_that("the skew-normal EM raises the likelihood and reaches a stationary poi
                       variance_model = "equal", n_starts = 1, seed = 1),
                   what = "fit")$n_parameters, 1L + 6L + 6L + 3L)
   expect_output(print(fit), "skew-normal profiles")
-})
-
-test_that("the skew-normal fit agrees with mixsmsn", {
-  skip_if_not_installed("mixsmsn")
-  data <- sn_design()
-  y <- as.matrix(data)
-  set.seed(1)
-  reference <- mixsmsn::smsn.mmix(y, g = 2, family = "Skew.normal", get.init = TRUE,
-                                  criteria = TRUE, group = FALSE, error = 1e-10,
-                                  iter.max = 5000, uni.Gama = FALSE, calc.im = FALSE)
-  # mixsmsn's (Sigma, shape) in the package's (skew, scale):
-  # skew = Sigma^(1/2) delta, delta = shape / sqrt(1 + shape' shape).
-  convert <- function(k) {
-    sigma <- reference$Sigma[[k]]
-    decomposition <- eigen(sigma, symmetric = TRUE)
-    root <- decomposition$vectors %*% diag(sqrt(decomposition$values)) %*%
-      t(decomposition$vectors)
-    shape <- reference$shape[[k]]
-    skew <- drop(root %*% (shape / sqrt(1 + sum(shape^2))))
-    list(location = reference$mu[[k]], skew = skew, scale = sigma - tcrossprod(skew))
-  }
-  theirs <- lapply(1:2, convert)
-  their_parameters <- list(
-    proportions = reference$pii,
-    means = do.call(rbind, lapply(theirs, function(part) part$location)),
-    skews = do.call(rbind, lapply(theirs, function(part) part$skew)),
-    scales = lapply(theirs, function(part) part$scale))
-  their_log_likelihood <- .lpa_sn_e_step(y, their_parameters)$log_likelihood
-  # Their solution through our density gives their log likelihood.
-  expect_equal(their_log_likelihood, reference$logLik, tolerance = 1e-6, scale = 1)
-  fit <- lpa(data, c("a", "b", "c"), 2, distribution = "skew_normal",
-             covariance_model = "full", n_starts = 3, seed = 1, tol = 1e-10,
-             max_iter = 5000)
-  ours <- as.data.frame(fit, what = "fit")
-  expect_gte(ours$log_likelihood, reference$logLik - 1e-4)
-  expect_equal(ours$log_likelihood, reference$logLik, tolerance = 1e-3, scale = 1)
-  order_reference <- order(their_parameters$means[, 1L])
-  expect_equal(fit$parameters$means, their_parameters$means[order_reference, ],
-               tolerance = 1e-2, scale = 1, ignore_attr = TRUE)
-  expect_equal(fit$parameters$skews, their_parameters$skews[order_reference, ],
-               tolerance = 1e-2, scale = 1, ignore_attr = TRUE)
 })

@@ -129,37 +129,6 @@ test_that("lpa: missing values in newdata use the observed coordinates", {
   expect_error(predict(iris_fit("diagonal_varying"), holes), class = "latents_bad_data")
 })
 
-test_that("lca: predict equals poLCA::poLCA.posterior at the same estimates", {
-  skip_if_not_installed("poLCA")
-  carcinoma <- NULL
-  utils::data("carcinoma", package = "poLCA", envir = environment())
-  items <- LETTERS[1:7]
-  fit <- quietly(lca(carcinoma, items, n_classes = 3, n_starts = 4, seed = 1))
-  expect_equal(probability_matrix(predict(fit, type = "posterior")),
-               unname(fit$subject_posteriors), tolerance = 1e-12)
-  set.seed(4)
-  patterns <- as.data.frame(matrix(sample(1:2, 7 * 60, replace = TRUE), 60,
-                                   dimnames = list(NULL, items)))
-  codes <- vapply(items, function(item) {
-    match(as.character(patterns[[item]]), fit$categorical_levels[[item]])
-  }, integer(nrow(patterns)))
-  reference <- poLCA::poLCA.posterior(
-    lc = list(probs = lapply(fit$response_probabilities, unname),
-              P = as.vector(fit$profile_probabilities),
-              x = matrix(1, nrow(patterns), 1L)),
-    y = codes)
-  ours <- probability_matrix(predict(fit, patterns, type = "posterior"))
-  expect_equal(ours, unname(reference), tolerance = 1e-10)
-  expect_equal(scoring_posteriors(get_scoring(fit), patterns), ours, tolerance = 1e-10)
-  # A missing item is scored by leaving its term out.
-  patterns$C[1:5] <- NA
-  fiml <- quietly(lca(carcinoma, items, n_classes = 3, n_starts = 4, seed = 1,
-                      missing = "fiml"))
-  expect_equal(scoring_posteriors(get_scoring(fiml), patterns),
-               probability_matrix(predict(fiml, patterns, type = "posterior")),
-               tolerance = 1e-10)
-})
-
 test_that("get_scoring() reproduces the posteriors from the table alone", {
   set.seed(2)
   shuffled <- iris[sample(nrow(iris)), ]

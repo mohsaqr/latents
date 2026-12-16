@@ -69,14 +69,6 @@ test_that("one factor with two levels is the two-class model (D1)", {
   factor_matrix <- factor_matrix[order(rowSums(factor_matrix)), ]
   expect_lt(max(abs(unname(factor_matrix) -
                      unname(free_matrix))), 1e-3)
-
-  skip_if_not_installed("poLCA")
-  recoded <- as.data.frame(lapply(data, \(x) x + 1L))
-  set.seed(3)
-  reference <- poLCA::poLCA(cbind(y1, y2, y3, y4, y5) ~ 1, recoded, nclass = 2,
-                            nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_lt(max(abs(as.numeric(logLik(factor_fit)) -
-                     reference$llik)), 1e-5)
 })
 
 test_that("three levels: a restricted three-class model with the reported likelihood (D2)", {

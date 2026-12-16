@@ -123,20 +123,6 @@ test_that("the first split is the ordinary two-class fit", {
   expect_true(all(nodes$leaf[2:3]))
 })
 
-test_that("the root split agrees with poLCA", {
-  skip_if_not_installed("poLCA")
-  design <- nested_items()
-  set.seed(11)
-  tree <- class_tree(design$data, names(design$data), type = "lca", max_depth = 1)
-  coded <- design$data + 1L
-  set.seed(3)
-  reference <- poLCA::poLCA(
-    as.formula(sprintf("cbind(%s) ~ 1", paste(names(coded), collapse = ","))),
-    coded, nclass = 2, nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_close(subset(as.data.frame(tree), node == 1)$log_likelihood_with,
-               reference$llik, 1e-4)
-})
-
 test_that("four nested classes come back as a depth-2 tree", {
   design <- nested_items()
   set.seed(12)

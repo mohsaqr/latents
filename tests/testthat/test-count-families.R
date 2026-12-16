@@ -75,17 +75,6 @@ test_that("the densities equal the base R and hand formulas", {
     1:5000, "truncated_negative_binomial", 2.2, 0.7))), 1, tolerance = 1e-8)
 })
 
-test_that("the beta-binomial density equals VGAM::dbetabinom", {
-  skip_if_not_installed("VGAM")
-  size <- family_cases$binomial$trials
-  expect_equal(
-    .latents_count_family_log_density(family_y, "beta_binomial", c(0.2, 0.7),
-                                      c(0.1, 0.3), size),
-    cbind(VGAM::dbetabinom(family_y, size, prob = 0.2, rho = 0.1, log = TRUE),
-          VGAM::dbetabinom(family_y, size, prob = 0.7, rho = 0.3, log = TRUE)),
-    tolerance = 1e-10)
-})
-
 test_that("the analytic scores are the derivatives of the log densities", {
   invisible(lapply(names(family_cases), function(model) {
     case <- family_cases[[model]]
@@ -224,24 +213,6 @@ test_that("a one-class fit is the direct maximum-likelihood fit", {
   expect_equal(unname(negative_binomial$count_dispersion[1L, "tn"]), direct$estimate[2L],
                tolerance = 1e-4)
   expect_equal(negative_binomial$n_parameters, 2L)
-})
-
-test_that("one-class fits equal VGAM's beta-binomial and positive Poisson", {
-  skip_if_not_installed("VGAM")
-  data <- one_class_data()
-  beta_binomial <- count_family_fit(data, "kb", 1, count_model = "beta_binomial",
-                                    count_trials = "trials")
-  reference <- VGAM::vglm(cbind(kb, trials - kb) ~ 1, VGAM::betabinomial, data = data)
-  expect_equal(beta_binomial$log_likelihood, as.numeric(logLik(reference)),
-               tolerance = 1e-6)
-  expect_equal(unname(c(beta_binomial$count_means[1L, "kb"],
-                        beta_binomial$count_dispersion[1L, "kb"])),
-               unname(plogis(coef(reference))), tolerance = 1e-4)
-  poisson <- count_family_fit(data, "tp", 1, count_model = "truncated_poisson")
-  reference <- VGAM::vglm(tp ~ 1, VGAM::pospoisson, data = data)
-  expect_equal(poisson$log_likelihood, as.numeric(logLik(reference)), tolerance = 1e-6)
-  expect_equal(unname(poisson$count_means[1L, "tp"]), unname(exp(coef(reference))),
-               tolerance = 1e-4)
 })
 
 recovery_data <- function(model, n = 600) {
