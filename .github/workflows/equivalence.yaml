@@ -100,6 +100,10 @@ jobs:
             any::fpc
             any::pscl
             any::survival
+            any::mixsmsn
+            any::posterior
+            any::sn
+            any::teigen
 
       - name: Install current package for worker processes
         run: R CMD INSTALL .
