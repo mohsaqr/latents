@@ -744,10 +744,10 @@ plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
     ggplot2::geom_line(data = chosen,
                        ggplot2::aes(x = occasion, y = value, group = tag, colour = tag),
                        linewidth = 0.45) +
-    ggplot2::geom_label(data = levels,
-                        ggplot2::aes(x = to, y = mean, label = tag, colour = tag),
-                        hjust = 0, size = 2.6, label.size = 0, fill = "white",
-                        label.padding = ggplot2::unit(0.08, "lines")) +
+    .gg_borderless_label(data = levels,
+                         ggplot2::aes(x = to, y = mean, label = tag, colour = tag),
+                         hjust = 0, size = 2.6, fill = "white",
+                         label.padding = ggplot2::unit(0.08, "lines")) +
     ggplot2::scale_colour_manual(values = colours, breaks = tags, guide = "none") +
     ggplot2::scale_fill_manual(values = colours, breaks = tags, guide = "none") +
     ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.01, 0.06))) +
@@ -764,4 +764,17 @@ plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
     ggplot2::labs(x = if (is.null(time)) "Occasion" else time, y = NULL) +
     .gg_theme() +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
+}
+
+#' A label without a border, under either name ggplot2 gives its width
+#'
+#' ggplot2 4.0.0 renamed `label.size` to `linewidth`; each name warns in the
+#' versions that use the other.
+#' @param ... Arguments of [ggplot2::geom_label()].
+#' @return A ggplot2 layer.
+#' @noRd
+.gg_borderless_label <- function(...) {
+  if ("linewidth" %in% ggplot2::GeomLabel$aesthetics()) {
+    ggplot2::geom_label(..., linewidth = 0)
+  } else ggplot2::geom_label(..., label.size = 0)
 }

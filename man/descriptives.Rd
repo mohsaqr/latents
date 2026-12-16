@@ -73,8 +73,8 @@ stratum. On a fitted model any other value raises
 keeps the plot's own text.}
 }
 \value{
-A data frame of class \code{latents_descriptives} (a \code{data.frame} that
-prints as one; \code{\link[=as.data.frame]{as.data.frame()}} returns the plain table), one row per
+A \code{data.frame} of class \code{latents_descriptives}, printed as a readable
+table (\code{\link[=as.data.frame]{as.data.frame()}} returns the plain one), one row per
 variable (or per variable and \code{by} level), with the columns
 \describe{
 \item{\code{variable}}{character: the column described.}

@@ -71,8 +71,8 @@
 #' @param ... Not used. For a data frame, any further argument raises a
 #'   `latents_unused_argument` warning; for a fit, it raises
 #'   `latents_bad_argument`.
-#' @return A data frame of class `latents_descriptives` (a `data.frame` that
-#'   prints as one; [as.data.frame()] returns the plain table), one row per
+#' @return A `data.frame` of class `latents_descriptives`, printed as a readable
+#'   table ([as.data.frame()] returns the plain one), one row per
 #'   variable (or per variable and `by` level), with the columns
 #'   \describe{
 #'     \item{`variable`}{character: the column described.}

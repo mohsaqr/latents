@@ -204,6 +204,12 @@ test_that("plot_group_series() picks the groups at the percentiles of the group 
   expect_equal(peaks, rep(peaks[1], 3), tolerance = 1e-12)
 })
 
+test_that("plot_group_series() draws without a ggplot2 deprecation", {
+  withr::local_options(lifecycle_verbosity = "warning")
+  expect_no_warning(ggplot2::ggplot_build(
+    plot_group_series(course_engagement, vars = "browse", id = "student")))
+})
+
 test_that("plot_group_series() orders each group by time and refuses bad arguments", {
   shuffled <- course_engagement[rev(seq_len(nrow(course_engagement))), ]
   shuffled$step <- rev(seq_len(nrow(course_engagement)))
@@ -279,8 +285,9 @@ test_that("descriptives() results plot themselves and stay plain tables", {
   expect_s3_class(described, "latents_descriptives")
   expect_s3_class(described, "data.frame")
   expect_identical(class(as.data.frame(described)), "data.frame")
-  expect_identical(utils::capture.output(print(described)),
-                   utils::capture.output(print(as.data.frame(described))))
+  # It prints as every result table of the package does.
+  expect_s3_class(described, "latents_result")
+  expect_match(utils::capture.output(print(described))[[1L]], "^Variable +n +Missing")
   # With groups: the between/within plot, the same numbers as plot_icc().
   grouped <- plot(described)
   expect_equal(layer_data(grouped, 2)$x,
