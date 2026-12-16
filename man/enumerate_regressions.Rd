@@ -67,12 +67,12 @@ split into \code{cv} folds from \code{seed}; every model is refitted on all fold
 but one and the held-out units are scored under those estimates. The
 table gains \code{cv_log_likelihood} (the held-out log likelihood, marginal
 over the classes, summed over folds; higher is better), \code{cv_mean} (per
-unit), \code{cv_se} (the standard deviation of the per-unit means of the
-folds over the square root of the number of folds), \code{cv_folds_converged} and
+unit), \code{cv_se} (the standard deviation of the per-unit means of the folds
+over the square root of the number of folds), \code{cv_folds_converged} and
 \code{cv_absolute_error} (the cross-validation error of Nielsen et al.,
 2014: the mean absolute difference between a held-out outcome and the
-class means weighted by the posterior class probabilities of the held-out
-unit, all under the training estimates; \code{NA} for a binomial,
+class means weighted by the held-out unit's posterior class
+probabilities, all under the training estimates; \code{NA} for a binomial,
 ordinal or nominal outcome). \code{cv} equal to the
 number of units is leave-one-out. Not available with \code{weights}.}
 }
@@ -93,7 +93,7 @@ reached the best log likelihood);
 without filtering on convergence;
 \item with \code{bootstrap > 0}: \code{blrt_statistic}, \code{blrt_p_value},
 \code{blrt_replicates} (the valid replicates), \code{blrt_n_invalid} (the
-failed, unconverged, separated or reversed-likelihood replicates)
+failed, unconverged or otherwise invalid replicates; see Details)
 and \code{blrt_flagged} (a compatibility alias for \code{blrt_n_invalid}). The
 test of a row compares it with the row that has one class fewer.
 These columns are \code{NA} where the \code{k - 1} or \code{k} class model is
@@ -141,13 +141,13 @@ at least as large as the observed statistic and \code{V} is the number of valid
 replicates.
 
 A replicate is invalid if a refit fails, does not converge, produces a
-separation, degenerate random-effect covariance or inaccurate quadrature
-warning, or yields a negative likelihood-ratio statistic beyond numerical
-tolerance. For random effects of a non-Gaussian outcome, a separation
-warning or a random-effect variance of zero does not make a replicate
-invalid: its likelihood is at its maximum or limit, and leaving such
-replicates out would remove large statistics. The p-value
-uses valid replicates only. Both valid and invalid counts are reported, and
+degenerate random-effect covariance or inaccurate quadrature warning, or
+yields a negative likelihood-ratio statistic beyond numerical tolerance. A
+separated class does not make a replicate invalid, nor does a random-effect
+variance of zero for a non-Gaussian outcome: the likelihood is at its limit
+or maximum, and leaving such replicates out would remove large statistics
+and make the p-value too small. The p-value uses valid replicates only.
+Both valid and invalid counts are reported, and
 \code{latents_failed_replicates} warns when any replicate is invalid. The p-value
 is \code{NA} when fewer than half of the requested replicates are valid.
 Excluding invalid replicates conditions the reference distribution on

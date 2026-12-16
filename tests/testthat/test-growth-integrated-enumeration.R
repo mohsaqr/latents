@@ -114,10 +114,18 @@ test_that("separation and a zero variance leave a replicate of an integrated mod
   }))
 })
 
-test_that("the rule of a regression without random effects is unchanged", {
+test_that("separation leaves a replicate of a regression without random effects valid", {
   grid <- quietly(enumerate_regressions(score ~ hours, study_hours, n_classes = 1:2,
                                         n_starts = 2, seed = 1))
-  expect_identical(replicates_raising(grid, "latents_separation")$blrt_n_invalid, 2L)
+  counted <- replicates_raising(grid, "latents_separation")
+  expect_identical(counted$blrt_replicates, 2L)
+  expect_identical(counted$blrt_n_invalid, 0L)
+  expect_identical(counted$blrt_p_value, 1)
+  # A degenerate random-effect covariance or an unconverged refit still counts
+  # as invalid.
+  invisible(lapply(c("latents_random_boundary", "latents_unconverged"), function(class) {
+    expect_identical(replicates_raising(grid, class)$blrt_n_invalid, 2L, label = class)
+  }))
 })
 
 test_that("a two-part outcome is tabulated, and its bootstrap refused before any fit", {

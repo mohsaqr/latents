@@ -40,13 +40,13 @@
 #' replicates.
 #'
 #' A replicate is invalid if a refit fails, does not converge, produces a
-#' separation, degenerate random-effect covariance or inaccurate quadrature
-#' warning, or yields a negative likelihood-ratio statistic beyond numerical
-#' tolerance. For random effects of a non-Gaussian outcome, a separation
-#' warning or a random-effect variance of zero does not make a replicate
-#' invalid: its likelihood is at its maximum or limit, and leaving such
-#' replicates out would remove large statistics. The p-value
-#' uses valid replicates only. Both valid and invalid counts are reported, and
+#' degenerate random-effect covariance or inaccurate quadrature warning, or
+#' yields a negative likelihood-ratio statistic beyond numerical tolerance. A
+#' separated class does not make a replicate invalid, nor does a random-effect
+#' variance of zero for a non-Gaussian outcome: the likelihood is at its limit
+#' or maximum, and leaving such replicates out would remove large statistics
+#' and make the p-value too small. The p-value uses valid replicates only.
+#' Both valid and invalid counts are reported, and
 #' `latents_failed_replicates` warns when any replicate is invalid. The p-value
 #' is `NA` when fewer than half of the requested replicates are valid.
 #' Excluding invalid replicates conditions the reference distribution on
@@ -113,7 +113,7 @@
 #'     without filtering on convergence;
 #'   * with `bootstrap > 0`: `blrt_statistic`, `blrt_p_value`,
 #'     `blrt_replicates` (the valid replicates), `blrt_n_invalid` (the
-#'     failed, unconverged, separated or reversed-likelihood replicates)
+#'     failed, unconverged or otherwise invalid replicates; see Details)
 #'     and `blrt_flagged` (a compatibility alias for `blrt_n_invalid`). The
 #'     test of a row compares it with the row that has one class fewer.
 #'     These columns are `NA` where the `k - 1` or `k` class model is
@@ -376,10 +376,12 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
   # drawn as successes and refilled as successes and failures of the same
   # trials, so the refits keep their trial counts (review 2026-12-11).
   observed_response <- base_data[[response]]
-  # With integrated random effects a variance of zero is an ordinary maximum
-  # and a separated class has reached the limit of its likelihood: the
-  # statistic is that of the data drawn. Leaving those replicates out removed
-  # the larger statistics and so made the p-value too small.
+  # A separated class has reached the limit of its likelihood, so the statistic
+  # is that of the data drawn. Leaving those replicates out removed the larger
+  # statistics: at 5% the test rejected 10.3% of datasets where 48% of the
+  # replicates separated, and 4.3% with them kept (simulation of 2026-12-16).
+  # With integrated random effects a variance of zero is likewise an ordinary
+  # maximum.
   integrated <- inherits(null_fit, "latents_growth_integrated")
   statistics <- vapply(seq_len(replicates), function(b) {
     simulated <- base_data
@@ -406,11 +408,8 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
         latents_degenerate_start = function(w) invokeRestart("muffleWarning"),
         latents_boundary = function(w) invokeRestart("muffleWarning"),
         latents_failed_starts = function(w) invokeRestart("muffleWarning"),
+        latents_separation = function(w) invokeRestart("muffleWarning"),
         latents_random_boundary = function(w) {
-          if (!integrated) warned <<- TRUE
-          invokeRestart("muffleWarning")
-        },
-        latents_separation = function(w) {
           if (!integrated) warned <<- TRUE
           invokeRestart("muffleWarning")
         },
@@ -430,7 +429,7 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
     max(0, statistic)
   }, numeric(1))
   # An invalid replicate is part of the null distribution's behaviour (a
-  # spurious class separating or stalling), so the p-value is taken over the
+  # spurious class stalling), so the p-value is taken over the
   # valid replicates, and withheld only when fewer than half are valid.
   valid <- is.finite(statistics)
   n_valid <- sum(valid)
@@ -440,8 +439,8 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
     NA_real_
   if (n_invalid > 0L) {
     warning(warningCondition(sprintf(paste(
-      "%d of %d bootstrap replicates were invalid (a refit failed, did not",
-      "converge or separated)%s"), n_invalid, replicates,
+      "%d of %d bootstrap replicates were invalid (a refit failed or did",
+      "not converge)%s"), n_invalid, replicates,
       if (enough) sprintf("; the p-value uses the %d valid replicates.", n_valid) else
         "; fewer than half are valid, so blrt_p_value is NA."),
       class = "latents_failed_replicates", call = NULL))
