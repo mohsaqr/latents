@@ -109,6 +109,14 @@ reference:
   - plot_classification
   - plot_all
 
+- title: Plots of the data
+  desc: How variables differ between and within groups, before any model;
+    plot_raincloud() takes a data frame too.
+  contents:
+  - plot_icc
+  - plot_group_means
+  - plot_group_series
+
 - title: Classification plots
   desc: The four classification views, for a fit of any family or a grid.
   contents:
