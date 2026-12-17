@@ -20,10 +20,10 @@ parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.
 
-At the current build, 46,162 current checks compare latents with 4
-commercial programs, 38 R packages and 19 published analyses across 681
+At the current build, 42,593 current checks compare latents with 4
+commercial programs, 25 R packages and 19 published analyses across 680
 distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 17,049 checks address properties that do not require
+datasets. A further 16,881 checks address properties that do not require
 a second software implementation.
 
 ## Challenges of verifying mixture models
@@ -204,7 +204,7 @@ the examination of the evidence by researchers.
 
 Agreement between software packages cannot identify an error that the
 compared implementations share, which is the purpose of layers 5 to 9.
-They contribute 17,049 current checks and are reported separately from
+They contribute 16,881 current checks and are reported separately from
 the independent reference sources.
 
 ### 1. Commercial statistical software
@@ -219,20 +219,20 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the `gsem` manual. SAS comparisons use output from PROC LCA,
 PROC FMM and PROC TRAJ as reported in documentation and tutorials.
 
-The commercial programs account for 30,827 current checks. Of these,
+The commercial programs account for 26,318 current checks. Of these,
 3,678 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 20 registers
 of explained differences hold 59 entries.
 
 ### 2. R packages
 
-38 R packages estimate models that latents also implements, among them
+25 R packages estimate models that latents also implements, among them
 poLCA, glca, multilevLCA, depmixS4, mclust, LMest, seqHMM, flexmix,
 mixtools and lcmm. A harness of 24 suites runs latents and the
 corresponding packages on shared datasets and compares every output
-column, which contributes 10,928 current checks. A further set of
+column, which contributes 10,817 current checks. A further set of
 detailed comparisons examines individual models against one reference
-implementation at a time and contributes 20,152 checks.
+implementation at a time and contributes 16,827 checks.
 
 The growth mixture models are compared with lcmm, which agrees with
 latents on their likelihoods, their estimates and their predictions. The
@@ -252,50 +252,37 @@ to analyses that their authors have already presented and defended.
 
 | Reference | Kind | Function families | Current checks |
 |:---|:---|---:|---:|
-| Mplus | commercial program | 7 | 17,953 |
-| Latent GOLD | commercial program | 11 | 12,482 |
+| Mplus | commercial program | 8 | 14,997 |
+| Latent GOLD | commercial program | 10 | 10,929 |
 | SAS | commercial program | 5 | 296 |
 | Stata | commercial program | 2 | 96 |
-| mclust | R package | 4 | 3,083 |
-| depmixS4 | R package | 5 | 2,474 |
-| poLCA | R package | 2 | 2,016 |
-| glca | R package | 3 | 625 |
-| multilevLCA | R package | 3 | 592 |
-| lcmm | R package | 3 | 585 |
-| flexmix | R package | 3 | 561 |
-| LMest | R package | 1 | 398 |
+| mclust | R package | 4 | 3,043 |
+| depmixS4 | R package | 5 | 2,431 |
+| poLCA | R package | 2 | 1,976 |
+| glca | R package | 3 | 619 |
+| multilevLCA | R package | 2 | 576 |
+| lcmm | R package | 2 | 554 |
+| flexmix | R package | 3 | 544 |
+| LMest | R package | 1 | 395 |
 | mitools | R package | 1 | 166 |
-| pgmm | R package | 1 | 129 |
-| MoEClust | R package | 2 | 104 |
+| pgmm | R package | 1 | 123 |
 | OpenMx | R package | 1 | 98 |
-| Rmixmod | R package | 3 | 90 |
-| mixtools | R package | 3 | 89 |
+| mixtools | R package | 3 | 84 |
+| MoEClust | R package | 2 | 80 |
+| Rmixmod | R package | 3 | 78 |
 | mice | R package | 1 | 62 |
-| survival | R package | 2 | 62 |
 | sandwich | R package | 1 | 56 |
-| BayesLCA | R package | 1 | 44 |
-| msm | R package | 1 | 38 |
-| lavaan | R package | 2 | 37 |
-| teigen | R package | 1 | 36 |
-| MASS | R package | 3 | 34 |
-| randomLCA | R package | 3 | 33 |
+| BayesLCA | R package | 1 | 33 |
+| randomLCA | R package | 2 | 32 |
 | EMCluster | R package | 1 | 30 |
+| MASS | R package | 3 | 26 |
 | stats lm/glm | R package | 1 | 21 |
 | mitml | R package | 1 | 20 |
-| AER | R package | 2 | 19 |
-| GLMMadaptive | R package | 1 | 15 |
-| pscl | R package | 2 | 15 |
-| seqHMM | R package | 1 | 12 |
-| Stan | R package | 2 | 12 |
-| crimCV | R package | 2 | 10 |
-| censReg | R package | 1 | 9 |
-| lme4 | R package | 1 | 6 |
+| seqHMM | R package | 1 | 8 |
 | nnet | R package | 1 | 6 |
-| mixsmsn | R package | 1 | 5 |
-| survey | R package | 1 | 5 |
-| ordinal | R package | 1 | 2 |
+| lavaan | R package | 1 | 4 |
 | Published analyses | published | 8 | 196 |
-| simulab (known parameters) | simulation recovery | 11 | 559 |
+| simulab (known parameters) | simulation recovery | 11 | 553 |
 
 References against which latents is verified and validated. {.table}
 
@@ -338,7 +325,7 @@ indicators are renamed, and after measurement units are changed by scale
 factors from $`10^{-5}`$ to $`10^{6}`$. Further transformations
 duplicate every unit or add groups of zero weight. The output tables of
 the refitted model must equal the original output carried through the
-same transformation. These tests contribute 885 checks.
+same transformation. These tests contribute 875 checks.
 
 ### 6. Adversarial testing
 
@@ -353,13 +340,13 @@ at that maximum. Initialized by its own search, it must reach a maximum
 at least as high as the reference’s. The likelihood, its gradient and
 its information matrix are also reconstructed from the fitted tables
 with independent code and numerical differentiation. These tests
-contribute 1,325 checks.
+contribute 1,321 checks.
 
 ### 7. Invalid-input testing
 
 Invalid inputs are rejected through classed conditions, of which latents
-defines 108. Of the 1,829 assertions in the test suites that require an
-input to be rejected, 1,612 specify the expected class, so a rejection
+defines 108. Of the 1,830 assertions in the test suites that require an
+input to be rejected, 1,613 specify the expected class, so a rejection
 for the wrong reason fails the assertion. The tests therefore verify
 that an invalid input is refused and that the software identifies the
 nature of the failure.
@@ -403,23 +390,22 @@ requirements through their core functions.
 
 | Function | R | Mplus | Latent GOLD | simulab recovery | Sources | Checks | Failed |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 81 | 212 | 213 | 100 | 17 | 16,799 | 0 |
-| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 3 | 56 | 85 | 40 | 6 | 8,843 | 0 |
-| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 76 | no | 71 | 100 | 11 | 8,019 | 0 |
-| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 8 | 16 | 18 | 40 | 4 | 6,163 | 0 |
-| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 23 | 5 | 6 | 100 | 6 | 3,648 | 0 |
-| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 16 | 2 | 9 | 100 | 14 | 2,631 | 0 |
-| `mixture_regression(random =)` | 7 | 5 | 5 | 50 | 8 | 2,350 | 0 |
-| `three_step() / r3step()` | 3 | 70 | 79 | 100 | 7 | 3,157 | 0 |
+| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 81 | 212 | 213 | 100 | 11 | 16,383 | 0 |
+| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 3 | 56 | 85 | 40 | 6 | 8,067 | 0 |
+| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 75 | no | 71 | 100 | 10 | 7,684 | 0 |
+| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 8 | 16 | 18 | 40 | 4 | 5,448 | 0 |
+| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 22 | 5 | 6 | 100 | 5 | 3,363 | 0 |
+| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 16 | 2 | 9 | 100 | 10 | 1,272 | 0 |
+| `mixture_regression(random =)` | 7 | 5 | 5 | 50 | 4 | 1,163 | 0 |
+| `three_step() / r3step()` | 3 | 70 | 79 | 100 | 4 | 2,967 | 0 |
 | `bootstrap_lrt() / VLMR` | 1 | no | 62 | 30 | 3 | 5,495 | 0 |
-| `enumerate_*() / compare_models()` | 6 | via core fits (345) | yes | 60 | 10 | 390 | 0 |
+| `enumerate_*() / compare_models()` | 6 | 2 | yes | 60 | 10 | 341 | 0 |
 | [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 2 | via core fits (56) | via core fits (85) | 30 | 3 | 766 | 0 |
-| `fmm() / enumerate_fmm()` | 2 | no | yes | no | 5 | 675 | 0 |
+| `fmm() / enumerate_fmm()` | 2 | no | no | no | 2 | 405 | 0 |
 
-Required references by function: datasets on which each agrees. {.table
-style="width:100%;"}
+Required references by function: datasets on which each agrees. {.table}
 
-Across function families the evidence covers 681 distinct datasets and
+Across function families the evidence covers 680 distinct datasets and
 650 simulated datasets from 12 simulation designs and seed sets. The
 table also shows the depth of the evidence. Some functions are compared
 on many datasets, and others have fewer direct comparisons and rely on
