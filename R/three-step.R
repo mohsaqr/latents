@@ -575,7 +575,10 @@
 #'
 #'   The attributes `vcov_type` and `step_one` record those choices;
 #'   `adjust` is recorded on a pairs result and `variance` on a numeric ML
-#'   result with `contrast = "none"`.
+#'   result with `contrast = "none"`. `plot()` draws the means,
+#'   probabilities or class differences as a forest plot with the numbers beside
+#'   it, shading rows with a p-value below `1 - ci_level`; a table without one
+#'   raises `latents_nothing_to_plot`.
 #'
 #'   With `covariates`, `contrast = "none"` gives one row per class and
 #'   term (`term`: `(Intercept)` and each covariate, on the scale of the
@@ -701,17 +704,6 @@
 #' Neither option includes the uncertainty of having selected the class
 #' solution.
 #'
-#' @section Plot:
-#' `plot()` on the result returns a ggplot: with `contrast = "none"`, the mean
-#' of the outcome in each class, or the probability of each category; with
-#' `"pairs"`, a forest plot of the differences against a line at zero. The
-#' estimates, intervals and p-values (adjusted as `adjust` says) stand beside
-#' the points. Rows with a p-value below `1 - ci_level` are
-#' shaded, with a filled point. `main` and `subtitle` replace the titles, and
-#' `subset()` keeps some of the rows. The classes have the names and colours
-#' of [label_profiles()]. `contrast = "overall"`, `covariates` and `event`
-#' have no plot (`latents_nothing_to_plot`).
-#'
 #' @section Known classes:
 #' On a fit with known classes the classification errors are pooled over
 #' the known classes: one error matrix from every classified unit of every
@@ -789,9 +781,7 @@
 #'                 n_group_classes = 1, n_starts = 4, seed = 1)
 #' # The mean of `y` in each class, then the difference between the classes.
 #' three_step(fit, example_data, "y")
-#' pairs <- three_step(fit, example_data, "y", contrast = "pairs")
-#' pairs
-#' if (requireNamespace("ggplot2", quietly = TRUE)) plot(pairs)
+#' three_step(fit, example_data, "y", contrast = "pairs")
 #' # A categorical outcome: its probability in each class.
 #' example_data <- transform(example_data, passed = y + rnorm(400, sd = 6) > 5)
 #' three_step(fit, example_data, "passed")

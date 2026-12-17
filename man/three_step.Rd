@@ -341,7 +341,10 @@ classes, \code{(K - 1)(C - 1)} for \code{C} categories) and \code{p_value}.
 
 The attributes \code{vcov_type} and \code{step_one} record those choices;
 \code{adjust} is recorded on a pairs result and \code{variance} on a numeric ML
-result with \code{contrast = "none"}.
+result with \code{contrast = "none"}. \code{plot()} draws the means,
+probabilities or class differences as a forest plot with the numbers beside
+it, shading rows with a p-value below \code{1 - ci_level}; a table without one
+raises \code{latents_nothing_to_plot}.
 
 With \code{covariates}, \code{contrast = "none"} gives one row per class and
 term (\code{term}: \code{(Intercept)} and each covariate, on the scale of the
@@ -493,19 +496,6 @@ Neither option includes the uncertainty of having selected the class
 solution.
 }
 
-\section{Plot}{
-
-\code{plot()} on the result returns a ggplot: with \code{contrast = "none"}, the mean
-of the outcome in each class, or the probability of each category; with
-\code{"pairs"}, a forest plot of the differences against a line at zero. The
-estimates, intervals and p-values (adjusted as \code{adjust} says) stand beside
-the points. Rows with a p-value below \code{1 - ci_level} are
-shaded, with a filled point. \code{main} and \code{subtitle} replace the titles, and
-\code{subset()} keeps some of the rows. The classes have the names and colours
-of \code{\link[=label_profiles]{label_profiles()}}. \code{contrast = "overall"}, \code{covariates} and \code{event}
-have no plot (\code{latents_nothing_to_plot}).
-}
-
 \section{Known classes}{
 
 On a fit with known classes the classification errors are pooled over
@@ -546,9 +536,7 @@ fit <- multilpa(example_data, c("a", "b"), "g", n_profiles = 2,
                 n_group_classes = 1, n_starts = 4, seed = 1)
 # The mean of `y` in each class, then the difference between the classes.
 three_step(fit, example_data, "y")
-pairs <- three_step(fit, example_data, "y", contrast = "pairs")
-pairs
-if (requireNamespace("ggplot2", quietly = TRUE)) plot(pairs)
+three_step(fit, example_data, "y", contrast = "pairs")
 # A categorical outcome: its probability in each class.
 example_data <- transform(example_data, passed = y + rnorm(400, sd = 6) > 5)
 three_step(fit, example_data, "passed")
