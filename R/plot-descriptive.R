@@ -5,7 +5,7 @@
 utils::globalVariables(c("base", "top", "lower", "upper", "middle", "variable",
                          "sd_between", "sd_within", "part", "icc_label",
                          "group_mean", "low", "high", "rank", "grand", "mean_of_means",
-                         "occasion", "value", "group", "xmin", "xmax", "y", "tag",
+                         "occasion", "value", "group", "xmin", "xmax", "y", "tag", "average", "standing", "set", "n", "square",
                          "from", "to", "label", "orange_label", "grey_label",
                          "orange_side", "grey_side", "orange_y", "grey_y", "count",
                          "stratum"))
@@ -597,41 +597,46 @@ plot.latents_descriptives <- function(x, main = NULL, subtitle = NULL, ...) {
 #' Kernel density of `x` reflected at `lower` and `upper`
 #'
 #' The sample is mirrored at both bounds and the density of the three copies,
-#' with the bandwidth of `x` alone, is evaluated over the range of `x` and
+#' with the bandwidth of `x` alone, is evaluated from `from` to `to` and
 #' multiplied by three, which removes the kernel's boundary bias at a bound
 #' the values reach.
+#' @param from,to Where the density is evaluated: by default the range of `x`;
+#'   `lower` and `upper` let the tails fall off inside the bounds.
 #' @return A data frame with columns `x` and `y`, 512 rows.
 #' @noRd
-.reflected_density <- function(x, lower, upper) {
+.reflected_density <- function(x, lower, upper, from = min(x), to = max(x)) {
   stopifnot("`x` must have at least two distinct values" = length(unique(x)) > 1L,
-            "`lower` and `upper` must bound `x`" = lower <= min(x) && upper >= max(x))
+            "`lower` and `upper` must bound `x`" = lower <= min(x) && upper >= max(x),
+            "`from` and `to` must lie within the bounds" = from >= lower && to <= upper)
   d <- stats::density(c(x, 2 * lower - x, 2 * upper - x), bw = stats::bw.nrd0(x),
-                      from = min(x), to = max(x), n = 512L)
+                      from = from, to = to, n = 512L)
   data.frame(x = d$x, y = 3 * d$y)
 }
 
-#' Plot each group's series of values, with a few groups picked out and their
-#' distributions in the margin
+#' Plot every group's series of values as a moving average, with the values
+#' and the group means as dots in the margins
 #'
 #' `plot_group_series()` draws, for each variable in its own panel, every
-#' group's values in order as faint lines, picks out the groups at chosen
-#' percentiles of the group means, and sets each picked group's distribution
-#' in the right margin at its mean, with the distribution of all the values in
-#' the left margin.
+#' group's values in order as one line, smoothed by a moving average, with
+#' one dot per value in the left margin and one dot per group, at its mean,
+#' in the right margin.
 #'
 #' @details
-#' The picked groups are, for each variable, the groups whose means sit at the
-#' percentiles in `highlight`, among the groups with at least two values; ties
-#' are broken by the group's name, so the choice is deterministic. Each picked
-#' group is drawn in its own colour, labelled by its percentile (`P10`, ...)
-#' at the end of its series, with a dashed line at its mean running into the
-#' right margin, where its density sits on its own height scale. The spacing of the densities along
-#' the value axis is the variation between groups; their widths are the
-#' variation within them. The left margin is the density of all the values,
-#' which holds both.
+#' Each line is the centred moving average of one group's values, taken in
+#' their order; the window shrinks at the two ends of a series. A line's
+#' colour is where its group's mean stands among the group means of that
+#' variable, from blue (lowest) through green to orange (highest), and the
+#' lines are lighter the more groups there are. A panel ends at the occasion
+#' where 95% of the groups have ended; the margins hold all the values.
 #'
-#' Each panel has its own value axis. Without `time`, a group's values are
-#' taken in the order of its rows.
+#' The left margin has one dot per value, in its group's colour, spread
+#' sideways in the shape of the values' density; it holds the variation
+#' within and between groups. The right margin has one dot per group at its
+#' mean, stacked over 50 bins of the value axis; it holds the variation
+#' between groups alone.
+#'
+#' Each panel has its own value axis and its variable's name inside it.
+#' Without `time`, a group's values are taken in the order of its rows.
 #'
 #' @param x A data frame, with `vars` and `id` naming its columns, or a
 #'   two-level profile fit that [descriptives()] accepts (from [multilpa()] or
@@ -641,27 +646,49 @@ plot.latents_descriptives <- function(x, main = NULL, subtitle = NULL, ...) {
 #'   values and places them on the x-axis. `NULL` (the default) uses the
 #'   order of each group's rows, numbered from one. A fitted model is always
 #'   drawn in row order.
-#' @param highlight Percentiles of the group means, as proportions in
-#'   \eqn{(0, 1]}, whose groups are picked out; at most eight.
+#' @param smooth Number of values in the centred moving average: an odd whole
+#'   number (default 7). `1` draws the values themselves.
+#' @param representative The representative lines of each variable: a number
+#'   of sets (default `0`, none), `"mean"` or `"mean_sd"`. With a
+#'   number, the groups are split by their mean into that many sets of equal
+#'   size, and each set's bold line is the average of its groups' lines at
+#'   each occasion. `"mean"` draws the mean of all the values at each
+#'   occasion; `"mean_sd"` adds a dashed line one standard deviation either
+#'   side, kept within the range of the values. A line stops where fewer than
+#'   a fifth of its groups (or fewer than three) have a value.
 #' @return A ggplot object.
 #'
 #'   Errors: as [plot_icc()]; `latents_bad_argument` for a `time` column that
-#'   is missing or not numeric or for `highlight` outside \eqn{(0, 1]}.
+#'   is missing or not numeric, for `smooth` that is not an odd whole
+#'   number, or for `representative` that is none of these.
 #' @seealso [plot_group_means()] for every group's mean and spread, ranked.
 #' @examplesIf requireNamespace("ggplot2", quietly = TRUE)
 #' plot_group_series(course_engagement, vars = c("browse", "lectures"),
 #'                   id = "student")
 #' @export
-plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
-                              highlight = c(0.1, 0.5, 0.9),
-                              main = NULL, subtitle = NULL) {
+plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL, smooth = 7,
+                              representative = 0, main = NULL, subtitle = NULL) {
   source <- .latents_descriptive_source(x, vars, id, "plot_group_series",
                                         substitute(x))
-  stopifnot(
-    "`highlight` must be proportions in (0, 1], at most eight" =
-      is.numeric(highlight) && length(highlight) >= 1L && length(highlight) <= 8L &&
-      all(is.finite(highlight)) && all(highlight > 0 & highlight <= 1)
-  )
+  if (!(is.numeric(smooth) && length(smooth) == 1L && is.finite(smooth) &&
+        smooth >= 1 && smooth %% 2 == 1)) {
+    stop(errorCondition("`smooth` must be one odd whole number, 1 or more.",
+                        class = "latents_bad_argument", call = NULL))
+  }
+  # `representative`: a number of sets, or the mean line by name.
+  mean_line <- is.character(representative) && length(representative) == 1L &&
+    representative %in% c("mean", "mean_sd")
+  if (!mean_line && !(is.numeric(representative) && length(representative) == 1L &&
+                      is.finite(representative) && representative >= 0 &&
+                      representative <= 8 &&
+                      representative == as.integer(representative))) {
+    stop(errorCondition(
+      "`representative` must be one whole number from 0 to 8, \"mean\" or \"mean_sd\".",
+      class = "latents_bad_argument", call = NULL))
+  }
+  with_sd <- identical(representative, "mean_sd")
+  sets <- if (mean_line) 0L else as.integer(representative)
+  half <- (as.integer(smooth) - 1L) %/% 2L
   if (!is.null(time) && !(is.character(time) && length(time) == 1L &&
                           time %in% names(source$data) &&
                           is.numeric(source$data[[time]]))) {
@@ -669,11 +696,6 @@ plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
                         class = "latents_bad_argument", call = NULL))
   }
   .gg_require()
-  highlight <- sort(unique(highlight))
-  tags <- sprintf("P%s", formatC(100 * highlight, format = "fg"))
-  colours <- stats::setNames(
-    c("#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9",
-      "#000000", "#999999")[seq_along(tags)], tags)
   groups <- source$data[[source$id]]
   # Each group's values in order: by `time`, else by row.
   ordering <- order(groups, if (is.null(time)) seq_along(groups) else source$data[[time]],
@@ -688,82 +710,168 @@ plot_group_series <- function(x, vars = NULL, id = NULL, time = NULL,
     kept <- ordering[is.finite(values[ordering]) & !is.na(groups[ordering])]
     series <- data.frame(variable = v, group = as.character(groups[kept]),
                          occasion = occasion[kept], value = values[kept])
-    sizes <- table(series$group)
+    # Centred moving average of each group's values, in their order; the
+    # window shrinks at the two ends, so the line runs the whole series.
+    series$average <- stats::ave(series$value, series$group, FUN = function(own) {
+      at <- seq_along(own)
+      from <- pmax(1L, at - half)
+      to <- pmin(length(own), at + half)
+      total <- c(0, cumsum(own))
+      (total[to + 1L] - total[from]) / (to - from + 1L)
+    })
     means <- tapply(series$value, series$group, mean)
-    eligible <- names(sizes)[sizes >= 2L]
-    ranked <- eligible[order(means[eligible], eligible)]
-    picked <- ranked[pmax(1L, ceiling(highlight * length(ranked)))]
-    span <- range(series$occasion)
+    # Where the group's mean stands among the group means, 0 (lowest) to 1:
+    # the colour of its line.
+    standing <- (rank(means, ties.method = "average") - 1) / max(length(means) - 1L, 1L)
+    series$standing <- unname(standing[series$group])
+    # Representative lines: the groups in equal-sized sets by their mean, and
+    # at each occasion the average of a set's lines.
+    typical <- if (sets > 0L) {
+      set <- pmin(sets, floor(series$standing * sets) + 1L)
+      cells <- stats::aggregate(
+        cbind(average, standing, n = 1) ~ occasion + set,
+        data = data.frame(series[c("occasion", "average", "standing")], set = set),
+        FUN = sum)
+      # A set's line stops where fewer than a fifth of its groups remain.
+      cells <- subset(cells, n >= max(3, 0.2 * length(means) / sets))
+      data.frame(variable = v, occasion = cells$occasion, set = cells$set,
+                 average = cells$average / cells$n,
+                 standing = (cells$set - 1) / max(sets - 1L, 1L))
+    }
+    bounds <- range(series$value)
+    # The mean line: at each occasion the mean of the values of all the
+    # groups and one standard deviation either side (kept within the range of
+    # the values), as long as a fifth of the groups have a value there.
+    overall <- if (mean_line) {
+      everyone <- stats::aggregate(cbind(value, square = value^2, n = 1) ~ occasion,
+                                   data = series, FUN = sum)
+      everyone <- subset(everyone, n >= max(3, 0.2 * length(means)))
+      centre <- everyone$value / everyone$n
+      spread <- sqrt(pmax(everyone$square - everyone$n * centre^2, 0) / (everyone$n - 1))
+      data.frame(variable = v, occasion = everyone$occasion, average = centre,
+                 lower = pmax(centre - spread, bounds[1L]),
+                 upper = pmin(centre + spread, bounds[2L]))
+    }
+    # The panel ends where 95% of the groups have ended; the few longer
+    # series are not drawn past it (the margins hold all the values).
+    last <- tapply(series$occasion, series$group, max)
+    span <- c(min(series$occasion), unname(stats::quantile(last, 0.95, type = 1)))
     width <- diff(span)
     right <- span[2L] + 0.04 * width
     left <- span[1L] - 0.04 * width
-    pooled <- stats::density(series$value, n = 256L, cut = 0)
-    pool <- data.frame(variable = v, y = pooled$x, xmax = left,
-                       xmin = left - 0.16 * width * pooled$y / max(pooled$y))
-    own <- do.call(rbind, lapply(seq_along(picked), function(k) {
-      values_k <- series$value[series$group == picked[k]]
-      if (length(unique(values_k)) < 2L) return(NULL)
-      d <- stats::density(values_k, n = 128L, cut = 0)
-      # Each curve on its own height scale: the shapes compare, not the peaks.
-      data.frame(variable = v, tag = tags[k], y = d$x, xmin = right,
-                 xmax = right + 0.2 * width * d$y / max(d$y))
-    }))
-    chosen <- series[series$group %in% picked, , drop = FALSE]
-    chosen$tag <- tags[match(chosen$group, picked)]
-    levels <- data.frame(variable = v, tag = tags, mean = unname(means[picked]),
-                         from = span[1L], to = right + 0.2 * width,
-                         label_x = span[2L])
-    list(series = series, chosen = chosen, pool = pool, own = own, levels = levels)
+    # A margin as stacked dots, one per element of the sample: the value axis
+    # in bins, the dots of a bin side by side away from the panel, the
+    # fullest bin filling the margin.
+    margin <- function(sample, side, n_bins, standing = NA_real_) {
+      bin <- pmin(n_bins, floor(n_bins * (sample - bounds[1L]) / diff(bounds)) + 1L)
+      place <- stats::ave(seq_along(bin), bin, FUN = seq_along) - 0.5
+      reach <- 0.16 * width * place / max(place + 0.5)
+      data.frame(variable = v, y = bounds[1L] + (bin - 0.5) * diff(bounds) / n_bins,
+                 x = if (side == "left") left - reach else right + reach,
+                 standing = standing)
+    }
+    # Left margin: one dot per value at its own value, inside the outline of
+    # the values' density. A dot's distance from the panel is a share of the
+    # density's width at its value (a golden-ratio sequence: evenly spread,
+    # no random draw).
+    density <- .reflected_density(series$value, bounds[1L], bounds[2L],
+                                  from = bounds[1L], to = bounds[2L])
+    reach <- 0.16 * width * density$y / max(density$y)
+    pool <- data.frame(
+      variable = v, y = series$value,
+      x = left - stats::approx(density$x, reach, xout = series$value)$y *
+        ((seq_along(series$value) * 0.6180339887498949) %% 1),
+      standing = series$standing)
+    list(series = subset(series, occasion <= span[2L]),
+         typical = if (!is.null(typical)) subset(typical, occasion <= span[2L]),
+         overall = if (!is.null(overall)) subset(overall, occasion <= span[2L]),
+         pool = pool,
+         between = margin(as.numeric(means), "right", 50L, as.numeric(standing)))
   })
   bind <- function(part) {
     frame <- do.call(rbind, lapply(panels, `[[`, part))
+    if (is.null(frame)) return(NULL)
     frame$variable <- factor(frame$variable, levels = source$vars)
     frame
   }
   series <- bind("series")
-  chosen <- bind("chosen")
-  pool <- bind("pool")
-  own <- bind("own")
-  levels <- bind("levels")
+  # Lighter lines the more groups there are, so their overlap stays readable.
+  faint <- min(0.6, max(0.05, 25 / length(unique(series$group))))
+  typical <- bind("typical")
+  overall <- bind("overall")
+  # Axis labels only where there are occasions: the margins are not occasions.
+  occasions <- range(series$occasion)
   ggplot2::ggplot() +
     ggplot2::geom_line(data = series,
-                       ggplot2::aes(x = occasion, y = value, group = group),
-                       colour = "#5B7A99", alpha = 0.06, linewidth = 0.3) +
-    ggplot2::geom_ribbon(data = pool,
-                         ggplot2::aes(y = y, xmin = xmin, xmax = xmax),
-                         orientation = "y", fill = "grey80") +
-    ggplot2::geom_ribbon(data = own,
-                         ggplot2::aes(y = y, xmin = xmin, xmax = xmax, fill = tag,
-                                      colour = tag, group = tag),
-                         orientation = "y", outline.type = "upper", alpha = 0.3,
-                         linewidth = 0.35) +
-    ggplot2::geom_segment(data = levels,
-                          ggplot2::aes(x = from, xend = to, y = mean, yend = mean,
-                                       colour = tag),
-                          linetype = "dashed", linewidth = 0.4) +
-    ggplot2::geom_line(data = chosen,
-                       ggplot2::aes(x = occasion, y = value, group = tag, colour = tag),
-                       linewidth = 0.45) +
-    .gg_borderless_label(data = levels,
-                         ggplot2::aes(x = to, y = mean, label = tag, colour = tag),
-                         hjust = 0, size = 2.6, fill = "white",
-                         label.padding = ggplot2::unit(0.08, "lines")) +
-    ggplot2::scale_colour_manual(values = colours, breaks = tags, guide = "none") +
-    ggplot2::scale_fill_manual(values = colours, breaks = tags, guide = "none") +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = c(0.01, 0.06))) +
+                       ggplot2::aes(x = occasion, y = average, group = group,
+                                    colour = standing),
+                       alpha = faint, linewidth = 0.3) +
+    ggplot2::scale_colour_gradientn(colours = c("#0072B2", "#009E73", "#D55E00"),
+                                    limits = c(0, 1), guide = "none") +
+    # Each representative line over a white one, so it reads on the others.
+    (if (!is.null(typical)) ggplot2::geom_line(
+      data = typical, ggplot2::aes(x = occasion, y = average, group = set),
+      colour = "white", linewidth = 0.9)) +
+    (if (!is.null(typical)) ggplot2::geom_line(
+      data = typical, ggplot2::aes(x = occasion, y = average, group = set,
+                                   colour = standing), linewidth = 0.45)) +
+    ggplot2::geom_point(data = bind("pool"),
+                        ggplot2::aes(x = x, y = y, colour = standing),
+                        size = 0.35, stroke = 0, alpha = 0.4) +
+    ggplot2::geom_point(data = bind("between"),
+                        ggplot2::aes(x = x, y = y, colour = standing),
+                        size = 0.8, stroke = 0) +
+    # The mean of all the values, and one standard deviation either side.
+    (if (with_sd) ggplot2::geom_line(
+      data = overall, ggplot2::aes(x = occasion, y = lower),
+      colour = "black", linewidth = 0.35, linetype = "dashed")) +
+    (if (with_sd) ggplot2::geom_line(
+      data = overall, ggplot2::aes(x = occasion, y = upper),
+      colour = "black", linewidth = 0.35, linetype = "dashed")) +
+    (if (!is.null(overall)) ggplot2::geom_line(
+      data = overall, ggplot2::aes(x = occasion, y = average),
+      colour = "white", linewidth = 1.1)) +
+    (if (!is.null(overall)) ggplot2::geom_line(
+      data = overall, ggplot2::aes(x = occasion, y = average),
+      colour = "black", linewidth = 0.55)) +
+    # The variable's name inside its panel, over the middle of the lines.
+    .gg_borderless_label(
+      data = data.frame(variable = factor(source$vars, levels = source$vars),
+                        x = mean(occasions), label = source$vars),
+      ggplot2::aes(x = x, y = Inf, label = label), vjust = 1.15, size = 3.6,
+      fontface = "bold", colour = "grey15", fill = "white", alpha = 0.75,
+      label.padding = ggplot2::unit(0.12, "lines")) +
+    ggplot2::scale_x_continuous(
+      breaks = function(limits) {
+        ticks <- pretty(occasions)
+        subset(ticks, ticks >= occasions[1L] & ticks <= occasions[2L])
+      },
+      expand = ggplot2::expansion(mult = c(0.01, 0.02))) +
     ggplot2::facet_wrap(ggplot2::vars(variable), scales = "free_y",
                         ncol = if (length(source$vars) > 4L) 2L else 1L) +
     .gg_titles(main, subtitle, "Each group's values in order",
-               paste0("Faint lines: every group. Coloured: the groups at the ",
-                      paste(sprintf("%s", sub("^P", "", tags)), collapse = ", "),
-                      "th percentiles of the group means"),
+               paste0(if (half > 0L) {
+                 sprintf("One line per group: the moving average of %d of its values",
+                         2L * half + 1L)
+               } else "One line per group",
+               ", coloured by the group's mean (blue: low; green: middle; orange: high)",
+               if (sets > 0L) {
+                 sprintf("\nBold: the average line of each of %d equal sets of groups, by mean",
+                         sets)
+               } else if (mean_line) {
+                 paste0("\nBlack: the mean of all the values at each occasion",
+                        if (with_sd) "; dashed: one standard deviation either side")
+               }),
                caption = paste0(
-                 "Left margin: all the values. Right margin: each coloured group's own values, ",
-                 "at its mean (dashed).\nThe spacing of the right-margin curves is the ",
-                 "variation between groups; their widths, the variation within them.")) +
+                 "Left margin: one dot per value, in its group's colour, in the shape of the values' density. Right margin: one dot per group, at its ",
+                 "mean, in its line's colour.\n",
+                 "The right margin is the variation between groups; the left holds the ",
+                 "variation within groups as well.")) +
     ggplot2::labs(x = if (is.null(time)) "Occasion" else time, y = NULL) +
     .gg_theme() +
-    ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank(),
+                   strip.text = ggplot2::element_blank(),
+                   panel.spacing.y = ggplot2::unit(0.15, "lines"))
 }
 
 #' A label without a border, under either name ggplot2 gives its width

@@ -1,4 +1,4 @@
-# latents 1.7.3
+# latents 1.8.0
 
 Refit if a model has
 
@@ -111,7 +111,9 @@ Other results of 1.6.0 are unchanged.
 ## Describing the data
 
 * `plot_icc()`, `plot_group_means()` and `plot_group_series()` draw how
-  variables differ between and within groups.
+  variables differ between and within groups. In `plot_group_series()` every
+  group is a moving-average line coloured by its mean, and `representative`
+  adds summary lines.
 * `plot_raincloud()` takes a data frame with `vars = `, and `descriptives()`
   has a `plot()` method.
 
