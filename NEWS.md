@@ -1,4 +1,4 @@
-# latents 1.8.0
+# latents 1.8.1
 
 Refit if a model has
 
