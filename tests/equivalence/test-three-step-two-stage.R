@@ -50,7 +50,7 @@ test_that("two_stage is lcmm's twoStageJoint with a Weibull hazard in each class
                   data = data, B = one, verbose = FALSE, convB = 1e-9, convL = 1e-9, convG = 1e-9)
   expect_equal(primary$conv, 1)
   # latents' class of each of hlme's classes, by the posteriors.
-  ours_posteriors <- .trajectory_three_step_inputs(ours_fit, data, "years")$pieces$posteriors
+  ours_posteriors <- latents:::.trajectory_three_step_inputs(ours_fit, data, "years")$pieces$posteriors
   theirs_posteriors <- as.matrix(primary$pprob[c("prob1", "prob2")])
   classes <- if (stats::cor(ours_posteriors[, 1L], theirs_posteriors[, 1L]) > 0) 1:2 else 2:1
   expect_equal(unname(ours_posteriors[, classes]), unname(theirs_posteriors),

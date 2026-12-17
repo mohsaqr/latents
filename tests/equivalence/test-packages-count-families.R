@@ -43,7 +43,7 @@ test_that("the beta-binomial density equals VGAM::dbetabinom", {
   skip_if_not_installed("VGAM")
   size <- family_cases$binomial$trials
   expect_equal(
-    .latents_count_family_log_density(family_y, "beta_binomial", c(0.2, 0.7),
+    latents:::.latents_count_family_log_density(family_y, "beta_binomial", c(0.2, 0.7),
                                       c(0.1, 0.3), size),
     cbind(VGAM::dbetabinom(family_y, size, prob = 0.2, rho = 0.1, log = TRUE),
           VGAM::dbetabinom(family_y, size, prob = 0.7, rho = 0.3, log = TRUE)),

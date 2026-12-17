@@ -57,10 +57,10 @@ test_that("the t log density equals the hand formula, dt() and mvtnorm", {
   y <- matrix(rnorm(30), 10, 3)
   mean <- c(0.5, -1, 2)
   scale <- crossprod(matrix(rnorm(9), 3, 3)) + diag(3)
-  ours <- .lpa_t_log_density(y, mean, scale, 4.5)
+  ours <- latents:::.lpa_t_log_density(y, mean, scale, 4.5)
   expect_equal(ours$log_density, hand_t_log_density(y, mean, scale, 4.5), tolerance = 1e-10)
   expect_equal(ours$distance, mahalanobis(y, mean, scale), tolerance = 1e-10)
-  one <- .lpa_t_log_density(y[, 1L, drop = FALSE], 0.5, matrix(2.25), 7)
+  one <- latents:::.lpa_t_log_density(y[, 1L, drop = FALSE], 0.5, matrix(2.25), 7)
   expect_equal(one$log_density, dt((y[, 1L] - 0.5) / 1.5, 7, log = TRUE) - log(1.5),
                tolerance = 1e-10)
   skip_if_not_installed("mvtnorm")
@@ -68,7 +68,7 @@ test_that("the t log density equals the hand formula, dt() and mvtnorm", {
                mvtnorm::dmvt(y, delta = mean, sigma = scale, df = 4.5, log = TRUE),
                tolerance = 1e-10)
   diagonal <- diag(c(1, 2, 3))
-  expect_equal(.lpa_t_log_density(y, mean, diagonal, 12)$log_density,
+  expect_equal(latents:::.lpa_t_log_density(y, mean, diagonal, 12)$log_density,
                mvtnorm::dmvt(y, delta = mean, sigma = diagonal, df = 12, log = TRUE),
                tolerance = 1e-10)
 })
@@ -89,7 +89,7 @@ test_that("the t fit agrees with teigen", {
       scales = lapply(order_reference, function(k) reference$parameters$sigma[, , k]),
       df = reference$parameters$df[order_reference])
     # Row 3: their solution through our density gives their log likelihood.
-    expect_equal(.lpa_t_e_step(y, theirs)$log_likelihood, reference$logl, tolerance = 1e-6,
+    expect_equal(latents:::.lpa_t_e_step(y, theirs)$log_likelihood, reference$logl, tolerance = 1e-6,
                  scale = 1)
     fit <- lpa(data, c("a", "b", "c"), 2, distribution = "t", n_starts = 3, seed = 1,
                tol = 1e-10, max_iter = 5000, ...)
@@ -124,7 +124,7 @@ test_that("Mardia's skewness and kurtosis equal the hand computation", {
   products <- centred %*% inverse %*% t(centred)
   b1 <- sum(products^3) / n^2
   b2 <- sum(diag(products)^2) / n
-  table <- .latents_mardia_table(y, matrix(1, n, 1L))
+  table <- latents:::.latents_mardia_table(y, matrix(1, n, 1L))
   expect_equal(table$value, c(b1, b2), tolerance = 1e-10)
   expect_equal(table$test, c(n * b1 / 6, (b2 - p * (p + 2)) / sqrt(8 * p * (p + 2) / n)),
                tolerance = 1e-10)
@@ -132,8 +132,8 @@ test_that("Mardia's skewness and kurtosis equal the hand computation", {
                tolerance = 1e-10)
   expect_identical(table$df[[1L]], 10)
   # Hard 0/1 posteriors give each group's own statistics.
-  both <- .latents_mardia_table(y, cbind(rep(c(1, 0), each = 20), rep(c(0, 1), each = 20)))
-  first <- .latents_mardia_table(y[1:20, ], matrix(1, 20, 1L))
+  both <- latents:::.latents_mardia_table(y, cbind(rep(c(1, 0), each = 20), rep(c(0, 1), each = 20)))
+  first <- latents:::.latents_mardia_table(y[1:20, ], matrix(1, 20, 1L))
   expect_equal(both$value[1:2], first$value, tolerance = 1e-10)
   if (requireNamespace("psych", quietly = TRUE)) {
     # psych standardises with the n - 1 covariance, Mardia (1970) with the n one:
@@ -150,11 +150,11 @@ test_that("the skew-normal log density equals its definition and sn::dmsn", {
   location <- c(0.2, -0.5, 1)
   skew <- c(1.5, -0.7, 0.3)
   scale <- crossprod(matrix(rnorm(9), 3, 3)) / 3 + diag(3)
-  ours <- .lpa_sn_log_density(y, location, skew, scale)$log_density
+  ours <- latents:::.lpa_sn_log_density(y, location, skew, scale)$log_density
   hand <- apply(y, 1L, hand_sn_density, location = location, skew = skew, scale = scale)
   expect_equal(exp(ours), hand, tolerance = 1e-8)
   # No skew is the normal density.
-  normal <- .lpa_sn_log_density(y, location, c(0, 0, 0), scale)$log_density
+  normal <- latents:::.lpa_sn_log_density(y, location, c(0, 0, 0), scale)$log_density
   expect_equal(normal, -1.5 * log(2 * pi) - 0.5 * log(det(scale)) -
                  0.5 * mahalanobis(y, location, scale), tolerance = 1e-10)
   skip_if_not_installed("sn")
@@ -195,7 +195,7 @@ test_that("the skew-normal fit agrees with mixsmsn", {
     means = do.call(rbind, lapply(theirs, function(part) part$location)),
     skews = do.call(rbind, lapply(theirs, function(part) part$skew)),
     scales = lapply(theirs, function(part) part$scale))
-  their_log_likelihood <- .lpa_sn_e_step(y, their_parameters)$log_likelihood
+  their_log_likelihood <- latents:::.lpa_sn_e_step(y, their_parameters)$log_likelihood
   # Their solution through our density gives their log likelihood.
   expect_equal(their_log_likelihood, reference$logLik, tolerance = 1e-6, scale = 1)
   fit <- lpa(data, c("a", "b", "c"), 2, distribution = "skew_normal",

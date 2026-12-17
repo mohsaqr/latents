@@ -441,7 +441,7 @@ test_that("with a Gaussian outcome flexmix stops beside the maximum: its sigma i
   theta[names(values)] <- values
   expect_reference(sum(is.na(theta)), 0L, reference = "flexmix", covers = covers, tolerance = 0,
                    quantity = "every latents parameter has a flexmix estimate, three outcomes")
-  at_flexmix <- .mvr_expectation(fit$spec, .mvr_unpack(fit$spec, theta, fit$params))
+  at_flexmix <- latents:::.mvr_expectation(fit$spec, latents:::.mvr_unpack(fit$spec, theta, fit$params))
   expect_reference(at_flexmix$log_likelihood, as.numeric(stats4::logLik(reference)),
                    reference = "flexmix", covers = covers, tolerance = 1e-8,
                    quantity = "latents' log likelihood at flexmix's estimates, three outcomes")

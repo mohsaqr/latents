@@ -45,7 +45,7 @@ test_that("the lognormal density reproduces flexmix's Gaussian mixture on the lo
   reference <- flexmix::flexmix(log_value ~ 1, data = data, k = 2,
                                 cluster = as.integer(data$second) + 1L)
   jacobian <- sum(data$log_value)
-  density <- .latents_positive_density(
+  density <- latents:::.latents_positive_density(
     data$lognormal, "lognormal", flexmix::parameters(reference)["sigma", ],
     exp(flexmix::fitted(reference)[1L, ]))
   theirs <- flexmix_log_density(reference, data$log_value)
@@ -66,7 +66,7 @@ test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
                                 cluster = as.integer(data$second) + 1L,
                                 model = flexmix::FLXMRglm(family = "Gamma"))
   shape <- flexmix::parameters(reference)["shape", ]
-  density <- .latents_positive_density(data$gamma, "gamma", shape,
+  density <- latents:::.latents_positive_density(data$gamma, "gamma", shape,
                                        flexmix::fitted(reference)[1L, ] / shape)
   theirs <- flexmix_log_density(reference, data$gamma)
   expect_close(density, theirs, 1e-6)
