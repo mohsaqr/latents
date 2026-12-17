@@ -1,4 +1,4 @@
-# latents 1.5.23
+# latents 1.5.24
 
 ## New features
 
