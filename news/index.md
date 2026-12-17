@@ -1,6 +1,389 @@
 # Changelog
 
-## latents 1.4.33
+## latents 1.5.24
+
+### New features
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the result
+  of [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md)
+  draws its odds ratios, and on that of
+  [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
+  the means, probabilities or class differences, as a forest plot with
+  the numbers beside it. Significant rows are highlighted.
+
+## latents 1.5.22
+
+### Changes
+
+- [`plot_group_series()`](https://pak.dynasite.org/latents/reference/plot_group_series.md)
+  is redrawn. Every group is one line, the moving average of `smooth` of
+  its values (default 7; `1` for the values themselves), coloured by
+  where the group’s mean stands among the group means, from blue through
+  green to orange. The left margin has one dot per value and the right
+  margin one dot per group at its mean. Each variable’s name is inside
+  its panel.
+- `representative` adds summary lines: a number draws the average line
+  of each of that many equal sets of groups by mean, `"mean"` the mean
+  of all values at each occasion, and `"mean_sd"` the mean with a dashed
+  line one standard deviation either side. The default, `0`, draws none.
+- `highlight` is removed from
+  [`plot_group_series()`](https://pak.dynasite.org/latents/reference/plot_group_series.md);
+  a call that passes it fails.
+
+## latents 1.5.21
+
+- The
+  [`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md)
+  help page is shortened to stay within the length limit for plot pages;
+  no change in behaviour.
+
+## latents 1.5.20
+
+### New features
+
+- [`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md)
+  prints the mean of the group means and the grand mean in each panel,
+  in their lines’ colours. `mean_labels` places them (`"corner"`, the
+  default; `"line"`, `"title"`, `"below"` or `"none"`) and `digits` sets
+  the decimal places, which by default follow each variable’s standard
+  deviation.
+- [`descriptives()`](https://pak.dynasite.org/latents/reference/descriptives.md)
+  returns a `latents_descriptives` table, which prints as before and has
+  a [`plot()`](https://rdrr.io/r/graphics/plot.default.html) method:
+  with `id`, each variable’s standard deviations between and within
+  groups and its intraclass correlation; without `id`, each variable’s
+  mean and range; with `by`, one panel per stratum.
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) gives
+  the plain table, and
+  [`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md)
+  accepts the result.
+
+### Bug fixes
+
+- [`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md):
+  each group’s line is now its 10th to 90th percentile, not one standard
+  deviation either side of its mean, which ran outside the range of the
+  data on a bounded, skewed scale (below zero for most persons on
+  ratings piled up at zero). The density of the group means is reflected
+  at the smallest and largest value, so means piled up at a bound peak
+  there.
+
+## latents 1.5.19
+
+### New features
+
+- [`plot_raincloud()`](https://pak.dynasite.org/latents/reference/plot_raincloud.md)
+  takes a data frame with `vars`: one row per variable, each with its
+  density, the interquartile range with the median, and its values as
+  points, so the data can be described before any model is fitted. Calls
+  on fits are unchanged.
+- [`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md)
+  plots, for each variable, the standard deviation between and within
+  groups, labelled with the intraclass correlation and ordered by it.
+- [`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md)
+  plots each group’s mean of each variable, ranked up the vertical axis,
+  with one standard deviation either side (the spread within groups) and
+  the density of the group means below them (the spread between groups).
+  An orange dashed line marks the mean of the group means, each group
+  counted once, and a grey line the mean of all values, each value
+  counted once; the two differ when the groups have different numbers of
+  values.
+- [`plot_group_series()`](https://pak.dynasite.org/latents/reference/plot_group_series.md)
+  draws, one panel per variable, every group’s values in order as faint
+  lines, picks out the groups at chosen percentiles of the group means
+  (`highlight`, by default the 10th, 50th and 90th), and sets each
+  picked group’s distribution in the right margin at its mean, with the
+  distribution of all values in the left margin. `time` names a column
+  that orders the values; without it, row order is used.
+- Both take a data frame with `vars` and `id`, or a two-level profile
+  fit, which is drawn on its own indicators and groups; their numbers
+  are those of
+  [`descriptives()`](https://pak.dynasite.org/latents/reference/descriptives.md).
+
+## latents 1.5.18
+
+### Bug fixes
+
+- Zero-inflated
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md):
+  the inflation update read class 1’s probability of a zero for every
+  class, so a fit with a class of small counts could stop with an
+  internal likelihood-decrease error. Each class now uses its own. A
+  class with less than one positive count is a boundary: it is warned
+  (`latents_boundary`), its count part is held with no standard errors,
+  and [`polish()`](https://pak.dynasite.org/latents/reference/polish.md)
+  refuses the fit.
+- Zero-inflated count indicators in
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) and
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md): a
+  profile with less than one positive count (where the inflation and the
+  count mean are not separately identified) is a boundary fit, and Wald
+  inference is refused (`latents_boundary_fit`).
+
+## latents 1.5.17
+
+- Tests only: a numerical-gradient reference with a stable step.
+
+## latents 1.5.16
+
+- Portable code: a print label written with a `\u` escape
+  (`R CMD check`).
+
+## latents 1.5.15
+
+### Bug fixes
+
+- Censored (Tobit) indicators: the M-step no longer depends on the
+  indicator’s origin and scale; an occasion’s block keeps the variance
+  floor of the whole data (occasion-specific
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) with FIML
+  no longer fails); a profile with less than one value inside the bounds
+  is a boundary fit; row alignment checks the censored values; refits
+  keep the fitted censoring points;
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) counts
+  censored indicators when checking distinct rows; a categorical plus
+  censored [`lca()`](https://pak.dynasite.org/latents/reference/lca.md)
+  no longer warns of negative degrees of freedom.
+- Zero-inflated counts: the inflation update is its exact maximum with
+  the count part held, so EM no longer stops far from the maximum after
+  the inflation reaches its floor; an inflation at its cap refuses Wald
+  inference.
+- Cumulative ordinal indicators in
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md): the
+  quasi-Newton finish keeps the thresholds ordered, and an indicator
+  declaring an unobserved category refuses Wald inference under either
+  ordinal model. Bootstrap label matching reads cumulative items and
+  censored variances.
+- An unused `count_model` no longer breaks fits whose prepared
+  indicators hold no counts.
+- The known-class help example uses the bundled `growth_schools` data.
+
+## latents 1.5.14
+
+### Bug fixes
+
+- Known classes, `invariance = "none"`: each known class is now fitted
+  on its part of one specification built on all the data, so every known
+  class shares the design (spline knots included), the outcome
+  categories, the censoring bounds, the row numbers and the evaluated
+  seed. A known class missing a category, an occasion, a design column
+  or every outcome is refused (`latents_bad_data`).
+- [`compare_models()`](https://pak.dynasite.org/latents/reference/compare_models.md)
+  on known-class fits: the LRT accepts only pairs that differ in
+  `invariance` alone (`latents_bad_nesting` names what differs); the
+  fitted samples are compared unit by unit, known class included; plain
+  and known-class
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) fits are
+  not compared with each other.
+- Known classes in
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md):
+  parametric simulation keeps each unit’s known class, bootstrap refits
+  keep `known_class`, a known class without observed indicators is
+  refused, and tables accept a data column named `group_class`.
+- One latent class with two known classes now fits; a membership
+  covariate named like a generated column no longer collides;
+  `smallest_share` and the start counts are reported per known class.
+- [`enumerate_regressions()`](https://pak.dynasite.org/latents/reference/enumerate_regressions.md)
+  and
+  [`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
+  refuse `known_class` (`latents_bad_argument`): fit each candidate and
+  use
+  [`compare_models()`](https://pak.dynasite.org/latents/reference/compare_models.md).
+
+## latents 1.5.13
+
+### Bug fixes
+
+- Probit
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  fits: the curvature far in the tails keeps its sign (it could turn
+  negative beyond \|eta\| of about 40), very short ordered-probit
+  intervals keep a finite log probability, and complete separation is
+  now detected by vanishing curvature and warned (`latents_separation`).
+- Nominal family: the softmax and the M-step stay exact under large
+  predictor values (the fit no longer depends on the predictors’
+  origin); a category label containing `:` is refused, since it would
+  make coefficient names ambiguous; whole-number categories are labelled
+  in full (`1e15 + 2` no longer merges with `1e15`); an offset term is
+  refused on the formula.
+- Identification guards refuse two repeated categorical outcomes per
+  person without predictors (Kruskal 1977; Allman, Matias & Rhodes
+  2009), groups holding one weighted row, patterns found only on
+  zero-weight rows, and zero-trial rows padding a one-trial binomial
+  response.
+- A binomial factor outcome in new data is read by the fitted levels;
+  [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
+  refuses a variable used inside a two-column count response; the
+  grouped nominal coefficient plot names the category; the bootstrap LRT
+  of
+  [`enumerate_regressions()`](https://pak.dynasite.org/latents/reference/enumerate_regressions.md)
+  keeps the trials of an `I(cbind())` response.
+
+## latents 1.5.12
+
+### New features
+
+- [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  gains `known_class =` and `invariance =`: known classes (Mplus
+  `KNOWNCLASS`) in mixture regressions and growth mixtures, with or
+  without random effects. `invariance` sets what else is equal across
+  the known classes: `"measurement"` (default), `"variances"`, `"full"`
+  or `"none"`. The log likelihood includes the known classes’
+  multinomial term and the parameter count their H - 1 logits, as
+  Mplus’s do. Tables carry a `known_class` column;
+  `get_results(fit, "known_classes")` gives their counts and
+  proportions; [`coef()`](https://rdrr.io/r/stats/coef.html),
+  [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
+  [`compare_models()`](https://pak.dynasite.org/latents/reference/compare_models.md)
+  (with `test = "lrt"` across nested invariance levels) take the fits.
+  See `?known-classes-mixture`. Verified against Mplus 9.1.1 (User’s
+  Guide ex8.8 and simulated designs), Latent GOLD 6.1 and
+  [`lcmm::hlme()`](https://cecileproust-lima.github.io/lcmm/reference/hlme.html).
+- [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) gains
+  `known_class =`: initial and transition probabilities free in every
+  known class, the measurement model shared (User’s Guide ex8.13).
+  Verified against Mplus 9.1.1 (ex8.13 and simulated designs), Latent
+  GOLD 6.1 and LMest.
+- Wider verification of the censored-normal and zero-inflated mixture
+  regressions: Mplus 9.1.1 on six more models (heavy censoring,
+  ceilings, ZINB with an inflation covariate, ZIP and ZINB
+  trajectories), Latent GOLD 6.1 on eleven mixtures, censReg, flexmix
+  and crimCV.
+
+## latents 1.5.11
+
+### New features
+
+- [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
+  [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md),
+  [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md)
+  and [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) take
+  censored-normal (Tobit) indicators: `censored =` names them, censored
+  at the observed minimum, maximum or both
+  (`censoring = c("below", "above", "both")`, one side for all or a
+  vector named by indicator), variances by `variance_model`;
+  `get_results(fit, "censored")` (Mplus `CENSORED ARE (b)` / `(a)`).
+- `count_model` takes `"zero_inflated_poisson"` and
+  `"zero_inflated_negative_binomial"`: one structural-zero probability
+  per profile and count indicator, with its standard error in
+  `get_results(fit, "count_means")` (Mplus `COUNT ARE u (i)` / `(nbi)`).
+- `ordinal_model = "cumulative"` with `link = c("logit", "probit")`:
+  cumulative-link (proportional-odds) ordinal indicators with shared
+  thresholds and a location per profile (Latent GOLD `cumlogit` /
+  `probit`); the adjacent-category model stays the default.
+- Verified against `AER::tobit()`, `pscl::zeroinfl()`,
+  [`MASS::glm.nb()`](https://rdrr.io/pkg/MASS/man/glm.nb.html),
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html), flexmix,
+  Mplus 9.1.1 (ten models, 328 of 328 rows, and User’s Guide example
+  7.11) and Latent GOLD 6.1 (seven cases in every row; its cumulative
+  probit a recorded known difference, its approximate normal CDF).
+
+### Documentation
+
+- The help pages of
+  [`get_results()`](https://pak.dynasite.org/latents/reference/get_results.md),
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  and
+  [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
+  are tightened to stay within 600 lines; no argument, value, column or
+  condition was dropped.
+
+## latents 1.5.10
+
+### New features
+
+- `mixture_regression(link = c("logit", "probit"))`: binary-probit and
+  ordered-probit mixtures, P = pnorm(eta) and P(Y \<= c) = pnorm(t_c -
+  eta), with exact derivatives (inverse Mills ratios in logs, both
+  tails). Refused with families other than binomial and ordinal; probit
+  coefficient tables carry no `exp_estimate`.
+- `mixture_regression(family = "nominal")`: multinomial-logit mixtures
+  with the first category as reference (as
+  [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html)), one
+  coefficient per category for every class and `common` term, a
+  `category` column in the coefficient table;
+  [`predict()`](https://rdrr.io/r/stats/predict.html) gives category
+  probabilities, `get_results(fit, "fitted")` the observed and most
+  likely categories,
+  [`simulate()`](https://rdrr.io/r/stats/simulate.html) draws categories
+  and [`plot()`](https://rdrr.io/r/graphics/plot.default.html) shows
+  each class’s category probabilities along a predictor.
+- Verified against [`glm()`](https://rdrr.io/r/stats/glm.html),
+  [`MASS::polr()`](https://rdrr.io/pkg/MASS/man/polr.html),
+  [`nnet::multinom()`](https://rdrr.io/pkg/nnet/man/multinom.html),
+  flexmix, a pnorm/exp likelihood, Mplus 9.1.1 (ordered probit,
+  binary-probit trajectories, nominal regression and nominal
+  trajectories; 92 of 92 rows) and Latent GOLD 6.1 (nominal models
+  agree; its probit likelihood is approximate, a recorded known
+  difference: one Newton step on the exact likelihood from its estimates
+  lands on latents’ and Mplus’s values).
+
+## latents 1.5.9
+
+### Bug fixes
+
+An independent review of the zero-inflated, censored-normal and SQUAREM
+code of
+[`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+(1.5.4-1.5.8) found these; each has a regression test.
+
+- The zero-inflated negative-binomial dispersion step subtracted the
+  term of its curvature it should add, so Newton took longer steps than
+  the objective’s own (the maximum was unchanged; it was reached more
+  slowly). A dispersion held at its floor now leaves it when a higher
+  interior value exists.
+- Zero-weight rows with `inflation_covariates` failed (“non-conformable
+  arrays”); a zero-weight row could move a censoring bound.
+- `plot(what = "fitted")`, trajectories and predictions of fits with
+  `inflation_covariates` reused the training rows’ inflation design.
+- Censored-normal trajectories now draw each class’s expected observed
+  outcome (as the observed means drawn with them), not its latent mean;
+  the censored mean is computed from upper tails and stays within the
+  censoring points; the Tobit information is exact far beyond a bound
+  (Laplace’s continued fraction for the Mills ratio).
+- [`predict()`](https://rdrr.io/r/stats/predict.html) refuses a censored
+  outcome outside the fitted censoring points.
+- Linearly dependent inflation covariates are refused as not identified;
+  the per-class inflation refusal now follows identification: it refuses
+  singleton `id` groups and allows inflation covariates with shared
+  slopes.
+- A slope separating zeros from counts in the inflation model is warned
+  about (`latents_separation`).
+- SQUAREM no longer steps from a failed (non-finite) plain EM step, and
+  a singular Newton system (an empty ordinal category reached by an
+  accelerated step) takes the modified Newton direction instead of
+  failing.
+
+## latents 1.5.8
+
+### New features
+
+- `mixture_regression(family = "censored_normal")` fits mixtures of
+  censored-normal (Tobit) regressions: a latent normal outcome observed
+  at its floor or ceiling when it lies beyond it (Tobin, 1958).
+  `censoring = "below"` (default), `"above"` or `"both"` puts the
+  censoring points at the observed minimum, maximum or both, as Mplus’s
+  `CENSORED ARE y (b)` and `(a)`; the residual standard deviation is per
+  class or shared (`variance`). With a time predictor, `id` and
+  `class_level = "group"` it is PROC TRAJ’s censored-normal (`CNORM`)
+  trajectory model. One class is `AER::tobit()` (likelihood,
+  coefficients and standard errors, below, above, both and weighted); a
+  Tobit mixture regression and CNORM trajectories agree with Mplus 9.1.1
+  in every printed estimate, standard error and fit statistic (46 of
+  46).
+
+### Bug fixes
+
+- Trajectory plots and tables of person-level zero-inflated fits
+  (`family = "zero_inflated_poisson"` or
+  `"zero_inflated_negative_binomial"` with `class_level = "group"`)
+  failed with “attempt to apply non-function”. They now draw each
+  class’s mean count, `exp(eta) * (1 - inflation)`, with a delta-method
+  band over the coefficients and the inflation estimates.
+
+## latents 1.5.7
 
 Changes since the CRAN release 1.1.9.
 
@@ -21,8 +404,14 @@ Changes since the CRAN release 1.1.9.
   It now applies the Benjamini-Hochberg adjustment it states;
 - you filtered on `p_adjusted` from `get_results(fit, "residuals")`. It
   was the raw p-value (`adjust = "none"` gives it);
-- it uses grand scaling. The standard deviation is now the population
-  one, weighted by any sampling weights;
+- it uses grand centring or scaling. The mean and standard deviation are
+  now weighted by any sampling weights, and the standard deviation is
+  the population one;
+- you used OPG standard errors (`vcov_type = "opg"`) on a fit with grand
+  centring or scaling. Probability standard errors no longer depend on
+  the centring;
+- it is a `"full_cross_level"` fit with groups of unequal size. Its
+  profile prevalences are now the profiles’ shares of the individuals;
 - it is a `multilpa(id =, n_group_classes = 1)` fit with sampling
   weights and clusters of unequal size. Its pseudo log likelihood,
   criteria and scaling correction now weight the rows as Mplus
@@ -49,9 +438,80 @@ Changes since the CRAN release 1.1.9.
 
 ### New features
 
+- `mixture_regression(acceleration = "squarem")`, the new default, runs
+  EM with SQUAREM (Varadhan and Roland, 2008), as
+  [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md),
+  [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) and
+  [`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) do:
+  typically a half to a quarter of the iterations, ending nearer the
+  maximum. A cycle is kept only where it ends no lower than two plain EM
+  steps, so a fit’s log likelihood is never lower than plain EM’s; where
+  plain EM stopped short (a start still climbing at `max_iter`, or a
+  class collapsing onto a few rows along a separating direction) the
+  accelerated fit can end higher, with the separation warning.
+  `acceleration = "none"` gives plain EM and the fits of 1.5.6 exactly,
+  except the zero-inflated families, whose inner steps changed (below;
+  the same maxima, not the same digits). Growth mixtures (`random`) are
+  unchanged.
+- Zero-inflated negative-binomial mixtures fit several times faster: the
+  dispersion and inflation steps use the exact derivatives of their
+  objective, so their Newton steps converge instead of being halved
+  away.
+- [`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) fits
+  mixtures of factor analysers: profiles with their own means and common
+  factors within each profile, the loadings and unique variances equal
+  or varying across profiles (pgmm’s CCU, CUU, UCU and UUU).
+  `get_results(fit, "loadings")` and `"unique_variances"` give them with
+  standard errors. With `intercepts = "equal"` and `factor_variances` it
+  also fits the factor mixture models of Clark et al. (2013), FMM-1 to
+  FMM-4, and FMM-2E (FMM-2 with factor covariances equal across
+  profiles), whose profiles differ in factor means and variances;
+  `"intercepts"`, `"factor_means"` and `"factor_covariances"` give those
+  estimates, with observed or robust (MLR) standard errors. A named list
+  in `n_factors` fits a confirmatory model, each factor with its own
+  indicators.
+  [`enumerate_fmm()`](https://pak.dynasite.org/latents/reference/enumerate_fmm.md)
+  compares numbers of profiles and factor structures; the bootstrap,
+  [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+  and
+  [`sensitivity()`](https://pak.dynasite.org/latents/reference/sensitivity.md)
+  refit these models;
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) draws their
+  profile means and loadings. Its default search is the screened emEM
+  search from 30 random starts, which reached maxima that k-means starts
+  missed in a comparison with Latent GOLD. The reported solution is the
+  best converged start with no variance at its bound.
+- `sensitivity(fit, resample = "bootstrap")` reports the stability of
+  each profile over bootstrap resamples: the mean Jaccard coefficient
+  with its best match in each refit, and how often the profile dissolves
+  or is recovered (Hennig, 2007).
+- `polish(fit)` takes a fitted
+  [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md),
+  [`lca()`](https://pak.dynasite.org/latents/reference/lca.md),
+  [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
+  or
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  model the last distance to its maximum by a quasi-Newton search and
+  Newton steps on the scores. EM stops a little short of the maximum
+  where profiles overlap; the polished fit is for comparing estimates
+  digit by digit.
+- [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  fits mixtures of zero-inflated count regressions, for counts with more
+  zeros than their distribution gives, including latent class growth
+  models of such counts: `family = "zero_inflated_poisson"` and
+  `"zero_inflated_negative_binomial"`. Each class has its own
+  zero-inflation probability, or all share one with
+  `inflation = "equal"`. `inflation_covariates` regresses the inflation
+  logit on covariates with slopes shared by the classes, as Mplus does
+  (`u#1 ON x`); `get_results(fit, "inflation")` gives those logits. One
+  class reproduces `pscl::zeroinfl(y ~ x | z)`, and the Mplus User’s
+  Guide examples 7.2 (mixture regression) and 8.11 (latent class growth)
+  agree with Mplus 9.1.1 in every estimate and MLR error.
 - `screen_iter` sets the EM iterations of each screened start of the
   emEM search (20 by default). With `n_screen` and `n_starts` it
-  reproduces the Mplus `STARTS` and `STITERATIONS` options.
+  corresponds to the Mplus `STARTS` and `STITERATIONS` options; a
+  screened start stops at the end of the accelerated EM cycle that
+  reaches `screen_iter`, at most two iterations later.
 - `compare_models(test = "scaled_lrt")` scales the likelihood-ratio test
   as Mplus’s MLR difference test (Satorra and Bentler, 2001), for
   clustered groups, sampling weights and misspecification. For rows
@@ -152,6 +612,9 @@ Changes since the CRAN release 1.1.9.
 - [`three_step()`](https://pak.dynasite.org/latents/reference/three_step.md)
   takes a categorical outcome, an overall test (`contrast = "overall"`),
   `step_one = "estimated"` and `missing = "exclude"`.
+  `vcov_type = "observed"` gives the ML method’s errors from the
+  observed information, as Mplus reports them for DU3STEP and DE3STEP
+  under `ESTIMATOR = ML`.
 - `parameter_inference(boundary = "fix")`,
   [`vcov()`](https://rdrr.io/r/stats/vcov.html) and
   [`confint()`](https://rdrr.io/r/stats/confint.html) work for more
@@ -168,8 +631,6 @@ Changes since the CRAN release 1.1.9.
 - [`plot_individuals()`](https://pak.dynasite.org/latents/reference/plot_individuals.md)
   takes `persons`: how many persons, or which.
 - Every function has its own help page.
-- Every vignette and article except the verification report has a PDF
-  version.
 
 ### Bug fixes
 
@@ -178,8 +639,9 @@ Changes since the CRAN release 1.1.9.
   of the session. Such a session now gets separate worker processes, no
   more than the memory left allows, and fewer run at a time after a
   loss.
-- `compare_models(test = "lrt")` accepted pairs that are not nested;
-  they are now refused. Comparing shared with group-class slopes failed.
+- `compare_models(test = "lrt")` accepted pairs that are not nested or
+  were fitted to different covariate values; they are now refused.
+  Comparing shared with group-class slopes failed.
 - `lca(count_dispersion = )` fitted the count indicator as Gaussian.
 - [`confint()`](https://rdrr.io/r/stats/confint.html) failed on a
   covariate fit with `fixed = "measurement"`.
@@ -199,7 +661,19 @@ Changes since the CRAN release 1.1.9.
   wrong parameters; such tables are now refused.
 - Person centring of an indicator observed once in a group fitted
   artificial zero deviations; it is now refused.
-- Unused factor levels became membership or random-effect parameters.
+- Unused factor levels became membership or random-effect parameters and
+  were counted in BIC.
+- Two-occasion growth and stayer models that are not identified were
+  reported as converged; they are now refused.
+- [`r3step()`](https://pak.dynasite.org/latents/reference/r3step.md)
+  reported Wald tests for a separated membership regression; they are
+  now refused.
+- [`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+  failed every replicate for a categorical fit with a `local_dependence`
+  pair.
+- A one-slope ordinal
+  [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
+  failed at inference.
 - A ragged transition bootstrap crashed; incompatible resamples now
   count as failures.
 - Weighted fits: some plot subtitles and the posterior-strip means were

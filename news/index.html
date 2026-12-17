@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -69,22 +69,196 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="1.4.33" id="latents-1433">latents 1.4.33<a class="anchor" aria-label="anchor" href="#latents-1433"></a></h2>
+<h2 class="pkg-version" data-toc-text="1.5.24" id="latents-1524">latents 1.5.24<a class="anchor" aria-label="anchor" href="#latents-1524"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-24">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-24"></a></h3>
+<ul><li>
+<code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on the result of <code><a href="../reference/r3step.html">r3step()</a></code> draws its odds ratios, and on that of <code><a href="../reference/three_step.html">three_step()</a></code> the means, probabilities or class differences, as a forest plot with the numbers beside it. Significant rows are highlighted.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.22" id="latents-1522">latents 1.5.22<a class="anchor" aria-label="anchor" href="#latents-1522"></a></h2>
+<div class="section level3">
+<h3 id="changes-1-5-22">Changes<a class="anchor" aria-label="anchor" href="#changes-1-5-22"></a></h3>
+<ul><li>
+<code><a href="../reference/plot_group_series.html">plot_group_series()</a></code> is redrawn. Every group is one line, the moving average of <code>smooth</code> of its values (default 7; <code>1</code> for the values themselves), coloured by where the group’s mean stands among the group means, from blue through green to orange. The left margin has one dot per value and the right margin one dot per group at its mean. Each variable’s name is inside its panel.</li>
+<li>
+<code>representative</code> adds summary lines: a number draws the average line of each of that many equal sets of groups by mean, <code>"mean"</code> the mean of all values at each occasion, and <code>"mean_sd"</code> the mean with a dashed line one standard deviation either side. The default, <code>0</code>, draws none.</li>
+<li>
+<code>highlight</code> is removed from <code><a href="../reference/plot_group_series.html">plot_group_series()</a></code>; a call that passes it fails.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.21" id="latents-1521">latents 1.5.21<a class="anchor" aria-label="anchor" href="#latents-1521"></a></h2>
+<ul><li>The <code><a href="../reference/plot_group_means.html">plot_group_means()</a></code> help page is shortened to stay within the length limit for plot pages; no change in behaviour.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.20" id="latents-1520">latents 1.5.20<a class="anchor" aria-label="anchor" href="#latents-1520"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-20">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-20"></a></h3>
+<ul><li>
+<code><a href="../reference/plot_group_means.html">plot_group_means()</a></code> prints the mean of the group means and the grand mean in each panel, in their lines’ colours. <code>mean_labels</code> places them (<code>"corner"</code>, the default; <code>"line"</code>, <code>"title"</code>, <code>"below"</code> or <code>"none"</code>) and <code>digits</code> sets the decimal places, which by default follow each variable’s standard deviation.</li>
+<li>
+<code><a href="../reference/descriptives.html">descriptives()</a></code> returns a <code>latents_descriptives</code> table, which prints as before and has a <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> method: with <code>id</code>, each variable’s standard deviations between and within groups and its intraclass correlation; without <code>id</code>, each variable’s mean and range; with <code>by</code>, one panel per stratum. <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> gives the plain table, and <code><a href="../reference/plot_icc.html">plot_icc()</a></code> accepts the result.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-20">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-20"></a></h3>
+<ul><li>
+<code><a href="../reference/plot_group_means.html">plot_group_means()</a></code>: each group’s line is now its 10th to 90th percentile, not one standard deviation either side of its mean, which ran outside the range of the data on a bounded, skewed scale (below zero for most persons on ratings piled up at zero). The density of the group means is reflected at the smallest and largest value, so means piled up at a bound peak there.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.19" id="latents-1519">latents 1.5.19<a class="anchor" aria-label="anchor" href="#latents-1519"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-19">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-19"></a></h3>
+<ul><li>
+<code><a href="../reference/plot_raincloud.html">plot_raincloud()</a></code> takes a data frame with <code>vars</code>: one row per variable, each with its density, the interquartile range with the median, and its values as points, so the data can be described before any model is fitted. Calls on fits are unchanged.</li>
+<li>
+<code><a href="../reference/plot_icc.html">plot_icc()</a></code> plots, for each variable, the standard deviation between and within groups, labelled with the intraclass correlation and ordered by it.</li>
+<li>
+<code><a href="../reference/plot_group_means.html">plot_group_means()</a></code> plots each group’s mean of each variable, ranked up the vertical axis, with one standard deviation either side (the spread within groups) and the density of the group means below them (the spread between groups). An orange dashed line marks the mean of the group means, each group counted once, and a grey line the mean of all values, each value counted once; the two differ when the groups have different numbers of values.</li>
+<li>
+<code><a href="../reference/plot_group_series.html">plot_group_series()</a></code> draws, one panel per variable, every group’s values in order as faint lines, picks out the groups at chosen percentiles of the group means (<code>highlight</code>, by default the 10th, 50th and 90th), and sets each picked group’s distribution in the right margin at its mean, with the distribution of all values in the left margin. <code>time</code> names a column that orders the values; without it, row order is used.</li>
+<li>Both take a data frame with <code>vars</code> and <code>id</code>, or a two-level profile fit, which is drawn on its own indicators and groups; their numbers are those of <code><a href="../reference/descriptives.html">descriptives()</a></code>.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.18" id="latents-1518">latents 1.5.18<a class="anchor" aria-label="anchor" href="#latents-1518"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-18">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-18"></a></h3>
+<ul><li>Zero-inflated <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code>: the inflation update read class 1’s probability of a zero for every class, so a fit with a class of small counts could stop with an internal likelihood-decrease error. Each class now uses its own. A class with less than one positive count is a boundary: it is warned (<code>latents_boundary</code>), its count part is held with no standard errors, and <code><a href="../reference/polish.html">polish()</a></code> refuses the fit.</li>
+<li>Zero-inflated count indicators in <code><a href="../reference/lpa.html">lpa()</a></code>, <code><a href="../reference/lca.html">lca()</a></code> and <code><a href="../reference/lta.html">lta()</a></code>: a profile with less than one positive count (where the inflation and the count mean are not separately identified) is a boundary fit, and Wald inference is refused (<code>latents_boundary_fit</code>).</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.17" id="latents-1517">latents 1.5.17<a class="anchor" aria-label="anchor" href="#latents-1517"></a></h2>
+<ul><li>Tests only: a numerical-gradient reference with a stable step.</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.16" id="latents-1516">latents 1.5.16<a class="anchor" aria-label="anchor" href="#latents-1516"></a></h2>
+<ul><li>Portable code: a print label written with a <code>\u</code> escape (<code>R CMD check</code>).</li>
+</ul></div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.15" id="latents-1515">latents 1.5.15<a class="anchor" aria-label="anchor" href="#latents-1515"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-15">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-15"></a></h3>
+<ul><li>Censored (Tobit) indicators: the M-step no longer depends on the indicator’s origin and scale; an occasion’s block keeps the variance floor of the whole data (occasion-specific <code><a href="../reference/lta.html">lta()</a></code> with FIML no longer fails); a profile with less than one value inside the bounds is a boundary fit; row alignment checks the censored values; refits keep the fitted censoring points; <code><a href="../reference/lta.html">lta()</a></code> counts censored indicators when checking distinct rows; a categorical plus censored <code><a href="../reference/lca.html">lca()</a></code> no longer warns of negative degrees of freedom.</li>
+<li>Zero-inflated counts: the inflation update is its exact maximum with the count part held, so EM no longer stops far from the maximum after the inflation reaches its floor; an inflation at its cap refuses Wald inference.</li>
+<li>Cumulative ordinal indicators in <code><a href="../reference/lta.html">lta()</a></code>: the quasi-Newton finish keeps the thresholds ordered, and an indicator declaring an unobserved category refuses Wald inference under either ordinal model. Bootstrap label matching reads cumulative items and censored variances.</li>
+<li>An unused <code>count_model</code> no longer breaks fits whose prepared indicators hold no counts.</li>
+<li>The known-class help example uses the bundled <code>growth_schools</code> data.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.14" id="latents-1514">latents 1.5.14<a class="anchor" aria-label="anchor" href="#latents-1514"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-14">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-14"></a></h3>
+<ul><li>Known classes, <code>invariance = "none"</code>: each known class is now fitted on its part of one specification built on all the data, so every known class shares the design (spline knots included), the outcome categories, the censoring bounds, the row numbers and the evaluated seed. A known class missing a category, an occasion, a design column or every outcome is refused (<code>latents_bad_data</code>).</li>
+<li>
+<code><a href="../reference/compare_models.html">compare_models()</a></code> on known-class fits: the LRT accepts only pairs that differ in <code>invariance</code> alone (<code>latents_bad_nesting</code> names what differs); the fitted samples are compared unit by unit, known class included; plain and known-class <code><a href="../reference/lta.html">lta()</a></code> fits are not compared with each other.</li>
+<li>Known classes in <code><a href="../reference/lta.html">lta()</a></code>: parametric simulation keeps each unit’s known class, bootstrap refits keep <code>known_class</code>, a known class without observed indicators is refused, and tables accept a data column named <code>group_class</code>.</li>
+<li>One latent class with two known classes now fits; a membership covariate named like a generated column no longer collides; <code>smallest_share</code> and the start counts are reported per known class.</li>
+<li>
+<code><a href="../reference/enumerate_regressions.html">enumerate_regressions()</a></code> and <code><a href="../reference/enumerate_classes.html">enumerate_classes()</a></code> refuse <code>known_class</code> (<code>latents_bad_argument</code>): fit each candidate and use <code><a href="../reference/compare_models.html">compare_models()</a></code>.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.13" id="latents-1513">latents 1.5.13<a class="anchor" aria-label="anchor" href="#latents-1513"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-13">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-13"></a></h3>
+<ul><li>Probit <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> fits: the curvature far in the tails keeps its sign (it could turn negative beyond |eta| of about 40), very short ordered-probit intervals keep a finite log probability, and complete separation is now detected by vanishing curvature and warned (<code>latents_separation</code>).</li>
+<li>Nominal family: the softmax and the M-step stay exact under large predictor values (the fit no longer depends on the predictors’ origin); a category label containing <code>:</code> is refused, since it would make coefficient names ambiguous; whole-number categories are labelled in full (<code>1e15 + 2</code> no longer merges with <code>1e15</code>); an offset term is refused on the formula.</li>
+<li>Identification guards refuse two repeated categorical outcomes per person without predictors (Kruskal 1977; Allman, Matias &amp; Rhodes 2009), groups holding one weighted row, patterns found only on zero-weight rows, and zero-trial rows padding a one-trial binomial response.</li>
+<li>A binomial factor outcome in new data is read by the fitted levels; <code><a href="../reference/three_step.html">three_step()</a></code> refuses a variable used inside a two-column count response; the grouped nominal coefficient plot names the category; the bootstrap LRT of <code><a href="../reference/enumerate_regressions.html">enumerate_regressions()</a></code> keeps the trials of an <code>I(cbind())</code> response.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.12" id="latents-1512">latents 1.5.12<a class="anchor" aria-label="anchor" href="#latents-1512"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-12">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-12"></a></h3>
+<ul><li>
+<code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> gains <code>known_class =</code> and <code>invariance =</code>: known classes (Mplus <code>KNOWNCLASS</code>) in mixture regressions and growth mixtures, with or without random effects. <code>invariance</code> sets what else is equal across the known classes: <code>"measurement"</code> (default), <code>"variances"</code>, <code>"full"</code> or <code>"none"</code>. The log likelihood includes the known classes’ multinomial term and the parameter count their H - 1 logits, as Mplus’s do. Tables carry a <code>known_class</code> column; <code>get_results(fit, "known_classes")</code> gives their counts and proportions; <code><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef()</a></code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="../reference/compare_models.html">compare_models()</a></code> (with <code>test = "lrt"</code> across nested invariance levels) take the fits. See <code>?known-classes-mixture</code>. Verified against Mplus 9.1.1 (User’s Guide ex8.8 and simulated designs), Latent GOLD 6.1 and <code><a href="https://cecileproust-lima.github.io/lcmm/reference/hlme.html" class="external-link">lcmm::hlme()</a></code>.</li>
+<li>
+<code><a href="../reference/lta.html">lta()</a></code> gains <code>known_class =</code>: initial and transition probabilities free in every known class, the measurement model shared (User’s Guide ex8.13). Verified against Mplus 9.1.1 (ex8.13 and simulated designs), Latent GOLD 6.1 and LMest.</li>
+<li>Wider verification of the censored-normal and zero-inflated mixture regressions: Mplus 9.1.1 on six more models (heavy censoring, ceilings, ZINB with an inflation covariate, ZIP and ZINB trajectories), Latent GOLD 6.1 on eleven mixtures, censReg, flexmix and crimCV.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.11" id="latents-1511">latents 1.5.11<a class="anchor" aria-label="anchor" href="#latents-1511"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-11">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-11"></a></h3>
+<ul><li>
+<code><a href="../reference/lpa.html">lpa()</a></code>, <code><a href="../reference/lca.html">lca()</a></code>, <code><a href="../reference/multilpa.html">multilpa()</a></code>, <code><a href="../reference/multilca.html">multilca()</a></code> and <code><a href="../reference/lta.html">lta()</a></code> take censored-normal (Tobit) indicators: <code>censored =</code> names them, censored at the observed minimum, maximum or both (<code>censoring = c("below", "above", "both")</code>, one side for all or a vector named by indicator), variances by <code>variance_model</code>; <code>get_results(fit, "censored")</code> (Mplus <code>CENSORED ARE (b)</code> / <code>(a)</code>).</li>
+<li>
+<code>count_model</code> takes <code>"zero_inflated_poisson"</code> and <code>"zero_inflated_negative_binomial"</code>: one structural-zero probability per profile and count indicator, with its standard error in <code>get_results(fit, "count_means")</code> (Mplus <code>COUNT ARE u (i)</code> / <code>(nbi)</code>).</li>
+<li>
+<code>ordinal_model = "cumulative"</code> with <code>link = c("logit", "probit")</code>: cumulative-link (proportional-odds) ordinal indicators with shared thresholds and a location per profile (Latent GOLD <code>cumlogit</code> / <code>probit</code>); the adjacent-category model stays the default.</li>
+<li>Verified against <code>AER::tobit()</code>, <code>pscl::zeroinfl()</code>, <code><a href="https://rdrr.io/pkg/MASS/man/glm.nb.html" class="external-link">MASS::glm.nb()</a></code>, <code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr()</a></code>, flexmix, Mplus 9.1.1 (ten models, 328 of 328 rows, and User’s Guide example 7.11) and Latent GOLD 6.1 (seven cases in every row; its cumulative probit a recorded known difference, its approximate normal CDF).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-1-5-11">Documentation<a class="anchor" aria-label="anchor" href="#documentation-1-5-11"></a></h3>
+<ul><li>The help pages of <code><a href="../reference/get_results.html">get_results()</a></code>, <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> and <code><a href="../reference/multilpa.html">multilpa()</a></code> are tightened to stay within 600 lines; no argument, value, column or condition was dropped.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.10" id="latents-1510">latents 1.5.10<a class="anchor" aria-label="anchor" href="#latents-1510"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-10">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-10"></a></h3>
+<ul><li>
+<code>mixture_regression(link = c("logit", "probit"))</code>: binary-probit and ordered-probit mixtures, P = pnorm(eta) and P(Y &lt;= c) = pnorm(t_c - eta), with exact derivatives (inverse Mills ratios in logs, both tails). Refused with families other than binomial and ordinal; probit coefficient tables carry no <code>exp_estimate</code>.</li>
+<li>
+<code>mixture_regression(family = "nominal")</code>: multinomial-logit mixtures with the first category as reference (as <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom()</a></code>), one coefficient per category for every class and <code>common</code> term, a <code>category</code> column in the coefficient table; <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives category probabilities, <code>get_results(fit, "fitted")</code> the observed and most likely categories, <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> draws categories and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> shows each class’s category probabilities along a predictor.</li>
+<li>Verified against <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">glm()</a></code>, <code><a href="https://rdrr.io/pkg/MASS/man/polr.html" class="external-link">MASS::polr()</a></code>, <code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom()</a></code>, flexmix, a pnorm/exp likelihood, Mplus 9.1.1 (ordered probit, binary-probit trajectories, nominal regression and nominal trajectories; 92 of 92 rows) and Latent GOLD 6.1 (nominal models agree; its probit likelihood is approximate, a recorded known difference: one Newton step on the exact likelihood from its estimates lands on latents’ and Mplus’s values).</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.9" id="latents-159">latents 1.5.9<a class="anchor" aria-label="anchor" href="#latents-159"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-9">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-9"></a></h3>
+<p>An independent review of the zero-inflated, censored-normal and SQUAREM code of <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> (1.5.4-1.5.8) found these; each has a regression test.</p>
+<ul><li>The zero-inflated negative-binomial dispersion step subtracted the term of its curvature it should add, so Newton took longer steps than the objective’s own (the maximum was unchanged; it was reached more slowly). A dispersion held at its floor now leaves it when a higher interior value exists.</li>
+<li>Zero-weight rows with <code>inflation_covariates</code> failed (“non-conformable arrays”); a zero-weight row could move a censoring bound.</li>
+<li>
+<code>plot(what = "fitted")</code>, trajectories and predictions of fits with <code>inflation_covariates</code> reused the training rows’ inflation design.</li>
+<li>Censored-normal trajectories now draw each class’s expected observed outcome (as the observed means drawn with them), not its latent mean; the censored mean is computed from upper tails and stays within the censoring points; the Tobit information is exact far beyond a bound (Laplace’s continued fraction for the Mills ratio).</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> refuses a censored outcome outside the fitted censoring points.</li>
+<li>Linearly dependent inflation covariates are refused as not identified; the per-class inflation refusal now follows identification: it refuses singleton <code>id</code> groups and allows inflation covariates with shared slopes.</li>
+<li>A slope separating zeros from counts in the inflation model is warned about (<code>latents_separation</code>).</li>
+<li>SQUAREM no longer steps from a failed (non-finite) plain EM step, and a singular Newton system (an empty ordinal category reached by an accelerated step) takes the modified Newton direction instead of failing.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.8" id="latents-158">latents 1.5.8<a class="anchor" aria-label="anchor" href="#latents-158"></a></h2>
+<div class="section level3">
+<h3 id="new-features-1-5-8">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-8"></a></h3>
+<ul><li>
+<code>mixture_regression(family = "censored_normal")</code> fits mixtures of censored-normal (Tobit) regressions: a latent normal outcome observed at its floor or ceiling when it lies beyond it (Tobin, 1958). <code>censoring = "below"</code> (default), <code>"above"</code> or <code>"both"</code> puts the censoring points at the observed minimum, maximum or both, as Mplus’s <code>CENSORED ARE y (b)</code> and <code>(a)</code>; the residual standard deviation is per class or shared (<code>variance</code>). With a time predictor, <code>id</code> and <code>class_level = "group"</code> it is PROC TRAJ’s censored-normal (<code>CNORM</code>) trajectory model. One class is <code>AER::tobit()</code> (likelihood, coefficients and standard errors, below, above, both and weighted); a Tobit mixture regression and CNORM trajectories agree with Mplus 9.1.1 in every printed estimate, standard error and fit statistic (46 of 46).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="bug-fixes-1-5-8">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-8"></a></h3>
+<ul><li>Trajectory plots and tables of person-level zero-inflated fits (<code>family = "zero_inflated_poisson"</code> or <code>"zero_inflated_negative_binomial"</code> with <code>class_level = "group"</code>) failed with “attempt to apply non-function”. They now draw each class’s mean count, <code>exp(eta) * (1 - inflation)</code>, with a delta-method band over the coefficients and the inflation estimates.</li>
+</ul></div>
+</div>
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.5.7" id="latents-157">latents 1.5.7<a class="anchor" aria-label="anchor" href="#latents-157"></a></h2>
 <p>Changes since the CRAN release 1.1.9.</p>
 <div class="section level3">
-<h3 id="refit-a-model-made-with-if-1-4-33">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-4-33"></a></h3>
+<h3 id="refit-a-model-made-with-if-1-5-7">Refit a model made with 1.1.9 if<a class="anchor" aria-label="anchor" href="#refit-a-model-made-with-if-1-5-7"></a></h3>
 <ul><li>you used <code>three_step(missing = "exclude")</code> with an outcome missing for some units. Classification errors are now those of every classified unit, as in Mplus; estimates change slightly;</li>
 <li>it is a two-step model with covariates and categorical indicators (<code>fixed = "measurement"</code>). Its standard errors can be substantially smaller;</li>
 <li>you compared a staged fit with a jointly estimated one in <code><a href="../reference/compare_models.html">compare_models()</a></code>. Criteria now count the staged fit’s measurement parameters, which can reverse the ranking;</li>
 <li>you used the local-independence check of <code><a href="../reference/diagnostics.html">diagnostics()</a></code>. It now applies the Benjamini-Hochberg adjustment it states;</li>
 <li>you filtered on <code>p_adjusted</code> from <code>get_results(fit, "residuals")</code>. It was the raw p-value (<code>adjust = "none"</code> gives it);</li>
-<li>it uses grand scaling. The standard deviation is now the population one, weighted by any sampling weights;</li>
+<li>it uses grand centring or scaling. The mean and standard deviation are now weighted by any sampling weights, and the standard deviation is the population one;</li>
+<li>you used OPG standard errors (<code>vcov_type = "opg"</code>) on a fit with grand centring or scaling. Probability standard errors no longer depend on the centring;</li>
+<li>it is a <code>"full_cross_level"</code> fit with groups of unequal size. Its profile prevalences are now the profiles’ shares of the individuals;</li>
 <li>it is a <code>multilpa(id =, n_group_classes = 1)</code> fit with sampling weights and clusters of unequal size. Its pseudo log likelihood, criteria and scaling correction now weight the rows as Mplus <code>TYPE = COMPLEX</code> does; estimates and standard errors are unchanged;</li>
 <li>it is an <code><a href="../reference/lta.html">lta()</a></code> fit with homogeneous transitions and <code>drop_empty = FALSE</code>. Its BIC now counts every row with a positive weight;</li>
 <li>it is a <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> fit, growth mixtures included. The default search can now reach a higher likelihood, never a lower one; <code>search = "random"</code> gives the earlier fit.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="warnings-1-4-33">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-4-33"></a></h3>
+<h3 id="warnings-1-5-7">Warnings<a class="anchor" aria-label="anchor" href="#warnings-1-5-7"></a></h3>
 <ul><li>A cross-level fit with group classes warns that its likelihood counts the ratings twice, so its criteria favour group classes.</li>
 <li>Enumerations name the candidates that reached their best log likelihood from one start only.</li>
 <li>A transition row with fewer than one expected outgoing move is marked unsupported; its Wald tests are refused.</li>
@@ -92,9 +266,20 @@
 <code><a href="../reference/descriptives.html">descriptives()</a></code> warns that it describes the recorded rows without weights.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="new-features-1-4-33">New features<a class="anchor" aria-label="anchor" href="#new-features-1-4-33"></a></h3>
+<h3 id="new-features-1-5-7">New features<a class="anchor" aria-label="anchor" href="#new-features-1-5-7"></a></h3>
 <ul><li>
-<code>screen_iter</code> sets the EM iterations of each screened start of the emEM search (20 by default). With <code>n_screen</code> and <code>n_starts</code> it reproduces the Mplus <code>STARTS</code> and <code>STITERATIONS</code> options.</li>
+<code>mixture_regression(acceleration = "squarem")</code>, the new default, runs EM with SQUAREM (Varadhan and Roland, 2008), as <code><a href="../reference/multilpa.html">multilpa()</a></code>, <code><a href="../reference/lta.html">lta()</a></code> and <code><a href="../reference/fmm.html">fmm()</a></code> do: typically a half to a quarter of the iterations, ending nearer the maximum. A cycle is kept only where it ends no lower than two plain EM steps, so a fit’s log likelihood is never lower than plain EM’s; where plain EM stopped short (a start still climbing at <code>max_iter</code>, or a class collapsing onto a few rows along a separating direction) the accelerated fit can end higher, with the separation warning. <code>acceleration = "none"</code> gives plain EM and the fits of 1.5.6 exactly, except the zero-inflated families, whose inner steps changed (below; the same maxima, not the same digits). Growth mixtures (<code>random</code>) are unchanged.</li>
+<li>Zero-inflated negative-binomial mixtures fit several times faster: the dispersion and inflation steps use the exact derivatives of their objective, so their Newton steps converge instead of being halved away.</li>
+<li>
+<code><a href="../reference/fmm.html">fmm()</a></code> fits mixtures of factor analysers: profiles with their own means and common factors within each profile, the loadings and unique variances equal or varying across profiles (pgmm’s CCU, CUU, UCU and UUU). <code>get_results(fit, "loadings")</code> and <code>"unique_variances"</code> give them with standard errors. With <code>intercepts = "equal"</code> and <code>factor_variances</code> it also fits the factor mixture models of Clark et al. (2013), FMM-1 to FMM-4, and FMM-2E (FMM-2 with factor covariances equal across profiles), whose profiles differ in factor means and variances; <code>"intercepts"</code>, <code>"factor_means"</code> and <code>"factor_covariances"</code> give those estimates, with observed or robust (MLR) standard errors. A named list in <code>n_factors</code> fits a confirmatory model, each factor with its own indicators. <code><a href="../reference/enumerate_fmm.html">enumerate_fmm()</a></code> compares numbers of profiles and factor structures; the bootstrap, <code><a href="../reference/bootstrap_lrt.html">bootstrap_lrt()</a></code> and <code><a href="../reference/sensitivity.html">sensitivity()</a></code> refit these models; <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws their profile means and loadings. Its default search is the screened emEM search from 30 random starts, which reached maxima that k-means starts missed in a comparison with Latent GOLD. The reported solution is the best converged start with no variance at its bound.</li>
+<li>
+<code>sensitivity(fit, resample = "bootstrap")</code> reports the stability of each profile over bootstrap resamples: the mean Jaccard coefficient with its best match in each refit, and how often the profile dissolves or is recovered (Hennig, 2007).</li>
+<li>
+<code>polish(fit)</code> takes a fitted <code><a href="../reference/lpa.html">lpa()</a></code>, <code><a href="../reference/lca.html">lca()</a></code>, <code><a href="../reference/multilpa.html">multilpa()</a></code> or <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> model the last distance to its maximum by a quasi-Newton search and Newton steps on the scores. EM stops a little short of the maximum where profiles overlap; the polished fit is for comparing estimates digit by digit.</li>
+<li>
+<code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> fits mixtures of zero-inflated count regressions, for counts with more zeros than their distribution gives, including latent class growth models of such counts: <code>family = "zero_inflated_poisson"</code> and <code>"zero_inflated_negative_binomial"</code>. Each class has its own zero-inflation probability, or all share one with <code>inflation = "equal"</code>. <code>inflation_covariates</code> regresses the inflation logit on covariates with slopes shared by the classes, as Mplus does (<code>u#1 ON x</code>); <code>get_results(fit, "inflation")</code> gives those logits. One class reproduces <code>pscl::zeroinfl(y ~ x | z)</code>, and the Mplus User’s Guide examples 7.2 (mixture regression) and 8.11 (latent class growth) agree with Mplus 9.1.1 in every estimate and MLR error.</li>
+<li>
+<code>screen_iter</code> sets the EM iterations of each screened start of the emEM search (20 by default). With <code>n_screen</code> and <code>n_starts</code> it corresponds to the Mplus <code>STARTS</code> and <code>STITERATIONS</code> options; a screened start stops at the end of the accelerated EM cycle that reaches <code>screen_iter</code>, at most two iterations later.</li>
 <li>
 <code>compare_models(test = "scaled_lrt")</code> scales the likelihood-ratio test as Mplus’s MLR difference test (Satorra and Bentler, 2001), for clustered groups, sampling weights and misspecification. For rows nested in clusters, <code>multilpa(id = cluster, n_group_classes = 1)</code> fits the single-level model with clustered standard errors and tests; its scaling corrections are those Mplus prints under <code>TYPE = COMPLEX</code>.</li>
 <li>A fit keeps the data frame it was fitted to. <code>get_results(fit, "data")</code> returns every column, and <code>get_results(fit, "assignments")</code> adds the classes to them.</li>
@@ -124,7 +309,7 @@
 <li>
 <code>profile_covariates</code> and <code>group_covariates</code> work with every covariance structure and take <code>start</code> and <code>fixed</code> (the two-step estimator).</li>
 <li>
-<code><a href="../reference/three_step.html">three_step()</a></code> takes a categorical outcome, an overall test (<code>contrast = "overall"</code>), <code>step_one = "estimated"</code> and <code>missing = "exclude"</code>.</li>
+<code><a href="../reference/three_step.html">three_step()</a></code> takes a categorical outcome, an overall test (<code>contrast = "overall"</code>), <code>step_one = "estimated"</code> and <code>missing = "exclude"</code>. <code>vcov_type = "observed"</code> gives the ML method’s errors from the observed information, as Mplus reports them for DU3STEP and DE3STEP under <code>ESTIMATOR = ML</code>.</li>
 <li>
 <code>parameter_inference(boundary = "fix")</code>, <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> and <code><a href="https://rdrr.io/r/stats/confint.html" class="external-link">confint()</a></code> work for more <code><a href="../reference/lta.html">lta()</a></code> fits.</li>
 <li>
@@ -136,14 +321,13 @@
 <li>
 <code><a href="../reference/plot_individuals.html">plot_individuals()</a></code> takes <code>persons</code>: how many persons, or which.</li>
 <li>Every function has its own help page.</li>
-<li>Every vignette and article except the verification report has a PDF version.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="bug-fixes-1-4-33">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-4-33"></a></h3>
+<h3 id="bug-fixes-1-5-7">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-5-7"></a></h3>
 <ul><li>
 <code>cores</code> in a session holding much memory lost its workers on Linux, and could exhaust the machine: each forked worker came to hold a copy of the session. Such a session now gets separate worker processes, no more than the memory left allows, and fewer run at a time after a loss.</li>
 <li>
-<code>compare_models(test = "lrt")</code> accepted pairs that are not nested; they are now refused. Comparing shared with group-class slopes failed.</li>
+<code>compare_models(test = "lrt")</code> accepted pairs that are not nested or were fitted to different covariate values; they are now refused. Comparing shared with group-class slopes failed.</li>
 <li>
 <code>lca(count_dispersion = )</code> fitted the count indicator as Gaussian.</li>
 <li>
@@ -156,7 +340,13 @@
 <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> under separation stopped with an error from <code><a href="https://rdrr.io/r/base/eigen.html" class="external-link">eigen()</a></code>; it now returns the fit with <code>NA</code> standard errors and a warning.</li>
 <li>A bootstrap table whose rows were reordered attached replicates to the wrong parameters; such tables are now refused.</li>
 <li>Person centring of an indicator observed once in a group fitted artificial zero deviations; it is now refused.</li>
-<li>Unused factor levels became membership or random-effect parameters.</li>
+<li>Unused factor levels became membership or random-effect parameters and were counted in BIC.</li>
+<li>Two-occasion growth and stayer models that are not identified were reported as converged; they are now refused.</li>
+<li>
+<code><a href="../reference/r3step.html">r3step()</a></code> reported Wald tests for a separated membership regression; they are now refused.</li>
+<li>
+<code><a href="../reference/bootstrap_lrt.html">bootstrap_lrt()</a></code> failed every replicate for a categorical fit with a <code>local_dependence</code> pair.</li>
+<li>A one-slope ordinal <code><a href="../reference/mixture_regression.html">mixture_regression()</a></code> failed at inference.</li>
 <li>A ragged transition bootstrap crashed; incompatible resamples now count as failures.</li>
 <li>Weighted fits: some plot subtitles and the posterior-strip means were unweighted, and cross-level prevalence and sample counts included zero-weight groups.</li>
 <li>

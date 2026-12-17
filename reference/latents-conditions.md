@@ -139,7 +139,12 @@ without depending on message wording, which may change between versions.
   of complete categorical and ordinal indicators with one group class
   that has more free parameters than free cells of its table (negative
   degrees of freedom); a model with membership covariates is not judged
-  by that count.
+  by that count. Raised as a warning too by
+  [`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) and
+  [`enumerate_fmm()`](https://pak.dynasite.org/latents/reference/enumerate_fmm.md)
+  for a latent class factor analysis (FMM-1) whose fitted factor means
+  span fewer dimensions than it has factors, leaving loadings the
+  likelihood does not depend on.
 
 - `latents_all_starts_failed`:
 
@@ -647,6 +652,12 @@ explicitly.
   EM likelihood decreased beyond rounding error. This indicates a defect
   and should be reported.
 
+- `latents_not_polished`:
+
+  [`polish()`](https://pak.dynasite.org/latents/reference/polish.md)
+  found no point with a higher log-likelihood than the fit it was given,
+  which is returned unchanged.
+
 - `latents_unconverged`:
 
   The selected start did not satisfy the convergence criterion before
@@ -718,6 +729,16 @@ explicitly.
   `get_results(fit, "gaussian_diagnostics")` for continuous covariance
   and support diagnostics; none supplies an automatic spike
   classification or an identification guarantee.
+
+- `latents_collinear_references`:
+
+  [`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) or
+  [`enumerate_fmm()`](https://pak.dynasite.org/latents/reference/enumerate_fmm.md)
+  with two or more factors, no pattern and a model of Clark et al.: the
+  first `n_factors` indicators, the references, define factors that
+  correlate beyond 0.95, so the factor covariances are nearly singular
+  and EM may not converge. Put an indicator of each factor first in
+  `vars`, or name each factor's indicators in `n_factors`.
 
 - `latents_all_starts_boundary`:
 

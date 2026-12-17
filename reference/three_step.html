@@ -35,7 +35,7 @@ effects of class membership."><meta property="og:image" content="https://pak.dyn
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,7 +126,7 @@ effects of class membership.</p>
 <span>  ci_level <span class="op">=</span> <span class="fl">0.95</span>,</span>
 <span>  contrast <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"pairs"</span>, <span class="st">"overall"</span><span class="op">)</span>,</span>
 <span>  adjust <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"BH"</span>, <span class="st">"holm"</span>, <span class="st">"hochberg"</span>, <span class="st">"hommel"</span>, <span class="st">"bonferroni"</span>, <span class="st">"BY"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
-<span>  vcov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cluster"</span>, <span class="st">"independent"</span><span class="op">)</span>,</span>
+<span>  vcov_type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"cluster"</span>, <span class="st">"independent"</span>, <span class="st">"observed"</span><span class="op">)</span>,</span>
 <span>  variance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
 <span>  step_one <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fixed"</span>, <span class="st">"estimated"</span><span class="op">)</span>,</span>
 <span>  missing <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"error"</span>, <span class="st">"exclude"</span><span class="op">)</span></span>
@@ -234,10 +234,15 @@ more categories, every reported category difference enters the family.</p></dd>
 
 
 <dt id="arg-vcov-type">vcov_type<a class="anchor" aria-label="anchor" href="#arg-vcov-type"></a></dt>
-<dd><p>Which units the sandwich variance treats as independent:</p><ul><li><p><code>"cluster"</code> (default): the fit's groups (the persons of a transition
+<dd><p>The variance of the estimates. The first two are sandwich
+variances and differ in the units they treat as independent:</p><ul><li><p><code>"cluster"</code> (default): the fit's groups (the persons of a transition
 fit or a trajectory model), as the nesting requires. For a
 single-level fit every observation is its own group;</p></li>
-<li><p><code>"independent"</code>: every observation, ignoring the nesting.</p></li>
+<li><p><code>"independent"</code>: every observation, ignoring the nesting;</p></li>
+<li><p><code>"observed"</code>: the inverse of the observed information of the step-three
+model, which also ignores the nesting. Only for <code>method = "ml"</code> with a
+numeric outcome; these are the errors Mplus reports for DU3STEP and
+DE3STEP under <code>ESTIMATOR = ML</code>.</p></li>
 </ul></dd>
 
 
@@ -391,6 +396,20 @@ Neither option includes the uncertainty of having selected the class
 solution.</p>
     </div>
     <div class="section level2">
+    <h2 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a></h2>
+
+
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on the result returns a ggplot: with <code>contrast = "none"</code>, the mean
+of the outcome in each class, or the probability of each category; with
+<code>"pairs"</code>, a forest plot of the differences against a line at zero. The
+estimates, intervals and p-values (adjusted as <code>adjust</code> says) stand beside
+the points. Rows with a p-value below <code>1 - ci_level</code> are
+shaded, with a filled point. <code>main</code> and <code>subtitle</code> replace the titles, and
+<code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> keeps some of the rows. The classes have the names and colours
+of <code><a href="label_profiles.html">label_profiles()</a></code>. <code>contrast = "overall"</code> has
+no plot (<code>latents_nothing_to_plot</code>).</p>
+    </div>
+    <div class="section level2">
     <h2 id="known-classes">Known classes<a class="anchor" aria-label="anchor" href="#known-classes"></a></h2>
 
 
@@ -450,12 +469,15 @@ correction uses.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----  ------  ----------------  ----  -----------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     1  -0.069  [-0.463,  0.325]  0.20       182.74</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     2   9.972  [ 9.531, 10.412]  0.22       170.37</span>
-<span class="r-in"><span><span class="fu">three_step</span><span class="op">(</span><span class="va">fit</span>, <span class="va">example_data</span>, <span class="st">"y"</span>, contrast <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pairs</span> <span class="op">&lt;-</span> <span class="fu">three_step</span><span class="op">(</span><span class="va">fit</span>, <span class="va">example_data</span>, <span class="st">"y"</span>, contrast <span class="op">=</span> <span class="st">"pairs"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">pairs</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Distal outcome: class differences (bch, 95% CI)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class  vs  Difference         95% CI      p  p (BH)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -----  --  ----------  -------------  -----  ------</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>     2   1       10.04  [9.37, 10.72]  &lt;.001   &lt;.001</span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pairs</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="three_step-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span><span class="co"># A categorical outcome: its probability in each class.</span></span></span>
 <span class="r-in"><span><span class="va">example_data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">example_data</span>, passed <span class="op">=</span> <span class="va">y</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">400</span>, sd <span class="op">=</span> <span class="fl">6</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">5</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">three_step</span><span class="op">(</span><span class="va">fit</span>, <span class="va">example_data</span>, <span class="st">"passed"</span><span class="op">)</span></span></span>

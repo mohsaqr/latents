@@ -27,7 +27,7 @@ assigned to each class afterwards."><meta property="og:image" content="https://p
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -85,7 +85,7 @@ assigned to each class afterwards."><meta property="og:image" content="https://p
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
       <img src="../logo.png" class="logo" alt=""><h1>Describe each variable of a data frame or a fitted model, with its variation within and between groups</h1>
-      <small class="dont-index">Source: <a href="https://github.com/mohsaqr/latents/blob/main/R/descriptives.R" class="external-link"><code>R/descriptives.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/mohsaqr/latents/blob/main/R/descriptives.R" class="external-link"><code>R/descriptives.R</code></a>, <a href="https://github.com/mohsaqr/latents/blob/main/R/plot-descriptive.R" class="external-link"><code>R/plot-descriptive.R</code></a></small>
       <div class="d-none name"><code>descriptives.Rd</code></div>
     </div>
 
@@ -108,7 +108,13 @@ assigned to each class afterwards.</p>
     <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">descriptives</span><span class="op">(</span><span class="va">x</span>, <span class="va">...</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># S3 method for class 'data.frame'</span></span>
-<span><span class="fu">descriptives</span><span class="op">(</span><span class="va">x</span>, vars <span class="op">=</span> <span class="cn">NULL</span>, id <span class="op">=</span> <span class="cn">NULL</span>, by <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">descriptives</span><span class="op">(</span><span class="va">x</span>, vars <span class="op">=</span> <span class="cn">NULL</span>, id <span class="op">=</span> <span class="cn">NULL</span>, by <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'latents_descriptives'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">x</span>, row.names <span class="op">=</span> <span class="cn">NULL</span>, optional <span class="op">=</span> <span class="cn">FALSE</span>, <span class="va">...</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># S3 method for class 'latents_descriptives'</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">x</span>, main <span class="op">=</span> <span class="cn">NULL</span>, subtitle <span class="op">=</span> <span class="cn">NULL</span>, <span class="va">...</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -166,11 +172,21 @@ and reported last, so every input row is counted in exactly one
 stratum. On a fitted model any other value raises
 <code>latents_bad_argument</code>.</p></dd>
 
+
+<dt id="arg-row-names-optional">row.names, optional<a class="anchor" aria-label="anchor" href="#arg-row-names-optional"></a></dt>
+<dd><p>Not used; part of the <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> generic.</p></dd>
+
+
+<dt id="arg-main-subtitle">main, subtitle<a class="anchor" aria-label="anchor" href="#arg-main-subtitle"></a></dt>
+<dd><p>Title and subtitle of the plot. <code>NULL</code> (default)
+keeps the plot's own text.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A base <code>data.frame</code>, one row per variable (or per variable and <code>by</code>
-level), with the columns</p><dl><dt><code>variable</code></dt>
+    <p>A data frame of class <code>latents_descriptives</code> (a <code>data.frame</code> that
+prints as one; <code><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame()</a></code> returns the plain table), one row per
+variable (or per variable and <code>by</code> level), with the columns</p><dl><dt><code>variable</code></dt>
 <dd><p>character: the column described.</p></dd>
 
 <dt><code>n</code></dt>
@@ -224,6 +240,11 @@ value (<code>NA</code> for the stratum of missing values). For every variable,
 When describing a fit by <code>"profile"</code> or <code>"group_class"</code>, the model's
 assignment is used as the stratifier without replacing an indicator of
 the same name.</p>
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on the result draws it: with groups (<code>id</code>), each variable's
+standard deviations between and within groups and its intraclass
+correlation, as <code><a href="plot_icc.html">plot_icc()</a></code>; without groups, each variable's mean and
+range. With <code>by</code>, each stratum is drawn in its own panel. It returns a
+ggplot object.</p>
 <p>Errors: <code>latents_not_a_fit</code> for an <code>x</code> that is neither a data frame
 nor a supported fit; <code>latents_bad_data</code> for a <code>vars</code> name the data
 frame does not have, a matrix-valued column, or a <code>by</code> named like one
@@ -250,7 +271,8 @@ the distributions.</p>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="multilpa.html">multilpa()</a></code> for model estimation and <code><a href="diagnostics.html">diagnostics()</a></code> for
-diagnostics of a fitted model.</p></div>
+diagnostics of a fitted model; <code><a href="plot_icc.html">plot_icc()</a></code>, <code><a href="plot_group_means.html">plot_group_means()</a></code>,
+<code><a href="plot_group_series.html">plot_group_series()</a></code> and <code><a href="plot_raincloud.html">plot_raincloud()</a></code> for plots of the data.</p></div>
     </div>
 
     <div class="section level2">
@@ -323,6 +345,12 @@ diagnostics of a fitted model.</p></div>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8        93 0.5949007  0.3050038 -0.0101547583</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 9        93 0.6531610  0.3432793 -0.0135790046</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 10       93 0.6135168  0.3125043 -0.0088693797</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="fu">descriptives</span><span class="op">(</span><span class="va">course_engagement</span>, vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"browse"</span>, <span class="st">"lectures"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                    id <span class="op">=</span> <span class="st">"student"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-plt img"><img src="descriptives-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

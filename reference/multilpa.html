@@ -29,7 +29,7 @@ Starts and convergence before interpreting a fit."><meta property="og:image" con
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -145,8 +145,13 @@ within-profile covariances. The reported start need not have converged: read
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ordinal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  count <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  count_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poisson"</span>, <span class="st">"negative_binomial"</span><span class="op">)</span>,</span>
+<span>  count_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"poisson"</span>, <span class="st">"negative_binomial"</span>, <span class="st">"zero_inflated_poisson"</span>,</span>
+<span>    <span class="st">"zero_inflated_negative_binomial"</span><span class="op">)</span>,</span>
 <span>  count_dispersion <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
+<span>  censored <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html" class="external-link">character</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  censoring <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"below"</span>, <span class="st">"above"</span>, <span class="st">"both"</span><span class="op">)</span>,</span>
+<span>  ordinal_model <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"adjacent"</span>, <span class="st">"cumulative"</span><span class="op">)</span>,</span>
+<span>  link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logit"</span>, <span class="st">"probit"</span><span class="op">)</span>,</span>
 <span>  scaling <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"person"</span>, <span class="st">"grand"</span><span class="op">)</span>,</span>
 <span>  drop_empty <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  cores <span class="op">=</span> <span class="fl">1L</span>,</span>
@@ -170,7 +175,7 @@ within-profile covariances. The reported start need not have converged: read
 
 <dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
 <dd><p>Names of the indicator columns. Those not named in
-<code>categorical</code>, <code>ordinal</code> or <code>count</code> are continuous.</p></dd>
+<code>categorical</code>, <code>ordinal</code>, <code>count</code> or <code>censored</code> are continuous.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
@@ -198,14 +203,10 @@ its group. See <em>Covariates</em>.</p></dd>
 
 <dt id="arg-variance-model">variance_model<a class="anchor" aria-label="anchor" href="#arg-variance-model"></a></dt>
 <dd><p>Whether the profiles share the variances of the
-continuous indicators:</p><ul><li><p><code>"varying"</code> (default): each profile has its own variances (its own
-covariance matrix under <code>covariance_model = "full"</code>), so profiles can
-differ in spread as well as in level;</p></li>
-<li><p><code>"equal"</code>: one set of variances (one covariance matrix) shared by all
-profiles, so profiles differ only in their means. This uses fewer
-parameters and is less prone to solutions in which one profile's
-variance collapses towards zero.</p></li>
-</ul></dd>
+continuous indicators. Under <code>"varying"</code> (default) each profile has its
+own variances (its own covariance matrix under <code>covariance_model = "full"</code>) and differs in spread as well as level. Under <code>"equal"</code> all
+profiles share one set (one matrix) and differ only in their means, with
+fewer parameters and less risk of a variance collapsing towards zero.</p></dd>
 
 
 <dt id="arg-n-starts">n_starts<a class="anchor" aria-label="anchor" href="#arg-n-starts"></a></dt>
@@ -248,35 +249,30 @@ profiles-by-categories matrix per categorical indicator).
 
 
 <dt id="arg-missing">missing<a class="anchor" aria-label="anchor" href="#arg-missing"></a></dt>
-<dd><p>What to do with missing indicator values (covariates must
-be complete either way; see <em>Missing data</em>):</p><ul><li><p><code>"error"</code> (default): stop, naming the indicators that have them;</p></li>
-<li><p><code>"fiml"</code>: keep every row and fit each one on the indicators it
-observes (full-information maximum likelihood). This is valid when the
-missingness depends only on observed values (missing at random).</p></li>
-</ul></dd>
+<dd><p>What to do with missing indicator values; covariates must
+be complete either way (see <em>Missing data</em>). <code>"error"</code> (default) stops,
+naming the indicators; <code>"fiml"</code> fits each row on the indicators it
+observes (full-information maximum likelihood), valid when the data are
+missing at random.</p></dd>
 
 
 <dt id="arg-profile-slopes">profile_slopes<a class="anchor" aria-label="anchor" href="#arg-profile-slopes"></a></dt>
 <dd><p>With <code>profile_covariates</code> and more than one group
-class, whether the covariate slopes differ between group classes:</p><ul><li><p><code>"shared"</code> (default): one slope per profile logit, common to all
-group classes;</p></li>
-<li><p><code>"group_class"</code>: separate slopes in each group class, a cross-level
-interaction with <code>n_group_classes</code> times as many slope parameters.
-It needs <code>profile_covariates</code>.</p></li>
-</ul></dd>
+class, whether the covariate slopes differ between group classes.
+<code>"shared"</code> (default) gives one slope per profile logit; <code>"group_class"</code>
+gives separate slopes in each group class, a cross-level interaction with
+<code>n_group_classes</code> times as many slopes, and needs <code>profile_covariates</code>.</p></dd>
 
 
 <dt id="arg-covariance-model">covariance_model<a class="anchor" aria-label="anchor" href="#arg-covariance-model"></a></dt>
 <dd><p>Whether continuous indicators are correlated
-within a profile:</p><ul><li><p><code>"diagonal"</code> (default): no covariances, so within a profile the
-indicators are independent and all their association is explained by
-the profiles;</p></li>
-<li><p><code>"full"</code>: the within-profile covariances are estimated, one matrix
-per profile under <code>variance_model = "varying"</code> and one shared matrix
-under <code>"equal"</code>.</p></li>
-</ul><p>With <code>variance_model</code> this gives four of the structures of <code>model</code>: VVI
-(<code>"varying"</code> and <code>"diagonal"</code>), EEI (<code>"equal"</code> and <code>"diagonal"</code>), VVV
-(<code>"varying"</code> and <code>"full"</code>) and EEE (<code>"equal"</code> and <code>"full"</code>).</p></dd>
+within a profile. Under <code>"diagonal"</code> (default) they are independent
+within a profile and the profiles explain all their association; under
+<code>"full"</code> the within-profile covariances are estimated, one matrix per
+profile under <code>variance_model = "varying"</code> and one shared under
+<code>"equal"</code>. With <code>variance_model</code> this gives four structures of <code>model</code>:
+VVI (<code>"varying"</code>, <code>"diagonal"</code>), EEI (<code>"equal"</code>, <code>"diagonal"</code>), VVV
+(<code>"varying"</code>, <code>"full"</code>) and EEE (<code>"equal"</code>, <code>"full"</code>).</p></dd>
 
 
 <dt id="arg-categorical">categorical<a class="anchor" aria-label="anchor" href="#arg-categorical"></a></dt>
@@ -301,43 +297,34 @@ zero-pad).</p></dd>
 
 
 <dt id="arg-fixed">fixed<a class="anchor" aria-label="anchor" href="#arg-fixed"></a></dt>
-<dd><p>Measurement parameters held at the values in <code>start</code> instead
-of estimated. A character vector of one or more of:</p><ul><li><p><code>"means"</code>: the profile means of the continuous indicators;</p></li>
-<li><p><code>"variances"</code>: their variances, or covariance matrices under a full
-covariance (structures EEI, VVI, EEE and VVV only);</p></li>
-<li><p><code>"response_probabilities"</code>: the response probabilities of the
-categorical indicators;</p></li>
-<li><p><code>"measurement"</code>: all of the above that the model has.</p></li>
-</ul><p>The default, <code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code>, holds nothing. <code>fixed</code> needs <code>start</code>; the
-profile and group-class probabilities cannot be held. A held block is
-not counted in <code>n_parameters</code>. <code><a href="fit_staged.html">fit_staged()</a></code> runs the two-stage
-workflow in one call.</p></dd>
+<dd><p>Measurement parameters held at the values in <code>start</code>, any of
+<code>"means"</code> (of the continuous indicators), <code>"variances"</code> (or covariance
+matrices under a full covariance; structures EEI, VVI, EEE and VVV
+only), <code>"response_probabilities"</code> (of the categorical indicators) and
+<code>"measurement"</code> (all of these that the model has). The default,
+<code><a href="https://rdrr.io/r/base/character.html" class="external-link">character()</a></code>, holds nothing. <code>fixed</code> needs <code>start</code>; the profile and
+group-class probabilities cannot be held. A held block is not counted in
+<code>n_parameters</code>. <code><a href="fit_staged.html">fit_staged()</a></code> runs the two-stage workflow in one call.</p></dd>
 
 
 <dt id="arg-centering">centering<a class="anchor" aria-label="anchor" href="#arg-centering"></a></dt>
 <dd><p>How to centre the continuous indicators before fitting
-(see <em>Scale</em>):</p><ul><li><p><code>"none"</code> (default): fit them as supplied;</p></li>
-<li><p><code>"person"</code>: subtract each group's own mean, so the profiles describe
-deviations from a group's usual level and the group classes are types
-of change pattern;</p></li>
-<li><p><code>"grand"</code>: subtract one mean per indicator, taken over the sample.</p></li>
-</ul></dd>
+(see <em>Scale</em>). <code>"none"</code> (default) fits them as supplied; <code>"person"</code>
+subtracts each group's own mean, so the profiles describe deviations
+from a group's usual level and the group classes are types of change
+pattern; <code>"grand"</code> subtracts one sample mean per indicator.</p></dd>
 
 
 <dt id="arg-volume-shape-orientation">volume, shape, orientation<a class="anchor" aria-label="anchor" href="#arg-volume-shape-orientation"></a></dt>
 <dd><p>The covariance structure by its three
-components, each compared across profiles. <code>NULL</code> (default) follows
-<code>variance_model</code> and <code>covariance_model</code>.</p><ul><li><p><code>volume</code>: the overall size of a profile's spread. <code>"equal"</code> gives all
-profiles the same volume, <code>"varying"</code> gives each its own.</p></li>
-<li><p><code>shape</code>: how the spread divides over the indicators. <code>"equal"</code> gives all
-profiles the same shape, <code>"varying"</code> gives each its own, and
-<code>"spherical"</code> gives every indicator the same variance within a profile.</p></li>
-<li><p><code>orientation</code>: the within-profile covariances. <code>"axis"</code> has none (a
-diagonal covariance), <code>"equal"</code> gives all profiles the same
-orientation, and <code>"varying"</code> gives each its own. A spherical shape
-has no orientation, so <code>orientation</code> is then left out.</p></li>
-</ul><p>The combinations are the fourteen codes of <code>model</code>, whose three letters
-name the volume, the shape and the orientation.</p></dd>
+components, each <code>"equal"</code> across profiles or <code>"varying"</code> between them;
+<code>NULL</code> (default) follows <code>variance_model</code> and <code>covariance_model</code>. The
+volume is the overall size of a profile's spread. The shape is how the
+spread divides over the indicators; <code>"spherical"</code> gives every indicator
+the same variance within a profile. The orientation is the
+within-profile covariances; <code>"axis"</code> has none (a diagonal covariance),
+and a spherical shape takes no <code>orientation</code>. The combinations are the
+fourteen codes of <code>model</code>.</p></dd>
 
 
 <dt id="arg-model">model<a class="anchor" aria-label="anchor" href="#arg-model"></a></dt>
@@ -346,23 +333,18 @@ name the volume, the shape and the orientation.</p></dd>
 <code>"EVE"</code>, <code>"VVE"</code>, <code>"EEV"</code>, <code>"VEV"</code>, <code>"EVV"</code> or <code>"VVV"</code>. The three letters
 are the volume, shape and orientation: <code>E</code> is equal across profiles, <code>V</code>
 varies between profiles, and <code>I</code> is a spherical shape (in second place) or
-no covariances (in third place). The four in common use:</p><ul><li><p><code>"EEI"</code>: equal variances, no covariances;</p></li>
-<li><p><code>"VVI"</code>: profile-specific variances, no covariances (the structure
-fitted when no structure argument is given);</p></li>
-<li><p><code>"EEE"</code>: one covariance matrix shared by all profiles;</p></li>
-<li><p><code>"VVV"</code>: a covariance matrix per profile.</p></li>
-</ul><p><code>NULL</code> (default) follows the other structure arguments
+no covariances (in third place). VVI is fitted when no structure
+argument is given. <code>NULL</code> (default) follows the other structure arguments
 (<code>variance_model</code>, <code>covariance_model</code>, <code>volume</code>, <code>shape</code> and
 <code>orientation</code>); giving <code>model</code> with any of them is an error.</p></dd>
 
 
 <dt id="arg-select-start">select_start<a class="anchor" aria-label="anchor" href="#arg-select-start"></a></dt>
-<dd><p>Which start is reported (see <em>Starts and convergence</em>):</p><ul><li><p><code>"likelihood"</code> (default): the start with the highest log likelihood,
-whether or not it converged. Among starts within the convergence
-tolerance of the highest, a converged one is preferred;</p></li>
-<li><p><code>"converged"</code>: the start with the highest log likelihood among those
-that converged, or among all starts when none converged.</p></li>
-</ul></dd>
+<dd><p>Which start is reported (see <em>Starts and
+convergence</em>). <code>"likelihood"</code> (default) reports the highest log
+likelihood, converged or not, preferring a converged start within the
+convergence tolerance of it; <code>"converged"</code> reports the highest among the
+converged starts, or among all when none converged.</p></dd>
 
 
 <dt id="arg-prior">prior<a class="anchor" aria-label="anchor" href="#arg-prior"></a></dt>
@@ -380,37 +362,29 @@ outliers and scatter no Gaussian profile explains. See <em>Prior and noise</em>.
 
 
 <dt id="arg-acceleration">acceleration<a class="anchor" aria-label="anchor" href="#arg-acceleration"></a></dt>
-<dd><p>How EM is run:</p><ul><li><p><code>"squarem"</code> (default): EM accelerated with SQUAREM, which usually
-needs fewer iterations and never lowers the likelihood;</p></li>
-<li><p><code>"none"</code>: plain EM, which fits with <code>prior</code> or membership covariates
-always use.</p></li>
-</ul></dd>
+<dd><p><code>"squarem"</code> (default) accelerates EM with SQUAREM,
+which usually needs fewer iterations and never lowers the likelihood;
+<code>"none"</code> runs plain EM, which fits with <code>prior</code> or membership covariates
+always use.</p></dd>
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p>The kind of two-level model. The families other than
-<code>"profiles"</code> take few of the other arguments and return a different
-class (see <em>Model families</em>):</p><ul><li><p><code>"profiles"</code> (default): the model described above, with profiles of
-rows and group classes that differ in their profile proportions;</p></li>
-<li><p><code>"additive"</code>: group classes only, which differ in their indicator means;</p></li>
-<li><p><code>"dispersion"</code>: group classes only, which differ in their
-within-group variances;</p></li>
-<li><p><code>"additive_dispersion"</code>: group classes only, which differ in both;</p></li>
-<li><p><code>"restricted_cross_level"</code>: profiles and group classes estimated from the
-same indicators, with the profile proportions equal across group classes;</p></li>
-<li><p><code>"full_cross_level"</code>: the same, with profile proportions that differ
-between group classes.</p></li>
-</ul></dd>
+<dd><p>The kind of two-level model (see <em>Model families</em> for the
+arguments and classes of the others). <code>"profiles"</code> (default) is the
+model described above. <code>"additive"</code>, <code>"dispersion"</code> and
+<code>"additive_dispersion"</code> have group classes only, which differ in their
+indicator means, their within-group variances, or both.
+<code>"restricted_cross_level"</code> estimates profiles and group classes from the
+same indicators with profile proportions equal across group classes;
+<code>"full_cross_level"</code> lets the proportions differ.</p></dd>
 
 
 <dt id="arg-between-variance">between_variance<a class="anchor" aria-label="anchor" href="#arg-between-variance"></a></dt>
 <dd><p>For the additive, additive-dispersion and
 cross-level families only (an error with the others): whether the
-variances of the group intercepts differ between group classes.</p><ul><li><p><code>"varying"</code> (default): each group class has its own between-group
-variances;</p></li>
-<li><p><code>"equal"</code>: one set shared by all group classes, the only value the
-dispersion family takes.</p></li>
-</ul></dd>
+variances of the group intercepts differ between group classes:
+<code>"varying"</code> (default) or <code>"equal"</code>, the only value the dispersion
+family takes.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -422,17 +396,15 @@ unit equally. See <em>Weights</em>.</p></dd>
 
 <dt id="arg-ordinal">ordinal<a class="anchor" aria-label="anchor" href="#arg-ordinal"></a></dt>
 <dd><p>Indicators modelled as ordinal (an ordered factor or
-integers): an adjacent-category logit with category intercepts shared
-by all profiles and one location per profile, Latent GOLD's default
-ordinal model, with <code>(K - 1) + (C - 1)</code> parameters per indicator against
-<code>K * (C - 1)</code> for <code>categorical</code> (<code>K</code> profiles, <code>C</code> categories). An
-unused factor level warns; drop it with <code><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels()</a></code>.</p></dd>
+integers), under <code>ordinal_model</code>, with category parameters shared by all
+profiles and one location per profile: <code>(C - 1) + (K - 1)</code> parameters
+per indicator against <code>K * (C - 1)</code> for <code>categorical</code> (<code>K</code> profiles, <code>C</code>
+categories). An unused factor level warns; drop it with <code><a href="https://rdrr.io/r/base/droplevels.html" class="external-link">droplevels()</a></code>.</p></dd>
 
 
 <dt id="arg-count">count<a class="anchor" aria-label="anchor" href="#arg-count"></a></dt>
 <dd><p>Indicators holding non-negative whole numbers, modelled as
-Poisson with one mean per profile, or negative binomial under
-<code>count_model</code>.</p></dd>
+Poisson with one mean per profile, or as set by <code>count_model</code>.</p></dd>
 
 
 <dt id="arg-count-model">count_model<a class="anchor" aria-label="anchor" href="#arg-count-model"></a></dt>
@@ -441,37 +413,72 @@ profile; without such indicators it is ignored, with a warning:</p><ul><li><p><c
 <li><p><code>"negative_binomial"</code>: the variance is <code>mu + alpha * mu^2</code> (NB2), for
 counts more dispersed than a Poisson within a profile. A dispersion
 <code>alpha</code> estimated at zero is a boundary solution.</p></li>
+<li><p><code>"zero_inflated_poisson"</code>, <code>"zero_inflated_negative_binomial"</code>: the
+Poisson or NB2 count with excess zeros, a zero with probability <code>pi</code>
+(the inflation, one per profile and indicator) and the count otherwise
+(Lambert, 1992); Mplus's <code>COUNT ARE u (i)</code> and <code>(nbi)</code>. The value
+names are those of <code><a href="mixture_regression.html">mixture_regression()</a></code>'s <code>family</code>.</p></li>
 </ul></dd>
 
 
 <dt id="arg-count-dispersion">count_dispersion<a class="anchor" aria-label="anchor" href="#arg-count-dispersion"></a></dt>
-<dd><p>Under <code>count_model = "negative_binomial"</code>,
-whether the dispersion differs between profiles:</p><ul><li><p><code>"varying"</code> (default): one dispersion per profile;</p></li>
-<li><p><code>"equal"</code>: one dispersion shared by all profiles.</p></li>
+<dd><p>Under a negative-binomial <code>count_model</code>, one
+dispersion per profile (<code>"varying"</code>, default) or one shared (<code>"equal"</code>).</p></dd>
+
+
+<dt id="arg-censored">censored<a class="anchor" aria-label="anchor" href="#arg-censored"></a></dt>
+<dd><p>Indicators modelled as censored normal (Tobit; Tobin,
+1958): a normal variable with a mean per profile, observed only within
+bounds, so that a value at a bound stands for every value beyond it.
+The bounds are the indicator's observed minimum and maximum, as in Mplus
+(<code>CENSORED ARE y (b)</code> / <code>(a)</code>) and in <code><a href="mixture_regression.html">mixture_regression()</a></code>. The
+variances follow <code>variance_model</code>: one per profile under <code>"varying"</code>,
+one shared under <code>"equal"</code>. Read with <code>get_results(fit, "censored")</code>.</p></dd>
+
+
+<dt id="arg-censoring">censoring<a class="anchor" aria-label="anchor" href="#arg-censoring"></a></dt>
+<dd><p>Where the <code>censored</code> indicators are censored, with the
+values of <code><a href="mixture_regression.html">mixture_regression()</a></code>'s argument of the same name:
+<code>"below"</code> (default) at the minimum, <code>"above"</code> at the maximum, <code>"both"</code>
+at both. One value applies to every censored indicator; a vector named
+by the censored indicators gives each its own.</p></dd>
+
+
+<dt id="arg-ordinal-model">ordinal_model<a class="anchor" aria-label="anchor" href="#arg-ordinal-model"></a></dt>
+<dd><p>The model of the <code>ordinal</code> indicators:</p><ul><li><p><code>"adjacent"</code> (default): the adjacent-category logit, Latent GOLD's
+default ordinal model, with category intercepts;</p></li>
+<li><p><code>"cumulative"</code>: the cumulative-link (proportional-odds) model of
+McCullagh (1980), <code>P(Y &lt;= c | k) = F(tau_c - eta_k)</code>, with thresholds
+<code>tau</code> shared by all profiles and the last profile's location <code>eta</code>
+zero; Mplus's class thresholds held parallel across classes, Latent
+GOLD's <code>cumlogit</code> and <code>probit</code> scale types. The ordinal table adds each
+profile's own thresholds <code>tau_c - eta_k</code>.</p></li>
 </ul></dd>
+
+
+<dt id="arg-link">link<a class="anchor" aria-label="anchor" href="#arg-link"></a></dt>
+<dd><p>The link <code>F</code> of the cumulative ordinal model: <code>"logit"</code>
+(default) or <code>"probit"</code>. The adjacent-category model is a logit model,
+so <code>link = "probit"</code> is refused with it.</p></dd>
 
 
 <dt id="arg-scaling">scaling<a class="anchor" aria-label="anchor" href="#arg-scaling"></a></dt>
-<dd><p>How to scale the continuous indicators before fitting, at
-the same levels as <code>centering</code>; with the matching centring these are
-z-scores (see <em>Scale</em>):</p><ul><li><p><code>"none"</code> (default): fit them as supplied;</p></li>
-<li><p><code>"grand"</code>: divide each indicator by its standard deviation over the
-sample;</p></li>
-<li><p><code>"person"</code>: divide by each group's own standard deviation.</p></li>
-</ul></dd>
+<dd><p>How to scale the continuous indicators before fitting
+(see <em>Scale</em>): <code>"none"</code> (default), <code>"grand"</code> (divide by the sample
+standard deviation) or <code>"person"</code> (by each group's own). With the
+matching <code>centering</code> these are z-scores.</p></dd>
 
 
 <dt id="arg-drop-empty">drop_empty<a class="anchor" aria-label="anchor" href="#arg-drop-empty"></a></dt>
 <dd><p><code>TRUE</code> (default) leaves rows with no observed indicator,
-and groups made only of such rows, out of the sample sizes, entropies
-and classification tables, as Mplus does, keeping their rows with <code>NA</code>
-in the assignment tables. <code>FALSE</code> counts them in the entropies, the
-tables and the number of groups, so the criteria over groups and those
-using the entropy change; the number of rows in the individual-level
-criteria stays the informative rows for profile and class models. For
-transition models, <code>FALSE</code> also counts all positive-weight rows in the
-individual-level BIC. Estimation is the same either way;
-fits with different settings are not compared.</p></dd>
+and groups made only of them, out of the sample sizes, entropies and
+classification tables, as Mplus does; their rows stay in the assignment
+tables with <code>NA</code>. <code>FALSE</code> counts them in the entropies, the tables and
+the number of groups, which changes the group-level and entropy-based
+criteria; the individual-level criteria still count informative rows,
+except in transition models, whose BIC then counts all positive-weight
+rows. Estimation is unchanged; fits with different settings are not
+compared.</p></dd>
 
 
 <dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
@@ -503,12 +510,13 @@ zero; <code><a href="lca.html">lca()</a></code> describes it under <em>Direct ef
 
 
 <dt id="arg-search">search<a class="anchor" aria-label="anchor" href="#arg-search"></a></dt>
-<dd><p>How the starting values are searched:</p><ul><li><p><code>"kmeans"</code>: every one of the <code>n_starts</code> starts is run to convergence;</p></li>
-<li><p><code>"emEM"</code>: a larger pool of <code>n_screen</code> starts is screened with a short EM run each (<code>screen_iter</code> iterations, 20 by default), and only the first start and the best of the rest, <code>n_starts</code> in all, are run to convergence;</p></li>
-<li><p><code>NULL</code> (default): <code>"emEM"</code> when the continuous indicators share one
-covariance matrix across profiles (EII, EEI or EEE), <code>"kmeans"</code>
-otherwise, including for models without continuous indicators.</p></li>
-</ul></dd>
+<dd><p>How the starting values are searched. <code>"kmeans"</code> runs all
+<code>n_starts</code> starts to convergence. <code>"emEM"</code> screens a pool of <code>n_screen</code>
+starts with a short EM run each (<code>screen_iter</code> iterations) and runs the
+first start and the best of the rest, <code>n_starts</code> in all, to
+convergence. <code>NULL</code> (default) is <code>"emEM"</code> when the profiles share one
+covariance matrix (EII, EEI or EEE) and <code>"kmeans"</code> otherwise, including
+for models without continuous indicators.</p></dd>
 
 
 <dt id="arg-n-screen">n_screen<a class="anchor" aria-label="anchor" href="#arg-n-screen"></a></dt>
@@ -519,12 +527,10 @@ the search is <code>"kmeans"</code>, whether requested or resolved from the defa
 
 <dt id="arg-boundary">boundary<a class="anchor" aria-label="anchor" href="#arg-boundary"></a></dt>
 <dd><p>Whether a start with a variance at <code>min_variance</code> may be
-reported:</p><ul><li><p><code>"allow"</code> (default): it may, as in Mplus, with a <code>latents_boundary</code>
-warning;</p></li>
-<li><p><code>"exclude"</code>: the reported start is chosen among the starts with no
-variance at the bound. When every start is at the bound the best of
-them is reported, with a <code>latents_all_starts_boundary</code> warning.</p></li>
-</ul></dd>
+reported. <code>"allow"</code> (default) reports it, as Mplus does, with a
+<code>latents_boundary</code> warning. <code>"exclude"</code> chooses among the starts with no
+variance at the bound; when every start is at the bound the best is
+reported with a <code>latents_all_starts_boundary</code> warning.</p></dd>
 
 
 <dt id="arg-constraints">constraints<a class="anchor" aria-label="anchor" href="#arg-constraints"></a></dt>
@@ -533,7 +539,7 @@ probabilities; see <code><a href="lca.html">lca()</a></code>, which documents th
 
 
 <dt id="arg-screen-iter">screen_iter<a class="anchor" aria-label="anchor" href="#arg-screen-iter"></a></dt>
-<dd><p>For <code>search = "emEM"</code> only, the EM iterations each screened start runs before the best <code>n_starts</code> are kept (default 20, at most <code>max_iter</code>). With <code>n_screen</code> and <code>n_starts</code> it reproduces Mplus <code>STARTS = n_screen n_starts; STITERATIONS = screen_iter</code>; Latent GOLD's <code>sets</code> and <code>iterations</code> are close, but add a second stage for the best tenth.</p></dd>
+<dd><p>For <code>search = "emEM"</code> only, the EM iterations each screened start runs before the best <code>n_starts</code> are kept (default 20, at most <code>max_iter</code>). With <code>n_screen</code> and <code>n_starts</code> it corresponds to Mplus <code>STARTS = n_screen n_starts; STITERATIONS = screen_iter</code>, except that a start stops at the end of the accelerated EM cycle that reaches <code>screen_iter</code>, at most two iterations later; Latent GOLD's <code>sets</code> and <code>iterations</code> are close, but add a second stage for the best tenth.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -721,6 +727,15 @@ profile-probability tables have profile-0 rows, while the measurement tables
 describe the Gaussian profiles only. Inference, the three-step functions,
 <code><a href="bootstrap_lrt.html">bootstrap_lrt()</a></code>, <code><a href="starting_values.html">starting_values()</a></code>, <code><a href="fit_staged.html">fit_staged()</a></code>, bivariate residuals
 and the posterior plots refuse a noise fit.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Lambert, D. (1992). Zero-inflated Poisson regression, with an application
+to defects in manufacturing. <em>Technometrics</em>, 34(1), 1-14.</p>
+<p>McCullagh, P. (1980). Regression models for ordinal data. <em>Journal of the
+Royal Statistical Society: Series B</em>, 42(2), 109-142.</p>
+<p>Tobin, J. (1958). Estimation of relationships for limited dependent
+variables. <em>Econometrica</em>, 26(1), 24-36.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

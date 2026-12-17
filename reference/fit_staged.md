@@ -187,10 +187,11 @@ fit_staged(
 
   For `search = "emEM"` only, the EM iterations each screened start runs
   before the best `n_starts` are kept (default 20, at most `max_iter`).
-  With `n_screen` and `n_starts` it reproduces Mplus
-  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent
-  GOLD's `sets` and `iterations` are close, but add a second stage for
-  the best tenth.
+  With `n_screen` and `n_starts` it corresponds to Mplus
+  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`, except that
+  a start stops at the end of the accelerated EM cycle that reaches
+  `screen_iter`, at most two iterations later; Latent GOLD's `sets` and
+  `iterations` are close, but add a second stage for the best tenth.
 
 ## Value
 

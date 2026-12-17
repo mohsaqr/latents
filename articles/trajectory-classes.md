@@ -100,7 +100,7 @@ enumerate_regressions(score ~ wave, growth_scores, n_classes = 1:5,
 #>  n_classes n_group_classes log_likelihood n_parameters   bic   icl entropy smallest_share
 #>          1               1          -6629            3 13276 13276      NA         1.0000
 #>          2               1          -6080            7 12199 12210  0.9725         0.3263
-#>          3               1          -5890           11 11842 11897  0.9156         0.3178
+#>          3               1          -5890           11 11842 11897  0.9156         0.3177
 #>          4               1          -5778           15 11641 11689  0.9419         0.1376
 #>          5               1          -5658           19 11425 11487  0.9359         0.1248
 #>  converged best_bic
@@ -129,21 +129,21 @@ fit
 #> Mixture of gaussian regressions: 3 classes (one class per `student`)
 #> score ~ wave
 #> 1844 rows in 300 groups | log likelihood -5848.9651 | BIC 11772.08 | entropy 0.917
-#> Converged: TRUE | iterations: 22 | best likelihood reached by 9 of 9 completed starts (9 run)
+#> Converged: TRUE | iterations: 15 | best likelihood reached by 9 of 9 completed starts (9 run)
 #> 
 #> Classes
 #> 
 #> Class    Share  Expected  Groups assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  ---------------  --------------  -----------
-#> Class 1  0.345    103.43              104           0.945         5.16
+#> Class 1  0.345    103.45              104           0.945         5.16
 #> Class 2  0.336    100.81              101           0.989         5.16
-#> Class 3  0.319     95.76               95           0.949         4.71
+#> Class 3  0.319     95.74               95           0.949         4.71
 #> 
 #> Regression coefficients (95% CI)
 #> 
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
-#> Class 1  Intercept     61.00  [60.00, 62.01]  <.001
+#> Class 1  Intercept     61.00  [60.00, 62.00]  <.001
 #> Class 1  wave           1.05  [ 0.80,  1.31]  <.001
 #> Class 2  Intercept     57.87  [57.12, 58.63]  <.001
 #> Class 2  wave          -2.35  [-2.56, -2.14]  <.001
@@ -163,17 +163,17 @@ get_results(fit, "classes")
 #> 
 #> Class    Share  Expected  Groups assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  ---------------  --------------  -----------
-#> Class 1  0.345    103.43              104           0.945         5.16
+#> Class 1  0.345    103.45              104           0.945         5.16
 #> Class 2  0.336    100.81              101           0.989         5.16
-#> Class 3  0.319     95.76               95           0.949         4.71
+#> Class 3  0.319     95.74               95           0.949         4.71
 get_results(fit, "membership")
 #> Class membership (log odds, 95% CI)
 #> 
 #> Class    Term        Estimate          95% CI      p  Odds ratio
 #> -------  ----------  --------  --------------  -----  ----------
-#> Class 2  Intercept      -0.28  [-0.62,  0.06]   .109            
+#> Class 2  Intercept      -0.28  [-0.63,  0.06]   .109            
 #> Class 2  motivation     -1.01  [-1.39, -0.62]  <.001        0.36
-#> Class 3  Intercept      -0.30  [-0.69,  0.09]   .127            
+#> Class 3  Intercept      -0.30  [-0.69,  0.08]   .126            
 #> Class 3  motivation      0.62  [ 0.26,  0.99]  <.001        1.87
 get_results(fit, "recovery", data = growth_scores, truth = "trajectory")
 #> Recovery of a known classification
@@ -315,9 +315,9 @@ get_results(pass_fit, "coefficients")
 #> -------  ---------  --------  --------------  -----  ----------
 #> Class 1  Intercept     -0.74  [-1.14, -0.35]  <.001            
 #> Class 1  wave          -0.75  [-1.07, -0.43]  <.001        0.47
-#> Class 2  Intercept     -3.85  [-4.80, -2.91]  <.001            
+#> Class 2  Intercept     -3.85  [-4.79, -2.90]  <.001            
 #> Class 2  wave           1.14  [ 0.90,  1.39]  <.001        3.13
-#> Class 3  Intercept      1.28  [ 0.40,  2.17]   .004            
+#> Class 3  Intercept      1.29  [ 0.40,  2.17]   .004            
 #> Class 3  wave           0.42  [ 0.13,  0.71]   .005        1.52
 ```
 
@@ -357,18 +357,18 @@ get_results(band_fit, "coefficients")
 #> 
 #> Class    Term                   Estimate             95% CI      p  Odds ratio
 #> -------  ---------------------  --------  -----------------  -----  ----------
-#> Class 1  Threshold low|middle      1.107  [  0.663,  1.550]  <.001            
-#> Class 1  Threshold middle|high     3.396  [  2.781,  4.010]  <.001            
-#> Class 1  Threshold high|top        5.848  [  5.079,  6.617]  <.001            
-#> Class 1  wave                      1.168  [  1.012,  1.323]  <.001        3.21
+#> Class 1  Threshold low|middle      1.105  [  0.659,  1.550]  <.001            
+#> Class 1  Threshold middle|high     3.393  [  2.773,  4.013]  <.001            
+#> Class 1  Threshold high|top        5.845  [  5.070,  6.620]  <.001            
+#> Class 1  wave                      1.167  [  1.011,  1.324]  <.001        3.21
 #> Class 2  Threshold low|middle     -2.115  [ -2.484, -1.745]  <.001            
-#> Class 2  Threshold middle|high     0.100  [ -0.205,  0.404]   .520            
-#> Class 2  Threshold high|top        2.913  [  2.195,  3.630]  <.001            
+#> Class 2  Threshold middle|high     0.100  [ -0.205,  0.404]   .521            
+#> Class 2  Threshold high|top        2.912  [  2.195,  3.630]  <.001            
 #> Class 2  wave                     -0.822  [ -0.951, -0.692]  <.001        0.44
-#> Class 3  Threshold low|middle     -6.246  [-13.827,  1.335]   .106            
-#> Class 3  Threshold middle|high    -1.538  [ -2.106, -0.971]  <.001            
-#> Class 3  Threshold high|top        0.802  [  0.403,  1.202]  <.001            
-#> Class 3  wave                      0.241  [  0.137,  0.346]  <.001        1.27
+#> Class 3  Threshold low|middle     -6.299  [-14.510,  1.912]   .133            
+#> Class 3  Threshold middle|high    -1.541  [ -2.112, -0.969]  <.001            
+#> Class 3  Threshold high|top        0.801  [  0.399,  1.203]  <.001            
+#> Class 3  wave                      0.241  [  0.136,  0.346]  <.001        1.27
 ```
 
 The plot shows each class’s expected band (1 = low to 4 = top), and the
@@ -408,9 +408,9 @@ three_step(straight, data = growth_scores, outcome = "motivation",
 #> 
 #> Class  vs  Difference        95% CI      p  p (BH)
 #> -----  --  ----------  ------------  -----  ------
-#>     2   1        0.71  [0.46, 0.96]  <.001   <.001
+#>     2   1        0.71  [0.47, 0.96]  <.001   <.001
 #>     3   1        1.22  [0.96, 1.48]  <.001   <.001
-#>     3   2        0.51  [0.24, 0.79]  <.001   <.001
+#>     3   2        0.50  [0.23, 0.78]  <.001   <.001
 ```
 
 All three pairs of classes differ in motivation (Benjamini-Hochberg

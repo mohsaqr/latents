@@ -35,7 +35,7 @@ membership and outcomes while holding the estimated parameters fixed."><meta pro
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -327,19 +327,19 @@ ignores.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="mixture_regression.html">mixture_regression</a></span><span class="op">(</span><span class="va">score</span> <span class="op">~</span> <span class="va">hours</span>, data <span class="op">=</span> <span class="va">study_hours</span>, n_classes <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>                          n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>hours <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"class_response"</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   row   class     prior   fitted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1   1 class_1 0.5645888 43.49393</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2   2 class_1 0.5645888 80.00640</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3   1 class_2 0.4354112 56.52305</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4   2 class_2 0.4354112 62.96629</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   row   class    prior   fitted</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   1 class_1 0.564339 43.49118</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   2 class_1 0.564339 80.00885</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3   1 class_2 0.435661 56.51905</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4   2 class_2 0.435661 62.97079</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">fit</span>, nsim <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>      sim_1    sim_2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 85.96107 84.66292</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 43.06356 61.01025</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 57.86180 62.03635</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 51.20585 72.29776</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 78.31739 84.47418</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6 59.89100 71.01171</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 85.96206 84.66432</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 43.06220 61.00767</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 57.86540 62.04076</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4 51.20688 72.30291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 78.32310 84.47794</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 59.89101 71.00800</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Predict an individual trajectory conditional on observed scores.</span></span></span>
 <span class="r-in"><span><span class="va">growth</span> <span class="op">&lt;-</span> <span class="fu"><a href="mixture_regression.html">mixture_regression</a></span><span class="op">(</span><span class="va">score</span> <span class="op">~</span> <span class="va">wave</span>, data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset</a></span><span class="op">(</span><span class="va">growth_scores</span>, <span class="va">student</span> <span class="op">&lt;=</span> <span class="fl">60</span><span class="op">)</span>,</span></span>

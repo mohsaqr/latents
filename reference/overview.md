@@ -97,32 +97,32 @@ overview(fit, plots = FALSE)
 #> AIC             6302.01
 #> BIC             6335.63
 #> SABIC           6313.40
-#> ICL             7030.42
+#> ICL             7030.48
 #> Entropy         0.443
-#> Smallest class  43.5%
+#> Smallest class  43.6%
 #> Converged       yes
 #> 
 #> Regression coefficients (95% CI)
 #> 
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
-#> Class 1  Intercept     34.37  [32.96, 35.78]  <.001
+#> Class 1  Intercept     34.36  [32.95, 35.77]  <.001
 #> Class 1  hours          4.56  [ 4.36,  4.77]  <.001
-#> Class 2  Intercept     54.91  [52.77, 57.05]  <.001
+#> Class 2  Intercept     54.91  [52.76, 57.05]  <.001
 #> Class 2  hours          0.81  [ 0.47,  1.14]  <.001
 #> 
 #> Classes
 #> 
 #> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  -------------  --------------  -----------
-#> Class 1  0.565    508.10            573           0.789         5.24
-#> Class 2  0.435    391.90            327           0.829         6.89
+#> Class 1  0.564    507.90            573           0.789         5.24
+#> Class 2  0.436    392.10            327           0.829         6.89
 #> 
 #> Class membership (log odds, 95% CI)
 #> 
 #> Class    Term       Estimate         95% CI     p
 #> -------  ---------  --------  -------------  ----
-#> Class 2  Intercept     -0.26  [-0.54, 0.02]  .068
+#> Class 2  Intercept     -0.26  [-0.54, 0.02]  .069
 #> 
 #> 
 #> Diagnostics: Mixture of gaussian regressions, 2 classes (one class per row)
@@ -130,11 +130,11 @@ overview(fit, plots = FALSE)
 #> 
 #> Estimation
 #>   ok     best start converged                                yes                      
-#>   info   best log likelihood reached by                      3 of 3 starts            
-#>   ok     starts failed or unfinished                         0 of 3 (1 screened)      
+#>   info   best log likelihood reached by                      4 of 4 starts            
+#>   ok     starts failed or unfinished                         0 of 4                   
 #> 
 #> Class size
-#>   info   smallest class                         individuals  43.5% (n = 392, class 2) 
+#>   info   smallest class                         individuals  43.6% (n = 392, class 2) 
 #>   info   modal vs estimated proportions         individuals  largest gap 0.072        
 #>   ok     classes with no assigned unit          individuals  0 of 2                   
 #> 

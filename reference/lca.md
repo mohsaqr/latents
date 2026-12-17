@@ -64,8 +64,11 @@ lca(
   - `missing`: `"error"` (default) stops when an indicator has a missing
     value; `"fiml"` keeps every row and uses the responses it has.
 
-  - `ordinal`, `count`: indicators in `vars` modelled as ordered
-    categories or as counts instead of as unordered categories.
+  - `ordinal`, `count`, `censored`: indicators in `vars` modelled as
+    ordered categories, as counts or as censored-normal values instead
+    of as unordered categories, with `ordinal_model`, `link`,
+    `count_model` and `censoring` as under
+    [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md).
 
   - `local_dependence`: pairs of indicators, written `"item1:item2"`,
     that stay associated within a class; a named list,

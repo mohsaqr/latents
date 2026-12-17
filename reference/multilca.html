@@ -25,7 +25,7 @@ information about classification uncertainty."><meta property="og:image" content
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -139,8 +139,10 @@ class proportions.</p></dd>
 <dd><p>Further arguments, passed to <code><a href="multilpa.html">multilpa()</a></code>, which documents all
 of them. The ones used most often:</p><ul><li><p><code>missing</code>: <code>"error"</code> (default) stops when an indicator has a missing
 value; <code>"fiml"</code> keeps every row and uses the responses it has.</p></li>
-<li><p><code>ordinal</code>, <code>count</code>: indicators in <code>vars</code> modelled as ordered
-categories or as counts; the remaining indicators are categorical.</p></li>
+<li><p><code>ordinal</code>, <code>count</code>, <code>censored</code>: indicators in <code>vars</code> modelled as
+ordered categories, as counts or as censored-normal values (with
+<code>ordinal_model</code>, <code>link</code>, <code>count_model</code> and <code>censoring</code>); the remaining
+indicators are categorical.</p></li>
 <li><p><code>n_starts</code> (default 10), <code>seed</code>, <code>max_iter</code> and <code>tol</code>: the number of
 starts, the seed that makes them reproducible, and the limits of each
 start.</p></li>

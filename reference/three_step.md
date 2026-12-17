@@ -29,7 +29,7 @@ three_step(
   ci_level = 0.95,
   contrast = c("none", "pairs", "overall"),
   adjust = c("BH", "holm", "hochberg", "hommel", "bonferroni", "BY", "none"),
-  vcov_type = c("cluster", "independent"),
+  vcov_type = c("cluster", "independent", "observed"),
   variance = c("varying", "equal"),
   step_one = c("fixed", "estimated"),
   missing = c("error", "exclude")
@@ -172,13 +172,19 @@ three_step(
 
 - vcov_type:
 
-  Which units the sandwich variance treats as independent:
+  The variance of the estimates. The first two are sandwich variances
+  and differ in the units they treat as independent:
 
   - `"cluster"` (default): the fit's groups (the persons of a transition
     fit or a trajectory model), as the nesting requires. For a
     single-level fit every observation is its own group;
 
-  - `"independent"`: every observation, ignoring the nesting.
+  - `"independent"`: every observation, ignoring the nesting;
+
+  - `"observed"`: the inverse of the observed information of the
+    step-three model, which also ignores the nesting. Only for
+    `method = "ml"` with a numeric outcome; these are the errors Mplus
+    reports for DU3STEP and DE3STEP under `ESTIMATOR = ML`.
 
 - variance:
 
@@ -343,6 +349,20 @@ needed by this correction; use `step_one = "fixed"` to report inference
 conditional on that measurement. Neither option includes the uncertainty
 of having selected the class solution.
 
+## Plot
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the result
+returns a ggplot: with `contrast = "none"`, the mean of the outcome in
+each class, or the probability of each category; with `"pairs"`, a
+forest plot of the differences against a line at zero. The estimates,
+intervals and p-values (adjusted as `adjust` says) stand beside the
+points. Rows with a p-value below `1 - ci_level` are shaded, with a
+filled point. `main` and `subtitle` replace the titles, and
+[`subset()`](https://rdrr.io/r/base/subset.html) keeps some of the rows.
+The classes have the names and colours of
+[`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md).
+`contrast = "overall"` has no plot (`latents_nothing_to_plot`).
+
 ## Known classes
 
 On a fit with known classes the classification errors are pooled over
@@ -404,12 +424,15 @@ three_step(fit, example_data, "y")
 #> -----  ------  ----------------  ----  -----------
 #>     1  -0.069  [-0.463,  0.325]  0.20       182.74
 #>     2   9.972  [ 9.531, 10.412]  0.22       170.37
-three_step(fit, example_data, "y", contrast = "pairs")
+pairs <- three_step(fit, example_data, "y", contrast = "pairs")
+pairs
 #> Distal outcome: class differences (bch, 95% CI)
 #> 
 #> Class  vs  Difference         95% CI      p  p (BH)
 #> -----  --  ----------  -------------  -----  ------
 #>     2   1       10.04  [9.37, 10.72]  <.001   <.001
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(pairs)
+
 # A categorical outcome: its probability in each class.
 example_data <- transform(example_data, passed = y + rnorm(400, sd = 6) > 5)
 three_step(fit, example_data, "passed")

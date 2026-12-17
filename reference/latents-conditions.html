@@ -15,7 +15,7 @@ result. Messages provide progress updates or supplementary information."><meta p
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -200,7 +200,10 @@ short-panel transition specification. Raised as a warning, and the fit
 returned, for a model of complete categorical and ordinal indicators
 with one group class that has more free parameters than free cells of
 its table (negative degrees of freedom); a model with membership
-covariates is not judged by that count.</p></dd>
+covariates is not judged by that count. Raised as a warning too by
+<code><a href="fmm.html">fmm()</a></code> and <code><a href="enumerate_fmm.html">enumerate_fmm()</a></code> for a latent class factor analysis
+(FMM-1) whose fitted factor means span fewer dimensions than it has
+factors, leaving loadings the likelihood does not depend on.</p></dd>
 
 <dt><code>latents_all_starts_failed</code></dt>
 <dd><p>Every EM start failed, so no fit was
@@ -621,6 +624,10 @@ are unreliable.</p></dd>
 decreased beyond rounding error. This indicates a defect and should be
 reported.</p></dd>
 
+<dt><code>latents_not_polished</code></dt>
+<dd><p><code><a href="polish.html">polish()</a></code> found no point with a higher
+log-likelihood than the fit it was given, which is returned unchanged.</p></dd>
+
 <dt><code>latents_unconverged</code></dt>
 <dd><p>The selected start did not satisfy the
 convergence criterion before <code>max_iter</code>, or an inference check found a
@@ -681,6 +688,14 @@ cross-level models check both Gaussian levels. The estimate is
 returned unchanged. See <code>get_results(fit, "gaussian_diagnostics")</code> for
 continuous covariance and support diagnostics; none supplies an
 automatic spike classification or an identification guarantee.</p></dd>
+
+<dt><code>latents_collinear_references</code></dt>
+<dd><p><code><a href="fmm.html">fmm()</a></code> or <code><a href="enumerate_fmm.html">enumerate_fmm()</a></code>
+with two or more factors, no pattern and a model of Clark et al.: the
+first <code>n_factors</code> indicators, the references, define factors that
+correlate beyond 0.95, so the factor covariances are nearly singular
+and EM may not converge. Put an indicator of each factor first in
+<code>vars</code>, or name each factor's indicators in <code>n_factors</code>.</p></dd>
 
 <dt><code>latents_all_starts_boundary</code></dt>
 <dd><p><code>boundary = "exclude"</code> found every

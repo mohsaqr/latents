@@ -37,7 +37,7 @@ improvement in likelihood supports the more complex specification."><meta proper
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -175,7 +175,9 @@ given, the caller's random-number state is restored on exit.</p></dd>
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
 <dd><p>Further arguments to <code><a href="mixture_regression.html">mixture_regression()</a></code>, used for every
 model:</p><ul><li><p><code>family</code>: <code>"gaussian"</code> (default), <code>"binomial"</code>, <code>"poisson"</code>,
-<code>"negative_binomial"</code> or <code>"ordinal"</code>;</p></li>
+<code>"negative_binomial"</code>, <code>"zero_inflated_poisson"</code>,
+<code>"zero_inflated_negative_binomial"</code>, <code>"ordinal"</code>, <code>"censored_normal"</code>
+or <code>"nominal"</code>, and <code>link</code> for a binomial or ordinal outcome;</p></li>
 <li><p><code>id</code> and <code>class_level</code>: <code>"observation"</code> (default, a class per row) or
 <code>"group"</code> (a class per unit of <code>id</code>);</p></li>
 <li><p><code>variance</code>: <code>"varying"</code> (default) or <code>"equal"</code>, and for a growth
@@ -281,35 +283,35 @@ replicates are valid (the p-value is then <code>NA</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  n_classes n_group_classes log_likelihood n_parameters  bic  icl entropy</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          1               1          -3245            3 6510 6510      NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          2               1          -3144            7 6336 7031  0.4430</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          3               1          -3133           11 6341 7271  0.5293</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          2               1          -3144            7 6336 7030  0.4431</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          3               1          -3133           11 6341 7271  0.5295</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  smallest_share converged best_bic</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         1.00000      TRUE    FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.43587      TRUE     TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>         0.07512      TRUE    FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0.43566      TRUE     TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>         0.07499      TRUE    FALSE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> One model: get_results(x, "model", n_classes = ).</span>
 <span class="r-in"><span><span class="fu"><a href="get_results.html">get_results</a></span><span class="op">(</span><span class="va">classes</span>, <span class="st">"model"</span>, n_classes <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mixture of gaussian regressions: 2 classes (one class per row)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> score ~ hours</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE | iterations: 49 | best likelihood reached by 3 of 3 completed starts (6 run)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE | iterations: 26 | best likelihood reached by 6 of 6 completed starts (6 run)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Classes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  -----  --------  -------------  --------------  -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.72            573           0.789         5.24</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.28            327           0.829         6.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.90            573           0.789         5.24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.10            327           0.829         6.89</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression coefficients (95% CI)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Term       Estimate          95% CI      p</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  ---------  --------  --------------  -----</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  Intercept     34.36  [32.95, 35.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.57  [ 4.36,  4.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.90  [52.76, 57.04]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.48,  1.14]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.56  [ 4.36,  4.77]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.91  [52.76, 57.05]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.47,  1.14]  &lt;.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".</span>
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
@@ -324,8 +326,8 @@ replicates are valid (the p-value is then <code>NA</code>).</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1         1               1      -3244.958            3 6495.916 6510.323</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2         2               1      -3149.398            6 6310.797 6339.611</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   bic_rows    sabic      icl   entropy smallest_share converged</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 6510.323 6500.795 6510.323        NA        1.00000      TRUE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 6339.611 6320.556 7010.972 0.4619063        0.37308      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 6510.323 6500.795 6510.323        NA      1.0000000      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 6339.611 6320.556 7010.913 0.4619532      0.3729736      TRUE</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   n_best_replicated note best_bic blrt_statistic blrt_p_value blrt_replicates</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1                 6 &lt;NA&gt;    FALSE             NA           NA              NA</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2                 6 &lt;NA&gt;     TRUE        191.119          0.2               4</span>

@@ -75,23 +75,23 @@ fit
 #> Mixture of gaussian regressions: 2 classes (one class per row)
 #> score ~ hours
 #> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-#> Converged: TRUE | iterations: 47 | best likelihood reached by 6 of 6 completed starts (9 run)
+#> Converged: TRUE | iterations: 26 | best likelihood reached by 9 of 9 completed starts (9 run)
 #> 
 #> Classes
 #> 
 #> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  -------------  --------------  -----------
-#> Class 1  0.564    507.71            573           0.789         5.24
-#> Class 2  0.436    392.29            327           0.829         6.89
+#> Class 1  0.564    507.90            573           0.789         5.24
+#> Class 2  0.436    392.10            327           0.829         6.89
 #> 
 #> Regression coefficients (95% CI)
 #> 
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
 #> Class 1  Intercept     34.36  [32.95, 35.77]  <.001
-#> Class 1  hours          4.57  [ 4.36,  4.77]  <.001
-#> Class 2  Intercept     54.90  [52.76, 57.04]  <.001
-#> Class 2  hours          0.81  [ 0.48,  1.14]  <.001
+#> Class 1  hours          4.56  [ 4.36,  4.77]  <.001
+#> Class 2  Intercept     54.91  [52.76, 57.05]  <.001
+#> Class 2  hours          0.81  [ 0.47,  1.14]  <.001
 #> 
 #> Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".
 ```
@@ -114,8 +114,8 @@ get_results(fit, "classes")
 #> 
 #> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  -------------  --------------  -----------
-#> Class 1  0.564    507.71            573           0.789         5.24
-#> Class 2  0.436    392.29            327           0.829         6.89
+#> Class 1  0.564    507.90            573           0.789         5.24
+#> Class 2  0.436    392.10            327           0.829         6.89
 ```
 
 `get_results(fit, "assignments")` gives one row per observation. Because
@@ -161,9 +161,9 @@ classes
 #> 
 #>  n_classes n_group_classes log_likelihood n_parameters  bic  icl entropy smallest_share converged
 #>          1               1          -3245            3 6510 6510      NA        1.00000      TRUE
-#>          2               1          -3144            7 6336 7031  0.4430        0.43587      TRUE
-#>          3               1          -3133           11 6341 7271  0.5293        0.07512      TRUE
-#>          4               1          -3126           15 6354 7459  0.5573        0.07185      TRUE
+#>          2               1          -3144            7 6336 7030  0.4431        0.43566      TRUE
+#>          3               1          -3133           11 6341 7271  0.5295        0.07499      TRUE
+#>          4               1          -3126           15 6354 7458  0.5576        0.07168      TRUE
 #>  best_bic
 #>     FALSE
 #>      TRUE
@@ -228,14 +228,14 @@ students
 #> Mixture of binomial regressions: 2 classes (one class per `student`)
 #> passed ~ hours
 #> 900 rows in 150 groups | log likelihood -540.8146 | BIC 1111.69 | entropy 0.668
-#> Converged: TRUE | iterations: 16 | best likelihood reached by 9 of 9 completed starts (9 run)
+#> Converged: TRUE | iterations: 15 | best likelihood reached by 9 of 9 completed starts (9 run)
 #> 
 #> Classes
 #> 
 #> Class    Share  Expected  Groups assigned  Avg. posterior
 #> -------  -----  --------  ---------------  --------------
-#> Class 1  0.517     77.61               78           0.903
-#> Class 2  0.483     72.39               72           0.900
+#> Class 1  0.517     77.60               78           0.903
+#> Class 2  0.483     72.40               72           0.900
 #> 
 #> Regression coefficients (95% CI)
 #> 
@@ -243,8 +243,8 @@ students
 #> -------  ---------  --------  ----------------  -----  ----------
 #> Class 1  Intercept    -2.463  [-3.098, -1.827]  <.001            
 #> Class 1  hours         0.514  [ 0.391,  0.636]  <.001        1.67
-#> Class 2  Intercept     0.070  [-0.455,  0.596]   .793            
-#> Class 2  hours        -0.041  [-0.122,  0.040]   .318        0.96
+#> Class 2  Intercept     0.070  [-0.455,  0.595]   .794            
+#> Class 2  hours        -0.041  [-0.122,  0.040]   .319        0.96
 #> 
 #> Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".
 get_results(students, "membership")
@@ -252,7 +252,7 @@ get_results(students, "membership")
 #> 
 #> Class    Term        Estimate          95% CI      p  Odds ratio
 #> -------  ----------  --------  --------------  -----  ----------
-#> Class 2  Intercept      -0.15  [-0.88,  0.58]   .688            
+#> Class 2  Intercept      -0.15  [-0.88,  0.58]   .689            
 #> Class 2  motivation     -1.82  [-2.78, -0.86]  <.001        0.16
 ```
 
@@ -277,7 +277,7 @@ supported-model policy, not a universal nonidentification theorem:
 mixture_regression(passed ~ hours, data = study_hours, n_classes = 2,
                    family = "binomial")
 #> Error:
-#> ! A mixture of logistic regressions with one binary outcome per class assignment is not supported. Identification depends on the covariate design and model constraints. Give each class assignment several outcomes with `id` and `class_level = "group"`, or supply binomial counts as `cbind(successes, failures)`.
+#> ! A mixture of binary regressions with one binary outcome per class assignment is not supported. Identification depends on the covariate design and model constraints. Give each class assignment several outcomes with `id` and `class_level = "group"`, or supply binomial counts as `cbind(successes, failures)`.
 ```
 
 ## Two levels: groups that differ in their mix
@@ -308,7 +308,7 @@ summary(two_level)
 #> AIC             6205.56
 #> BIC             6238.68
 #> SABIC           6203.86
-#> ICL             6795.19
+#> ICL             6795.22
 #> Entropy         0.562
 #> Smallest class  42.1%
 #> Converged       yes
@@ -326,17 +326,17 @@ summary(two_level)
 #> 
 #> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  -------------  --------------  -----------
-#> Class 1  0.579    521.42            532           0.873         5.28
-#> Class 2  0.421    378.58            368           0.845         6.79
+#> Class 1  0.579    521.44            532           0.873         5.28
+#> Class 2  0.421    378.56            368           0.845         6.79
 #> 
 #> Class membership (log odds, 95% CI)
 #> 
 #> Model        Class          Term                      Estimate          95% CI      p  Odds ratio
 #> -----------  -------------  ------------------------  --------  --------------  -----  ----------
-#> group_class  Group class 2  Intercept                    -0.12  [-1.02,  0.77]   .788            
+#> group_class  Group class 2  Intercept                    -0.12  [-1.02,  0.78]   .794            
 #> group_class  Group class 2  motivation                   -1.87  [-2.80, -0.93]  <.001        0.15
-#> class        Class 2        Intercept, group class 1      1.34  [-0.52,  3.20]   .157        3.83
-#> class        Class 2        Intercept, group class 2      4.25  [ 2.17,  6.32]  <.001       69.91
+#> class        Class 2        Intercept, group class 1      1.34  [-0.52,  3.20]   .158        3.82
+#> class        Class 2        Intercept, group class 2      4.24  [ 2.17,  6.32]  <.001       69.72
 #> class        Class 2        sleep                        -0.47  [-0.74, -0.20]  <.001        0.63
 #> 
 #> Group classes
@@ -345,8 +345,8 @@ summary(two_level)
 #> -------------  -------  -----------  -----------  ---------------
 #> Group class 1  Class 1        0.861        0.513               76
 #> Group class 1  Class 2        0.139        0.513               76
-#> Group class 2  Class 1        0.282        0.487               74
-#> Group class 2  Class 2        0.718        0.487               74
+#> Group class 2  Class 1        0.283        0.487               74
+#> Group class 2  Class 2        0.717        0.487               74
 ```
 
 The `group_classes` table is the central result: within each group
@@ -391,11 +391,11 @@ get_results(asked, "coefficients")
 #> 
 #> Class        Term       Estimate            95% CI      p  Rate ratio
 #> -----------  ---------  --------  ----------------  -----  ----------
-#> Class 1      Intercept     0.558  [ 0.243,  0.873]  <.001            
+#> Class 1      Intercept     0.558  [ 0.244,  0.873]  <.001            
 #> Class 1      hours         0.104  [ 0.083,  0.125]  <.001        1.11
-#> Class 2      Intercept     1.509  [ 1.021,  1.997]  <.001            
-#> Class 2      hours        -0.110  [-0.198, -0.023]   .014        0.90
-#> All classes  sleep        -0.019  [-0.061,  0.022]   .361        0.98
+#> Class 2      Intercept     1.512  [ 1.023,  2.001]  <.001            
+#> Class 2      hours        -0.111  [-0.199, -0.023]   .014        0.89
+#> All classes  sleep        -0.019  [-0.061,  0.022]   .363        0.98
 ```
 
 The `Rate ratio` column (`exp_estimate` in the data frame) is the
@@ -422,8 +422,8 @@ get_results(fit, "coefficients", vcov_type = "robust")
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
 #> Class 1  Intercept     34.36  [32.77, 35.95]  <.001
-#> Class 1  hours          4.57  [ 4.34,  4.79]  <.001
-#> Class 2  Intercept     54.90  [52.71, 57.09]  <.001
+#> Class 1  hours          4.56  [ 4.34,  4.79]  <.001
+#> Class 2  Intercept     54.91  [52.72, 57.10]  <.001
 #> Class 2  hours          0.81  [ 0.46,  1.15]  <.001
 plot(fit, what = "coefficients")
 ```
@@ -448,7 +448,7 @@ new_weeks <- data.frame(hours = c(1, 6, 11))
 predict(fit, new_weeks, type = "class_response")
 #>   row   class prior fitted
 #> 1   1 class_1 0.564   38.9
-#> 2   2 class_1 0.564   61.7
+#> 2   2 class_1 0.564   61.8
 #> 3   3 class_1 0.564   84.6
 #> 4   1 class_2 0.436   55.7
 #> 5   2 class_2 0.436   59.7
@@ -471,15 +471,15 @@ get_results(fit, "starts")
 #> 
 #> start  kind       log_likelihood  converged  iterations  stage      degenerate  selected
 #> -----  ---------  --------------  ---------  ----------  ---------  ----------  --------
-#>     1  residuals        -3144.01         no          50  screened           no        no
-#>     2  random           -3144.01         no          50  screened           no        no
-#>     3  random           -3144.01         no          50  screened           no        no
-#>     4  random           -3144.01        yes          47  completed          no       yes
-#>     5  random           -3144.01        yes          51  completed          no        no
-#>     6  random           -3144.01        yes          49  completed          no        no
-#>     7  informed         -3144.01        yes          50  completed          no        no
-#>     8  informed         -3144.01        yes          42  completed          no        no
-#>     9  informed         -3144.01        yes          47  completed          no        no
+#>     1  residuals        -3144.01        yes          26  completed          no       yes
+#>     2  random           -3144.01        yes          34  completed          no        no
+#>     3  random           -3144.01        yes          35  completed          no        no
+#>     4  random           -3144.01        yes          24  completed          no        no
+#>     5  random           -3144.01        yes          29  completed          no        no
+#>     6  random           -3144.01        yes          25  completed          no        no
+#>     7  informed         -3144.01        yes          24  completed          no        no
+#>     8  informed         -3144.01        yes          20  completed          no        no
+#>     9  informed         -3144.01        yes          20  completed          no        no
 plot(fit, what = "posteriors")
 ```
 

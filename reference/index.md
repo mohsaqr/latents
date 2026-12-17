@@ -16,6 +16,9 @@ Two-level latent profile, latent class and latent transition models.
 - [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) : Fit a
   latent class model that groups observations by their pattern of
   categorical responses
+- [`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) : Fit a
+  factor mixture model, a latent profile model whose indicators share
+  common factors within each profile
 - [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
   : Fit a two-level latent profile model: profiles of observations and
   classes of the groups they are nested in
@@ -31,6 +34,8 @@ Two-level latent profile, latent class and latent transition models.
 - [`starting_values()`](https://pak.dynasite.org/latents/reference/starting_values.md)
   : Get the estimates of a fitted profile or class model as starting
   values for another fit
+- [`polish()`](https://pak.dynasite.org/latents/reference/polish.md) :
+  Polish a fitted model to its maximum
 - [`prior_control()`](https://pak.dynasite.org/latents/reference/prior_control.md)
   : Set a prior that regularises the means and covariances of Gaussian
   profile models
@@ -43,6 +48,8 @@ Every table of a fitted model, retrieved by name.
   : Get any table of a fitted model, grid, comparison, test or
   diagnostics result as a data frame
 - [`descriptives()`](https://pak.dynasite.org/latents/reference/descriptives.md)
+  [`as.data.frame(`*`<latents_descriptives>`*`)`](https://pak.dynasite.org/latents/reference/descriptives.md)
+  [`plot(`*`<latents_descriptives>`*`)`](https://pak.dynasite.org/latents/reference/descriptives.md)
   : Describe each variable of a data frame or a fitted model, with its
   variation within and between groups
 - [`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md)
@@ -81,6 +88,9 @@ Every table of a fitted model, retrieved by name.
 - [`enumerate_lca()`](https://pak.dynasite.org/latents/reference/enumerate_lca.md)
   : Fit latent class models with different numbers of classes, and
   compare them
+- [`enumerate_fmm()`](https://pak.dynasite.org/latents/reference/enumerate_fmm.md)
+  : Fit factor mixture models with different numbers of profiles and
+  factor structures, and compare them
 - [`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
   : Fit models with different numbers of classes and collect their
   criteria and diagnostics for comparison
@@ -133,6 +143,8 @@ models).
 - [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md)
   : Fit a mixture regression model in which the relationship between an
   outcome and its predictors differs across latent classes
+- [`known-classes-mixture`](https://pak.dynasite.org/latents/reference/known-classes-mixture.md)
+  : Known classes in mixture regressions and growth mixtures
 - [`enumerate_regressions()`](https://pak.dynasite.org/latents/reference/enumerate_regressions.md)
   : Fit mixture regression models with different numbers of classes, and
   compare them
@@ -203,6 +215,20 @@ One function per picture; each takes any fit that has the view.
   model as a stacked bar
 - [`plot_all()`](https://pak.dynasite.org/latents/reference/plot_all.md)
   : Plot every view an object has and return the plots as one list
+
+## Plots of the data
+
+How variables differ between and within groups, before any model;
+plot_raincloud() takes a data frame too.
+
+- [`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md)
+  : Plot how each variable's spread divides between and within groups
+- [`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md)
+  : Plot each group's mean of each variable, ranked, with its spread and
+  the distribution of the group means
+- [`plot_group_series()`](https://pak.dynasite.org/latents/reference/plot_group_series.md)
+  : Plot every group's series of values as a moving average, with the
+  values and the group means as dots in the margins
 
 ## Classification plots
 

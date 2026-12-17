@@ -79,7 +79,10 @@ enumerate_regressions(
   used for every model:
 
   - `family`: `"gaussian"` (default), `"binomial"`, `"poisson"`,
-    `"negative_binomial"` or `"ordinal"`;
+    `"negative_binomial"`, `"zero_inflated_poisson"`,
+    `"zero_inflated_negative_binomial"`, `"ordinal"`,
+    `"censored_normal"` or `"nominal"`, and `link` for a binomial or
+    ordinal outcome;
 
   - `id` and `class_level`: `"observation"` (default, a class per row)
     or `"group"` (a class per unit of `id`);
@@ -205,35 +208,35 @@ classes
 #> 
 #>  n_classes n_group_classes log_likelihood n_parameters  bic  icl entropy
 #>          1               1          -3245            3 6510 6510      NA
-#>          2               1          -3144            7 6336 7031  0.4430
-#>          3               1          -3133           11 6341 7271  0.5293
+#>          2               1          -3144            7 6336 7030  0.4431
+#>          3               1          -3133           11 6341 7271  0.5295
 #>  smallest_share converged best_bic
 #>         1.00000      TRUE    FALSE
-#>         0.43587      TRUE     TRUE
-#>         0.07512      TRUE    FALSE
+#>         0.43566      TRUE     TRUE
+#>         0.07499      TRUE    FALSE
 #> 
 #> One model: get_results(x, "model", n_classes = ).
 get_results(classes, "model", n_classes = 2)
 #> Mixture of gaussian regressions: 2 classes (one class per row)
 #> score ~ hours
 #> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443
-#> Converged: TRUE | iterations: 49 | best likelihood reached by 3 of 3 completed starts (6 run)
+#> Converged: TRUE | iterations: 26 | best likelihood reached by 6 of 6 completed starts (6 run)
 #> 
 #> Classes
 #> 
 #> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD
 #> -------  -----  --------  -------------  --------------  -----------
-#> Class 1  0.564    507.72            573           0.789         5.24
-#> Class 2  0.436    392.28            327           0.829         6.89
+#> Class 1  0.564    507.90            573           0.789         5.24
+#> Class 2  0.436    392.10            327           0.829         6.89
 #> 
 #> Regression coefficients (95% CI)
 #> 
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
 #> Class 1  Intercept     34.36  [32.95, 35.77]  <.001
-#> Class 1  hours          4.57  [ 4.36,  4.77]  <.001
-#> Class 2  Intercept     54.90  [52.76, 57.04]  <.001
-#> Class 2  hours          0.81  [ 0.48,  1.14]  <.001
+#> Class 1  hours          4.56  [ 4.36,  4.77]  <.001
+#> Class 2  Intercept     54.91  [52.76, 57.05]  <.001
+#> Class 2  hours          0.81  [ 0.47,  1.14]  <.001
 #> 
 #> Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".
 # \donttest{
@@ -248,8 +251,8 @@ as.data.frame(with_test)
 #> 1         1               1      -3244.958            3 6495.916 6510.323
 #> 2         2               1      -3149.398            6 6310.797 6339.611
 #>   bic_rows    sabic      icl   entropy smallest_share converged
-#> 1 6510.323 6500.795 6510.323        NA        1.00000      TRUE
-#> 2 6339.611 6320.556 7010.972 0.4619063        0.37308      TRUE
+#> 1 6510.323 6500.795 6510.323        NA      1.0000000      TRUE
+#> 2 6339.611 6320.556 7010.913 0.4619532      0.3729736      TRUE
 #>   n_best_replicated note best_bic blrt_statistic blrt_p_value blrt_replicates
 #> 1                 6 <NA>    FALSE             NA           NA              NA
 #> 2                 6 <NA>     TRUE        191.119          0.2               4

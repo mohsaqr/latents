@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,6 +109,13 @@
 
         <dt>
 
+          <code><a href="fmm.html">fmm()</a></code>
+
+        </dt>
+        <dd>Fit a factor mixture model, a latent profile model whose indicators share common factors within each profile</dd>
+
+        <dt>
+
           <code><a href="multilpa.html">multilpa()</a></code>
 
         </dt>
@@ -144,6 +151,13 @@
 
         <dt>
 
+          <code><a href="polish.html">polish()</a></code>
+
+        </dt>
+        <dd>Polish a fitted model to its maximum</dd>
+
+        <dt>
+
           <code><a href="prior_control.html">prior_control()</a></code>
 
         </dt>
@@ -167,7 +181,7 @@
 
         <dt>
 
-          <code><a href="descriptives.html">descriptives()</a></code>
+          <code><a href="descriptives.html">descriptives()</a></code> <code><a href="descriptives.html">as.data.frame(<i>&lt;latents_descriptives&gt;</i>)</a></code> <code><a href="descriptives.html">plot(<i>&lt;latents_descriptives&gt;</i>)</a></code>
 
         </dt>
         <dd>Describe each variable of a data frame or a fitted model, with its variation within and between groups</dd>
@@ -257,6 +271,13 @@
 
         </dt>
         <dd>Fit latent class models with different numbers of classes, and compare them</dd>
+
+        <dt>
+
+          <code><a href="enumerate_fmm.html">enumerate_fmm()</a></code>
+
+        </dt>
+        <dd>Fit factor mixture models with different numbers of profiles and factor structures, and compare them</dd>
 
         <dt>
 
@@ -364,6 +385,13 @@
 
         </dt>
         <dd>Fit a mixture regression model in which the relationship between an outcome and its predictors differs across latent classes</dd>
+
+        <dt>
+
+          <code><a href="known-classes-mixture.html">known-classes-mixture</a></code>
+
+        </dt>
+        <dd>Known classes in mixture regressions and growth mixtures</dd>
 
         <dt>
 
@@ -522,6 +550,36 @@
 
         </dt>
         <dd>Plot every view an object has and return the plots as one list</dd>
+      </dl></div><div class="section level2">
+      <h2 id="plots-of-the-data">Plots of the data<a class="anchor" aria-label="anchor" href="#plots-of-the-data"></a></h2>
+
+      <div class="section-desc"><p>How variables differ between and within groups, before any model; plot_raincloud() takes a data frame too.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="plot_icc.html">plot_icc()</a></code>
+
+        </dt>
+        <dd>Plot how each variable's spread divides between and within groups</dd>
+
+        <dt>
+
+          <code><a href="plot_group_means.html">plot_group_means()</a></code>
+
+        </dt>
+        <dd>Plot each group's mean of each variable, ranked, with its spread and the distribution of the group means</dd>
+
+        <dt>
+
+          <code><a href="plot_group_series.html">plot_group_series()</a></code>
+
+        </dt>
+        <dd>Plot every group's series of values as a moving average, with the values and the group means as dots in the margins</dd>
       </dl></div><div class="section level2">
       <h2 id="classification-plots">Classification plots<a class="anchor" aria-label="anchor" href="#classification-plots"></a></h2>
 

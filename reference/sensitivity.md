@@ -4,7 +4,10 @@
 and reports whether the refits reach the same solution. Mixture-model
 estimation can converge to different local maxima, yielding different
 class assignments for the same data and model specification, so a
-solution that only one seed finds should not be interpreted.
+solution that only one seed finds should not be interpreted. With
+`resample = "bootstrap"` it instead refits the model to bootstrap
+resamples of the data and reports, for each class, how often the class
+is found again (Hennig 2007).
 
 Each seed gives one refit of the same model to the same data. The
 function records the refit's log likelihood, whether it converged and
@@ -25,7 +28,9 @@ sensitivity(
   max_iter = NULL,
   tol = NULL,
   tolerance = NULL,
-  cores = 1L
+  cores = 1L,
+  resample = c("seeds", "bootstrap"),
+  iter = 100L
 )
 ```
 
@@ -77,7 +82,8 @@ sensitivity(
   [`set.seed()`](https://rdrr.io/r/base/Random.html). Default `1:10`.
   Invalid values raise `latents_bad_argument`. Reusing the reference
   seed reproduces its initialisation when the other fitting controls are
-  unchanged.
+  unchanged. Not used with `resample = "bootstrap"` (supplying it there
+  raises `latents_bad_argument`).
 
 - n_starts:
 
@@ -94,7 +100,8 @@ sensitivity(
   anchored at its highest log likelihood and spans no more than
   `tolerance`. Only converged refits receive an optimum index or a best
   flag. Defaults to the reference fit's replication tolerance, 1e-6 per
-  observed value.
+  observed value. Not used with `resample = "bootstrap"` (supplying it
+  there raises `latents_bad_argument`).
 
 - cores:
 
@@ -106,7 +113,20 @@ sensitivity(
   session that holds much memory, as in
   [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md);
   socket workers load the installed copy of the package. More cores than
-  seeds are not used.
+  seeds are not used. With `resample = "bootstrap"` the resamples are
+  spread over the workers in the same way.
+
+- resample:
+
+  `"seeds"` (the default) refits the data from each of `seeds`;
+  `"bootstrap"` refits bootstrap resamples of the data (see "Bootstrap
+  stability").
+
+- iter:
+
+  Number of bootstrap resamples, at least 2 (default 100). Used only
+  with `resample = "bootstrap"`; supplying it with `resample = "seeds"`
+  raises `latents_bad_argument`.
 
 ## Value
 
@@ -155,8 +175,50 @@ warns with `latents_sensitivity_dropped`. The reference fit itself is
 not a row of the table. Invalid arguments raise `latents_bad_argument`;
 see `x` and `data` for the other refusals.
 
-[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) returns a
-plain `data.frame`.
+With `resample = "bootstrap"`, a tidy `data.frame` (a `latents_table`
+that prints as a report) with one row per class of the reference fit:
+
+- `profile`:
+
+  the class (its name once the fit is labelled with
+  [`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md)).
+
+- `mean_jaccard`:
+
+  numeric, 0 to 1: the mean over the usable resamples of the class's
+  Jaccard with its best match in the refit.
+
+- `jaccard_low`, `jaccard_high`:
+
+  the 2.5th and 97.5th percentiles of the class's Jaccard values across
+  the usable resamples: the spread of the stability, not a confidence
+  interval for `mean_jaccard`.
+
+- `dissolution_rate`:
+
+  the share of the row's resamples in which the Jaccard is at most 0.5.
+
+- `recovery_rate`:
+
+  the share of the row's resamples in which it exceeds 0.75.
+
+- `n_resamples`:
+
+  integer: the resamples the row summarises, those with a usable refit
+  that contain at least one member of the class.
+
+- `n_dropped`:
+
+  integer: the resamples whose refit failed or did not converge, left
+  out (the same on every row; see "Bootstrap stability" for the bias
+  this introduces).
+
+[`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) of either
+table returns a plain `data.frame`, and
+[`summary()`](https://rdrr.io/r/base/summary.html) is that of a data
+frame.
+
+For the seed table,
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) accepts `main`
 and `subtitle` and returns a ggplot object showing each refit's
 log-likelihood difference from the best converged refit and its
@@ -180,7 +242,59 @@ reproducibility, but do not guarantee a global maximum or establish the
 validity of the model. Similar likelihood values alone do not imply
 identical parameter estimates. The analysis assesses sensitivity to
 initialisation, rather than uncertainty arising from sampling or model
-selection.
+selection. `resample = "bootstrap"` addresses sampling: a class that
+dissolves in many resamples is not supported by the data, however well
+the seeds replicate it.
+
+## Bootstrap stability
+
+With `resample = "bootstrap"`, each of `iter` resamples draws the units
+(observations, or groups of a multilevel fit) with replacement, keeps
+each drawn unit once, and refits the model to them with the reference
+fit's controls. Each refit therefore uses about 63% of the units (\\1 -
+(1 - 1/n)^n\\); keeping a unit drawn twice only once stops duplicated
+points from producing degenerate components, such as a class of copies
+of one observation with zero variance (Hennig 2007). For every class of
+the reference fit, the Jaccard coefficient of its members among the
+resampled observations with each class of the refit is computed, and the
+largest is the class's stability in that resample (Hennig 2007; the
+statistic of `fpc::clusterboot()` with `multipleboot = FALSE`). Being a
+maximum over the refit's classes, it does not depend on how the refit
+numbers them. A class is summarised over the resamples that contain at
+least one of its members (Hennig's \\B^\*\\); `fpc::clusterboot()`
+instead counts a resample without any member as a Jaccard of 0, which
+differs only for classes of a few observations. Rows with no observed
+indicator are not scored. In a multilevel fit the groups are resampled
+and the table describes the individual-level classes. Hennig's guidance
+(in `fpc::clusterboot()`): a class with a mean Jaccard below 0.6 should
+not be trusted; between 0.6 and 0.75 it indicates a pattern whose
+membership is doubtful; 0.75 or above marks a stable class and 0.85 or
+above a highly stable one. The resamples and each refit's seed are drawn
+from the session's random number stream: call
+[`set.seed()`](https://rdrr.io/r/base/Random.html) first for a
+reproducible table, which is then the same for any `cores`.
+
+The bootstrap refits profile and class fits, including
+[`fmm()`](https://pak.dynasite.org/latents/reference/fmm.md) fits.
+Transition and growth fits,
+[`fit_staged()`](https://pak.dynasite.org/latents/reference/fit_staged.md)
+results, sampling-weighted fits and fits with a noise component are
+refused with `latents_unsupported_sensitivity`, and a reference fit that
+did not converge with `latents_no_converge`. A resample is left out of
+the summaries when its refit fails or does not converge, or when it
+lacks a category of a categorical indicator (the refit would be a
+different model); it is counted in `n_dropped` and in a
+`latents_sensitivity_dropped` warning, and fewer than two usable
+resamples raise `latents_bootstrap_failed`. The table describes the
+usable resamples only: if refits fail more often where the classes are
+unstable, the mean Jaccard overstates their stability, the more so the
+more are dropped.
+
+## References
+
+Hennig, C. (2007). Cluster-wise assessment of cluster stability.
+*Computational Statistics & Data Analysis, 52*(1), 258–271.
+[doi:10.1016/j.csda.2006.11.025](https://doi.org/10.1016/j.csda.2006.11.025)
 
 ## See also
 
@@ -214,4 +328,14 @@ sensitivity(growth, seeds = 1:2)
 #>   seed log_likelihood converged iterations optimum best agreement
 #> 1    1      -1175.788      TRUE         81       1 TRUE         1
 #> 2    2      -1175.788      TRUE         81       1 TRUE         1
+
+# Stability of each profile over bootstrap resamples.
+set.seed(1)
+sensitivity(fit, resample = "bootstrap", iter = 5, n_starts = 2)
+#> Profile stability over 5 bootstrap resamples (Jaccard; Hennig 2007)
+#> 
+#> Profile  Mean Jaccard    Middle 95%  Dissolved  Recovered  Resamples  Dropped
+#> -------  ------------  ------------  ---------  ---------  ---------  -------
+#>       1         0.991  [0.96, 1.00]       0.0%     100.0%          5        0
+#>       2         0.993  [0.97, 1.00]       0.0%     100.0%          5        0
 ```

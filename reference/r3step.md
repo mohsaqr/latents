@@ -225,6 +225,21 @@ separated regression (see *Boundary estimates*).
 [latents-conditions](https://pak.dynasite.org/latents/reference/latents-conditions.md)
 describes each class.
 
+## Plot
+
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the result
+of `covariates` returns a ggplot: a forest plot of the odds ratios
+`exp(estimate)` of every covariate, class by class, against the
+reference class, on a log axis with a line at 1. The odds ratios, their
+intervals and p-values (adjusted as `adjust` says) stand beside the
+points; the intercepts are left out. Rows with a p-value below
+`1 - ci_level` are shaded, with a filled point. `main` and `subtitle`
+replace the titles, and [`subset()`](https://rdrr.io/r/base/subset.html)
+keeps some of the rows. The classes have the names and colours of
+[`label_profiles()`](https://pak.dynasite.org/latents/reference/label_profiles.md).
+The regressions of `initial_covariates` and `transition_covariates` have
+no plot (`latents_nothing_to_plot`).
+
 ## Transition fits
 
 With `covariates` and `level = "individuals"`, an
@@ -278,13 +293,17 @@ example_data <- data.frame(
 fit <- multilpa(example_data, c("a", "b"), "g", n_profiles = 2,
                 n_group_classes = 1, n_starts = 4, seed = 1)
 # The log odds of profile 1 against profile 2, by the covariate `x`.
-r3step(fit, example_data, "x")
+predictors <- r3step(fit, example_data, "x")
+predictors
 #>         level   outcome        term   estimate standard_error statistic
 #> 1 individuals profile_1 (Intercept) -0.5703958      0.1191748 -4.786212
 #> 2 individuals profile_1           x  1.2188658      0.1268352  9.609839
 #>        p_value   p_adjusted   conf_low  conf_high
 #> 1 1.699583e-06           NA -0.8039741 -0.3368175
 #> 2 7.266244e-22 7.266244e-22  0.9702734  1.4674582
+# The odds ratios with their intervals, as a forest plot.
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(predictors)
+
 
 # Three-step regression of transition probabilities on covariates.
 moves <- lta(course_engagement,

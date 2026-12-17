@@ -25,8 +25,8 @@ plot_views(x = NULL)
     [`plot()`](https://rdrr.io/r/graphics/plot.default.html)
     (`"profiles"`, `"bars"`, `"heatmap"`, `"raincloud"`, `"parallel"`,
     `"pairs"`, `"responses"`, `"probabilities"`, `"sequences"`,
-    `"transitions"`, `"sizes"`, `"entropy"`, `"posteriors"`, `"avepp"`),
-    a grid's `"enumeration"` and `"tree"`, and `"all"`;
+    `"transitions"`, `"sizes"`, `"entropy"`, `"posteriors"`, `"avepp"`,
+    `"loadings"`), a grid's `"enumeration"` and `"tree"`, and `"all"`;
 
   - an enumeration grid from
     [`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md),
@@ -107,9 +107,10 @@ plot_views()
 #> 12       entropy diagnostics
 #> 13    posteriors diagnostics
 #> 14         avepp diagnostics
-#> 15   enumeration   selection
-#> 16          tree   selection
-#> 17           all       every
+#> 15      loadings measurement
+#> 16   enumeration   selection
+#> 17          tree   selection
+#> 18           all       every
 #>                                                                                                                               description
 #> 1                                                                 Profile means, medians or modes across indicators, one line per profile
 #> 2                                                                             Profile means as grouped bars from zero, with 95% intervals
@@ -125,9 +126,10 @@ plot_views()
 #> 12                                                                           Each case's entropy relative to a flat posterior, by profile
 #> 13                                                                      Posterior probability of each case's assigned profile, by profile
 #> 14                                                                   Average posterior probability: assigned profile by posterior profile
-#> 15 Information criteria across a candidate grid (plot any enumeration; or name criteria in `what`; plot_views(grid) lists a grid's views)
-#> 16                                           How classes split as more are added, one plot per tree (a profile, class or transition grid)
-#> 17                                                                    Every view above that this fit has the ingredients for, in one call
+#> 15                              Factor loadings of each indicator with 95% intervals, by profile where they vary (a factor mixture model)
+#> 16 Information criteria across a candidate grid (plot any enumeration; or name criteria in `what`; plot_views(grid) lists a grid's views)
+#> 17                                           How classes split as more are added, one plot per tree (a profile, class or transition grid)
+#> 18                                                                    Every view above that this fit has the ingredients for, in one call
 
 grid <- enumerate_lpa(faithful, c("eruptions", "waiting"),
                       n_profiles = 1:3, model = "EEI",

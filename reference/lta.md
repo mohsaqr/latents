@@ -49,15 +49,21 @@ lta(
   weights = NULL,
   ordinal = character(),
   count = character(),
-  count_model = c("poisson", "negative_binomial"),
+  count_model = c("poisson", "negative_binomial", "zero_inflated_poisson",
+    "zero_inflated_negative_binomial"),
   count_dispersion = c("varying", "equal"),
+  censored = character(),
+  censoring = c("below", "above", "both"),
+  ordinal_model = c("adjacent", "cumulative"),
+  link = c("logit", "probit"),
   drop_empty = TRUE,
   search = c("kmeans", "emEM"),
   n_screen = NULL,
   acceleration = c("squarem", "none"),
   cores = 1L,
   random_intercept = FALSE,
-  screen_iter = NULL
+  screen_iter = NULL,
+  known_class = NULL
 )
 ```
 
@@ -305,15 +311,23 @@ lta(
   the units with their weights. `NULL` (default) weights every unit
   equally.
 
-- ordinal, count, count_model, count_dispersion:
+- ordinal, count, count_model, count_dispersion, censored, censoring,
+  ordinal_model, link:
 
-  Ordinal and count indicators, as under
+  Ordinal, count and censored-normal indicators, as under
   [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md):
-  `count_model` is `"poisson"` (default) or `"negative_binomial"`, and
+  `count_model` is `"poisson"` (default), `"negative_binomial"`,
+  `"zero_inflated_poisson"` or `"zero_inflated_negative_binomial"`;
   `count_dispersion` is `"varying"` (default, one dispersion per
-  profile) or `"equal"`. With `measurement = "occasion"` their
-  parameters are estimated per occasion. Read with
-  `get_results(fit, "ordinal")` and `get_results(fit, "count_means")`.
+  profile) or `"equal"`; `censoring` is `"below"` (default), `"above"`
+  or `"both"` (at the observed bounds), or a vector named by the
+  `censored` indicators; `ordinal_model` is `"adjacent"` (default) or
+  `"cumulative"`, the latter with `link = "logit"` (default) or
+  `"probit"`. With `measurement = "occasion"` their parameters are
+  estimated per occasion. A random-intercept model takes the
+  adjacent-category ordinal and Poisson counts only. Read with
+  `get_results(fit, "ordinal")`, `get_results(fit, "count_means")` and
+  `get_results(fit, "censored")`.
 
 - drop_empty:
 
@@ -379,14 +393,22 @@ lta(
 
   For `search = "emEM"` only, the EM iterations each screened start runs
   before the best `n_starts` are kept (default 20, at most `max_iter`).
-  With `n_screen` and `n_starts` it reproduces Mplus
-  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`; Latent
-  GOLD's `sets` and `iterations` are close, but add a second stage for
-  the best tenth.
+  With `n_screen` and `n_starts` it corresponds to Mplus
+  `STARTS = n_screen n_starts; STITERATIONS = screen_iter`, except that
+  a start stops at the end of the accelerated EM cycle that reaches
+  `screen_iter`, at most two iterations later; Latent GOLD's `sets` and
+  `iterations` are close, but add a second stage for the best tenth.
+
+- known_class:
+
+  `NULL` (default), or a column of `data` holding an observed grouping
+  of the units (Mplus `KNOWNCLASS`), the same at every occasion of a
+  unit. The initial and transition probabilities are then free in every
+  known class and the measurement is shared (see *Known classes*).
 
 ## Value
 
-A fitted model of one of three classes.
+A fitted model of one of three classes (four with `known_class`).
 
 **`multilpa_transitions`** is returned for the basic model: continuous
 or categorical indicators, homogeneous first-order transitions,
@@ -531,6 +553,27 @@ the random intercept is not settled at the finest quadrature rule, when
 the estimates are not at a stationary point, and when the log likelihood
 is below that of the model without the intercept; `latents_boundary`
 when the observed information is not positive definite.
+
+## Known classes
+
+With `known_class`, a unit of known class `h` has the likelihood \\P(h)
+\sum_s P(s_1 \mid h) \prod_t P(s_t \mid s\_{t-1}, h) \prod_t f(y_t \mid
+s_t)\\, Mplus User's Guide example 8.13: the group classes of the basic
+model with observed membership. `P(h)` is the observed proportion; as in
+Mplus the log likelihood includes the known classes' term \\\sum_h n_h
+\log(n_h / n)\\ and the parameters their `H - 1` logits. The fit is a
+`multilpa_known_transitions`, whose tables say `known_class` (the
+column's values) where a basic fit says `group_class`, with
+`"known_classes"` added. Refused (`latents_bad_argument`) with
+`n_group_classes` above 1, `random_intercept` or an option of the
+general engine; refused (`latents_bad_data`) when a unit's known class
+varies or a known class has no more units with an observed indicator
+than profiles. It is compared only with fits of the same known classes
+([`compare_models()`](https://pak.dynasite.org/latents/reference/compare_models.md));
+[`bootstrap_lrt()`](https://pak.dynasite.org/latents/reference/bootstrap_lrt.md)
+simulates and refits it keeping every unit's known class;
+[`enumerate_classes()`](https://pak.dynasite.org/latents/reference/enumerate_classes.md)
+does not take `known_class`.
 
 ## Random intercept
 

@@ -11,7 +11,7 @@ to third quartile) with a point at the median, and every case as a point."><meta
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -81,7 +81,7 @@ to third quartile) with a point at the median, and every case as a point.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_raincloud</span><span class="op">(</span><span class="va">x</span>, main <span class="op">=</span> <span class="cn">NULL</span>, subtitle <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">plot_raincloud</span><span class="op">(</span><span class="va">x</span>, main <span class="op">=</span> <span class="cn">NULL</span>, subtitle <span class="op">=</span> <span class="cn">NULL</span>, vars <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -89,7 +89,8 @@ to third quartile) with a point at the median, and every case as a point.</p>
 
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
-<dd><p>One of:</p><ul><li><p>a profile fit from <code><a href="lpa.html">lpa()</a></code> or <code><a href="multilpa.html">multilpa()</a></code>, with or without
+<dd><p>One of:</p><ul><li><p>a data frame, with <code>vars</code> naming the numeric columns to draw;</p></li>
+<li><p>a profile fit from <code><a href="lpa.html">lpa()</a></code> or <code><a href="multilpa.html">multilpa()</a></code>, with or without
 covariates, that has at least one continuous indicator and was fitted
 without centering or scaling;</p></li>
 <li><p>a transition fit from <code><a href="lta.html">lta()</a></code> with homogeneous transitions (class
@@ -102,18 +103,27 @@ without centering or scaling;</p></li>
 <dd><p>Title and subtitle of the plot. <code>NULL</code> (default)
 keeps the view's own text.</p></dd>
 
+
+<dt id="arg-vars">vars<a class="anchor" aria-label="anchor" href="#arg-vars"></a></dt>
+<dd><p>For a data frame: the numeric columns to draw; <code>NULL</code>
+(default) draws every numeric column. A fit draws its own indicators
+and refuses <code>vars</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A ggplot object.</p>
-<p>Errors:</p><ul><li><p><code>latents_nothing_to_plot</code> when the package returned <code>x</code> but this
+<p>Errors:</p><ul><li><p>for a data frame, <code>latents_bad_data</code> for a column it does not have, a
+non-numeric column, or a variable with no observed value;</p></li>
+<li><p><code>latents_nothing_to_plot</code> when the package returned <code>x</code> but this
 function has no plot of it: a fit without continuous indicators (a
 latent class fit), a centred or scaled fit, a general transition fit
 (class <code>multilpa_lta</code>), an additive or cross-level fit, a mixture
 regression, a growth mixture or an enumeration grid. For an object of
 the wrong kind, the message names the plot functions that apply to it;</p></li>
-<li><p><code>latents_not_a_fit</code> when <code>x</code> is not a fit, grid or other result of the
-package, for example a data frame;</p></li>
+<li><p><code>latents_not_a_fit</code> when <code>x</code> is neither a data frame nor a fit, grid
+or other result of the package;</p></li>
+<li><p><code>latents_bad_argument</code> when a fit is given <code>vars</code>;</p></li>
 <li><p><code>latents_missing_package</code> when ggplot2 is not installed.</p></li>
 </ul></div>
     <div class="section level2">
@@ -130,11 +140,18 @@ scale of the model. For a transition fit, a case is one answered occasion
 of a unit, counted for its most likely state.</p>
 <p><code>plot_profiles(x, what = "raincloud", scale = "standardized")</code> draws the
 same view in standard deviations.</p>
+<p><strong>A data frame.</strong> With a data frame, the plot describes the data rather
+than a model: one row per variable in <code>vars</code>, each with its density, the
+interquartile range with the median, and its values as points (at most
+1,500 per variable, evenly spaced over the sorted values). The variables
+share one x-axis, so they should be on one scale. Missing values are left
+out variable by variable.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="plot_parallel.html">plot_parallel()</a></code> and <code><a href="plot_pairs.html">plot_pairs()</a></code> for the other views of the
-cases; <code><a href="plot_profiles.html">plot_profiles()</a></code> for the profile means.</p></div>
+cases; <code><a href="plot_profiles.html">plot_profiles()</a></code> for the profile means; <code><a href="plot_icc.html">plot_icc()</a></code> and
+<code><a href="plot_group_means.html">plot_group_means()</a></code> for the other descriptive plots of a data frame.</p></div>
     </div>
 
     <div class="section level2">
@@ -143,6 +160,8 @@ cases; <code><a href="plot_profiles.html">plot_profiles()</a></code> for the pro
 <span class="r-in"><span>           n_starts <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">plot_raincloud</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="plot_raincloud-1.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span><span class="fu">plot_raincloud</span><span class="op">(</span><span class="va">course_engagement</span>, vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"browse"</span>, <span class="st">"lectures"</span>, <span class="st">"forum_read"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="plot_raincloud-2.png" alt="" width="700" height="433"></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

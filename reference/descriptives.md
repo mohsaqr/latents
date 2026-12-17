@@ -21,6 +21,12 @@ descriptives(x, ...)
 
 # S3 method for class 'data.frame'
 descriptives(x, vars = NULL, id = NULL, by = NULL, ...)
+
+# S3 method for class 'latents_descriptives'
+as.data.frame(x, row.names = NULL, optional = FALSE, ...)
+
+# S3 method for class 'latents_descriptives'
+plot(x, main = NULL, subtitle = NULL, ...)
 ```
 
 ## Arguments
@@ -94,9 +100,22 @@ descriptives(x, vars = NULL, id = NULL, by = NULL, ...)
   stratum. On a fitted model any other value raises
   `latents_bad_argument`.
 
+- row.names, optional:
+
+  Not used; part of the
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+  generic.
+
+- main, subtitle:
+
+  Title and subtitle of the plot. `NULL` (default) keeps the plot's own
+  text.
+
 ## Value
 
-A base `data.frame`, one row per variable (or per variable and `by`
+A data frame of class `latents_descriptives` (a `data.frame` that prints
+as one; [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html)
+returns the plain table), one row per variable (or per variable and `by`
 level), with the columns
 
 - `variable`:
@@ -161,6 +180,13 @@ input rows. When describing a fit by `"profile"` or `"group_class"`, the
 model's assignment is used as the stratifier without replacing an
 indicator of the same name.
 
+[`plot()`](https://rdrr.io/r/graphics/plot.default.html) on the result
+draws it: with groups (`id`), each variable's standard deviations
+between and within groups and its intraclass correlation, as
+[`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md);
+without groups, each variable's mean and range. With `by`, each stratum
+is drawn in its own panel. It returns a ggplot object.
+
 Errors: `latents_not_a_fit` for an `x` that is neither a data frame nor
 a supported fit; `latents_bad_data` for a `vars` name the data frame
 does not have, a matrix-valued column, or a `by` named like one of the
@@ -191,7 +217,13 @@ features of the distributions.
 [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md)
 for model estimation and
 [`diagnostics()`](https://pak.dynasite.org/latents/reference/diagnostics.md)
-for diagnostics of a fitted model.
+for diagnostics of a fitted model;
+[`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md),
+[`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md),
+[`plot_group_series()`](https://pak.dynasite.org/latents/reference/plot_group_series.md)
+and
+[`plot_raincloud()`](https://pak.dynasite.org/latents/reference/plot_raincloud.md)
+for plots of the data.
 
 ## Examples
 
@@ -264,4 +296,9 @@ descriptives(fit, by = "profile")
 #> 8        93 0.5949007  0.3050038 -0.0101547583
 #> 9        93 0.6531610  0.3432793 -0.0135790046
 #> 10       93 0.6135168  0.3125043 -0.0088693797
+
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  plot(descriptives(course_engagement, vars = c("browse", "lectures"),
+                    id = "student"))
+}
 ```

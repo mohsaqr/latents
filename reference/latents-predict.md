@@ -296,19 +296,19 @@ predict(profiles, data.frame(eruptions = c(2, 4.5), waiting = c(55, 80)),
 fit <- mixture_regression(score ~ hours, data = study_hours, n_classes = 2,
                           n_starts = 2, seed = 1)
 predict(fit, data.frame(hours = c(2, 10)), type = "class_response")
-#>   row   class     prior   fitted
-#> 1   1 class_1 0.5645888 43.49393
-#> 2   2 class_1 0.5645888 80.00640
-#> 3   1 class_2 0.4354112 56.52305
-#> 4   2 class_2 0.4354112 62.96629
+#>   row   class    prior   fitted
+#> 1   1 class_1 0.564339 43.49118
+#> 2   2 class_1 0.564339 80.00885
+#> 3   1 class_2 0.435661 56.51905
+#> 4   2 class_2 0.435661 62.97079
 head(simulate(fit, nsim = 2, seed = 1))
 #>      sim_1    sim_2
-#> 1 85.96107 84.66292
-#> 2 43.06356 61.01025
-#> 3 57.86180 62.03635
-#> 4 51.20585 72.29776
-#> 5 78.31739 84.47418
-#> 6 59.89100 71.01171
+#> 1 85.96206 84.66432
+#> 2 43.06220 61.00767
+#> 3 57.86540 62.04076
+#> 4 51.20688 72.30291
+#> 5 78.32310 84.47794
+#> 6 59.89101 71.00800
 
 # Predict an individual trajectory conditional on observed scores.
 growth <- mixture_regression(score ~ wave, data = subset(growth_scores, student <= 60),

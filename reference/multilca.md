@@ -56,8 +56,10 @@ multilca(data, vars, id, n_profiles, n_group_classes = 2L, ...)
   - `missing`: `"error"` (default) stops when an indicator has a missing
     value; `"fiml"` keeps every row and uses the responses it has.
 
-  - `ordinal`, `count`: indicators in `vars` modelled as ordered
-    categories or as counts; the remaining indicators are categorical.
+  - `ordinal`, `count`, `censored`: indicators in `vars` modelled as
+    ordered categories, as counts or as censored-normal values (with
+    `ordinal_model`, `link`, `count_model` and `censoring`); the
+    remaining indicators are categorical.
 
   - `n_starts` (default 10), `seed`, `max_iter` and `tol`: the number of
     starts, the seed that makes them reproducible, and the limits of

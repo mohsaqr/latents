@@ -8,7 +8,7 @@ every case as a point.
 ## Usage
 
 ``` r
-plot_raincloud(x, main = NULL, subtitle = NULL)
+plot_raincloud(x, main = NULL, subtitle = NULL, vars = NULL)
 ```
 
 ## Arguments
@@ -16,6 +16,8 @@ plot_raincloud(x, main = NULL, subtitle = NULL)
 - x:
 
   One of:
+
+  - a data frame, with `vars` naming the numeric columns to draw;
 
   - a profile fit from
     [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) or
@@ -37,11 +39,20 @@ plot_raincloud(x, main = NULL, subtitle = NULL)
   Title and subtitle of the plot. `NULL` (default) keeps the view's own
   text.
 
+- vars:
+
+  For a data frame: the numeric columns to draw; `NULL` (default) draws
+  every numeric column. A fit draws its own indicators and refuses
+  `vars`.
+
 ## Value
 
 A ggplot object.
 
 Errors:
+
+- for a data frame, `latents_bad_data` for a column it does not have, a
+  non-numeric column, or a variable with no observed value;
 
 - `latents_nothing_to_plot` when the package returned `x` but this
   function has no plot of it: a fit without continuous indicators (a
@@ -50,8 +61,10 @@ Errors:
   regression, a growth mixture or an enumeration grid. For an object of
   the wrong kind, the message names the plot functions that apply to it;
 
-- `latents_not_a_fit` when `x` is not a fit, grid or other result of the
-  package, for example a data frame;
+- `latents_not_a_fit` when `x` is neither a data frame nor a fit, grid
+  or other result of the package;
+
+- `latents_bad_argument` when a fit is given `vars`;
 
 - `latents_missing_package` when ggplot2 is not installed.
 
@@ -72,6 +85,13 @@ occasion of a unit, counted for its most likely state.
 `plot_profiles(x, what = "raincloud", scale = "standardized")` draws the
 same view in standard deviations.
 
+**A data frame.** With a data frame, the plot describes the data rather
+than a model: one row per variable in `vars`, each with its density, the
+interquartile range with the median, and its values as points (at most
+1,500 per variable, evenly spaced over the sorted values). The variables
+share one x-axis, so they should be on one scale. Missing values are
+left out variable by variable.
+
 ## See also
 
 [`plot_parallel()`](https://pak.dynasite.org/latents/reference/plot_parallel.md)
@@ -79,7 +99,11 @@ and
 [`plot_pairs()`](https://pak.dynasite.org/latents/reference/plot_pairs.md)
 for the other views of the cases;
 [`plot_profiles()`](https://pak.dynasite.org/latents/reference/plot_profiles.md)
-for the profile means.
+for the profile means;
+[`plot_icc()`](https://pak.dynasite.org/latents/reference/plot_icc.md)
+and
+[`plot_group_means()`](https://pak.dynasite.org/latents/reference/plot_group_means.md)
+for the other descriptive plots of a data frame.
 
 ## Examples
 
@@ -87,4 +111,6 @@ for the profile means.
 fit <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 2,
            n_starts = 2, seed = 1)
 plot_raincloud(fit)
+
+plot_raincloud(course_engagement, vars = c("browse", "lectures", "forum_read"))
 ```

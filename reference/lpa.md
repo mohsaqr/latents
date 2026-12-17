@@ -70,8 +70,11 @@ lpa(
   - `missing`: `"error"` (default) stops when an indicator has a missing
     value; `"fiml"` keeps every row and uses the values it has.
 
-  - `categorical`, `ordinal`, `count`: indicators in `vars` that are not
-    continuous.
+  - `categorical`, `ordinal`, `count`, `censored`: indicators in `vars`
+    that are not continuous; `count_model` (Poisson, negative binomial,
+    zero-inflated), `censoring` (`"below"`, `"above"`, `"both"`) and
+    `ordinal_model` / `link` (adjacent-category, or cumulative logit or
+    probit) choose their models.
 
   - `n_starts` (default 10) and `seed`: the number of starts and the
     seed that makes them reproducible.

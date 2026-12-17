@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -219,23 +219,23 @@ them.</p>
 <span><span class="co">#&gt; Mixture of gaussian regressions: 2 classes (one class per row)</span></span>
 <span><span class="co">#&gt; score ~ hours</span></span>
 <span><span class="co">#&gt; 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443</span></span>
-<span><span class="co">#&gt; Converged: TRUE | iterations: 47 | best likelihood reached by 6 of 6 completed starts (9 run)</span></span>
+<span><span class="co">#&gt; Converged: TRUE | iterations: 26 | best likelihood reached by 9 of 9 completed starts (9 run)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Classes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span></span>
 <span><span class="co">#&gt; -------  -----  --------  -------------  --------------  -----------</span></span>
-<span><span class="co">#&gt; Class 1  0.564    507.71            573           0.789         5.24</span></span>
-<span><span class="co">#&gt; Class 2  0.436    392.29            327           0.829         6.89</span></span>
+<span><span class="co">#&gt; Class 1  0.564    507.90            573           0.789         5.24</span></span>
+<span><span class="co">#&gt; Class 2  0.436    392.10            327           0.829         6.89</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression coefficients (95% CI)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Term       Estimate          95% CI      p</span></span>
 <span><span class="co">#&gt; -------  ---------  --------  --------------  -----</span></span>
 <span><span class="co">#&gt; Class 1  Intercept     34.36  [32.95, 35.77]  &lt;.001</span></span>
-<span><span class="co">#&gt; Class 1  hours          4.57  [ 4.36,  4.77]  &lt;.001</span></span>
-<span><span class="co">#&gt; Class 2  Intercept     54.90  [52.76, 57.04]  &lt;.001</span></span>
-<span><span class="co">#&gt; Class 2  hours          0.81  [ 0.48,  1.14]  &lt;.001</span></span>
+<span><span class="co">#&gt; Class 1  hours          4.56  [ 4.36,  4.77]  &lt;.001</span></span>
+<span><span class="co">#&gt; Class 2  Intercept     54.91  [52.76, 57.05]  &lt;.001</span></span>
+<span><span class="co">#&gt; Class 2  hours          0.81  [ 0.47,  1.14]  &lt;.001</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".</span></span></code></pre></div>
 <p>The two classes correspond to the two strategies. Class 1, 56.4% of
@@ -254,8 +254,8 @@ assigned.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span></span>
 <span><span class="co">#&gt; -------  -----  --------  -------------  --------------  -----------</span></span>
-<span><span class="co">#&gt; Class 1  0.564    507.71            573           0.789         5.24</span></span>
-<span><span class="co">#&gt; Class 2  0.436    392.29            327           0.829         6.89</span></span></code></pre></div>
+<span><span class="co">#&gt; Class 1  0.564    507.90            573           0.789         5.24</span></span>
+<span><span class="co">#&gt; Class 2  0.436    392.10            327           0.829         6.89</span></span></code></pre></div>
 <p><code>get_results(fit, "assignments")</code> gives one row per
 observation. Because these data carry the generating strategy, the
 recovery table cross-tabulates the assigned classes against it:</p>
@@ -290,9 +290,9 @@ model.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  n_classes n_group_classes log_likelihood n_parameters  bic  icl entropy smallest_share converged</span></span>
 <span><span class="co">#&gt;          1               1          -3245            3 6510 6510      NA        1.00000      TRUE</span></span>
-<span><span class="co">#&gt;          2               1          -3144            7 6336 7031  0.4430        0.43587      TRUE</span></span>
-<span><span class="co">#&gt;          3               1          -3133           11 6341 7271  0.5293        0.07512      TRUE</span></span>
-<span><span class="co">#&gt;          4               1          -3126           15 6354 7459  0.5573        0.07185      TRUE</span></span>
+<span><span class="co">#&gt;          2               1          -3144            7 6336 7030  0.4431        0.43566      TRUE</span></span>
+<span><span class="co">#&gt;          3               1          -3133           11 6341 7271  0.5295        0.07499      TRUE</span></span>
+<span><span class="co">#&gt;          4               1          -3126           15 6354 7458  0.5576        0.07168      TRUE</span></span>
 <span><span class="co">#&gt;  best_bic</span></span>
 <span><span class="co">#&gt;     FALSE</span></span>
 <span><span class="co">#&gt;      TRUE</span></span>
@@ -351,14 +351,14 @@ depends on the student’s type, not on the week:</p>
 <span><span class="co">#&gt; Mixture of binomial regressions: 2 classes (one class per `student`)</span></span>
 <span><span class="co">#&gt; passed ~ hours</span></span>
 <span><span class="co">#&gt; 900 rows in 150 groups | log likelihood -540.8146 | BIC 1111.69 | entropy 0.668</span></span>
-<span><span class="co">#&gt; Converged: TRUE | iterations: 16 | best likelihood reached by 9 of 9 completed starts (9 run)</span></span>
+<span><span class="co">#&gt; Converged: TRUE | iterations: 15 | best likelihood reached by 9 of 9 completed starts (9 run)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Classes</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Share  Expected  Groups assigned  Avg. posterior</span></span>
 <span><span class="co">#&gt; -------  -----  --------  ---------------  --------------</span></span>
-<span><span class="co">#&gt; Class 1  0.517     77.61               78           0.903</span></span>
-<span><span class="co">#&gt; Class 2  0.483     72.39               72           0.900</span></span>
+<span><span class="co">#&gt; Class 1  0.517     77.60               78           0.903</span></span>
+<span><span class="co">#&gt; Class 2  0.483     72.40               72           0.900</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Regression coefficients (95% CI)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -366,8 +366,8 @@ depends on the student’s type, not on the week:</p>
 <span><span class="co">#&gt; -------  ---------  --------  ----------------  -----  ----------</span></span>
 <span><span class="co">#&gt; Class 1  Intercept    -2.463  [-3.098, -1.827]  &lt;.001            </span></span>
 <span><span class="co">#&gt; Class 1  hours         0.514  [ 0.391,  0.636]  &lt;.001        1.67</span></span>
-<span><span class="co">#&gt; Class 2  Intercept     0.070  [-0.455,  0.596]   .793            </span></span>
-<span><span class="co">#&gt; Class 2  hours        -0.041  [-0.122,  0.040]   .318        0.96</span></span>
+<span><span class="co">#&gt; Class 2  Intercept     0.070  [-0.455,  0.595]   .794            </span></span>
+<span><span class="co">#&gt; Class 2  hours        -0.041  [-0.122,  0.040]   .319        0.96</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".</span></span>
 <span><span class="fu"><a href="../reference/get_results.html">get_results</a></span><span class="op">(</span><span class="va">students</span>, <span class="st">"membership"</span><span class="op">)</span></span>
@@ -375,7 +375,7 @@ depends on the student’s type, not on the week:</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Term        Estimate          95% CI      p  Odds ratio</span></span>
 <span><span class="co">#&gt; -------  ----------  --------  --------------  -----  ----------</span></span>
-<span><span class="co">#&gt; Class 2  Intercept      -0.15  [-0.88,  0.58]   .688            </span></span>
+<span><span class="co">#&gt; Class 2  Intercept      -0.15  [-0.88,  0.58]   .689            </span></span>
 <span><span class="co">#&gt; Class 2  motivation     -1.82  [-2.78, -0.86]  &lt;.001        0.16</span></span></code></pre></div>
 <p>Higher motivation lowers the odds of membership in the second class
 of students (odds ratio 0.16 per standard deviation). With time as the
@@ -395,7 +395,7 @@ theorem:</p>
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/mixture_regression.html">mixture_regression</a></span><span class="op">(</span><span class="va">passed</span> <span class="op">~</span> <span class="va">hours</span>, data <span class="op">=</span> <span class="va">study_hours</span>, n_classes <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>                   family <span class="op">=</span> <span class="st">"binomial"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
-<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> A mixture of logistic regressions with one binary outcome per class assignment is not supported. Identification depends on the covariate design and model constraints. Give each class assignment several outcomes with `id` and `class_level = "group"`, or supply binomial counts as `cbind(successes, failures)`.</span></span></code></pre></div>
+<span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> A mixture of binary regressions with one binary outcome per class assignment is not supported. Identification depends on the covariate design and model constraints. Give each class assignment several outcomes with `id` and `class_level = "group"`, or supply binomial counts as `cbind(successes, failures)`.</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="two-levels-groups-that-differ-in-their-mix">Two levels: groups that differ in their mix<a class="anchor" aria-label="anchor" href="#two-levels-groups-that-differ-in-their-mix"></a>
@@ -424,7 +424,7 @@ rows in its groups.</p>
 <span><span class="co">#&gt; AIC             6205.56</span></span>
 <span><span class="co">#&gt; BIC             6238.68</span></span>
 <span><span class="co">#&gt; SABIC           6203.86</span></span>
-<span><span class="co">#&gt; ICL             6795.19</span></span>
+<span><span class="co">#&gt; ICL             6795.22</span></span>
 <span><span class="co">#&gt; Entropy         0.562</span></span>
 <span><span class="co">#&gt; Smallest class  42.1%</span></span>
 <span><span class="co">#&gt; Converged       yes</span></span>
@@ -442,17 +442,17 @@ rows in its groups.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span></span>
 <span><span class="co">#&gt; -------  -----  --------  -------------  --------------  -----------</span></span>
-<span><span class="co">#&gt; Class 1  0.579    521.42            532           0.873         5.28</span></span>
-<span><span class="co">#&gt; Class 2  0.421    378.58            368           0.845         6.79</span></span>
+<span><span class="co">#&gt; Class 1  0.579    521.44            532           0.873         5.28</span></span>
+<span><span class="co">#&gt; Class 2  0.421    378.56            368           0.845         6.79</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class membership (log odds, 95% CI)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Model        Class          Term                      Estimate          95% CI      p  Odds ratio</span></span>
 <span><span class="co">#&gt; -----------  -------------  ------------------------  --------  --------------  -----  ----------</span></span>
-<span><span class="co">#&gt; group_class  Group class 2  Intercept                    -0.12  [-1.02,  0.77]   .788            </span></span>
+<span><span class="co">#&gt; group_class  Group class 2  Intercept                    -0.12  [-1.02,  0.78]   .794            </span></span>
 <span><span class="co">#&gt; group_class  Group class 2  motivation                   -1.87  [-2.80, -0.93]  &lt;.001        0.15</span></span>
-<span><span class="co">#&gt; class        Class 2        Intercept, group class 1      1.34  [-0.52,  3.20]   .157        3.83</span></span>
-<span><span class="co">#&gt; class        Class 2        Intercept, group class 2      4.25  [ 2.17,  6.32]  &lt;.001       69.91</span></span>
+<span><span class="co">#&gt; class        Class 2        Intercept, group class 1      1.34  [-0.52,  3.20]   .158        3.82</span></span>
+<span><span class="co">#&gt; class        Class 2        Intercept, group class 2      4.24  [ 2.17,  6.32]  &lt;.001       69.72</span></span>
 <span><span class="co">#&gt; class        Class 2        sleep                        -0.47  [-0.74, -0.20]  &lt;.001        0.63</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Group classes</span></span>
@@ -461,8 +461,8 @@ rows in its groups.</p>
 <span><span class="co">#&gt; -------------  -------  -----------  -----------  ---------------</span></span>
 <span><span class="co">#&gt; Group class 1  Class 1        0.861        0.513               76</span></span>
 <span><span class="co">#&gt; Group class 1  Class 2        0.139        0.513               76</span></span>
-<span><span class="co">#&gt; Group class 2  Class 1        0.282        0.487               74</span></span>
-<span><span class="co">#&gt; Group class 2  Class 2        0.718        0.487               74</span></span></code></pre></div>
+<span><span class="co">#&gt; Group class 2  Class 1        0.283        0.487               74</span></span>
+<span><span class="co">#&gt; Group class 2  Class 2        0.717        0.487               74</span></span></code></pre></div>
 <p>The <code>group_classes</code> table is the central result: within
 each group class, the probability of each regression class. Students of
 group class 1 (51.3%) follow the deep regression in 86.1% of their
@@ -500,11 +500,11 @@ deviation.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Class        Term       Estimate            95% CI      p  Rate ratio</span></span>
 <span><span class="co">#&gt; -----------  ---------  --------  ----------------  -----  ----------</span></span>
-<span><span class="co">#&gt; Class 1      Intercept     0.558  [ 0.243,  0.873]  &lt;.001            </span></span>
+<span><span class="co">#&gt; Class 1      Intercept     0.558  [ 0.244,  0.873]  &lt;.001            </span></span>
 <span><span class="co">#&gt; Class 1      hours         0.104  [ 0.083,  0.125]  &lt;.001        1.11</span></span>
-<span><span class="co">#&gt; Class 2      Intercept     1.509  [ 1.021,  1.997]  &lt;.001            </span></span>
-<span><span class="co">#&gt; Class 2      hours        -0.110  [-0.198, -0.023]   .014        0.90</span></span>
-<span><span class="co">#&gt; All classes  sleep        -0.019  [-0.061,  0.022]   .361        0.98</span></span></code></pre></div>
+<span><span class="co">#&gt; Class 2      Intercept     1.512  [ 1.023,  2.001]  &lt;.001            </span></span>
+<span><span class="co">#&gt; Class 2      hours        -0.111  [-0.199, -0.023]   .014        0.89</span></span>
+<span><span class="co">#&gt; All classes  sleep        -0.019  [-0.061,  0.022]   .363        0.98</span></span></code></pre></div>
 <p>The <code>Rate ratio</code> column (<code>exp_estimate</code> in the
 data frame) is the exponentiated coefficient. Each hour of study
 multiplies the expected number of questions by 1.11 in the first class
@@ -529,8 +529,8 @@ given <code>id</code>.</p>
 <span><span class="co">#&gt; Class    Term       Estimate          95% CI      p</span></span>
 <span><span class="co">#&gt; -------  ---------  --------  --------------  -----</span></span>
 <span><span class="co">#&gt; Class 1  Intercept     34.36  [32.77, 35.95]  &lt;.001</span></span>
-<span><span class="co">#&gt; Class 1  hours          4.57  [ 4.34,  4.79]  &lt;.001</span></span>
-<span><span class="co">#&gt; Class 2  Intercept     54.90  [52.71, 57.09]  &lt;.001</span></span>
+<span><span class="co">#&gt; Class 1  hours          4.56  [ 4.34,  4.79]  &lt;.001</span></span>
+<span><span class="co">#&gt; Class 2  Intercept     54.91  [52.72, 57.10]  &lt;.001</span></span>
 <span><span class="co">#&gt; Class 2  hours          0.81  [ 0.46,  1.15]  &lt;.001</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, what <span class="op">=</span> <span class="st">"coefficients"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mixture-regression_files/figure-html/robust-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
@@ -551,7 +551,7 @@ is what the bootstrap test uses.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">new_weeks</span>, type <span class="op">=</span> <span class="st">"class_response"</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   row   class prior fitted</span></span>
 <span><span class="co">#&gt; 1   1 class_1 0.564   38.9</span></span>
-<span><span class="co">#&gt; 2   2 class_1 0.564   61.7</span></span>
+<span><span class="co">#&gt; 2   2 class_1 0.564   61.8</span></span>
 <span><span class="co">#&gt; 3   3 class_1 0.564   84.6</span></span>
 <span><span class="co">#&gt; 4   1 class_2 0.436   55.7</span></span>
 <span><span class="co">#&gt; 5   2 class_2 0.436   59.7</span></span>
@@ -572,15 +572,15 @@ starts.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; start  kind       log_likelihood  converged  iterations  stage      degenerate  selected</span></span>
 <span><span class="co">#&gt; -----  ---------  --------------  ---------  ----------  ---------  ----------  --------</span></span>
-<span><span class="co">#&gt;     1  residuals        -3144.01         no          50  screened           no        no</span></span>
-<span><span class="co">#&gt;     2  random           -3144.01         no          50  screened           no        no</span></span>
-<span><span class="co">#&gt;     3  random           -3144.01         no          50  screened           no        no</span></span>
-<span><span class="co">#&gt;     4  random           -3144.01        yes          47  completed          no       yes</span></span>
-<span><span class="co">#&gt;     5  random           -3144.01        yes          51  completed          no        no</span></span>
-<span><span class="co">#&gt;     6  random           -3144.01        yes          49  completed          no        no</span></span>
-<span><span class="co">#&gt;     7  informed         -3144.01        yes          50  completed          no        no</span></span>
-<span><span class="co">#&gt;     8  informed         -3144.01        yes          42  completed          no        no</span></span>
-<span><span class="co">#&gt;     9  informed         -3144.01        yes          47  completed          no        no</span></span>
+<span><span class="co">#&gt;     1  residuals        -3144.01        yes          26  completed          no       yes</span></span>
+<span><span class="co">#&gt;     2  random           -3144.01        yes          34  completed          no        no</span></span>
+<span><span class="co">#&gt;     3  random           -3144.01        yes          35  completed          no        no</span></span>
+<span><span class="co">#&gt;     4  random           -3144.01        yes          24  completed          no        no</span></span>
+<span><span class="co">#&gt;     5  random           -3144.01        yes          29  completed          no        no</span></span>
+<span><span class="co">#&gt;     6  random           -3144.01        yes          25  completed          no        no</span></span>
+<span><span class="co">#&gt;     7  informed         -3144.01        yes          24  completed          no        no</span></span>
+<span><span class="co">#&gt;     8  informed         -3144.01        yes          20  completed          no        no</span></span>
+<span><span class="co">#&gt;     9  informed         -3144.01        yes          20  completed          no        no</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span>, what <span class="op">=</span> <span class="st">"posteriors"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="mixture-regression_files/figure-html/starts-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 <p>Every start reaches the log likelihood of -3144.01.</p>

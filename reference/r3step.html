@@ -39,7 +39,7 @@ effects."><meta property="og:image" content="https://pak.dynasite.org/latents/lo
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -294,6 +294,20 @@ level; <code>latents_too_few_groups</code> (see <code>vcov_type</code>);
 estimates</em>). <a href="latents-conditions.html">latents-conditions</a> describes each class.</p>
     </div>
     <div class="section level2">
+    <h2 id="plot">Plot<a class="anchor" aria-label="anchor" href="#plot"></a></h2>
+
+
+<p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> on the result of <code>covariates</code> returns a ggplot: a forest plot of
+the odds ratios <code>exp(estimate)</code> of every covariate, class by class, against
+the reference class, on a log axis with a line at 1. The odds ratios, their
+intervals and p-values (adjusted as <code>adjust</code> says) stand beside the points;
+the intercepts are left out. Rows with a p-value below <code>1 - ci_level</code> are
+shaded, with a filled point. <code>main</code> and <code>subtitle</code> replace the titles, and
+<code><a href="https://rdrr.io/r/base/subset.html" class="external-link">subset()</a></code> keeps some of the rows. The classes have the names and colours
+of <code><a href="label_profiles.html">label_profiles()</a></code>. The regressions of <code>initial_covariates</code> and
+<code>transition_covariates</code> have no plot (<code>latents_nothing_to_plot</code>).</p>
+    </div>
+    <div class="section level2">
     <h2 id="transition-fits">Transition fits<a class="anchor" aria-label="anchor" href="#transition-fits"></a></h2>
 
 
@@ -348,13 +362,17 @@ the boundary regular.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="multilpa.html">multilpa</a></span><span class="op">(</span><span class="va">example_data</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"a"</span>, <span class="st">"b"</span><span class="op">)</span>, <span class="st">"g"</span>, n_profiles <span class="op">=</span> <span class="fl">2</span>,</span></span>
 <span class="r-in"><span>                n_group_classes <span class="op">=</span> <span class="fl">1</span>, n_starts <span class="op">=</span> <span class="fl">4</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="co"># The log odds of profile 1 against profile 2, by the covariate `x`.</span></span></span>
-<span class="r-in"><span><span class="fu">r3step</span><span class="op">(</span><span class="va">fit</span>, <span class="va">example_data</span>, <span class="st">"x"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">predictors</span> <span class="op">&lt;-</span> <span class="fu">r3step</span><span class="op">(</span><span class="va">fit</span>, <span class="va">example_data</span>, <span class="st">"x"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">predictors</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         level   outcome        term   estimate standard_error statistic</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 individuals profile_1 (Intercept) -0.5703958      0.1191748 -4.786212</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 individuals profile_1           x  1.2188658      0.1268352  9.609839</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        p_value   p_adjusted   conf_low  conf_high</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 1.699583e-06           NA -0.8039741 -0.3368175</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2 7.266244e-22 7.266244e-22  0.9702734  1.4674582</span>
+<span class="r-in"><span><span class="co"># The odds ratios with their intervals, as a forest plot.</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ggplot2"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">predictors</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="r3step-1.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Three-step regression of transition probabilities on covariates.</span></span></span>
 <span class="r-in"><span><span class="va">moves</span> <span class="op">&lt;-</span> <span class="fu"><a href="lta.html">lta</a></span><span class="op">(</span><span class="va">course_engagement</span>,</span></span>

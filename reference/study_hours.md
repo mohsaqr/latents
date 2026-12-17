@@ -106,7 +106,7 @@ get_results(fit, "coefficients")
 #> Class    Term       Estimate          95% CI      p
 #> -------  ---------  --------  --------------  -----
 #> Class 1  Intercept     34.36  [32.95, 35.77]  <.001
-#> Class 1  hours          4.57  [ 4.36,  4.77]  <.001
-#> Class 2  Intercept     54.90  [52.76, 57.04]  <.001
-#> Class 2  hours          0.81  [ 0.48,  1.14]  <.001
+#> Class 1  hours          4.56  [ 4.36,  4.77]  <.001
+#> Class 2  Intercept     54.91  [52.76, 57.05]  <.001
+#> Class 2  hours          0.81  [ 0.47,  1.14]  <.001
 ```

@@ -31,7 +31,7 @@ continuous and discrete indicators."><meta property="og:image" content="https://
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -153,8 +153,11 @@ instead of <code>variance_model</code> and <code>covariance_model</code>. The de
 structure is <code>"VVI"</code>.</p></li>
 <li><p><code>missing</code>: <code>"error"</code> (default) stops when an indicator has a missing
 value; <code>"fiml"</code> keeps every row and uses the values it has.</p></li>
-<li><p><code>categorical</code>, <code>ordinal</code>, <code>count</code>: indicators in <code>vars</code> that are not
-continuous.</p></li>
+<li><p><code>categorical</code>, <code>ordinal</code>, <code>count</code>, <code>censored</code>: indicators in <code>vars</code>
+that are not continuous; <code>count_model</code> (Poisson, negative binomial,
+zero-inflated), <code>censoring</code> (<code>"below"</code>, <code>"above"</code>, <code>"both"</code>) and
+<code>ordinal_model</code> / <code>link</code> (adjacent-category, or cumulative logit or
+probit) choose their models.</p></li>
 <li><p><code>n_starts</code> (default 10) and <code>seed</code>: the number of starts and the seed
 that makes them reproducible.</p></li>
 <li><p><code>boundary</code>: <code>"allow"</code> (default) or <code>"exclude"</code>, whether a solution

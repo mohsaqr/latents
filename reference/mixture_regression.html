@@ -10,7 +10,8 @@ shared by every class (common). Class membership can belong to each row
 or to every row of a unit (class_level); with a time predictor and
 shared membership the classes are trajectories, and random adds
 within-class variation around them (a growth mixture model). Outcomes can
-be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="og:description" content="mixture_regression() fits a mixture of class-specific regressions, in
+be Gaussian, binomial (logit or probit), Poisson, negative binomial,
+ordinal (logit or probit), nominal or censored normal."><meta property="og:description" content="mixture_regression() fits a mixture of class-specific regressions, in
 which the relationship between an outcome and its predictors differs across
 latent classes. Classes can differ in outcome level, in predictor
 associations or in trajectory over time. Regression parameters and class
@@ -21,7 +22,8 @@ shared by every class (common). Class membership can belong to each row
 or to every row of a unit (class_level); with a time predictor and
 shared membership the classes are trajectories, and random adds
 within-class variation around them (a growth mixture model). Outcomes can
-be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="og:image" content="https://pak.dynasite.org/latents/logo.png"></head><body>
+be Gaussian, binomial (logit or probit), Poisson, negative binomial,
+ordinal (logit or probit), nominal or censored normal."><meta property="og:image" content="https://pak.dynasite.org/latents/logo.png"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -29,7 +31,7 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal."><meta property="o
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.4.33</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -103,7 +105,8 @@ shared by every class (<code>common</code>). Class membership can belong to each
 or to every row of a unit (<code>class_level</code>); with a time predictor and
 shared membership the classes are trajectories, and <code>random</code> adds
 within-class variation around them (a growth mixture model). Outcomes can
-be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
+be Gaussian, binomial (logit or probit), Poisson, negative binomial,
+ordinal (logit or probit), nominal or censored normal.</p>
     </div>
 
     <div class="section level2">
@@ -112,7 +115,9 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
 <span>  <span class="va">formula</span>,</span>
 <span>  <span class="va">data</span>,</span>
 <span>  <span class="va">n_classes</span>,</span>
-<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span>, <span class="st">"negative_binomial"</span>, <span class="st">"ordinal"</span><span class="op">)</span>,</span>
+<span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"gaussian"</span>, <span class="st">"binomial"</span>, <span class="st">"poisson"</span>, <span class="st">"negative_binomial"</span>,</span>
+<span>    <span class="st">"zero_inflated_poisson"</span>, <span class="st">"zero_inflated_negative_binomial"</span>, <span class="st">"ordinal"</span>,</span>
+<span>    <span class="st">"censored_normal"</span>, <span class="st">"nominal"</span><span class="op">)</span>,</span>
 <span>  id <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  class_level <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"observation"</span>, <span class="st">"group"</span><span class="op">)</span>,</span>
 <span>  n_group_classes <span class="op">=</span> <span class="fl">1L</span>,</span>
@@ -136,8 +141,15 @@ be Gaussian, binomial, Poisson, negative binomial or ordinal.</p>
 <span>  residual_correlation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"none"</span>, <span class="st">"ar"</span>, <span class="st">"brownian"</span><span class="op">)</span>,</span>
 <span>  residual_time <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  thresholds <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
+<span>  inflation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"varying"</span>, <span class="st">"equal"</span><span class="op">)</span>,</span>
+<span>  inflation_covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  defaults <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"latents"</span>, <span class="st">"mplus"</span><span class="op">)</span>,</span>
-<span>  search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"informed"</span>, <span class="st">"random"</span><span class="op">)</span></span>
+<span>  search <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"informed"</span>, <span class="st">"random"</span><span class="op">)</span>,</span>
+<span>  acceleration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"squarem"</span>, <span class="st">"none"</span><span class="op">)</span>,</span>
+<span>  censoring <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"below"</span>, <span class="st">"above"</span>, <span class="st">"both"</span><span class="op">)</span>,</span>
+<span>  link <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"logit"</span>, <span class="st">"probit"</span><span class="op">)</span>,</span>
+<span>  known_class <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  invariance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"measurement"</span>, <span class="st">"full"</span>, <span class="st">"variances"</span>, <span class="st">"none"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -159,14 +171,16 @@ interactions and <code><a href="https://rdrr.io/r/stats/offset.html" class="exte
 
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
-<dd><p>The distribution of the outcome within a class:</p><ul><li><p><code>"gaussian"</code> (default): a continuous outcome, identity link;</p></li>
-<li><p><code>"binomial"</code>: a binary outcome or counts of successes and failures,
-logit link;</p></li>
-<li><p><code>"poisson"</code>: a count outcome, log link;</p></li>
-<li><p><code>"negative_binomial"</code>: a count outcome more dispersed than a Poisson,
-log link;</p></li>
-<li><p><code>"ordinal"</code>: an ordered categorical outcome, cumulative logit link.</p></li>
-</ul><p>See <em>Families</em> for the accepted outcome codings.</p></dd>
+<dd><p>The distribution of the outcome within a class:
+<code>"gaussian"</code> (default) for a continuous outcome, <code>"binomial"</code> for a
+binary outcome or counts of successes and failures, <code>"poisson"</code> and
+<code>"negative_binomial"</code> for counts (the second more dispersed than a
+Poisson), <code>"zero_inflated_poisson"</code> and
+<code>"zero_inflated_negative_binomial"</code> for such counts with more zeros,
+<code>"ordinal"</code> for ordered categories, <code>"censored_normal"</code> for a continuous
+outcome with a floor or ceiling (Tobit; see <code>censoring</code>) and <code>"nominal"</code>
+for unordered categories. <em>Families</em> gives each link and the accepted
+outcome codings.</p></dd>
 
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
@@ -175,11 +189,10 @@ schools) the rows belong to.</p></dd>
 
 
 <dt id="arg-class-level">class_level<a class="anchor" aria-label="anchor" href="#arg-class-level"></a></dt>
-<dd><p>What a class is assigned to:</p><ul><li><p><code>"observation"</code> (default): each row has its own class, so two rows of
-the same unit can be in different classes;</p></li>
-<li><p><code>"group"</code>: all rows of a unit share one class, so the classes are
-kinds of units. It needs <code>id</code>.</p></li>
-</ul><p>See <em>Nesting</em>.</p></dd>
+<dd><p>What a class is assigned to (see <em>Nesting</em>). Under
+<code>"observation"</code> (default) each row has its own class, so two rows of one
+unit can differ in class; under <code>"group"</code> all rows of a unit share one
+class, so the classes are kinds of units. <code>"group"</code> needs <code>id</code>.</p></dd>
 
 
 <dt id="arg-n-group-classes">n_group_classes<a class="anchor" aria-label="anchor" href="#arg-n-group-classes"></a></dt>
@@ -213,17 +226,14 @@ units that carry group classes (the <code>id</code> units, or the clusters under
 
 <dt id="arg-variance">variance<a class="anchor" aria-label="anchor" href="#arg-variance"></a></dt>
 <dd><p>For the Gaussian and negative-binomial families (an error
-when given with the others), whether the classes share their residual
-variation:</p><ul><li><p><code>"varying"</code> (default): each class has its own residual standard
-deviation (or negative-binomial dispersion);</p></li>
-<li><p><code>"equal"</code>: one value shared by all classes, so the classes differ
-only in their coefficients;</p></li>
-<li><p><code>"occasion"</code>: with <code>random</code> only, one residual variance per occasion
-(a distinct value of the time column, <code>residual_time</code>), shared by all
-classes: Mplus's default for a growth mixture;</p></li>
-<li><p><code>"occasion_by_class"</code>: with <code>random</code> only, one residual variance per
-occasion and class.</p></li>
-</ul><p>See <em>Growth mixture models</em> for the occasions.</p></dd>
+with the others), whether the classes share their residual variation.
+<code>"varying"</code> (default) gives each class its own residual standard
+deviation (or negative-binomial dispersion); <code>"equal"</code> shares one, so the
+classes differ only in their coefficients. With <code>random</code> only,
+<code>"occasion"</code> gives one residual variance per occasion (a distinct value
+of <code>residual_time</code>) shared by the classes, Mplus's default for a growth
+mixture, and <code>"occasion_by_class"</code> one per occasion and class (see
+<em>Growth mixture models</em>).</p></dd>
 
 
 <dt id="arg-n-starts">n_starts<a class="anchor" aria-label="anchor" href="#arg-n-starts"></a></dt>
@@ -258,34 +268,30 @@ state is restored on exit.</p></dd>
 
 
 <dt id="arg-missing">missing<a class="anchor" aria-label="anchor" href="#arg-missing"></a></dt>
-<dd><p>What to do with rows that have a missing value in any
-variable the model uses:</p><ul><li><p><code>"error"</code> (default): stop, saying how many rows are affected;</p></li>
-<li><p><code>"omit"</code>: drop those rows and fit the complete ones, with a
-<code>latents_rows_dropped</code> warning saying how many were dropped.</p></li>
-</ul></dd>
+<dd><p>Rows with a missing value in a variable the model uses
+stop the fit under <code>"error"</code> (default), which counts them, and are
+dropped under <code>"omit"</code>, with a <code>latents_rows_dropped</code> warning that
+counts them.</p></dd>
 
 
 <dt id="arg-select-start">select_start<a class="anchor" aria-label="anchor" href="#arg-select-start"></a></dt>
-<dd><p>Which start is reported:</p><ul><li><p><code>"likelihood"</code> (default): the start with the highest log likelihood,
-whether or not it converged;</p></li>
-<li><p><code>"converged"</code>: the start with the highest log likelihood among those
-that converged, or among all starts when none converged.</p></li>
-</ul><p>Starts in which a class emptied or a residual variance reached its
+<dd><p>Which start is reported: <code>"likelihood"</code> (default)
+the highest log likelihood, converged or not, and <code>"converged"</code> the
+highest among the converged starts, or among all when none converged.
+Starts in which a class emptied or a residual variance reached its
 floor are set aside under either rule.</p></dd>
 
 
 <dt id="arg-vcov-type">vcov_type<a class="anchor" aria-label="anchor" href="#arg-vcov-type"></a></dt>
 <dd><p>The covariance matrix of the estimates stored with the
-fit, from which the standard errors and confidence intervals are taken:</p><ul><li><p><code>"observed"</code> (default): the inverse of the observed information;</p></li>
-<li><p><code>"robust"</code>: the sandwich estimator, clustered on the independent
-units;</p></li>
-<li><p><code>"opg"</code>: the outer product of the scores;</p></li>
-<li><p><code>"none"</code>: no covariance matrix is stored, which saves the time of
-computing it during the fit. A table that needs standard errors
-then computes them when it is requested (from the observed
-information; the sandwich for a weighted fit).</p></li>
-</ul><p>A weighted fit uses <code>"robust"</code> by default and accepts only <code>"robust"</code>
-or <code>"none"</code>.</p></dd>
+fit, the source of the standard errors and confidence intervals:
+<code>"observed"</code> (default, the inverse observed information), <code>"robust"</code>
+(the sandwich, clustered on the independent units), <code>"opg"</code> (the outer
+product of the scores) or <code>"none"</code>. Under <code>"none"</code> the fit skips the
+computation, and a table that needs standard errors computes them on
+request (observed information; the sandwich for a weighted fit). A
+weighted fit uses <code>"robust"</code> by default and accepts only <code>"robust"</code> or
+<code>"none"</code>.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -305,13 +311,11 @@ it needs the Gaussian family, <code>id</code> and <code>class_level = "group"</c
 
 
 <dt id="arg-random-covariance">random_covariance<a class="anchor" aria-label="anchor" href="#arg-random-covariance"></a></dt>
-<dd><p>With <code>random</code>, how the covariance matrix of the
-random effects differs between classes:</p><ul><li><p><code>"varying"</code> (default): one matrix per class;</p></li>
-<li><p><code>"equal"</code>: one matrix shared by all classes
-(<code>lcmm::hlme(nwg = FALSE)</code>);</p></li>
-<li><p><code>"proportional"</code>: a shared matrix times a class-specific scale, the
-last class's scale being one (<code>nwg = TRUE</code>).</p></li>
-</ul></dd>
+<dd><p>With <code>random</code>, the covariance matrix of the
+random effects: one per class (<code>"varying"</code>, default), one shared
+(<code>"equal"</code>, <code>lcmm::hlme(nwg = FALSE)</code>), or a shared matrix times a
+class-specific scale, the last class's scale one (<code>"proportional"</code>,
+<code>nwg = TRUE</code>).</p></dd>
 
 
 <dt id="arg-random-diagonal">random_diagonal<a class="anchor" aria-label="anchor" href="#arg-random-diagonal"></a></dt>
@@ -332,13 +336,12 @@ independent units of the likelihood, the standard errors and the BIC.
 
 <dt id="arg-residual-correlation">residual_correlation<a class="anchor" aria-label="anchor" href="#arg-residual-correlation"></a></dt>
 <dd><p>With <code>random</code>, how the residuals of one unit
-are correlated over time:</p><ul><li><p><code>"none"</code> (default): independent residuals;</p></li>
-<li><p><code>"ar"</code>: a continuous-time autoregressive process is added, with
-covariance <code>sd^2 * exp(-rate * |t - s|)</code> between times <code>t</code> and <code>s</code>
-(<code>lcmm::hlme(cor = AR(time))</code>);</p></li>
-<li><p><code>"brownian"</code>: Brownian motion is added, with covariance
-<code>sd^2 * min(t, s)</code> (<code>cor = BM(time)</code>).</p></li>
-</ul><p>The process is shared by the classes. One the data cannot separate
+are correlated over time. <code>"none"</code> (default) keeps them independent.
+<code>"ar"</code> adds a continuous-time autoregressive process with covariance
+<code>sd^2 * exp(-rate * |t - s|)</code> between times <code>t</code> and <code>s</code>
+(<code>lcmm::hlme(cor = AR(time))</code>); <code>"brownian"</code> adds Brownian motion with
+covariance <code>sd^2 * min(t, s)</code> (<code>cor = BM(time)</code>). The process is shared
+by the classes. One the data cannot separate
 from the residual variance or the random effects stays on its bound,
 warns, and has no standard error. These fits refine one class placement
 from the model without the process; <code>n_best_replicated</code> is <code>NA</code>, and
@@ -356,13 +359,25 @@ non-negative times. Given without <code>residual_correlation</code> or an occasi
 
 
 <dt id="arg-thresholds">thresholds<a class="anchor" aria-label="anchor" href="#arg-thresholds"></a></dt>
-<dd><p>For the ordinal family (an error with the others),
-whether the classes share their thresholds:</p><ul><li><p><code>"varying"</code> (default): each class has its own thresholds;</p></li>
-<li><p><code>"equal"</code>: one set of thresholds shared by all classes, which then
-differ in level by a class intercept (the first class's is zero):
-Mplus's latent class growth model of an ordinal outcome (User's Guide
-example 8.10).</p></li>
-</ul><p>See <em>Families</em>.</p></dd>
+<dd><p>For the ordinal family (an error with the others):
+thresholds per class (<code>"varying"</code>, default), or one set shared by the
+classes (<code>"equal"</code>), which then differ in level by a class intercept,
+the first class's zero. The second is Mplus's latent class growth model
+of an ordinal outcome (User's Guide example 8.10). See <em>Families</em>.</p></dd>
+
+
+<dt id="arg-inflation">inflation<a class="anchor" aria-label="anchor" href="#arg-inflation"></a></dt>
+<dd><p>For the zero-inflated families (an error with the
+others): a zero-inflation probability per class (<code>"varying"</code>, default)
+or one shared (<code>"equal"</code>). See <em>Families</em>.</p></dd>
+
+
+<dt id="arg-inflation-covariates">inflation_covariates<a class="anchor" aria-label="anchor" href="#arg-inflation-covariates"></a></dt>
+<dd><p>For the zero-inflated families: <code>NULL</code>
+(default), or variable names or a one-sided formula (<code>~ x1 + x2</code>, or
+<code>~ time</code> for a trend over occasions) regressing the logit of the
+zero-inflation probability on covariates. The slopes are shared by the
+classes; the intercept follows <code>inflation</code>. See <em>Families</em>.</p></dd>
 
 
 <dt id="arg-defaults">defaults<a class="anchor" aria-label="anchor" href="#arg-defaults"></a></dt>
@@ -381,29 +396,67 @@ errors are <code>vcov_type = "robust"</code> without the factor n/(n - 1).
 <code>"mplus"</code> without <code>random</code> has no audited default and is refused.</p></dd>
 
 <dt id="arg-search">search<a class="anchor" aria-label="anchor" href="#arg-search"></a></dt>
-<dd><p>The set of starting partitions:</p><ul><li><p><code>"informed"</code> (default, from 1.4.20): the starts of <code>"random"</code>, plus
-<code>ceiling(n_starts / 2)</code> informed starts. Each clusters the units by
-k-means on what their own data say: a person's own level and slopes
-(least-squares coefficients of the outcome, on its link scale, on the
-class-specific predictors) under <code>class_level = "group"</code>, a row's
-residual from the pooled regression otherwise, and the membership
-covariates, all standardized, with normal noise (standard deviation
-0.5) added so that the informed starts differ. They are screened
-among themselves, and drawn on their own random-number stream, so the
-other starts and their results are exactly those of <code>"random"</code>. An
-informed start is reported only where its log likelihood is higher
-than the best of the others by more than the replication tolerance
-(1e-6 per observation, within which two starts count as one
-maximum); otherwise the fit is the one <code>"random"</code> reports. Random
-partitions are unrelated to the covariates and start every class on
-the same trajectory, and can all end at the same local maximum (a
-latent class growth model with a covariate on the class: 300 of 300
-random starts 2.3 log-likelihood units below the maximum Mplus and
-Latent GOLD reach).</p></li>
-<li><p><code>"random"</code>: the residual start and <code>n_starts</code> random partitions of
-the units, the search of versions up to 1.4.19, which reproduces
-their fits exactly.</p></li>
-</ul><p>The kind of each start is in <code>get_results(fit, "starts")</code>.</p></dd>
+<dd><p>The set of starting partitions. <code>"random"</code> is the residual
+start and <code>n_starts</code> random partitions of the units, the search of
+versions up to 1.4.19 (with <code>acceleration = "none"</code>, their fits
+exactly). <code>"informed"</code> (default from 1.4.20) adds <code>ceiling(n_starts / 2)</code> informed starts, each a k-means clustering of the units on their own
+data (under <code>class_level = "group"</code> a person's least-squares level and
+slopes on the class-specific predictors, on the link scale; a row's
+pooled-regression residual otherwise)
+and the membership covariates, all standardized, plus normal noise of
+standard deviation 0.5. They are screened among themselves on their own
+random-number stream, so the other starts are exactly those of
+<code>"random"</code>, and one is reported only where it beats the best other start
+by more than the replication tolerance (1e-6 per observation, within
+which two starts count as one maximum). Random
+partitions ignore the covariates and start every class on one
+trajectory, so they can all end at one local maximum (in a latent class
+growth model with a class covariate, 300 of 300 ended 2.3 log-likelihood
+units below the maximum Mplus and Latent GOLD reach).
+<code>get_results(fit, "starts")</code> gives the kind of each start.</p></dd>
+
+
+<dt id="arg-acceleration">acceleration<a class="anchor" aria-label="anchor" href="#arg-acceleration"></a></dt>
+<dd><p>How EM is run, as in <code><a href="multilpa.html">multilpa()</a></code>. <code>"squarem"</code>
+(default from 1.5.7) accelerates it with SQUAREM (Varadhan and Roland,
+2008) in the unconstrained coordinates, which usually needs a half to a
+quarter of the iterations and ends nearer the maximum; a cycle is kept
+only where it ends no lower than two plain EM steps. <code>"none"</code> is plain
+EM, which reproduces the fits of versions up to 1.5.6 except
+zero-inflated ones (inner steps changed in 1.5.7; same maxima). A growth
+mixture (<code>random</code>) seeds its own EM and quasi-Newton finish with plain
+EM either way.</p></dd>
+
+
+<dt id="arg-censoring">censoring<a class="anchor" aria-label="anchor" href="#arg-censoring"></a></dt>
+<dd><p>Where a <code>"censored_normal"</code> outcome is censored: at
+its observed minimum (<code>"below"</code>, the default: a floor), its observed
+maximum (<code>"above"</code>: a ceiling) or both. A value at a censoring point
+says only that the outcome lies at or beyond it. Refused with any other
+family.</p></dd>
+
+
+<dt id="arg-link">link<a class="anchor" aria-label="anchor" href="#arg-link"></a></dt>
+<dd><p>The link of a <code>"binomial"</code> or <code>"ordinal"</code> outcome: <code>"logit"</code>
+(the default) or <code>"probit"</code>, under which the response probability is
+the standard normal distribution function of the linear predictor (a
+probit regression, or an ordered probit with thresholds). <code>"probit"</code> is
+refused with any other family. Probit coefficients have no ratio scale,
+so their coefficient table has no <code>exp_estimate</code> column.</p></dd>
+
+
+<dt id="arg-known-class">known_class<a class="anchor" aria-label="anchor" href="#arg-known-class"></a></dt>
+<dd><p><code>NULL</code> (default), or a column of <code>data</code> holding an
+observed grouping of the units of <code>id</code> (Mplus <code>KNOWNCLASS</code>), the same at
+every occasion of a unit. Needs <code>id</code> and <code>class_level = "group"</code>; the
+result is a <code>latents_known_mixture</code>, described in <a href="known-classes-mixture.html">known-classes-mixture</a>.</p></dd>
+
+
+<dt id="arg-invariance">invariance<a class="anchor" aria-label="anchor" href="#arg-invariance"></a></dt>
+<dd><p>With <code>known_class</code>, what is equal across the known
+classes: <code>"measurement"</code> (default; the class trajectories, class sizes
+free), <code>"full"</code>, <code>"variances"</code> (trajectories free too, variances and
+random-effect covariance shared) or <code>"none"</code>. See <a href="known-classes-mixture.html">known-classes-mixture</a>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -411,19 +464,15 @@ their fits exactly.</p></li>
     <p>A fitted model of class <code>latents_mixture_regression</code>, or of class
 <code>latents_growth_mixture</code> when <code>random</code> is given. Printing it shows the
 fit, the classes and the coefficients. <code><a href="get_results.html">get_results()</a></code> returns its
-tables by name, among them:</p><ul><li><p><code>"coefficients"</code> (also <code>as.data.frame(fit)</code>): one row per class and
-term, with the estimate, standard error, confidence limits and
-p-value;</p></li>
-<li><p><code>"classes"</code>: the share of each class, the number of rows assigned
-to it, its average posterior probability and its residual standard
-deviation;</p></li>
-<li><p><code>"membership"</code>: the coefficients of the membership covariates;</p></li>
-<li><p><code>"fit"</code>: the log likelihood, number of parameters, AIC, BIC, SABIC,
-ICL and entropy;</p></li>
-<li><p><code>"assignments"</code>: each row's (or unit's) most likely class and
-posterior probabilities;</p></li>
-<li><p><code>"starts"</code>: the log likelihood and convergence of every start.</p></li>
-</ul><p>A regression mixture also has <code>"fitted"</code>, <code>"classification"</code>,
+tables by name. <code>"coefficients"</code> (also <code>as.data.frame(fit)</code>) has one row
+per class and term (and category, for a nominal outcome) with the
+estimate, standard error, confidence limits and p-value. <code>"classes"</code> has
+each class's share, assigned rows, average posterior probability and
+residual standard deviation; <code>"membership"</code> the membership coefficients;
+<code>"fit"</code> the log likelihood, number of parameters, AIC, BIC, SABIC, ICL
+and entropy; <code>"assignments"</code> each row's (or unit's) most likely class and
+posteriors; <code>"starts"</code> the log likelihood and convergence of every
+start. A regression mixture also has <code>"fitted"</code>, <code>"classification"</code>,
 <code>"groups"</code> and <code>"group_classes"</code>; a growth mixture has <code>"random"</code> (the
 random-effect variances), <code>"random_effects"</code>, <code>"trajectories"</code> and
 <code>"individual"</code>, and with occasion-specific residual variances
@@ -441,7 +490,8 @@ reading substance into the classes.</p>
 <p>Errors: <code>latents_bad_argument</code> for an argument value or combination that
 is not accepted (for example <code>class_level = "group"</code> without <code>id</code>,
 <code>variance</code> with a family that has none, <code>thresholds = "equal"</code> without
-<code>family = "ordinal"</code>, <code>random</code> without
+<code>family = "ordinal"</code>, <code>link = "probit"</code> with a family other than
+<code>"binomial"</code> or <code>"ordinal"</code>, <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> with <code>family = "nominal"</code>, <code>random</code> without
 <code>class_level = "group"</code>, an occasion <code>variance</code> without <code>random</code> or
 with <code>residual_correlation</code>, or a <code>defaults</code> preset without an audited
 default for the model); <code>latents_bad_data</code> for a variable that
@@ -521,11 +571,40 @@ group classes.</p>
 
 
 <p><code>"gaussian"</code>: identity link, a residual standard deviation per class or
-one shared. <code>"binomial"</code>: logit link; the outcome is 0/1, logical, a
+one shared. <code>"binomial"</code>: logit link, or with <code>link = "probit"</code> the probit
+\(P(Y = 1 \mid x, k) = \Phi(x'\beta_k)\)
+(Bliss, 1934); the outcome is 0/1, logical, a
 two-level factor (second level the success) or <code>cbind(successes, failures)</code>. <code>"poisson"</code>: log link, <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> honoured.
 <code>"negative_binomial"</code>: log link, NB2 (variance <code>mu + alpha * mu^2</code>) with a
 dispersion per class or one shared; a dispersion estimated at zero is the
-Poisson limit, reported with a warning and no standard error.</p>
+Poisson limit, reported with a warning and no standard error.
+<code>"zero_inflated_poisson"</code>: in each class a count is a structural zero with
+probability <code>inflation</code>, and otherwise Poisson with a log link (Lambert,
+1992), so the class mean is <code>(1 - inflation) * exp(eta)</code>. Each class has
+its own <code>inflation</code>, or all share one (<code>inflation = "equal"</code>). One
+estimated at 0 is a class with no excess zeros, reported with a warning
+and no standard error. A probability per class needs several outcomes per
+class assignment (<code>id</code> with <code>class_level = "group"</code>) or a <code>membership</code>
+covariate; otherwise the fit is refused with <code>latents_not_identified</code>.
+<code>inflation_covariates</code> regresses the logit of the probability on
+covariates, with slopes shared by the classes: <code>logit(inflation) = a_k + w * g</code> for one covariate <code>w</code> with slope <code>g</code>, and <code>a_k</code> the class's (or the shared) intercept. This is the
+default of Mplus (<code>u#1 ON x</code> in <code>%OVERALL%</code>, the inflation intercept
+equal across classes as <code>inflation = "equal"</code>; User's Guide examples 7.2
+and 8.11). <code>get_results(fit, "inflation")</code> gives the logits; the classes
+table gives each class's probability averaged over its rows.
+<code>"zero_inflated_negative_binomial"</code>: the same structural zero over NB2
+counts (Greene, 1994), with the dispersion of <code>"negative_binomial"</code>.</p>
+<p><code>"censored_normal"</code>: a latent normal outcome with an identity link and a
+residual standard deviation per class or one shared (<code>variance</code>),
+observed at the censoring point when it lies beyond it (Tobin, 1958): a
+value at the point contributes the probability of lying beyond it, any
+other value the normal density. The points are the observed minimum and
+maximum, as Mplus takes them (<code>CENSORED ARE y (b)</code> and <code>(a)</code>), on the
+sides <code>censoring</code> names. The coefficients and the residual standard
+deviation are those of the latent outcome; the class mean (fitted values)
+is the mean of the censored outcome. With a time predictor, <code>id</code> and
+<code>class_level = "group"</code> it is the censored-normal trajectory model of
+PROC TRAJ (<code>CNORM</code>).</p>
 <p><code>"ordinal"</code>: a cumulative-logit (proportional-odds) regression within each
 class, \(P(Y \le c \mid x, k) = \mathrm{plogis}(t_{kc}
 - x'\beta_k)\), with ordered thresholds per class in place of the intercept
@@ -538,7 +617,28 @@ coefficient table as <code>"threshold:&lt;lower&gt;|&lt;upper&gt;"</code>, and <
 slope is a cumulative odds ratio. The class mean of an ordinal outcome
 (fitted values, trajectories) is the expected category score with
 categories scored 1 to C; <code>predict(type = "probabilities")</code> gives the
-category probabilities.</p>
+category probabilities. With <code>link = "probit"</code> it is the ordered probit,
+\(P(Y \le c \mid x, k) = \Phi(t_{kc} - x'\beta_k)\), the parameterization of <code>MASS::polr(method = "probit")</code>, of Mplus's <code>LINK = PROBIT</code> (whose thresholds are these) and of
+Latent GOLD's <code>probit</code> dependent variables.</p>
+<p><code>"nominal"</code>: a multinomial (baseline-category) logit regression within
+each class (McFadden, 1974), \(\log P(Y = c \mid x, k) / P(Y = 1 \mid
+x, k) = x'\beta_{kc}\)
+for every category \(c\) but the first, which is the reference, as in
+<code><a href="https://rdrr.io/pkg/nnet/man/multinom.html" class="external-link">nnet::multinom()</a></code>. The outcome is a factor (levels in order), text
+(sorted) or whole numbers; the categories are those observed, at least
+two, and none may contain <code>:</code>, which separates category and term in a
+coefficient's name. A class has a coefficient for every term and category but the
+first, and a <code>common</code> term one per category, shared by the classes; the
+coefficient table has a <code>category</code> column naming the category each row
+compares with the reference, and <code>exp_estimate</code> of a slope is that odds
+ratio. <code><a href="https://rdrr.io/r/stats/offset.html" class="external-link">offset()</a></code> is refused: it would have no single linear predictor
+to enter. A nominal outcome has no class mean: <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> gives each
+row's category probabilities (<code>type = "response"</code>, under its class
+mixture; <code>"class_response"</code> and <code>"probabilities"</code>, under every class),
+<code>get_results(fit, "fitted")</code> the observed and most probable categories
+with the posterior-weighted probability of the observed one, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code>
+the classes' category probabilities along a numeric predictor
+(trajectory views are refused with <code>latents_bad_argument</code>).</p>
 <p>With <code>thresholds = "equal"</code> the classes share the thresholds and differ in
 level, \(P(Y \le c \mid x, k) = \mathrm{plogis}(t_c - a_k -
 x'\beta_k)\) with
@@ -553,17 +653,21 @@ classes and whose last class has the zero level.</p>
 <p>Identification. Call the thing that carries a class the unit: a row, or
 an <code>id</code> group under <code>class_level = "group"</code>. An ordinal mixture whose
 units have one outcome each and no predictors is not identified (a
-mixture of categorical distributions is itself one) and is refused. A
-binary mixture with one trial per unit, and an ordinal one with one
+mixture of categorical distributions is itself one) and is refused, as is
+such a nominal mixture. A
+binary mixture with one trial per unit (rows of zero trials aside), and an ordinal or nominal one with one
 outcome per unit and two categories, are refused too: whether such a
 model is identified depends on the covariate design, which the package
 does not assess. Give each unit several
 outcomes (<code>class_level = "group"</code>) or, for binomial, counts with more than
-one trial per row. A single-level ordinal mixture is also refused when it
-has more free parameters than the distinct covariate patterns can
-identify.
-Repeated binary or ordinal outcomes without predictors must also have
-enough distinct response-count patterns to identify the class parameters.
+one trial per row. A single-level ordinal or nominal mixture is also refused when it
+has more free parameters than the distinct covariate patterns of its rows
+of positive weight can identify. Groups of one row each count as rows.
+Repeated binary, ordinal or nominal outcomes without predictors must also have
+enough distinct response-count patterns to identify the class parameters,
+and repeated ordinal or nominal ones at least three outcomes from some
+unit: with two, the class probabilities are not identified (Kruskal,
+1977; Allman, Matias and Rhodes, 2009).
 A growth model is refused when its random-effects and residual covariance
 components cannot be separated by the observed designs. With class-specific
 residual variances, two common waves do not identify an unrestricted random
@@ -578,10 +682,22 @@ A numeric suffix is added if that name is also occupied.</p>
 lists them.</p>
     </div>
     <div class="section level2">
+    <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
+    <p>Allman, E. S., Matias, C., &amp; Rhodes, J. A. (2009). Identifiability of parameters in latent structure models with many observed variables. The Annals of Statistics, 37(6A), 3099-3132.</p>
+<p>Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.</p>
+<p>Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.</p>
+<p>Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear Algebra and its Applications, 18(2), 95-138.</p>
+<p>Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.</p>
+<p>McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.</p>
+<p>Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.</p>
+<p>Varadhan, R., &amp; Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="enumerate_regressions.html">enumerate_regressions()</a></code> to compare numbers of classes;
 <code><a href="plot_trajectories.html">plot_trajectories()</a></code>, <code><a href="plot_coefficients.html">plot_coefficients()</a></code> and, for fits that classify
-persons, <code><a href="plot_classification.html">plot_classification()</a></code>.</p></div>
+persons, <code><a href="plot_classification.html">plot_classification()</a></code>; <a href="known-classes-mixture.html">known-classes-mixture</a> for
+<code>known_class</code>.</p></div>
     </div>
 
     <div class="section level2">
@@ -592,23 +708,23 @@ persons, <code><a href="plot_classification.html">plot_classification()</a></cod
 <span class="r-out co"><span class="r-pr">#&gt;</span> Mixture of gaussian regressions: 2 classes (one class per row)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> score ~ hours</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 900 rows | log likelihood -3144.0073 | BIC 6335.63 | entropy 0.443</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE | iterations: 53 | best likelihood reached by 4 of 4 completed starts (6 run)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Converged: TRUE | iterations: 26 | best likelihood reached by 6 of 6 completed starts (6 run)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Classes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  -----  --------  -------------  --------------  -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.71            573           0.789         5.24</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.29            327           0.829         6.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.90            573           0.789         5.24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.10            327           0.829         6.89</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Regression coefficients (95% CI)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Term       Estimate          95% CI      p</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  ---------  --------  --------------  -----</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  Intercept     34.36  [32.95, 35.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.57  [ 4.36,  4.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.90  [52.76, 57.04]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.48,  1.14]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.56  [ 4.36,  4.77]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.91  [52.76, 57.05]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.47,  1.14]  &lt;.001</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Every table: get_results(x, what = ), e.g. "classes", "membership", "fit", "assignments".</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
@@ -617,16 +733,16 @@ persons, <code><a href="plot_classification.html">plot_classification()</a></cod
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Term       Estimate          95% CI      p</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  ---------  --------  --------------  -----</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  Intercept     34.36  [32.95, 35.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.57  [ 4.36,  4.77]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.90  [52.76, 57.04]  &lt;.001</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.48,  1.14]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  hours          4.56  [ 4.36,  4.77]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  Intercept     54.91  [52.76, 57.05]  &lt;.001</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  hours          0.81  [ 0.47,  1.14]  &lt;.001</span>
 <span class="r-in"><span><span class="fu"><a href="get_results.html">get_results</a></span><span class="op">(</span><span class="va">fit</span>, <span class="st">"classes"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Classes</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Class    Share  Expected  Rows assigned  Avg. posterior  Residual SD</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> -------  -----  --------  -------------  --------------  -----------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.71            573           0.789         5.24</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.29            327           0.829         6.89</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 1  0.564    507.90            573           0.789         5.24</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Class 2  0.436    392.10            327           0.829         6.89</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># One class per student, several rows per student:</span></span></span>
 <span class="r-in"><span><span class="va">by_student</span> <span class="op">&lt;-</span> <span class="fu">mixture_regression</span><span class="op">(</span><span class="va">score</span> <span class="op">~</span> <span class="va">hours</span>, data <span class="op">=</span> <span class="va">study_hours</span>, n_classes <span class="op">=</span> <span class="fl">2</span>,</span></span>
@@ -646,7 +762,7 @@ persons, <code><a href="plot_classification.html">plot_classification()</a></cod
 <span class="r-out co"><span class="r-pr">#&gt;</span> AIC             6369.52</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> BIC             6390.60</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> SABIC           6368.44</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ICL             6451.31</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> ICL             6451.29</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Entropy         0.708</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Smallest class  46.9%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Converged       yes</span>
