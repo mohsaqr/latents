@@ -1,4 +1,4 @@
-# latents 1.7.2
+# latents 1.7.3
 
 Refit if a model has
 
@@ -88,6 +88,9 @@ Other results of 1.6.0 are unchanged.
   survival outcomes, inverse propensity weights, outcomes of transitions, and
   the methods `"lanza"`, `"two_stage"` and `"pseudo_class"`.
 * `r3step(dif = )`: classification errors that differ between groups.
+* `plot()` on the result of `r3step()` draws its odds ratios, and on that of
+  `three_step()` the means, probabilities or class differences, as a forest
+  plot with the numbers beside it. Significant rows are highlighted.
 
 ## Evaluation
 
