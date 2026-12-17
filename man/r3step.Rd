@@ -188,6 +188,19 @@ classes are poorly separated; inspect the error matrix with
 \code{get_results(x, "classification_errors")}. Associations are not causal
 effects.
 }
+\section{Plot}{
+
+\code{plot()} on the result of \code{covariates} returns a ggplot: a forest plot of
+the odds ratios \code{exp(estimate)} of every covariate, class by class, against
+the reference class, on a log axis with a line at 1. The odds ratios, their
+intervals and p-values (adjusted as \code{adjust} says) stand beside the points;
+the intercepts are left out. Rows with a p-value below \code{1 - ci_level} are
+shaded, with a filled point. \code{main} and \code{subtitle} replace the titles, and
+\code{subset()} keeps some of the rows. The classes have the names and colours
+of \code{\link[=label_profiles]{label_profiles()}}. The regressions of \code{initial_covariates} and
+\code{transition_covariates} have no plot (\code{latents_nothing_to_plot}).
+}
+
 \section{Transition fits}{
 
 With \code{covariates} and \code{level = "individuals"}, an \code{\link[=lta]{lta()}} fit is treated
@@ -235,7 +248,10 @@ example_data <- data.frame(
 fit <- multilpa(example_data, c("a", "b"), "g", n_profiles = 2,
                 n_group_classes = 1, n_starts = 4, seed = 1)
 # The log odds of profile 1 against profile 2, by the covariate `x`.
-r3step(fit, example_data, "x")
+predictors <- r3step(fit, example_data, "x")
+predictors
+# The odds ratios with their intervals, as a forest plot.
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(predictors)
 
 # Three-step regression of transition probabilities on covariates.
 moves <- lta(course_engagement,

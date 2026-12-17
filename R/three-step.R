@@ -527,6 +527,17 @@
 #' Neither option includes the uncertainty of having selected the class
 #' solution.
 #'
+#' @section Plot:
+#' `plot()` on the result returns a ggplot: with `contrast = "none"`, the mean
+#' of the outcome in each class, or the probability of each category; with
+#' `"pairs"`, a forest plot of the differences against a line at zero. The
+#' estimates, intervals and p-values (adjusted as `adjust` says) stand beside
+#' the points. Rows with a p-value below `1 - ci_level` are
+#' shaded, with a filled point. `main` and `subtitle` replace the titles, and
+#' `subset()` keeps some of the rows. The classes have the names and colours
+#' of [label_profiles()]. `contrast = "overall"` has
+#' no plot (`latents_nothing_to_plot`).
+#'
 #' @section Known classes:
 #' On a fit with known classes the classification errors are pooled over
 #' the known classes: one error matrix from every classified unit of every
@@ -573,7 +584,9 @@
 #'                 n_group_classes = 1, n_starts = 4, seed = 1)
 #' # The mean of `y` in each class, then the difference between the classes.
 #' three_step(fit, example_data, "y")
-#' three_step(fit, example_data, "y", contrast = "pairs")
+#' pairs <- three_step(fit, example_data, "y", contrast = "pairs")
+#' pairs
+#' if (requireNamespace("ggplot2", quietly = TRUE)) plot(pairs)
 #' # A categorical outcome: its probability in each class.
 #' example_data <- transform(example_data, passed = y + rnorm(400, sd = 6) > 5)
 #' three_step(fit, example_data, "passed")
@@ -607,7 +620,13 @@ three_step <- function(x, data, outcome,
   labelled_fit <- x
   finish <- function(result) {
     attr(result, "step_one") <- step_one
-    .latents_relabel(result, labelled_fit)
+    # What plot() needs to know of the table, or why it has no plot of it.
+    kind <- if (identical(contrast, "overall")) {
+      "An overall test has no estimate to draw; use `contrast = \"pairs\"` or \"none\"."
+    } else if (identical(contrast, "pairs")) "pairs" else "distal"
+    .step3_mark(.latents_relabel(result, labelled_fit), labelled_fit, kind, level,
+                pieces$n_classes, outcome = outcome, categorical = categorical,
+                ci_level = ci_level, method = as.character(result$method)[1L])
   }
   if (identical(step_one, "estimated") &&
       (.trajectory_is_fit(x) || inherits(x, c("multilpa_transitions", "multilpa_lta")))) {
@@ -1295,6 +1314,17 @@ three_step <- function(x, data, outcome,
 #'   `latents_boundary_fit` for a separated regression (see *Boundary
 #'   estimates*). [latents-conditions] describes each class.
 #'
+#' @section Plot:
+#' `plot()` on the result of `covariates` returns a ggplot: a forest plot of
+#' the odds ratios `exp(estimate)` of every covariate, class by class, against
+#' the reference class, on a log axis with a line at 1. The odds ratios, their
+#' intervals and p-values (adjusted as `adjust` says) stand beside the points;
+#' the intercepts are left out. Rows with a p-value below `1 - ci_level` are
+#' shaded, with a filled point. `main` and `subtitle` replace the titles, and
+#' `subset()` keeps some of the rows. The classes have the names and colours
+#' of [label_profiles()]. The regressions of `initial_covariates` and
+#' `transition_covariates` have no plot (`latents_nothing_to_plot`).
+#'
 #' @section Transition fits:
 #' With `covariates` and `level = "individuals"`, an [lta()] fit is treated
 #' occasion by occasion: the covariates predict the marginal profile at each
@@ -1340,7 +1370,10 @@ three_step <- function(x, data, outcome,
 #' fit <- multilpa(example_data, c("a", "b"), "g", n_profiles = 2,
 #'                 n_group_classes = 1, n_starts = 4, seed = 1)
 #' # The log odds of profile 1 against profile 2, by the covariate `x`.
-#' r3step(fit, example_data, "x")
+#' predictors <- r3step(fit, example_data, "x")
+#' predictors
+#' # The odds ratios with their intervals, as a forest plot.
+#' if (requireNamespace("ggplot2", quietly = TRUE)) plot(predictors)
 #'
 #' # Three-step regression of transition probabilities on covariates.
 #' moves <- lta(course_engagement,
@@ -1360,10 +1393,19 @@ r3step <- function(x, data, covariates = character(),
   vcov_type <- .latents_match_formal(vcov_type)
   adjust <- .latents_match_formal(adjust)
   if (length(initial_covariates) > 0L || length(transition_covariates) > 0L) {
-    return(.latents_relabel(
+    chain <- .latents_relabel(
       .r3step_transitions(x, data, covariates, level, ci_level, vcov_type,
                           adjust, by_group_class, initial_covariates,
-                          transition_covariates), x))
+                          transition_covariates), x)
+    return(.step3_mark(chain, x, paste(
+      "The regression of an initial state and of transitions has no plot;",
+      "`covariates` gives the regression of membership, which has one."),
+      "individuals", x$n_profiles))
+  }
+  # The table as it is returned: the classes named, ready for plot().
+  finish <- function(result) {
+    .step3_mark(.latents_relabel(result, x), x, "membership", level, pieces$n_classes,
+                covariates = covariates, ci_level = ci_level, method = "ml")
   }
   trajectory <- .trajectory_is_fit(x)
   if (!trajectory) .multilpa_refuse_noise(x, "r3step()")
@@ -1449,9 +1491,9 @@ r3step <- function(x, data, covariates = character(),
         alternative = paste("`vcov_type = \"observed\"` uses the model-based",
                             "information instead."))
     }
-    return(.latents_relabel(.multilpa_r3step_by_group_class(
+    return(finish(.multilpa_r3step_by_group_class(
       x, design[, -1L, drop = FALSE], pieces, errors, ci_level, vcov_type,
-      adjust), x))
+      adjust)))
   }
   ## The search runs on orthonormal coordinates of the design, which move with
   ## neither the units nor the origin of a covariate; a covariate held far from
@@ -1534,10 +1576,9 @@ r3step <- function(x, data, covariates = character(),
   }
   ## Back to the covariates' own units and origin, one logit column at a time.
   natural <- kronecker(diag(n_free), backsolve(basis, diag(ncol(design))))
-  .latents_relabel(
-    .multilpa_r3step_frame(as.vector(natural %*% fitted$par),
-                           natural %*% covariance %*% t(natural), terms, n_free,
-                           pieces$n_classes, level, ci_level, vcov_type, adjust), x)
+  finish(.multilpa_r3step_frame(as.vector(natural %*% fitted$par),
+                                natural %*% covariance %*% t(natural), terms, n_free,
+                                pieces$n_classes, level, ci_level, vcov_type, adjust))
 }
 
 #' Refuse a membership regression on a single class

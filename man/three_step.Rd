@@ -309,6 +309,19 @@ Neither option includes the uncertainty of having selected the class
 solution.
 }
 
+\section{Plot}{
+
+\code{plot()} on the result returns a ggplot: with \code{contrast = "none"}, the mean
+of the outcome in each class, or the probability of each category; with
+\code{"pairs"}, a forest plot of the differences against a line at zero. The
+estimates, intervals and p-values (adjusted as \code{adjust} says) stand beside
+the points. Rows with a p-value below \code{1 - ci_level} are
+shaded, with a filled point. \code{main} and \code{subtitle} replace the titles, and
+\code{subset()} keeps some of the rows. The classes have the names and colours
+of \code{\link[=label_profiles]{label_profiles()}}. \code{contrast = "overall"} has
+no plot (\code{latents_nothing_to_plot}).
+}
+
 \section{Known classes}{
 
 On a fit with known classes the classification errors are pooled over
@@ -349,7 +362,9 @@ fit <- multilpa(example_data, c("a", "b"), "g", n_profiles = 2,
                 n_group_classes = 1, n_starts = 4, seed = 1)
 # The mean of `y` in each class, then the difference between the classes.
 three_step(fit, example_data, "y")
-three_step(fit, example_data, "y", contrast = "pairs")
+pairs <- three_step(fit, example_data, "y", contrast = "pairs")
+pairs
+if (requireNamespace("ggplot2", quietly = TRUE)) plot(pairs)
 # A categorical outcome: its probability in each class.
 example_data <- transform(example_data, passed = y + rnorm(400, sd = 6) > 5)
 three_step(fit, example_data, "passed")

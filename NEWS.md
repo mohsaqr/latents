@@ -1,3 +1,11 @@
+# latents 1.5.23
+
+## New features
+
+* `plot()` on the result of `r3step()` draws its odds ratios, and on that of
+  `three_step()` the means, probabilities or class differences, as a forest
+  plot with the numbers beside it. Significant rows are highlighted.
+
 # latents 1.5.22
 
 ## Changes
