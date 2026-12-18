@@ -33,11 +33,14 @@ test_that("one factor with two levels is the two-class model (D1)", {
   expect_lt(max(abs(unname(factor_matrix) -
                      unname(free_matrix))), 1e-3)
 
-  skip_if_not_installed("poLCA")
+  skip_without_reference("poLCA")
   recoded <- as.data.frame(lapply(data, \(x) x + 1L))
   set.seed(3)
   reference <- poLCA::poLCA(cbind(y1, y2, y3, y4, y5) ~ 1, recoded, nclass = 2,
                             nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_lt(max(abs(as.numeric(logLik(factor_fit)) -
-                     reference$llik)), 1e-5)
+  # 1e-5: two programs' EM maxima of the same two-class model.
+  expect_reference(as.numeric(logLik(factor_fit)), reference$llik, reference = "poLCA",
+                   covers = c("lca()", "logLik.latents_discrete_factors()"),
+                   quantity = "log likelihood, one factor with two levels", tolerance = 1e-5,
+                   measure = "absolute")
 })

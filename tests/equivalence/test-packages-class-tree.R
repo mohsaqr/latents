@@ -5,12 +5,6 @@ testthat::local_edition(3)
 # Comparisons of tests/testthat/test-class-tree.R's models with other R packages. They are
 # here because those packages are not in Suggests.
 
-# Absolute agreement: every element within `tolerance`.
-expect_close <- function(object, expected, tolerance) {
-  expect_identical(length(object), length(expected))
-  expect_lt(max(abs(as.vector(object) - as.vector(expected))), tolerance)
-}
-
 # D1: two top classes on y1-y4, two subclasses inside each on y5-y8.
 nested_items <- function(seed = 20261214, n = 800) {
   set.seed(seed)
@@ -24,7 +18,7 @@ nested_items <- function(seed = 20261214, n = 800) {
 }
 
 test_that("the root split agrees with poLCA", {
-  skip_if_not_installed("poLCA")
+  skip_without_reference("poLCA")
   design <- nested_items()
   set.seed(11)
   tree <- class_tree(design$data, names(design$data), type = "lca", max_depth = 1)
@@ -33,6 +27,9 @@ test_that("the root split agrees with poLCA", {
   reference <- poLCA::poLCA(
     as.formula(sprintf("cbind(%s) ~ 1", paste(names(coded), collapse = ","))),
     coded, nclass = 2, nrep = 5, verbose = FALSE, tol = 1e-12, maxiter = 5000)
-  expect_close(subset(as.data.frame(tree), node == 1)$log_likelihood_with,
-               reference$llik, 1e-4)
+  # 1e-4: two programs' EM maxima of the two-class model at the root.
+  expect_reference(subset(as.data.frame(tree), node == 1)$log_likelihood_with, reference$llik,
+                   reference = "poLCA", covers = c("class_tree()", "as.data.frame.latents_class_tree()"),
+                   quantity = "log likelihood of the two-class split at the root", tolerance = 1e-4,
+                   measure = "absolute")
 })

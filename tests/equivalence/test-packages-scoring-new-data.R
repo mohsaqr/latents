@@ -36,7 +36,7 @@ scoring_posteriors <- function(scoring, newdata) {
 }
 
 test_that("lca: predict equals poLCA::poLCA.posterior at the same estimates", {
-  skip_if_not_installed("poLCA")
+  skip_without_reference("poLCA")
   carcinoma <- NULL
   utils::data("carcinoma", package = "poLCA", envir = environment())
   items <- LETTERS[1:7]
@@ -55,8 +55,21 @@ test_that("lca: predict equals poLCA::poLCA.posterior at the same estimates", {
               x = matrix(1, nrow(patterns), 1L)),
     y = codes)
   ours <- probability_matrix(predict(fit, patterns, type = "posterior"))
-  expect_equal(ours, unname(reference), tolerance = 1e-10)
-  expect_equal(scoring_posteriors(get_scoring(fit), patterns), ours, tolerance = 1e-10)
+  cells <- list(sprintf("pattern %d", seq_len(nrow(patterns))), sprintf("class_%d", 1:3))
+  # Bayes' rule on the same estimates by two programs: rounding only.
+  expect_reference(matrix(ours, nrow(patterns), dimnames = cells),
+                   matrix(reference, nrow(patterns), dimnames = cells), reference = "poLCA",
+                   covers = c("lca()", "predict.multilpa()"),
+                   quantity = "posterior class probabilities of new response patterns, predict()",
+                   tolerance = 1e-10, measure = "relative")
+  scored <- scoring_posteriors(get_scoring(fit), patterns)
+  expect_equal(scored, ours, tolerance = 1e-10)
+  expect_reference(matrix(scored, nrow(patterns), dimnames = cells),
+                   matrix(reference, nrow(patterns), dimnames = cells), reference = "poLCA",
+                   covers = "get_scoring()",
+                   quantity = "posterior class probabilities of new response patterns, from the scoring table",
+                   tolerance = 1e-10, measure = "relative",
+                   note = "Package side: the softmax of the scores that the table of get_scoring() gives each pattern, computed in the test from the table alone.")
   # A missing item is scored by leaving its term out.
   patterns$C[1:5] <- NA
   fiml <- quietly(lca(carcinoma, items, n_classes = 3, n_starts = 4, seed = 1,

@@ -158,6 +158,18 @@
     },
     "flexsurv": {
       "authority": "open-source"
+    },
+    "posterior": {
+      "authority": "open-source"
+    },
+    "teigen": {
+      "authority": "open-source"
+    },
+    "sn": {
+      "authority": "open-source"
+    },
+    "mixsmsn": {
+      "authority": "open-source"
     }
   },
   "related": {
@@ -591,7 +603,13 @@
       "get_results.latents_survival_mixture()",
       "logLik.latents_survival_mixture()",
       "vcov.latents_survival_mixture()",
-      "get_results.latents_discrete_survival()"
+      "get_results.latents_discrete_survival()",
+      "class_tree()",
+      "get_scoring()",
+      "as.data.frame.latents_bayes()",
+      "as.data.frame.latents_class_tree()",
+      "as.data.frame.latents_lpa_distribution()",
+      "logLik.latents_discrete_factors()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -732,21 +750,16 @@
       "get_results.summary_multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
       "nobs.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
       "summary.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
-      "class_tree()": "the root split is compared with poLCA in tests/equivalence/test-packages-class-tree.R, not yet as a declared comparison of this suite",
-      "get_scoring()": "the scores of new data are compared with poLCA::poLCA.posterior in tests/equivalence/test-packages-scoring-new-data.R, not yet as a declared comparison of this suite",
       "get_transition_checks()": "tested in tests/testthat/test-transition-checks.R; no declared external comparison yet",
       "impute_from()": "tested in tests/testthat/test-imputation-pseudo-class.R; no declared external comparison yet",
-      "as.data.frame.latents_bayes()": "tested in tests/testthat/test-bayes-gibbs.R; no declared external comparison yet",
       "as.data.frame.latents_class_variables()": "tested in tests/testthat/test-class-variables.R; no declared external comparison yet",
       "as.data.frame.latents_discrete_factors()": "tested in tests/testthat/test-discrete-factors.R; no declared external comparison yet",
-      "as.data.frame.latents_class_tree()": "tested in tests/testthat/test-class-tree.R; no declared external comparison yet",
       "as.data.frame.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "as.data.frame.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "as.data.frame.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
       "as.data.frame.latents_descriptives()": "tested in tests/testthat/test-plot-descriptive.R; no declared external comparison yet",
       "as.data.frame.latents_growth_cluster_random()": "tested in tests/testthat/test-growth-cluster-random.R; no declared external comparison yet",
       "as.data.frame.latents_imputations()": "tested in tests/testthat/test-imputation-pseudo-class.R; no declared external comparison yet",
-      "as.data.frame.latents_lpa_distribution()": "tested in tests/testthat/test-lpa-distribution.R; no declared external comparison yet",
       "as.data.frame.latents_lasso_dif()": "tested in tests/testthat/test-lasso-dif.R; no declared external comparison yet",
       "as.data.frame.latents_monte_carlo_sizes()": "tested in tests/testthat/test-monte-carlo-sizes.R; no declared external comparison yet",
       "as.data.frame.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
@@ -766,7 +779,6 @@
       "get_results.summary_latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "get_results.summary_latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "logLik.latents_class_variables()": "tested in tests/testthat/test-class-variables.R; no declared external comparison yet",
-      "logLik.latents_discrete_factors()": "tested in tests/testthat/test-discrete-factors.R; no declared external comparison yet",
       "logLik.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "logLik.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "logLik.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
