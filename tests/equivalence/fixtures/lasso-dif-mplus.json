@@ -1,0 +1,216 @@
+{
+  "fit": [
+    {
+      "data": "l1",
+      "log_likelihood": -1721.383,
+      "n_parameters": 23,
+      "aic": 3488.766,
+      "bic": 3589.895
+    },
+    {
+      "data": "l2",
+      "log_likelihood": -2941.063,
+      "n_parameters": 27,
+      "aic": 5936.127,
+      "bic": 6062.612
+    },
+    {
+      "data": "l3",
+      "log_likelihood": -3294.571,
+      "n_parameters": 28,
+      "aic": 6645.143,
+      "bic": 6782.56
+    }
+  ],
+  "effects": [
+    {
+      "data": "l1",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": -0.16
+    },
+    {
+      "data": "l1",
+      "indicator": "u1",
+      "covariate": "w",
+      "estimate": 0.41
+    },
+    {
+      "data": "l1",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": -0.021
+    },
+    {
+      "data": "l1",
+      "indicator": "u2",
+      "covariate": "w",
+      "estimate": 0.02
+    },
+    {
+      "data": "l1",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": -0.073
+    },
+    {
+      "data": "l1",
+      "indicator": "u3",
+      "covariate": "w",
+      "estimate": 0.137
+    },
+    {
+      "data": "l1",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": -0.066
+    },
+    {
+      "data": "l1",
+      "indicator": "u4",
+      "covariate": "w",
+      "estimate": 0.006
+    },
+    {
+      "data": "l1",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": 0.911
+    },
+    {
+      "data": "l1",
+      "indicator": "u5",
+      "covariate": "w",
+      "estimate": 0.035
+    },
+    {
+      "data": "l2",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": 0.055
+    },
+    {
+      "data": "l2",
+      "indicator": "u1",
+      "covariate": "g",
+      "estimate": -0.285
+    },
+    {
+      "data": "l2",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": -0.695
+    },
+    {
+      "data": "l2",
+      "indicator": "u2",
+      "covariate": "g",
+      "estimate": -0.35
+    },
+    {
+      "data": "l2",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": -0.012
+    },
+    {
+      "data": "l2",
+      "indicator": "u3",
+      "covariate": "g",
+      "estimate": -0.414
+    },
+    {
+      "data": "l2",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": 0.105
+    },
+    {
+      "data": "l2",
+      "indicator": "u4",
+      "covariate": "g",
+      "estimate": 0.374
+    },
+    {
+      "data": "l2",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": -0.072
+    },
+    {
+      "data": "l2",
+      "indicator": "u5",
+      "covariate": "g",
+      "estimate": -0.183
+    },
+    {
+      "data": "l2",
+      "indicator": "u6",
+      "covariate": "z",
+      "estimate": -0.072
+    },
+    {
+      "data": "l2",
+      "indicator": "u6",
+      "covariate": "g",
+      "estimate": 0.796
+    },
+    {
+      "data": "l3",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": 1.018
+    },
+    {
+      "data": "l3",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": 0.065
+    },
+    {
+      "data": "l3",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": 0.076
+    },
+    {
+      "data": "l3",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": -0.213
+    },
+    {
+      "data": "l3",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": 0.019
+    },
+    {
+      "data": "l3",
+      "indicator": "u6",
+      "covariate": "z",
+      "estimate": -0.18
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lasso-dif.R",
+    "generated_at": "2026-12-19T00:24:48+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lasso-dif-l1.dat",
+        "sha256": "239fc6ecd158424e7ab7e45d57e5545a7091072c4b28418d0cad8091fed7ef68"
+      },
+      {
+        "path": "tests/equivalence/data/lasso-dif-l2.dat",
+        "sha256": "60c06ec74ba51bb090b55de061988371a3412d278f1c5e3e019daea815ade122"
+      },
+      {
+        "path": "tests/equivalence/data/lasso-dif-l3.dat",
+        "sha256": "682e9bf65ffa4efd70ea1ec900f2b095bbe448d9c027f807f08e39b61dbec32f"
+      }
+    ],
+    "source": "Mplus 9.1.1 run by the generator: TYPE = MIXTURE, ESTIMATOR = ML, c ON the covariates and every item ON every covariate in %OVERALL%, STARTS = 200 50, PROCESSORS = 1; inputs and outputs in equivalence/lasso-dif/parity/<data>"
+  }
+}
