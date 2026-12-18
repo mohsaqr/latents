@@ -403,7 +403,6 @@
       "logLik.multilpa_random_lta()",
       "logLik.multilpa_ri_lta()",
       "vcov.multilpa_random_lta()",
-      "vcov.multilpa_ri_lta()",
       "coef.multilpa_transitions()",
       "coef.multilpa()",
       "compare_models()",
@@ -792,7 +791,8 @@
       "summary.latents_lpa_distribution()": "tested in tests/testthat/test-lpa-distribution.R; no declared external comparison yet",
       "vcov.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "vcov.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
-      "vcov.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet"
+      "vcov.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
+      "vcov.multilpa_ri_lta()": "compared with Mplus's weighted MLR standard errors in tests/equivalence/test-lta-random-intercept-weights.R as a declared known difference (2e-4 to 9e-4 of their value); no agreeing external comparison yet"
     }
   }
 }

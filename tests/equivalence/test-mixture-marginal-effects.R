@@ -50,8 +50,8 @@ test_that("average marginal effects and estimated values match Latent GOLD", {
                         if (identical(output, "effects")) "average marginal effects" else
                           "marginal estimated values")
     expect_reference(table$estimate[hit], expected$estimate, reference = "Latent GOLD",
-                     covers = if (identical(output, "effects")) "get_marginal_effects()" else
-                       "get_marginal_means()",
+                     covers = if (identical(output, "effects")) c("get_marginal_effects()", "get_marginal_effects.latents_mixture_regression()") else
+                       c("get_marginal_means()", "get_marginal_means.latents_mixture_regression()"),
                      key = keys, quantity = quantity,
                      tolerance = max(expected$tolerance_estimate), measure = "absolute",
                      note = "Latent GOLD's marginaleffects output; posterior-weighted averages over the rows.")
@@ -64,8 +64,8 @@ test_that("average marginal effects and estimated values match Latent GOLD", {
       # rule its manual does not state. Hence a relative 1%.
       expect_reference(table$standard_error[hit], expected$standard_error,
                        reference = "Latent GOLD",
-                       covers = if (identical(output, "effects")) "get_marginal_effects()" else
-                         "get_marginal_means()",
+                       covers = if (identical(output, "effects")) c("get_marginal_effects()", "get_marginal_effects.latents_mixture_regression()") else
+                         c("get_marginal_means()", "get_marginal_means.latents_mixture_regression()"),
                        key = keys, quantity = sprintf("%s, robust standard errors", quantity),
                        tolerance = 1e-2, measure = "relative",
                        note = "latents' vcov_type = \"robust\" in the delta method; Latent GOLD's robust marginal-effect errors follow an undocumented rule that departs by up to 0.4%.")
@@ -73,8 +73,8 @@ test_that("average marginal effects and estimated values match Latent GOLD", {
     }
     expect_reference(table$standard_error[hit], expected$standard_error,
                      reference = "Latent GOLD",
-                     covers = if (identical(output, "effects")) "get_marginal_effects()" else
-                       "get_marginal_means()",
+                     covers = if (identical(output, "effects")) c("get_marginal_effects()", "get_marginal_effects.latents_mixture_regression()") else
+                       c("get_marginal_means()", "get_marginal_means.latents_mixture_regression()"),
                      key = keys,
                      quantity = sprintf("%s, model-based standard errors", quantity),
                      tolerance = max(expected$tolerance_error), measure = "absolute",
@@ -94,12 +94,12 @@ test_that("a one-class fit's effects match marginaleffects on the glm", {
                paste(ours$predictor, ours$level))
   keys <- paste(slopes$term, slopes$contrast)
   expect_reference(ours$estimate[hit], slopes$estimate, reference = "marginaleffects",
-                   covers = "get_marginal_effects()", key = keys,
+                   covers = c("get_marginal_effects()", "get_marginal_effects.latents_mixture_regression()"), key = keys,
                    quantity = "one-class Poisson regression: average marginal effects",
                    tolerance = 1e-6, measure = "relative",
                    note = "avg_slopes() of the equivalent glm; the central difference of latents is within 2e-7 of the derivative.")
   expect_reference(ours$standard_error[hit], slopes$std.error, reference = "marginaleffects",
-                   covers = "get_marginal_effects()", key = keys,
+                   covers = c("get_marginal_effects()", "get_marginal_effects.latents_mixture_regression()"), key = keys,
                    quantity = "one-class Poisson regression: delta-method standard errors",
                    tolerance = 1e-4, measure = "relative",
                    note = "Both numerical jacobians; the glm's covariance is the inverse Fisher information, which equals the observed one under the canonical link.")
