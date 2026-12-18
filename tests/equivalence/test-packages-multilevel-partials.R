@@ -7,13 +7,15 @@ testthat::local_edition(3)
 
 quiet <- function(expr) suppressMessages(expr)
 
-# The largest absolute difference is within a stated absolute tolerance.
-expect_within <- function(actual, expected, tolerance) {
-  difference <- as.vector(actual) - as.vector(expected)
-  # The label carries the signed differences, so a failure says which side is larger.
-  testthat::expect_lt(max(abs(difference)), tolerance,
-                      label = sprintf("largest absolute difference (actual - expected: %s)",
-                                      paste(sprintf("%+.6g", difference), collapse = ", ")))
+# Every value within a stated absolute tolerance of multilevLCA's.
+expect_multilevlca <- function(actual, expected, covers, quantity, tolerance, key = NULL, note = NULL) {
+  expect_reference(as.vector(actual), as.vector(expected), reference = "multilevLCA", covers = covers,
+                   quantity = quantity, tolerance = tolerance, measure = "absolute", key = key, note = note)
+}
+
+# Names of items by classes, in the order as.vector() reads the matrix.
+item_cells <- function() {
+  as.vector(outer(step_vars, c("class_1", "class_2"), paste))
 }
 
 # Rows of softmax(design %*% gamma): the class probabilities of each row.
@@ -145,7 +147,7 @@ as_their_logits <- function(logits, first, theirs, data) {
 }
 
 test_that("the single-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)", {
-  skip_if_not_installed("multilevLCA")
+  skip_without_reference("multilevLCA")
   data <- stepwise_data()
   steps <- two_step(data, 1L)
   theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, Z = "z", fixedpars = 1,
@@ -154,29 +156,37 @@ test_that("the single-level two-step estimator matches multilevLCA's multiLCA(fi
   their_items <- matrix(as.vector(theirs$mPhi), nrow = length(step_vars))
   # multilevLCA orders its classes itself: the same or the other way round.
   same <- sum(abs(ours_items - their_items)) < sum(abs(ours_items[, 2:1] - their_items))
-  expect_within(if (same) ours_items else ours_items[, 2:1], their_items, 1e-4)
+  # 1e-4 and 1e-3 absolute, the tolerances of the original test: two programs' EM maxima.
+  expect_multilevlca(if (same) ours_items else ours_items[, 2:1], their_items, "lca()",
+                     "step-one item probabilities, single level", 1e-4, key = item_cells(),
+                     note = "Package side: the posterior-weighted item means of the lca() fit, which are its item probabilities at a maximum.")
   # Ours is the logit of class 1 against class 2; theirs of its second class
   # against its first.
   ours_logit <- as.vector(steps$two$profile_coefficients)
-  expect_within(if (same) -ours_logit else ours_logit, as.vector(theirs$mGamma), 1e-3)
-  expect_within(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
+  expect_multilevlca(if (same) -ours_logit else ours_logit, as.vector(theirs$mGamma), "multilca()",
+                     "two-step class logits (intercept, slope), single level", 1e-3)
+  expect_multilevlca(as.numeric(logLik(steps$two)), utils::tail(as.vector(theirs$LLKSeries), 1L), "multilca()",
+                     "two-step log likelihood, single level", 1e-4)
 })
 
 test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixedpars = 1)", {
-  skip_if_not_installed("multilevLCA")
+  skip_without_reference("multilevLCA")
   data <- stepwise_data()
   steps <- multilevel_steps(data)
   theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
                                   Z = "z", fixedpars = 1, verbose = FALSE)
   # A group-class proportion, and an intercept and a slope per group class.
   expect_identical(as.integer(steps$second$n_parameters), 5L)
-  expect_within(as.numeric(logLik(steps$second)),
-                utils::tail(as.vector(theirs$LLKSeries), 1L), 1e-4)
-  expect_within(sort(group_shares(steps$second)), sort(as.vector(theirs$vOmega)), 1e-3)
+  # 1e-4 and 1e-3 absolute, the tolerances of the original test: two programs' EM maxima.
+  expect_multilevlca(as.numeric(logLik(steps$second)), utils::tail(as.vector(theirs$LLKSeries), 1L),
+                     "multilca()", "two-step log likelihood, two levels", 1e-4)
+  expect_multilevlca(sort(group_shares(steps$second)), sort(as.vector(theirs$vOmega)), "multilca()",
+                     "two-step group-class proportions, sorted", 1e-3)
   # Sorted, so the comparison does not depend on the order of the group classes.
-  expect_within(sort(as_their_logits(as.vector(steps$second$profile_coefficients),
-                                     steps$first, theirs, data)),
-                sort(as.vector(theirs$cGamma)), 1e-3)
+  expect_multilevlca(sort(as_their_logits(as.vector(steps$second$profile_coefficients),
+                                          steps$first, theirs, data)),
+                     sort(as.vector(theirs$cGamma)), "multilca()",
+                     "two-step class logits per group class, sorted", 1e-3)
   multilevlca_diagnostics("two-step, fixedpars = 1", theirs, data,
                           starting_values(steps$first, what = "measurement"),
                           step_one_items(quiet(lca(data, step_vars, n_classes = 2,
@@ -186,7 +196,7 @@ test_that("the two-level two-step estimator matches multilevLCA's multiLCA(fixed
 })
 
 test_that("multilevLCA's two-stage estimator also holds the group-class proportions", {
-  skip_if_not_installed("multilevLCA")
+  skip_without_reference("multilevLCA")
   data <- stepwise_data()
   steps <- multilevel_steps(data)
   theirs <- multilevLCA::multiLCA(data, Y = step_vars, iT = 2, id_high = "group", iM = 2,
@@ -197,7 +207,9 @@ test_that("multilevLCA's two-stage estimator also holds the group-class proporti
   # only. latents holds measurement blocks only (`fixed`), so it has no call
   # for that estimator; the constrained maximum is computed here.
   stage_one_shares <- unname(steps$first$group_probabilities)
-  expect_within(sort(stage_one_shares), sort(as.vector(theirs$vOmega)), 1e-3)
+  # 1e-3 and 1e-4 absolute, the tolerances of the original test: two programs' maxima.
+  expect_multilevlca(sort(stage_one_shares), sort(as.vector(theirs$vOmega)), "multilca()",
+                     "stage-one group-class proportions, sorted", 1e-3)
   densities <- step_one_densities(steps$first, data)
   design <- cbind(1, data$z)
   # Minus the log likelihood over an intercept and a slope per group class.
@@ -220,9 +232,13 @@ test_that("multilevLCA's two-stage estimator also holds the group-class proporti
   })
   optimum <- optima[[which.min(vapply(optima, `[[`, numeric(1), "value"))]]
   expect_identical(optimum$convergence, 0L)
-  expect_within(-optimum$value, their_likelihood, 1e-4)
-  expect_within(sort(as_their_logits(optimum$par, steps$first, theirs, data)),
-                sort(as.vector(theirs$cGamma)), 1e-3)
+  constrained <- "Package side: the maximum over the class logits, found in the test by stats::optim(), of the likelihood built from the measurement and the group-class proportions of the multilca() fit without the covariate; latents has no call for this estimator."
+  expect_multilevlca(-optimum$value, their_likelihood, "multilca()",
+                     "two-stage log likelihood, measurement and group-class proportions held", 1e-4,
+                     note = constrained)
+  expect_multilevlca(sort(as_their_logits(optimum$par, steps$first, theirs, data)),
+                     sort(as.vector(theirs$cGamma)), "multilca()",
+                     "two-stage class logits per group class, sorted", 1e-3, note = constrained)
   # latents' two-step frees the proportions, so it fits at least as well.
   expect_gte(as.numeric(logLik(steps$second)), their_likelihood - 1e-4)
   multilevlca_diagnostics("two-stage, fixedpars = 2", theirs, data,
