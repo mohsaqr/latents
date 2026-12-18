@@ -1,6 +1,6 @@
 # Changelog
 
-## latents 1.5.24
+## latents 1.5.25
 
 ### New features
 

@@ -12,7 +12,7 @@ demonstrate that a method recovers the parameters of the process that
 generated the data.
 
 This article presents a systematic verification and validation study of
-latents version 1.5.24, a software package for latent class, latent
+latents version 1.5.25, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
@@ -20,11 +20,20 @@ parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.
 
-At the current build, 42,593 current checks compare latents with 4
-commercial programs, 25 R packages and 19 published analyses across 680
-distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 16,881 checks address properties that do not require
-a second software implementation.
+At the current build the evidence comprises 593,986 tests and runs of
+latents functions, each counted once, in which 6,768,794 numbers are
+compared, on 72,652 distinct datasets. Of these, 32,175 tests compare
+latents with 4 commercial programs, 25 R packages and 19 published
+analyses on 956 datasets (20,798 against the commercial programs, 11,181
+against R packages and 196 against published analyses). Parameter
+recovery is assessed in 902 tests and 2,480 runs on 2,185 simulated
+datasets, and simulation studies contribute 541,548 runs on 69,578
+further simulated datasets. A run is one fit or call of one latents
+function on one simulated dataset whose result is compared with the
+generating values or with a nominal rate. A further 16,881 tests address
+properties that do not require a second software implementation: 9,696
+against independent code written for the verification, 722 of components
+and 6,463 of invariance, identities and refusals.
 
 ## Challenges of verifying mixture models
 
@@ -87,7 +96,7 @@ tolerances, and simulation-based validation. It also underpins CarmNote,
 Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
-documents the application of these principles to latents version 1.5.24.
+documents the application of these principles to latents version 1.5.25.
 
 The verification framework follows six principles. First, independence:
 references must be independently implemented, with each function
@@ -219,7 +228,7 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the `gsem` manual. SAS comparisons use output from PROC LCA,
 PROC FMM and PROC TRAJ as reported in documentation and tutorials.
 
-The commercial programs account for 26,318 current checks. Of these,
+The commercial programs account for 20,798 current checks. Of these,
 3,678 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 20 registers
 of explained differences hold 59 entries.
@@ -252,37 +261,46 @@ to analyses that their authors have already presented and defended.
 
 | Reference | Kind | Function families | Current checks |
 |:---|:---|---:|---:|
-| Mplus | commercial program | 8 | 14,997 |
-| Latent GOLD | commercial program | 10 | 10,929 |
+| Mplus | commercial program | 11 | 11,482 |
+| Latent GOLD | commercial program | 10 | 8,924 |
 | SAS | commercial program | 5 | 296 |
 | Stata | commercial program | 2 | 96 |
 | mclust | R package | 4 | 3,043 |
 | depmixS4 | R package | 5 | 2,431 |
-| poLCA | R package | 2 | 1,976 |
+| poLCA | R package | 2 | 1,965 |
 | glca | R package | 3 | 619 |
 | multilevLCA | R package | 2 | 576 |
 | lcmm | R package | 2 | 554 |
 | flexmix | R package | 3 | 544 |
 | LMest | R package | 1 | 395 |
 | mitools | R package | 1 | 166 |
+| sandwich | R package | 3 | 152 |
 | pgmm | R package | 1 | 123 |
 | OpenMx | R package | 1 | 98 |
 | mixtools | R package | 3 | 84 |
 | MoEClust | R package | 2 | 80 |
 | Rmixmod | R package | 3 | 78 |
 | mice | R package | 1 | 62 |
-| sandwich | R package | 1 | 56 |
+| stats lm/glm | R package | 2 | 34 |
 | BayesLCA | R package | 1 | 33 |
 | randomLCA | R package | 2 | 32 |
 | EMCluster | R package | 1 | 30 |
 | MASS | R package | 3 | 26 |
-| stats lm/glm | R package | 1 | 21 |
 | mitml | R package | 1 | 20 |
+| nlme | R package | 1 | 16 |
 | seqHMM | R package | 1 | 8 |
 | nnet | R package | 1 | 6 |
+| stats::factanal | R package | 1 | 5 |
 | lavaan | R package | 1 | 4 |
+| lme4 | R package | 1 | 4 |
+| factanal | R package | 1 | 2 |
+| AER | R package | 2 | 0 |
+| censReg | R package | 1 | 0 |
+| crimCV | R package | 1 | 0 |
+| mclust vignette (Scrucca et al.), diabetes | R package | 1 | 0 |
+| pscl | R package | 2 | 0 |
 | Published analyses | published | 8 | 196 |
-| simulab (known parameters) | simulation recovery | 11 | 553 |
+| simulab (known parameters) | simulation recovery | 11 | 902 |
 
 References against which latents is verified and validated. {.table}
 
@@ -299,8 +317,75 @@ A parameter is considered recovered when the mean estimate lies within
 Crowther 2019) and when the proportion of 95% confidence intervals that
 contain the true parameter lies within the central 99.9% binomial range.
 Functions that select the number of classes are evaluated by how often
-they select the generating number. At this build 278 recovery checks
-across 650 simulated datasets are current.
+they select the generating number. At this build 902 recovery checks
+across 2,185 simulated datasets are current, from 2,485 fits of which 5
+did not converge.
+
+Larger simulation studies examine bias, the calibration of standard
+errors, interval coverage and the size of tests over a grid of
+conditions, with up to 1,000 replicates in each condition. Every
+replicate is a dataset drawn with its own seed, and every fit of latents
+to it is a run. At this build the studies hold 541,571 runs, first-step
+fits included, on 69,578 datasets, in which 2,607,518 estimates are
+compared with their generating values; 23 runs did not converge and are
+reported as failures. Studies that retained only their summary tables
+are not counted.
+
+| Study | Function | Runs | Failed | Compared with |
+|:---|:---|---:|---:|:---|
+| three-step multilevel LPA simulation | three_step | 432,000 | 2 | known parameters and nominal 95% coverage |
+| three-step multilevel LPA simulation | multilpa | 36,000 | 0 | known parameters and nominal 95% coverage |
+| three-step step-one coverage | three_step | 25,584 | 2 | known parameters and nominal 95% coverage |
+| additive simulation | multilpa | 11,000 | 0 | known parameters: bias and 95% interval coverage |
+| three-step categorical coverage | three_step | 6,416 | 0 | known parameters and nominal 95% coverage |
+| families simulation | multilpa | 4,000 | 0 | known parameters: bias and 95% interval coverage |
+| growth simulation | mixture_regression | 4,000 | 7 | known parameters: bias and 95% interval coverage |
+| lta simulation | lta | 4,000 | 0 | known parameters: bias and 95% interval coverage |
+| growth simulation | r3step | 3,993 | 11 | known parameters: bias and 95% interval coverage |
+| three-step categorical coverage | lpa | 3,200 | 0 | known parameters and nominal 95% coverage |
+| three-step step-one coverage | lpa | 3,198 | 0 | known parameters and nominal 95% coverage |
+| lrt size | compare_models | 1,200 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
+| lrt size | lpa | 1,200 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
+| lrt orientation | lpa | 1,000 | 0 | nominal size (uniform p-values, KS test) |
+| lrt size | lca | 600 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
+| lrt size | lta | 600 | 0 | nominal 5% and 10% size of the likelihood-ratio test |
+| survival mixtures recovery | mixture_regression | 600 | 0 | known parameters |
+| lrt orientation | compare_models | 500 | 0 | nominal size (uniform p-values, KS test) |
+| multivariate outcomes recovery | mixture_regression | 400 | 0 | known parameters (per-replicate estimates not saved; recovery.csv holds summaries) |
+| transition bootstrap lrt size | lta | 400 | 0 | nominal size (uniform p-values) |
+| lta completion recovery | lta | 250 | 0 | known parameters and 95% coverage |
+| continuous-time lta recovery | lta | 200 | 0 | known parameters and 95% coverage |
+| fmm categorical recovery | fmm | 200 | 1 | known parameters |
+| growth integrated recovery | mixture_regression | 200 | 0 | known parameters and 95% coverage |
+| transition bootstrap coverage | lta | 200 | 0 | generating parameters and nominal 95% bootstrap coverage |
+| transition bootstrap coverage | parameter_inference | 200 | 0 | generating parameters and nominal 95% bootstrap coverage |
+| transition bootstrap lrt size | bootstrap_lrt | 200 | 0 | nominal size (uniform p-values) |
+| structural fmm simulation | fmm | 180 | 0 | known parameters and 95% coverage |
+| growth two-part recovery | mixture_regression | 50 | 0 | known parameters and 95% coverage |
+
+Simulation studies: runs of each function and what a run is compared
+with. {.table}
+
+The tests and runs of each function family follow. A test that concerns
+several families appears in each of their rows, and a run belongs to one
+family.
+
+| Function family | Tests against programs, packages and papers | Internal tests | Recovery tests | Recovery runs | Simulation runs | Datasets |
+|:---|---:|---:|---:|---:|---:|---:|
+| three_step() / r3step() | 910 | 2,095 | 22 | 300 | 467,993 | 46,636 |
+| multilpa() | 6,079 | 3,886 | 122 | 44 | 51,000 | 51,309 |
+| lpa() | 14,771 | 4,422 | 188 | 470 | 8,598 | 8,326 |
+| lta() | 3,103 | 574 | 98 | 153 | 5,850 | 5,468 |
+| lca() | 7,536 | 810 | 164 | 303 | 600 | 922 |
+| bootstrap_lrt() / VLMR | 2,093 | 3,442 | 4 | 30 | 200 | 328 |
+| mixture_regression(random =) | 1,050 | 244 | 73 | 152 | 4,250 | 4,487 |
+| multilca() | 5,395 | 137 | 53 | 40 | 0 | 206 |
+| mixture_regression() | 1,018 | 429 | 157 | 903 | 1,000 | 2,020 |
+| enumerate\_\*() / compare_models() | 322 | 153 | 4 | 60 | 1,700 | 1,780 |
+| pool_imputations() | 248 | 705 | 17 | 30 | 0 | 37 |
+| fmm() / enumerate_fmm() | 393 | 14 | 0 | 0 | 380 | 388 |
+
+Tests and runs by function family. {.table}
 
 Simulation also provides evidence about the behaviour of statistical
 methods. The three-step estimator of covariate effects, implemented by
@@ -390,26 +475,27 @@ requirements through their core functions.
 
 | Function | R | Mplus | Latent GOLD | simulab recovery | Sources | Checks | Failed |
 |:---|---:|---:|---:|---:|---:|---:|---:|
-| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 81 | 212 | 213 | 100 | 11 | 16,383 | 0 |
-| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 3 | 56 | 85 | 40 | 6 | 8,067 | 0 |
-| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 75 | no | 71 | 100 | 10 | 7,684 | 0 |
-| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 8 | 16 | 18 | 40 | 4 | 5,448 | 0 |
-| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 22 | 5 | 6 | 100 | 5 | 3,363 | 0 |
-| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 16 | 2 | 9 | 100 | 10 | 1,272 | 0 |
-| `mixture_regression(random =)` | 7 | 5 | 5 | 50 | 4 | 1,163 | 0 |
-| `three_step() / r3step()` | 3 | 70 | 79 | 100 | 4 | 2,967 | 0 |
-| `bootstrap_lrt() / VLMR` | 1 | no | 62 | 30 | 3 | 5,495 | 0 |
-| `enumerate_*() / compare_models()` | 6 | 2 | yes | 60 | 10 | 341 | 0 |
-| [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 2 | via core fits (56) | via core fits (85) | 30 | 3 | 766 | 0 |
-| `fmm() / enumerate_fmm()` | 2 | no | no | no | 2 | 405 | 0 |
+| [`lpa()`](https://pak.dynasite.org/latents/reference/lpa.md) | 103 | 388 | 286 | 470 | 11 | 16,383 | 0 |
+| [`multilpa()`](https://pak.dynasite.org/latents/reference/multilpa.md) | 12 | 198 | 218 | 44 | 6 | 8,067 | 0 |
+| [`lca()`](https://pak.dynasite.org/latents/reference/lca.md) | 96 | no | 206 | 303 | 10 | 7,684 | 0 |
+| [`multilca()`](https://pak.dynasite.org/latents/reference/multilca.md) | 16 | 147 | 130 | 40 | 4 | 5,448 | 0 |
+| [`lta()`](https://pak.dynasite.org/latents/reference/lta.md) | 67 | 117 | 48 | 153 | 5 | 3,363 | 0 |
+| [`mixture_regression()`](https://pak.dynasite.org/latents/reference/mixture_regression.md) | 36 | 72 | 20 | 905 | 10 | 1,272 | 0 |
+| `mixture_regression(random =)` | 24 | 54 | 24 | 152 | 4 | 1,163 | 0 |
+| `three_step() / r3step()` | 3 | 132 | 84 | 100 | 4 | 2,967 | 0 |
+| `bootstrap_lrt() / VLMR` | 5 | no | 63 | 30 | 3 | 5,495 | 0 |
+| `enumerate_*() / compare_models()` | 15 | 5 | 2 | 60 | 10 | 341 | 0 |
+| [`pool_imputations()`](https://pak.dynasite.org/latents/reference/pool_imputations.md) | 7 | via core fits (198) | via core fits (218) | 30 | 3 | 766 | 0 |
+| `fmm() / enumerate_fmm()` | 8 | no | no | no | 2 | 405 | 0 |
 
 Required references by function: datasets on which each agrees. {.table}
 
-Across function families the evidence covers 680 distinct datasets and
-650 simulated datasets from 12 simulation designs and seed sets. The
-table also shows the depth of the evidence. Some functions are compared
-on many datasets, and others have fewer direct comparisons and rely on
-their verified core functions.
+Across function families the evidence covers 956 distinct datasets,
+2,185 simulated datasets from 101 simulation designs and seed sets, and
+69,578 replicate datasets of the simulation studies; 67 datasets serve
+both comparison and recovery. The table also shows the depth of the
+evidence. Some functions are compared on many datasets, and others have
+fewer direct comparisons and rely on their verified core functions.
 
 ## Estimation conventions
 

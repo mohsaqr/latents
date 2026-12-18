@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">latents</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.24</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.5.25</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -126,18 +126,27 @@ establish computational correctness, nor can a successful fit
 demonstrate that a method recovers the parameters of the process that
 generated the data.</p>
 <p>This article presents a systematic verification and validation study
-of latents version 1.5.24, a software package for latent class, latent
+of latents version 1.5.25, a software package for latent class, latent
 profile, multilevel, transition, regression mixture and related models.
 The assessment compares latents with commercial statistical programs, R
 packages, published analyses and independently generated data with known
 parameters. It also employs metamorphic tests, adversarial test cases,
 independent reconstruction of likelihood derivatives, argument sweeps
 and explicit tests of invalid inputs.</p>
-<p>At the current build, 42,593 current checks compare latents with 4
-commercial programs, 25 R packages and 19 published analyses across 680
-distinct datasets. Parameter recovery is assessed using 650 simulated
-datasets. A further 16,881 checks address properties that do not require
-a second software implementation.</p>
+<p>At the current build the evidence comprises 593,986 tests and runs of
+latents functions, each counted once, in which 6,768,794 numbers are
+compared, on 72,652 distinct datasets. Of these, 32,175 tests compare
+latents with 4 commercial programs, 25 R packages and 19 published
+analyses on 956 datasets (20,798 against the commercial programs, 11,181
+against R packages and 196 against published analyses). Parameter
+recovery is assessed in 902 tests and 2,480 runs on 2,185 simulated
+datasets, and simulation studies contribute 541,548 runs on 69,578
+further simulated datasets. A run is one fit or call of one latents
+function on one simulated dataset whose result is compared with the
+generating values or with a nominal rate. A further 16,881 tests address
+properties that do not require a second software implementation: 9,696
+against independent code written for the verification, 722 of components
+and 6,463 of invariance, identities and refusals.</p>
 <div class="section level2">
 <h2 id="challenges-of-verifying-mixture-models">Challenges of verifying mixture models<a class="anchor" aria-label="anchor" href="#challenges-of-verifying-mixture-models"></a>
 </h2>
@@ -200,7 +209,7 @@ Dynalytics’ portable analytical environment, whose computational engines
 are evaluated against R, Python, SPSS, Mplus, NIST reference datasets,
 and published results (Saqr and López-Pernas 2026). This article
 documents the application of these principles to latents version
-1.5.24.</p>
+1.5.25.</p>
 <p>The verification framework follows six principles. First,
 independence: references must be independently implemented, with each
 function compared against an R package, Mplus, and Latent GOLD;
@@ -333,7 +342,7 @@ Statistical Methods and Data Analytics group. Stata comparisons use the
 examples of the <code>gsem</code> manual. SAS comparisons use output
 from PROC LCA, PROC FMM and PROC TRAJ as reported in documentation and
 tutorials.</p>
-<p>The commercial programs account for 26,318 current checks. Of these,
+<p>The commercial programs account for 20,798 current checks. Of these,
 3,678 come from the retained runs of the programs, and the others from
 the harness and the detailed comparisons described below. 20 registers
 of explained differences hold 59 entries.</p>
@@ -370,10 +379,10 @@ defended.</p>
 <caption>References against which latents is verified and
 validated.</caption>
 <colgroup>
-<col width="33%">
-<col width="25%">
-<col width="22%">
+<col width="44%">
+<col width="20%">
 <col width="18%">
+<col width="15%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Reference</th>
@@ -385,14 +394,14 @@ validated.</caption>
 <tr class="odd">
 <td align="left">Mplus</td>
 <td align="left">commercial program</td>
-<td align="right">8</td>
-<td align="right">14,997</td>
+<td align="right">11</td>
+<td align="right">11,482</td>
 </tr>
 <tr class="even">
 <td align="left">Latent GOLD</td>
 <td align="left">commercial program</td>
 <td align="right">10</td>
-<td align="right">10,929</td>
+<td align="right">8,924</td>
 </tr>
 <tr class="odd">
 <td align="left">SAS</td>
@@ -422,7 +431,7 @@ validated.</caption>
 <td align="left">poLCA</td>
 <td align="left">R package</td>
 <td align="right">2</td>
-<td align="right">1,976</td>
+<td align="right">1,965</td>
 </tr>
 <tr class="even">
 <td align="left">glca</td>
@@ -461,76 +470,76 @@ validated.</caption>
 <td align="right">166</td>
 </tr>
 <tr class="even">
+<td align="left">sandwich</td>
+<td align="left">R package</td>
+<td align="right">3</td>
+<td align="right">152</td>
+</tr>
+<tr class="odd">
 <td align="left">pgmm</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">123</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">OpenMx</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">98</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">mixtools</td>
 <td align="left">R package</td>
 <td align="right">3</td>
 <td align="right">84</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">MoEClust</td>
 <td align="left">R package</td>
 <td align="right">2</td>
 <td align="right">80</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">Rmixmod</td>
 <td align="left">R package</td>
 <td align="right">3</td>
 <td align="right">78</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">mice</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">62</td>
 </tr>
-<tr class="even">
-<td align="left">sandwich</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">56</td>
-</tr>
 <tr class="odd">
+<td align="left">stats lm/glm</td>
+<td align="left">R package</td>
+<td align="right">2</td>
+<td align="right">34</td>
+</tr>
+<tr class="even">
 <td align="left">BayesLCA</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">33</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">randomLCA</td>
 <td align="left">R package</td>
 <td align="right">2</td>
 <td align="right">32</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">EMCluster</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">30</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">MASS</td>
 <td align="left">R package</td>
 <td align="right">3</td>
 <td align="right">26</td>
-</tr>
-<tr class="odd">
-<td align="left">stats lm/glm</td>
-<td align="left">R package</td>
-<td align="right">1</td>
-<td align="right">21</td>
 </tr>
 <tr class="even">
 <td align="left">mitml</td>
@@ -539,16 +548,28 @@ validated.</caption>
 <td align="right">20</td>
 </tr>
 <tr class="odd">
+<td align="left">nlme</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">16</td>
+</tr>
+<tr class="even">
 <td align="left">seqHMM</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">8</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">nnet</td>
 <td align="left">R package</td>
 <td align="right">1</td>
 <td align="right">6</td>
+</tr>
+<tr class="even">
+<td align="left">stats::factanal</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">5</td>
 </tr>
 <tr class="odd">
 <td align="left">lavaan</td>
@@ -557,16 +578,58 @@ validated.</caption>
 <td align="right">4</td>
 </tr>
 <tr class="even">
+<td align="left">lme4</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">4</td>
+</tr>
+<tr class="odd">
+<td align="left">factanal</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">2</td>
+</tr>
+<tr class="even">
+<td align="left">AER</td>
+<td align="left">R package</td>
+<td align="right">2</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">censReg</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">crimCV</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
+<td align="left">mclust vignette (Scrucca et al.), diabetes</td>
+<td align="left">R package</td>
+<td align="right">1</td>
+<td align="right">0</td>
+</tr>
+<tr class="even">
+<td align="left">pscl</td>
+<td align="left">R package</td>
+<td align="right">2</td>
+<td align="right">0</td>
+</tr>
+<tr class="odd">
 <td align="left">Published analyses</td>
 <td align="left">published</td>
 <td align="right">8</td>
 <td align="right">196</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">simulab (known parameters)</td>
 <td align="left">simulation recovery</td>
 <td align="right">11</td>
-<td align="right">553</td>
+<td align="right">902</td>
 </tr>
 </tbody>
 </table>
@@ -586,8 +649,382 @@ within 3.5 Monte Carlo standard errors of its true value (Morris, White
 and Crowther 2019) and when the proportion of 95% confidence intervals
 that contain the true parameter lies within the central 99.9% binomial
 range. Functions that select the number of classes are evaluated by how
-often they select the generating number. At this build 278 recovery
-checks across 650 simulated datasets are current.</p>
+often they select the generating number. At this build 902 recovery
+checks across 2,185 simulated datasets are current, from 2,485 fits of
+which 5 did not converge.</p>
+<p>Larger simulation studies examine bias, the calibration of standard
+errors, interval coverage and the size of tests over a grid of
+conditions, with up to 1,000 replicates in each condition. Every
+replicate is a dataset drawn with its own seed, and every fit of latents
+to it is a run. At this build the studies hold 541,571 runs, first-step
+fits included, on 69,578 datasets, in which 2,607,518 estimates are
+compared with their generating values; 23 runs did not converge and are
+reported as failures. Studies that retained only their summary tables
+are not counted.</p>
+<table class="table">
+<caption>Simulation studies: runs of each function and what a run is
+compared with.</caption>
+<colgroup>
+<col width="23%">
+<col width="12%">
+<col width="5%">
+<col width="4%">
+<col width="53%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Study</th>
+<th align="left">Function</th>
+<th align="right">Runs</th>
+<th align="right">Failed</th>
+<th align="left">Compared with</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">three-step multilevel LPA simulation</td>
+<td align="left">three_step</td>
+<td align="right">432,000</td>
+<td align="right">2</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">three-step multilevel LPA simulation</td>
+<td align="left">multilpa</td>
+<td align="right">36,000</td>
+<td align="right">0</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">three-step step-one coverage</td>
+<td align="left">three_step</td>
+<td align="right">25,584</td>
+<td align="right">2</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">additive simulation</td>
+<td align="left">multilpa</td>
+<td align="right">11,000</td>
+<td align="right">0</td>
+<td align="left">known parameters: bias and 95% interval coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">three-step categorical coverage</td>
+<td align="left">three_step</td>
+<td align="right">6,416</td>
+<td align="right">0</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">families simulation</td>
+<td align="left">multilpa</td>
+<td align="right">4,000</td>
+<td align="right">0</td>
+<td align="left">known parameters: bias and 95% interval coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">growth simulation</td>
+<td align="left">mixture_regression</td>
+<td align="right">4,000</td>
+<td align="right">7</td>
+<td align="left">known parameters: bias and 95% interval coverage</td>
+</tr>
+<tr class="even">
+<td align="left">lta simulation</td>
+<td align="left">lta</td>
+<td align="right">4,000</td>
+<td align="right">0</td>
+<td align="left">known parameters: bias and 95% interval coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">growth simulation</td>
+<td align="left">r3step</td>
+<td align="right">3,993</td>
+<td align="right">11</td>
+<td align="left">known parameters: bias and 95% interval coverage</td>
+</tr>
+<tr class="even">
+<td align="left">three-step categorical coverage</td>
+<td align="left">lpa</td>
+<td align="right">3,200</td>
+<td align="right">0</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">three-step step-one coverage</td>
+<td align="left">lpa</td>
+<td align="right">3,198</td>
+<td align="right">0</td>
+<td align="left">known parameters and nominal 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">lrt size</td>
+<td align="left">compare_models</td>
+<td align="right">1,200</td>
+<td align="right">0</td>
+<td align="left">nominal 5% and 10% size of the likelihood-ratio
+test</td>
+</tr>
+<tr class="odd">
+<td align="left">lrt size</td>
+<td align="left">lpa</td>
+<td align="right">1,200</td>
+<td align="right">0</td>
+<td align="left">nominal 5% and 10% size of the likelihood-ratio
+test</td>
+</tr>
+<tr class="even">
+<td align="left">lrt orientation</td>
+<td align="left">lpa</td>
+<td align="right">1,000</td>
+<td align="right">0</td>
+<td align="left">nominal size (uniform p-values, KS test)</td>
+</tr>
+<tr class="odd">
+<td align="left">lrt size</td>
+<td align="left">lca</td>
+<td align="right">600</td>
+<td align="right">0</td>
+<td align="left">nominal 5% and 10% size of the likelihood-ratio
+test</td>
+</tr>
+<tr class="even">
+<td align="left">lrt size</td>
+<td align="left">lta</td>
+<td align="right">600</td>
+<td align="right">0</td>
+<td align="left">nominal 5% and 10% size of the likelihood-ratio
+test</td>
+</tr>
+<tr class="odd">
+<td align="left">survival mixtures recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">600</td>
+<td align="right">0</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="even">
+<td align="left">lrt orientation</td>
+<td align="left">compare_models</td>
+<td align="right">500</td>
+<td align="right">0</td>
+<td align="left">nominal size (uniform p-values, KS test)</td>
+</tr>
+<tr class="odd">
+<td align="left">multivariate outcomes recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">400</td>
+<td align="right">0</td>
+<td align="left">known parameters (per-replicate estimates not saved;
+recovery.csv holds summaries)</td>
+</tr>
+<tr class="even">
+<td align="left">transition bootstrap lrt size</td>
+<td align="left">lta</td>
+<td align="right">400</td>
+<td align="right">0</td>
+<td align="left">nominal size (uniform p-values)</td>
+</tr>
+<tr class="odd">
+<td align="left">lta completion recovery</td>
+<td align="left">lta</td>
+<td align="right">250</td>
+<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="even">
+<td align="left">continuous-time lta recovery</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">fmm categorical recovery</td>
+<td align="left">fmm</td>
+<td align="right">200</td>
+<td align="right">1</td>
+<td align="left">known parameters</td>
+</tr>
+<tr class="even">
+<td align="left">growth integrated recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">200</td>
+<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">transition bootstrap coverage</td>
+<td align="left">lta</td>
+<td align="right">200</td>
+<td align="right">0</td>
+<td align="left">generating parameters and nominal 95% bootstrap
+coverage</td>
+</tr>
+<tr class="even">
+<td align="left">transition bootstrap coverage</td>
+<td align="left">parameter_inference</td>
+<td align="right">200</td>
+<td align="right">0</td>
+<td align="left">generating parameters and nominal 95% bootstrap
+coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">transition bootstrap lrt size</td>
+<td align="left">bootstrap_lrt</td>
+<td align="right">200</td>
+<td align="right">0</td>
+<td align="left">nominal size (uniform p-values)</td>
+</tr>
+<tr class="even">
+<td align="left">structural fmm simulation</td>
+<td align="left">fmm</td>
+<td align="right">180</td>
+<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+<tr class="odd">
+<td align="left">growth two-part recovery</td>
+<td align="left">mixture_regression</td>
+<td align="right">50</td>
+<td align="right">0</td>
+<td align="left">known parameters and 95% coverage</td>
+</tr>
+</tbody>
+</table>
+<p>The tests and runs of each function family follow. A test that
+concerns several families appears in each of their rows, and a run
+belongs to one family.</p>
+<table class="table">
+<caption>Tests and runs by function family.</caption>
+<colgroup>
+<col width="22%">
+<col width="30%">
+<col width="10%">
+<col width="10%">
+<col width="9%">
+<col width="10%">
+<col width="6%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Function family</th>
+<th align="right">Tests against programs, packages and papers</th>
+<th align="right">Internal tests</th>
+<th align="right">Recovery tests</th>
+<th align="right">Recovery runs</th>
+<th align="right">Simulation runs</th>
+<th align="right">Datasets</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">three_step() / r3step()</td>
+<td align="right">910</td>
+<td align="right">2,095</td>
+<td align="right">22</td>
+<td align="right">300</td>
+<td align="right">467,993</td>
+<td align="right">46,636</td>
+</tr>
+<tr class="even">
+<td align="left">multilpa()</td>
+<td align="right">6,079</td>
+<td align="right">3,886</td>
+<td align="right">122</td>
+<td align="right">44</td>
+<td align="right">51,000</td>
+<td align="right">51,309</td>
+</tr>
+<tr class="odd">
+<td align="left">lpa()</td>
+<td align="right">14,771</td>
+<td align="right">4,422</td>
+<td align="right">188</td>
+<td align="right">470</td>
+<td align="right">8,598</td>
+<td align="right">8,326</td>
+</tr>
+<tr class="even">
+<td align="left">lta()</td>
+<td align="right">3,103</td>
+<td align="right">574</td>
+<td align="right">98</td>
+<td align="right">153</td>
+<td align="right">5,850</td>
+<td align="right">5,468</td>
+</tr>
+<tr class="odd">
+<td align="left">lca()</td>
+<td align="right">7,536</td>
+<td align="right">810</td>
+<td align="right">164</td>
+<td align="right">303</td>
+<td align="right">600</td>
+<td align="right">922</td>
+</tr>
+<tr class="even">
+<td align="left">bootstrap_lrt() / VLMR</td>
+<td align="right">2,093</td>
+<td align="right">3,442</td>
+<td align="right">4</td>
+<td align="right">30</td>
+<td align="right">200</td>
+<td align="right">328</td>
+</tr>
+<tr class="odd">
+<td align="left">mixture_regression(random =)</td>
+<td align="right">1,050</td>
+<td align="right">244</td>
+<td align="right">73</td>
+<td align="right">152</td>
+<td align="right">4,250</td>
+<td align="right">4,487</td>
+</tr>
+<tr class="even">
+<td align="left">multilca()</td>
+<td align="right">5,395</td>
+<td align="right">137</td>
+<td align="right">53</td>
+<td align="right">40</td>
+<td align="right">0</td>
+<td align="right">206</td>
+</tr>
+<tr class="odd">
+<td align="left">mixture_regression()</td>
+<td align="right">1,018</td>
+<td align="right">429</td>
+<td align="right">157</td>
+<td align="right">903</td>
+<td align="right">1,000</td>
+<td align="right">2,020</td>
+</tr>
+<tr class="even">
+<td align="left">enumerate_*() / compare_models()</td>
+<td align="right">322</td>
+<td align="right">153</td>
+<td align="right">4</td>
+<td align="right">60</td>
+<td align="right">1,700</td>
+<td align="right">1,780</td>
+</tr>
+<tr class="odd">
+<td align="left">pool_imputations()</td>
+<td align="right">248</td>
+<td align="right">705</td>
+<td align="right">17</td>
+<td align="right">30</td>
+<td align="right">0</td>
+<td align="right">37</td>
+</tr>
+<tr class="even">
+<td align="left">fmm() / enumerate_fmm()</td>
+<td align="right">393</td>
+<td align="right">14</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">380</td>
+<td align="right">388</td>
+</tr>
+</tbody>
+</table>
 <p>Simulation also provides evidence about the behaviour of statistical
 methods. The three-step estimator of covariate effects, implemented by
 <code><a href="../reference/r3step.html">r3step()</a></code> and corresponding to R3STEP in Mplus, produced
@@ -688,14 +1125,14 @@ requirements through their core functions.</p>
 <caption>Required references by function: datasets on which each
 agrees.</caption>
 <colgroup>
-<col width="30%">
-<col width="2%">
+<col width="29%">
+<col width="3%">
 <col width="16%">
 <col width="16%">
 <col width="14%">
 <col width="6%">
-<col width="6%">
-<col width="6%">
+<col width="5%">
+<col width="5%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">Function</th>
@@ -710,39 +1147,39 @@ agrees.</caption>
 <tbody>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lpa.html">lpa()</a></code></td>
-<td align="right">81</td>
-<td align="right">212</td>
-<td align="right">213</td>
-<td align="right">100</td>
+<td align="right">103</td>
+<td align="right">388</td>
+<td align="right">286</td>
+<td align="right">470</td>
 <td align="right">11</td>
 <td align="right">16,383</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/multilpa.html">multilpa()</a></code></td>
-<td align="right">3</td>
-<td align="right">56</td>
-<td align="right">85</td>
-<td align="right">40</td>
+<td align="right">12</td>
+<td align="right">198</td>
+<td align="right">218</td>
+<td align="right">44</td>
 <td align="right">6</td>
 <td align="right">8,067</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lca.html">lca()</a></code></td>
-<td align="right">75</td>
+<td align="right">96</td>
 <td align="right">no</td>
-<td align="right">71</td>
-<td align="right">100</td>
+<td align="right">206</td>
+<td align="right">303</td>
 <td align="right">10</td>
 <td align="right">7,684</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/multilca.html">multilca()</a></code></td>
-<td align="right">8</td>
 <td align="right">16</td>
-<td align="right">18</td>
+<td align="right">147</td>
+<td align="right">130</td>
 <td align="right">40</td>
 <td align="right">4</td>
 <td align="right">5,448</td>
@@ -750,30 +1187,30 @@ agrees.</caption>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/lta.html">lta()</a></code></td>
-<td align="right">22</td>
-<td align="right">5</td>
-<td align="right">6</td>
-<td align="right">100</td>
+<td align="right">67</td>
+<td align="right">117</td>
+<td align="right">48</td>
+<td align="right">153</td>
 <td align="right">5</td>
 <td align="right">3,363</td>
 <td align="right">0</td>
 </tr>
 <tr class="even">
 <td align="left"><code><a href="../reference/mixture_regression.html">mixture_regression()</a></code></td>
-<td align="right">16</td>
-<td align="right">2</td>
-<td align="right">9</td>
-<td align="right">100</td>
+<td align="right">36</td>
+<td align="right">72</td>
+<td align="right">20</td>
+<td align="right">905</td>
 <td align="right">10</td>
 <td align="right">1,272</td>
 <td align="right">0</td>
 </tr>
 <tr class="odd">
 <td align="left"><code>mixture_regression(random =)</code></td>
-<td align="right">7</td>
-<td align="right">5</td>
-<td align="right">5</td>
-<td align="right">50</td>
+<td align="right">24</td>
+<td align="right">54</td>
+<td align="right">24</td>
+<td align="right">152</td>
 <td align="right">4</td>
 <td align="right">1,163</td>
 <td align="right">0</td>
@@ -781,8 +1218,8 @@ agrees.</caption>
 <tr class="even">
 <td align="left"><code>three_step() / r3step()</code></td>
 <td align="right">3</td>
-<td align="right">70</td>
-<td align="right">79</td>
+<td align="right">132</td>
+<td align="right">84</td>
 <td align="right">100</td>
 <td align="right">4</td>
 <td align="right">2,967</td>
@@ -790,9 +1227,9 @@ agrees.</caption>
 </tr>
 <tr class="odd">
 <td align="left"><code>bootstrap_lrt() / VLMR</code></td>
-<td align="right">1</td>
+<td align="right">5</td>
 <td align="right">no</td>
-<td align="right">62</td>
+<td align="right">63</td>
 <td align="right">30</td>
 <td align="right">3</td>
 <td align="right">5,495</td>
@@ -800,9 +1237,9 @@ agrees.</caption>
 </tr>
 <tr class="even">
 <td align="left"><code>enumerate_*() / compare_models()</code></td>
-<td align="right">6</td>
+<td align="right">15</td>
+<td align="right">5</td>
 <td align="right">2</td>
-<td align="right">yes</td>
 <td align="right">60</td>
 <td align="right">10</td>
 <td align="right">341</td>
@@ -810,9 +1247,9 @@ agrees.</caption>
 </tr>
 <tr class="odd">
 <td align="left"><code><a href="../reference/pool_imputations.html">pool_imputations()</a></code></td>
-<td align="right">2</td>
-<td align="right">via core fits (56)</td>
-<td align="right">via core fits (85)</td>
+<td align="right">7</td>
+<td align="right">via core fits (198)</td>
+<td align="right">via core fits (218)</td>
 <td align="right">30</td>
 <td align="right">3</td>
 <td align="right">766</td>
@@ -820,7 +1257,7 @@ agrees.</caption>
 </tr>
 <tr class="even">
 <td align="left"><code>fmm() / enumerate_fmm()</code></td>
-<td align="right">2</td>
+<td align="right">8</td>
 <td align="right">no</td>
 <td align="right">no</td>
 <td align="right">no</td>
@@ -830,11 +1267,12 @@ agrees.</caption>
 </tr>
 </tbody>
 </table>
-<p>Across function families the evidence covers 680 distinct datasets
-and 650 simulated datasets from 12 simulation designs and seed sets. The
-table also shows the depth of the evidence. Some functions are compared
-on many datasets, and others have fewer direct comparisons and rely on
-their verified core functions.</p>
+<p>Across function families the evidence covers 956 distinct datasets,
+2,185 simulated datasets from 101 simulation designs and seed sets, and
+69,578 replicate datasets of the simulation studies; 67 datasets serve
+both comparison and recovery. The table also shows the depth of the
+evidence. Some functions are compared on many datasets, and others have
+fewer direct comparisons and rely on their verified core functions.</p>
 </div>
 <div class="section level2">
 <h2 id="estimation-conventions">Estimation conventions<a class="anchor" aria-label="anchor" href="#estimation-conventions"></a>
