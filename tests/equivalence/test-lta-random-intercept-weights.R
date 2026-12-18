@@ -71,7 +71,7 @@ test_that("a weighted random-intercept transition model equals Mplus's", {
       named("^initial")),
     c(error$loading_u1, error$loading_u2, error$threshold_c1_u1, error$threshold_c1_u2,
       error$threshold_c2_u1, error$threshold_c2_u2, error$c1_mean),
-    reference = "Mplus", covers = c(covers, "vcov.multilpa_ri_lta()"),
+    reference = "Mplus", covers = covers,
     quantity = "sandwich standard errors of the loadings, intercepts and initial logit",
     tolerance = 1e-4, measure = "relative",
     reason = paste(

@@ -792,7 +792,7 @@
       "vcov.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "vcov.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "vcov.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
-      "vcov.multilpa_ri_lta()": "compared with Mplus's weighted MLR standard errors in tests/equivalence/test-lta-random-intercept-weights.R as a declared known difference (2e-4 to 9e-4 of their value); no agreeing external comparison yet"
+      "vcov.multilpa_ri_lta()": "its standard errors differ from Mplus's weighted MLR ones by 2e-4 to 9e-4 of their value, a declared known difference of tests/equivalence/test-lta-random-intercept-weights.R; no agreeing external comparison yet"
     }
   }
 }
