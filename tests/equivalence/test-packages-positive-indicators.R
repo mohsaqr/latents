@@ -17,10 +17,14 @@ positive_two_class <- function() {
     beta = rbeta(n, ifelse(second, 0.7 * 25, 0.2 * 15), ifelse(second, 0.3 * 25, 0.8 * 15)))
 }
 
-# Largest absolute difference below a stated tolerance.
-expect_close <- function(object, expected, tolerance) {
-  expect_lt(max(abs(unname(as.vector(object)) - unname(as.vector(expected)))), tolerance)
+# A value per row and component, with names for the comparison.
+by_component <- function(values) {
+  values <- as.matrix(values)
+  matrix(values, nrow(values), dimnames = list(sprintf("row %d", seq_len(nrow(values))),
+                                               sprintf("component_%d", seq_len(ncol(values)))))
 }
+
+density_note <- "Package side: the internal density (.latents_positive_density) of lpa(positive = ), evaluated at flexmix's estimates; reference: the log density each fitted flexmix component carries."
 
 fit_positive <- function(data, name, model, n_profiles) {
   lpa(data, name, n_profiles, positive = name, positive_model = model,
@@ -37,7 +41,7 @@ flexmix_log_density <- function(reference, y) {
 }
 
 test_that("the lognormal density reproduces flexmix's Gaussian mixture on the log scale", {
-  skip_if_not_installed("flexmix")
+  skip_without_reference("flexmix")
   data <- positive_two_class()
   data$log_value <- log(data$lognormal)
   fit <- fit_positive(data, "lognormal", "lognormal", 2)
@@ -50,15 +54,21 @@ test_that("the lognormal density reproduces flexmix's Gaussian mixture on the lo
     exp(flexmix::fitted(reference)[1L, ]))
   theirs <- flexmix_log_density(reference, data$log_value)
   # The lognormal density is the Gaussian density of the logarithm over y.
-  expect_close(density, theirs - data$log_value, 1e-6)
+  # 1e-6 absolute, the tolerance of the original test: flexmix reports sigma and the
+  # fitted mean to its own convergence.
+  expect_reference(by_component(density), by_component(theirs - data$log_value), reference = "flexmix",
+                   covers = "lpa()", quantity = "lognormal log density at flexmix's estimates",
+                   tolerance = 1e-6, measure = "absolute", note = density_note)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference,
-               sum(log(exp(theirs) %*% flexmix::prior(reference))) - jacobian, 1e-6)
+  expect_reference(at_reference, sum(log(exp(theirs) %*% flexmix::prior(reference))) - jacobian,
+                   reference = "flexmix", covers = "lpa()",
+                   quantity = "lognormal mixture log likelihood at flexmix's estimates",
+                   tolerance = 1e-6, measure = "absolute", note = density_note)
   expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)) - jacobian)
 })
 
 test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
-  skip_if_not_installed("flexmix")
+  skip_without_reference("flexmix")
   data <- positive_two_class()
   fit <- fit_positive(data, "gamma", "gamma", 2)
   set.seed(3)
@@ -69,14 +79,20 @@ test_that("the gamma density reproduces flexmix's gamma GLM mixture", {
   density <- latents:::.latents_positive_density(data$gamma, "gamma", shape,
                                        flexmix::fitted(reference)[1L, ] / shape)
   theirs <- flexmix_log_density(reference, data$gamma)
-  expect_close(density, theirs, 1e-6)
+  # 1e-6 absolute, the tolerance of the original test.
+  expect_reference(by_component(density), by_component(theirs), reference = "flexmix",
+                   covers = "lpa()", quantity = "gamma log density at flexmix's estimates",
+                   tolerance = 1e-6, measure = "absolute", note = density_note)
   at_reference <- sum(log(exp(density) %*% flexmix::prior(reference)))
-  expect_close(at_reference, sum(log(exp(theirs) %*% flexmix::prior(reference))), 1e-6)
+  expect_reference(at_reference, sum(log(exp(theirs) %*% flexmix::prior(reference))),
+                   reference = "flexmix", covers = "lpa()",
+                   quantity = "gamma mixture log likelihood at flexmix's estimates",
+                   tolerance = 1e-6, measure = "absolute", note = density_note)
   expect_gte(as.numeric(fit$log_likelihood), as.numeric(flexmix::logLik(reference)))
 })
 
 test_that("the gamma mixture equals mixtools::gammamixEM", {
-  skip_if_not_installed("mixtools")
+  skip_without_reference("mixtools")
   data <- positive_two_class()
   fit <- fit_positive(data, "gamma", "gamma", 2)
   set.seed(3)
@@ -85,11 +101,19 @@ test_that("the gamma mixture equals mixtools::gammamixEM", {
                                     maxit = 5000, verb = FALSE)
   ours <- as.numeric(fit$log_likelihood)
   expect_gte(ours, reference$loglik - 1e-6)
-  expect_lt(abs(ours - reference$loglik), 1e-2)
-  expect_lt(max(abs(sort(fit$positive_shape[, 1L]) /
-                      sort(reference$gamma.pars["alpha", ]) - 1)), 2e-2)
-  expect_lt(max(abs(sort(fit$positive_scale[, 1L]) /
-                      sort(reference$gamma.pars["beta", ]) - 1)), 2e-2)
-  expect_lt(max(abs(sort(as.vector(fit$profile_probabilities)) /
-                      sort(reference$lambda) - 1)), 2e-2)
+  # 1e-2 on the log likelihood and 2e-2 relative on the estimates, the tolerances of the
+  # original test: gammamixEM stops short of the maximum latents reaches (the line above).
+  expect_reference(ours, reference$loglik, reference = "mixtools", covers = "lpa()",
+                   quantity = "log likelihood, two-profile gamma mixture", tolerance = 1e-2,
+                   measure = "absolute")
+  sorted <- c("smaller", "larger")
+  expect_reference(unname(sort(fit$positive_shape[, 1L])), unname(sort(reference$gamma.pars["alpha", ])),
+                   reference = "mixtools", covers = "lpa()", quantity = "gamma shape, sorted",
+                   tolerance = 2e-2, measure = "relative", key = sorted)
+  expect_reference(unname(sort(fit$positive_scale[, 1L])), unname(sort(reference$gamma.pars["beta", ])),
+                   reference = "mixtools", covers = "lpa()", quantity = "gamma scale, sorted",
+                   tolerance = 2e-2, measure = "relative", key = sorted)
+  expect_reference(sort(as.vector(fit$profile_probabilities)), sort(reference$lambda),
+                   reference = "mixtools", covers = "lpa()", quantity = "profile proportion, sorted",
+                   tolerance = 2e-2, measure = "relative", key = sorted)
 })
