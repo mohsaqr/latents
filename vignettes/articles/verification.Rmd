@@ -55,8 +55,13 @@ sweep_modules <- list.files(at("equivalence", "argument-sweep", "modules"), "[.]
 sweep_checks <- checks_of(evidence[evidence$origin == "sweep", ])
 # Checks against the commercial programs, from every origin (retained runs,
 # the harness and the individual tests).
-commercial_checks <- sum(cells$current_checks[cells$status == "current" &
-                                                cells$kind == "commercial program"])
+commercial_checks <- total("checks_commercial")
+# Checks by reference source, each check once per source, and the simulation
+# studies with their runs (one fit of latents on one simulated dataset).
+source_checks <- utils::read.csv(file.path(matrix_dir, "source-checks.csv"),
+                                 stringsAsFactors = FALSE)
+study_runs <- utils::read.csv(file.path(matrix_dir, "study-runs.csv"), stringsAsFactors = FALSE)
+study_runs <- study_runs[study_runs$role == "simulation study", ]
 # The comparisons of the missing-data kit (equivalence/missing-features/).
 missing_rows <- utils::read.csv(at("equivalence", "missing-features", "comparison.csv"),
                                 stringsAsFactors = FALSE)
@@ -85,13 +90,28 @@ also employs metamorphic tests, adversarial test cases, independent
 reconstruction of likelihood derivatives, argument sweeps and explicit tests
 of invalid inputs.
 
-At the current build, `r number(total("checks"))` current checks compare
-latents with `r total("programs")` commercial programs,
-`r total("r_packages")` R packages and `r total("papers")` published analyses
-across `r number(total("datasets"))` distinct datasets. Parameter recovery
-is assessed using
-`r number(total("recovery_datasets"))` simulated datasets. A further `r number(total("internal_checks"))` checks address properties that do
-not require a second software implementation.
+At the current build the evidence comprises
+`r number(total("tests_and_runs_all"))` tests and runs of latents functions,
+each counted once, in which `r number(total("numbers_compared_all"))` numbers
+are compared, on `r number(total("datasets_all"))` distinct datasets. Of
+these, `r number(total("checks"))` tests compare latents with
+`r total("programs")` commercial programs, `r total("r_packages")` R packages
+and `r total("papers")` published analyses on `r number(total("datasets"))`
+datasets (`r number(total("checks_commercial"))` against the commercial
+programs, `r number(total("checks_r_package"))` against R packages and
+`r number(total("checks_published"))` against published analyses). Parameter
+recovery is assessed in `r number(total("recovery_checks"))` tests and
+`r number(total("recovery_runs_passed"))` runs on
+`r number(total("recovery_datasets"))` simulated datasets, and simulation
+studies contribute `r number(total("simulation_runs_passed"))` runs on
+`r number(total("simulation_study_datasets"))` further simulated datasets. A
+run is one fit or call of one latents function on one simulated dataset whose
+result is compared with the generating values or with a nominal rate. A
+further `r number(total("internal_checks"))` tests address properties that do
+not require a second software implementation:
+`r number(total("checks_independent_code"))` against independent code written
+for the verification, `r number(total("checks_component"))` of components and
+`r number(total("checks_internal"))` of invariance, identities and refusals.
 
 # Challenges of verifying mixture models
 
@@ -312,18 +332,16 @@ that their authors have already presented and defended.
 
 ```{r references}
 programs <- c("Mplus", "Latent GOLD", "Stata", "SAS")
-current <- cells[cells$status == "current", ]
 label_of <- function(reference, kind) {
   named <- programs[vapply(programs, function(p) grepl(p, reference, fixed = TRUE), logical(1))]
   if (kind == "commercial program" && length(named) == 1L) named else
     if (kind == "published") "Published analyses" else
       if (kind == "simulation recovery") "simulab (known parameters)" else reference
 }
-current$source <- mapply(label_of, current$reference, current$kind)
-shown <- current[current$kind %in% c(external, "simulation recovery"), ]
-rows <- lapply(split(shown, shown$source), function(x) data.frame(
-  Reference = x$source[[1L]], Kind = x$kind[[1L]],
-  `Function families` = length(unique(x$fn)), `Current checks` = sum(x$current_checks),
+source_checks$label <- mapply(label_of, source_checks$source, source_checks$kind)
+rows <- lapply(split(source_checks, source_checks$label), function(x) data.frame(
+  Reference = x$label[[1L]], Kind = x$kind[[1L]],
+  `Function families` = max(x$functions), `Current checks` = sum(x$checks),
   check.names = FALSE))
 table <- do.call(rbind, rows)
 kind_order <- c("commercial program", "R package", "published", "simulation recovery")
@@ -349,7 +367,47 @@ true parameter lies within the central 99.9% binomial range. Functions that
 select the number of classes are evaluated by how often they select the
 generating number. At this build `r number(total("recovery_checks"))`
 recovery checks across `r number(total("recovery_datasets"))` simulated
-datasets are current.
+datasets are current, from `r number(total("recovery_runs"))` fits of which
+`r total("recovery_runs_failed")` did not converge.
+
+Larger simulation studies examine bias, the calibration of standard errors,
+interval coverage and the size of tests over a grid of conditions, with up to
+1,000 replicates in each condition. Every replicate is a dataset drawn with
+its own seed, and every fit of latents to it is a run. At this build the
+studies hold `r number(total("simulation_runs"))` runs, first-step fits included, on
+`r number(total("simulation_study_datasets"))` datasets, in which
+`r number(total("simulation_estimates_compared"))` estimates are compared
+with their generating values; `r total("simulation_runs_failed")` runs did
+not converge and are reported as failures. Studies that retained only their
+summary tables are not counted.
+
+```{r simulation-studies}
+studies <- study_runs[order(-study_runs$runs), ]
+knitr::kable(data.frame(
+  Study = studies$study, Function = studies$function., Runs = number(studies$runs),
+  Failed = studies$failed, `Compared with` = studies$compared_with,
+  check.names = FALSE), align = c("l", "l", "r", "r", "l"), row.names = FALSE,
+  caption = "Simulation studies: runs of each function and what a run is compared with.")
+```
+
+The tests and runs of each function family follow. A test that concerns
+several families appears in each of their rows, and a run belongs to one
+family.
+
+```{r family-table}
+families <- utils::read.csv(file.path(matrix_dir, "family-table.csv"), stringsAsFactors = FALSE)
+families <- families[order(-families$tests_and_runs), ]
+knitr::kable(data.frame(
+  `Function family` = families$label,
+  `Tests against programs, packages and papers` = number(families$checks),
+  `Internal tests` = number(families$internal_checks),
+  `Recovery tests` = number(families$recovery_checks),
+  `Recovery runs` = number(families$recovery_runs),
+  `Simulation runs` = number(families$simulation_runs),
+  Datasets = number(families$datasets), check.names = FALSE),
+  align = c("l", rep("r", 6L)), row.names = FALSE,
+  caption = "Tests and runs by function family.")
+```
 
 Simulation also provides evidence about the behaviour of statistical methods.
 The three-step estimator of covariate effects, implemented by `r3step()` and
@@ -455,8 +513,11 @@ knitr::kable(coverage, align = c("l", rep("r", 7L)),
 ```
 
 Across function families the evidence covers `r number(total("datasets"))`
-distinct datasets and `r number(total("recovery_datasets"))` simulated
-datasets from `r total("recovery_designs")` simulation designs and seed sets.
+distinct datasets, `r number(total("recovery_datasets"))` simulated
+datasets from `r total("recovery_designs")` simulation designs and seed sets,
+and `r number(total("simulation_study_datasets"))` replicate datasets of the
+simulation studies; `r total("datasets_external_and_recovery")` datasets
+serve both comparison and recovery.
 The table also shows the depth of the evidence. Some functions are compared
 on many datasets, and others have fewer direct comparisons and rely on their
 verified core functions.
