@@ -1,0 +1,233 @@
+{
+  "provenance": {
+    "program": "Mplus (the authors' posted output)",
+    "version": "Mpdev 2/5/2020",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-references.R",
+    "generated_at": "2026-12-19",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-mood.csv",
+        "sha256": "c2807d45a4689258cc40b9bce7d109c3446d3ffa4d132bc9eff81eedc7505087"
+      }
+    ],
+    "source": "Muthen & Asparouhov (2022), Latent transition analysis with random intercepts (RI-LTA), Psychological Methods 27(1), 1-16, doi:10.1037/met0000370; outputs posted at https://www.statmodel.com/RI-LTA.shtml, kept verbatim in equivalence/ri-lta/mplus-mood/statmodel (ri-lta.out: MLR, integration = 30; regular-lta.out), read by equivalence/ri-lta/mplus-mood/build.R."
+  },
+  "value": [
+    {
+      "model": "ri_lta",
+      "quantity": "loglik",
+      "value": -2018.555,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "n_parameters",
+      "value": 9,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "aic",
+      "value": 4055.11,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "bic",
+      "value": 4092.933,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "sabic",
+      "value": 4064.367,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "scaling_correction",
+      "value": 1.1364,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "entropy_mplus",
+      "value": 0.523,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "nu[class1,u1]",
+      "value": -1.871,
+      "se": 0.244
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "nu[class1,u2]",
+      "value": -6.857,
+      "se": 2.607
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "nu[class2,u1]",
+      "value": 2.211,
+      "se": 0.474
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "nu[class2,u2]",
+      "value": 5.991,
+      "se": 1.617
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "lambda[u1]",
+      "value": 2.805,
+      "se": 0.251
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "lambda[u2]",
+      "value": 6.775,
+      "se": 2.135
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "initial_logit[class1 vs class2]",
+      "value": 0.228,
+      "se": 0.226
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "transition_intercept[to class1 vs class2, from class2]",
+      "value": -0.056,
+      "se": 0.204
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "transition_slope[from class1]",
+      "value": 0.859,
+      "se": 0.283
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "initial_prob[class1]",
+      "value": 0.556754352892941,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "transition_prob[class1->class1]",
+      "value": 0.690615844208296,
+      "se": null
+    },
+    {
+      "model": "ri_lta",
+      "quantity": "transition_prob[class2->class1]",
+      "value": 0.486003657519673,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "loglik",
+      "value": -2053.342,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "n_parameters",
+      "value": 7,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "aic",
+      "value": 4120.685,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "bic",
+      "value": 4150.102,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "sabic",
+      "value": 4127.884,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "scaling_correction",
+      "value": 1.249,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "entropy_mplus",
+      "value": 0.829,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "nu[class1,u1]",
+      "value": 2.221,
+      "se": 0.22
+    },
+    {
+      "model": "lta",
+      "quantity": "nu[class1,u2]",
+      "value": 1.791,
+      "se": 0.178
+    },
+    {
+      "model": "lta",
+      "quantity": "nu[class2,u1]",
+      "value": -2.321,
+      "se": 0.214
+    },
+    {
+      "model": "lta",
+      "quantity": "nu[class2,u2]",
+      "value": -3.24,
+      "se": 0.373
+    },
+    {
+      "model": "lta",
+      "quantity": "initial_logit[class1 vs class2]",
+      "value": -0.031,
+      "se": 0.11
+    },
+    {
+      "model": "lta",
+      "quantity": "transition_intercept[to class1 vs class2, from class2]",
+      "value": -1.407,
+      "se": 0.119
+    },
+    {
+      "model": "lta",
+      "quantity": "transition_slope[from class1]",
+      "value": 2.517,
+      "se": 0.178
+    },
+    {
+      "model": "lta",
+      "quantity": "initial_prob[class1]",
+      "value": 0.492250620586195,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "transition_prob[class1->class1]",
+      "value": 0.75212911143957,
+      "se": null
+    },
+    {
+      "model": "lta",
+      "quantity": "transition_prob[class2->class1]",
+      "value": 0.196707666364801,
+      "se": null
+    }
+  ]
+}
