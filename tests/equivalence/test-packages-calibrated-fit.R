@@ -32,15 +32,21 @@ cf_values <- function(fit) {
 }
 
 test_that("the covariate table agrees with poLCA's Gsq and Chisq", {
-  skip_if_not_installed("poLCA")
+  skip_without_reference("poLCA")
   coded <- cf_covariate_data
   coded[cf_items] <- lapply(coded[cf_items], \(v) as.integer(factor(v)))
   reference <- withr::with_seed(3, poLCA::poLCA(
     cbind(y1, y2, y3) ~ x, data = coded, nclass = 2, nrep = 5, tol = 1e-12,
     maxiter = 20000, verbose = FALSE))
   # Absolute tolerances, fixed in the kit README before the comparison.
-  expect_lt(abs(reference$llik - cf_covariates$log_likelihood), 1e-5)
+  expect_reference(cf_covariates$log_likelihood, reference$llik, reference = "poLCA", covers = "lca()",
+                   quantity = "log likelihood, two classes with a covariate", tolerance = 1e-5,
+                   measure = "absolute")
   values <- cf_values(cf_covariates)
-  expect_lt(abs(values[["likelihood_ratio"]] - reference$Gsq), 1e-3)
-  expect_lt(abs(values[["pearson"]] - reference$Chisq), 1e-3)
+  expect_reference(values[["likelihood_ratio"]], reference$Gsq, reference = "poLCA",
+                   covers = "goodness_of_fit()", quantity = "likelihood-ratio statistic (G-squared) with a covariate",
+                   tolerance = 1e-3, measure = "absolute")
+  expect_reference(values[["pearson"]], reference$Chisq, reference = "poLCA",
+                   covers = "goodness_of_fit()", quantity = "Pearson chi-squared statistic with a covariate",
+                   tolerance = 1e-3, measure = "absolute")
 })
