@@ -18,9 +18,6 @@ testthat::local_edition(3)
 # latents does not: the standard errors are compared with varest = "none".
 # Design and tolerances: equivalence/survival-leftovers/README.md.
 
-skip_if_not_installed("lcmm")
-skip_if_not_installed("survival")
-
 two_stage_long <- withr::with_seed(41, {
   n <- 300
   truth <- 1L + stats::rbinom(n, 1L, 0.55)
@@ -37,6 +34,7 @@ two_stage_long <- withr::with_seed(41, {
 })
 
 test_that("two_stage is lcmm's twoStageJoint with a Weibull hazard in each class", {
+  skip_without_reference(c("lcmm", "survival"))
   data <- two_stage_long
   ours_fit <- mixture_regression(y ~ visit, data, n_classes = 2, id = "id",
                                  class_level = "group", variance = "equal", n_starts = 4,
@@ -53,8 +51,13 @@ test_that("two_stage is lcmm's twoStageJoint with a Weibull hazard in each class
   ours_posteriors <- latents:::.trajectory_three_step_inputs(ours_fit, data, "years")$pieces$posteriors
   theirs_posteriors <- as.matrix(primary$pprob[c("prob1", "prob2")])
   classes <- if (stats::cor(ours_posteriors[, 1L], theirs_posteriors[, 1L]) > 0) 1:2 else 2:1
-  expect_equal(unname(ours_posteriors[, classes]), unname(theirs_posteriors),
-               tolerance = 1e-4)
+  cells <- list(sprintf("person %d", seq_len(nrow(theirs_posteriors))), c("class_1", "class_2"))
+  # 1e-4 absolute, the tolerance of the design: the maxima of two programs' optimisers.
+  expect_reference(matrix(ours_posteriors[, classes], ncol = 2L, dimnames = cells),
+                   matrix(theirs_posteriors, ncol = 2L, dimnames = cells), reference = "lcmm",
+                   covers = "mixture_regression()", quantity = "stage-one posterior class probabilities",
+                   tolerance = 1e-4, measure = "absolute",
+                   note = "Package side: the posteriors three_step() reads from the mixture_regression() fit (.trajectory_three_step_inputs); reference: lcmm::hlme()'s pprob.")
   joint <- lcmm::externVar(primary, survival = survival::Surv(years, died) ~ 1,
                            hazard = "Weibull", hazardtype = "Specific", logscale = TRUE,
                            subject = "id", data = data, method = "twoStageJoint",
@@ -68,6 +71,11 @@ test_that("two_stage is lcmm's twoStageJoint with a Weibull hazard in each class
   first <- weibull[grepl("Weibull1", names(weibull))]
   second <- weibull[grepl("Weibull2", names(weibull))]
   expect_length(first, 2L)
-  expect_equal(-location / scale, unname(first), tolerance = 1e-3)
-  expect_equal(-log(scale), unname(second), tolerance = 1e-3)
+  # 1e-3 absolute, the tolerance of the design, in lcmm's metric (logscale = TRUE).
+  expect_reference(-location / scale, unname(first), reference = "lcmm", covers = "three_step()",
+                   quantity = "log(Weibull1) = -location / scale, two-stage joint estimator",
+                   tolerance = 1e-3, measure = "absolute", key = c("class_1", "class_2"))
+  expect_reference(-log(scale), unname(second), reference = "lcmm", covers = "three_step()",
+                   quantity = "log(Weibull2) = -log(scale), two-stage joint estimator",
+                   tolerance = 1e-3, measure = "absolute", key = c("class_1", "class_2"))
 })
