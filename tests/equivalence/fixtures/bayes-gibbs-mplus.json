@@ -1,0 +1,670 @@
+{
+  "posterior": [
+    {
+      "case": "lca-a",
+      "parameter": "class_size",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "mean": 0.568102949499995,
+      "sd": 0.0298086646812626,
+      "mcse": 0.00024520607945572
+    },
+    {
+      "case": "lca-a",
+      "parameter": "class_size",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "mean": 0.431897050500002,
+      "sd": 0.0298086646812626,
+      "mcse": 0.000245206079455721
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u1",
+      "category": "0",
+      "mean": 0.1287517165,
+      "sd": 0.0282237449569968,
+      "mcse": 0.000546975597904531
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u1",
+      "category": "1",
+      "mean": 0.8712482835,
+      "sd": 0.0282237449569969,
+      "mcse": 0.000546975597904531
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u2",
+      "category": "0",
+      "mean": 0.143347011500002,
+      "sd": 0.0285612826350141,
+      "mcse": 0.000439932304913036
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u2",
+      "category": "1",
+      "mean": 0.856652988500007,
+      "sd": 0.0285612826350141,
+      "mcse": 0.000439932304913035
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u3",
+      "category": "0",
+      "mean": 0.0942077419999996,
+      "sd": 0.0234710510849724,
+      "mcse": 0.000397779542780633
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u3",
+      "category": "1",
+      "mean": 0.905792258,
+      "sd": 0.0234710510849724,
+      "mcse": 0.000397779542780633
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u4",
+      "category": "0",
+      "mean": 0.237182345499998,
+      "sd": 0.0335219952911821,
+      "mcse": 0.000583949989559164
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u4",
+      "category": "1",
+      "mean": 0.762817654499997,
+      "sd": 0.0335219952911821,
+      "mcse": 0.000583949989559164
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u5",
+      "category": "0",
+      "mean": 0.131456369000001,
+      "sd": 0.0262570931580953,
+      "mcse": 0.000386662258135091
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u5",
+      "category": "1",
+      "mean": 0.868543631000003,
+      "sd": 0.0262570931580953,
+      "mcse": 0.000386662258135093
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u1",
+      "category": "0",
+      "mean": 0.925046773000003,
+      "sd": 0.0245080924326273,
+      "mcse": 0.000314338902149233
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u1",
+      "category": "1",
+      "mean": 0.0749532269999996,
+      "sd": 0.0245080924326273,
+      "mcse": 0.000314338902149232
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u2",
+      "category": "0",
+      "mean": 0.860250384500003,
+      "sd": 0.0314799813297018,
+      "mcse": 0.000485164576818242
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u2",
+      "category": "1",
+      "mean": 0.139749615500001,
+      "sd": 0.0314799813297018,
+      "mcse": 0.000485164576818243
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u3",
+      "category": "0",
+      "mean": 0.752314908000004,
+      "sd": 0.0387419544799094,
+      "mcse": 0.000657335885900203
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u3",
+      "category": "1",
+      "mean": 0.247685092000003,
+      "sd": 0.0387419544799094,
+      "mcse": 0.000657335885900204
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u4",
+      "category": "0",
+      "mean": 0.943518011499999,
+      "sd": 0.022145317789453,
+      "mcse": 0.000356524883145613
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u4",
+      "category": "1",
+      "mean": 0.0564819885,
+      "sd": 0.022145317789453,
+      "mcse": 0.000356524883145614
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u5",
+      "category": "0",
+      "mean": 0.861908555499988,
+      "sd": 0.0323839662294763,
+      "mcse": 0.000568672879466086
+    },
+    {
+      "case": "lca-a",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u5",
+      "category": "1",
+      "mean": 0.138091444499999,
+      "sd": 0.0323839662294763,
+      "mcse": 0.000568672879466087
+    },
+    {
+      "case": "lca-b",
+      "parameter": "class_size",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "mean": 0.734087535,
+      "sd": 0.0226945184756632,
+      "mcse": 0.00029668270853898
+    },
+    {
+      "case": "lca-b",
+      "parameter": "class_size",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "mean": 0.265912464999999,
+      "sd": 0.0226945184756632,
+      "mcse": 0.00029668270853898
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u1",
+      "category": "0",
+      "mean": 0.1362522365,
+      "sd": 0.0195454356824264,
+      "mcse": 0.000322158455625837
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u1",
+      "category": "1",
+      "mean": 0.863747763500008,
+      "sd": 0.0195454356824264,
+      "mcse": 0.000322158455625836
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u2",
+      "category": "0",
+      "mean": 0.254976540999996,
+      "sd": 0.0241698107860401,
+      "mcse": 0.000408003600390694
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u2",
+      "category": "1",
+      "mean": 0.745023459000001,
+      "sd": 0.0241698107860401,
+      "mcse": 0.000408003600390695
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u3",
+      "category": "0",
+      "mean": 0.1169950845,
+      "sd": 0.0181014009460227,
+      "mcse": 0.000296172915530938
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u3",
+      "category": "1",
+      "mean": 0.883004915499999,
+      "sd": 0.0181014009460227,
+      "mcse": 0.000296172915530937
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u4",
+      "category": "0",
+      "mean": 0.327584299500003,
+      "sd": 0.0252349365154809,
+      "mcse": 0.000326856118146014
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u4",
+      "category": "1",
+      "mean": 0.672415700499999,
+      "sd": 0.0252349365154809,
+      "mcse": 0.000326856118146013
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u5",
+      "category": "0",
+      "mean": 0.2071820225,
+      "sd": 0.0228935076012612,
+      "mcse": 0.000378658066239584
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u5",
+      "category": "1",
+      "mean": 0.792817977500006,
+      "sd": 0.0228935076012612,
+      "mcse": 0.000378658066239584
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u6",
+      "category": "0",
+      "mean": 0.0997143975000003,
+      "sd": 0.0165512332668332,
+      "mcse": 0.000274725429858369
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 1,
+      "indicator": "u6",
+      "category": "1",
+      "mean": 0.900285602500003,
+      "sd": 0.0165512332668332,
+      "mcse": 0.000274725429858367
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u1",
+      "category": "0",
+      "mean": 0.822477978000001,
+      "sd": 0.0384153910757796,
+      "mcse": 0.000715423107859886
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u1",
+      "category": "1",
+      "mean": 0.177522022,
+      "sd": 0.0384153910757796,
+      "mcse": 0.000715423107859885
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u2",
+      "category": "0",
+      "mean": 0.728211342500004,
+      "sd": 0.041098122125528,
+      "mcse": 0.000660996486134107
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u2",
+      "category": "1",
+      "mean": 0.271788657500001,
+      "sd": 0.041098122125528,
+      "mcse": 0.000660996486134105
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u3",
+      "category": "0",
+      "mean": 0.755219871499992,
+      "sd": 0.0427966071444646,
+      "mcse": 0.000728761193868162
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u3",
+      "category": "1",
+      "mean": 0.244780128500003,
+      "sd": 0.0427966071444646,
+      "mcse": 0.000728761193868161
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u4",
+      "category": "0",
+      "mean": 0.699408221500002,
+      "sd": 0.0429694296475548,
+      "mcse": 0.000815452701991553
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u4",
+      "category": "1",
+      "mean": 0.300591778499999,
+      "sd": 0.0429694296475548,
+      "mcse": 0.000815452701991554
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u5",
+      "category": "0",
+      "mean": 0.932277317000015,
+      "sd": 0.0286217258071716,
+      "mcse": 0.000633035298626346
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u5",
+      "category": "1",
+      "mean": 0.0677226830000012,
+      "sd": 0.0286217258071716,
+      "mcse": 0.000633035298626347
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u6",
+      "category": "0",
+      "mean": 0.715877116000002,
+      "sd": 0.0439304574792624,
+      "mcse": 0.000827163001556648
+    },
+    {
+      "case": "lca-b",
+      "parameter": "response_probability",
+      "class": 2,
+      "indicator": "u6",
+      "category": "1",
+      "mean": 0.284122884000001,
+      "sd": 0.0439304574792624,
+      "mcse": 0.000827163001556648
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "category": null,
+      "mean": -0.0226200065,
+      "sd": 0.0682725591939538,
+      "mcse": 0.000534138484019798
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "category": null,
+      "mean": 0.928156358000003,
+      "sd": 0.0569562250772871,
+      "mcse": 0.000489149230621223
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "category": null,
+      "mean": -0.0492073795000001,
+      "sd": 0.0697347911487717,
+      "mcse": 0.00048605962391802
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "category": null,
+      "mean": 0.980174109999998,
+      "sd": 0.09674603501179,
+      "mcse": 0.000731392833035639
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "category": null,
+      "mean": 0.664805651,
+      "sd": 0.0704406421033283,
+      "mcse": 0.0005681560299578
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "category": null,
+      "mean": 1.027318357,
+      "sd": 0.100667007886171,
+      "mcse": 0.000825790302183168
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "category": null,
+      "mean": 2.83706013200001,
+      "sd": 0.110149932455829,
+      "mcse": 0.000773539381186941
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "category": null,
+      "mean": -2.07608844899998,
+      "sd": 0.0708491144032512,
+      "mcse": 0.000455054254632286
+    },
+    {
+      "case": "lpa",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "category": null,
+      "mean": 2.6284252895,
+      "sd": 0.079197380010618,
+      "mcse": 0.000502822237673485
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "category": null,
+      "mean": 2.17391763150001,
+      "sd": 0.233875102547182,
+      "mcse": 0.00180080735681839
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "category": null,
+      "mean": 0.898036867499996,
+      "sd": 0.0967456916823972,
+      "mcse": 0.000793416800533984
+    },
+    {
+      "case": "lpa",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "category": null,
+      "mean": 1.112661284,
+      "sd": 0.119369656866477,
+      "mcse": 0.000966417023593264
+    },
+    {
+      "case": "lpa",
+      "parameter": "class_size",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "mean": 0.538035079000001,
+      "sd": 0.0250594678127871,
+      "mcse": 0.000175784659127552
+    },
+    {
+      "case": "lpa",
+      "parameter": "class_size",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "mean": 0.461964920999998,
+      "sd": 0.0250594678127871,
+      "mcse": 0.000175784659127552
+    }
+  ],
+  "cases": [
+    {
+      "case": "lca-a",
+      "data": "bayes-gibbs-lca-a.csv",
+      "n": 300,
+      "_row": "lca-a"
+    },
+    {
+      "case": "lca-b",
+      "data": "bayes-gibbs-lca-b.csv",
+      "n": 500,
+      "_row": "lca-b"
+    },
+    {
+      "case": "lpa",
+      "data": "bayes-gibbs-lpa.csv",
+      "n": 400,
+      "_row": "lpa"
+    }
+  ],
+  "inputs": {
+    "lca-a": "TITLE: Bayes latent class model lca-a, uniform priors;\nDATA: FILE = lca-a.dat;\nVARIABLE: NAMES = u1-u5;\n  CATEGORICAL = u1-u5;\n  CLASSES = c (2);\nANALYSIS: TYPE = MIXTURE;\n  ESTIMATOR = BAYES;\n  PROCESSORS = 1;\n  CHAINS = 2;\n  BSEED = 4201;\n  FBITERATIONS = 20000;\n  POINT = MEAN;\nMODEL:\n  %OVERALL%\n  [c#1] (d1);\n  %c#1%\n  [u1$1*-1] (a1);\n  [u2$1*-1] (a2);\n  [u3$1*-1] (a3);\n  [u4$1*-1] (a4);\n  [u5$1*-1] (a5);\n  %c#2%\n  [u1$1*1] (b1);\n  [u2$1*1] (b2);\n  [u3$1*1] (b3);\n  [u4$1*1] (b4);\n  [u5$1*1] (b5);\nMODEL PRIORS:\n  d1 ~ D(1,1);\n  a1-a5 ~ N(0,1);\n  b1-b5 ~ N(0,1);\nOUTPUT: TECH1 TECH8;\nSAVEDATA: BPARAMETERS = lca-a-draws.dat;",
+    "lca-b": "TITLE: Bayes latent class model lca-b, uniform priors;\nDATA: FILE = lca-b.dat;\nVARIABLE: NAMES = u1-u6;\n  CATEGORICAL = u1-u6;\n  CLASSES = c (2);\nANALYSIS: TYPE = MIXTURE;\n  ESTIMATOR = BAYES;\n  PROCESSORS = 1;\n  CHAINS = 2;\n  BSEED = 4201;\n  FBITERATIONS = 20000;\n  POINT = MEAN;\nMODEL:\n  %OVERALL%\n  [c#1] (d1);\n  %c#1%\n  [u1$1*-1] (a1);\n  [u2$1*-1] (a2);\n  [u3$1*-1] (a3);\n  [u4$1*-1] (a4);\n  [u5$1*-1] (a5);\n  [u6$1*-1] (a6);\n  %c#2%\n  [u1$1*1] (b1);\n  [u2$1*1] (b2);\n  [u3$1*1] (b3);\n  [u4$1*1] (b4);\n  [u5$1*1] (b5);\n  [u6$1*1] (b6);\nMODEL PRIORS:\n  d1 ~ D(1,1);\n  a1-a6 ~ N(0,1);\n  b1-b6 ~ N(0,1);\nOUTPUT: TECH1 TECH8;\nSAVEDATA: BPARAMETERS = lca-b-draws.dat;",
+    "lpa": "TITLE: Bayes latent profile model, stated priors;\nDATA: FILE = lpa.dat;\nVARIABLE: NAMES = y1-y3;\n  CLASSES = c (2);\nANALYSIS: TYPE = MIXTURE;\n  ESTIMATOR = BAYES;\n  PROCESSORS = 1;\n  CHAINS = 2;\n  BSEED = 4201;\n  FBITERATIONS = 20000;\n  POINT = MEAN;\nMODEL:\n  %OVERALL%\n  [c#1] (d1);\n  %c#1%\n  [y1*0 y2*1 y3*0] (m1-m3);\n  y1-y3 (v1-v3);\n  %c#2%\n  [y1*3 y2*-2 y3*2.5] (m4-m6);\n  y1-y3 (v4-v6);\nMODEL PRIORS:\n  d1 ~ D(1,1);\n  m1-m6 ~ N(0,100);\n  v1-v6 ~ IG(1,1);\nOUTPUT: TECH1 TECH8;\nSAVEDATA: BPARAMETERS = lpa-draws.dat;"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-bayes-gibbs-mplus.R",
+    "generated_at": "2026-12-19T03:24:56+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/bayes-gibbs-lca-a.csv",
+        "sha256": "41e10667f0e10aa989973f136eaa8012788bc4a9e12d7647da32e45813025dcb"
+      },
+      {
+        "path": "tests/equivalence/data/bayes-gibbs-lca-b.csv",
+        "sha256": "597b1ca2f2997d8cfa070f117c80fea699a7d4df9ef24aa251270f6bc48ee237"
+      },
+      {
+        "path": "tests/equivalence/data/bayes-gibbs-lpa.csv",
+        "sha256": "df8be583ad6fbcdd12020933bd135c16061b31e8fa8ec7cec4e3cda971b523d2"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), TYPE = MIXTURE, ESTIMATOR = BAYES, CHAINS = 2, FBITERATIONS = 20000, BSEED = 4201; posterior means, standard deviations and batch-means Monte Carlo errors computed by the generating script from the second half of each chain of SAVEDATA BPARAMETERS; inputs in `inputs`"
+  }
+}
