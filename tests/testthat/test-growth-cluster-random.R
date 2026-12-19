@@ -216,14 +216,25 @@ test_that("the search rejects coordinates where the likelihood cannot be compute
   stats <- list(pattern_zz = array(c(4, 6, 6, 14), c(2L, 2L, 1L)))
   params <- list(beta = c(1, 2), sigma2 = 0.4, random_scale = 1,
                  random_covariance = list(matrix(c(0.5, 0, 0, 0.1), 2L)))
-  expect_true(.gcr_computable(stats, params, 0.7))
-  expect_false(.gcr_computable(stats, params, Inf))
-  expect_false(.gcr_computable(stats, utils::modifyList(params, list(sigma2 = 0)), 0.7))
+  expect_true(.gcr_computable(stats, params, 0.7, spread = 2))
+  expect_false(.gcr_computable(stats, params, Inf, spread = 2))
+  expect_false(.gcr_computable(stats, utils::modifyList(params, list(sigma2 = 0)), 0.7,
+                               spread = 2))
   # The coordinates one fit of the data below was stopped at before the search
   # rejected them: a residual variance of 2.6e-17 beside a slope variance of 4172.
   wild <- utils::modifyList(params, list(
     sigma2 = 2.6e-17, random_covariance = list(matrix(c(2e-118, -9e-58, -9e-58, 4172), 2L))))
-  expect_false(.gcr_computable(stats, wild, 2.8e-7))
+  expect_false(.gcr_computable(stats, wild, 2.8e-7, spread = 2))
+  # The other extreme, where one fit of a simulated dataset ended: a cluster
+  # standard deviation of 1.2e23 beside a residual variance of 1.4e34. The
+  # integration returned 1.5e19 there, which the search took for a gain.
+  expect_false(.gcr_computable(stats, utils::modifyList(params, list(sigma2 = 1.4e34)),
+                               1.2e23, spread = 2))
+  # The bound is on the scale of the outcome: 1e6 times its variance.
+  expect_true(.gcr_computable(stats, params, sqrt(0.9e6 * 2), spread = 2))
+  expect_false(.gcr_computable(stats, params, sqrt(1.1e6 * 2), spread = 2))
+  expect_false(.gcr_computable(stats, utils::modifyList(params, list(sigma2 = 1.1e6 * 2)),
+                               0.7, spread = 2))
 })
 
 test_that("a random intercept and slope with a cluster intercept is fitted where the search overshoots", {
@@ -242,4 +253,26 @@ test_that("a random intercept and slope with a cluster intercept is fitted where
   # The generating cluster variance is 0.6; with 50 clusters its standard
   # error is about 0.6 * sqrt(2 / 50) = 0.12.
   expect_lt(abs(found$cluster_variance - 0.6), 0.36)
+})
+
+test_that("a search that steps to enormous variances returns to the maximum", {
+  skip_on_cran()
+  # Replicate 31 of the simulation study (equivalence/parity-sim/growth-cluster-random):
+  # one step of the search landed at a cluster standard deviation of 1.2e23,
+  # where the integration returned a positive "log likelihood" of 1.5e19. The
+  # fit ended there, with a residual variance of 9e13 and no standard errors.
+  data <- gcr_simulate(1031, n_clusters = 60, n_persons = 8, intercepts = c(0, 4),
+                       slopes = c(1, -0.5), shares = c(0.55, 0.45), random_sd = sqrt(0.4),
+                       residual_sd = sqrt(0.5), cluster_sd = sqrt(0.8))
+  fit <- mixture_regression(y ~ time, data, n_classes = 2, id = "person", class_level = "group",
+                            random = "intercept", cluster = "school",
+                            cluster_random = "intercept", n_starts = 4, seed = 1)
+  found <- as.data.frame(fit, what = "fit")
+  expect_true(found$converged)
+  expect_lt(found$log_likelihood, 0)
+  expect_gt(found$log_likelihood, found$single_level_log_likelihood)
+  # The generating cluster variance is 0.8; with 60 clusters its standard
+  # error is about 0.8 * sqrt(2 / 60) = 0.15.
+  expect_lt(abs(found$cluster_variance - 0.8), 0.45)
+  expect_true(all(is.finite(as.data.frame(fit)$se)))
 })

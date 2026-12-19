@@ -272,17 +272,24 @@
 #' its Cholesky factor then fails although the matrix is positive definite.
 #' Such coordinates have no computable likelihood and the search rejects them.
 #' The bound, a random-to-residual ratio of 1e12 on the scale of `Z'Z`, is far
-#' beyond any ratio data can identify.
+#' beyond any ratio data can identify. A step can also land where a variance
+#' is many orders of magnitude above the outcome's own: the integration over
+#' the cluster intercept then returns a number that is not a likelihood, and
+#' the search would take it for a gain. A variance component above 1e6 times
+#' the outcome's variance is rejected: the likelihood only falls out there.
 #' @param stats Result of `.growth_statistics()`.
 #' @param params The parameter list.
 #' @param tau Standard deviation of the cluster intercept.
+#' @param spread Variance of the outcome.
 #' @return `TRUE` or `FALSE`.
 #' @noRd
-.gcr_computable <- function(stats, params, tau) {
+.gcr_computable <- function(stats, params, tau, spread) {
   random <- unlist(params$random_covariance, use.names = FALSE)
   values <- c(tau, params$sigma2, random, params$random_scale,
               unlist(params$beta, use.names = FALSE))
   if (!all(is.finite(values)) || any(params$sigma2 <= 0)) return(FALSE)
+  largest <- max(tau^2, params$sigma2, max(abs(random)) * max(params$random_scale))
+  if (largest > 1e6 * spread) return(FALSE)
   ratio <- max(abs(random)) * max(params$random_scale) * max(abs(stats$pattern_zz)) /
     min(params$sigma2)
   ratio < 1e12
@@ -420,13 +427,13 @@
       length(cluster_levels) >= 3L && length(cluster_levels) < spec$n_groups)
   theta <- .growth_pack(spec, baseline$params)
   stopifnot("the single-level parameters must be finite" = all(is.finite(theta)))
+  spread <- stats::var(spec$y)
   objective <- function(par) {
     params <- .growth_unpack(spec, par[-length(par)], baseline$params)
     tau <- exp(par[[length(par)]])
-    if (!.gcr_computable(stats, params, tau)) return(-Inf)
+    if (!.gcr_computable(stats, params, tau, spread)) return(-Inf)
     .gcr_evaluate(spec, stats, params, tau, cluster_index, rule)$log_likelihood
   }
-  spread <- stats::var(spec$y)
   max_iter <- as.integer(arguments$max_iter %||% 1000L)
   tol <- arguments$tol %||% 1e-8
   # The start of the cluster variance: the best of a few fractions of the
