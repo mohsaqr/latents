@@ -335,7 +335,7 @@ test_that("skew-normal starts put the skew along the profile's leading axis", {
   expect_equal(start$means[1L, ] + start$skews[1L, ] * sqrt(2 / pi), unname(colMeans(first)),
                tolerance = 1e-10)
   expect_equal(start$scales[[1L]] + (1 - 2 / pi) * tcrossprod(start$skews[1L, ]),
-               unname(covariance), tolerance = 1e-10)
+               unname(covariance), tolerance = 1e-10, ignore_attr = TRUE)
   expect_true(all(eigen(start$scales[[1L]], symmetric = TRUE, only.values = TRUE)$values > 0))
   # Reversing a profile turns its skew and keeps its mean and the other profile.
   turned <- .lpa_sn_start(y, hard, design, reversed = c(TRUE, FALSE))
