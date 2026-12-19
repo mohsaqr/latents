@@ -1,0 +1,353 @@
+{
+  "fit": [
+    {
+      "case": "a",
+      "log_likelihood": -9076.4198,
+      "n_parameters": 18
+    },
+    {
+      "case": "b",
+      "log_likelihood": -3743.2582,
+      "n_parameters": 20
+    }
+  ],
+  "parameters": [
+    {
+      "case": "a",
+      "indicator": "y1",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 0.88061747
+    },
+    {
+      "case": "a",
+      "indicator": "y2",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.5925199
+    },
+    {
+      "case": "a",
+      "indicator": "y3",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.7179726
+    },
+    {
+      "case": "a",
+      "indicator": "y4",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.2104199
+    },
+    {
+      "case": "a",
+      "indicator": "y5",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.5578351
+    },
+    {
+      "case": "a",
+      "indicator": "y6",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.909182
+    },
+    {
+      "case": "a",
+      "indicator": "y7",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 3.5399803
+    },
+    {
+      "case": "a",
+      "indicator": "y8",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 3.6381624
+    },
+    {
+      "case": "a",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -2.82985957
+    },
+    {
+      "case": "a",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.6110483
+    },
+    {
+      "case": "a",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.4576298
+    },
+    {
+      "case": "a",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.7237847
+    },
+    {
+      "case": "a",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.8170939
+    },
+    {
+      "case": "a",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.9973036
+    },
+    {
+      "case": "a",
+      "indicator": "y7",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -4.51680605
+    },
+    {
+      "case": "a",
+      "indicator": "y8",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -4.15797128
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.6413618
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.5289537
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.9934242
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.3771993
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.790218
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.1982576
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -0.1568123
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 0.266069
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -0.2170024
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.8511036
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.0284837
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -2.5618024
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": -2.7227354
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": -3.0508565
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": -3.1842261
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 0.1982852
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 0.3295397
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": -0.6479403
+    }
+  ],
+  "levels": [
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 1,
+      "probability": 0.331630796889407
+    },
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 2,
+      "probability": 0.380808274737744
+    },
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 3,
+      "probability": 0.287560928372849
+    },
+    {
+      "case": "b",
+      "factor": 1,
+      "level": 1,
+      "probability": 0.404818392187953
+    },
+    {
+      "case": "b",
+      "factor": 1,
+      "level": 2,
+      "probability": 0.595181607812047
+    },
+    {
+      "case": "b",
+      "factor": 2,
+      "level": 1,
+      "probability": 0.530074312878502
+    },
+    {
+      "case": "b",
+      "factor": 2,
+      "level": 2,
+      "probability": 0.469925687121498
+    }
+  ],
+  "inputs": {
+    "a": "TITLE: discrete factors a, thresholds linear in the level;\nDATA: FILE = dfa-mplus.dat;\nVARIABLE: NAMES = id y1-y8;\n  USEVARIABLES = y1-y8;\n  CATEGORICAL = y1-y8;\n  CLASSES = f (3);\nANALYSIS: TYPE = MIXTURE;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 100 20;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %f#1%\n  [y1$1] (t1_1);\n  [y2$1] (t2_1);\n  [y3$1] (t3_1);\n  [y4$1] (t4_1);\n  [y5$1] (t5_1);\n  [y6$1] (t6_1);\n  [y7$1] (t7_1);\n  [y8$1] (t8_1);\n  %f#2%\n  [y1$1] (t1_2);\n  [y2$1] (t2_2);\n  [y3$1] (t3_2);\n  [y4$1] (t4_2);\n  [y5$1] (t5_2);\n  [y6$1] (t6_2);\n  [y7$1] (t7_2);\n  [y8$1] (t8_2);\n  %f#3%\n  [y1$1] (t1_3);\n  [y2$1] (t2_3);\n  [y3$1] (t3_3);\n  [y4$1] (t4_3);\n  [y5$1] (t5_3);\n  [y6$1] (t6_3);\n  [y7$1] (t7_3);\n  [y8$1] (t8_3);\nMODEL CONSTRAINT:\n  0 = 2*t1_2 - t1_1 - t1_3;\n  0 = 2*t2_2 - t2_1 - t2_3;\n  0 = 2*t3_2 - t3_1 - t3_3;\n  0 = 2*t4_2 - t4_1 - t4_3;\n  0 = 2*t5_2 - t5_1 - t5_3;\n  0 = 2*t6_2 - t6_1 - t6_3;\n  0 = 2*t7_2 - t7_1 - t7_3;\n  0 = 2*t8_2 - t8_1 - t8_3;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = dfa-results.dat;",
+    "b": "TITLE: discrete factors b, thresholds linear in the level;\nDATA: FILE = dfb-mplus.dat;\nVARIABLE: NAMES = id y1-y6;\n  USEVARIABLES = y1-y6;\n  CATEGORICAL = y1-y6;\n  CLASSES = f (2) g (2);\nANALYSIS: TYPE = MIXTURE;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 100 20;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %f#1.g#1%\n  [y1$1] (t1_11);\n  [y2$1] (t2_11);\n  [y3$1] (t3_11);\n  [y4$1] (t4_11);\n  [y5$1] (t5_11);\n  [y6$1] (t6_11);\n  %f#1.g#2%\n  [y1$1] (t1_12);\n  [y2$1] (t2_12);\n  [y3$1] (t3_12);\n  [y4$1] (t4_12);\n  [y5$1] (t5_12);\n  [y6$1] (t6_12);\n  %f#2.g#1%\n  [y1$1] (t1_21);\n  [y2$1] (t2_21);\n  [y3$1] (t3_21);\n  [y4$1] (t4_21);\n  [y5$1] (t5_21);\n  [y6$1] (t6_21);\n  %f#2.g#2%\n  [y1$1] (t1_22);\n  [y2$1] (t2_22);\n  [y3$1] (t3_22);\n  [y4$1] (t4_22);\n  [y5$1] (t5_22);\n  [y6$1] (t6_22);\nMODEL CONSTRAINT:\n  0 = t1_11 - t1_12 - t1_21 + t1_22;\n  0 = t2_11 - t2_12 - t2_21 + t2_22;\n  0 = t3_11 - t3_12 - t3_21 + t3_22;\n  0 = t4_11 - t4_12 - t4_21 + t4_22;\n  0 = t5_11 - t5_12 - t5_21 + t5_22;\n  0 = t6_11 - t6_12 - t6_21 + t6_22;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = dfb-results.dat;"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-discrete-factors.R",
+    "generated_at": "2026-12-19T03:23:32+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/discrete-factors-a.csv",
+        "sha256": "e2b9c56c7afd8e4334835083d49ad3523c32b791735e739bc3e88e0b77316c7f"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-factors-b.csv",
+        "sha256": "fdffc6bfa284123e7a99ab9ce624bffd7b8ae3733d2bc9aa0c720adfb12107ba"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 100 20; latent class models with thresholds linear in the level by MODEL CONSTRAINT; estimates from SAVEDATA RESULTS (8 significant digits), turned into intercepts, loadings and level probabilities by the generating script; inputs in `inputs`"
+  }
+}

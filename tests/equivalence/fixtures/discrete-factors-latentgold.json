@@ -1,0 +1,605 @@
+{
+  "fit": [
+    {
+      "case": "a",
+      "log_likelihood": -9076.41979307658,
+      "n_parameters": 18
+    },
+    {
+      "case": "b",
+      "log_likelihood": -3743.25823394986,
+      "n_parameters": 20
+    },
+    {
+      "case": "c",
+      "log_likelihood": -7426.06853024203,
+      "n_parameters": 22
+    }
+  ],
+  "parameters": [
+    {
+      "case": "a",
+      "indicator": "y1",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.9492420178442,
+      "se": 0.12889610103648
+    },
+    {
+      "case": "a",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 2.82985961114644,
+      "se": 0.186140581129819
+    },
+    {
+      "case": "a",
+      "indicator": "y2",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -2.01852831275272,
+      "se": 0.147945598822929
+    },
+    {
+      "case": "a",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 3.61104835913801,
+      "se": 0.229728793717785
+    },
+    {
+      "case": "a",
+      "indicator": "y3",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.73965716296063,
+      "se": 0.13038547942574
+    },
+    {
+      "case": "a",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 3.45762989115273,
+      "se": 0.219393958206309
+    },
+    {
+      "case": "a",
+      "indicator": "y4",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.51336478605608,
+      "se": 0.129166552271766
+    },
+    {
+      "case": "a",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 3.72378485712583,
+      "se": 0.229522278780564
+    },
+    {
+      "case": "a",
+      "indicator": "y5",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.25925882272826,
+      "se": 0.126468352574912
+    },
+    {
+      "case": "a",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 3.8170941588817,
+      "se": 0.231662920096605
+    },
+    {
+      "case": "a",
+      "indicator": "y6",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.08812156801135,
+      "se": 0.125161435494418
+    },
+    {
+      "case": "a",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 3.99730380009678,
+      "se": 0.255495225576126
+    },
+    {
+      "case": "a",
+      "indicator": "y7",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -0.976825702152397,
+      "se": 0.121625276878334
+    },
+    {
+      "case": "a",
+      "indicator": "y7",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 4.51680621098334,
+      "se": 0.291886793671816
+    },
+    {
+      "case": "a",
+      "indicator": "y8",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -0.519808852186186,
+      "se": 0.110054428723369
+    },
+    {
+      "case": "a",
+      "indicator": "y8",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 4.1579714961252,
+      "se": 0.272511360599235
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.48454943202271,
+      "se": 0.191600956078538
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -2.72273543228818,
+      "se": 0.218780026742403
+    },
+    {
+      "case": "b",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 0.156812395368494,
+      "se": 0.243389749567521
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.79502265967185,
+      "se": 0.229475136877364
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.05085655861599,
+      "se": 0.249835945186583
+    },
+    {
+      "case": "b",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": -0.266068918284602,
+      "se": 0.271671846805921
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.77642173373543,
+      "se": 0.238803530505483
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -3.18422603585869,
+      "se": 0.262803199613436
+    },
+    {
+      "case": "b",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 0.217002523608616,
+      "se": 0.284926403305574
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.47390425734083,
+      "se": 0.258264817462716
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 0.198285239412791,
+      "se": 0.316536129883493
+    },
+    {
+      "case": "b",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 3.85110360518313,
+      "se": 0.50320188513033
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -1.23826566877549,
+      "se": 0.204175815253008
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": 0.329539776377796,
+      "se": 0.248445136521105
+    },
+    {
+      "case": "b",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 3.02848369370593,
+      "se": 0.303529969019362
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": -0.363544818398796,
+      "se": 0.155825302861832
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -0.647940236291909,
+      "se": 0.218765936910114
+    },
+    {
+      "case": "b",
+      "indicator": "y6",
+      "category": "2",
+      "term": "loading",
+      "factor": 2,
+      "estimate": 2.56180249290772,
+      "se": 0.250613249507695
+    },
+    {
+      "case": "c",
+      "indicator": "y1",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.53657026900866,
+      "se": 0.246483874896265
+    },
+    {
+      "case": "c",
+      "indicator": "y1",
+      "category": "3",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.8652539741682,
+      "se": 0.283618696940532
+    },
+    {
+      "case": "c",
+      "indicator": "y1",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -2.05895309945635,
+      "se": 0.298706090874547
+    },
+    {
+      "case": "c",
+      "indicator": "y1",
+      "category": "3",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -5.16996588779703,
+      "se": 0.430739307257696
+    },
+    {
+      "case": "c",
+      "indicator": "y2",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.19461531696155,
+      "se": 0.200635684050781
+    },
+    {
+      "case": "c",
+      "indicator": "y2",
+      "category": "3",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.41467991212574,
+      "se": 0.225792957270285
+    },
+    {
+      "case": "c",
+      "indicator": "y2",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -1.40379763051817,
+      "se": 0.255108420571871
+    },
+    {
+      "case": "c",
+      "indicator": "y2",
+      "category": "3",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -4.0844131183783,
+      "se": 0.345996174510838
+    },
+    {
+      "case": "c",
+      "indicator": "y3",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.07705821704703,
+      "se": 0.244614981384466
+    },
+    {
+      "case": "c",
+      "indicator": "y3",
+      "category": "3",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.80185721493474,
+      "se": 0.279760153473832
+    },
+    {
+      "case": "c",
+      "indicator": "y3",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -1.93614325048495,
+      "se": 0.288763970375974
+    },
+    {
+      "case": "c",
+      "indicator": "y3",
+      "category": "3",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -5.07607279184968,
+      "se": 0.409691270185957
+    },
+    {
+      "case": "c",
+      "indicator": "y4",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.28423973770229,
+      "se": 0.244996731903356
+    },
+    {
+      "case": "c",
+      "indicator": "y4",
+      "category": "3",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.75683778510874,
+      "se": 0.263135826998332
+    },
+    {
+      "case": "c",
+      "indicator": "y4",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -2.07580006339898,
+      "se": 0.297312478477281
+    },
+    {
+      "case": "c",
+      "indicator": "y4",
+      "category": "3",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -4.27271546363935,
+      "se": 0.343691596376841
+    },
+    {
+      "case": "c",
+      "indicator": "y5",
+      "category": "2",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 1.05699667376193,
+      "se": 0.211924486725972
+    },
+    {
+      "case": "c",
+      "indicator": "y5",
+      "category": "3",
+      "term": "intercept",
+      "factor": null,
+      "estimate": 2.66011658757543,
+      "se": 0.270192505707989
+    },
+    {
+      "case": "c",
+      "indicator": "y5",
+      "category": "2",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -1.01332139083019,
+      "se": 0.274022504017379
+    },
+    {
+      "case": "c",
+      "indicator": "y5",
+      "category": "3",
+      "term": "loading",
+      "factor": 1,
+      "estimate": -5.40105530112986,
+      "se": 0.501790317323551
+    }
+  ],
+  "levels": [
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 1,
+      "probability": 0.287560938498244,
+      "se": 0.0186415395354702
+    },
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 2,
+      "probability": 0.380808309788064,
+      "se": 0.0249137612035637
+    },
+    {
+      "case": "a",
+      "factor": 1,
+      "level": 3,
+      "probability": 0.331630751713689,
+      "se": 0.0294658794163739
+    },
+    {
+      "case": "b",
+      "factor": 1,
+      "level": 1,
+      "probability": 0.530074312187026,
+      "se": 0.0299625542580977
+    },
+    {
+      "case": "b",
+      "factor": 1,
+      "level": 2,
+      "probability": 0.469925687812974,
+      "se": 0.0299625542580976
+    },
+    {
+      "case": "b",
+      "factor": 2,
+      "level": 1,
+      "probability": 0.595181617432438,
+      "se": 0.0332851449966255
+    },
+    {
+      "case": "b",
+      "factor": 2,
+      "level": 2,
+      "probability": 0.404818382567562,
+      "se": 0.0332851449966255
+    },
+    {
+      "case": "c",
+      "factor": 1,
+      "level": 1,
+      "probability": 0.342686574479722,
+      "se": 0.030583534686091
+    },
+    {
+      "case": "c",
+      "factor": 1,
+      "level": 2,
+      "probability": 0.326902061500577,
+      "se": 0.0409172865513912
+    },
+    {
+      "case": "c",
+      "factor": 1,
+      "level": 3,
+      "probability": 0.330411364019701,
+      "se": 0.0440376733335137
+    }
+  ],
+  "inputs": {
+    "a": "//LG6.1//\nversion = 6.1\ninfile 'dfa.dat'\n\nmodel\ntitle 'dfa';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-014 emtolerance=1e-012 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='dfa_write.txt';\nvariables\n   caseid id;\n   dependent y1 nominal, y2 nominal, y3 nominal, y4 nominal, y5 nominal, y6 nominal, y7 nominal, y8 nominal;\n   latent DFactor1 ordinal 3 scores=(0.0 0.5 1.0);\nequations\n   DFactor1 <- 1;\n   y1 <- 1 + DFactor1;\n   y2 <- 1 + DFactor1;\n   y3 <- 1 + DFactor1;\n   y4 <- 1 + DFactor1;\n   y5 <- 1 + DFactor1;\n   y6 <- 1 + DFactor1;\n   y7 <- 1 + DFactor1;\n   y8 <- 1 + DFactor1;\nend model",
+    "b": "//LG6.1//\nversion = 6.1\ninfile 'dfb.dat'\n\nmodel\ntitle 'dfb';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-014 emtolerance=1e-012 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='dfb_write.txt';\nvariables\n   caseid id;\n   dependent y1 nominal, y2 nominal, y3 nominal, y4 nominal, y5 nominal, y6 nominal;\n   latent DFactor1 ordinal 2 scores=(0 1), DFactor2 ordinal 2 scores=(0 1);\nequations\n   DFactor1 <- 1;\n   DFactor2 <- 1;\n   y1 <- 1 + DFactor1 + DFactor2;\n   y2 <- 1 + DFactor1 + DFactor2;\n   y3 <- 1 + DFactor1 + DFactor2;\n   y4 <- 1 + DFactor1 + DFactor2;\n   y5 <- 1 + DFactor1 + DFactor2;\n   y6 <- 1 + DFactor1 + DFactor2;\nend model",
+    "c": "//LG6.1//\nversion = 6.1\ninfile 'dfc.dat'\n\nmodel\ntitle 'dfc';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-014 emtolerance=1e-012 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='dfc_write.txt';\nvariables\n   caseid id;\n   dependent y1 nominal, y2 nominal, y3 nominal, y4 nominal, y5 nominal;\n   latent DFactor1 ordinal 3 scores=(0.0 0.5 1.0);\nequations\n   DFactor1 <- 1;\n   y1 <- 1 + DFactor1;\n   y2 <- 1 + DFactor1;\n   y3 <- 1 + DFactor1;\n   y4 <- 1 + DFactor1;\n   y5 <- 1 + DFactor1;\nend model"
+  },
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-discrete-factors.R",
+    "generated_at": "2026-12-19T03:23:30+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/discrete-factors-a.csv",
+        "sha256": "e2b9c56c7afd8e4334835083d49ad3523c32b791735e739bc3e88e0b77316c7f"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-factors-b.csv",
+        "sha256": "fdffc6bfa284123e7a99ab9ce624bffd7b8ae3733d2bc9aa0c720adfb12107ba"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-factors-c.csv",
+        "sha256": "31c45c26e550b027f355819c1bd7cb098c9abda8507ae8425309cc8b11646a61"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine, batch (lg61.exe <case>.lgs /b), DFactor models (ordinal latent variables with scores 0 to 1), parameters=first, Bayes constants 0, tolerance 1e-14, 50 start sets; values from the write= files at full precision; inputs in `inputs`, written and run by the generating script"
+  }
+}
