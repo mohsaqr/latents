@@ -1,0 +1,1881 @@
+{
+  "cases": [
+    {
+      "case": "t1-full",
+      "data": "t1",
+      "distribution": "t",
+      "covariance_model": "full",
+      "variance_model": "varying",
+      "df": "varying"
+    },
+    {
+      "case": "t1-diagonal",
+      "data": "t1",
+      "distribution": "t",
+      "covariance_model": "diagonal",
+      "variance_model": "varying",
+      "df": "varying"
+    },
+    {
+      "case": "t1-equal-df",
+      "data": "t1",
+      "distribution": "t",
+      "covariance_model": "full",
+      "variance_model": "varying",
+      "df": "equal"
+    },
+    {
+      "case": "t1-equal-scale",
+      "data": "t1",
+      "distribution": "t",
+      "covariance_model": "full",
+      "variance_model": "equal",
+      "df": "varying"
+    },
+    {
+      "case": "t2-full",
+      "data": "t2",
+      "distribution": "t",
+      "covariance_model": "full",
+      "variance_model": "varying",
+      "df": "varying"
+    },
+    {
+      "case": "t2-diagonal",
+      "data": "t2",
+      "distribution": "t",
+      "covariance_model": "diagonal",
+      "variance_model": "varying",
+      "df": "varying"
+    },
+    {
+      "case": "sn1-full",
+      "data": "sn1",
+      "distribution": "skew_normal",
+      "covariance_model": "full",
+      "variance_model": "varying",
+      "df": null
+    },
+    {
+      "case": "sn1-diagonal",
+      "data": "sn1",
+      "distribution": "skew_normal",
+      "covariance_model": "diagonal",
+      "variance_model": "varying",
+      "df": null
+    },
+    {
+      "case": "sn2-full",
+      "data": "sn2",
+      "distribution": "skew_normal",
+      "covariance_model": "full",
+      "variance_model": "varying",
+      "df": null
+    },
+    {
+      "case": "sn2-diagonal",
+      "data": "sn2",
+      "distribution": "skew_normal",
+      "covariance_model": "diagonal",
+      "variance_model": "varying",
+      "df": null
+    }
+  ],
+  "fit": [
+    {
+      "case": "t1-full",
+      "log_likelihood": -1619.7818,
+      "n_parameters": 21,
+      "bic": 3359.343
+    },
+    {
+      "case": "t1-diagonal",
+      "log_likelihood": -1631.5895,
+      "n_parameters": 15,
+      "bic": 3348.7356
+    },
+    {
+      "case": "t1-equal-df",
+      "log_likelihood": -1619.7887,
+      "n_parameters": 20,
+      "bic": 3353.653
+    },
+    {
+      "case": "t1-equal-scale",
+      "log_likelihood": -1624.7587,
+      "n_parameters": 15,
+      "bic": 3335.0742
+    },
+    {
+      "case": "t2-full",
+      "log_likelihood": -2547.527,
+      "n_parameters": 21,
+      "bic": 5225.5607
+    },
+    {
+      "case": "t2-diagonal",
+      "log_likelihood": -2549.3789,
+      "n_parameters": 15,
+      "bic": 5191.9769
+    },
+    {
+      "case": "sn1-full",
+      "log_likelihood": -1365.6357,
+      "n_parameters": 25,
+      "bic": 2873.866
+    },
+    {
+      "case": "sn1-diagonal",
+      "log_likelihood": -1367.8444,
+      "n_parameters": 19,
+      "bic": 2844.0606
+    },
+    {
+      "case": "sn2-full",
+      "log_likelihood": -2111.5394,
+      "n_parameters": 25,
+      "bic": 4378.4439
+    },
+    {
+      "case": "sn2-diagonal",
+      "log_likelihood": -2114.292,
+      "n_parameters": 19,
+      "bic": 4346.6615
+    }
+  ],
+  "parameters": [
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.086820292
+    },
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.098220839
+    },
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.05700061
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.57751707
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.24374996
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 1.0323472
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.04749587
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.0077544437
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.92267224
+    },
+    {
+      "case": "t1-full",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.8593051
+    },
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.0970723
+    },
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 2.9002038
+    },
+    {
+      "case": "t1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -3.0371375
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.92642969
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.23181178
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.78202392
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.1631891
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.010717977
+    },
+    {
+      "case": "t1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.2504044
+    },
+    {
+      "case": "t1-full",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 4.0178639
+    },
+    {
+      "case": "t1-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.505705103892762
+    },
+    {
+      "case": "t1-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.494294896107238
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.1047041
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 2.9113843
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -3.032514
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.93917592
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.76137549
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.2792771
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 4.1107743
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.090188819
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.10039041
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.060758042
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.56038833
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.98687311
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.92502875
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.7897061
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.494853015562992
+    },
+    {
+      "case": "t1-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.505146984437008
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.0963514
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 2.9002613
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -3.0367217
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.92286278
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.23153797
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.77997209
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.16192352
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.010699774
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.2448036
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.9398484
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.086277264
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.098262607
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.057065136
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.58035757
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.24493197
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 1.0369601
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.048360756
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.0080666897
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.92612016
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.9398484
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.494707608162328
+    },
+    {
+      "case": "t1-equal-df",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.505292391837672
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.088291178
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.10061934
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.058386848
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.73068843
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.24187387
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.89947356
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.096017214
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.007768269
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.0730028
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 4.1439862
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.0956331
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 2.9020219
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -3.0276946
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.73068843
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.24187387
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.89947356
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.096017214
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.007768269
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.0730028
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.5723509
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.5062911039828
+    },
+    {
+      "case": "t1-equal-scale",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.4937088960172
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.072392434
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.020087974
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.01454496
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 1.1488267
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.055553955
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.53891967
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.16234463
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.023766382
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.6419688
+    },
+    {
+      "case": "t2-full",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 7.782461
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 2.9904128
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -2.4741812
+    },
+    {
+      "case": "t2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 3.0207735
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.59218696
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.02232647
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 1.0866307
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.014836478
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.060543174
+    },
+    {
+      "case": "t2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.8474066
+    },
+    {
+      "case": "t2-full",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 7.2933394
+    },
+    {
+      "case": "t2-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.402808401269559
+    },
+    {
+      "case": "t2-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.597191598730441
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.054239238
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.021305988
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.0032621032
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 1.1880867
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.54959597
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 1.6794975
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 8.084129
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 2.9950418
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -2.4860365
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 3.0264162
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.58975985
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 1.0748338
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.84367258
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 7.5108147
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.407404976108835
+    },
+    {
+      "case": "t2-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.592595023891165
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.26459498
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.29482894
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.16288011
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.61329426
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.20282681
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.59059324
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.036986506
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.016659385
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.43055244
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.6457862
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.65543576
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.21741296
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.0481254
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 4.0836543
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.0534679
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.5183768
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.012199288
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.52361458
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.046548596
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.031737381
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.51237429
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.4980869
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.0032251328
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.9603066
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.501474900747112
+    },
+    {
+      "case": "sn1-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.498525099252888
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.1407134
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.095731617
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.10584669
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.48037147
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.46353067
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.43788587
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.7836239
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.89500705
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.14635758
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.0801676
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 4.0757184
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.0955708
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.48567047
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.52822544
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.46552138
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.5372089
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.0094896923
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 2.0140128
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.500760856512717
+    },
+    {
+      "case": "sn1-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.499239143487283
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.058818318
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.16198418
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.051308113
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.45584098
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.042738473
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.30884719
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.071430827
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.021260099
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.3904923
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.3528229
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -1.2079932
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 2.0230044
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.9422461
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -3.9797563
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 4.2435037
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.27050126
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.015455209
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.36557141
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.047745073
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.069732949
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.39601726
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.7948733
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 1.4052488
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.6761297
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.45703204119668
+    },
+    {
+      "case": "sn2-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.54296795880332
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 4.9376067
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -4.0119536
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 4.1676354
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.28743052
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.33427266
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.35115612
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.783459
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 1.4385171
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.76697538
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.017364607
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.11207254
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.12551082
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.41999113
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.36445481
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.30638455
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.4098335
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -1.1482548
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 2.1318136
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.540765170835208
+    },
+    {
+      "case": "sn2-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.459234829164792
+    }
+  ],
+  "inputs": {
+    "t1-full": "TITLE: t1-full;\nDATA: FILE = t1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t1-full-results.dat;",
+    "t1-diagonal": "TITLE: t1-diagonal;\nDATA: FILE = t1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t1-diagonal-results.dat;",
+    "t1-equal-df": "TITLE: t1-equal-df;\nDATA: FILE = t1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF} (d);\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF} (d);\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t1-equal-df-results.dat;",
+    "t1-equal-scale": "TITLE: t1-equal-scale;\nDATA: FILE = t1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  {DF};\n  %k#2%\n  [a b c];\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t1-equal-scale-results.dat;",
+    "t2-full": "TITLE: t2-full;\nDATA: FILE = t2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t2-full-results.dat;",
+    "t2-diagonal": "TITLE: t2-diagonal;\nDATA: FILE = t2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = t2-diagonal-results.dat;",
+    "sn1-full": "TITLE: sn1-full;\nDATA: FILE = sn1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = sn1-full-results.dat;",
+    "sn1-diagonal": "TITLE: sn1-diagonal;\nDATA: FILE = sn1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = sn1-diagonal-results.dat;",
+    "sn2-full": "TITLE: sn2-full;\nDATA: FILE = sn2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c; b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c; b WITH c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = sn2-full-results.dat;",
+    "sn2-diagonal": "TITLE: sn2-diagonal;\nDATA: FILE = sn2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 10;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = sn2-diagonal-results.dat;"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lpa-distribution-mplus.R",
+    "generated_at": "2026-12-19T03:24:25+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lpa-distribution-t1.csv",
+        "sha256": "4542314ce6c89d5e7628defb0dfa068f67e6c996a619822bd0c8a25770dae610"
+      },
+      {
+        "path": "tests/equivalence/data/lpa-distribution-t2.csv",
+        "sha256": "c22f796fe682d81dc45fa56dee0567c15c3406ea9be1551376964505a0cfcad3"
+      },
+      {
+        "path": "tests/equivalence/data/lpa-distribution-sn1.csv",
+        "sha256": "28f8daf8bd92bb8d433b49b07b7f2e657287a7592a14af6addc6a906741fd472"
+      },
+      {
+        "path": "tests/equivalence/data/lpa-distribution-sn2.csv",
+        "sha256": "988f6ca98a4bc523f12b95b3f98cfb427ae036d9915016f1982d5c2ffcc2d922"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), TYPE = MIXTURE, ESTIMATOR = ML, DISTRIBUTION = TDIST and SKEWNORMAL, STARTS = 40 10; estimates from SAVEDATA RESULTS (8 significant digits); inputs in `inputs`, written and run by the generating script"
+  }
+}
