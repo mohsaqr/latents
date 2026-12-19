@@ -154,13 +154,7 @@ test_that("the skew-normal log likelihood is that of the definition integrated n
 
 test_that("t and skew-normal profile models agree with Mplus DISTRIBUTION = TDIST and SKEWNORMAL", {
   covers <- c("lpa()", "as.data.frame.latents_lpa_distribution()")
-  # The two skew-normal cases of dataset sn2 are left out. There lpa() ends at
-  # a log likelihood of -2138.688 (diagonal) and -2118.832 (full) from every one
-  # of 200 starts, and Mplus at -2114.292 and -2111.539; the independent
-  # likelihood at Mplus's diagonal estimates is -2114.29195, so the higher
-  # maximum exists and lpa() does not reach it. The cause is not known: the
-  # comparison is not declared, and the numbers are reported to the maintainer.
-  compared <- Filter(\(case) !identical(case$data, "sn2"), distribution_cases)
+  compared <- distribution_cases
   invisible(lapply(compared, \(case) {
     fit <- distribution_fits(case)
     estimates <- fit_estimates(fit)
