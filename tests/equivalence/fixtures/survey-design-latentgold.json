@@ -1,0 +1,463 @@
+{
+  "cases": [
+    {
+      "case": "s01",
+      "data": "strata-clustered.csv",
+      "n_profiles": 2,
+      "id": "cluster",
+      "weights": null,
+      "fpc": null
+    },
+    {
+      "case": "s02",
+      "data": "strata-clustered.csv",
+      "n_profiles": 2,
+      "id": "cluster",
+      "weights": "w",
+      "fpc": "sf"
+    },
+    {
+      "case": "s03",
+      "data": "strata-rows.csv",
+      "n_profiles": 2,
+      "id": null,
+      "weights": null,
+      "fpc": "npop"
+    },
+    {
+      "case": "s04",
+      "data": "strata-clustered.csv",
+      "n_profiles": 1,
+      "id": "cluster",
+      "weights": "w",
+      "fpc": "sf"
+    }
+  ],
+  "fit": [
+    {
+      "case": "s01",
+      "log_likelihood": -2132.20145675282
+    },
+    {
+      "case": "s02",
+      "log_likelihood": -2136.52806801628
+    },
+    {
+      "case": "s03",
+      "log_likelihood": -1576.15880915245
+    },
+    {
+      "case": "s04",
+      "log_likelihood": -2214.35162599633
+    }
+  ],
+  "values": [
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.0558331043264246,
+      "standard_error": 0.171586037685206
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.93665043561329,
+      "standard_error": 0.215376279346257
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.0784902219929146,
+      "standard_error": 0.171776050407764
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.89095753725844,
+      "standard_error": 0.212315515382625
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.201131795537659,
+      "standard_error": 0.189196362113438
+    },
+    {
+      "case": "s01",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.764644423801081,
+      "standard_error": 0.181260883306765
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 1.36476085899065,
+      "standard_error": 0.119211498072233
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.01408858117521,
+      "standard_error": 0.144997519088697
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.974787184604638,
+      "standard_error": 0.135159784604028
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.29744104134248,
+      "standard_error": 0.145126603197296
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 2.22282189357743,
+      "standard_error": 0.250159173228786
+    },
+    {
+      "case": "s01",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.07052370880056,
+      "standard_error": 0.340497419800866
+    },
+    {
+      "case": "s01",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.622635110577494,
+      "standard_error": 0.0565596375294754
+    },
+    {
+      "case": "s01",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.377364889422508,
+      "standard_error": 0.0565596375294767
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.0732797534079574,
+      "standard_error": 0.219362494807118
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 1.82524595106274,
+      "standard_error": 0.246874854738777
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.0573317388869195,
+      "standard_error": 0.225586025892533
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.91530661105088,
+      "standard_error": 0.335686832429619
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.443060364469081,
+      "standard_error": 0.164163998092298
+    },
+    {
+      "case": "s02",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": -0.904686869036032,
+      "standard_error": 0.177241434479901
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 1.35912169889696,
+      "standard_error": 0.0878198694650705
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.906372941670073,
+      "standard_error": 0.0960012349544174
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.01586634697959,
+      "standard_error": 0.136918550312117
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.29019730542305,
+      "standard_error": 0.175136903076512
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 2.28382730456015,
+      "standard_error": 0.210875594006229
+    },
+    {
+      "case": "s02",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.02524427218022,
+      "standard_error": 0.426743385216441
+    },
+    {
+      "case": "s02",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.654232795798658,
+      "standard_error": 0.0789432349270515
+    },
+    {
+      "case": "s02",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.345767204201342,
+      "standard_error": 0.0789432349270514
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 1.7753911689326,
+      "standard_error": 0.0890742827962694
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.109316328413446,
+      "standard_error": 0.0923522555908417
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.29441534826841,
+      "standard_error": 0.0645746522713647
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.131006166842779,
+      "standard_error": 0.0862753475597415
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.939908250930912,
+      "standard_error": 0.0640426170226849
+    },
+    {
+      "case": "s03",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 0.151558723596256,
+      "standard_error": 0.0876445035373242
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.684645802446786,
+      "standard_error": 0.105942582313036
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.988479245310828,
+      "standard_error": 0.133806099883932
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.534191768277979,
+      "standard_error": 0.062110844861262
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 1.08628433498961,
+      "standard_error": 0.112375421685089
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 0.600016170564672,
+      "standard_error": 0.07416044109994
+    },
+    {
+      "case": "s03",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "y3",
+      "estimate": 1.02711464775944,
+      "standard_error": 0.108074506045188
+    },
+    {
+      "case": "s03",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": null,
+      "estimate": 0.491309310200736,
+      "standard_error": 0.0390580243392422
+    },
+    {
+      "case": "s03",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": null,
+      "estimate": 0.508690689799261,
+      "standard_error": 0.0390580243392414
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.583168171531256,
+      "standard_error": 0.128664449126096
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.624741908271423,
+      "standard_error": 0.155380225586039
+    },
+    {
+      "case": "s04",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": -0.602675670338441,
+      "standard_error": 0.156893554259804
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 2.01793540789154,
+      "standard_error": 0.105929631723107
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 1.99098116922507,
+      "standard_error": 0.126003021350495
+    },
+    {
+      "case": "s04",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "y3",
+      "estimate": 1.89685617805498,
+      "standard_error": 0.144297515197184
+    }
+  ],
+  "inputs": {
+    "s01": "//LG6.1//\nversion = 6.1\ninfile 'clustered.dat'\n\nmodel\ntitle 's01';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='s01_write.txt';\nvariables\n   caseid id;\n   stratumid stratum;\n   psuid cluster;\n   dependent y1 continuous, y2 continuous, y3 continuous;\n   latent Cluster nominal 2;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y1 | Cluster;\n   y2 | Cluster;\n   y3 | Cluster;\nend model",
+    "s02": "//LG6.1//\nversion = 6.1\ninfile 'clustered.dat'\n\nmodel\ntitle 's02';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='s02_write.txt';\nvariables\n   caseid id;\n   stratumid stratum;\n   psuid cluster;\n   samplingweight w rescale;\n   populationsize npsu;\n   dependent y1 continuous, y2 continuous, y3 continuous;\n   latent Cluster nominal 2;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y1 | Cluster;\n   y2 | Cluster;\n   y3 | Cluster;\nend model",
+    "s03": "//LG6.1//\nversion = 6.1\ninfile 'rows.dat'\n\nmodel\ntitle 's03';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='s03_write.txt';\nvariables\n   caseid id;\n   stratumid stratum;\n   populationsize npop;\n   dependent y1 continuous, y2 continuous, y3 continuous;\n   latent Cluster nominal 2;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y1 | Cluster;\n   y2 | Cluster;\n   y3 | Cluster;\nend model",
+    "s04": "//LG6.1//\nversion = 6.1\ninfile 'clustered.dat'\n\nmodel\ntitle 's04';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   output\n      parameters=first standarderrors profile write='s04_write.txt';\nvariables\n   caseid id;\n   stratumid stratum;\n   psuid cluster;\n   samplingweight w rescale;\n   populationsize npsu;\n   dependent y1 continuous, y2 continuous, y3 continuous;\n   latent Cluster nominal 1;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y1 | Cluster;\n   y2 | Cluster;\n   y3 | Cluster;\nend model"
+  },
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-survey-design-latentgold.R",
+    "generated_at": "2026-12-19T03:25:06+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/strata-clustered.csv",
+        "sha256": "4e6d5292005945a1e2c709037725a5021ae286fa4ce58df80dce6e41fea868fc"
+      },
+      {
+        "path": "tests/equivalence/data/strata-rows.csv",
+        "sha256": "e146849c5a5a42e2c6ea6dd66afc5ad6d505f51cf93f5c830756bd85ce673413"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine, batch (lg61.exe <case>.lgs /b), profile models with the survey options stratumid, psuid, samplingweight (rescale) and populationsize; Bayes constants 0, 50 start sets; values from the write= files at full precision; inputs in `inputs`, written and run by the generating script"
+  }
+}
