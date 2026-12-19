@@ -611,3 +611,46 @@ test_that("standardized estimates, R-square and factor scores of one profile are
     }
   }
 })
+
+# The output Muthen & Muthen post with the User's Guide for example 7.20
+# (Mplus 8, default starts and convergence; fixtures/fmm-structural-mplus-ug.json,
+# written by fixtures/make-fmm-structural-ug.R). Its classes are in the order
+# of the Mplus 9.1.1 run above, so the rows of `fs_rows()` are the posted
+# ones. Three printed decimals and Mplus's default convergence: 6e-4 on the
+# log likelihood, the estimates and the errors (as for ex7.17 and ex7.26 in
+# test-fmm.R), 1e-3 on AIC and BIC, 5e-6 on the class proportions (five
+# decimals).
+test_that("fmm() reproduces the posted User's Guide output of example 7.20", {
+  posted <- reference_fixture(file.path("fixtures", "fmm-structural-mplus-ug.json"))
+  published <- "published: Mplus User's Guide (8th ed.) example 7.20, posted output (Mplus 8)"
+  fit <- fs_fits$ex720
+  likelihood <- c("fmm()", "logLik.latents_fmm_structural()")
+  expect_reference(as.numeric(logLik(fit)), posted$fit$log_likelihood, reference = published,
+                   covers = likelihood, tolerance = 6e-4,
+                   quantity = "log likelihood, posted ex7.20")
+  expect_reference(attr(logLik(fit), "df"), posted$fit$n_parameters, reference = published,
+                   covers = likelihood, tolerance = 0,
+                   quantity = "number of free parameters, posted ex7.20")
+  expect_reference(c(stats::AIC(fit), stats::BIC(fit)), c(posted$fit$aic, posted$fit$bic),
+                   reference = published, covers = likelihood, tolerance = 1e-3,
+                   key = c("AIC", "BIC"), quantity = "AIC and BIC, posted ex7.20")
+  # Profile i of the renumbered fit is Mplus's class K + 1 - i.
+  engine <- fs_aligned("ex720")
+  posterior <- latents:::.fms_evaluate(engine$coefficients, engine$spec, engine$frame,
+                                       gradient = FALSE)$posterior
+  expect_reference(rev(colMeans(posterior)), posted$class_proportions$proportion,
+                   reference = published, covers = fs_covers, tolerance = 5e-6,
+                   key = paste("class", posted$class_proportions$class),
+                   quantity = "class proportions of the estimated model, posted ex7.20")
+  printed <- posted$parameters[!posted$parameters$fixed, ]
+  ours <- fs_rows("ex720", "unstandardized")
+  key <- function(rows) paste(rows$class, rows$header, rows$name, sep = " | ")
+  at <- match(key(printed), key(ours))
+  stopifnot("every free posted row has a latents value" = !anyNA(at))
+  expect_reference(ours$estimate[at], printed$estimate, reference = published,
+                   covers = fs_covers, tolerance = 6e-4, key = key(printed),
+                   quantity = "estimates, posted ex7.20")
+  expect_reference(ours$se[at], printed$se, reference = published, covers = fs_covers,
+                   tolerance = 6e-4, key = key(printed),
+                   quantity = "robust (MLR) standard errors, posted ex7.20")
+})
