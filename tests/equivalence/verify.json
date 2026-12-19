@@ -591,7 +591,9 @@
       "get_results.latents_survival_mixture()",
       "logLik.latents_survival_mixture()",
       "vcov.latents_survival_mixture()",
-      "get_results.latents_discrete_survival()"
+      "get_results.latents_discrete_survival()",
+      "as.data.frame.latents_growth_cluster_random()",
+      "logLik.latents_growth_cluster_random()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -744,7 +746,6 @@
       "as.data.frame.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "as.data.frame.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
       "as.data.frame.latents_descriptives()": "tested in tests/testthat/test-plot-descriptive.R; no declared external comparison yet",
-      "as.data.frame.latents_growth_cluster_random()": "tested in tests/testthat/test-growth-cluster-random.R; no declared external comparison yet",
       "as.data.frame.latents_imputations()": "tested in tests/testthat/test-imputation-pseudo-class.R; no declared external comparison yet",
       "as.data.frame.latents_lpa_distribution()": "tested in tests/testthat/test-lpa-distribution.R; no declared external comparison yet",
       "as.data.frame.latents_lasso_dif()": "tested in tests/testthat/test-lasso-dif.R; no declared external comparison yet",
@@ -770,7 +771,6 @@
       "logLik.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "logLik.latents_occasion_profiles()": "tested in tests/testthat/test-lta-occasion-profiles.R; no declared external comparison yet",
       "logLik.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
-      "logLik.latents_growth_cluster_random()": "tested in tests/testthat/test-growth-cluster-random.R; no declared external comparison yet",
       "logLik.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "logLik.latents_lpa_distribution()": "tested in tests/testthat/test-lpa-distribution.R; no declared external comparison yet",
       "nobs.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
