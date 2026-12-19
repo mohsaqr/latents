@@ -211,3 +211,35 @@ test_that("the default integration is fine enough for separated classes (Mplus k
   expect_identical(.gcr_rule(NULL)$nodes, .gcr_rule(31)$nodes)
   expect_gt(length(.gcr_rule(NULL)$nodes), length(.gcr_rule(15)$nodes))
 })
+
+test_that("the search rejects coordinates where the likelihood cannot be computed", {
+  stats <- list(pattern_zz = array(c(4, 6, 6, 14), c(2L, 2L, 1L)))
+  params <- list(beta = c(1, 2), sigma2 = 0.4, random_scale = 1,
+                 random_covariance = list(matrix(c(0.5, 0, 0, 0.1), 2L)))
+  expect_true(.gcr_computable(stats, params, 0.7))
+  expect_false(.gcr_computable(stats, params, Inf))
+  expect_false(.gcr_computable(stats, utils::modifyList(params, list(sigma2 = 0)), 0.7))
+  # The coordinates one fit of the data below was stopped at before the search
+  # rejected them: a residual variance of 2.6e-17 beside a slope variance of 4172.
+  wild <- utils::modifyList(params, list(
+    sigma2 = 2.6e-17, random_covariance = list(matrix(c(2e-118, -9e-58, -9e-58, 4172), 2L))))
+  expect_false(.gcr_computable(stats, wild, 2.8e-7))
+})
+
+test_that("a random intercept and slope with a cluster intercept is fitted where the search overshoots", {
+  skip_on_cran()
+  # Before the search rejected uncomputable coordinates this fit stopped with
+  # an error ("`tau` must be a single non-negative number").
+  data <- gcr_simulate(221, n_clusters = 50, n_persons = 10, intercepts = c(1, 5),
+                       slopes = c(0.8, -0.4), shares = c(0.4, 0.6), random_sd = sqrt(0.5),
+                       slope_sd = sqrt(0.1), residual_sd = sqrt(0.4), cluster_sd = sqrt(0.6))
+  fit <- mixture_regression(y ~ time, data, n_classes = 2, id = "person", class_level = "group",
+                            random = ~ 1 + time, cluster = "school", cluster_random = "intercept",
+                            variance = "equal", random_covariance = "equal", n_starts = 6, seed = 1)
+  found <- as.data.frame(fit, what = "fit")
+  expect_true(found$converged)
+  expect_gt(found$log_likelihood, found$single_level_log_likelihood)
+  # The generating cluster variance is 0.6; with 50 clusters its standard
+  # error is about 0.6 * sqrt(2 / 50) = 0.12.
+  expect_lt(abs(found$cluster_variance - 0.6), 0.36)
+})

@@ -265,6 +265,29 @@
   out
 }
 
+#' Whether the likelihood can be computed at a set of parameters
+#'
+#' A line search can step to coordinates whose variances are zero, infinite or
+#' so far apart that `I + L' Z'Z L / sigma2` loses the identity to rounding:
+#' its Cholesky factor then fails although the matrix is positive definite.
+#' Such coordinates have no computable likelihood and the search rejects them.
+#' The bound, a random-to-residual ratio of 1e12 on the scale of `Z'Z`, is far
+#' beyond any ratio data can identify.
+#' @param stats Result of `.growth_statistics()`.
+#' @param params The parameter list.
+#' @param tau Standard deviation of the cluster intercept.
+#' @return `TRUE` or `FALSE`.
+#' @noRd
+.gcr_computable <- function(stats, params, tau) {
+  random <- unlist(params$random_covariance, use.names = FALSE)
+  values <- c(tau, params$sigma2, random, params$random_scale,
+              unlist(params$beta, use.names = FALSE))
+  if (!all(is.finite(values)) || any(params$sigma2 <= 0)) return(FALSE)
+  ratio <- max(abs(random)) * max(params$random_scale) * max(abs(stats$pattern_zz)) /
+    min(params$sigma2)
+  ratio < 1e12
+}
+
 #' Maximize the two-level likelihood from one start
 #'
 #' Quasi-Newton (BFGS) on the growth engine's own unconstrained coordinates
@@ -399,8 +422,9 @@
   stopifnot("the single-level parameters must be finite" = all(is.finite(theta)))
   objective <- function(par) {
     params <- .growth_unpack(spec, par[-length(par)], baseline$params)
-    .gcr_evaluate(spec, stats, params, exp(par[[length(par)]]), cluster_index,
-                  rule)$log_likelihood
+    tau <- exp(par[[length(par)]])
+    if (!.gcr_computable(stats, params, tau)) return(-Inf)
+    .gcr_evaluate(spec, stats, params, tau, cluster_index, rule)$log_likelihood
   }
   spread <- stats::var(spec$y)
   max_iter <- as.integer(arguments$max_iter %||% 1000L)
