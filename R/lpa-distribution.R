@@ -133,10 +133,12 @@
 #' @param partition Integer starting assignment, one value per row.
 #' @param design The model design (see `.lpa_t_m_step()`), with `max_iter`,
 #'   `tol` and `min_variance`.
+#' @param reversed Skew-normal only: the profiles whose starting skew is
+#'   reversed (see `.lpa_sn_start()`).
 #' @return A list with the parameters, posteriors, log likelihood, iteration
 #'   count, `converged`, and `failed` with a reason when the start was dropped.
 #' @noRd
-.lpa_t_em <- function(y, partition, design) {
+.lpa_t_em <- function(y, partition, design, reversed = rep(FALSE, design$n_profiles)) {
   n_profiles <- design$n_profiles
   failed <- function(reason) list(failed = reason, log_likelihood = -Inf,
                                   converged = FALSE, iterations = 0L)
@@ -154,7 +156,7 @@
   m_step <- if (skewed) .lpa_sn_m_step else
     function(y, e, parameters, design) .lpa_t_m_step(y, e, parameters$df, design)
   start_df <- design$df_fixed %||% rep(design$df_start, n_profiles)
-  parameters <- if (skewed) .lpa_sn_start(y, hard, design) else .lpa_t_m_step(
+  parameters <- if (skewed) .lpa_sn_start(y, hard, design, reversed) else .lpa_t_m_step(
     y, list(posteriors = hard, weights = matrix(1, nrow(y), n_profiles)),
     start_df, utils::modifyList(design, list(df_fixed = start_df)))
   if (!usable(parameters)) return(failed("an empty profile or a singular scale at the start"))
@@ -295,40 +297,60 @@
 
 #' Starting values of a skew-normal mixture from a partition
 #'
-#' Half a standard deviation of skew in the direction of each indicator's
-#' sample skewness within the profile, the location moved so that the mean
-#' is the profile's mean.
+#' The model has one skewing variable per profile, shared by the indicators,
+#' so a profile's skew is a direction in the space of the indicators. It is
+#' started along the leading axis of the profile's covariance matrix, towards
+#' the side on which the projection on that axis has its longer tail, and
+#' takes half of that axis's variance: the variance of
+#' `skew * |u|` is `(1 - 2 / pi) * skew skew'`. The scale matrix is what is
+#' left of the covariance and the location is moved so that the mean is the
+#' profile's mean. A hard partition cuts the tail of a profile that leans
+#' towards its neighbour, so the longer tail can be on the wrong side; the
+#' likelihood then has a second maximum with that profile's skew reversed.
+#' `reversed` starts a profile from the opposite direction.
 #'
 #' @param y Data matrix.
 #' @param hard 0/1 membership matrix.
 #' @param design The model design.
+#' @param reversed One `TRUE` or `FALSE` per profile: start its skew towards
+#'   the shorter tail.
 #' @return A parameter list.
 #' @noRd
-.lpa_sn_start <- function(y, hard, design) {
+.lpa_sn_start <- function(y, hard, design, reversed = rep(FALSE, ncol(hard))) {
+  stopifnot("`reversed` must have one TRUE or FALSE per profile" =
+              is.logical(reversed) && length(reversed) == ncol(hard) && !anyNA(reversed))
   p <- ncol(y)
   profiles <- seq_len(ncol(hard))
   sizes <- colSums(hard)
-  centre <- t(vapply(profiles, function(k) colSums(hard[, k] * y) / sizes[[k]], numeric(p)))
-  dim(centre) <- c(length(profiles), p)
-  moments <- lapply(profiles, function(k) {
-    centred <- t(t(y) - centre[k, ])
-    list(covariance = crossprod(hard[, k] * centred) / sizes[[k]],
-         third = colSums(hard[, k] * centred^3) / sizes[[k]])
+  half_normal_variance <- 1 - 2 / pi
+  parts <- lapply(profiles, function(k) {
+    centre <- colSums(hard[, k] * y) / sizes[[k]]
+    centred <- t(t(y) - centre)
+    covariance <- crossprod(hard[, k] * centred) / sizes[[k]]
+    axes <- eigen(covariance, symmetric = TRUE)
+    axis <- axes$vectors[, 1L]
+    third <- sum(hard[, k] * drop(centred %*% axis)^3)
+    direction <- if (xor(third < 0, reversed[[k]])) -1 else 1
+    skew <- direction * sqrt(0.5 * max(axes$values[[1L]], 0) / half_normal_variance) * axis
+    list(centre = centre, skew = skew,
+         scale = covariance - half_normal_variance * tcrossprod(skew))
   })
-  skews <- t(vapply(moments, function(moment) {
-    0.5 * sqrt(diag(moment$covariance)) * ifelse(moment$third < 0, -1, 1)
-  }, numeric(p)))
-  dim(skews) <- dim(centre)
-  scatter <- Map(function(moment, size) moment$covariance * size, moments, sizes)
+  collect <- function(name) {
+    values <- t(vapply(parts, function(part) part[[name]], numeric(p)))
+    dim(values) <- c(length(profiles), p)
+    values
+  }
+  skews <- collect("skew")
   scales <- if (identical(design$variance_model, "equal")) {
-    rep(list(Reduce(`+`, scatter) / nrow(y)), length(profiles))
+    pooled <- Reduce(`+`, Map(function(part, size) part$scale * size, parts, sizes)) / nrow(y)
+    rep(list(pooled), length(profiles))
   } else {
-    lapply(moments, function(moment) moment$covariance)
+    lapply(parts, function(part) part$scale)
   }
   if (identical(design$covariance_model, "diagonal")) {
     scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
   }
-  list(proportions = sizes / nrow(y), means = centre - skews * sqrt(2 / pi),
+  list(proportions = sizes / nrow(y), means = collect("centre") - skews * sqrt(2 / pi),
        skews = skews, scales = scales)
 }
 
@@ -455,7 +477,13 @@
                     iter.max = 50L)$cluster
     })
   }
-  runs <- lapply(partitions, function(partition) .lpa_t_em(y, partition, design))
+  # Skew-normal starts walk through the directions of the profiles' skews:
+  # start 1 follows the sample skewness of every profile, start 2 reverses
+  # profile 1, start 3 profile 2, start 4 both, and so on.
+  runs <- lapply(seq_along(partitions), function(start) {
+    reversed <- ((start - 1L) %/% 2^(seq_len(n_profiles) - 1L)) %% 2 == 1
+    .lpa_t_em(y, partitions[[start]], design, reversed)
+  })
   log_likelihoods <- vapply(runs, function(run) run$log_likelihood, numeric(1))
   if (!any(is.finite(log_likelihoods))) {
     stop(errorCondition(sprintf(
