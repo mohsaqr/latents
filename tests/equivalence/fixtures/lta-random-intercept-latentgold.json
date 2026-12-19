@@ -1,0 +1,714 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-references.R",
+    "generated_at": "2026-12-19",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-a.csv",
+        "sha256": "2e614fd389e41ca1f9aca3ecfa63084755630b56e19dd371e651e70911ed329e"
+      },
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-b.csv",
+        "sha256": "184d0e2da6b11470f691c571973340386ee93e532bbeaf01b57c8f012e0a6d48"
+      },
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-c.csv",
+        "sha256": "99fc613964ecd7294c2b7f143d6e310763a5d728037e3740400d48ea4be9f956"
+      },
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-d.csv",
+        "sha256": "1b21988147f59050980f0263092ad0078c26c914442116731330b6dbd9e981d9"
+      },
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-e.csv",
+        "sha256": "f93d84eb9b28239d75db70e405a7a844b22829ae6365cf5ba116704102b0cadf"
+      }
+    ],
+    "source": "equivalence/ri-lta/latentgold/reference.csv, cases <dataset>_ri50, <dataset>_ri50_robust and <dataset>_lta (kit/<case>.lgs, returned/<case>.lst and <case>_write.txt): quadrature nodes=50, 100 start sets, tolerance 1e-10, all Bayes constants 0; data set c with missing includeall."
+  },
+  "fit": [
+    {
+      "dataset": "a",
+      "log_likelihood": -9307.50364859314,
+      "n_parameters": 15,
+      "n_cases": 1000,
+      "plain_log_likelihood": -9403.3001398901
+    },
+    {
+      "dataset": "b",
+      "log_likelihood": -12512.3050693836,
+      "n_parameters": 28,
+      "n_cases": 1500,
+      "plain_log_likelihood": -12571.8244455779
+    },
+    {
+      "dataset": "c",
+      "log_likelihood": -8011.54004349831,
+      "n_parameters": 15,
+      "n_cases": 1000,
+      "plain_log_likelihood": -8085.83529359186
+    },
+    {
+      "dataset": "d",
+      "log_likelihood": -5066.40028743545,
+      "n_parameters": 9,
+      "n_cases": 2000,
+      "plain_log_likelihood": -5066.43882790578
+    },
+    {
+      "dataset": "e",
+      "log_likelihood": -25195.9309660415,
+      "n_parameters": 9,
+      "n_cases": 10000,
+      "plain_log_likelihood": -25215.1370569154
+    }
+  ],
+  "parameter": [
+    {
+      "dataset": "a",
+      "quantity": "nu[rank1,u1]",
+      "value": 1.4941120203827,
+      "se": 0.13077158661937,
+      "se_robust": 0.138266426327692
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank2,u1]",
+      "value": -1.55329826827493,
+      "se": 0.167241590238891,
+      "se_robust": 0.162401275399327
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank1,u2]",
+      "value": 1.26338170456255,
+      "se": 0.106033197920905,
+      "se_robust": 0.105697036219305
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank2,u2]",
+      "value": -1.21013875599309,
+      "se": 0.137841290861716,
+      "se_robust": 0.147447406213545
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank1,u3]",
+      "value": 1.85058527634715,
+      "se": 0.131626102678234,
+      "se_robust": 0.133694447012534
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank2,u3]",
+      "value": -0.87355340620371,
+      "se": 0.138386678742543,
+      "se_robust": 0.144660626064675
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank1,u4]",
+      "value": 0.974134789232525,
+      "se": 0.1147897556928,
+      "se_robust": 0.117331805682005
+    },
+    {
+      "dataset": "a",
+      "quantity": "nu[rank2,u4]",
+      "value": -1.707839549765,
+      "se": 0.157093945709355,
+      "se_robust": 0.161047251023906
+    },
+    {
+      "dataset": "a",
+      "quantity": "lambda[u1]",
+      "value": 0.773407578663363,
+      "se": 0.133733373110325,
+      "se_robust": 0.152751860746333
+    },
+    {
+      "dataset": "a",
+      "quantity": "lambda[u2]",
+      "value": 0.974934922754174,
+      "se": 0.105112487673944,
+      "se_robust": 0.111071591210473
+    },
+    {
+      "dataset": "a",
+      "quantity": "lambda[u3]",
+      "value": 1.12454618367855,
+      "se": 0.126846890506111,
+      "se_robust": 0.150950250340149
+    },
+    {
+      "dataset": "a",
+      "quantity": "lambda[u4]",
+      "value": 1.26111864023019,
+      "se": 0.11052356438954,
+      "se_robust": 0.119213475030656
+    },
+    {
+      "dataset": "a",
+      "quantity": "initial_prob[rank1]",
+      "value": 0.611927256027458,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "a",
+      "quantity": "initial_prob[rank2]",
+      "value": 0.388072743972542,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "a",
+      "quantity": "transition_prob[rank1->rank1]",
+      "value": 0.821763481577755,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "a",
+      "quantity": "transition_prob[rank2->rank1]",
+      "value": 0.224407462017286,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "a",
+      "quantity": "transition_prob[rank1->rank2]",
+      "value": 0.178236518422245,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "a",
+      "quantity": "transition_prob[rank2->rank2]",
+      "value": 0.775592537982714,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank1,u1]",
+      "value": 1.92800467665378,
+      "se": 0.0961834611977004,
+      "se_robust": 0.100170264856384
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank2,u1]",
+      "value": 1.29947163186189,
+      "se": 0.129157432879356,
+      "se_robust": 0.135478018447631
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank3,u1]",
+      "value": -2.98408195636797,
+      "se": 0.541451933021742,
+      "se_robust": 0.632752964837952
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank1,u2]",
+      "value": 1.84236607172481,
+      "se": 0.0911350942854032,
+      "se_robust": 0.0935051635765905
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank2,u2]",
+      "value": 1.34027855746904,
+      "se": 0.138027985678772,
+      "se_robust": 0.154860308433479
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank3,u2]",
+      "value": -1.78838359851945,
+      "se": 0.178338159302825,
+      "se_robust": 0.190894607748276
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank1,u3]",
+      "value": 1.40438021182629,
+      "se": 0.117536106224949,
+      "se_robust": 0.135152811012686
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank2,u3]",
+      "value": -1.50200502161779,
+      "se": 0.120214743063129,
+      "se_robust": 0.127217470543398
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank3,u3]",
+      "value": -1.79410605865536,
+      "se": 0.110198847865377,
+      "se_robust": 0.112404869947028
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank1,u4]",
+      "value": 1.78685736050837,
+      "se": 0.138097034152808,
+      "se_robust": 0.151299706184324
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank2,u4]",
+      "value": -1.41873502146853,
+      "se": 0.11967859126185,
+      "se_robust": 0.121437571205411
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank3,u4]",
+      "value": -1.50199684662501,
+      "se": 0.101731705337172,
+      "se_robust": 0.101946144574116
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank1,u5]",
+      "value": 1.54472788990616,
+      "se": 0.116796676044595,
+      "se_robust": 0.12135957855302
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank2,u5]",
+      "value": -1.45152786935658,
+      "se": 0.124453063119467,
+      "se_robust": 0.131082323535343
+    },
+    {
+      "dataset": "b",
+      "quantity": "nu[rank3,u5]",
+      "value": -2.01098484733355,
+      "se": 0.126621067345232,
+      "se_robust": 0.130988484218693
+    },
+    {
+      "dataset": "b",
+      "quantity": "lambda[u1]",
+      "value": 0.553348929444461,
+      "se": 0.134966728031267,
+      "se_robust": 0.138492639782747
+    },
+    {
+      "dataset": "b",
+      "quantity": "lambda[u2]",
+      "value": 0.742890496407637,
+      "se": 0.110844157549792,
+      "se_robust": 0.122877881978284
+    },
+    {
+      "dataset": "b",
+      "quantity": "lambda[u3]",
+      "value": 0.733567242317791,
+      "se": 0.122293070296848,
+      "se_robust": 0.157817343128307
+    },
+    {
+      "dataset": "b",
+      "quantity": "lambda[u4]",
+      "value": 0.704268902460137,
+      "se": 0.109256053819538,
+      "se_robust": 0.118747448646662
+    },
+    {
+      "dataset": "b",
+      "quantity": "lambda[u5]",
+      "value": 0.938880296354102,
+      "se": 0.121528936107249,
+      "se_robust": 0.143857475331964
+    },
+    {
+      "dataset": "b",
+      "quantity": "initial_prob[rank1]",
+      "value": 0.405687436009304,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "initial_prob[rank2]",
+      "value": 0.378560716824856,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "initial_prob[rank3]",
+      "value": 0.21575184716584,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank1->rank1]",
+      "value": 0.835216886535118,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank2->rank1]",
+      "value": 0.0815706795456115,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank3->rank1]",
+      "value": 0.0345415625436316,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank1->rank2]",
+      "value": 0.125847656439002,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank2->rank2]",
+      "value": 0.753791640049953,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank3->rank2]",
+      "value": 0.171224424400044,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank1->rank3]",
+      "value": 0.03893545702588,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank2->rank3]",
+      "value": 0.164637680404435,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "b",
+      "quantity": "transition_prob[rank3->rank3]",
+      "value": 0.794234013056324,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank1,u1]",
+      "value": 1.52445245774504,
+      "se": 0.174863235090255,
+      "se_robust": 0.219806259479577
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank2,u1]",
+      "value": -1.58128839808688,
+      "se": 0.204270164077037,
+      "se_robust": 0.219060280268142
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank1,u2]",
+      "value": 1.30906587854056,
+      "se": 0.128477601638546,
+      "se_robust": 0.142409883105835
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank2,u2]",
+      "value": -1.18847156196579,
+      "se": 0.170047535845434,
+      "se_robust": 0.211613130889589
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank1,u3]",
+      "value": 1.8118776528166,
+      "se": 0.158811482883312,
+      "se_robust": 0.182033738174321
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank2,u3]",
+      "value": -0.865036847625245,
+      "se": 0.159290119396223,
+      "se_robust": 0.181821325297403
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank1,u4]",
+      "value": 0.982359337542346,
+      "se": 0.1364068228445,
+      "se_robust": 0.154550931866989
+    },
+    {
+      "dataset": "c",
+      "quantity": "nu[rank2,u4]",
+      "value": -1.73890992793132,
+      "se": 0.193849271459726,
+      "se_robust": 0.223008856215708
+    },
+    {
+      "dataset": "c",
+      "quantity": "lambda[u1]",
+      "value": 0.788094913712469,
+      "se": 0.152744088879188,
+      "se_robust": 0.17083280950027
+    },
+    {
+      "dataset": "c",
+      "quantity": "lambda[u2]",
+      "value": 0.948582501608944,
+      "se": 0.116314233224209,
+      "se_robust": 0.116211882621526
+    },
+    {
+      "dataset": "c",
+      "quantity": "lambda[u3]",
+      "value": 1.09166317607659,
+      "se": 0.133876314129309,
+      "se_robust": 0.150793581323407
+    },
+    {
+      "dataset": "c",
+      "quantity": "lambda[u4]",
+      "value": 1.24359718867388,
+      "se": 0.118646603396363,
+      "se_robust": 0.121022123401757
+    },
+    {
+      "dataset": "c",
+      "quantity": "initial_prob[rank1]",
+      "value": 0.609542906974224,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "initial_prob[rank2]",
+      "value": 0.390457093025776,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "transition_prob[rank1->rank1]",
+      "value": 0.81920275833662,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "transition_prob[rank2->rank1]",
+      "value": 0.222716690026138,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "transition_prob[rank1->rank2]",
+      "value": 0.180797241663381,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "c",
+      "quantity": "transition_prob[rank2->rank2]",
+      "value": 0.777283309973862,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "nu[rank1,u1]",
+      "value": 1.42702247637266,
+      "se": 0.0999064082950428,
+      "se_robust": 0.100055647660956
+    },
+    {
+      "dataset": "d",
+      "quantity": "nu[rank2,u1]",
+      "value": -1.43567925192557,
+      "se": 0.128472614963254,
+      "se_robust": 0.126477915033115
+    },
+    {
+      "dataset": "d",
+      "quantity": "nu[rank1,u2]",
+      "value": 1.21119611344033,
+      "se": 0.0953567523634071,
+      "se_robust": 0.0949755136652496
+    },
+    {
+      "dataset": "d",
+      "quantity": "nu[rank2,u2]",
+      "value": -1.83235687496458,
+      "se": 0.155870513799194,
+      "se_robust": 0.156031270731651
+    },
+    {
+      "dataset": "d",
+      "quantity": "lambda[u1]",
+      "value": 0.220443800301519,
+      "se": 0.516166822840559,
+      "se_robust": 0.424620224964805
+    },
+    {
+      "dataset": "d",
+      "quantity": "lambda[u2]",
+      "value": 0.238220271355577,
+      "se": 0.536381277933929,
+      "se_robust": 0.455667710969531
+    },
+    {
+      "dataset": "d",
+      "quantity": "initial_prob[rank1]",
+      "value": 0.552515678133635,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "initial_prob[rank2]",
+      "value": 0.447484321866365,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "transition_prob[rank1->rank1]",
+      "value": 0.870809278125995,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "transition_prob[rank2->rank1]",
+      "value": 0.166185273887338,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "transition_prob[rank1->rank2]",
+      "value": 0.129190721874005,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "d",
+      "quantity": "transition_prob[rank2->rank2]",
+      "value": 0.833814726112662,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "nu[rank1,u1]",
+      "value": 1.49009200209357,
+      "se": 0.129167574925441,
+      "se_robust": 0.128986192328816
+    },
+    {
+      "dataset": "e",
+      "quantity": "nu[rank2,u1]",
+      "value": -1.61722709409537,
+      "se": 0.223836945174014,
+      "se_robust": 0.221444072502797
+    },
+    {
+      "dataset": "e",
+      "quantity": "nu[rank1,u2]",
+      "value": 1.12946171968187,
+      "se": 0.153264009307077,
+      "se_robust": 0.152033967615666
+    },
+    {
+      "dataset": "e",
+      "quantity": "nu[rank2,u2]",
+      "value": -1.85012820193687,
+      "se": 0.149076472790005,
+      "se_robust": 0.14938916955677
+    },
+    {
+      "dataset": "e",
+      "quantity": "lambda[u1]",
+      "value": 0.714408587894129,
+      "se": 0.217783513670027,
+      "se_robust": 0.217107399976026
+    },
+    {
+      "dataset": "e",
+      "quantity": "lambda[u2]",
+      "value": 1.15516014391333,
+      "se": 0.160996480940343,
+      "se_robust": 0.160063909450845
+    },
+    {
+      "dataset": "e",
+      "quantity": "initial_prob[rank1]",
+      "value": 0.617314710024561,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "initial_prob[rank2]",
+      "value": 0.382685289975439,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "transition_prob[rank1->rank1]",
+      "value": 0.855274401091265,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "transition_prob[rank2->rank1]",
+      "value": 0.216821396313826,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "transition_prob[rank1->rank2]",
+      "value": 0.144725598908735,
+      "se": null,
+      "se_robust": null
+    },
+    {
+      "dataset": "e",
+      "quantity": "transition_prob[rank2->rank2]",
+      "value": 0.783178603686174,
+      "se": null,
+      "se_robust": null
+    }
+  ]
+}

@@ -1,0 +1,775 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-continuous-time-recovery.R",
+    "generated_at": "2026-12-19",
+    "data": [
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-gaussian-501.dat",
+        "sha256": "554a163be800be10c5da25286153de3868b473df3920bbcf6c42c7944936b635"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-gaussian-502.dat",
+        "sha256": "bf1b5c1e43d255c7f2bada2a6d10be30299b9c1e0bb7757ed8fea3099b1a29db"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-gaussian-503.dat",
+        "sha256": "a58eefe6af7aa7d5910f5afc25b545998aebe4569fd2f2ffb383b77406334c64"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-binary-501.dat",
+        "sha256": "02d18a36587acb54683db6f8fc344f7f251af8eb1989a5fc03d18b26e1a3b522"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-binary-502.dat",
+        "sha256": "23dceb1704ce8aad80d5def7044cc17b73bb0f1b401755587ab71ce95521b9c2"
+      },
+      {
+        "path": "tests/equivalence/data/continuous-time-lta-recovery-binary-503.dat",
+        "sha256": "f66858957f0c03ae7f86d2833f08106b350d6e325cf459ad8f85e799b5018555"
+      }
+    ],
+    "source": "equivalence/parity-lta/continuous-time-latentgold/<case>.{lgs,lst} and <case>_write.txt: Latent GOLD 6.1 Syntax, timeinterval, (~tra) coding, 50 start sets, tolerance 1e-12, all Bayes constants 0."
+  },
+  "fit": [
+    {
+      "case": "gaussian-501",
+      "log_likelihood": -7569.14612667527,
+      "n_parameters": 11
+    },
+    {
+      "case": "gaussian-502",
+      "log_likelihood": -7502.6380844622,
+      "n_parameters": 11
+    },
+    {
+      "case": "gaussian-503",
+      "log_likelihood": -7457.06486317533,
+      "n_parameters": 11
+    },
+    {
+      "case": "binary-501",
+      "log_likelihood": -8600.7053448683,
+      "n_parameters": 20
+    },
+    {
+      "case": "binary-502",
+      "log_likelihood": -8684.39903180368,
+      "n_parameters": 20
+    },
+    {
+      "case": "binary-503",
+      "log_likelihood": -8632.01544242265,
+      "n_parameters": 20
+    }
+  ],
+  "initial": [
+    {
+      "case": "gaussian-501",
+      "state": 2,
+      "logit": -0.435842096242762,
+      "se": 0.114948512352684
+    },
+    {
+      "case": "gaussian-502",
+      "state": 2,
+      "logit": 0.285683969378969,
+      "se": 0.111306283543638
+    },
+    {
+      "case": "gaussian-503",
+      "state": 2,
+      "logit": -0.314763924348074,
+      "se": 0.111681285352206
+    },
+    {
+      "case": "binary-501",
+      "state": 2,
+      "logit": 0.42798292874839,
+      "se": 0.125201127910889
+    },
+    {
+      "case": "binary-501",
+      "state": 3,
+      "logit": 0.472412154082965,
+      "se": 0.116232373729152
+    },
+    {
+      "case": "binary-502",
+      "state": 2,
+      "logit": 0.200884909195408,
+      "se": 0.110318374019722
+    },
+    {
+      "case": "binary-502",
+      "state": 3,
+      "logit": -0.318545657029955,
+      "se": 0.129628454989832
+    },
+    {
+      "case": "binary-503",
+      "state": 2,
+      "logit": 0.660880145801793,
+      "se": 0.122070891589593
+    },
+    {
+      "case": "binary-503",
+      "state": 3,
+      "logit": 0.462118504883659,
+      "se": 0.142829666090845
+    }
+  ],
+  "transition": [
+    {
+      "case": "gaussian-501",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -0.927069594910948,
+      "se": 0.0842722748275332
+    },
+    {
+      "case": "gaussian-501",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -1.42645111944007,
+      "se": 0.104909292036298
+    },
+    {
+      "case": "gaussian-502",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -1.2997748741306,
+      "se": 0.10005190590292
+    },
+    {
+      "case": "gaussian-502",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -0.800266109015044,
+      "se": 0.0832249328699165
+    },
+    {
+      "case": "gaussian-503",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -0.826063831228204,
+      "se": 0.0858205645843567
+    },
+    {
+      "case": "gaussian-503",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -1.31071966584784,
+      "se": 0.105516350836041
+    },
+    {
+      "case": "binary-501",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -0.954499541077999,
+      "se": 0.109235439919474
+    },
+    {
+      "case": "binary-501",
+      "from": 1,
+      "to": 3,
+      "log_intensity": -2.36496464975859,
+      "se": 0.237407953394041
+    },
+    {
+      "case": "binary-501",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -1.22785880979835,
+      "se": 0.104618374074543
+    },
+    {
+      "case": "binary-501",
+      "from": 2,
+      "to": 3,
+      "log_intensity": -1.68319614073093,
+      "se": 0.123370421071551
+    },
+    {
+      "case": "binary-501",
+      "from": 3,
+      "to": 1,
+      "log_intensity": -2.35387630449228,
+      "se": 0.225772817951048
+    },
+    {
+      "case": "binary-501",
+      "from": 3,
+      "to": 2,
+      "log_intensity": -1.20651774280934,
+      "se": 0.108538267209022
+    },
+    {
+      "case": "binary-502",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -1.81189648871171,
+      "se": 0.135316270452003
+    },
+    {
+      "case": "binary-502",
+      "from": 1,
+      "to": 3,
+      "log_intensity": -1.32977351275163,
+      "se": 0.106138596721296
+    },
+    {
+      "case": "binary-502",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -1.44103635199103,
+      "se": 0.120872087998949
+    },
+    {
+      "case": "binary-502",
+      "from": 2,
+      "to": 3,
+      "log_intensity": -2.17672463728965,
+      "se": 0.180086369522846
+    },
+    {
+      "case": "binary-502",
+      "from": 3,
+      "to": 1,
+      "log_intensity": -1.09188664699161,
+      "se": 0.112821148398582
+    },
+    {
+      "case": "binary-502",
+      "from": 3,
+      "to": 2,
+      "log_intensity": -2.39719152819104,
+      "se": 0.235870340534014
+    },
+    {
+      "case": "binary-503",
+      "from": 1,
+      "to": 2,
+      "log_intensity": -2.78585863998878,
+      "se": 0.369317897437591
+    },
+    {
+      "case": "binary-503",
+      "from": 1,
+      "to": 3,
+      "log_intensity": -0.970752676681535,
+      "se": 0.116526752646909
+    },
+    {
+      "case": "binary-503",
+      "from": 2,
+      "to": 1,
+      "log_intensity": -2.33412235904704,
+      "se": 0.196270577905605
+    },
+    {
+      "case": "binary-503",
+      "from": 2,
+      "to": 3,
+      "log_intensity": -1.39897653784201,
+      "se": 0.112012972050408
+    },
+    {
+      "case": "binary-503",
+      "from": 3,
+      "to": 1,
+      "log_intensity": -1.46487317277124,
+      "se": 0.125692201695483
+    },
+    {
+      "case": "binary-503",
+      "from": 3,
+      "to": 2,
+      "log_intensity": -1.52046813678348,
+      "se": 0.112028198496782
+    }
+  ],
+  "measurement": [
+    {
+      "case": "gaussian-501",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": 0.0349434210558522,
+      "se": 0.0373828816497367
+    },
+    {
+      "case": "gaussian-501",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": 2.00004678470029,
+      "se": 0.0276020511914191
+    },
+    {
+      "case": "gaussian-501",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": 0.991005757941302,
+      "se": 0.0259068933920159
+    },
+    {
+      "case": "gaussian-501",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": -1.01310528289109,
+      "se": 0.0369453299990578
+    },
+    {
+      "case": "gaussian-501",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 1.08963101263095,
+      "se": 0.0551486858705521
+    },
+    {
+      "case": "gaussian-501",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 0.841564278364032,
+      "se": 0.0358203553046467
+    },
+    {
+      "case": "gaussian-501",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 0.603090835351029,
+      "se": 0.0290015265204631
+    },
+    {
+      "case": "gaussian-501",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 1.31444493590565,
+      "se": 0.0584878873882204
+    },
+    {
+      "case": "gaussian-502",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": 1.99376004120616,
+      "se": 0.0268236284897486
+    },
+    {
+      "case": "gaussian-502",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": -0.00979784768633131,
+      "se": 0.0350462746188164
+    },
+    {
+      "case": "gaussian-502",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": -0.961303907254088,
+      "se": 0.0350256595466121
+    },
+    {
+      "case": "gaussian-502",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": 0.99766925177049,
+      "se": 0.0277052916928309
+    },
+    {
+      "case": "gaussian-502",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 0.768333817732177,
+      "se": 0.0333559615008455
+    },
+    {
+      "case": "gaussian-502",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 0.937539505005167,
+      "se": 0.0484467111238663
+    },
+    {
+      "case": "gaussian-502",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 1.20872232698892,
+      "se": 0.054052172948908
+    },
+    {
+      "case": "gaussian-502",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 0.677618309312968,
+      "se": 0.0326056999668051
+    },
+    {
+      "case": "gaussian-503",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": 0.0228241198245998,
+      "se": 0.0368189825543523
+    },
+    {
+      "case": "gaussian-503",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "mean",
+      "estimate": 2.00292749347823,
+      "se": 0.0264296124316245
+    },
+    {
+      "case": "gaussian-503",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": 1.03454688877042,
+      "se": 0.0267408280980803
+    },
+    {
+      "case": "gaussian-503",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "mean",
+      "estimate": -0.995708779118031,
+      "se": 0.0352055086075704
+    },
+    {
+      "case": "gaussian-503",
+      "state": 1,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 1.03794598712111,
+      "se": 0.0521418225457922
+    },
+    {
+      "case": "gaussian-503",
+      "state": 2,
+      "indicator": "y1",
+      "kind": "variance",
+      "estimate": 0.758470598260815,
+      "se": 0.0332594375400561
+    },
+    {
+      "case": "gaussian-503",
+      "state": 1,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 0.62142660905668,
+      "se": 0.030659269100696
+    },
+    {
+      "case": "gaussian-503",
+      "state": 2,
+      "indicator": "y2",
+      "kind": "variance",
+      "estimate": 1.18377950898016,
+      "se": 0.0537239054693269
+    },
+    {
+      "case": "binary-501",
+      "state": 1,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 2.1842825986504,
+      "se": 0.107502809586127
+    },
+    {
+      "case": "binary-501",
+      "state": 2,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 1.73286886998562,
+      "se": 0.0873120293638203
+    },
+    {
+      "case": "binary-501",
+      "state": 3,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": -2.11683671320361,
+      "se": 0.115084032426299
+    },
+    {
+      "case": "binary-501",
+      "state": 1,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 1.71424167995703,
+      "se": 0.087495991781045
+    },
+    {
+      "case": "binary-501",
+      "state": 2,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 2.11948660226723,
+      "se": 0.107205350715259
+    },
+    {
+      "case": "binary-501",
+      "state": 3,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": -2.46861631111344,
+      "se": 0.15245205207067
+    },
+    {
+      "case": "binary-501",
+      "state": 1,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": 2.21041760003159,
+      "se": 0.147144893508623
+    },
+    {
+      "case": "binary-501",
+      "state": 2,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.82978754509937,
+      "se": 0.0999180422054282
+    },
+    {
+      "case": "binary-501",
+      "state": 3,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.63688249649495,
+      "se": 0.0782957985958522
+    },
+    {
+      "case": "binary-501",
+      "state": 1,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": 1.88926963988852,
+      "se": 0.131365589126439
+    },
+    {
+      "case": "binary-501",
+      "state": 2,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -2.20779851581632,
+      "se": 0.116831130733923
+    },
+    {
+      "case": "binary-501",
+      "state": 3,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -2.13344081471446,
+      "se": 0.094066885392706
+    },
+    {
+      "case": "binary-502",
+      "state": 1,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 1.63346903186712,
+      "se": 0.0828510467341834
+    },
+    {
+      "case": "binary-502",
+      "state": 2,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": -2.0047142550425,
+      "se": 0.106471771731987
+    },
+    {
+      "case": "binary-502",
+      "state": 3,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 2.00641440798567,
+      "se": 0.0967175520080088
+    },
+    {
+      "case": "binary-502",
+      "state": 1,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 2.18913350112534,
+      "se": 0.114499465059261
+    },
+    {
+      "case": "binary-502",
+      "state": 2,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": -2.25858780856076,
+      "se": 0.128379476621089
+    },
+    {
+      "case": "binary-502",
+      "state": 3,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 1.61939313189862,
+      "se": 0.0829151884335678
+    },
+    {
+      "case": "binary-502",
+      "state": 1,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.74814428224718,
+      "se": 0.0970722213784607
+    },
+    {
+      "case": "binary-502",
+      "state": 2,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.58476542862661,
+      "se": 0.0768190364636248
+    },
+    {
+      "case": "binary-502",
+      "state": 3,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": 2.15608851601298,
+      "se": 0.136591917173448
+    },
+    {
+      "case": "binary-502",
+      "state": 1,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -2.25651579061857,
+      "se": 0.121087041646624
+    },
+    {
+      "case": "binary-502",
+      "state": 2,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -2.25263863598515,
+      "se": 0.0998090001603745
+    },
+    {
+      "case": "binary-502",
+      "state": 3,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": 1.76719176507857,
+      "se": 0.117829750148043
+    },
+    {
+      "case": "binary-503",
+      "state": 1,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 2.29782424142704,
+      "se": 0.118521900869751
+    },
+    {
+      "case": "binary-503",
+      "state": 2,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": -2.00619613362478,
+      "se": 0.105953023866326
+    },
+    {
+      "case": "binary-503",
+      "state": 3,
+      "indicator": "u1",
+      "kind": "logit",
+      "estimate": 1.5819875658372,
+      "se": 0.0826658365379286
+    },
+    {
+      "case": "binary-503",
+      "state": 1,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 1.74483724191119,
+      "se": 0.0925249259017322
+    },
+    {
+      "case": "binary-503",
+      "state": 2,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": -2.18647305486834,
+      "se": 0.118741229691232
+    },
+    {
+      "case": "binary-503",
+      "state": 3,
+      "indicator": "u2",
+      "kind": "logit",
+      "estimate": 2.08154922679884,
+      "se": 0.112799765648494
+    },
+    {
+      "case": "binary-503",
+      "state": 1,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": 2.32491631691203,
+      "se": 0.172001852367746
+    },
+    {
+      "case": "binary-503",
+      "state": 2,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.85172451267629,
+      "se": 0.0810267774057609
+    },
+    {
+      "case": "binary-503",
+      "state": 3,
+      "indicator": "u3",
+      "kind": "logit",
+      "estimate": -1.59997299928667,
+      "se": 0.0900057464494777
+    },
+    {
+      "case": "binary-503",
+      "state": 1,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": 1.74774466198462,
+      "se": 0.121891773259695
+    },
+    {
+      "case": "binary-503",
+      "state": 2,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -2.25547526082695,
+      "se": 0.0959915998023171
+    },
+    {
+      "case": "binary-503",
+      "state": 3,
+      "indicator": "u4",
+      "kind": "logit",
+      "estimate": -1.96896673005498,
+      "se": 0.107440807532702
+    }
+  ]
+}
