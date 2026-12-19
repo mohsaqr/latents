@@ -169,6 +169,11 @@
   n_nodes <- length(rule$nodes)
   iterations <- 0L
   converged <- FALSE
+  # Units whose widening was dropped because it left the peak unresolved. They
+  # are not widened again: a widened unit has its standard deviation at the
+  # unresolved bound by construction, so a unit with edge mass just above the
+  # threshold would otherwise alternate between the two states and never settle.
+  dropped <- logical(n_units)
   # A fixed-point iteration: each placement starts from the last one.
   while (iterations < max_iter && !converged) {
     iterations <- iterations + 1L
@@ -176,11 +181,14 @@
     posterior <- .quadrature_marginal(log_conditional(grid$eta), grid)$posterior
     centre <- rowSums(posterior * grid$eta)
     deviation <- sqrt(pmax(rowSums(posterior * (grid$eta - centre)^2), 0))
-    at_edge <- pmax(posterior[, 1L], posterior[, n_nodes]) > 1e-10
+    edge_mass <- pmax(posterior[, 1L], posterior[, n_nodes]) > 1e-10
+    at_edge <- edge_mass & !dropped
     # A peak narrower than the spacing leaves all its mass on one node and a
     # standard deviation near zero: the nodes close in to half the spacing,
     # and a widening that an earlier, broader posterior needed is dropped.
-    unresolved <- !at_edge & deviation < location$scale * rule$spacing / 2
+    narrow <- deviation < location$scale * rule$spacing / 2
+    unresolved <- !at_edge & narrow
+    dropped <- dropped | (unresolved & location$widen > 1)
     widen <- ifelse(at_edge, 2 * location$widen,
                     ifelse(unresolved, 1, location$widen))
     proposal <- list(
@@ -202,7 +210,10 @@
     proposal$scale[at_edge] <- 2 * location$scale[at_edge]
     moved <- abs(proposal$centre - location$centre) / location$scale
     spread <- abs(log(proposal$scale / location$scale))
-    converged <- !any(at_edge) && max(moved) < 0.05 && max(spread) < 0.05
+    # A unit with mass on its outer nodes and a peak the nodes do not resolve
+    # can be neither widened nor closed in: the placement has not settled.
+    converged <- !any(at_edge) && !any(edge_mass & narrow) &&
+      max(moved) < 0.05 && max(spread) < 0.05
     location <- proposal
   }
   c(location, list(iterations = iterations, converged = converged))

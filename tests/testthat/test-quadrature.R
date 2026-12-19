@@ -132,6 +132,27 @@ test_that("a peak far narrower than the nodes is found, widened or not", {
                rep(1e-3, 4L), tolerance = 0.05)
 })
 
+test_that("a peak on a faint broad tail settles where the nodes resolve it, and only there", {
+  # Posterior: a normal peak of standard deviation `peak` on a flat component
+  # of weight `tail`, with the closed form log(peak / sqrt(1 + peak^2) + tail).
+  placed <- function(peak, tail) {
+    log_conditional <- function(eta) log(exp(-eta^2 / (2 * peak^2)) + tail)
+    found <- quadrature_of(log_conditional, 1L, 15L)
+    list(converged = found$location$converged,
+         error = abs(found$log_likelihood - log(peak / sqrt(1 + peak^2) + tail)))
+  }
+  # Edge mass just above the widening threshold beside a resolved peak: the
+  # placement alternated between widened and closed in, and never settled.
+  resolved <- placed(peak = 0.5, tail = 1e-7)
+  expect_true(resolved$converged)
+  expect_lt(resolved$error, 1e-7)
+  # A peak a sixth of the spacing that the tail keeps the nodes from closing
+  # in on: all mass on one node. This placement must not call itself settled.
+  unresolved <- placed(peak = 0.05, tail = 1e-7)
+  expect_false(unresolved$converged)
+  expect_gt(unresolved$error, 0.1)
+})
+
 test_that("bad rules and vanished densities are refused", {
   expect_error(.quadrature_rule(30L), "odd whole number")
   expect_error(.quadrature_rule(3L), "odd whole number")
