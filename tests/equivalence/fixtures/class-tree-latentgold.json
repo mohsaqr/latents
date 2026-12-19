@@ -1,0 +1,1584 @@
+{
+  "nodes": [
+    {
+      "case": "a",
+      "node": 1,
+      "latentgold_node": "0",
+      "size": 800,
+      "log_likelihood_without": null,
+      "log_likelihood_with": -3750.35606143181,
+      "bic_without": null,
+      "bic_with": 7614.3505,
+      "split": true
+    },
+    {
+      "case": "a",
+      "node": 2,
+      "latentgold_node": "1",
+      "size": 406.504804157967,
+      "log_likelihood_without": -1707.4456,
+      "log_likelihood_with": -1352.0326,
+      "bic_without": 3468.3681,
+      "bic_with": 2817.7036,
+      "split": true
+    },
+    {
+      "case": "a",
+      "node": 3,
+      "latentgold_node": "2",
+      "size": 393.495195842029,
+      "log_likelihood_without": -1531.6075,
+      "log_likelihood_with": -1202.0276,
+      "bic_without": 3116.6919,
+      "bic_with": 2517.6936,
+      "split": true
+    },
+    {
+      "case": "a",
+      "node": 4,
+      "latentgold_node": "11",
+      "size": 206.641453129921,
+      "log_likelihood_without": -542.422,
+      "log_likelihood_with": -539.2728,
+      "bic_without": 1138.321,
+      "bic_with": 1192.1841,
+      "split": false
+    },
+    {
+      "case": "a",
+      "node": 5,
+      "latentgold_node": "12",
+      "size": 199.863351028046,
+      "log_likelihood_without": -546.6485,
+      "log_likelihood_with": -543.2581,
+      "bic_without": 1146.7739,
+      "bic_with": 1200.1546,
+      "split": false
+    },
+    {
+      "case": "a",
+      "node": 6,
+      "latentgold_node": "21",
+      "size": 204.006149245126,
+      "log_likelihood_without": -531.6791,
+      "log_likelihood_with": -526.976,
+      "bic_without": 1116.835,
+      "bic_with": 1167.5903,
+      "split": false
+    },
+    {
+      "case": "a",
+      "node": 7,
+      "latentgold_node": "22",
+      "size": 189.489046596909,
+      "log_likelihood_without": -417.011,
+      "log_likelihood_with": -413.2119,
+      "bic_without": 887.4989,
+      "bic_with": 940.0622,
+      "split": false
+    },
+    {
+      "case": "b",
+      "node": 1,
+      "latentgold_node": "0",
+      "size": 1200,
+      "log_likelihood_without": null,
+      "log_likelihood_with": -6572.2647326856,
+      "bic_without": null,
+      "bic_with": 13279.2409,
+      "split": true
+    },
+    {
+      "case": "b",
+      "node": 2,
+      "latentgold_node": "1",
+      "size": 711.559059407458,
+      "log_likelihood_without": -3483.8733,
+      "log_likelihood_with": -2918.08,
+      "bic_without": 7031.5574,
+      "bic_with": 5970.8715,
+      "split": true
+    },
+    {
+      "case": "b",
+      "node": 3,
+      "latentgold_node": "2",
+      "size": 488.440940592542,
+      "log_likelihood_without": -2380.7849,
+      "log_likelihood_with": -2369.5951,
+      "bic_without": 4825.3805,
+      "bic_with": 4873.9016,
+      "split": false
+    },
+    {
+      "case": "b",
+      "node": 4,
+      "latentgold_node": "11",
+      "size": 364.45392581206,
+      "log_likelihood_without": -1319.6775,
+      "log_likelihood_with": -1314.6121,
+      "bic_without": 2703.1657,
+      "bic_with": 2763.9356,
+      "split": false
+    },
+    {
+      "case": "b",
+      "node": 5,
+      "latentgold_node": "12",
+      "size": 347.105133595396,
+      "log_likelihood_without": -1149.9941,
+      "log_likelihood_with": -1143.823,
+      "bic_without": 2363.7989,
+      "bic_with": 2422.3575,
+      "split": false
+    },
+    {
+      "case": "c",
+      "node": 1,
+      "latentgold_node": "0",
+      "size": 600,
+      "log_likelihood_without": null,
+      "log_likelihood_with": -4501.3747993863,
+      "bic_without": null,
+      "bic_with": 9085.9097,
+      "split": true
+    },
+    {
+      "case": "c",
+      "node": 2,
+      "latentgold_node": "1",
+      "size": 300.98470320888,
+      "log_likelihood_without": -2071.6304,
+      "log_likelihood_with": -1908.7255,
+      "bic_without": 4194.4363,
+      "bic_with": 3900.6111,
+      "split": true
+    },
+    {
+      "case": "c",
+      "node": 3,
+      "latentgold_node": "2",
+      "size": 299.015296791121,
+      "log_likelihood_without": -2016.3716,
+      "log_likelihood_with": -1864.6507,
+      "bic_without": 4083.9186,
+      "bic_with": 3812.4615,
+      "split": true
+    },
+    {
+      "case": "c",
+      "node": 4,
+      "latentgold_node": "11",
+      "size": 153.176524533507,
+      "log_likelihood_without": -882.5331,
+      "log_likelihood_with": -878.9704,
+      "bic_without": 1816.2416,
+      "bic_with": 1841.1008,
+      "split": false
+    },
+    {
+      "case": "c",
+      "node": 5,
+      "latentgold_node": "12",
+      "size": 147.808178675373,
+      "log_likelihood_without": -828.4302,
+      "log_likelihood_with": -824.1104,
+      "bic_without": 1708.0358,
+      "bic_with": 1731.3809,
+      "split": false
+    },
+    {
+      "case": "c",
+      "node": 6,
+      "latentgold_node": "21",
+      "size": 150.055652688735,
+      "log_likelihood_without": -847.1115,
+      "log_likelihood_with": -844.6089,
+      "bic_without": 1745.3984,
+      "bic_with": 1772.3778,
+      "split": false
+    },
+    {
+      "case": "c",
+      "node": 7,
+      "latentgold_node": "22",
+      "size": 148.959644102386,
+      "log_likelihood_without": -823.3734,
+      "log_likelihood_with": -818.5293,
+      "bic_without": 1697.9223,
+      "bic_with": 1720.2187,
+      "split": false
+    }
+  ],
+  "posteriors": [
+    {
+      "case": "a",
+      "row": 1,
+      "leaf": 4,
+      "posterior": 2.37683682887918e-06
+    },
+    {
+      "case": "a",
+      "row": 2,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 3,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 4,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 5,
+      "leaf": 4,
+      "posterior": 2.17384347154031e-06
+    },
+    {
+      "case": "a",
+      "row": 6,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 7,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 8,
+      "leaf": 4,
+      "posterior": 2.8113269254119e-06
+    },
+    {
+      "case": "a",
+      "row": 9,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 10,
+      "leaf": 4,
+      "posterior": 8.14347186433906e-05
+    },
+    {
+      "case": "a",
+      "row": 11,
+      "leaf": 4,
+      "posterior": 8.6730229090702e-07
+    },
+    {
+      "case": "a",
+      "row": 12,
+      "leaf": 4,
+      "posterior": 2.55760564023895e-06
+    },
+    {
+      "case": "a",
+      "row": 13,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 14,
+      "leaf": 4,
+      "posterior": 2.57853315751414e-06
+    },
+    {
+      "case": "a",
+      "row": 15,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 16,
+      "leaf": 4,
+      "posterior": 9.63817078944911e-05
+    },
+    {
+      "case": "a",
+      "row": 17,
+      "leaf": 4,
+      "posterior": 0.000122142516815141
+    },
+    {
+      "case": "a",
+      "row": 18,
+      "leaf": 4,
+      "posterior": 0.000108671410353057
+    },
+    {
+      "case": "a",
+      "row": 19,
+      "leaf": 4,
+      "posterior": 9.29731118044825e-05
+    },
+    {
+      "case": "a",
+      "row": 20,
+      "leaf": 4,
+      "posterior": 2.32593252438205e-08
+    },
+    {
+      "case": "a",
+      "row": 1,
+      "leaf": 5,
+      "posterior": 0.0181431362342843
+    },
+    {
+      "case": "a",
+      "row": 2,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 3,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 4,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 5,
+      "leaf": 5,
+      "posterior": 0.000222454544102487
+    },
+    {
+      "case": "a",
+      "row": 6,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 7,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 8,
+      "leaf": 5,
+      "posterior": 0.0298292465041412
+    },
+    {
+      "case": "a",
+      "row": 9,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 10,
+      "leaf": 5,
+      "posterior": 0.0146472618744412
+    },
+    {
+      "case": "a",
+      "row": 11,
+      "leaf": 5,
+      "posterior": 0.0152143130044411
+    },
+    {
+      "case": "a",
+      "row": 12,
+      "leaf": 5,
+      "posterior": 0.020279775341286
+    },
+    {
+      "case": "a",
+      "row": 13,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 14,
+      "leaf": 5,
+      "posterior": 0.000257807196017471
+    },
+    {
+      "case": "a",
+      "row": 15,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 16,
+      "leaf": 5,
+      "posterior": 0.0169375568762372
+    },
+    {
+      "case": "a",
+      "row": 17,
+      "leaf": 5,
+      "posterior": 0.000110680882755501
+    },
+    {
+      "case": "a",
+      "row": 18,
+      "leaf": 5,
+      "posterior": 0.000148273090068461
+    },
+    {
+      "case": "a",
+      "row": 19,
+      "leaf": 5,
+      "posterior": 0.000146884732776398
+    },
+    {
+      "case": "a",
+      "row": 20,
+      "leaf": 5,
+      "posterior": 0.000232137408082373
+    },
+    {
+      "case": "a",
+      "row": 1,
+      "leaf": 6,
+      "posterior": 0.98177688785791
+    },
+    {
+      "case": "a",
+      "row": 2,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 3,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 4,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 5,
+      "leaf": 6,
+      "posterior": 0.991327224824397
+    },
+    {
+      "case": "a",
+      "row": 6,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 7,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 8,
+      "leaf": 6,
+      "posterior": 0.970128080819317
+    },
+    {
+      "case": "a",
+      "row": 9,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 10,
+      "leaf": 6,
+      "posterior": 0.981487665154364
+    },
+    {
+      "case": "a",
+      "row": 11,
+      "leaf": 6,
+      "posterior": 0.984757025700153
+    },
+    {
+      "case": "a",
+      "row": 12,
+      "leaf": 6,
+      "posterior": 0.979622653317335
+    },
+    {
+      "case": "a",
+      "row": 13,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 14,
+      "leaf": 6,
+      "posterior": 0.994296362174109
+    },
+    {
+      "case": "a",
+      "row": 15,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 16,
+      "leaf": 6,
+      "posterior": 0.9805378454941
+    },
+    {
+      "case": "a",
+      "row": 17,
+      "leaf": 6,
+      "posterior": 0.46081998596607
+    },
+    {
+      "case": "a",
+      "row": 18,
+      "leaf": 6,
+      "posterior": 0.775685821576788
+    },
+    {
+      "case": "a",
+      "row": 19,
+      "leaf": 6,
+      "posterior": 0.776525634146859
+    },
+    {
+      "case": "a",
+      "row": 20,
+      "leaf": 6,
+      "posterior": 0.999705463898698
+    },
+    {
+      "case": "a",
+      "row": 1,
+      "leaf": 7,
+      "posterior": 7.75990709767783e-05
+    },
+    {
+      "case": "a",
+      "row": 2,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 3,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 4,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 5,
+      "leaf": 7,
+      "posterior": 0.00844814678802912
+    },
+    {
+      "case": "a",
+      "row": 6,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 7,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 8,
+      "leaf": 7,
+      "posterior": 3.98613496166285e-05
+    },
+    {
+      "case": "a",
+      "row": 9,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 10,
+      "leaf": 7,
+      "posterior": 0.00378363825255158
+    },
+    {
+      "case": "a",
+      "row": 11,
+      "leaf": 7,
+      "posterior": 2.77939931146286e-05
+    },
+    {
+      "case": "a",
+      "row": 12,
+      "leaf": 7,
+      "posterior": 9.50137357384763e-05
+    },
+    {
+      "case": "a",
+      "row": 13,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 14,
+      "leaf": 7,
+      "posterior": 0.00544325209671621
+    },
+    {
+      "case": "a",
+      "row": 15,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "a",
+      "row": 16,
+      "leaf": 7,
+      "posterior": 0.002428215921768
+    },
+    {
+      "case": "a",
+      "row": 17,
+      "leaf": 7,
+      "posterior": 0.538947190634359
+    },
+    {
+      "case": "a",
+      "row": 18,
+      "leaf": 7,
+      "posterior": 0.22405723392279
+    },
+    {
+      "case": "a",
+      "row": 19,
+      "leaf": 7,
+      "posterior": 0.22323450800856
+    },
+    {
+      "case": "a",
+      "row": 20,
+      "leaf": 7,
+      "posterior": 6.23754338944264e-05
+    },
+    {
+      "case": "b",
+      "row": 1,
+      "leaf": 3,
+      "posterior": 0.10000322716834
+    },
+    {
+      "case": "b",
+      "row": 2,
+      "leaf": 3,
+      "posterior": 0.0981574161241441
+    },
+    {
+      "case": "b",
+      "row": 3,
+      "leaf": 3,
+      "posterior": 0.77292541878618
+    },
+    {
+      "case": "b",
+      "row": 4,
+      "leaf": 3,
+      "posterior": 0.000101093859040243
+    },
+    {
+      "case": "b",
+      "row": 5,
+      "leaf": 3,
+      "posterior": 0.990645070339667
+    },
+    {
+      "case": "b",
+      "row": 6,
+      "leaf": 3,
+      "posterior": 0.99974999513531
+    },
+    {
+      "case": "b",
+      "row": 7,
+      "leaf": 3,
+      "posterior": 0.991997684514089
+    },
+    {
+      "case": "b",
+      "row": 8,
+      "leaf": 3,
+      "posterior": 0.00345908853899402
+    },
+    {
+      "case": "b",
+      "row": 9,
+      "leaf": 3,
+      "posterior": 0.003720973146189
+    },
+    {
+      "case": "b",
+      "row": 10,
+      "leaf": 3,
+      "posterior": 0.999748064675413
+    },
+    {
+      "case": "b",
+      "row": 11,
+      "leaf": 3,
+      "posterior": 0.00398961292313909
+    },
+    {
+      "case": "b",
+      "row": 12,
+      "leaf": 3,
+      "posterior": 0.999753405229956
+    },
+    {
+      "case": "b",
+      "row": 13,
+      "leaf": 3,
+      "posterior": 0.999753405229956
+    },
+    {
+      "case": "b",
+      "row": 14,
+      "leaf": 3,
+      "posterior": 0.00341461560111165
+    },
+    {
+      "case": "b",
+      "row": 15,
+      "leaf": 3,
+      "posterior": 0.00322605580863199
+    },
+    {
+      "case": "b",
+      "row": 16,
+      "leaf": 3,
+      "posterior": 0.000126102284200236
+    },
+    {
+      "case": "b",
+      "row": 17,
+      "leaf": 3,
+      "posterior": 0.999748064675413
+    },
+    {
+      "case": "b",
+      "row": 18,
+      "leaf": 3,
+      "posterior": 0.00341461560111165
+    },
+    {
+      "case": "b",
+      "row": 19,
+      "leaf": 3,
+      "posterior": 0.0833712719294488
+    },
+    {
+      "case": "b",
+      "row": 20,
+      "leaf": 3,
+      "posterior": 0.126466943376967
+    },
+    {
+      "case": "b",
+      "row": 1,
+      "leaf": 4,
+      "posterior": 0.899913188325436
+    },
+    {
+      "case": "b",
+      "row": 2,
+      "leaf": 4,
+      "posterior": 0.0145819378248194
+    },
+    {
+      "case": "b",
+      "row": 3,
+      "leaf": 4,
+      "posterior": 0.227059247830154
+    },
+    {
+      "case": "b",
+      "row": 4,
+      "leaf": 4,
+      "posterior": 0.99977226108172
+    },
+    {
+      "case": "b",
+      "row": 5,
+      "leaf": 4,
+      "posterior": 0.00605391483711476
+    },
+    {
+      "case": "b",
+      "row": 6,
+      "leaf": 4,
+      "posterior": 5.94191905734844e-06
+    },
+    {
+      "case": "b",
+      "row": 7,
+      "leaf": 4,
+      "posterior": 0.00480273210354859
+    },
+    {
+      "case": "b",
+      "row": 8,
+      "leaf": 4,
+      "posterior": 0.996456174761011
+    },
+    {
+      "case": "b",
+      "row": 9,
+      "leaf": 4,
+      "posterior": 0.013956948578397
+    },
+    {
+      "case": "b",
+      "row": 10,
+      "leaf": 4,
+      "posterior": 0.000145826239852558
+    },
+    {
+      "case": "b",
+      "row": 11,
+      "leaf": 4,
+      "posterior": 0.0225040660668184
+    },
+    {
+      "case": "b",
+      "row": 12,
+      "leaf": 4,
+      "posterior": 1.19069604275214e-05
+    },
+    {
+      "case": "b",
+      "row": 13,
+      "leaf": 4,
+      "posterior": 1.19069604275214e-05
+    },
+    {
+      "case": "b",
+      "row": 14,
+      "leaf": 4,
+      "posterior": 0.000316806475885855
+    },
+    {
+      "case": "b",
+      "row": 15,
+      "leaf": 4,
+      "posterior": 0.996636053298768
+    },
+    {
+      "case": "b",
+      "row": 16,
+      "leaf": 4,
+      "posterior": 0.000284803469084453
+    },
+    {
+      "case": "b",
+      "row": 17,
+      "leaf": 4,
+      "posterior": 0.000145826239852558
+    },
+    {
+      "case": "b",
+      "row": 18,
+      "leaf": 4,
+      "posterior": 0.000316806475885855
+    },
+    {
+      "case": "b",
+      "row": 19,
+      "leaf": 4,
+      "posterior": 0.912527277863346
+    },
+    {
+      "case": "b",
+      "row": 20,
+      "leaf": 4,
+      "posterior": 0.0002564461760157
+    },
+    {
+      "case": "b",
+      "row": 1,
+      "leaf": 5,
+      "posterior": 8.35845062238573e-05
+    },
+    {
+      "case": "b",
+      "row": 2,
+      "leaf": 5,
+      "posterior": 0.887260646051037
+    },
+    {
+      "case": "b",
+      "row": 3,
+      "leaf": 5,
+      "posterior": 1.53333836658155e-05
+    },
+    {
+      "case": "b",
+      "row": 4,
+      "leaf": 5,
+      "posterior": 0.00012664505923973
+    },
+    {
+      "case": "b",
+      "row": 5,
+      "leaf": 5,
+      "posterior": 0.00330101482321852
+    },
+    {
+      "case": "b",
+      "row": 6,
+      "leaf": 5,
+      "posterior": 0.000244062945633092
+    },
+    {
+      "case": "b",
+      "row": 7,
+      "leaf": 5,
+      "posterior": 0.00319958338236228
+    },
+    {
+      "case": "b",
+      "row": 8,
+      "leaf": 5,
+      "posterior": 8.47366999954399e-05
+    },
+    {
+      "case": "b",
+      "row": 9,
+      "leaf": 5,
+      "posterior": 0.982322078275414
+    },
+    {
+      "case": "b",
+      "row": 10,
+      "leaf": 5,
+      "posterior": 0.000106109084734184
+    },
+    {
+      "case": "b",
+      "row": 11,
+      "leaf": 5,
+      "posterior": 0.973506321010042
+    },
+    {
+      "case": "b",
+      "row": 12,
+      "leaf": 5,
+      "posterior": 0.000234687809616659
+    },
+    {
+      "case": "b",
+      "row": 13,
+      "leaf": 5,
+      "posterior": 0.000234687809616659
+    },
+    {
+      "case": "b",
+      "row": 14,
+      "leaf": 5,
+      "posterior": 0.996268577923002
+    },
+    {
+      "case": "b",
+      "row": 15,
+      "leaf": 5,
+      "posterior": 0.000137890892599507
+    },
+    {
+      "case": "b",
+      "row": 16,
+      "leaf": 5,
+      "posterior": 0.999589094246715
+    },
+    {
+      "case": "b",
+      "row": 17,
+      "leaf": 5,
+      "posterior": 0.000106109084734184
+    },
+    {
+      "case": "b",
+      "row": 18,
+      "leaf": 5,
+      "posterior": 0.996268577923002
+    },
+    {
+      "case": "b",
+      "row": 19,
+      "leaf": 5,
+      "posterior": 0.00410145020720483
+    },
+    {
+      "case": "b",
+      "row": 20,
+      "leaf": 5,
+      "posterior": 0.873276610447017
+    },
+    {
+      "case": "c",
+      "row": 1,
+      "leaf": 4,
+      "posterior": 3.93757269424335e-10
+    },
+    {
+      "case": "c",
+      "row": 2,
+      "leaf": 4,
+      "posterior": 1.49341182151146e-16
+    },
+    {
+      "case": "c",
+      "row": 3,
+      "leaf": 4,
+      "posterior": 7.52195894362824e-12
+    },
+    {
+      "case": "c",
+      "row": 4,
+      "leaf": 4,
+      "posterior": 2.90912861896361e-13
+    },
+    {
+      "case": "c",
+      "row": 5,
+      "leaf": 4,
+      "posterior": 1.29581140044455e-14
+    },
+    {
+      "case": "c",
+      "row": 6,
+      "leaf": 4,
+      "posterior": 9.97527463015969e-13
+    },
+    {
+      "case": "c",
+      "row": 7,
+      "leaf": 4,
+      "posterior": 1.70506552888968e-16
+    },
+    {
+      "case": "c",
+      "row": 8,
+      "leaf": 4,
+      "posterior": 3.85636747612423e-12
+    },
+    {
+      "case": "c",
+      "row": 9,
+      "leaf": 4,
+      "posterior": 3.66432854826401e-12
+    },
+    {
+      "case": "c",
+      "row": 10,
+      "leaf": 4,
+      "posterior": 1.2584718055424e-13
+    },
+    {
+      "case": "c",
+      "row": 11,
+      "leaf": 4,
+      "posterior": 1.76353157087006e-16
+    },
+    {
+      "case": "c",
+      "row": 12,
+      "leaf": 4,
+      "posterior": 1.06638851686492e-08
+    },
+    {
+      "case": "c",
+      "row": 13,
+      "leaf": 4,
+      "posterior": 6.51916039838485e-11
+    },
+    {
+      "case": "c",
+      "row": 14,
+      "leaf": 4,
+      "posterior": 9.34449945562139e-14
+    },
+    {
+      "case": "c",
+      "row": 15,
+      "leaf": 4,
+      "posterior": 2.40061454981846e-14
+    },
+    {
+      "case": "c",
+      "row": 16,
+      "leaf": 4,
+      "posterior": 4.34520235656715e-16
+    },
+    {
+      "case": "c",
+      "row": 17,
+      "leaf": 4,
+      "posterior": 8.29685891339901e-13
+    },
+    {
+      "case": "c",
+      "row": 18,
+      "leaf": 4,
+      "posterior": 3.47420178262601e-16
+    },
+    {
+      "case": "c",
+      "row": 19,
+      "leaf": 4,
+      "posterior": 3.65243404087252e-17
+    },
+    {
+      "case": "c",
+      "row": 20,
+      "leaf": 4,
+      "posterior": 8.79671826860598e-10
+    },
+    {
+      "case": "c",
+      "row": 1,
+      "leaf": 5,
+      "posterior": 1.11625679018289e-07
+    },
+    {
+      "case": "c",
+      "row": 2,
+      "leaf": 5,
+      "posterior": 3.73417402280179e-11
+    },
+    {
+      "case": "c",
+      "row": 3,
+      "leaf": 5,
+      "posterior": 1.06361614050543e-06
+    },
+    {
+      "case": "c",
+      "row": 4,
+      "leaf": 5,
+      "posterior": 1.65446565579248e-07
+    },
+    {
+      "case": "c",
+      "row": 5,
+      "leaf": 5,
+      "posterior": 1.59414461995788e-08
+    },
+    {
+      "case": "c",
+      "row": 6,
+      "leaf": 5,
+      "posterior": 4.98751944641014e-08
+    },
+    {
+      "case": "c",
+      "row": 7,
+      "leaf": 5,
+      "posterior": 1.51669155742146e-09
+    },
+    {
+      "case": "c",
+      "row": 8,
+      "leaf": 5,
+      "posterior": 2.54653249210016e-07
+    },
+    {
+      "case": "c",
+      "row": 9,
+      "leaf": 5,
+      "posterior": 1.14886829333278e-07
+    },
+    {
+      "case": "c",
+      "row": 10,
+      "leaf": 5,
+      "posterior": 5.17796563061196e-09
+    },
+    {
+      "case": "c",
+      "row": 11,
+      "leaf": 5,
+      "posterior": 2.2501514696781e-11
+    },
+    {
+      "case": "c",
+      "row": 12,
+      "leaf": 5,
+      "posterior": 5.5570744540584e-07
+    },
+    {
+      "case": "c",
+      "row": 13,
+      "leaf": 5,
+      "posterior": 7.45652932029334e-10
+    },
+    {
+      "case": "c",
+      "row": 14,
+      "leaf": 5,
+      "posterior": 5.42479168322463e-08
+    },
+    {
+      "case": "c",
+      "row": 15,
+      "leaf": 5,
+      "posterior": 1.99252214460394e-09
+    },
+    {
+      "case": "c",
+      "row": 16,
+      "leaf": 5,
+      "posterior": 5.55283098572773e-11
+    },
+    {
+      "case": "c",
+      "row": 17,
+      "leaf": 5,
+      "posterior": 8.75852408395733e-10
+    },
+    {
+      "case": "c",
+      "row": 18,
+      "leaf": 5,
+      "posterior": 9.43137651936394e-11
+    },
+    {
+      "case": "c",
+      "row": 19,
+      "leaf": 5,
+      "posterior": 1.98863073684665e-11
+    },
+    {
+      "case": "c",
+      "row": 20,
+      "leaf": 5,
+      "posterior": 3.07541015681474e-06
+    },
+    {
+      "case": "c",
+      "row": 1,
+      "leaf": 6,
+      "posterior": 0.991696764611109
+    },
+    {
+      "case": "c",
+      "row": 2,
+      "leaf": 6,
+      "posterior": 0.999989555707826
+    },
+    {
+      "case": "c",
+      "row": 3,
+      "leaf": 6,
+      "posterior": 0.999994222012076
+    },
+    {
+      "case": "c",
+      "row": 4,
+      "leaf": 6,
+      "posterior": 0.999996390540036
+    },
+    {
+      "case": "c",
+      "row": 5,
+      "leaf": 6,
+      "posterior": 0.999997452299956
+    },
+    {
+      "case": "c",
+      "row": 6,
+      "leaf": 6,
+      "posterior": 0.999898801425087
+    },
+    {
+      "case": "c",
+      "row": 7,
+      "leaf": 6,
+      "posterior": 0.999998684142423
+    },
+    {
+      "case": "c",
+      "row": 8,
+      "leaf": 6,
+      "posterior": 0.999924162463113
+    },
+    {
+      "case": "c",
+      "row": 9,
+      "leaf": 6,
+      "posterior": 0.999947584508073
+    },
+    {
+      "case": "c",
+      "row": 10,
+      "leaf": 6,
+      "posterior": 0.999972142037382
+    },
+    {
+      "case": "c",
+      "row": 11,
+      "leaf": 6,
+      "posterior": 0.999980780670369
+    },
+    {
+      "case": "c",
+      "row": 12,
+      "leaf": 6,
+      "posterior": 0.978887310213786
+    },
+    {
+      "case": "c",
+      "row": 13,
+      "leaf": 6,
+      "posterior": 0.727638211704867
+    },
+    {
+      "case": "c",
+      "row": 14,
+      "leaf": 6,
+      "posterior": 0.999996821913804
+    },
+    {
+      "case": "c",
+      "row": 15,
+      "leaf": 6,
+      "posterior": 0.999984043485784
+    },
+    {
+      "case": "c",
+      "row": 16,
+      "leaf": 6,
+      "posterior": 0.999967440966931
+    },
+    {
+      "case": "c",
+      "row": 17,
+      "leaf": 6,
+      "posterior": 0.998807475925345
+    },
+    {
+      "case": "c",
+      "row": 18,
+      "leaf": 6,
+      "posterior": 0.999991840802307
+    },
+    {
+      "case": "c",
+      "row": 19,
+      "leaf": 6,
+      "posterior": 0.999998234381763
+    },
+    {
+      "case": "c",
+      "row": 20,
+      "leaf": 6,
+      "posterior": 0.999331741194959
+    },
+    {
+      "case": "c",
+      "row": 1,
+      "leaf": 7,
+      "posterior": 0.00830312336945513
+    },
+    {
+      "case": "c",
+      "row": 2,
+      "leaf": 7,
+      "posterior": 1.04442548325115e-05
+    },
+    {
+      "case": "c",
+      "row": 3,
+      "leaf": 7,
+      "posterior": 4.71436426113426e-06
+    },
+    {
+      "case": "c",
+      "row": 4,
+      "leaf": 7,
+      "posterior": 3.44401310695764e-06
+    },
+    {
+      "case": "c",
+      "row": 5,
+      "leaf": 7,
+      "posterior": 2.53175858446099e-06
+    },
+    {
+      "case": "c",
+      "row": 6,
+      "leaf": 7,
+      "posterior": 0.000101148698721223
+    },
+    {
+      "case": "c",
+      "row": 7,
+      "leaf": 7,
+      "posterior": 1.31434088547537e-06
+    },
+    {
+      "case": "c",
+      "row": 8,
+      "leaf": 7,
+      "posterior": 7.55828797812508e-05
+    },
+    {
+      "case": "c",
+      "row": 9,
+      "leaf": 7,
+      "posterior": 5.23006014335074e-05
+    },
+    {
+      "case": "c",
+      "row": 10,
+      "leaf": 7,
+      "posterior": 2.78527845259795e-05
+    },
+    {
+      "case": "c",
+      "row": 11,
+      "leaf": 7,
+      "posterior": 1.92193071293705e-05
+    },
+    {
+      "case": "c",
+      "row": 12,
+      "leaf": 7,
+      "posterior": 0.0211121234148836
+    },
+    {
+      "case": "c",
+      "row": 13,
+      "leaf": 7,
+      "posterior": 0.272361787484288
+    },
+    {
+      "case": "c",
+      "row": 14,
+      "leaf": 7,
+      "posterior": 3.12383818610907e-06
+    },
+    {
+      "case": "c",
+      "row": 15,
+      "leaf": 7,
+      "posterior": 1.59545216701046e-05
+    },
+    {
+      "case": "c",
+      "row": 16,
+      "leaf": 7,
+      "posterior": 3.25589775407832e-05
+    },
+    {
+      "case": "c",
+      "row": 17,
+      "leaf": 7,
+      "posterior": 0.00119252319797288
+    },
+    {
+      "case": "c",
+      "row": 18,
+      "leaf": 7,
+      "posterior": 8.15910337890542e-06
+    },
+    {
+      "case": "c",
+      "row": 19,
+      "leaf": 7,
+      "posterior": 1.76559835108838e-06
+    },
+    {
+      "case": "c",
+      "row": 20,
+      "leaf": 7,
+      "posterior": 0.000665182515212644
+    }
+  ],
+  "cases": [
+    {
+      "case": "a",
+      "data": "class-tree-a.csv",
+      "type": "lca",
+      "n": 800,
+      "_row": "a"
+    },
+    {
+      "case": "b",
+      "data": "class-tree-b.csv",
+      "type": "lca",
+      "n": 1200,
+      "_row": "b"
+    },
+    {
+      "case": "c",
+      "data": "class-tree-c.csv",
+      "type": "lpa",
+      "n": 600,
+      "_row": "c"
+    }
+  ],
+  "inputs": {
+    "a": "//LG6.1//\nversion = 6.1\ninfile 'treea.dat'\n\nmodel\ntitle 'treea';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   tree\n      bic maxlevels=4;\n   output\n      parameters=first profile write='treea_write.txt';\n   outfile 'treea_class.txt' classification keep id;\nvariables\n   caseid id;\n   dependent y1 nominal, y2 nominal, y3 nominal, y4 nominal, y5 nominal, y6 nominal, y7 nominal, y8 nominal;\n   latent Cluster nominal 2 tree;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y4 <- 1 + Cluster;\n   y5 <- 1 + Cluster;\n   y6 <- 1 + Cluster;\n   y7 <- 1 + Cluster;\n   y8 <- 1 + Cluster;\nend model",
+    "b": "//LG6.1//\nversion = 6.1\ninfile 'treeb.dat'\n\nmodel\ntitle 'treeb';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   tree\n      bic maxlevels=4;\n   output\n      parameters=first profile write='treeb_write.txt';\n   outfile 'treeb_class.txt' classification keep id;\nvariables\n   caseid id;\n   dependent y1 nominal, y2 nominal, y3 nominal, y4 nominal, y5 nominal, y6 nominal, y7 nominal, y8 nominal, y9 nominal;\n   latent Cluster nominal 2 tree;\nequations\n   Cluster <- 1;\n   y1 <- 1 + Cluster;\n   y2 <- 1 + Cluster;\n   y3 <- 1 + Cluster;\n   y4 <- 1 + Cluster;\n   y5 <- 1 + Cluster;\n   y6 <- 1 + Cluster;\n   y7 <- 1 + Cluster;\n   y8 <- 1 + Cluster;\n   y9 <- 1 + Cluster;\nend model",
+    "c": "//LG6.1//\nversion = 6.1\ninfile 'treec.dat'\n\nmodel\ntitle 'treec';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=5000 nriterations=500;\n   startvalues\n      seed=1 sets=50 tolerance=1e-005 iterations=250;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   missing excludeall;\n   tree\n      bic maxlevels=4;\n   output\n      parameters=first profile write='treec_write.txt';\n   outfile 'treec_class.txt' classification keep id;\nvariables\n   caseid id;\n   dependent x1 continuous, x2 continuous, x3 continuous, x4 continuous;\n   latent Cluster nominal 2 tree;\nequations\n   Cluster <- 1;\n   x1 <- 1 + Cluster;\n   x2 <- 1 + Cluster;\n   x3 <- 1 + Cluster;\n   x4 <- 1 + Cluster;\nend model"
+  },
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-class-tree-latentgold.R",
+    "generated_at": "2026-12-19T03:23:25+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/class-tree-a.csv",
+        "sha256": "f11940bd8e017ffa3762785466dfb1e54cf9b20c646b8fb9bf8b71275728e953"
+      },
+      {
+        "path": "tests/equivalence/data/class-tree-b.csv",
+        "sha256": "60d24713e7ac02b61a576d68379e097ef0e6961d5783db7ba0386031bec384f1"
+      },
+      {
+        "path": "tests/equivalence/data/class-tree-c.csv",
+        "sha256": "3a2ed89897ec1e8825f36672624ec3ab297ecca967bbe0cc50d05d369fa67c60"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine, batch (lg61.exe <case>.lgs /b), latent class tree (tree bic maxlevels=4; latent Cluster nominal 2 tree), Bayes constants 0, 50 start sets; node log likelihoods and BIC from the Tree Summary of the listing (four decimals), node sizes and end-node posteriors from the classification file; inputs in `inputs`, written and run by the generating script"
+  }
+}
