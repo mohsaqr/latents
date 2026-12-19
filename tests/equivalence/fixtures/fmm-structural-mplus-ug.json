@@ -1,0 +1,413 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "8",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-structural-ug.R",
+    "generated_at": "2026-12-19T00:17:11+0200",
+    "citation": "Muthen, L. K., & Muthen, B. O. (2017). Mplus user's guide (8th ed.), example 7.20; output posted at statmodel.com/usersguide (chapter7.zip).",
+    "source": "ex7.20.out as posted, read unchanged",
+    "listing_sha256": "3bcd8f813b86ececb6415b630a9c498196c408e4d7a658cf41fbd85a02f9cb1c",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-structural-ex7.20.csv",
+        "sha256": "e543f940b2449c16761d0d240ef29ba125176d82557aa7d3c3f842d2af0655b0"
+      }
+    ]
+  },
+  "fit": {
+    "log_likelihood": -7076.192,
+    "n_parameters": 23,
+    "scaling_correction": 0.9874,
+    "aic": 14198.384,
+    "bic": 14311.263,
+    "entropy": 0.587
+  },
+  "class_proportions": [
+    {
+      "class": 1,
+      "proportion": 0.48344
+    },
+    {
+      "class": 2,
+      "proportion": 0.51656
+    }
+  ],
+  "parameters": [
+    {
+      "class": "1",
+      "header": "F1.BY",
+      "name": "Y1",
+      "estimate": 1,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "1",
+      "header": "F1.BY",
+      "name": "Y2",
+      "estimate": 0.719,
+      "se": 0.02,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "F1.BY",
+      "name": "Y3",
+      "estimate": 0.729,
+      "se": 0.021,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "F2.BY",
+      "name": "Y4",
+      "estimate": 1,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "1",
+      "header": "F2.BY",
+      "name": "Y5",
+      "estimate": 0.866,
+      "se": 0.014,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "F2.BY",
+      "name": "Y6",
+      "estimate": 0.865,
+      "se": 0.013,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "F2.ON",
+      "name": "F1",
+      "estimate": 0.394,
+      "se": 0.054,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Means",
+      "name": "F1",
+      "estimate": -0.944,
+      "se": 0.116,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y1",
+      "estimate": 0.903,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y2",
+      "estimate": 0.64,
+      "se": 0.06,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y3",
+      "estimate": 0.657,
+      "se": 0.062,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y4",
+      "estimate": -2.434,
+      "se": 0.094,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y5",
+      "estimate": -2.06,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "Y6",
+      "estimate": -2.091,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Intercepts",
+      "name": "F2",
+      "estimate": 2.714,
+      "se": 0.122,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Variances",
+      "name": "F1",
+      "estimate": 1.092,
+      "se": 0.071,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y1",
+      "estimate": 0.238,
+      "se": 0.023,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y2",
+      "estimate": 0.251,
+      "se": 0.016,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y3",
+      "estimate": 0.271,
+      "se": 0.018,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y4",
+      "estimate": 0.243,
+      "se": 0.019,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y5",
+      "estimate": 0.242,
+      "se": 0.016,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "Y6",
+      "estimate": 0.236,
+      "se": 0.015,
+      "fixed": false
+    },
+    {
+      "class": "1",
+      "header": "Residual.Variances",
+      "name": "F2",
+      "estimate": 0.959,
+      "se": 0.065,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "F1.BY",
+      "name": "Y1",
+      "estimate": 1,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "2",
+      "header": "F1.BY",
+      "name": "Y2",
+      "estimate": 0.719,
+      "se": 0.02,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "F1.BY",
+      "name": "Y3",
+      "estimate": 0.729,
+      "se": 0.021,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "F2.BY",
+      "name": "Y4",
+      "estimate": 1,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "2",
+      "header": "F2.BY",
+      "name": "Y5",
+      "estimate": 0.866,
+      "se": 0.014,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "F2.BY",
+      "name": "Y6",
+      "estimate": 0.865,
+      "se": 0.013,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "F2.ON",
+      "name": "F1",
+      "estimate": -0.484,
+      "se": 0.067,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Means",
+      "name": "F1",
+      "estimate": 0,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y1",
+      "estimate": 0.903,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y2",
+      "estimate": 0.64,
+      "se": 0.06,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y3",
+      "estimate": 0.657,
+      "se": 0.062,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y4",
+      "estimate": -2.434,
+      "se": 0.094,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y5",
+      "estimate": -2.06,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "Y6",
+      "estimate": -2.091,
+      "se": 0.082,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Intercepts",
+      "name": "F2",
+      "estimate": 0,
+      "se": 0,
+      "fixed": true
+    },
+    {
+      "class": "2",
+      "header": "Variances",
+      "name": "F1",
+      "estimate": 1.092,
+      "se": 0.071,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y1",
+      "estimate": 0.238,
+      "se": 0.023,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y2",
+      "estimate": 0.251,
+      "se": 0.016,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y3",
+      "estimate": 0.271,
+      "se": 0.018,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y4",
+      "estimate": 0.243,
+      "se": 0.019,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y5",
+      "estimate": 0.242,
+      "se": 0.016,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "Y6",
+      "estimate": 0.236,
+      "se": 0.015,
+      "fixed": false
+    },
+    {
+      "class": "2",
+      "header": "Residual.Variances",
+      "name": "F2",
+      "estimate": 0.959,
+      "se": 0.065,
+      "fixed": false
+    },
+    {
+      "class": "Categorical.Latent.Variables",
+      "header": "Means",
+      "name": "C#1",
+      "estimate": -0.066,
+      "se": 0.124,
+      "fixed": false
+    }
+  ]
+}
