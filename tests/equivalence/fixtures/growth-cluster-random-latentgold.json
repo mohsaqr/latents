@@ -1,0 +1,42 @@
+{
+  "runs": [
+    {
+      "run": "gcra30",
+      "data": "a",
+      "nodes": 30,
+      "log_likelihood": -1925.51240859988,
+      "parameters": [0.108627858752822, 0.82975375322947, 0.711814696035748, 0.129824350719275, 4.23261921278721, 1.01637052967536, -0.517444072446686, 0.531590629239491],
+      "standard_errors": [0.112924508472548, 0.102589769599524, 0.0389530910419194, 0.154041063493285, 0.1512370262407, 0.0271216275079915, 0.0257626991125498, 0.0245169809484869],
+      "covariance": [0.688491290998392, 0.506680161492465],
+      "covariance_errors": [0.170248492736304, 0.0554547653193133],
+      "n_parameters": 8
+    },
+    {
+      "run": "gcra50",
+      "data": "a",
+      "nodes": 50,
+      "log_likelihood": -1925.51041290659,
+      "parameters": [-0.108608396360229, 0.830794775682854, 0.711790785207038, 4.23118694955124, 0.128615000877593, -0.517453059262835, 1.01636481192736, 0.531585796417484],
+      "standard_errors": [0.112924254031116, 0.103879129775108, 0.038949535975493, 0.151160052951602, 0.153810279800201, 0.0257626554917585, 0.0271211914067982, 0.0245167099919035],
+      "covariance": [0.690219959301923, 0.506646121905652],
+      "covariance_errors": [0.172604476639282, 0.0554478415908919],
+      "n_parameters": 8
+    }
+  ],
+  "order": ["class 2 logit", "chol cluster factor", "chol person factor", "class 1 intercept", "class 2 intercept", "class 1 time", "class 2 time", "residual variance"],
+  "covariance_order": ["cluster intercept variance", "person intercept variance"],
+  "syntax": "//LG6.1//\nversion = 6.1\ninfile 'gcra.dat'\n\nmodel\ntitle 'gcra50';\noptions\n   maxthreads=1;\n   algorithm\n      tolerance=1e-012 emtolerance=1e-010 emiterations=10000 nriterations=1000;\n   startvalues\n      seed=0 sets=4 tolerance=1e-005 iterations=100;\n   bayes\n      categorical=0 variances=0 latent=0 poisson=0;\n   quadrature nodes=50;\n   missing excludeall;\n   output\n      parameters=first standarderrors write='gcra50_write.txt';\nvariables\n   groupid school;\n   caseid person;\n   dependent y continuous;\n   independent time numeric;\n   latent GF group continuous, F continuous, Class nominal 2;\nequations\n   Class <- 1;\n   GF;\n   F;\n   y <- 1 | Class + time | Class + (1) GF + (1) F;\n   y;\nend model",
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-cluster-random-latentgold.R",
+    "generated_at": "2026-12-19T02:12:37+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-cluster-random-a.csv",
+        "sha256": "5f6710b44bc7e2edeef1b500baef4d71be33217d6a12a9e4e14bcf3fec703cd0"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, batch (lg61.exe <run>.lgs /b), ML (Bayes constants 0), 4 start sets, tolerance 1e-12, a group-level and a case-level factor at 30 and 50 quadrature nodes; syntax in `syntax`, written and run by the generating script"
+  }
+}

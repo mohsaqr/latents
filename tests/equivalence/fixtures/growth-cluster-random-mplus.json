@@ -1,0 +1,626 @@
+{
+  "fit": [
+    {
+      "run": "a",
+      "log_likelihood": -1925.51,
+      "n_parameters": 8,
+      "bic": 3897.167
+    },
+    {
+      "run": "b",
+      "log_likelihood": -1758.094,
+      "n_parameters": 10,
+      "bic": 3573.226
+    },
+    {
+      "run": "c",
+      "log_likelihood": -1914.05,
+      "n_parameters": 15,
+      "bic": 3913.856
+    }
+  ],
+  "parameters": [
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.507,
+      "se": 0.055
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.507,
+      "se": 0.055
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.532,
+      "se": 0.025
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 0.129,
+      "se": 0.154
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "SB",
+      "estimate": 1.016,
+      "se": 0.027
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.69,
+      "se": 0.173
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 4.231,
+      "se": 0.151
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "SB",
+      "estimate": -0.517,
+      "se": 0.026
+    },
+    {
+      "run": "a",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.69,
+      "se": 0.173
+    },
+    {
+      "run": "a",
+      "level": "Within Level",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.109,
+      "se": 0.113
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "IW WITH",
+      "name": "SW",
+      "estimate": -0.028,
+      "se": 0.025
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.419,
+      "se": 0.062
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "SW",
+      "estimate": 0.124,
+      "se": 0.017
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "IW WITH",
+      "name": "SW",
+      "estimate": -0.028,
+      "se": 0.025
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.419,
+      "se": 0.062
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "SW",
+      "estimate": 0.124,
+      "se": 0.017
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.369,
+      "se": 0.021
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 1.112,
+      "se": 0.157
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "SB",
+      "estimate": 0.789,
+      "se": 0.043
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.527,
+      "se": 0.153
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 5.329,
+      "se": 0.147
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "SB",
+      "estimate": -0.43,
+      "se": 0.033
+    },
+    {
+      "run": "b",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.527,
+      "se": 0.153
+    },
+    {
+      "run": "b",
+      "level": "Within Level",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.515,
+      "se": 0.12
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.641,
+      "se": 0.121
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.644,
+      "se": 0.049
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.644,
+      "se": 0.049
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.644,
+      "se": 0.049
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.644,
+      "se": 0.049
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.337,
+      "se": 0.094
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.525,
+      "se": 0.051
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.525,
+      "se": 0.051
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.525,
+      "se": 0.051
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.525,
+      "se": 0.051
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "IW",
+      "estimate": 0.314,
+      "se": 0.063
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.4,
+      "se": 0.032
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.4,
+      "se": 0.032
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.4,
+      "se": 0.032
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y4",
+      "estimate": 0.4,
+      "se": 0.032
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 4.04,
+      "se": 0.148
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "SB",
+      "estimate": -0.48,
+      "se": 0.034
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.57,
+      "se": 0.133
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "IB",
+      "estimate": 8.014,
+      "se": 0.15
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "SB",
+      "estimate": -0.001,
+      "se": 0.039
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.57,
+      "se": 0.133
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "IB",
+      "estimate": -0.14,
+      "se": 0.132
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "SB",
+      "estimate": 1.05,
+      "se": 0.028
+    },
+    {
+      "run": "c",
+      "level": "Between Level",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "IB",
+      "estimate": 0.57,
+      "se": 0.133
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": 0.049,
+      "se": 0.133
+    },
+    {
+      "run": "c",
+      "level": "Within Level",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#2",
+      "estimate": -0.473,
+      "se": 0.152
+    }
+  ],
+  "inputs": {
+    "a": "TITLE: two-level growth mixture a, form of UG ex10.8;\nDATA: FILE = gcra.dat;\nVARIABLE: NAMES = person school y1-y4;\n  USEVARIABLES = y1-y4;\n  CLASSES = c (2);\n  CLUSTER = school;\nANALYSIS: TYPE = TWOLEVEL MIXTURE;\n  ESTIMATOR = ML;\n  ALGORITHM = INTEGRATION;\n  INTEGRATION = 30;\n  PROCESSORS = 1;\n  LOGCRITERION = 0.00000001;\n  RLOGCRITERION = 0.0000000001;\n  MCONVERGENCE = 0.000001;\n  MITERATIONS = 5000;\n  STARTS = 80 20;\nMODEL:\n  %WITHIN%\n  %OVERALL%\n  iw sw | y1@0 y2@1 y3@2 y4@3;\n  y1-y4 (rv);\n  sw@0;\n  %BETWEEN%\n  %OVERALL%\n  ib sb | y1@0 y2@1 y3@2 y4@3;\n  y1-y4@0;\n  sb@0;\n  c#1@0;\n  %c#1%\n  [ib sb];\n  %c#2%\n  [ib sb];\nOUTPUT: TECH1;",
+    "b": "TITLE: two-level growth mixture b, form of UG ex10.8;\nDATA: FILE = gcrb.dat;\nVARIABLE: NAMES = person school y1-y4;\n  USEVARIABLES = y1-y4;\n  CLASSES = c (2);\n  CLUSTER = school;\nANALYSIS: TYPE = TWOLEVEL MIXTURE;\n  ESTIMATOR = ML;\n  ALGORITHM = INTEGRATION;\n  INTEGRATION = 30;\n  PROCESSORS = 1;\n  LOGCRITERION = 0.00000001;\n  RLOGCRITERION = 0.0000000001;\n  MCONVERGENCE = 0.000001;\n  MITERATIONS = 5000;\n  STARTS = 80 20;\nMODEL:\n  %WITHIN%\n  %OVERALL%\n  iw sw | y1@0 y2@1 y3@2 y4@3;\n  y1-y4 (rv);\n  iw WITH sw;\n  %BETWEEN%\n  %OVERALL%\n  ib sb | y1@0 y2@1 y3@2 y4@3;\n  y1-y4@0;\n  sb@0;\n  c#1@0;\n  %c#1%\n  [ib sb];\n  %c#2%\n  [ib sb];\nOUTPUT: TECH1;",
+    "c": "TITLE: two-level growth mixture c, form of UG ex10.8;\nDATA: FILE = gcrc.dat;\nVARIABLE: NAMES = person school y1-y4;\n  USEVARIABLES = y1-y4;\n  CLASSES = c (3);\n  CLUSTER = school;\nANALYSIS: TYPE = TWOLEVEL MIXTURE;\n  ESTIMATOR = ML;\n  ALGORITHM = INTEGRATION;\n  INTEGRATION = 30;\n  PROCESSORS = 1;\n  LOGCRITERION = 0.00000001;\n  RLOGCRITERION = 0.0000000001;\n  MCONVERGENCE = 0.000001;\n  MITERATIONS = 5000;\n  STARTS = 80 20;\nMODEL:\n  %WITHIN%\n  %OVERALL%\n  iw sw | y1@0 y2@1 y3@2 y4@3;\n  sw@0;\n  %c#1%\n  y1-y4 (r1);\n  iw;\n  %c#2%\n  y1-y4 (r2);\n  iw;\n  %c#3%\n  y1-y4 (r3);\n  iw;\n  %BETWEEN%\n  %OVERALL%\n  ib sb | y1@0 y2@1 y3@2 y4@3;\n  y1-y4@0;\n  sb@0;\n  c#1@0;\n  c#2@0;\n  %c#1%\n  [ib sb];\n  %c#2%\n  [ib sb];\n  %c#3%\n  [ib sb];\nOUTPUT: TECH1;"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-growth-cluster-random-mplus.R",
+    "generated_at": "2026-12-18T23:53:06+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-cluster-random-a.csv",
+        "sha256": "5f6710b44bc7e2edeef1b500baef4d71be33217d6a12a9e4e14bcf3fec703cd0"
+      },
+      {
+        "path": "tests/equivalence/data/growth-cluster-random-b.csv",
+        "sha256": "fcceabb08d0eb24d3a89ee14413b5dd11bf5f50ca1a36f0c6b293eb3125be593"
+      },
+      {
+        "path": "tests/equivalence/data/growth-cluster-random-c.csv",
+        "sha256": "e3fdc6eae892cdfadca5b8ded24537806155e191c5e3207406c7cdf038056e08"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), TYPE = TWOLEVEL MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION with 30 points, STARTS = 80 20; inputs in `inputs`, written and run by the generating script"
+  }
+}
