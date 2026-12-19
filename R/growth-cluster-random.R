@@ -472,9 +472,16 @@
   converged <- isTRUE(best$stopped) && isTRUE(expectation$located) &&
     (boundary || best$decrement < 1e-6)
   if (!converged) {
-    warning(warningCondition(sprintf(paste(
-      "The two-level growth mixture did not converge (Newton decrement %.3g",
-      "after %d iterations)."), best$decrement, best$iterations),
+    # The warning names what did not settle: the search itself, or the
+    # placement of the integration nodes at the estimates it found.
+    reason <- if (!isTRUE(expectation$located) && isTRUE(best$stopped) &&
+                  (boundary || best$decrement < 1e-6)) {
+      "the placement of the integration nodes did not settle at the estimates"
+    } else {
+      sprintf("Newton decrement %.3g after %d iterations", best$decrement, best$iterations)
+    }
+    warning(warningCondition(sprintf(
+      "The two-level growth mixture did not converge (%s).", reason),
       class = "latents_no_converge", call = NULL))
   }
   n_parameters <- n_theta + 1L
