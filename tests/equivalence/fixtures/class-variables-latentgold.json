@@ -1,0 +1,61 @@
+{
+  "fit": [
+    {
+      "data": "d1",
+      "association": "saturated",
+      "log_likelihood": -2725.6667,
+      "n_parameters": 26
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "log_likelihood": -2786.1857,
+      "n_parameters": 24
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "log_likelihood": -13906.436,
+      "n_parameters": 30
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "log_likelihood": -14419.3487,
+      "n_parameters": 28
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "log_likelihood": -5552.6471,
+      "n_parameters": 23
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "log_likelihood": -5640.1463,
+      "n_parameters": 22
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-class-variables.R",
+    "generated_at": "2026-12-19T00:02:05+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/class-variables-d1.dat",
+        "sha256": "1309c01f41669fa67f4664d3ef193b7ac029edb36b028c8a6179fc27a915120d"
+      },
+      {
+        "path": "tests/equivalence/data/class-variables-d2.dat",
+        "sha256": "6f2ea3ac025f7387fbeb4b35a4d0a419c1ebfbac470da39a9197ae3978346cd5"
+      },
+      {
+        "path": "tests/equivalence/data/class-variables-d3.dat",
+        "sha256": "d2ff741145953a75e181f9c47119792d3199622f6072c4007d9b3732f20aba64"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, run by the generator: two nominal latent variables, ML (Bayes constants 0), tolerance 1e-10, 100 start sets; syntax and listings in equivalence/several-class-variables/parity/<data>-<association>"
+  }
+}
