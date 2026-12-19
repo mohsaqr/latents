@@ -4,8 +4,9 @@ testthat::local_edition(3)
 
 # fmm() with categorical, ordinal and count indicators: the marginal
 # likelihood written from the model's definition, and the recovery of known
-# parameters, and Latent GOLD on simulated datasets. (test-fmm-categorical.R
-# compares the models with Mplus, Latent GOLD and randomLCA on its data.)
+# parameters, Latent GOLD on simulated datasets and mirt on the User's Guide
+# data. (test-fmm-categorical.R compares the models with Mplus, Latent GOLD
+# and randomLCA on its data.)
 #
 # Independent code (helper-factor-mixture-reference.R). The parameters are
 # read from coef() by name. The likelihood of a row is
@@ -210,4 +211,51 @@ test_that("fmm() reaches Latent GOLD's maximum on the simulated datasets", {
     reference = latentgold, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
     tolerance = 0, key = "case",
     quantity = "number of free parameters, simulated categorical factor mixtures")
+})
+
+# ---- mirt: the mixture IRT model of the User's Guide ex7.27 data ------------
+#
+# mirt::multipleGroup(itemtype = "2PL", dentype = "mixture-2") is the model
+# of ex727_irt in another parameterization: a standard normal trait in each
+# class, slope a1 = lambda sqrt(psi) and intercept d = lambda alpha - tau
+# (alpha is zero in this model). The stored fit
+# (fixtures/make-fmm-categorical-mirt.R) integrates over 241 fixed points on
+# [-8, 8] and is the best of six random starts, all six at the same value.
+# Its log likelihood is the Gauss-Hermite value of the independent code
+# above to twelve digits, so the tolerance is that of the independent
+# comparison, 1e-8 relative (the error of latents' integral). Estimates
+# 1e-3: each program stops at its own criterion and maximizes its own
+# integral; 1e-3 is a hundredth of the smallest standard error of these
+# parameters (0.1). The classes are matched by the nearer labelling.
+
+test_that("the mixture IRT model reaches mirt's maximum and estimates", {
+  mirt <- reference_fixture("fixtures/fmm-categorical-mirt.json")
+  fit <- fc_cases$ex727_irt$fit
+  expect_reference(as.numeric(logLik(fit)), mirt$log_likelihood, reference = mirt,
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+                   tolerance = 1e-8, measure = "relative",
+                   quantity = "log likelihood, mixture IRT model of ex7.27")
+  expect_reference(as.numeric(attr(logLik(fit), "df")), mirt$n_parameters, reference = mirt,
+                   covers = c("fmm()", "logLik.latents_fmm_categorical()"), tolerance = 0,
+                   quantity = "number of free parameters, mixture IRT model of ex7.27")
+  parameters <- fmr_categorical_parameters(coef(fit), fc_items, fc_binary(8L), rep(1, 8L), 2L)
+  prior <- exp(parameters$logit) / sum(exp(parameters$logit))
+  ours <- function(order) {
+    c(prior[order],
+      as.vector(t(parameters$loadings[order, ] * sqrt(parameters$variances[order]))),
+      as.vector(vapply(seq_along(fc_items), function(item) {
+        (parameters$loadings[, item] * parameters$means - parameters$thresholds[[item]][, 1L])[order]
+      }, numeric(2))))
+  }
+  # mirt's rows are class 1's items, then class 2's.
+  theirs <- c(mirt$class_proportions, mirt$items$a1,
+              as.vector(matrix(mirt$items$d, 2L, 8L, byrow = TRUE)))
+  orders <- list(1:2, 2:1)
+  distance <- vapply(orders, function(order) max(abs(ours(order) - theirs)), numeric(1))
+  key <- c(paste("proportion, class", 1:2), paste("a1", mirt$items$class, mirt$items$item),
+           paste("d", rep(1:2, times = 8L), rep(fc_items, each = 2L)))
+  expect_reference(ours(orders[[which.min(distance)]]), theirs, reference = mirt,
+                   covers = c("fmm()", "coef.latents_fmm_categorical()"), tolerance = 1e-3,
+                   key = key,
+                   quantity = "class proportions, slopes and intercepts in mirt's parameterization, ex7.27")
 })

@@ -84,6 +84,9 @@
     "randomLCA": {
       "authority": "open-source"
     },
+    "mirt": {
+      "authority": "open-source"
+    },
     "BayesLCA": {
       "authority": "open-source"
     },
