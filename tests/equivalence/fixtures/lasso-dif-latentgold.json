@@ -1,0 +1,210 @@
+{
+  "fit": [
+    {
+      "data": "l1",
+      "log_likelihood": -1721.3829,
+      "n_parameters": 23
+    },
+    {
+      "data": "l2",
+      "log_likelihood": -2941.0635,
+      "n_parameters": 27
+    },
+    {
+      "data": "l3",
+      "log_likelihood": -3294.5713,
+      "n_parameters": 28
+    }
+  ],
+  "effects": [
+    {
+      "data": "l1",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": -0.1596
+    },
+    {
+      "data": "l1",
+      "indicator": "u1",
+      "covariate": "w",
+      "estimate": 0.41
+    },
+    {
+      "data": "l1",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": -0.0214
+    },
+    {
+      "data": "l1",
+      "indicator": "u2",
+      "covariate": "w",
+      "estimate": 0.0197
+    },
+    {
+      "data": "l1",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": -0.0728
+    },
+    {
+      "data": "l1",
+      "indicator": "u3",
+      "covariate": "w",
+      "estimate": 0.137
+    },
+    {
+      "data": "l1",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": -0.0664
+    },
+    {
+      "data": "l1",
+      "indicator": "u4",
+      "covariate": "w",
+      "estimate": 0.0056
+    },
+    {
+      "data": "l1",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": 0.9108
+    },
+    {
+      "data": "l1",
+      "indicator": "u5",
+      "covariate": "w",
+      "estimate": 0.035
+    },
+    {
+      "data": "l2",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": 0.0546
+    },
+    {
+      "data": "l2",
+      "indicator": "u1",
+      "covariate": "g",
+      "estimate": -0.2847
+    },
+    {
+      "data": "l2",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": -0.6954
+    },
+    {
+      "data": "l2",
+      "indicator": "u2",
+      "covariate": "g",
+      "estimate": -0.3505
+    },
+    {
+      "data": "l2",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": -0.0123
+    },
+    {
+      "data": "l2",
+      "indicator": "u3",
+      "covariate": "g",
+      "estimate": -0.4138
+    },
+    {
+      "data": "l2",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": 0.1049
+    },
+    {
+      "data": "l2",
+      "indicator": "u4",
+      "covariate": "g",
+      "estimate": 0.3735
+    },
+    {
+      "data": "l2",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": -0.0718
+    },
+    {
+      "data": "l2",
+      "indicator": "u5",
+      "covariate": "g",
+      "estimate": -0.1829
+    },
+    {
+      "data": "l2",
+      "indicator": "u6",
+      "covariate": "z",
+      "estimate": -0.0723
+    },
+    {
+      "data": "l2",
+      "indicator": "u6",
+      "covariate": "g",
+      "estimate": 0.796
+    },
+    {
+      "data": "l3",
+      "indicator": "u1",
+      "covariate": "z",
+      "estimate": 1.0178
+    },
+    {
+      "data": "l3",
+      "indicator": "u2",
+      "covariate": "z",
+      "estimate": 0.0646
+    },
+    {
+      "data": "l3",
+      "indicator": "u3",
+      "covariate": "z",
+      "estimate": 0.0763
+    },
+    {
+      "data": "l3",
+      "indicator": "u4",
+      "covariate": "z",
+      "estimate": -0.2127
+    },
+    {
+      "data": "l3",
+      "indicator": "u5",
+      "covariate": "z",
+      "estimate": 0.0194
+    },
+    {
+      "data": "l3",
+      "indicator": "u6",
+      "covariate": "z",
+      "estimate": -0.1798
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-lasso-dif.R",
+    "generated_at": "2026-12-19T00:25:27+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lasso-dif-l1.dat",
+        "sha256": "239fc6ecd158424e7ab7e45d57e5545a7091072c4b28418d0cad8091fed7ef68"
+      },
+      {
+        "path": "tests/equivalence/data/lasso-dif-l2.dat",
+        "sha256": "60c06ec74ba51bb090b55de061988371a3412d278f1c5e3e019daea815ade122"
+      },
+      {
+        "path": "tests/equivalence/data/lasso-dif-l3.dat",
+        "sha256": "682e9bf65ffa4efd70ea1ec900f2b095bbe448d9c027f807f08e39b61dbec32f"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, run by the generator: nominal 0/1 dependents with class-specific intercepts and class-independent covariate effects, covariates on Cluster; ML (Bayes constants 0), tolerance 1e-10, 100 start sets; syntax and listings in equivalence/lasso-dif/parity/<data>"
+  }
+}

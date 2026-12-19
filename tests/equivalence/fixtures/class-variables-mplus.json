@@ -1,0 +1,2551 @@
+{
+  "fit": [
+    {
+      "data": "d1",
+      "association": "saturated",
+      "log_likelihood": -2725.667,
+      "n_parameters": 26,
+      "aic": 5503.333,
+      "bic": 5617.654
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "log_likelihood": -2786.186,
+      "n_parameters": 24,
+      "aic": 5620.371,
+      "bic": 5725.898
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "log_likelihood": -13906.436,
+      "n_parameters": 30,
+      "aic": 27872.872,
+      "bic": 28053.063
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "log_likelihood": -14419.349,
+      "n_parameters": 28,
+      "aic": 28894.697,
+      "bic": 29062.876
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "log_likelihood": -5552.647,
+      "n_parameters": 23,
+      "aic": 11151.294,
+      "bic": 11264.172
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "log_likelihood": -5640.146,
+      "n_parameters": 22,
+      "aic": 11324.293,
+      "bic": 11432.263
+    }
+  ],
+  "patterns": [
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.41758
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.07263
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 1,
+      "b": 3,
+      "proportion": 0.08791
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.07474
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.27625
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "a": 2,
+      "b": 3,
+      "proportion": 0.07088
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.07514
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.19782
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 1,
+      "b": 3,
+      "proportion": 0.29543
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.05706
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.15021
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "a": 2,
+      "b": 3,
+      "proportion": 0.22433
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.0517
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.23337
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 1,
+      "b": 3,
+      "proportion": 0.10505
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.40219
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.0448
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "a": 2,
+      "b": 3,
+      "proportion": 0.16289
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.17002
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.16396
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 1,
+      "b": 3,
+      "proportion": 0.27447
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.10941
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.10551
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "a": 2,
+      "b": 3,
+      "proportion": 0.17663
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.40978
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.1239
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.10442
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.3619
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "a": 1,
+      "b": 1,
+      "proportion": 0.23645
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "a": 1,
+      "b": 2,
+      "proportion": 0.22131
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "a": 2,
+      "b": 1,
+      "proportion": 0.28009
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "a": 2,
+      "b": 2,
+      "proportion": 0.26216
+    }
+  ],
+  "probabilities": [
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.906
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.094
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.852
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.148
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.853
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.147
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.109
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.891
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.16
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.84
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.163
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.837
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.863
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.137
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.589
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.411
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.481
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.519
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.18
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.566
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.254
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.107
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.893
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.124
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.876
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.884
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.116
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.703
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.147
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.15
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.363
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.637
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.895
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.105
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.031
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.969
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.082
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.126
+    },
+    {
+      "data": "d1",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.793
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.915
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.085
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.855
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.145
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.859
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.141
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.116
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.884
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.171
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.829
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.171
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.829
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.381
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.619
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.925
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.075
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.031
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.969
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.083
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.011
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.906
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.132
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.868
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.125
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.875
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.884
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.116
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.727
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.133
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.14
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.815
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.185
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.595
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.405
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.458
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.542
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.159
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.582
+    },
+    {
+      "data": "d1",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.26
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.093
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.907
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.098
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.902
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.105
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.895
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.086
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.914
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.114
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.886
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.908
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.092
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.902
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.098
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.896
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.104
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.902
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.098
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.9
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.1
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.906
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.094
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.115
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.885
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.118
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.882
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.893
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.107
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.908
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.092
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.11
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.89
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.083
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.917
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.902
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.098
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.087
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.913
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.907
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.093
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.104
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.896
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.883
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.117
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.089
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.911
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.893
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.107
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.111
+    },
+    {
+      "data": "d2",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.889
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.909
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.091
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.902
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.098
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.897
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.103
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.903
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.097
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.901
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.099
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.095
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.905
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.099
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.901
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.106
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.894
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.088
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.912
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.114
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.886
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.114
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.886
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.08
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.92
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.898
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.102
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.083
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.917
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.905
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.095
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.107
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.893
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.883
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.117
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.09
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.91
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.894
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.106
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.115
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.885
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.906
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.094
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.114
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.886
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.118
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.882
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u9",
+      "category": 1,
+      "probability": 0.897
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u9",
+      "category": 2,
+      "probability": 0.103
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u10",
+      "category": 1,
+      "probability": 0.91
+    },
+    {
+      "data": "d2",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 3,
+      "indicator": "u10",
+      "category": 2,
+      "probability": 0.09
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.802
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.198
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.769
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.231
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.777
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.223
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.791
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.209
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.15
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.85
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.161
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.839
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.155
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.845
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.177
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.823
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.809
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.191
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.217
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.783
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.06
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.357
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.584
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.528
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.39
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 3,
+      "probability": 0.082
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.169
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.831
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.753
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.247
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.592
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.306
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.103
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.209
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.205
+    },
+    {
+      "data": "d3",
+      "association": "saturated",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 3,
+      "probability": 0.586
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.14
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.86
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.156
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.844
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.149
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.851
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.176
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 1,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.824
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 1,
+      "probability": 0.8
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u1",
+      "category": 2,
+      "probability": 0.2
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 1,
+      "probability": 0.762
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u2",
+      "category": 2,
+      "probability": 0.238
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 1,
+      "probability": 0.772
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u3",
+      "category": 2,
+      "probability": 0.228
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 1,
+      "probability": 0.783
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "a",
+      "class": 2,
+      "indicator": "u4",
+      "category": 2,
+      "probability": 0.217
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.802
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.198
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.213
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.787
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.062
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.358
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.58
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.522
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.4
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 1,
+      "indicator": "u8",
+      "category": 3,
+      "probability": 0.078
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 1,
+      "probability": 0.174
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u5",
+      "category": 2,
+      "probability": 0.826
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 1,
+      "probability": 0.76
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u6",
+      "category": 2,
+      "probability": 0.24
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 1,
+      "probability": 0.592
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 2,
+      "probability": 0.304
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u7",
+      "category": 3,
+      "probability": 0.104
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 1,
+      "probability": 0.214
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 2,
+      "probability": 0.194
+    },
+    {
+      "data": "d3",
+      "association": "independent",
+      "class_variable": "b",
+      "class": 2,
+      "indicator": "u8",
+      "category": 3,
+      "probability": 0.593
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-class-variables.R",
+    "generated_at": "2026-12-19T00:01:46+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/class-variables-d1.dat",
+        "sha256": "1309c01f41669fa67f4664d3ef193b7ac029edb36b028c8a6179fc27a915120d"
+      },
+      {
+        "path": "tests/equivalence/data/class-variables-d2.dat",
+        "sha256": "6f2ea3ac025f7387fbeb4b35a4d0a419c1ebfbac470da39a9197ae3978346cd5"
+      },
+      {
+        "path": "tests/equivalence/data/class-variables-d3.dat",
+        "sha256": "d2ff741145953a75e181f9c47119792d3199622f6072c4007d9b3732f20aba64"
+      }
+    ],
+    "source": "Mplus 9.1.1 run by the generator: TYPE = MIXTURE, ESTIMATOR = ML, PARAMETERIZATION = LOGLINEAR, STARTS = 200 50, PROCESSORS = 1; inputs and outputs in equivalence/several-class-variables/parity/<data>-<association>"
+  }
+}

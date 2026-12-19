@@ -1,0 +1,121 @@
+{
+  "reps": 200,
+  "selection": [
+    {
+      "design": "a",
+      "n": 200,
+      "criterion": "aic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 153,
+      "chosen_k3": 47
+    },
+    {
+      "design": "a",
+      "n": 200,
+      "criterion": "bic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 199,
+      "chosen_k3": 1
+    },
+    {
+      "design": "a",
+      "n": 200,
+      "criterion": "sabic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 157,
+      "chosen_k3": 43
+    },
+    {
+      "design": "a",
+      "n": 400,
+      "criterion": "aic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 151,
+      "chosen_k3": 49
+    },
+    {
+      "design": "a",
+      "n": 400,
+      "criterion": "bic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 200,
+      "chosen_k3": 0
+    },
+    {
+      "design": "a",
+      "n": 400,
+      "criterion": "sabic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 183,
+      "chosen_k3": 17
+    },
+    {
+      "design": "c",
+      "n": 100,
+      "criterion": "aic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 144,
+      "chosen_k3": 56
+    },
+    {
+      "design": "c",
+      "n": 100,
+      "criterion": "bic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 198,
+      "chosen_k3": 2
+    },
+    {
+      "design": "c",
+      "n": 100,
+      "criterion": "sabic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 102,
+      "chosen_k3": 98
+    },
+    {
+      "design": "c",
+      "n": 250,
+      "criterion": "aic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 137,
+      "chosen_k3": 63
+    },
+    {
+      "design": "c",
+      "n": 250,
+      "criterion": "bic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 199,
+      "chosen_k3": 1
+    },
+    {
+      "design": "c",
+      "n": 250,
+      "criterion": "sabic",
+      "n_valid": 200,
+      "chosen_k1": 0,
+      "chosen_k2": 160,
+      "chosen_k3": 40
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-monte-carlo-sizes.R",
+    "generated_at": "2026-12-19T00:35:22+0200",
+    "data": "none",
+    "source": "Mplus 9.1.1 MONTECARLO run by the generator: 200 replications per design and sample size, analysed with 1, 2 and 3 classes (TYPE = MIXTURE, ML, STARTS = 20 5, PROCESSORS = 1); inputs, outputs and RESULTS files in equivalence/power-classes/parity/design-<design>-n<n>-k<classes>"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "fit": [
+    {
+      "data": "r1",
+      "style": "extreme",
+      "log_likelihood": -10006.4014,
+      "n_parameters": 33,
+      "style_effect": -2.037,
+      "style_logit": 0.3887
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "log_likelihood": -6477.1694,
+      "n_parameters": 23,
+      "style_effect": 1.4958,
+      "style_logit": -0.4941
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "log_likelihood": -12592.8517,
+      "n_parameters": 40,
+      "style_effect": 1.74,
+      "style_logit": -0.1496
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-response-style.R",
+    "generated_at": "2026-12-19T00:26:41+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/response-style-r1.dat",
+        "sha256": "11a40111b8c01d8e53f03f4c8ba48120fee413d5f823645d5875d508bf300047"
+      },
+      {
+        "path": "tests/equivalence/data/response-style-r2.dat",
+        "sha256": "5fee63d12469cdb3637a2f17df1c440a613c9adc56be61c976a0734e7ff8b7e0"
+      },
+      {
+        "path": "tests/equivalence/data/response-style-r3.dat",
+        "sha256": "1c99504171324b57744916c75589b9a7ef932abaa10726331c713eb929b7c6a1"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, run by the generator: ordinal dependents, a nominal Cluster and a nominal Style with one ~ers or ~mrs parameter for all items; ML (Bayes constants 0), tolerance 1e-10, 100 start sets; syntax and listings in equivalence/class-trees-response-styles/parity/<data>"
+  }
+}

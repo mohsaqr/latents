@@ -173,6 +173,9 @@
     },
     "mirt": {
       "authority": "open-source"
+    },
+    "glmnet": {
+      "authority": "open-source"
     }
   },
   "related": {
@@ -643,7 +646,14 @@
       "logLik.latents_growth_cluster_random()",
       "logLik.multilpa_known_class()",
       "parameter_inference.multilpa_known_class()",
-      "vcov.latents_known_mixture()"
+      "vcov.latents_known_mixture()",
+      "as.data.frame.latents_class_variables()",
+      "as.data.frame.latents_lasso_dif()",
+      "as.data.frame.latents_monte_carlo_sizes()",
+      "as.data.frame.latents_response_style()",
+      "logLik.latents_class_variables()",
+      "logLik.latents_response_style()",
+      "summary.latents_monte_carlo_sizes()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -774,12 +784,8 @@
       "summary.multilpa_ct_lta()": "tested in tests/testthat/test-lta-continuous-time.R against the fit's own tables; no declared external comparison yet",
       "get_transition_checks()": "tested in tests/testthat/test-transition-checks.R; no declared external comparison yet",
       "impute_from()": "tested in tests/testthat/test-imputation-pseudo-class.R; no declared external comparison yet",
-      "as.data.frame.latents_class_variables()": "tested in tests/testthat/test-class-variables.R; no declared external comparison yet",
-      "as.data.frame.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
       "as.data.frame.latents_descriptives()": "tested in tests/testthat/test-plot-descriptive.R; no declared external comparison yet",
       "as.data.frame.latents_imputations()": "tested in tests/testthat/test-imputation-pseudo-class.R; no declared external comparison yet",
-      "as.data.frame.latents_lasso_dif()": "tested in tests/testthat/test-lasso-dif.R; no declared external comparison yet",
-      "as.data.frame.latents_monte_carlo_sizes()": "tested in tests/testthat/test-monte-carlo-sizes.R; no declared external comparison yet",
       "as.data.frame.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "as.data.frame.latents_step_three()": "tested in tests/testthat/test-three-step-plot.R; no declared external comparison yet",
       "as.data.frame.summary_latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
@@ -789,8 +795,6 @@
       "get_results.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "get_results.summary_latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "get_results.summary_latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
-      "logLik.latents_class_variables()": "tested in tests/testthat/test-class-variables.R; no declared external comparison yet",
-      "logLik.latents_response_style()": "tested in tests/testthat/test-response-style.R; no declared external comparison yet",
       "logLik.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "nobs.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
       "nobs.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
@@ -803,7 +807,6 @@
       "summary.latents_class_tree()": "tested in tests/testthat/test-class-tree.R; no declared external comparison yet",
       "summary.latents_bayes()": "tested in tests/testthat/test-bayes-gibbs.R; no declared external comparison yet",
       "summary.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",
-      "summary.latents_monte_carlo_sizes()": "tested in tests/testthat/test-monte-carlo-sizes.R; no declared external comparison yet",
       "summary.latents_sequential_growth()": "tested in tests/testthat/test-growth-sequential.R; no declared external comparison yet",
       "summary.latents_lpa_distribution()": "tested in tests/testthat/test-lpa-distribution.R; no declared external comparison yet",
       "vcov.latents_fmm_two_level()": "tested in tests/testthat/test-factor-mixture-twolevel.R; no declared external comparison yet",

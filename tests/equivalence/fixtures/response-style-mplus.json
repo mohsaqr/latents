@@ -1,0 +1,678 @@
+{
+  "fit": [
+    {
+      "data": "r1",
+      "style": "extreme",
+      "log_likelihood": -10006.401,
+      "n_parameters": 33,
+      "aic": 20078.803,
+      "bic": 20246.775
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "log_likelihood": -6477.169,
+      "n_parameters": 23,
+      "aic": 13000.339,
+      "bic": 13113.217
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "log_likelihood": -12592.852,
+      "n_parameters": 40,
+      "aic": 25265.703,
+      "bic": 25478.232
+    }
+  ],
+  "parameters": [
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a1_2",
+      "estimate": -1.52
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a1_3",
+      "estimate": -1.206
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a1_4",
+      "estimate": -1.455
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a1_5",
+      "estimate": -0.13
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a2_2",
+      "estimate": -1.455
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a2_3",
+      "estimate": -1.099
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a2_4",
+      "estimate": -1.348
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a2_5",
+      "estimate": 0.09
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a3_2",
+      "estimate": -1.313
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a3_3",
+      "estimate": -1.079
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a3_4",
+      "estimate": -1.153
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a3_5",
+      "estimate": 0.263
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a4_2",
+      "estimate": -1.397
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a4_3",
+      "estimate": -0.88
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a4_4",
+      "estimate": -1.159
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a4_5",
+      "estimate": 0.178
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a5_2",
+      "estimate": -1.528
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a5_3",
+      "estimate": -1.116
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a5_4",
+      "estimate": -1.344
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a5_5",
+      "estimate": -0.073
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a6_2",
+      "estimate": -1.639
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a6_3",
+      "estimate": -1.171
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a6_4",
+      "estimate": -1.659
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "a6_5",
+      "estimate": -0.256
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b1_1",
+      "estimate": 0.828
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b2_1",
+      "estimate": 0.734
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b3_1",
+      "estimate": 0.705
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b4_1",
+      "estimate": 0.8
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b5_1",
+      "estimate": 0.794
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "b6_1",
+      "estimate": 1.001
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "parameter": "d",
+      "estimate": -2.037
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a1_2",
+      "estimate": 0.217
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a1_3",
+      "estimate": 0.123
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a1_4",
+      "estimate": -0.23
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a2_2",
+      "estimate": 0.158
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a2_3",
+      "estimate": 0.057
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a2_4",
+      "estimate": -0.147
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a3_2",
+      "estimate": 0.246
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a3_3",
+      "estimate": 0.143
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a3_4",
+      "estimate": 0.077
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a4_2",
+      "estimate": 0.142
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a4_3",
+      "estimate": -0.032
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a4_4",
+      "estimate": -0.56
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a5_2",
+      "estimate": 0.121
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a5_3",
+      "estimate": 0.068
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "a5_4",
+      "estimate": -0.305
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "b1_1",
+      "estimate": 0.925
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "b2_1",
+      "estimate": 0.533
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "b3_1",
+      "estimate": 1.034
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "b4_1",
+      "estimate": 1.139
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "b5_1",
+      "estimate": 1.12
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "parameter": "d",
+      "estimate": 1.496
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a1_2",
+      "estimate": -1.379
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a1_3",
+      "estimate": -1.102
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a1_4",
+      "estimate": -1.226
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a1_5",
+      "estimate": -0.132
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a2_2",
+      "estimate": -1.315
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a2_3",
+      "estimate": -0.953
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a2_4",
+      "estimate": -1.179
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a2_5",
+      "estimate": 0.26
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a3_2",
+      "estimate": -1.28
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a3_3",
+      "estimate": -1.058
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a3_4",
+      "estimate": -1.448
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a3_5",
+      "estimate": -0.251
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a4_2",
+      "estimate": -1.346
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a4_3",
+      "estimate": -1.046
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a4_4",
+      "estimate": -1.288
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a4_5",
+      "estimate": 0.096
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a5_2",
+      "estimate": -1.31
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a5_3",
+      "estimate": -1.04
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a5_4",
+      "estimate": -1.314
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a5_5",
+      "estimate": -0.067
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a6_2",
+      "estimate": -1.252
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a6_3",
+      "estimate": -0.849
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a6_4",
+      "estimate": -1.248
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "a6_5",
+      "estimate": -0.008
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b1_1",
+      "estimate": 1.533
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b1_2",
+      "estimate": 0.001
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b2_1",
+      "estimate": 0.918
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b2_2",
+      "estimate": -0.031
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b3_1",
+      "estimate": 1.642
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b3_2",
+      "estimate": 0.121
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b4_1",
+      "estimate": -0.086
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b4_2",
+      "estimate": 1.295
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b5_1",
+      "estimate": 0.048
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b5_2",
+      "estimate": 1.667
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b6_1",
+      "estimate": 0.042
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "b6_2",
+      "estimate": 1.399
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "parameter": "d",
+      "estimate": -1.74
+    }
+  ],
+  "proportions": [
+    {
+      "data": "r1",
+      "style": "extreme",
+      "class_variable": "c",
+      "class": 1,
+      "proportion": 0.53848
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "class_variable": "c",
+      "class": 2,
+      "proportion": 0.46152
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "class_variable": "s",
+      "class": 1,
+      "proportion": 0.40402
+    },
+    {
+      "data": "r1",
+      "style": "extreme",
+      "class_variable": "s",
+      "class": 2,
+      "proportion": 0.59598
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "class_variable": "c",
+      "class": 1,
+      "proportion": 0.42495
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "class_variable": "c",
+      "class": 2,
+      "proportion": 0.57505
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "class_variable": "s",
+      "class": 1,
+      "proportion": 0.62108
+    },
+    {
+      "data": "r2",
+      "style": "midpoint",
+      "class_variable": "s",
+      "class": 2,
+      "proportion": 0.37892
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "class_variable": "c",
+      "class": 1,
+      "proportion": 0.30433
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "class_variable": "c",
+      "class": 2,
+      "proportion": 0.38675
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "class_variable": "c",
+      "class": 3,
+      "proportion": 0.30892
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "class_variable": "s",
+      "class": 1,
+      "proportion": 0.46266
+    },
+    {
+      "data": "r3",
+      "style": "extreme",
+      "class_variable": "s",
+      "class": 2,
+      "proportion": 0.53734
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-response-style.R",
+    "generated_at": "2026-12-19T00:26:11+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/response-style-r1.dat",
+        "sha256": "11a40111b8c01d8e53f03f4c8ba48120fee413d5f823645d5875d508bf300047"
+      },
+      {
+        "path": "tests/equivalence/data/response-style-r2.dat",
+        "sha256": "5fee63d12469cdb3637a2f17df1c440a613c9adc56be61c976a0734e7ff8b7e0"
+      },
+      {
+        "path": "tests/equivalence/data/response-style-r3.dat",
+        "sha256": "1c99504171324b57744916c75589b9a7ef932abaa10726331c713eb929b7c6a1"
+      }
+    ],
+    "source": "Mplus 9.1.1 run by the generator: NOMINAL items, two independent class variables (PARAMETERIZATION = LOGLINEAR), every nominal logit written in MODEL CONSTRAINT as the adjacent-category model with a response-style term; ML, STARTS = 200 50 around the generating values, PROCESSORS = 1; inputs and outputs in equivalence/class-trees-response-styles/parity/<data>"
+  }
+}
