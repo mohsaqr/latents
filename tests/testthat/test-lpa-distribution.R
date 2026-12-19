@@ -315,3 +315,33 @@ test_that("the skew-normal EM raises the likelihood and reaches a stationary poi
                   what = "fit")$n_parameters, 1L + 6L + 6L + 3L)
   expect_output(print(fit), "skew-normal profiles")
 })
+
+test_that("skew-normal starts put the skew along the profile's leading axis", {
+  y <- as.matrix(sn_design())
+  design <- list(distribution = "skew_normal", variance_model = "varying",
+                 covariance_model = "full")
+  hard <- outer(rep(1:2, each = 150L), 1:2, `==`) + 0
+  start <- .lpa_sn_start(y, hard, design)
+  first <- y[1:150, ]
+  covariance <- stats::cov(first) * 149 / 150
+  axis <- eigen(covariance, symmetric = TRUE)$vectors[, 1L]
+  # Parallel to the leading axis, towards the longer tail of the projection.
+  expect_equal(abs(sum(start$skews[1L, ] * axis)), sqrt(sum(start$skews[1L, ]^2)),
+               tolerance = 1e-10)
+  projection <- drop(sweep(first, 2L, colMeans(first)) %*% start$skews[1L, ])
+  expect_gt(sum(projection^3), 0)
+  # The start reproduces the profile's mean and covariance:
+  # mean = location + skew sqrt(2 / pi), covariance = scale + (1 - 2 / pi) skew skew'.
+  expect_equal(start$means[1L, ] + start$skews[1L, ] * sqrt(2 / pi), unname(colMeans(first)),
+               tolerance = 1e-10)
+  expect_equal(start$scales[[1L]] + (1 - 2 / pi) * tcrossprod(start$skews[1L, ]),
+               unname(covariance), tolerance = 1e-10)
+  expect_true(all(eigen(start$scales[[1L]], symmetric = TRUE, only.values = TRUE)$values > 0))
+  # Reversing a profile turns its skew and keeps its mean and the other profile.
+  turned <- .lpa_sn_start(y, hard, design, reversed = c(TRUE, FALSE))
+  expect_equal(turned$skews[1L, ], -start$skews[1L, ], tolerance = 1e-12)
+  expect_equal(turned$skews[2L, ], start$skews[2L, ], tolerance = 1e-12)
+  expect_equal(turned$means[1L, ] + turned$skews[1L, ] * sqrt(2 / pi), unname(colMeans(first)),
+               tolerance = 1e-10)
+  expect_error(.lpa_sn_start(y, hard, design, reversed = TRUE), "one TRUE or FALSE per profile")
+})
