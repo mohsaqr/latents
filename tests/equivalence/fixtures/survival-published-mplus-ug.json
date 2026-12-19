@@ -1,0 +1,93 @@
+{
+  "fit": [
+    {
+      "example": "ex6.19",
+      "n": 500,
+      "log_likelihood": -726.559,
+      "scaling_correction": 0.995,
+      "n_parameters": 5,
+      "bic": 1484.19
+    },
+    {
+      "example": "ex6.20",
+      "n": 50,
+      "log_likelihood": 5.099,
+      "scaling_correction": 1.2492,
+      "n_parameters": 1,
+      "bic": -6.285
+    }
+  ],
+  "parameters": [
+    {
+      "example": "ex6.19",
+      "section": "F ON",
+      "name": "X",
+      "estimate": 0.597,
+      "se": 0.07
+    },
+    {
+      "example": "ex6.19",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 2.047,
+      "se": 0.138
+    },
+    {
+      "example": "ex6.19",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.455,
+      "se": 0.125
+    },
+    {
+      "example": "ex6.19",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.106,
+      "se": 0.129
+    },
+    {
+      "example": "ex6.19",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.762,
+      "se": 0.137
+    },
+    {
+      "example": "ex6.20",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.494,
+      "se": 0.262
+    }
+  ],
+  "posted": [
+    {
+      "example": "ex6.19",
+      "url": "https://www.statmodel.com/usersguide/chap6/ex6.19.html",
+      "sha256": "2a31ee7fdc18adce90bc698de025395e325200b71a83317b1cc81147d1d2292a"
+    },
+    {
+      "example": "ex6.20",
+      "url": "https://www.statmodel.com/usersguide/chap6/ex6.20.html",
+      "sha256": "72a591be006f343ca5a625f583cdeac9675647ca799a46a02bf820e693794558"
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "8.8",
+    "generated_by": "tests/equivalence/fixtures/make-survival-published.R",
+    "generated_at": "2026-12-18T23:59:50+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-ex6.19.dat",
+        "sha256": "0023d1373d5e875b1a160fcc5a159f1fa54225f41b4648f83dc4e37052f6b7a7"
+      },
+      {
+        "path": "tests/equivalence/data/survival-ex6.20.dat",
+        "sha256": "788d4d738362d4e020b02367f1b078e6ef2aa6e9f8633665a62be1b46a350705"
+      }
+    ],
+    "source": "Mplus User's Guide examples 6.19 and 6.20: the outputs posted at statmodel.com/usersguide/chap6 (Mplus 8.8, 04/19/2022), read from the pages named in `posted`; data as shipped with Mplus 9.1.1"
+  }
+}
