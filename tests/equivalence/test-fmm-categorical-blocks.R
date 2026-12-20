@@ -242,3 +242,76 @@ test_that("the class and marginal response probabilities agree with randomLCA's"
                    quantity = "response probabilities averaged over both random effects (randomLCA's calcMargProb())",
                    tolerance = 1e-3, key = "key")
 })
+
+# ---------------------------------------------------------------------------
+# An independent sum of the likelihood, written here from the model and not
+# from the package's code: for each response pattern and class a trapezoid
+# sum over the subject factor (201 points from -10 to 10 standard
+# deviations) of the product over blocks of a trapezoid sum over the block
+# factor (the same rule), a missing response contributing a factor of one.
+# It is given the fit's estimates as the tables report them
+# (profile_probabilities, thresholds, loadings, factor_covariances) and
+# compared with the fit's log likelihood on the three data sets of the Mplus
+# comparison below: simulated_free and simulated_constant (above) and
+# simulated_missing, the kit's design C (n = 1000) in which subjects miss
+# whole blocks (fmm()'s `missing = "fiml"`).
+#
+# Tolerance, fixed before the comparison: the trapezoid sum of an analytic
+# integrand with Gaussian tails at a spacing of a tenth of a standard
+# deviation is exact to rounding, and fmm() settles its integral to 1e-9 per
+# observed value: 1e-5 on the log likelihood of about a thousand subjects.
+simulated_c <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-c.dat"),
+                                 header = TRUE)
+block_data <- list(simulated_free = simulated_a, simulated_constant = simulated_b,
+                   simulated_missing = simulated_c)
+block_fits <- list(simulated_free = fits$simulated_free, simulated_constant = rasch_fit,
+                   simulated_missing = fit_blocks(simulated_c, 3L, n_starts = 4,
+                                                  missing = "fiml"))
+independent_log_likelihood <- function(fit, data, points = 201L) {
+  thresholds <- get_results(fit, "thresholds")
+  loadings <- get_results(fit, "loadings")
+  variances <- get_results(fit, "factor_covariances")
+  shares <- get_results(fit, "profile_probabilities")$probability
+  items <- names(data)
+  cut <- function(k, item) thresholds$threshold[thresholds$profile == k & thresholds$indicator == item]
+  slope <- function(item) loadings$loading[loadings$profile == 1 & loadings$indicator == item]
+  psi <- variances$covariance[variances$factor == "factor_1" & variances$profile == 1]
+  omega <- variances$covariance[variances$factor == "block" & variances$profile == 1]
+  z <- seq(-10, 10, length.out = points)
+  weight <- stats::dnorm(z) * (z[2] - z[1])
+  total <- outer(sqrt(psi) * z, sqrt(omega) * z, `+`)
+  key <- do.call(paste, data)
+  patterns <- data[!duplicated(key), , drop = FALSE]
+  counts <- as.vector(table(factor(key, levels = unique(key))))
+  likelihood <- vapply(seq_len(nrow(patterns)), function(row) {
+    u <- unlist(patterns[row, ])
+    sum(vapply(seq_along(shares), function(k) {
+      per_block <- vapply(fit$blocks, function(block) {
+        answered <- block[!is.na(u[block])]
+        product <- Reduce(`*`, lapply(answered, function(item) {
+          p <- stats::plogis(slope(item) * total - cut(k, item))
+          if (u[[item]] == max(data[[item]], na.rm = TRUE)) p else 1 - p
+        }), matrix(1, points, points))
+        drop(product %*% weight)
+      }, numeric(points))
+      shares[k] * sum(weight * apply(per_block, 1L, prod))
+    }, numeric(1)))
+  }, numeric(1))
+  sum(counts * log(likelihood))
+}
+
+test_that("the log likelihood of fmm() with blocks is an independent nested trapezoid sum's", {
+  chosen <- names(block_fits)
+  expect_reference(
+    data.frame(case = chosen, log_likelihood = vapply(chosen, function(case) {
+      as.numeric(logLik(block_fits[[case]]))
+    }, numeric(1))),
+    data.frame(case = chosen, log_likelihood = vapply(chosen, function(case) {
+      independent_log_likelihood(block_fits[[case]], block_data[[case]])
+    }, numeric(1))),
+    reference = "independent: nested trapezoid sum over the subject and block factors, written in the test from the model",
+    covers = c("fmm()", "logLik.latents_fmm_categorical()",
+               "get_results.latents_fmm_categorical()"),
+    quantity = "log likelihood at the fit's estimates (tables), three data sets, one with missing blocks",
+    tolerance = 1e-5, key = "case")
+})
