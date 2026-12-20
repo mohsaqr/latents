@@ -299,7 +299,21 @@ simulate.latents_mixture_regression <- function(object, nsim = 1, seed = NULL, .
       }))
       .latents_draw_rows(probabilities)
     })
-  classes <- pmin(classes, spec$n_classes)
+  .mixture_draw_outcome(spec, params, pmin(classes, spec$n_classes))
+}
+
+#' One simulated outcome vector given each row's class
+#'
+#' The outcome's part of `.mixture_draw()`, which a model with several
+#' outcomes (R/simulate-regressions.R) calls once per outcome with the
+#' classes of the units.
+#' @param spec The model specification.
+#' @param params The parameter list.
+#' @param classes Each row's class.
+#' @return One value per row: a number, or a category as
+#'   `.ordinal_categories()` gives it.
+#' @noRd
+.mixture_draw_outcome <- function(spec, params, classes) {
   if (identical(spec$family, "ordinal")) return(.ordinal_draw(spec, params, classes))
   if (identical(spec$family, "nominal")) return(.nominal_draw(spec, params, classes))
   eta <- .mixture_linear_predictors(spec, params)[cbind(seq_len(spec$n),

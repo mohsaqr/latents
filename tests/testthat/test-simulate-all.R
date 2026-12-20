@@ -445,15 +445,3 @@ test_that("simulate() draws a Poisson growth mixture with its lognormal means", 
   }, numeric(1))
   expect_lt(max(z), 5)
 })
-
-test_that("families without a draw refuse by class", {
-  refused <- c("latents_multivariate_regression", "latents_growth_two_part",
-               "latents_survival_mixture", "latents_known_mixture")
-  invisible(lapply(refused, function(class) {
-    expect_error(simulate(structure(list(), class = class)),
-                 class = "latents_unsupported_simulation")
-  }))
-  two_part <- structure(list(), class = c("latents_growth_two_part",
-                                          "latents_growth_integrated"))
-  expect_error(simulate(two_part), class = "latents_unsupported_simulation")
-})

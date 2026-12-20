@@ -196,36 +196,24 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
 
 #' Refuse a fit family simulate() has no draw for
 #'
-#' A classed refusal in place of the generic's "no applicable method": the
-#' several-outcome regressions, the integrated and two-part growth models and
-#' the regressions with known classes have no draw yet; a survival mixture
-#' describes the time to an event and not the censoring a data set also needs.
+#' A classed refusal in place of the generic's "no applicable method": a
+#' two-level factor mixture and a mixture with a class variable per outcome
+#' have no draw yet. (The regressions with known classes, the two-part growth
+#' mixtures, the survival mixtures and the regressions with several outcomes
+#' are drawn in R/simulate-regressions.R.)
 #' @param object A fitted model.
 #' @param nsim,seed,... Unused.
 #' @return Nothing: raises `latents_unsupported_simulation`.
 #' @noRd
 .latents_simulate_unsupported <- function(object, nsim = 1, seed = NULL, ...) {
-  reason <- if (inherits(object, "latents_survival_mixture")) {
-    paste("a mixture of survival models: a draw needs a censoring distribution,",
-          "which the model does not describe")
-  } else if (inherits(object, "latents_multivariate_regression")) {
-    "a mixture regression with several outcomes"
-  } else if (inherits(object, "latents_fmm_two_level")) {
+  reason <- if (inherits(object, "latents_fmm_two_level")) {
     "a two-level factor mixture"
-  } else if (inherits(object, "latents_sequential_growth")) {
-    "a mixture with a class variable per outcome"
-  } else if (inherits(object, "latents_growth_two_part")) {
-    "a two-part growth mixture"
   } else {
-    "a mixture regression with known classes"
+    "a mixture with a class variable per outcome"
   }
   stop(errorCondition(sprintf("simulate() is not implemented for %s.", reason),
                       class = "latents_unsupported_simulation", call = NULL))
 }
-
-#' @noRd
-#' @export
-simulate.latents_multivariate_regression <- .latents_simulate_unsupported
 
 #' @noRd
 #' @export
@@ -234,18 +222,6 @@ simulate.latents_sequential_growth <- .latents_simulate_unsupported
 #' @noRd
 #' @export
 simulate.latents_fmm_two_level <- .latents_simulate_unsupported
-
-#' @noRd
-#' @export
-simulate.latents_growth_two_part <- .latents_simulate_unsupported
-
-#' @noRd
-#' @export
-simulate.latents_survival_mixture <- .latents_simulate_unsupported
-
-#' @noRd
-#' @export
-simulate.latents_known_mixture <- .latents_simulate_unsupported
 
 #' One simulated outcome vector from a growth mixture with integrated random
 #' effects
