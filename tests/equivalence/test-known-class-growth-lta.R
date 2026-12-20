@@ -77,8 +77,10 @@ transition_long <- function(wide, prefix, occasions, items) {
 # S, LatentClass "h.k" for known class h and class k, or "k" when the means are
 # the same in every known class), classes paired on the intercepts of known
 # class 1. `scale` turns latents' robust errors into Mplus's MLR errors.
-growth_mean_rows <- function(fit, printed, known_levels, label, vcov_type = NULL, scale = 1) {
-  coefficients <- as.data.frame(fit, vcov_type = vcov_type)
+# `coefficients`: the coefficient table the values are read from (the fit's by
+# default; the summary's in expect_summary_tables()).
+growth_mean_rows <- function(fit, printed, known_levels, label, vcov_type = NULL, scale = 1,
+                             coefficients = as.data.frame(fit, vcov_type = vcov_type)) {
   # Sections under MODEL c are read as "C#k", under patterns as "h.k".
   printed$latent_class <- sub("^C#([0-9]+)$", "\\1", printed$latent_class)
   means <- printed[printed$header %in% c("Intercepts", "Means") & printed$parameter %in% c("I", "S") &
@@ -100,6 +102,10 @@ growth_mean_rows <- function(fit, printed, known_levels, label, vcov_type = NULL
              estimate = mapply(value, means$h, means$k, means$parameter, MoreArgs = list(perm = perm)),
              se = scale * mapply(value, means$h, means$k, means$parameter,
                                  MoreArgs = list(perm = perm, column = "std_error")),
+             conf_low = mapply(value, means$h, means$k, means$parameter,
+                               MoreArgs = list(perm = perm, column = "conf_low")),
+             conf_high = mapply(value, means$h, means$k, means$parameter,
+                                MoreArgs = list(perm = perm, column = "conf_high")),
              expected_estimate = means$estimate, expected_se = means$se)
 }
 
@@ -215,6 +221,62 @@ growth_covers <- c("mixture_regression()", "as.data.frame.latents_known_mixture(
 lta_covers <- c("lta()", "parameter_inference.multilpa_transitions()",
                 "get_results.multilpa_known_transitions()", "as.data.frame.multilpa_known_transitions()")
 
+# The tables of summary() of a known-class growth mixture against the same
+# Mplus output: the coefficient table through as.data.frame() and through
+# get_results() of the summary (growth-factor means, their standard errors
+# and, for errors Mplus prints on latents' scale, the 95% Wald limits formed
+# from Mplus's printed estimate and error), the fit table (parameter count,
+# log likelihood, AIC and BIC) and the known classes' proportions.
+# Tolerances: half a unit of Mplus's third decimal; a limit adds 1.96 such
+# half units of the error to that of the estimate, 0.0015.
+expect_summary_tables <- function(fit, model, known_levels, label, se_note, vcov_type = NULL,
+                                  scale = 1) {
+  result <- summary(fit, vcov_type = vcov_type)
+  sources <- list(
+    list(table = as.data.frame(result), via = "as.data.frame() of the summary",
+         covers = c("mixture_regression()", "summary.latents_known_mixture()",
+                    "as.data.frame.summary_latents_known_mixture()")),
+    list(table = as.data.frame(get_results(result, "coefficients")),
+         via = "get_results() of the summary",
+         covers = c("mixture_regression()", "summary.latents_known_mixture()",
+                    "get_results.summary_latents_known_mixture()")))
+  invisible(lapply(sources, function(source) {
+    rows <- growth_mean_rows(fit, mplus_rows(model), known_levels, label, scale = scale,
+                             coefficients = source$table)
+    expect_reference(rows[c("key", "estimate")],
+                     stats::setNames(rows[c("key", "expected_estimate")], c("key", "estimate")),
+                     reference = mplus_known, covers = source$covers, tolerance = 0.0005,
+                     key = "key",
+                     quantity = sprintf("growth-factor means, %s, %s", source$via, model))
+    expect_reference(rows[c("key", "se")],
+                     stats::setNames(rows[c("key", "expected_se")], c("key", "se")),
+                     reference = mplus_known, covers = source$covers, tolerance = 0.0005,
+                     key = "key", quantity = sprintf("%s, %s, %s", se_note, source$via, model))
+    if (scale == 1) {
+      half <- stats::qnorm(0.975) * rows$expected_se
+      expect_reference(c(rows$conf_low, rows$conf_high),
+                       c(rows$expected_estimate - half, rows$expected_estimate + half),
+                       reference = mplus_known, covers = source$covers, tolerance = 0.0015,
+                       key = c(paste(rows$key, "low"), paste(rows$key, "high")),
+                       quantity = sprintf("95%% Wald limits of the growth-factor means, %s, %s",
+                                          source$via, model))
+    }
+  }))
+  table_covers <- sources[[2L]]$covers
+  statistics <- as.data.frame(get_results(result, "fit"))
+  expected <- mplus_known$fit[mplus_known$fit$model == model, ]
+  expect_reference(statistics$n_parameters, expected$n_parameters, reference = mplus_known,
+                   covers = table_covers, tolerance = 0,
+                   quantity = sprintf("number of free parameters, summary's fit table, %s", model))
+  measures <- c("log_likelihood", "aic", "bic")
+  expect_reference(unlist(statistics[measures]), unlist(expected[measures]),
+                   reference = mplus_known, covers = table_covers, tolerance = 0.0005,
+                   key = measures,
+                   quantity = sprintf("log likelihood, AIC and BIC, summary's fit table, %s", model))
+  expect_known_shares(model, as.data.frame(get_results(result, "known_classes"))$proportion,
+                      FALSE, table_covers)
+}
+
 growth_statistics <- function(fit) {
   statistics <- as.data.frame(get_results(fit, "fit"))
   list(n_parameters = attr(logLik(fit), "df"), log_likelihood = as.numeric(logLik(fit)),
@@ -257,6 +319,9 @@ test_that("User's Guide ex8.8, a growth mixture with a known class, is Mplus 9.1
                      "MLR standard errors (latents' robust times sqrt((n - 1) / n))")
   expect_known_shares("ex8.8", summary(fit)[["known_classes"]]$proportion, FALSE,
                       c("mixture_regression()", "summary.latents_known_mixture()"))
+  expect_summary_tables(fit, "ex8.8", c("0", "1"), "ex8.8",
+                        "MLR standard errors (latents' robust times sqrt((n - 1) / n))",
+                        vcov_type = "robust", scale = sqrt((n - 1) / n))
 })
 
 test_that("case 19's growth models with three known classes are Mplus 9.1.1's", {
@@ -273,6 +338,8 @@ test_that("case 19's growth models with three known classes are Mplus 9.1.1's", 
                      growth_covers, "observed-information standard errors")
   expect_known_shares("known-growth-lcgameas", summary(lcga)[["known_classes"]]$proportion, FALSE,
                       c("mixture_regression()", "summary.latents_known_mixture()"))
+  expect_summary_tables(lcga, "known-growth-lcgameas", c("1", "2", "3"), "lcgameas",
+                        "observed-information standard errors")
   gmm <- do.call(mixture_regression, c(list(y ~ time + x + x:time, long, n_classes = 2L, id = "id",
                                             class_level = "group", random = ~ time,
                                             random_covariance = "equal", variance = "occasion",
@@ -281,6 +348,8 @@ test_that("case 19's growth models with three known classes are Mplus 9.1.1's", 
   expect_mplus_model("known-growth-gmmvar", growth_statistics(gmm),
                      growth_mean_rows(gmm, mplus_rows("known-growth-gmmvar"), c("1", "2", "3"), "gmmvar"),
                      growth_covers, "observed-information standard errors")
+  expect_summary_tables(gmm, "known-growth-gmmvar", c("1", "2", "3"), "gmmvar",
+                        "observed-information standard errors")
 })
 
 test_that("case 19's transition models with known classes are Mplus 9.1.1's", {
@@ -342,6 +411,8 @@ test_that("case 19's small twins are Mplus 9.1.1's", {
                      growth_mean_rows(fit, mplus_rows("known-growth-demo-lcgameas"), c("1", "2"),
                                       "demo lcgameas"),
                      growth_covers, "observed-information standard errors")
+  expect_summary_tables(fit, "known-growth-demo-lcgameas", c("1", "2"), "demo lcgameas",
+                        "observed-information standard errors")
   transitions <- utils::read.table(reference_data("data/known-class-lta-demo.dat"))
   names(transitions) <- c("u11", "u12", "u21", "u22", "g")
   items <- c("v1", "v2")
