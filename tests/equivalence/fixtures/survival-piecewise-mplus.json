@@ -1,0 +1,393 @@
+{
+  "fit": [
+    {
+      "run": "pw2weibull",
+      "log_likelihood": -1657.645,
+      "n_parameters": 9,
+      "bic": 3375.452
+    },
+    {
+      "run": "pw2weibullmlr",
+      "log_likelihood": -1657.645,
+      "n_parameters": 9,
+      "bic": 3375.452
+    },
+    {
+      "run": "pw2loglogistic",
+      "log_likelihood": -1876.919,
+      "n_parameters": 10,
+      "bic": 3820.685
+    }
+  ],
+  "parameters": [
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.814,
+      "se": 0.079
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0.0,
+      "se": 0.0
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -1.157,
+      "se": 0.063
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 3.821,
+      "se": 0.172
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": 0.85,
+      "se": 0.103
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.2,
+      "se": 0.094
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.006,
+      "se": 0.001
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.025,
+      "se": 0.004
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.058,
+      "se": 0.007
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.207,
+      "se": 0.017
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.006,
+      "se": 0.001
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.025,
+      "se": 0.004
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.058,
+      "se": 0.007
+    },
+    {
+      "run": "pw2weibull",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.207,
+      "se": 0.017
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.814,
+      "se": 0.061
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0.0,
+      "se": 0.0
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -1.157,
+      "se": 0.063
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 3.821,
+      "se": 0.15
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": 0.85,
+      "se": 0.1
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.2,
+      "se": 0.092
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.006,
+      "se": 0.001
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.025,
+      "se": 0.004
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.058,
+      "se": 0.006
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.207,
+      "se": 0.012
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.006,
+      "se": 0.001
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.025,
+      "se": 0.004
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.058,
+      "se": 0.006
+    },
+    {
+      "run": "pw2weibullmlr",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.207,
+      "se": 0.012
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.429,
+      "se": 0.076
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 0.0,
+      "se": 0.0
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "T ON",
+      "name": "X",
+      "estimate": -0.767,
+      "se": 0.071
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "T",
+      "estimate": 2.265,
+      "se": 0.207
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Categorical Latent Variables",
+      "section": "C#1 ON",
+      "name": "Z",
+      "estimate": 1.093,
+      "se": 0.171
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "C#1",
+      "estimate": -0.078,
+      "se": 0.141
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.03,
+      "se": 0.007
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.05,
+      "se": 0.01
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.061,
+      "se": 0.011
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.068,
+      "se": 0.008
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 1",
+      "section": "Base Hazard Parameters",
+      "name": "T#5",
+      "estimate": 0.074,
+      "se": 0.007
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.03,
+      "se": 0.007
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.05,
+      "se": 0.01
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.061,
+      "se": 0.011
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.068,
+      "se": 0.008
+    },
+    {
+      "run": "pw2loglogistic",
+      "block": "Latent Class 2",
+      "section": "Base Hazard Parameters",
+      "name": "T#5",
+      "estimate": 0.074,
+      "se": 0.007
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-piecewise-mplus.py",
+    "generated_at": "2026-12-20T23:24:39+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull.csv",
+        "sha256": "f1439be698c79bb1a4b450d0b9653c4dd6f63c10dee4f5dbed65f8cbfb4acdac"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-loglogistic.csv",
+        "sha256": "8853aef5560c9159824ee61af43c24609f7708ee2104b6efdb2e23d6c0a7d65b"
+      }
+    ],
+    "source": "Mplus 9.1.1, kit equivalence/piecewise-exponential/mplus (*.inp, *.out)"
+  }
+}

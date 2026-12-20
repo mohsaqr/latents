@@ -187,3 +187,82 @@ test_that("User's Guide example 6.21, a parametric proportional hazards model, i
                    tolerance = 0.0005, key = key,
                    quantity = "robust (MLR) standard errors of the baseline hazards, ex6.21")
 })
+
+
+mplus <- reference_fixture("fixtures/survival-piecewise-mplus.json")
+mplus_fit <- function(run) mplus$fit[mplus$fit$run == run, , drop = FALSE]
+mplus_value <- function(run, block, section, name, column = "estimate") {
+  rows <- mplus$parameters[mplus$parameters$run == run & mplus$parameters$block == block &
+                             mplus$parameters$section == section &
+                             mplus$parameters$name == name, , drop = FALSE]
+  stopifnot("one Mplus row per parameter" = nrow(rows) == 1L)
+  rows[[column]]
+}
+
+# latents' estimates in Mplus's layout: log hazard = log(base hazard of the
+# interval) + [t] of the class + slope x, Mplus's class 1 the reference; the
+# membership logit is that of Mplus's class 1. Mplus's class 1 is latents'
+# class with the nearer slope; when it is latents' class 2, the reference
+# moves: the intercept changes sign and joins the log baseline hazards.
+in_mplus_layout <- function(fit, run) {
+  estimates <- coef(fit)
+  covariance <- vcov(fit)
+  slope <- function(class, column = "estimate") {
+    mplus_value(run, sprintf("Latent Class %d", class), "T ON", "X", column)
+  }
+  first <- which.min(abs(estimates[c("class_1:x", "class_2:x")] - slope(1L)))
+  classes <- c(first, 3L - first)
+  sign <- if (first == 1L) 1 else -1
+  baseline <- grep("^log_baseline:", names(estimates), value = TRUE)
+  shift <- if (first == 1L) 0 else estimates[["class_2:(Intercept)"]]
+  hazard <- exp(estimates[baseline] + shift)
+  log_hazard_variance <- diag(covariance)[baseline] + if (first == 1L) 0 else
+    covariance["class_2:(Intercept)", "class_2:(Intercept)"] +
+      2 * covariance[baseline, "class_2:(Intercept)"]
+  names <- c(sprintf("class_%d:x", classes), "class_2:(Intercept)",
+             "membership:class_2:(Intercept)", "membership:class_2:z")
+  list(key = c("x, class 1", "x, class 2", "intercept, class 2", "logit of class 1",
+               "logit of class 1 on z", paste("base hazard", seq_along(baseline))),
+       estimate = unname(c(estimates[names] * c(1, 1, sign, -sign, -sign), hazard)),
+       se = unname(c(sqrt(diag(covariance)[names]), hazard * sqrt(log_hazard_variance))),
+       mplus = function(column) {
+         c(slope(1L, column), slope(2L, column),
+           mplus_value(run, "Latent Class 2", "Intercepts", "T", column),
+           mplus_value(run, "Categorical Latent Variables", "Intercepts", "C#1", column),
+           mplus_value(run, "Categorical Latent Variables", "C#1 ON", "Z", column),
+           vapply(seq_along(baseline), function(j) {
+             mplus_value(run, "Latent Class 1", "Base Hazard Parameters",
+                         sprintf("T#%d", j), column)
+           }, numeric(1)))
+       })
+}
+
+test_that("a two-class piecewise exponential mixture is Mplus's parametric baseline hazard", {
+  cases <- list(list(run = "pw2weibull", data = "weibull", vcov_type = "observed"),
+                list(run = "pw2weibullmlr", data = "weibull", vcov_type = "robust"),
+                list(run = "pw2loglogistic", data = "loglogistic", vcov_type = "observed"))
+  invisible(lapply(cases, function(case) {
+    fit <- two_class_piecewise(case$data, vcov_type = case$vcov_type)
+    ours <- in_mplus_layout(fit, case$run)
+    # Mplus's MLR error is the sandwich without the n / (n - 1) factor.
+    shrink <- if (case$vcov_type == "robust") sqrt((nobs(fit) - 1) / nobs(fit)) else 1
+    # Three printed decimals: half a unit of the last one.
+    expect_reference(as.numeric(logLik(fit)), mplus_fit(case$run)$log_likelihood,
+                     reference = mplus, covers = fit_covers, tolerance = 0.0005,
+                     quantity = sprintf("log likelihood (%s)", case$run))
+    expect_reference(as.data.frame(get_results(fit, "fit"))$bic, mplus_fit(case$run)$bic,
+                     reference = mplus,
+                     covers = c("mixture_regression()", "get_results.latents_survival_mixture()"),
+                     tolerance = 0.001, quantity = sprintf("BIC (%s)", case$run))
+    expect_reference(length(coef(fit)), as.integer(mplus_fit(case$run)$n_parameters),
+                     reference = mplus, covers = estimate_covers, tolerance = 0,
+                     quantity = sprintf("number of free parameters (%s)", case$run))
+    expect_reference(ours$estimate, ours$mplus("estimate"), reference = mplus,
+                     covers = estimate_covers, tolerance = 0.0005, key = ours$key,
+                     quantity = sprintf("estimates in Mplus's layout (%s)", case$run))
+    expect_reference(ours$se * shrink, ours$mplus("se"), reference = mplus, covers = error_covers,
+                     tolerance = 0.0005, key = ours$key,
+                     quantity = sprintf("standard errors, %s information (%s)",
+                                        case$vcov_type, case$run))
+  }))
+})
