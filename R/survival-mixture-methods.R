@@ -1,6 +1,6 @@
 # Tables, accessors and S3 methods of continuous-time survival mixtures
 # (mixture_regression(family = "exponential", "weibull", "lognormal",
-# "loglogistic" or "cox")).
+# "loglogistic", "cox" or "piecewise_exponential")).
 
 #' Mixtures of survival regressions
 #'
@@ -37,6 +37,18 @@
 #'     `"baseline"` has the jumps. A baseline of its own for every class is
 #'     not offered: with the survival time as the only outcome, that
 #'     likelihood is maximized by giving each event time's jump to one class.}
+#'   \item{`"piecewise_exponential"`}{The same proportional hazards with a
+#'     parametric baseline that is constant between the cut points given in
+#'     `breaks`: \eqn{h_0(t) = h_j}{h0(t) = h_j} for \eqn{a_{j-1} < t \le
+#'     a_j}{a_(j-1) < t <= a_j}, the first interval starting at zero and the
+#'     last one open-ended (Friedman, 1982), as Mplus's `SURVIVAL = t (...)`
+#'     with `BASEHAZARD = ON` and Latent GOLD's `exponential upper = (...)`.
+#'     The hazards of the intervals are shared by the classes and counted
+#'     among the parameters (`coef()` has their logs, `log_baseline:1`, ...);
+#'     `"baseline"` has one row per interval. Without `breaks` the baseline is
+#'     one constant, the exponential model in its hazard metric. Every
+#'     interval must hold an event (`latents_bad_data` otherwise). Being
+#'     parametric, the model is identified without predictors.}
 #'   \item{`"discrete_survival"`}{The discrete-time model of Muthen and Masyn
 #'     (2005): the time is the number of the period (1, 2, ...) of the event
 #'     or the censoring, and the hazard of period \eqn{j} is \eqn{\mathrm{logit}\,
@@ -138,7 +150,8 @@
 #'   `std_error`, `statistic`, `p_value`, `conf_low`, `conf_high`),
 #'   `"scales"`, `"hazard_ratios"`, `"time_ratios"`, `"survival"` (one row
 #'   per class and time: `survival`, `conf_low`, `conf_high`,
-#'   `cumulative_hazard`), `"baseline"` (Cox: one row per event time),
+#'   `cumulative_hazard`), `"baseline"` (Cox: one row per event time;
+#'   piecewise exponential: one row per interval),
 #'   `"classes"`, `"membership"`, `"fit"`, `"assignments"` and `"starts"`.
 #'   `print()`, `summary()`, `plot()`, `predict()`, `as.data.frame()`,
 #'   `coef()`, `vcov()`, `confint()`, `logLik()`, `nobs()` and
@@ -152,6 +165,9 @@
 #' Breslow, N. E. (1972). Contribution to the discussion of the paper by
 #' D. R. Cox. Journal of the Royal Statistical Society, Series B, 34,
 #' 216-217.
+#'
+#' Friedman, M. (1982). Piecewise exponential models for survival data with
+#' covariates. The Annals of Statistics, 10(1), 101-113.
 #'
 #' Kalbfleisch, J. D., & Prentice, R. L. (2002). The statistical analysis of
 #' failure time data (2nd ed.). Wiley.
@@ -384,6 +400,11 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
     cumulative <- c(0, cumsum(exp(params$log_hazard[, class])))
     return(log(cumulative[findInterval(times, spec$event_times) + 1L]) + eta)
   }
+  if (identical(spec$type, "piecewise")) {
+    cumulative <- .survmix_exposure(times, spec$breaks)$exposure %*%
+      exp(params$log_hazard[, class])
+    return(log(as.vector(cumulative)) + eta)
+  }
   standardized <- (log(times) - eta) / exp(params$log_scale[[class]])
   log_survival <- switch(spec$family,
     lognormal = stats::pnorm(standardized, lower.tail = FALSE, log.p = TRUE),
@@ -439,15 +460,49 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 }
 
 #' Baseline hazard of a Cox mixture: one row per event time
+#'
+#' For a piecewise exponential mixture, one row per interval of the baseline.
 #' @return A data frame: `time`, `n_events`, `hazard` (the jump),
-#'   `cumulative_hazard` and `survival` (of class 1 at predictors zero).
+#'   `cumulative_hazard` and `survival` (of class 1 at predictors zero). For
+#'   the piecewise exponential: `interval`, `lower`, `upper`, `n_events`,
+#'   `exposure` (the time at risk in the interval, summed over the rows),
+#'   `hazard` (per unit of time) and its Wald interval, taken on the log
+#'   scale, `cumulative_hazard` and `survival` at `upper` (at the largest
+#'   observed time for the last interval).
 #' @noRd
-.survmix_baseline_table <- function(x) {
+.survmix_baseline_table <- function(x, level = 0.95, inference = NULL) {
+  if (identical(x$spec$type, "piecewise")) {
+    return(.survmix_piecewise_table(x, level, inference))
+  }
   hazard <- exp(x$params$log_hazard[, 1L])
   data.frame(time = x$spec$event_times,
              n_events = tabulate(x$spec$event_index, x$spec$n_event_times),
              hazard = hazard, cumulative_hazard = cumsum(hazard),
              survival = exp(-cumsum(hazard)))
+}
+
+#' Baseline hazard of a piecewise exponential mixture: one row per interval
+#' @param inference The inference, or `NULL` (no standard errors).
+#' @return A data frame, as described in `.survmix_baseline_table()`.
+#' @noRd
+.survmix_piecewise_table <- function(x, level, inference) {
+  spec <- x$spec
+  position <- x$layout$hazard[, 1L]
+  log_hazard <- x$params$log_hazard[, 1L]
+  std_error <- if (is.null(inference)) rep(NA_real_, length(position)) else
+    sqrt(pmax(diag(inference$vcov)[position], 0))
+  critical <- stats::qnorm(1 - (1 - level) / 2)
+  lower <- c(0, spec$breaks)
+  upper <- c(spec$breaks, Inf)
+  width <- pmin(upper, max(spec$time)) - lower
+  cumulative <- cumsum(exp(log_hazard) * pmax(width, 0))
+  data.frame(interval = seq_along(position), lower = lower, upper = upper,
+             n_events = tabulate(spec$event_index, spec$n_event_times),
+             exposure = colSums(spec$exposure), hazard = exp(log_hazard),
+             std_error = exp(log_hazard) * std_error,
+             conf_low = exp(log_hazard - critical * std_error),
+             conf_high = exp(log_hazard + critical * std_error),
+             cumulative_hazard = cumulative, survival = exp(-cumulative))
 }
 
 #' Classes: share, expected count, rows assigned, mean posterior of those
@@ -529,8 +584,10 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 #' One table of a survival mixture, with its printed layout
 #' @noRd
 .survmix_table <- function(x, what, level = 0.95, vcov_type = NULL, times = NULL) {
+  # The hazards of a piecewise-constant baseline are parameters with errors.
   needs_inference <- what %in% c("coefficients", "scales", "hazard_ratios",
-                                 "time_ratios", "survival", "membership")
+                                 "time_ratios", "survival", "membership") ||
+    (identical(what, "baseline") && identical(x$spec$type, "piecewise"))
   inference <- if (needs_inference) .survmix_resolve_inference(x, vcov_type)
   table <- switch(what,
     coefficients = .survmix_coefficient_table(x, level, inference),
@@ -538,7 +595,7 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
     hazard_ratios = .survmix_hazard_table(x, level, inference),
     time_ratios = .survmix_time_table(x, level, inference),
     survival = .survmix_survival_table(x, level, inference, times),
-    baseline = .survmix_baseline_table(x),
+    baseline = .survmix_baseline_table(x, level, inference),
     classes = .survmix_class_table(x),
     membership = .survmix_membership_table(x, level, inference),
     fit = .survmix_fit_table(x),
@@ -593,7 +650,11 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
       display = list(column("Class", "class", "label"), column("Term", "term", "label"),
                      column("Estimate", "estimate"), interval("estimate"),
                      column("p", "p_value", "p"))),
-    baseline = list(title = "Baseline hazard (class 1, predictors at zero)",
+    baseline = list(title = if (identical(x$spec$type, "piecewise")) {
+      "Baseline hazard per interval (class 1, predictors at zero)"
+    } else {
+      "Baseline hazard (class 1, predictors at zero)"
+    },
                     display = NULL),
     fit = list(title = "Model fit", display = NULL),
     assignments = list(title = "Class assignments", display = NULL),
@@ -644,6 +705,10 @@ as.data.frame.latents_survival_mixture <- function(x, row.names = NULL, optional
 .survmix_describe <- function(spec) {
   switch(spec$family,
     cox = "Cox regressions (non-parametric baseline hazard, proportional across classes)",
+    piecewise_exponential = sprintf(paste(
+      "piecewise exponential regressions (baseline hazard constant on %d interval%s,",
+      "proportional across classes)"), spec$n_event_times,
+      if (spec$n_event_times == 1L) "" else "s"),
     sprintf("%s accelerated failure time regressions",
             c(exponential = "exponential", weibull = "Weibull", lognormal = "log-normal",
               loglogistic = "log-logistic")[[spec$family]]))
@@ -953,6 +1018,11 @@ predict.latents_survival_mixture <- function(object, newdata = NULL,
     log_density <- if (identical(spec$type, "cox")) {
       cumulative <- c(0, cumsum(exp(params$log_hazard[, 1L])))[
         findInterval(response$time, spec$event_times) + 1L]
+      response$status * eta - cumulative * exp(eta)
+    } else if (identical(spec$type, "piecewise")) {
+      # The hazard of the row's interval is the same in every class too.
+      cumulative <- as.vector(.survmix_exposure(response$time, spec$breaks)$exposure %*%
+                                exp(params$log_hazard[, 1L]))
       response$status * eta - cumulative * exp(eta)
     } else {
       .survmix_pieces(utils::modifyList(at, list(log_time = log(response$time),

@@ -11,7 +11,8 @@ a data frame: \code{"coefficients"} (one row per class and term: \code{estimate}
 \code{std_error}, \code{statistic}, \code{p_value}, \code{conf_low}, \code{conf_high}),
 \code{"scales"}, \code{"hazard_ratios"}, \code{"time_ratios"}, \code{"survival"} (one row
 per class and time: \code{survival}, \code{conf_low}, \code{conf_high},
-\code{cumulative_hazard}), \code{"baseline"} (Cox: one row per event time),
+\code{cumulative_hazard}), \code{"baseline"} (Cox: one row per event time;
+piecewise exponential: one row per interval),
 \code{"classes"}, \code{"membership"}, \code{"fit"}, \code{"assignments"} and \code{"starts"}.
 \code{print()}, \code{summary()}, \code{plot()}, \code{predict()}, \code{as.data.frame()},
 \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()}, \code{nobs()} and
@@ -52,6 +53,18 @@ GOLD (\code{cox}). Coefficients are log hazard ratios; a class's
 \code{"baseline"} has the jumps. A baseline of its own for every class is
 not offered: with the survival time as the only outcome, that
 likelihood is maximized by giving each event time's jump to one class.}
+\item{\code{"piecewise_exponential"}}{The same proportional hazards with a
+parametric baseline that is constant between the cut points given in
+\code{breaks}: \eqn{h_0(t) = h_j}{h0(t) = h_j} for \eqn{a_{j-1} < t \le
+    a_j}{a_(j-1) < t <= a_j}, the first interval starting at zero and the
+last one open-ended (Friedman, 1982), as Mplus's \code{SURVIVAL = t (...)}
+with \code{BASEHAZARD = ON} and Latent GOLD's \verb{exponential upper = (...)}.
+The hazards of the intervals are shared by the classes and counted
+among the parameters (\code{coef()} has their logs, \code{log_baseline:1}, ...);
+\code{"baseline"} has one row per interval. Without \code{breaks} the baseline is
+one constant, the exponential model in its hazard metric. Every
+interval must hold an event (\code{latents_bad_data} otherwise). Being
+parametric, the model is identified without predictors.}
 \item{\code{"discrete_survival"}}{The discrete-time model of Muthen and Masyn
 (2005): the time is the number of the period (1, 2, ...) of the event
 or the censoring, and the hazard of period \eqn{j} is \eqn{\mathrm{logit}\,
@@ -178,6 +191,9 @@ ASA Section on Biometrics, 180-187.
 Breslow, N. E. (1972). Contribution to the discussion of the paper by
 D. R. Cox. Journal of the Royal Statistical Society, Series B, 34,
 216-217.
+
+Friedman, M. (1982). Piecewise exponential models for survival data with
+covariates. The Annals of Statistics, 10(1), 101-113.
 
 Kalbfleisch, J. D., & Prentice, R. L. (2002). The statistical analysis of
 failure time data (2nd ed.). Wiley.

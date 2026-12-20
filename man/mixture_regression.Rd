@@ -12,7 +12,7 @@ mixture_regression(
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
     "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal",
     "censored_normal", "nominal", "two_part", "exponential", "weibull", "lognormal",
-    "loglogistic", "cox", "discrete_survival"),
+    "loglogistic", "cox", "discrete_survival", "piecewise_exponential"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -55,7 +55,8 @@ mixture_regression(
   restrict = NULL,
   training = NULL,
   dropout = c("none", "class", "trend", "selection"),
-  cluster_random = c("none", "intercept")
+  cluster_random = c("none", "intercept"),
+  breaks = NULL
 )
 }
 \arguments{
@@ -311,6 +312,13 @@ marking those the estimate is on. The number of parameters is unchanged.}
 mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
 
 \item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 31). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.}
+
+\item{breaks}{The cut points of the piecewise-constant baseline hazard of
+\code{family = "piecewise_exponential"} (\link{survival-mixtures}): positive
+numbers in increasing order. The hazard is constant on \verb{(0, a_1]},
+\verb{(a_1, a_2]}, ... and beyond the last cut point. \code{NULL} (default) is one
+interval, a constant baseline hazard. Refused with any other family
+(\code{latents_bad_argument}).}
 
 \item{positive, binary_random}{The two parts of a \code{family = "two_part"}
 outcome (an error with the others); see \link{growth-two-part}.}

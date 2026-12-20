@@ -247,6 +247,12 @@
 #'   `known_class`, several outcomes or the survival families
 #'   (`latents_bad_argument`).
 #' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 31). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
+#' @param breaks The cut points of the piecewise-constant baseline hazard of
+#'   `family = "piecewise_exponential"` ([survival-mixtures]): positive
+#'   numbers in increasing order. The hazard is constant on `(0, a_1]`,
+#'   `(a_1, a_2]`, ... and beyond the last cut point. `NULL` (default) is one
+#'   interval, a constant baseline hazard. Refused with any other family
+#'   (`latents_bad_argument`).
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
@@ -407,7 +413,7 @@ mixture_regression <- function(formula, data, n_classes,
                               "zero_inflated_negative_binomial", "ordinal",
                               "censored_normal", "nominal", "two_part", "exponential",
                               "weibull", "lognormal", "loglogistic", "cox",
-                              "discrete_survival"),
+                              "discrete_survival", "piecewise_exponential"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -437,7 +443,9 @@ mixture_regression <- function(formula, data, n_classes,
                    random_membership = FALSE, restrict = NULL,
                    training = NULL,
                    dropout = c("none", "class", "trend", "selection"),
-                   cluster_random = c("none", "intercept")) {
+                   cluster_random = c("none", "intercept"), breaks = NULL) {
+  # Cut points of a baseline hazard belong to the piecewise exponential family.
+  .survmix_breaks_scope(breaks, family, eval(formals()$family))
   # Order restrictions (R/order-restrictions.R) belong to the plain mixture
   # regression; every other engine refuses them here, before it is chosen.
   .restrict_check_scope(restrict, formula, family, random, known_class, constraints,

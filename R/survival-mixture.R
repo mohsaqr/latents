@@ -1,7 +1,8 @@
 # Mixtures of survival regressions with right censoring, fitted through
 # mixture_regression(family = ): accelerated failure time models
 # ("exponential", "weibull", "lognormal", "loglogistic") and the Cox model with
-# a non-parametric baseline hazard ("cox"). The discrete-time model
+# a non-parametric baseline hazard ("cox") or a piecewise-constant one
+# ("piecewise_exponential"). The discrete-time model
 # ("discrete_survival") is in survival-mixture-discrete.R, the tables and S3
 # methods in survival-mixture-methods.R.
 #
@@ -17,15 +18,108 @@
 #         offered: with the survival time as the only outcome its likelihood
 #         is maximized by giving each event time's jump to one class, which
 #         classifies the events perfectly and estimates nothing.
+#   Piecewise exponential: the same hazard with h0(t) constant between the
+#         cut points given in `breaks`, h0(t) = h_j for a_{j-1} < t <= a_j
+#         (a_0 = 0, the last interval open-ended): one free hazard per interval,
+#         shared by the classes (Friedman, 1982; Mplus `SURVIVAL = t (...)`
+#         with `BASEHAZARD = ON`; Latent GOLD `exponential upper = (...)`).
+#         The cumulative baseline at t is the sum over the intervals of h_j
+#         times the time spent in interval j, so the Cox code applies with the
+#         indicator "at risk at event time j" replaced by that exposure.
 # A right-censored time contributes its class survival function, an event its
-# class density (AFT) or the baseline jump times the relative hazard and the
-# survival function (Cox).
+# class density (AFT) or the baseline jump (Cox) or hazard (piecewise) times
+# the relative hazard and the survival function.
 
 #' Survival families of mixture_regression()
 #' @return Their names.
 #' @noRd
 .survmix_families <- function() {
-  c("exponential", "weibull", "lognormal", "loglogistic", "cox", "discrete_survival")
+  c("exponential", "weibull", "lognormal", "loglogistic", "cox", "discrete_survival",
+    "piecewise_exponential")
+}
+
+#' Whether a specification has a baseline hazard with parameters of its own
+#'
+#' The Cox model (a jump per event time) and the piecewise exponential (a
+#' hazard per interval): relative hazards `exp(alpha_k + x'beta_k)` on a
+#' baseline shared by the classes.
+#' @param spec The specification.
+#' @noRd
+.survmix_has_baseline <- function(spec) spec$type %in% c("cox", "piecewise")
+
+#' Refuse `breaks` outside the piecewise exponential family
+#' @param breaks The caller's `breaks`.
+#' @param family The caller's `family`, unmatched.
+#' @param choices Every family of mixture_regression().
+#' @return `NULL`, invisibly, or `latents_bad_argument`.
+#' @noRd
+.survmix_breaks_scope <- function(breaks, family, choices) {
+  if (is.null(breaks)) return(invisible(NULL))
+  matched <- tryCatch(.survmix_match_family(family, choices), error = function(e) NA)
+  if (identical(matched, "piecewise_exponential")) return(invisible(NULL))
+  stop(errorCondition(paste(
+    "`breaks` gives the cut points of the baseline hazard of",
+    "`family = \"piecewise_exponential\"` and applies to no other family."),
+    class = "latents_bad_argument", call = NULL))
+}
+
+#' Validate the cut points of a piecewise-constant baseline hazard
+#' @param breaks `NULL` (one interval: a constant baseline hazard) or the
+#'   interior cut points.
+#' @return The cut points, a numeric vector (empty for `NULL`);
+#'   `latents_bad_argument` otherwise.
+#' @noRd
+.survmix_check_breaks <- function(breaks) {
+  if (is.null(breaks)) return(numeric())
+  .latents_require(
+    "`breaks` must be NULL or positive finite numbers in increasing order, without repeats" =
+      is.numeric(breaks) && length(breaks) >= 1L && all(is.finite(breaks)) &&
+      all(breaks > 0) && all(diff(breaks) > 0))
+  as.numeric(breaks)
+}
+
+#' Interval and time at risk per interval of a piecewise-constant baseline
+#'
+#' Interval `j` is `(a_{j-1}, a_j]` with `a_0 = 0` and the last one
+#' open-ended: a time equal to a cut point belongs to the interval it ends.
+#' @param time Positive times.
+#' @param breaks The interior cut points.
+#' @return A list: `interval` (of each time) and `exposure` (times by
+#'   intervals: the time spent in each interval up to `time`).
+#' @noRd
+.survmix_exposure <- function(time, breaks) {
+  lower <- c(0, breaks)
+  upper <- c(breaks, Inf)
+  exposure <- vapply(seq_along(lower), function(j) {
+    pmax(pmin(time, upper[[j]]) - lower[[j]], 0)
+  }, numeric(length(time)))
+  list(interval = findInterval(time, breaks, left.open = TRUE) + 1L,
+       exposure = matrix(exposure, length(time), length(lower)))
+}
+
+#' Cumulative baseline hazard of every row at its time
+#' @param spec The specification.
+#' @param hazard Baseline parameters by classes: jumps (Cox) or hazards
+#'   (piecewise exponential).
+#' @return Rows by classes.
+#' @noRd
+.survmix_cumulative_baseline <- function(spec, hazard) {
+  if (identical(spec$type, "piecewise")) return(spec$exposure %*% hazard)
+  cumulative <- rbind(0, matrix(apply(hazard, 2L, cumsum), nrow(hazard)))
+  cumulative[spec$last_index + 1L, , drop = FALSE]
+}
+
+#' Risk totals of the baseline parameters
+#'
+#' Row `j` is the sum of `values` over the rows at risk at the `j`-th event
+#' time (Cox), or the sum of `values` times the time each row spent in
+#' interval `j` (piecewise exponential).
+#' @param values A rows-by-classes matrix.
+#' @return A baseline-parameters-by-classes matrix.
+#' @noRd
+.survmix_risk_totals <- function(spec, values) {
+  if (identical(spec$type, "piecewise")) return(crossprod(spec$exposure, values))
+  .survmix_risk_sums(values, spec$last_index, spec$n_event_times)
 }
 
 #' Match `family`, keeping the abbreviations of the earlier families
@@ -189,7 +283,8 @@
   shaped <- .survmix_is_aft(family) && !identical(family, "exponential")
   allowed <- c("common", "membership", "n_starts", "max_iter", "tol", "seed", "missing",
                "select_start", "vcov_type", "search",
-               if (shaped) c("variance", "min_variance"))
+               if (shaped) c("variance", "min_variance"),
+               if (identical(family, "piecewise_exponential")) "breaks")
   .survmix_refuse_arguments(given, allowed, family)
   # An argument the caller left out takes this family's default, the first
   # choice (the formal's default lists the other families' choices too).
@@ -214,7 +309,10 @@
       inherits(membership, "formula") && length(membership) == 2L)
   spec <- .survmix_spec(formula, data, as.integer(n_classes), family, common, membership,
                         missing, scale_shared = identical(variance, "equal"),
-                        min_variance = arguments$min_variance)
+                        min_variance = arguments$min_variance,
+                        breaks = if (identical(family, "piecewise_exponential")) {
+                          .survmix_check_breaks(arguments$breaks)
+                        })
   fit <- .mixture_with_seed(arguments$seed, .survmix_fit(
     spec, as.integer(arguments$n_starts), as.integer(arguments$max_iter), arguments$tol,
     select_start, search))
@@ -278,10 +376,15 @@
 #'   variance of the log event times.
 #' @param joint Whether the time is one outcome of a joint model, whose other
 #'   outcome identifies the classes of a Cox model without predictors.
+#' @param breaks The interior cut points of a piecewise-constant baseline
+#'   hazard (`family = "piecewise_exponential"`), `NULL` for the other
+#'   families. For that family `event_index` is the interval of each event,
+#'   `n_event_times` the number of intervals, and `exposure` (rows by
+#'   intervals) the time each row spent in each interval.
 #' @return The specification list.
 #' @noRd
 .survmix_spec <- function(formula, data, n_classes, family, common, membership, missing,
-                          scale_shared, min_variance, joint = FALSE) {
+                          scale_shared, min_variance, joint = FALSE, breaks = NULL) {
   refuse <- function(message, class = "latents_bad_data") {
     stop(errorCondition(message, class = class, call = NULL))
   }
@@ -321,7 +424,9 @@
   common_columns <- if (is.null(common)) character() else
     .mixture_common_columns(common, model_terms, design)
   has_intercept <- "(Intercept)" %in% colnames(design)
-  cox <- identical(family, "cox")
+  piecewise <- identical(family, "piecewise_exponential")
+  # Both hazard models take their level from the baseline, not an intercept.
+  cox <- identical(family, "cox") || piecewise
   if (!cox && !has_intercept) {
     refuse(paste(
       "An accelerated failure time model needs its intercept (the location of",
@@ -358,7 +463,7 @@
   if (n_classes == 1L && (!intercept_only || any(z_offset != 0))) {
     refuse("`membership` covariates need two or more classes.", "latents_bad_argument")
   }
-  if (cox && n_classes > 1L && ncol(x) == 0L && intercept_only && !joint) {
+  if (cox && !piecewise && n_classes > 1L && ncol(x) == 0L && intercept_only && !joint) {
     refuse(paste(
       "A Cox mixture without a predictor or a membership covariate is not",
       "identified: with a non-parametric baseline hazard, any survival curve",
@@ -368,13 +473,36 @@
   event_times <- sort(unique(time[status > 0]))
   log_event_times <- log(time[status > 0])
   spread <- if (length(log_event_times) > 1L) stats::var(log_event_times) else 0
-  list(family = family, type = if (cox) "cox" else "aft", n = length(kept),
+  event_index <- ifelse(status > 0, match(time, event_times), NA_integer_)
+  n_baseline <- length(event_times)
+  exposure <- NULL
+  if (piecewise) {
+    intervals <- .survmix_exposure(time, breaks)
+    exposure <- intervals$exposure
+    event_index <- ifelse(status > 0, intervals$interval, NA_integer_)
+    n_baseline <- ncol(exposure)
+    # The hazard of an interval is its events over the time at risk in it:
+    # without an event it is estimated at zero, the boundary of its log.
+    empty <- which(tabulate(event_index, n_baseline) == 0L)
+    if (length(empty) > 0L) {
+      bounds <- c(0, breaks, Inf)
+      refuse(sprintf(paste(
+        "No event is observed in %s of the baseline hazard: %s. Its hazard",
+        "would be estimated at zero; choose `breaks` with an event in every",
+        "interval."), if (length(empty) > 1L) "intervals" else "an interval",
+        paste(sprintf("(%s, %s]", format(bounds[empty]), format(bounds[empty + 1L])),
+              collapse = ", ")))
+    }
+  }
+  list(family = family,
+       type = if (piecewise) "piecewise" else if (cox) "cox" else "aft",
+       breaks = breaks, exposure = exposure, n = length(kept),
        n_classes = n_classes, time = time, log_time = log(time), status = status,
        n_events = sum(status), x = x, common = colnames(x) %in% common_columns,
        offset = as.numeric(offset), z = z, z_offset = as.numeric(z_offset),
        scale_shared = scale_shared,
-       event_times = event_times, n_event_times = length(event_times),
-       event_index = ifelse(status > 0, match(time, event_times), NA_integer_),
+       event_times = event_times, n_event_times = n_baseline,
+       event_index = event_index,
        last_index = findInterval(time, event_times),
        # A class whose scale falls under this floor has collapsed on a few
        # coincident times (the likelihood of a location-scale mixture is
@@ -473,13 +601,14 @@
 #' The packed vector holds, in order, the regression coefficients of each
 #' class (a `common` coefficient once, after the classes), the log scales
 #' (AFT other than exponential), the class intercepts against class 1 (Cox),
-#' the membership logits, and last the log baseline jumps (Cox). `long` lists
+#' the membership logits, and last the log baseline jumps (Cox) or the log
+#' baseline hazards of the intervals (piecewise exponential). `long` lists
 #' the position of every class-by-parameter entry,
 #' so a derivative computed per class is summed into the packed order.
 #' @param spec The specification.
 #' @return A list: `names`, the index matrices `beta` (terms by classes),
 #'   `scale`, `alpha`, `gamma` and `hazard` (zero where a parameter is fixed),
-#'   `long`, `n_structural` (all but the baseline jumps) and `regression`
+#'   `long`, `n_structural` (all but the baseline jumps of a Cox model) and `regression`
 #'   (the positions the regression M-step moves).
 #' @noRd
 .survmix_layout <- function(spec) {
@@ -509,7 +638,7 @@
     count <- length(names)
   }
   alpha <- integer(k)
-  if (identical(spec$type, "cox") && k > 1L) {
+  if (.survmix_has_baseline(spec) && k > 1L) {
     alpha[-1L] <- count + seq_len(k - 1L)
     names <- c(names, paste0(classes[-1L], ":(Intercept)"))  # k > 1 here
     count <- length(names)
@@ -526,6 +655,14 @@
     # One jump per event time, shared by the classes.
     hazard <- matrix(n_structural + seq_len(j), j, k)
     names <- c(names, paste0("baseline:", seq_len(j)))
+  }
+  if (identical(spec$type, "piecewise")) {
+    # One log hazard per interval, shared by the classes; they are few and
+    # belong to the model's parameters, unlike the jumps of a Cox baseline.
+    j <- spec$n_event_times
+    hazard <- matrix(n_structural + seq_len(j), j, k)
+    names <- c(names, paste0("log_baseline:", seq_len(j)))
+    n_structural <- length(names)
   }
   list(names = names, beta = beta, scale = scale, alpha = alpha, gamma = gamma,
        hazard = hazard, n_structural = n_structural,
@@ -689,8 +826,7 @@
       d_log_scale = -error$slope * standardized - spec$status))
   }
   hazard <- exp(params$log_hazard)
-  cumulative <- rbind(0, matrix(apply(hazard, 2L, cumsum), nrow(hazard)))
-  cumulative <- cumulative[spec$last_index + 1L, , drop = FALSE]
+  cumulative <- .survmix_cumulative_baseline(spec, hazard)
   relative <- exp(eta)
   jump <- params$log_hazard[ifelse(is.na(spec$event_index), 1L, spec$event_index), ,
                             drop = FALSE]
@@ -720,11 +856,10 @@
     colSums(weighted)[-1L],
     if (is.null(prior)) numeric(length(layout$gamma)) else
       as.vector(t(crossprod(spec$z, (weights - prior)[, -1L, drop = FALSE]))),
-    if (identical(spec$type, "cox")) {
+    if (.survmix_has_baseline(spec)) {
       as.vector(.survmix_event_sums(weights, spec$event_index, spec$n_event_times) -
-                  pieces$hazard * .survmix_risk_sums(
-                    .survmix_weighted(weights, pieces$relative), spec$last_index,
-                    spec$n_event_times))
+                  pieces$hazard * .survmix_risk_totals(
+                    spec, .survmix_weighted(weights, pieces$relative)))
     })
   out <- numeric(length(layout$names))
   free <- layout$long > 0L
@@ -753,9 +888,9 @@
     do.call(cbind, lapply(seq_len(ncol(spec$z)), function(term) {
       (posterior - prior)[, -1L, drop = FALSE] * spec$z[, term]
     })),
-    if (identical(spec$type, "cox")) {
+    if (.survmix_has_baseline(spec)) {
       times <- seq_len(spec$n_event_times)
-      at_risk <- outer(spec$last_index, times, ">=")
+      at_risk <- spec$exposure %||% outer(spec$last_index, times, ">=")
       own <- outer(spec$event_index, times, function(index, time) {
         !is.na(index) & index == time
       })
@@ -822,8 +957,7 @@
   eta <- spec$x %*% params$beta + spec$offset +
     matrix(params$alpha, spec$n, spec$n_classes, byrow = TRUE)
   events <- rowSums(.survmix_event_sums(weights, spec$event_index, spec$n_event_times))
-  at_risk <- rowSums(.survmix_risk_sums(.survmix_weighted(weights, exp(eta)),
-                                        spec$last_index, spec$n_event_times))
+  at_risk <- rowSums(.survmix_risk_totals(spec, .survmix_weighted(weights, exp(eta))))
   params$log_hazard <- matrix(log(events / at_risk), length(events), spec$n_classes)
   params
 }
@@ -879,7 +1013,7 @@
 #' @noRd
 .survmix_m_step <- function(spec, layout, params, weights, steps = 30L) {
   params$gamma <- .survmix_membership_step(spec, params$gamma, weights)
-  cox <- identical(spec$type, "cox")
+  cox <- .survmix_has_baseline(spec)
   free <- layout$regression
   theta <- .survmix_pack(layout, params)
   at <- function(values) {
@@ -931,8 +1065,8 @@
   if (identical(spec$type, "aft")) {
     return((spec$log_time - eta) / exp(params$log_scale[[1L]]))
   }
-  cumulative <- c(0, cumsum(exp(params$log_hazard[, 1L])))[spec$last_index + 1L]
-  cumulative * exp(eta) - spec$status
+  cumulative <- .survmix_cumulative_baseline(spec, exp(params$log_hazard[, 1L, drop = FALSE]))
+  as.vector(cumulative) * exp(eta) - spec$status
 }
 
 #' Starting class weights of one start
@@ -1161,7 +1295,7 @@
     sum(.survmix_evaluate(spec, layout, moved)$log_likelihood)
   }
   k <- spec$n_classes
-  cox <- identical(spec$type, "cox")
+  cox <- .survmix_has_baseline(spec)
   posterior <- evaluation$posterior
   total <- sum(evaluation$log_likelihood)
   own <- which(!spec$common)
