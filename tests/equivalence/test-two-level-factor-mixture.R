@@ -202,3 +202,67 @@ test_that("the tables of summary() of the two-level factor mixture match Mplus",
     }))
   }))
 })
+
+# as.data.frame() of summary(): the coefficient table of the summary as a
+# plain data frame, against the same Mplus runs. The rows are named as
+# our_rows() names them, so their_rows() finds Mplus's row of each.
+summary_rows <- function(table) {
+  group <- if (is.null(table$group_class)) 1L else table$group_class
+  key <- ifelse(
+    table$block == "loading", paste("loading", table$level, table$indicator), ifelse(
+      table$block %in% c("intercept", "threshold"),
+      paste("cell", group, table$profile, table$indicator), ifelse(
+        table$block == "unique_variance", paste("unique", table$indicator), ifelse(
+          table$block == "factor_variance",
+          paste("factor variance", table$level, ifelse(is.na(table$profile), "", table$profile)),
+          NA))))
+  data.frame(key = key, block = table$block, estimate = table$estimate, se = table$std_error,
+             conf_low = table$conf_low, conf_high = table$conf_high)[!is.na(key), ]
+}
+
+test_that("as.data.frame() of the summary holds Mplus's estimates, errors and limits", {
+  covers <- c("fmm()", "as.data.frame.summary_latents_fmm_two_level()")
+  z <- stats::qnorm(0.975)
+  # Classes of clusters and profiles of persons, continuous indicators (ML,
+  # observed information): every free parameter of the summary's table.
+  design <- "classes10_4"
+  table <- as.data.frame(summary(fits[[design]], vcov_type = "observed"))
+  expect_identical(class(table), "data.frame")
+  ours <- summary_rows(table)
+  theirs <- their_rows(design, ours)
+  expect_setequal(ours$key, theirs$key)
+  theirs <- theirs[match(ours$key, theirs$key), ]
+  # 5e-3 as the file's other estimates (equivalence/two-level-factor-mixture/README.md).
+  expect_reference(ours$estimate, theirs$estimate, reference = mplus, covers = covers,
+                   tolerance = 5e-3, key = ours$key,
+                   quantity = sprintf("`estimate` of as.data.frame(summary()), %s", design))
+  expect_reference(ours$se, theirs$se, reference = mplus, covers = covers, tolerance = 5e-3,
+                   key = ours$key,
+                   quantity = sprintf("`std_error` of as.data.frame(summary()), %s", design))
+  # Limits: estimate -+ 1.96 S.E. of Mplus's printed values for loadings and
+  # means, and on the log scale for variances, estimate x exp(-+ 1.96 S.E. /
+  # estimate), as latents reports them; the tolerances of both numbers.
+  logged <- grepl("variance", ours$block)
+  low <- ifelse(logged, theirs$estimate * exp(-z * theirs$se / theirs$estimate),
+                theirs$estimate - z * theirs$se)
+  high <- ifelse(logged, theirs$estimate * exp(z * theirs$se / theirs$estimate),
+                 theirs$estimate + z * theirs$se)
+  expect_reference(c(ours$conf_low, ours$conf_high), c(low, high), reference = mplus,
+                   covers = covers, tolerance = 5e-3 * (1 + z),
+                   key = c(paste(ours$key, "low"), paste(ours$key, "high")),
+                   quantity = sprintf("95%% limits of as.data.frame(summary()), %s", design))
+  # The class logits, up to the class order: Mplus's are those of its class 1.
+  logits <- table[table$block %in% c("profile_logit", "group_class_logit"), ]
+  rows <- mplus$parameters[mplus$parameters$design == design, ]
+  mplus_logit <- function(parameter, column) {
+    rows[[column]][rows$parameter == parameter & rows$section == "Means"]
+  }
+  expect_reference(abs(logits$estimate),
+                   abs(c(mplus_logit("C#1", "estimate"), mplus_logit("CB#1", "estimate"))),
+                   reference = mplus, covers = covers, tolerance = 5e-3, key = logits$block,
+                   quantity = sprintf("class logits of as.data.frame(summary()), in size, %s", design))
+  expect_reference(logits$std_error, c(mplus_logit("C#1", "se"), mplus_logit("CB#1", "se")),
+                   reference = mplus, covers = covers, tolerance = 5e-3, key = logits$block,
+                   quantity = sprintf("errors of the class logits of as.data.frame(summary()), %s",
+                                      design))
+})
