@@ -935,13 +935,73 @@ parameter_inference.multilpa_known_class <- function(
   table
 }
 
+#' Classify rows into the known classes from their indicators
+#'
+#' The model's probability of each known class given a row's indicators,
+#'
+#'   P(h | y) = P(h) f_h(y) / sum_g P(g) f_g(y),
+#'
+#' with P(h) the known class's proportion in the fitted data and f_h the
+#' density of the indicators in known class h, a mixture over its profiles:
+#' the discriminant rule of a mixture fitted within each class (Hastie and
+#' Tibshirani, 1996; `mclust::MclustDA()` under `invariance = "none"`, Fraley
+#' and Raftery, 2002). The known-class column is not read, so rows whose
+#' class is unknown are classified.
+#' @param object A `multilpa_known_class` fit.
+#' @param newdata `NULL` for the fitted rows, or a data frame with the
+#'   indicators.
+#' @return A data frame, one row per row: `row`, `known_class` (the most
+#'   probable known class), `posterior` (its probability) and one
+#'   `probability_<known class>` column per known class.
+#' @references Hastie, T., & Tibshirani, R. (1996). Discriminant analysis by
+#'   Gaussian mixtures. Journal of the Royal Statistical Society B, 58,
+#'   155-176. Fraley, C., & Raftery, A. E. (2002). Model-based clustering,
+#'   discriminant analysis, and density estimation. Journal of the American
+#'   Statistical Association, 97, 611-631.
+#' @noRd
+.latents_known_classify <- function(object, newdata) {
+  known <- object$known_class
+  if (is.null(newdata)) {
+    # The fitted rows, from the views that hold them, in the data's order.
+    held <- lapply(object$views, function(view) .latents_simulate_design(view)[object$vars])
+    rows <- unlist(lapply(seq_along(object$views), function(class) {
+      which(known$index == class)
+    }), use.names = FALSE)
+    newdata <- do.call(rbind, unname(held))[order(rows), , drop = FALSE]
+    row.names(newdata) <- NULL
+  } else {
+    .latents_check_data_frame(newdata, substitute(newdata))
+  }
+  n <- nrow(newdata)
+  log_density <- vapply(object$views, function(view) {
+    predicted <- stats::predict(view, newdata, type = "density")
+    out <- rep(NA_real_, n)
+    out[predicted$row] <- predicted$log_density
+    out
+  }, numeric(n))
+  joint <- sweep(matrix(log_density, n, length(known$levels)), 2L,
+                 log(as.numeric(known$proportions)), "+")
+  top <- apply(joint, 1L, max)
+  posterior <- exp(joint - (top + log(rowSums(exp(joint - top)))))
+  modal <- max.col(posterior, ties.method = "first")
+  probabilities <- stats::setNames(as.data.frame(posterior),
+                                   paste0("probability_", known$levels))
+  cbind(data.frame(row = seq_len(n), known_class = known$levels[modal],
+                   posterior = posterior[cbind(seq_len(n), modal)],
+                   stringsAsFactors = FALSE),
+        probabilities)
+}
+
 #' @noRd
 #' @export
 predict.multilpa_known_class <- function(object, newdata = NULL,
-                                         type = c("class", "posterior", "density"), ...) {
-  type <- .latents_match_arg(type, c("class", "posterior", "density"), "type")
+                                         type = c("class", "posterior", "density",
+                                                  "known_class"), ...) {
+  type <- .latents_match_arg(type, c("class", "posterior", "density", "known_class"),
+                             "type")
   .latents_warn_unused_arguments(list(...), "predict()",
                                  "It takes `newdata` and `type`.")
+  if (identical(type, "known_class")) return(.latents_known_classify(object, newdata))
   variable <- object$known_class$variable
   if (is.null(newdata)) {
     index <- object$known_class$index
