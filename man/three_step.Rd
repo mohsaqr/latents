@@ -123,7 +123,7 @@ Vermunt 2016). Numeric outcomes at \code{level = "individuals"}, without
 sandwich of the weighted means and ignore that the step-one weights
 are estimated;
 \item \code{"pseudo_class"}: pseudo-class draws (Wang, Brown and Bandeen-Roche
-2005; Mplus's \code{AUXILIARY (e)}). Each unit's class is drawn \code{draws}
+2005; Mplus's former \code{AUXILIARY (e)}). Each unit's class is drawn \code{draws}
 times from its posterior class probabilities, the uncorrected
 analysis of \code{"modal"} is run on the drawn classes, and the draws are
 pooled with Rubin's rules, as \code{\link[=pool_imputations]{pool_imputations()}} pools imputed data

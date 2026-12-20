@@ -12,9 +12,10 @@
 # In the simulated cases the class follows a multinomial logit on z, and y has
 # a class mean and unit variance.
 #
-# Mplus 9.1.1 no longer has the pseudo-class analyses: AUXILIARY = y (e) stops
-# with "The E type in the AUXILIARY option is no longer available." (input and
-# output kept in equivalence/pseudo-class-references/).
+# Mplus 9.1.1 no longer has the pseudo-class analyses: AUXILIARY = y (e) and
+# AUXILIARY = z (r) stop with "The E type in the AUXILIARY option is no longer
+# available." and the same for R (inputs and outputs kept in
+# equivalence/pseudo-class-references/).
 #
 # Run from the package root:
 #   Rscript tests/equivalence/fixtures/make-pseudo-class-data.R

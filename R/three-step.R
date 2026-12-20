@@ -387,7 +387,7 @@
 #'     sandwich of the weighted means and ignore that the step-one weights
 #'     are estimated;
 #'   * `"pseudo_class"`: pseudo-class draws (Wang, Brown and Bandeen-Roche
-#'     2005; Mplus's `AUXILIARY (e)`). Each unit's class is drawn `draws`
+#'     2005; Mplus's former `AUXILIARY (e)`). Each unit's class is drawn `draws`
 #'     times from its posterior class probabilities, the uncorrected
 #'     analysis of `"modal"` is run on the drawn classes, and the draws are
 #'     pooled with Rubin's rules, as [pool_imputations()] pools imputed data

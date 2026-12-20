@@ -5,7 +5,8 @@ testthat::local_edition(3)
 # Pseudo-class draws (ledger STEP-09): three_step(method = "pseudo_class") and
 # r3step(draws = ) against tidySEM::pseudo_class(), sandwich, mice and nnet on
 # the same draws. Datasets: fixtures/make-pseudo-class-data.R; kit
-# equivalence/pseudo-class-references/ (Mplus 9.1.1 has dropped AUXILIARY (e)).
+# equivalence/pseudo-class-references/ (Mplus 9.1.1 has dropped AUXILIARY (e)
+# and (r), so there is no Mplus reference).
 
 .pc_cases <- c("pc-a", "pc-b", "pc-c", "srl")
 
