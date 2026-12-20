@@ -63,9 +63,11 @@
   scale <- tryCatch(match.arg(weight_scale, c("cluster", "ecluster", "unscaled")),
                     error = function(error) bad(
                       "`weight_scale` must be \"cluster\", \"ecluster\" or \"unscaled\"."))
-  between <- tryCatch(match.arg(weight_scale_between, c("sample", "unscaled")),
-                      error = function(error) bad(
-                        "`weight_scale_between` must be \"sample\" or \"unscaled\"."))
+  between <- tryCatch(
+    match.arg(weight_scale_between, c("sample", "unscaled", "sample_size")),
+    error = function(error) bad(paste(
+      "`weight_scale_between` must be \"sample\", \"unscaled\" or",
+      "\"sample_size\".")))
   if (is.null(weights_within) && given[["scale"]]) {
     bad("`weight_scale` scales the observation-level weights: it needs `weights_within`.")
   }
@@ -100,7 +102,8 @@
 #' @param n_groups Number of clusters.
 #' @return `sampling_weights` unchanged without `options`; otherwise the
 #'   cluster weights (one per cluster; as given under
-#'   `weight_scale_between = "unscaled"`, ones without `weights`), with the
+#'   `weight_scale_between = "unscaled"`, ones without `weights`; under
+#'   `"sample_size"` scaled by `.latents_scale_to_sample_size()`), with the
 #'   attributes `within` (the scaled weight of every row, when
 #'   `weights_within` was given) and `level_weights` (the options).
 #' @noRd
@@ -117,6 +120,8 @@
     } else as.vector(sampling_weights)
   stopifnot("one weight per cluster" = length(between) == n_groups)
   if (is.null(options$within)) {
+    between <- .latents_scale_to_sample_size(between, rep(1, length(group_index)),
+                                             group_index, data, weights, options)
     return(structure(between, level_weights = options))
   }
   if (!options$within %in% names(data)) {
@@ -137,9 +142,40 @@
       "Observation-level weights in `%s` must be positive: a row of weight",
       "zero is not supported yet; leave the row out."), options$within))
   }
-  structure(between,
-            within = .latents_scale_within_weights(values, group_index, options$scale),
-            level_weights = options)
+  within <- .latents_scale_within_weights(values, group_index, options$scale)
+  between <- .latents_scale_to_sample_size(between, within, group_index, data, weights,
+                                           options)
+  structure(between, within = within, level_weights = options)
+}
+
+#' Scale the cluster weights to the sample size (Mplus `BWTSCALE = SAMPLE`)
+#'
+#' Under `weight_scale_between = "sample_size"` the cluster weights are
+#' multiplied by one constant, so that the products of each cluster's weight
+#' and its rows' scaled weights sum to the number of rows:
+#' `w_j * N / sum_j (w_j * sum_i w_ij)`. The estimates and their sandwich
+#' errors do not depend on that constant; the pseudo log likelihood and what
+#' is computed from it do.
+#' @param between The cluster weights of the fit, one per cluster.
+#' @param within The scaled observation-level weights, one per row (ones
+#'   without `weights_within`).
+#' @param group_index Cluster of each row, `1..n_groups`.
+#' @param data,weights The data frame and the cluster-weight column (or
+#'   `NULL`): the weights are read as given.
+#' @param options The result of `.latents_level_weight_options()`.
+#' @return `between` unchanged under any other scaling; otherwise the scaled
+#'   cluster weights.
+#' @noRd
+.latents_scale_to_sample_size <- function(between, within, group_index, data, weights,
+                                          options) {
+  if (!identical(options$between, "sample_size")) return(between)
+  stopifnot("one scaled weight per row" = length(within) == length(group_index))
+  given <- if (is.null(weights)) rep(1, length(between)) else
+    as.vector(tapply(data[[weights]], group_index, min))
+  cluster_totals <- as.vector(rowsum(within, group_index, reorder = TRUE))
+  # Rows of clusters of weight zero are outside the sample.
+  n_rows <- sum(given[group_index] > 0)
+  given * n_rows / sum(given * cluster_totals)
 }
 
 #' The weights of the reported (per-unit) expectation of a weighted fit
@@ -169,7 +205,7 @@
   cat(sprintf("Level weights: %scluster weights %s\n",
               if (is.null(options$within)) "" else sprintf(
                 "observation weights `%s` (scale \"%s\"), ", options$within, options$scale),
-              if (identical(options$between, "sample")) "scaled to the number of clusters" else
-                "unscaled"))
+              switch(options$between, sample = "scaled to the number of clusters",
+                     sample_size = "scaled to the number of rows", "unscaled")))
   invisible(NULL)
 }

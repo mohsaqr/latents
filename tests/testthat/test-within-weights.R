@@ -143,6 +143,40 @@ test_that("the scale of the cluster weights moves no estimate, and the within sc
   expect_gt(max(abs(sorted_estimates(raw) - sorted_estimates(sample_scaled))), 1e-4)
 })
 
+test_that("sample_size scales the products of the two levels' weights to the rows", {
+  data <- level_data()
+  sample_size <- level_fit(data, weights = "between", weights_within = "within",
+                           weight_scale = "ecluster", weight_scale_between = "sample_size")
+  scaled <- data$within * ave(data$within, data$cluster, FUN = sum) /
+    ave(data$within^2, data$cluster, FUN = sum)
+  between <- as.vector(tapply(data$between, data$cluster, min))
+  constant <- nrow(data) / sum(between * tapply(scaled, data$cluster, sum))
+  expect_equal(as.vector(sample_size$sampling_weights), between * constant,
+               tolerance = 1e-12)
+  # Invariant: the products of the cluster and the row weights sum to the rows.
+  expect_equal(sum(as.vector(sample_size$sampling_weights)[data$cluster] *
+                     attr(sample_size$sampling_weights, "within")), nrow(data),
+               tolerance = 1e-12)
+  # One constant on the cluster weights: the same estimates and errors as the
+  # other two scalings, and a log likelihood in proportion.
+  unscaled <- level_fit(data, weights = "between", weights_within = "within",
+                        weight_scale = "ecluster", weight_scale_between = "unscaled")
+  expect_equal(coef(sample_size), coef(unscaled), tolerance = 1e-5)
+  expect_equal(as.numeric(logLik(sample_size)) / as.numeric(logLik(unscaled)), constant,
+               tolerance = 1e-6)
+  expect_equal(parameter_inference(sample_size)$standard_error,
+               parameter_inference(unscaled)$standard_error, tolerance = 1e-4)
+  # Cluster weights alone: the weights times the cluster sizes sum to the rows.
+  alone <- level_fit(data, weights = "between", weight_scale_between = "sample_size")
+  expect_equal(sum(as.vector(alone$sampling_weights) * table(data$cluster)), nrow(data),
+               tolerance = 1e-12)
+  expect_output(print(sample_size), "scaled to the number of rows")
+  expect_error(level_fit(data, weight_scale_between = "sample_size"),
+               class = "latents_bad_argument")
+  expect_error(level_fit(data, weights = "between", weight_scale_between = "rows"),
+               class = "latents_bad_argument")
+})
+
 test_that("the sandwich of a within-weighted fit uses the weighted cluster scores", {
   data <- level_data()
   fit <- level_fit(data, weights_within = "within")

@@ -1234,7 +1234,7 @@
 #'   covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, the
 #'   bootstrap, the VLMR test and `three_step()` are refused (`latents_bad_argument`).
 #' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
-#' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups) or `"unscaled"`. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
+#' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups), `"unscaled"` or `"sample_size"` (Mplus `BWTSCALE = SAMPLE`: the products of the group weights and the scaled observation weights sum to the number of rows). The three give the same estimates and standard errors; the log likelihood, and so the information criteria, take the scale of the group weights. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
 #'
 #' @return A fitted model. Its class depends on the model:
 #'   * `multilpa`: the profile model (`family = "profiles"`) without
@@ -1394,7 +1394,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        random_membership = FALSE, integration_points = NULL,
                        weights_within = NULL,
                        weight_scale = c("cluster", "ecluster", "unscaled"),
-                       weight_scale_between = c("sample", "unscaled")) {
+                       weight_scale_between = c("sample", "unscaled",
+                                                "sample_size")) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1488,7 +1489,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        random_membership = FALSE, integration_points = NULL,
                        weights_within = NULL,
                        weight_scale = c("cluster", "ecluster", "unscaled"),
-                       weight_scale_between = c("sample", "unscaled")) {
+                       weight_scale_between = c("sample", "unscaled",
+                                                "sample_size")) {
   .call <- .call %||% match.call()
   # Observation-level weights and the scaling of the level weights
   # (R/within-weights.R) belong to the two-level profile model; the options
