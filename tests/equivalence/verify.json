@@ -732,7 +732,27 @@
       "polish()",
       "as.data.frame.latents_imputations()",
       "impute_from()",
-      "get_transition_checks()"
+      "get_transition_checks()",
+      "simulate.multilpa_ri_lta()",
+      "simulate.multilpa_additive()",
+      "as.data.frame.summary_latents_monte_carlo()",
+      "confint.latents_growth_integrated()",
+      "nobs.latents_growth_integrated()",
+      "summary.latents_growth_integrated()",
+      "nobs.latents_multilevel_random()",
+      "confint.latents_multilevel_random()",
+      "summary.latents_multilevel_random()",
+      "as.data.frame.summary_latents_multilevel_random()",
+      "get_results.summary_latents_multilevel_random()",
+      "confint.latents_multivariate_regression()",
+      "nobs.latents_multivariate_regression()",
+      "summary.latents_multivariate_regression()",
+      "nobs.latents_joint_survival()",
+      "summary.latents_joint_survival()",
+      "as.data.frame.summary_latents_joint_survival()",
+      "get_results.summary_latents_joint_survival()",
+      "nobs.latents_survival_mixture()",
+      "simulate.multilpa_known_class()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -795,31 +815,11 @@
       "plot_group_series()": "draws a plot (ggplot2); returns no numbers",
       "plot_icc()": "draws a plot (ggplot2); returns no numbers",
       "simulate.latents_fmm_two_level()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers"
+      "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
+      "predict.latents_multilevel_random()": "refuses every fit with latents_unsupported_prediction (tests/testthat/test-m5-review-multilevel.R): a new row's class depends on its cluster's random effect; it returns no numbers",
+      "simulate.latents_multilevel_random()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-m5-review-multilevel.R); it returns no numbers"
     },
     "not_yet": {
-      "simulate.multilpa_ri_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "as.data.frame.summary_latents_monte_carlo()": "tested in tests/testthat/test-monte-carlo.R against the study's own replications; the study itself is compared with Mplus and Latent GOLD through as.data.frame() and get_best()",
-      "confint.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
-      "nobs.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
-      "summary.latents_multivariate_regression()": "tested in tests/testthat/test-mixture-regression-multivariate.R against the fit's own tables; no declared external comparison yet",
-      "confint.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
-      "nobs.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
-      "summary.latents_growth_integrated()": "tested in tests/testthat/test-growth-integrated.R against the fit's own tables; no declared external comparison yet",
-      "nobs.latents_multilevel_random()": "tested in tests/testthat/test-multilevel-random.R against the fit's own tables; no declared external comparison yet",
-      "confint.latents_multilevel_random()": "tested in tests/testthat/test-m5-review-multilevel.R against the fit's own tables; no declared external comparison yet",
-      "predict.latents_multilevel_random()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
-      "simulate.latents_multilevel_random()": "refuses by design (latents_unsupported_simulation): no simulation is defined for these models",
-      "summary.latents_multilevel_random()": "tested in tests/testthat/test-multilevel-random.R against the fit's own tables; no declared external comparison yet",
-      "as.data.frame.summary_latents_multilevel_random()": "tested in tests/testthat/test-multilevel-random.R against the fit's own tables; no declared external comparison yet",
-      "get_results.summary_latents_multilevel_random()": "tested in tests/testthat/test-multilevel-random.R against the fit's own tables; no declared external comparison yet",
-      "nobs.latents_joint_survival()": "tested in tests/testthat/test-joint-survival.R against the fit's own tables; no declared external comparison yet",
-      "summary.latents_joint_survival()": "tested in tests/testthat/test-joint-survival.R against the fit's own tables; no declared external comparison yet",
-      "as.data.frame.summary_latents_joint_survival()": "tested in tests/testthat/test-joint-survival.R against the fit's own tables; no declared external comparison yet",
-      "get_results.summary_latents_joint_survival()": "tested in tests/testthat/test-joint-survival.R against the fit's own tables; no declared external comparison yet",
-      "nobs.latents_survival_mixture()": "tested in tests/testthat/test-survival-mixture.R against the fit's own tables; no declared external comparison yet"
     }
   }
 }
