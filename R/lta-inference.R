@@ -653,7 +653,9 @@
       "Too few groups for a robust or OPG covariance.")
   }
   scaled_covariance <- switch(vcov_type, observed = inverse,
-                              robust = .inference_sandwich(inverse, meat, n_units),
+                              robust = if (.latents_has_design(fit)) {
+                                .lta_design_sandwich(fit, inverse, scaled_scores)
+                              } else .inference_sandwich(inverse, meat, n_units),
                               opg = chol2inv(chol(meat)))
   chart_covariance <- scaled_covariance * tcrossprod(parameter_scale)
   chart_information <- scaled_information / tcrossprod(parameter_scale)

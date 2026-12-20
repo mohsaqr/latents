@@ -56,6 +56,9 @@ lta(
   cluster = NULL,
   random_logits = NULL,
   transition_structure = c("free", "symmetric", "tridiagonal", "equal_moves"),
+  strata = NULL,
+  fpc = NULL,
+  subpopulation = NULL,
   estimator = c("ml", "bayes"),
   ...
 )
@@ -326,6 +329,8 @@ free in every known class and the measurement is shared (see
 \item{constraints}{\code{NULL} (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: \code{parameter} (\code{"initial"} or \code{"transition"}), \code{from} (\code{NA} for an initial probability), \code{to}, and \code{value} or \code{equal} (homogeneous transitions, one group class; see \link{latents-constraints}). With group classes, a table of the logits held equal across them (see \link{lta-options}).}
 
 \item{transition_structure}{The pattern of the transition matrix (homogeneous transitions, one group class): \code{"free"} (default), \code{"symmetric"} (the probability of moving from profile i to j equals that of moving from j to i), \code{"tridiagonal"} (moves to a non-adjacent profile fixed at \code{min_probability}) or \code{"equal_moves"} (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the \code{constraints} table it stands for and is not combined with \code{constraints}. \code{"tridiagonal"} refers to the profiles as the fit numbers them, which depends on the start: use several starts.}
+
+\item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the persons of \code{id}, or their clusters when \code{cluster} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted with one group class; \code{random_intercept}, \code{random_logits}, \code{known_class}, \code{time_model = "continuous"}, a number of profiles per occasion and the bootstrap are refused (\code{latents_bad_argument}).}
 
 \item{group_covariates}{Unit-level columns, constant within a unit, that
 predict its group class by a multinomial logit (group class 1 the

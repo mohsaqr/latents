@@ -357,10 +357,11 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
   boundary <- .latents_match_formal(boundary)
   adjust <- .latents_match_formal(adjust)
   if (identical(.latents_match_formal(method), "bootstrap")) {
+    .latents_refuse_design_bootstrap(x)
     return(.lta_bootstrap_dispatch(x, data, level, iter, n_starts, max_iter, tol,
                                    seed, adjust))
   }
-  vcov_type <- .latents_match_formal(vcov_type)
+  vcov_type <- .latents_design_vcov(x, .latents_match_formal(vcov_type), missing(vcov_type))
   inference <- .multilpa_transition_covariance(x, data, step, vcov_type, boundary)
   estimates <- .multilpa_transition_encode(x, "natural")
   # A probability `constraints` fixes or determines is a constant of the
@@ -599,6 +600,8 @@ parameter_inference.multilpa_transitions <-function(x, data = NULL, level = 0.95
     cross <- .multilpa_cross_product(scores)
     scaled_inverse <- if (identical(vcov_type, "opg")) {
       .multilpa_opg_inverse(cross)
+    } else if (.latents_has_design(x)) {
+      .lta_design_sandwich(x, scaled_inverse, scores)
     } else .inference_sandwich(scaled_inverse, cross,
                                 sum(.multilpa_inference_groups(x)))
   }
@@ -769,7 +772,8 @@ vcov.multilpa_transitions <-function(object, data = NULL, step = 1e-4,
   # into `...` and return the observed-information covariance without a word.
   .latents_warn_unused_arguments(list(...), "vcov()",
                                  "Choose the covariance with `vcov_type =`.")
-  vcov_type <- .latents_match_formal(vcov_type)
+  vcov_type <- .latents_design_vcov(object, .latents_match_formal(vcov_type),
+                                    missing(vcov_type))
   scale <- .latents_match_formal(scale)
   boundary <- .latents_match_formal(boundary)
   inference <- .multilpa_transition_covariance(object, data, step, vcov_type,

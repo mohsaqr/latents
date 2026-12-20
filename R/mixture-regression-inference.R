@@ -378,7 +378,7 @@
 #'   `information` matrix.
 #' @noRd
 .mixture_inference <- function(fit, vcov_type = c("observed", "robust", "opg")) {
-  vcov_type <- .latents_match_formal(vcov_type)
+  vcov_type <- .latents_design_vcov(fit, .latents_match_formal(vcov_type), FALSE)
   # Excluded units cannot set the chart's origin or spread, contribute score
   # rows, or affect rank and cluster counts. Keep their data/posteriors on the
   # fitted object, but differentiate the same support used by its fit.
@@ -428,7 +428,13 @@
                              "The unit scores are rank deficient; robust inference is unavailable.")
   }
   inverse <- .mixture_invert(information[free, free, drop = FALSE])
-  free_vcov <- if (identical(vcov_type, "robust")) {
+  free_vcov <- if (identical(vcov_type, "robust") && .latents_has_design(fit)) {
+    # Strata, the finite population correction and a subpopulation
+    # (R/survey-design.R): the scored units are those of positive weight.
+    .latents_design_sandwich(
+      fit[["design"]], inverse, scores_for_meat[, free, drop = FALSE],
+      scored = (fit$spec$sampling_weights %||% rep(1, length(fit[["design"]]$stratum))) > 0)
+  } else if (identical(vcov_type, "robust")) {
     .inference_sandwich(inverse, meat[free, free, drop = FALSE], n_units)
   } else inverse
   to_raw <- chart$to_raw[free, free, drop = FALSE]

@@ -478,10 +478,12 @@ get_results.multilpa_lta <- function(x, what = "transitions", level = 0.95,
   .multilpa_check_table_arguments(what, switch(what,
     assignments = c("data", "truth"), posteriors = "format",
     information_criteria = c("definitions", "format"), character()), extra)
+  vcov_defaulted <- missing(vcov_type)
   vcov_type <- .latents_weighted_vcov(
     .latents_is_weighted(x),
     .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type"),
-    missing(vcov_type), bootstrap = TRUE)
+    vcov_defaulted, bootstrap = TRUE)
+  vcov_type <- .latents_design_vcov(x, vcov_type, vcov_defaulted)
   if (identical(what, "all")) {
     return(.latents_relabel(stats::setNames(lapply(.lta_tables(x), function(name) {
       .lta_table(x, name, level, vcov_type)
@@ -535,6 +537,7 @@ print.multilpa_lta <- function(x, ...) {
               x$n_parameters, x$bic, if (x$converged) "yes" else "no"))
   .latents_print_extra(x)
   .latents_print_weights(x)
+  .latents_print_design(x)
   .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   cat(paste("Tables: get_results(x, what = ), e.g. \"transitions\",",
             "\"transition_coefficients\", \"profiles\"; summary(x).\n"))
@@ -637,9 +640,10 @@ vcov.multilpa_lta <- function(object, type = c("observed", "robust", "opg"), ...
   # into `...` and return the observed-information covariance without a word.
   .latents_warn_unused_arguments(list(...), "vcov()",
                                  "Choose the covariance with `type =`.")
-  .lta_inference(object, .latents_weighted_vcov(.latents_is_weighted(object),
-                                                .latents_match_formal(type), missing(type),
-                                                bootstrap = TRUE))$vcov
+  .lta_inference(object, .latents_design_vcov(
+    object, .latents_weighted_vcov(.latents_is_weighted(object),
+                                   .latents_match_formal(type), missing(type),
+                                   bootstrap = TRUE), missing(type)))$vcov
 }
 
 #' @noRd
@@ -673,12 +677,15 @@ parameter_inference.multilpa_lta <-function(x, data = NULL, level = 0.95,
   boundary <- .latents_match_formal(boundary)
   adjust <- .latents_match_formal(adjust)
   if (identical(.latents_match_formal(method), "bootstrap")) {
+    .latents_refuse_design_bootstrap(x)
     return(.lta_bootstrap_dispatch(x, data, level, iter, n_starts, max_iter, tol,
                                    seed, adjust))
   }
   if (!is.null(data)) .lta_check_data(x, data)
+  vcov_defaulted <- missing(vcov_type)
   vcov_type <- .latents_weighted_vcov(.latents_is_weighted(x), .latents_match_formal(vcov_type),
-                                      missing(vcov_type), bootstrap = TRUE)
+                                      vcov_defaulted, bootstrap = TRUE)
+  vcov_type <- .latents_design_vcov(x, vcov_type, vcov_defaulted)
   inference <- .lta_inference(x, vcov_type, step, boundary)
   table <- rbind(
     cbind(block = "transition", .lta_coefficient_table(x, "transition", level, vcov_type, inference)[,

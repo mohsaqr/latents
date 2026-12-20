@@ -231,7 +231,14 @@
   }))
   to_theta <- .inference_numeric_jacobian(function(phi) .fms_theta(phi, problem), fit$phi,
                                           scale = sqrt(diag(bread)))
-  crossprod(cbind(on_phi %*% t(to_theta), on_moments))
+  influence <- cbind(on_phi %*% t(to_theta), on_moments)
+  # Under a sampling design the rows' influences are summed as its meat sums
+  # their scores (R/survey-design.R).
+  if (.latents_has_design(fit)) {
+    return(.latents_design_sandwich(.latents_fit_design(fit), diag(ncol(influence)),
+                                    influence))
+  }
+  crossprod(influence)
 }
 
 #' Standardized values as a function of the parameters and covariate moments
@@ -434,7 +441,11 @@
       "%d rows give scores of rank %d for %d parameters; the robust covariance",
       "needs at least as many rows as parameters. Use the observed information."),
       formatted = TRUE)
-    if (isTRUE(fit$finite_sample)) {
+    if (.latents_has_design(fit)) {
+      # Strata, the finite population correction and a subpopulation
+      # (R/survey-design.R), the rows the units.
+      .latents_design_sandwich(.latents_fit_design(fit), state$inverse, scores)
+    } else if (isTRUE(fit$finite_sample)) {
       .inference_sandwich(state$inverse, crossprod(scores), nrow(scores))
     } else state$inverse %*% crossprod(scores) %*% state$inverse
   }
@@ -648,7 +659,9 @@ get_results.latents_fmm_structural <- function(x, what = "coefficients", level =
     is.numeric(level) && length(level) == 1L && is.finite(level) && level > 0 && level < 1)
   what <- .multilpa_match_table(what, .fms_tables(x))
   .multilpa_check_table_arguments(what, character(), list(...))
-  vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type")
+  vcov_type <- .latents_design_vcov(
+    x, .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type"),
+    missing(vcov_type))
   if (identical(what, "all")) {
     return(stats::setNames(lapply(.fms_tables(x), function(name) {
       .fms_table(x, name, level, vcov_type)
@@ -697,6 +710,7 @@ print.latents_fmm_structural <- function(x, ...) {
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic,
     if (x$converged) "yes" else "no", if (x$boundary) "yes" else "no",
     if (isFALSE(x$identified)) "; not identified at the estimate" else ""))
+  .latents_print_design(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
   cat("Tables: get_results(x, \"coefficients\"), \"loadings\", \"factor_regressions\",",
@@ -775,7 +789,8 @@ coef.latents_fmm_structural <- function(object, ...) object$coefficients
 vcov.latents_fmm_structural <- function(object, type = c("observed", "robust"), ...) {
   .latents_warn_unused_arguments(list(...), "vcov()",
                                  "Choose the covariance with `type =`.")
-  .fms_vcov(object, .latents_match_formal(type))
+  .fms_vcov(object, .latents_design_vcov(object, .latents_match_formal(type),
+                                         missing(type)))
 }
 
 #' @noRd

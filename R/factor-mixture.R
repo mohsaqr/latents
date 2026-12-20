@@ -718,6 +718,7 @@
 #'   of every person, for a two-level factor mixture: see [fmm-two-level].
 #' @param n_group_classes With `cluster`, the number of classes of clusters;
 #'   1 (default) gives the clusters a continuous factor instead.
+#' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the rows. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. `cluster` (the two-level model), `rotation` and the bootstrap are refused (`latents_bad_argument`).
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -1093,7 +1094,16 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 categorical = character(), ordinal = character(),
                 count = character(), profile_covariates = character(),
                 factor_regressions = character(), direct_effects = character(),
-                rotation = "none", cluster = NULL, n_group_classes = 1) {
+                rotation = "none", cluster = NULL, n_group_classes = 1,
+                strata = NULL, fpc = NULL, subpopulation = NULL) {
+  # A sampling design (R/survey-design.R) changes the variance only: the
+  # model is fitted without it, to the rows of the subpopulation when one is
+  # named, and its sandwich is then the design's.
+  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation)) {
+    .latents_check_data_frame(data, substitute(data))
+    return(.fmm_design_fit(match.call(), parent.frame(), data, strata, fpc,
+                           subpopulation))
+  }
   call <- match.call()
   # Read before `variance_model` is matched, which makes it supplied.
   variance_given <- !missing(variance_model)

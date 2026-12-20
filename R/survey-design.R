@@ -15,26 +15,57 @@
 
 #' The sampling design of a fit, read from its data
 #'
-#' @param data The data frame the fit was made from.
-#' @param fit The fit (its `group_index` maps rows to units).
+#' The sampled units are those of the whole `data`: the values of `id`, or
+#' the rows without one. A unit of positive sampling weight counts in its
+#' stratum's size and sampling fraction whether or not the fit scores it: a
+#' unit without an observed indicator, a unit outside the analysed
+#' subpopulation (Mplus `SUBPOPULATION`; `subset()` of a survey design) and a
+#' unit a complete-case pass left out all have a zero score and still
+#' belong to the sample (Lumley 2010, sec. 2.5; West, Berglund & Heeringa
+#' 2008).
+#'
+#' @param data The data frame the caller gave, every sampled row in it.
+#' @param fit The fit (its `group_index` maps fitted rows to units).
 #' @param strata Name of the stratum column, or `NULL`.
 #' @param fpc Name of the finite population correction column, or `NULL`.
-#' @return A list: `strata`, `fpc` (the column names), `stratum` (the stratum
-#'   label of every unit, in the fit's unit order) and `fraction` (the
-#'   sampling fraction of every stratum, named by stratum; zero without
-#'   `fpc`).
+#' @param subpopulation Name of the column marking the analysed rows, or
+#'   `NULL`.
+#' @param units The fit's unit of every fitted row.
+#' @param n_units The number of units of the fit.
+#' @param rows The rows of `data` the fit was made from, in the order of
+#'   `units`; `NULL` for all of them.
+#' @param id Name of the column of `data` holding the units, or `NULL` when
+#'   the rows are the units.
+#' @param weights Name of the sampling weight column, or `NULL`.
+#' @return A list: `strata`, `fpc`, `subpopulation` (the column names),
+#'   `stratum` (the stratum label of every unit of the fit, in its unit
+#'   order), `fraction` (the sampling fraction of every stratum, named by
+#'   stratum; zero without `fpc`) and `sizes` (the sampled units of positive
+#'   weight of every stratum, those the fit does not score included).
 #' @noRd
-.latents_survey_design <- function(data, fit, strata = NULL, fpc = NULL) {
-  stopifnot("one unit per row" = length(fit$group_index) == nrow(data))
-  units <- fit$group_index
+.latents_survey_design <- function(data, fit, strata = NULL, fpc = NULL,
+                                   subpopulation = NULL, units = fit$group_index,
+                                   n_units = fit$n_groups, rows = NULL, id = NULL,
+                                   weights = NULL) {
+  rows <- rows %||% seq_len(nrow(data))
+  stopifnot("one unit per fitted row" = length(units) == length(rows),
+            "the fitted rows are rows of `data`" = all(rows %in% seq_len(nrow(data))))
   bad <- function(message) {
     stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
   }
+  # The sampled units, over every row of `data`. A fit of all the rows names
+  # them by its own unit index; a fit of some of them by the `id` column, or
+  # the row.
+  whole <- identical(rows, seq_len(nrow(data)))
+  key <- if (whole) units else if (is.null(id)) seq_len(nrow(data)) else data[[id]]
+  if (anyNA(key)) bad(sprintf("`%s` has missing values.", id))
+  sampled <- match(key, unique(key))
+  n_sampled <- max(sampled)
   per_unit <- function(column, what) {
     values <- data[[column]]
     if (anyNA(values)) bad(sprintf("`%s` (`%s`) has missing values.", what, column))
-    first <- match(seq_len(fit$n_groups), units)
-    varies <- vapply(split(as.character(values), units),
+    first <- match(seq_len(n_sampled), sampled)
+    varies <- vapply(split(as.character(values), sampled),
                      \(value) length(unique(value)) > 1L, logical(1))
     if (any(varies)) {
       bad(sprintf(paste(
@@ -44,7 +75,7 @@
     }
     values[first]
   }
-  stratum <- if (is.null(strata)) rep("1", fit$n_groups) else
+  stratum <- if (is.null(strata)) rep("1", n_sampled) else
     as.character(per_unit(strata, "strata"))
   # A blank label names no stratum the meat could find (review E11).
   if (!all(nzchar(trimws(stratum)))) {
@@ -56,7 +87,8 @@
   # data has a zero score, but it counts in n_h and in its stratum's sampling
   # fraction, as in survey::svydesign()'s domain estimation (review E2). A
   # unit of zero weight is outside the sample under every convention (ZW-5).
-  counted <- .latents_design_units(fit)
+  counted <- if (is.null(weights)) rep(TRUE, n_sampled) else
+    as.vector(tapply(data[[weights]] > 0, sampled, any))
   sizes <- table(factor(stratum[counted], levels = unique(stratum)))
   fraction <- stats::setNames(rep(0, length(sizes)), names(sizes))
   if (!is.null(fpc)) {
@@ -91,15 +123,52 @@
       "with a neighbouring stratum."),
       paste(sprintf("`%s`", names(sizes)[lonely]), collapse = ", ")))
   }
-  structure(list(strata = strata, fpc = fpc, stratum = stratum, fraction = fraction),
+  # The stratum of every unit of the fit, through its first fitted row.
+  of_fit <- sampled[rows[match(seq_len(n_units), units)]]
+  stopifnot("every unit of the fit is a sampled unit" = !anyNA(of_fit))
+  structure(list(strata = strata, fpc = fpc, subpopulation = subpopulation,
+                 stratum = stratum[of_fit], fraction = fraction,
+                 sizes = stats::setNames(as.vector(sizes), names(sizes))),
             class = "latents_survey_design")
+}
+
+#' The rows of the analysed subpopulation
+#'
+#' @param data The data frame.
+#' @param subpopulation Name of a logical column, or of a numeric one holding
+#'   0 and 1 only: `TRUE` (1) marks a row of the subpopulation.
+#' @return One logical per row; raises `latents_bad_argument`.
+#' @noRd
+.latents_subpopulation_rows <- function(data, subpopulation) {
+  bad <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.character(subpopulation) || length(subpopulation) != 1L ||
+      is.na(subpopulation) || !subpopulation %in% names(data)) {
+    bad("`subpopulation` must name one column of `data`.")
+  }
+  values <- data[[subpopulation]]
+  if (anyNA(values) || !(is.logical(values) ||
+                         (is.numeric(values) && all(values %in% c(0, 1))))) {
+    bad(sprintf(paste(
+      "`subpopulation` (`%s`) must be TRUE or FALSE (or 1 or 0) on every row,",
+      "without missing values: TRUE marks a row of the analysed subpopulation."),
+      subpopulation))
+  }
+  inside <- as.logical(values)
+  if (sum(inside) < 2L) {
+    bad(sprintf("`subpopulation` (`%s`) selects fewer than two rows.", subpopulation))
+  }
+  inside
 }
 
 #' The meat of the design-based sandwich
 #'
-#' @param scores Unit scores, one row per counted unit.
-#' @param design The fit's `design`, already restricted to the counted units
-#'   (`stratum` the same length as `nrow(scores)`).
+#' @param scores Unit scores, one row per scored unit.
+#' @param design The fit's `design`, already restricted to the scored units
+#'   (`stratum` the same length as `nrow(scores)`). Its `sizes` are the
+#'   sampled units of every stratum; the ones without a row in `scores` have
+#'   a zero score (a design without `sizes` has none).
 #' @return The meat, with the within-stratum `n_h / (n_h - 1)` factor and the
 #'   finite population correction `1 - f_h` included.
 #' @noRd
@@ -112,14 +181,39 @@
   rows <- split(seq_len(nrow(scores)), factor(code, levels = seq_along(design$fraction)))
   Reduce(`+`, lapply(seq_along(rows), \(stratum) {
     fraction <- design$fraction[[stratum]]
-    # A stratum sampled completely contributes no variance (survey's
-    # certainty units); its n_h / (n_h - 1) may not exist (n_h = 1).
-    if (fraction >= 1) return(matrix(0, ncol(scores), ncol(scores)))
     block <- scores[rows[[stratum]], , drop = FALSE]
-    centred <- sweep(block, 2L, colMeans(block), "-")
-    (1 - fraction) * .inference_cluster_factor(nrow(block)) *
-      .multilpa_cross_product(centred)
+    size <- if (is.null(design$sizes)) nrow(block) else design$sizes[[stratum]]
+    stopifnot("a stratum holds at least its scored units" = size >= nrow(block))
+    # A stratum sampled completely contributes no variance (survey's
+    # certainty units); its n_h / (n_h - 1) may not exist (n_h = 1). Nor
+    # does a stratum none of whose units is scored.
+    if (fraction >= 1 || nrow(block) == 0L) return(matrix(0, ncol(scores), ncol(scores)))
+    # The mean over every sampled unit of the stratum; the `size - nrow`
+    # units without a row are zero scores, each `centre` away from it.
+    centre <- if (size == nrow(block)) colMeans(block) else colSums(block) / size
+    centred <- sweep(block, 2L, centre, "-")
+    cross <- .multilpa_cross_product(centred)
+    if (size > nrow(block)) cross <- cross + (size - nrow(block)) * tcrossprod(centre)
+    (1 - fraction) * .inference_cluster_factor(size) * cross
   }))
+}
+
+#' The design-based sandwich of a fit
+#'
+#' @param design A `latents_survey_design`.
+#' @param bread The inverse information.
+#' @param scores The unit scores, one row per scored unit.
+#' @param scored Which units of the design the rows of `scores` are (logical,
+#'   in the fit's unit order); `NULL` when every unit has a row.
+#' @return `bread %*% meat %*% bread`, the meat that of
+#'   `.latents_design_meat()`.
+#' @noRd
+.latents_design_sandwich <- function(design, bread, scores, scored = NULL) {
+  stopifnot(inherits(design, "latents_survey_design"))
+  stratum <- if (is.null(scored)) design$stratum else design$stratum[scored]
+  meat <- .latents_design_meat(scores, list(stratum = stratum, fraction = design$fraction,
+                                            sizes = design$sizes))
+  bread %*% meat %*% bread
 }
 
 #' The units of a fit's sampling design
@@ -138,9 +232,22 @@
 #' @return `TRUE` or `FALSE`.
 #' @noRd
 .latents_has_design <- function(fit) {
+  !is.null(.latents_fit_design(fit))
+}
+
+#' The sampling design a fit carries
+#'
+#' In `design`, or in `survey_design` for a fit whose `design` is something
+#' else (the response patterns of a categorical factor mixture).
+#' @param fit Any fit of the package.
+#' @return The `latents_survey_design`, or `NULL`.
+#' @noRd
+.latents_fit_design <- function(fit) {
+  if (!is.list(fit)) return(NULL)
   # Classed: a transition fit with occasion-specific transitions carries an
   # unrelated `design` (its covariate design matrices).
-  is.list(fit) && inherits(fit[["design"]], "latents_survey_design")
+  if (inherits(fit[["design"]], "latents_survey_design")) return(fit[["design"]])
+  if (inherits(fit[["survey_design"]], "latents_survey_design")) fit[["survey_design"]]
 }
 
 #' Refuse what a stratified or finite-population design does not support
@@ -175,12 +282,20 @@
 #' @noRd
 .latents_print_design <- function(x) {
   if (!.latents_has_design(x)) return(invisible(NULL))
-  design <- x[["design"]]
+  design <- .latents_fit_design(x)
+  if (!is.null(design$replicates)) {
+    cat(sprintf("Sampling design: %d sets of replicate weights; replicate standard errors\n",
+                nrow(design$replicates)))
+    return(invisible(NULL))
+  }
   cat(sprintf("Sampling design: %s%s; design-based (sandwich) standard errors\n",
               if (is.null(design$strata)) "one stratum" else
                 sprintf("%d strata (`%s`)", length(design$fraction), design$strata),
-              if (is.null(design$fpc)) "" else
-                sprintf(", finite population correction (`%s`)", design$fpc)))
+              paste0(
+                if (is.null(design$fpc)) "" else
+                  sprintf(", finite population correction (`%s`)", design$fpc),
+                if (is.null(design$subpopulation)) "" else
+                  sprintf(", subpopulation (`%s`)", design$subpopulation))))
   invisible(NULL)
 }
 
@@ -194,9 +309,12 @@
 #' @param data The data frame.
 #' @param arguments The fit's other arguments, evaluated, by name (absent
 #'   ones `NULL`); `n_group_classes` may hold several values (a grid).
+#' @param subpopulation The argument as given.
 #' @return `NULL`, invisibly; raises `latents_bad_argument`.
 #' @noRd
-.latents_check_design_call <- function(strata, fpc, data, arguments) {
+.latents_check_design_call <- function(strata, fpc, data, arguments,
+                                       subpopulation = NULL) {
+  if (!is.null(subpopulation)) .latents_subpopulation_rows(data, subpopulation)
   column <- function(value, what) {
     if (is.null(value)) return(invisible(NULL))
     if (!is.character(value) || length(value) != 1L || is.na(value) ||

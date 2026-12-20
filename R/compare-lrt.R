@@ -86,7 +86,7 @@
   # covariate design matrices; R/survey-design.R).
   design_of <- function(fit) {
     if (!.latents_has_design(fit)) return(NULL)
-    unclass(fit[["design"]])[c("stratum", "fraction")]
+    unclass(.latents_fit_design(fit))[c("stratum", "fraction", "sizes")]
   }
   designed <- vapply(models, \(fit) .latents_has_design(fit), logical(1))
   if (!any(designed)) return(invisible(NULL))

@@ -1203,6 +1203,9 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
   vcov_type <- .latents_design_vcov(x, vcov_type, vcov_defaulted)
   adjust <- .latents_match_formal(adjust)
   method <- .latents_match_formal(method)
+  if (identical(method, "wald") && .latents_has_replicates(x)) {
+    return(.latents_replicate_inference(x, level, adjust))
+  }
   if (identical(method, "bootstrap") && .latents_has_design(x)) {
     .latents_refuse_design(paste(
       "`method = \"bootstrap\"`, which resamples the units without regard to",
@@ -1416,7 +1419,8 @@ parameter_inference.multilpa <-function(x, data = NULL, level = 0.95, step = 1e-
       counted <- .latents_design_units(x)
       design_meat <- .latents_design_meat(
         group_scores_conditioned[counted, , drop = FALSE],
-        list(stratum = x[["design"]]$stratum[counted], fraction = x[["design"]]$fraction))
+        list(stratum = x[["design"]]$stratum[counted], fraction = x[["design"]]$fraction,
+             sizes = x[["design"]]$sizes))
       scaling_correction <- sum(diag(scaled_inverse %*% design_meat)) / length(theta)
       scaled_inverse <- scaled_inverse %*% design_meat %*% scaled_inverse
     } else {

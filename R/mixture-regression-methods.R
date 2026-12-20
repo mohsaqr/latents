@@ -46,7 +46,8 @@
 .mixture_resolve_inference <- function(x, vcov_type) {
   if (is.null(vcov_type)) {
     if (!is.null(x$inference)) return(x$inference)
-    vcov_type <- if (.latents_is_weighted(x)) "robust" else "observed"
+    vcov_type <- if (.latents_is_weighted(x) || .latents_has_design(x)) "robust" else
+      "observed"
   }
   vcov_type <- .latents_weighted_vcov(.latents_is_weighted(x),
     .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type"), FALSE)
@@ -776,6 +777,7 @@ print.latents_mixture_regression <- function(x, digits = 4L, ...) {
                 sprintf(" in %d groups", spec$n_groups),
               fit$log_likelihood, fit$bic, fit$entropy))
   .latents_print_weights(x)
+  .latents_print_design(x)
   .mixture_print_constraints(x)
   .restrict_print(x)
   .mixture_training_print(x)

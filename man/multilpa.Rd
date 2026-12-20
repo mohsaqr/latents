@@ -70,7 +70,10 @@ multilpa(
   integration_points = NULL,
   weights_within = NULL,
   weight_scale = c("cluster", "ecluster", "unscaled"),
-  weight_scale_between = c("sample", "unscaled", "sample_size")
+  weight_scale_between = c("sample", "unscaled", "sample_size"),
+  subpopulation = NULL,
+  replicate_weights = NULL,
+  replicate_scale = NULL
 )
 }
 \arguments{
@@ -416,6 +419,34 @@ else population sizes; each stratum's sandwich part is multiplied by \code{1 - f
 the only \code{vcov_type} is \code{"robust"} and a fit has at most one group class;
 covariates, \code{family}, \code{centering}, \code{scaling}, \code{prior}, \code{noise}, \code{time}, the
 bootstrap, the VLMR test and \code{three_step()} are refused (\code{latents_bad_argument}).}
+
+\item{subpopulation}{Column marking the rows of the analysed subpopulation
+(\code{TRUE}, or 1), for a domain of a complex sample (Mplus \code{SUBPOPULATION};
+\code{subset()} of a \code{survey} design). The model is estimated from those rows;
+the sampled units outside it stay in the design, with a zero score, so
+each stratum keeps all its units in its between-unit variance and in its
+sampling fraction. The standard errors are design-based, as with \code{strata}
+and under the same restrictions; they are not those of a fit of the
+subset alone.}
+
+\item{replicate_weights, replicate_scale}{Replicate weights of a complex
+sample (\code{survey::svrepdesign()}): \code{replicate_weights}
+names the columns holding one set of sampling weights per replicate,
+beside the full-sample \code{weights}, which is then required. The model is
+fitted again under each set, with the starts and controls of the fit,
+and the covariance of the estimates is \verb{sum_r scale_r (theta_r - theta) (theta_r - theta)'}, the deviations taken from the full-sample estimates
+\code{theta} (\code{mse = TRUE} in \code{survey}). \code{replicate_scale} is \code{scale_r},
+one number or one per replicate, and has no default because the columns
+do not say how they were made: \code{1 / R} for balanced repeated replication
+with \code{R} replicates, \code{1 / (R (1 - k)^2)} for Fay's method with factor
+\code{k}, \code{(R - 1) / R} for the delete-one jackknife (JK1), \code{(n_h - 1) / n_h}
+for the stratified jackknife (JKn; \code{n_h} the units of the stratum the
+replicate's unit was deleted from) and 1 for the paired jackknife (JK2).
+The replicate weights carry the design, so \code{strata} and \code{fpc} are not
+given with them; \code{\link[=parameter_inference]{parameter_inference()}} returns the replicate standard
+errors with Wald tests and intervals. A replicate whose fit does not
+converge or cannot be matched to the fit raises
+\code{latents_replicate_failed}.}
 
 \item{random_membership, integration_points}{\code{random_membership = TRUE} gives the groups of \code{id} a normal random effect on the profile logits, the parametric multilevel model of \link{multilevel-random}, which lists the arguments it takes: \code{n_group_classes} then defaults to 1 and \code{group_covariates} are covariates of the random effect. \code{integration_points} is its number of adaptive quadrature points (default 15).}
 

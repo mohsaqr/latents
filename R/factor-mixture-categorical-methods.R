@@ -54,8 +54,18 @@ utils::globalVariables(c("indicator", "loading", "profile"))
       "%d distinct response patterns give scores of rank %d for %d parameters;",
       "the robust covariance needs at least as many patterns as parameters.",
       "Use the observed information."), formatted = TRUE)
-    meat <- crossprod(sqrt(fit$pattern_squared_weights) * fit$pattern_scores)
-    .inference_sandwich(bread, meat, fit$n_informative)
+    if (.latents_has_design(fit)) {
+      # Strata, the finite population correction and a subpopulation
+      # (R/survey-design.R): the rows are the units, each with the score of
+      # its response pattern; a row without a response has none.
+      .latents_design_sandwich(
+        .latents_fit_design(fit), bread,
+        fit$pattern_scores[fit$design$pattern_of_row, , drop = FALSE],
+        scored = fit$informative)
+    } else {
+      meat <- crossprod(sqrt(fit$pattern_squared_weights) * fit$pattern_scores)
+      .inference_sandwich(bread, meat, fit$n_informative)
+    }
   }
   dimnames(covariance) <- list(names(fit$coefficients), names(fit$coefficients))
   covariance
@@ -344,7 +354,9 @@ get_results.latents_fmm_categorical <- function(x, what = "coefficients", level 
     is.numeric(level) && length(level) == 1L && is.finite(level) && level > 0 && level < 1)
   what <- .multilpa_match_table(what, .fmc_tables(x))
   .multilpa_check_table_arguments(what, character(), list(...))
-  vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type")
+  vcov_type <- .latents_design_vcov(
+    x, .latents_match_arg(vcov_type, c("observed", "robust"), "vcov_type"),
+    missing(vcov_type))
   if (identical(what, "all")) {
     return(stats::setNames(lapply(.fmc_tables(x), function(name) {
       .fmc_table(x, name, level, vcov_type)
@@ -392,6 +404,7 @@ print.latents_fmm_categorical <- function(x, ...) {
     "loadings %s, thresholds %s, factor variances %s; converged: %s; %d quadrature nodes\n"),
     x$n_observations, x$log_likelihood, x$n_parameters, x$bic, x$loadings_model,
     x$intercepts, x$factor_variances, if (x$converged) "yes" else "no", x$n_nodes))
+  .latents_print_design(x)
   cat("Profile proportions:",
       paste(sprintf("%.3f", x$profile_probabilities), collapse = " "), "\n")
   cat("Tables: get_results(x, \"loadings\"), \"thresholds\", \"factor_covariances\",",
@@ -463,7 +476,8 @@ coef.latents_fmm_categorical <- function(object, ...) object$coefficients
 vcov.latents_fmm_categorical <- function(object, type = c("observed", "robust"), ...) {
   .latents_warn_unused_arguments(list(...), "vcov()",
                                  "Choose the covariance with `type =`.")
-  .fmc_vcov(object, .latents_match_formal(type))
+  .fmc_vcov(object, .latents_design_vcov(object, .latents_match_formal(type),
+                                         missing(type)))
 }
 
 #' @noRd

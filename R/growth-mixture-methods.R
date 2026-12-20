@@ -21,16 +21,17 @@
 #'   uses the free block only (`.mixture_delta()`).
 #' @noRd
 .growth_inference <- function(fit, vcov_type = c("observed", "robust", "opg")) {
-  vcov_type <- .latents_match_formal(vcov_type)
+  vcov_type <- .latents_design_vcov(fit, .latents_match_formal(vcov_type), FALSE)
+  design <- if (.latents_has_design(fit)) fit[["design"]]
   if (is.null(fit$standard)) {
     inference <- .growth_inference_at(fit$spec, fit$stats, fit$params,
-                                      fit$residual_boundary, vcov_type)
+                                      fit$residual_boundary, vcov_type, design)
     inference$vcov <- .growth_unreported_held(inference$vcov, fit$residual_boundary)
     return(inference)
   }
   view <- .growth_standard_view(fit)
   inner <- .growth_inference_at(view$spec, view$stats, view$params,
-                                fit$residual_boundary, vcov_type)
+                                fit$residual_boundary, vcov_type, design)
   theta <- .growth_pack(fit$spec, fit$params)
   jacobian <- .growth_standard_jacobian(fit$spec, view$spec, fit$params, view$params,
                                         fit$standard)
@@ -66,9 +67,11 @@
 #' @param spec,stats,params The specification, statistics and parameters.
 #' @param held Coordinates held on a bound (no variance).
 #' @param vcov_type `"observed"`, `"robust"` or `"opg"`.
+#' @param design The fit's sampling design (`strata`, `fpc`,
+#'   `subpopulation`), or `NULL`.
 #' @return As `.growth_inference()`, plus `total_score`.
 #' @noRd
-.growth_inference_at <- function(spec, stats, params, held, vcov_type) {
+.growth_inference_at <- function(spec, stats, params, held, vcov_type, design = NULL) {
   theta <- .growth_pack(spec, params)
   # One weight per independent unit (person, or cluster); unweighted, one.
   weights <- spec$sampling_weights %||% 1
@@ -103,7 +106,14 @@
   inverse <- matrix(0, length(theta), length(theta))
   inverse[free, free] <- .mixture_invert(information[free, free, drop = FALSE])
   vcov <- inverse
-  if (identical(vcov_type, "robust")) {
+  if (identical(vcov_type, "robust") && !is.null(design)) {
+    # Strata, the finite population correction and a subpopulation
+    # (R/survey-design.R): the scored units are those of positive weight.
+    scored <- (spec$sampling_weights %||% rep(1, nrow(scores))) > 0
+    vcov[free, free] <- .latents_design_sandwich(
+      design, inverse[free, free, drop = FALSE],
+      (scores[, free, drop = FALSE] * weights)[scored, , drop = FALSE], scored = scored)
+  } else if (identical(vcov_type, "robust")) {
     vcov[free, free] <- .inference_sandwich(
       inverse[free, free, drop = FALSE],
       crossprod(scores[, free, drop = FALSE] * weights), n_units)
@@ -204,8 +214,8 @@
   if (!is.null(vcov_type)) {
     vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type")
   }
-  wanted <- vcov_type %||% stored$vcov_type %||% if (.latents_is_weighted(x))
-    "robust" else "observed"
+  wanted <- vcov_type %||% stored$vcov_type %||%
+    if (.latents_is_weighted(x) || .latents_has_design(x)) "robust" else "observed"
   # A weighted growth fit is never multilevel (`cluster` with `weights` is
   # refused at the fit), so its bootstrap is always there to name.
   wanted <- .latents_weighted_vcov(.latents_is_weighted(x), wanted, is.null(vcov_type),
@@ -945,6 +955,7 @@ print.latents_growth_mixture <- function(x, digits = 4L, ...) {
                 digits, process[["sd"]]))
   }
   .latents_print_weights(x)
+  .latents_print_design(x)
   if (!is.null(x$defaults)) {
     cat("  ")
     .latents_print_defaults(x)

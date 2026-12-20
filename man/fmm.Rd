@@ -24,7 +24,10 @@ fmm(
   direct_effects = character(),
   rotation = "none",
   cluster = NULL,
-  n_group_classes = 1
+  n_group_classes = 1,
+  strata = NULL,
+  fpc = NULL,
+  subpopulation = NULL
 )
 }
 \arguments{
@@ -124,6 +127,8 @@ of every person, for a two-level factor mixture: see \link{fmm-two-level}.}
 
 \item{n_group_classes}{With \code{cluster}, the number of classes of clusters;
 1 (default) gives the clusters a continuous factor instead.}
+
+\item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the rows. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. \code{cluster} (the two-level model), \code{rotation} and the bootstrap are refused (\code{latents_bad_argument}).}
 }
 \value{
 A fitted model of class \code{multilpa}, which every verb for an

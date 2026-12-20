@@ -1233,6 +1233,33 @@
 #'   the only `vcov_type` is `"robust"` and a fit has at most one group class;
 #'   covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, the
 #'   bootstrap, the VLMR test and `three_step()` are refused (`latents_bad_argument`).
+#' @param subpopulation Column marking the rows of the analysed subpopulation
+#'   (`TRUE`, or 1), for a domain of a complex sample (Mplus `SUBPOPULATION`;
+#'   `subset()` of a `survey` design). The model is estimated from those rows;
+#'   the sampled units outside it stay in the design, with a zero score, so
+#'   each stratum keeps all its units in its between-unit variance and in its
+#'   sampling fraction. The standard errors are design-based, as with `strata`
+#'   and under the same restrictions; they are not those of a fit of the
+#'   subset alone.
+#' @param replicate_weights,replicate_scale Replicate weights of a complex
+#'   sample (`survey::svrepdesign()`): `replicate_weights`
+#'   names the columns holding one set of sampling weights per replicate,
+#'   beside the full-sample `weights`, which is then required. The model is
+#'   fitted again under each set, with the starts and controls of the fit,
+#'   and the covariance of the estimates is `sum_r scale_r (theta_r - theta)
+#'   (theta_r - theta)'`, the deviations taken from the full-sample estimates
+#'   `theta` (`mse = TRUE` in `survey`). `replicate_scale` is `scale_r`,
+#'   one number or one per replicate, and has no default because the columns
+#'   do not say how they were made: `1 / R` for balanced repeated replication
+#'   with `R` replicates, `1 / (R (1 - k)^2)` for Fay's method with factor
+#'   `k`, `(R - 1) / R` for the delete-one jackknife (JK1), `(n_h - 1) / n_h`
+#'   for the stratified jackknife (JKn; `n_h` the units of the stratum the
+#'   replicate's unit was deleted from) and 1 for the paired jackknife (JK2).
+#'   The replicate weights carry the design, so `strata` and `fpc` are not
+#'   given with them; [parameter_inference()] returns the replicate standard
+#'   errors with Wald tests and intervals. A replicate whose fit does not
+#'   converge or cannot be matched to the fit raises
+#'   `latents_replicate_failed`.
 #' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
 #' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups), `"unscaled"` or `"sample_size"` (Mplus `BWTSCALE = SAMPLE`: the products of the group weights and the scaled observation weights sum to the number of rows). The three give the same estimates and standard errors; the log likelihood, and so the information criteria, take the scale of the group weights. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
 #'
@@ -1395,7 +1422,9 @@ multilpa <- function(data, vars, id, n_profiles,
                        weights_within = NULL,
                        weight_scale = c("cluster", "ecluster", "unscaled"),
                        weight_scale_between = c("sample", "unscaled",
-                                                "sample_size")) {
+                                                "sample_size"),
+                       subpopulation = NULL, replicate_weights = NULL,
+                       replicate_scale = NULL) {
   # Forward only supplied arguments so setup retains every missing() check.
   fitting_call <- match.call()
   # The setup runs as a call of symbols: its head is the function's name and
@@ -1410,22 +1439,58 @@ multilpa <- function(data, vars, id, n_profiles,
   # The sampling design changes the variance only; the fit is made without it
   # and the design read from the same data afterwards. The fit's call keeps
   # it, so update() refits with the same design.
-  design <- !is.null(strata) || !is.null(fpc)
+  replicated <- !is.null(replicate_weights) || !is.null(replicate_scale)
+  design <- !is.null(strata) || !is.null(fpc) || !is.null(subpopulation) || replicated
   # The value bound above: evaluating the caller's expression a second time
   # could give other data.
-  fitted_data <- eval(setup_call$data, setup_env)
+  sampled_data <- eval(setup_call$data, setup_env)
+  fitted_data <- sampled_data
   if (design) {
-    .latents_check_design_call(strata, fpc, fitted_data, lapply(
+    .latents_check_design_call(strata, fpc, sampled_data, lapply(
       stats::setNames(nm = .latents_design_conflict_names),
       \(name) if (is.null(setup_call[[name]])) NULL else
-        eval(setup_call[[name]], setup_env)))
+        eval(setup_call[[name]], setup_env)), subpopulation = subpopulation)
+  }
+  if (replicated) {
+    .latents_check_replicate_call(
+      replicate_weights, replicate_scale, sampled_data, strata, fpc,
+      if (is.null(setup_call$weights)) NULL else eval(setup_call$weights, setup_env))
+  }
+  # A subpopulation is estimated from its own rows; the rows outside it stay
+  # in the design (R/survey-design.R).
+  domain <- if (is.null(subpopulation)) NULL else
+    which(.latents_subpopulation_rows(sampled_data, subpopulation))
+  if (!is.null(domain)) {
+    fitted_data <- sampled_data[domain, , drop = FALSE]
+    setup_env$.latents_subpopulation_data <- fitted_data
+    setup_call$data <- quote(.latents_subpopulation_data)
   }
   setup_call$strata <- NULL
   setup_call$fpc <- NULL
+  setup_call$subpopulation <- NULL
+  setup_call$replicate_weights <- NULL
+  setup_call$replicate_scale <- NULL
   plan <- eval(setup_call, setup_env)
   fit <- if (inherits(plan, "latents_multilpa_plan"))
     .multilpa_run_plan(plan, plan$cores) else plan
-  if (design) fit$design <- .latents_survey_design(fitted_data, fit, strata, fpc)
+  if (design) {
+    fit$design <- .latents_survey_design(
+      sampled_data, fit, strata, fpc, subpopulation = subpopulation, rows = domain,
+      id = if (isTRUE(fit$single_level)) NULL else fit$id, weights = fit$weights)
+  }
+  if (replicated) {
+    # The model is fitted again under every set of replicate weights
+    # (R/replicate-weights.R).
+    fit$design <- .latents_replicate_design(
+      fit, replicate_weights, replicate_scale,
+      refit = \(column) {
+        replicate_call <- setup_call
+        replicate_call$weights <- column
+        plan <- eval(replicate_call, setup_env)
+        if (inherits(plan, "latents_multilpa_plan")) .multilpa_run_plan(plan, plan$cores) else
+          plan
+      })
+  }
   .latents_keep_data(fit, fitted_data)
 }
 

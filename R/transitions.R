@@ -720,6 +720,7 @@
 #'   [lta-options]).
 #' @param constraints `NULL` (default), or a data frame of fixed and equal initial and transition probabilities, one row per probability: `parameter` (`"initial"` or `"transition"`), `from` (`NA` for an initial probability), `to`, and `value` or `equal` (homogeneous transitions, one group class; see [latents-constraints]). With group classes, a table of the logits held equal across them (see [lta-options]).
 #' @param transition_structure The pattern of the transition matrix (homogeneous transitions, one group class): `"free"` (default), `"symmetric"` (the probability of moving from profile i to j equals that of moving from j to i), `"tridiagonal"` (moves to a non-adjacent profile fixed at `min_probability`) or `"equal_moves"` (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the `constraints` table it stands for and is not combined with `constraints`. `"tridiagonal"` refers to the profiles as the fit numbers them, which depends on the start: use several starts.
+#' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the persons of `id`, or their clusters when `cluster` is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. Fitted with one group class; `random_intercept`, `random_logits`, `known_class`, `time_model = "continuous"`, a number of profiles per occasion and the bootstrap are refused (`latents_bad_argument`).
 #' @param group_covariates Unit-level columns, constant within a unit, that
 #'   predict its group class by a multinomial logit (group class 1 the
 #'   reference); needs two or more group classes. See [lta-options].
@@ -996,6 +997,7 @@ lta <- function(data, vars, id, n_profiles, time,
                             cluster = NULL, random_logits = NULL,
                             transition_structure = c("free", "symmetric",
                                                      "tridiagonal", "equal_moves"),
+                            strata = NULL, fpc = NULL, subpopulation = NULL,
                             estimator = c("ml", "bayes"), ...) {
   .latents_check_data_frame(data, substitute(data))
   if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
@@ -1019,6 +1021,13 @@ lta <- function(data, vars, id, n_profiles, time,
       if (...length() == 1L) "an argument" else "arguments"),
       class = "latents_bad_argument", call = NULL))
   }
+  # A sampling design (R/survey-design.R) changes the variance only: the
+  # model is fitted without it, to the rows of the subpopulation when one is
+  # named, and its sandwich is then the design's.
+  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation)) {
+    return(.lta_design_fit(match.call(), parent.frame(), data, strata, fpc,
+                           subpopulation))
+  }
   # One number of profiles per occasion (R/lta-occasion-profiles.R).
   if (length(n_profiles) > 1L) {
     fitting_call <- match.call()
@@ -1032,8 +1041,9 @@ lta <- function(data, vars, id, n_profiles, time,
   # validating the input names the arguments instead of embedding the data.
   fitting_call <- match.call()
   formals_as_symbols <- lapply(
-    stats::setNames(nm = setdiff(names(formals(sys.function())), c("estimator", "..."))),
-    as.symbol)
+    stats::setNames(nm = setdiff(names(formals(sys.function())),
+                                 c("estimator", "...", "strata", "fpc",
+                                   "subpopulation"))), as.symbol)
   setup_call <- as.call(c(list(quote(.lta_setup)), formals_as_symbols,
                           list(call = quote(fitting_call))))
   plan <- eval(setup_call, environment())
