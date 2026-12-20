@@ -129,10 +129,10 @@ compare_case <- function(fixture, program, case, digits, against) {
       fit$log_likelihood, expected_fit$log_likelihood, reference = fixture, covers = covers,
       quantity = sprintf("log likelihood, %s", label),
       tolerance = 0.5 * 10^-digits + 1e-6 * abs(expected_fit$log_likelihood),
-      reason = paste("Mplus's inequality b1 > 0 is strict: it stops with the bounded slope just above zero,",
-                     "below its third printed decimal, where the log likelihood (falling by 120 per unit of",
-                     "the slope, the bound's multiplier) is 0.007 lower than on the bound. Its other",
-                     "estimates are those on the bound to its three decimals."),
+      reason = paste("Mplus's log likelihood is 0.007 below the value on the bound, while its printed estimates are",
+                     "those on the bound. The bound's multiplier is 120 per unit of the slope, so this is a slope",
+                     "of about 6e-5, below Mplus's third printed decimal: its inequality b1 > 0 is strict and the",
+                     "run ends just inside it."),
       agrees_with = "Latent GOLD 6.1 (-474.4775) and stats::glm() without the bounded term")
   } else {
     expect_reference(fit$log_likelihood, expected_fit$log_likelihood, reference = fixture,
