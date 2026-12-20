@@ -1128,7 +1128,14 @@
 #' @param positive_model The distribution of the `positive` indicators within
 #'   a profile: `"gamma"` (the default), `"lognormal"` (`shape` is the
 #'   standard deviation of the logarithm, `scale` the exponential of its
-#'   mean) or `"weibull"`.
+#'   mean), `"weibull"`, or `"truncated_normal"`: a normal observed only when
+#'   positive (Latent GOLD's `continuous truncated`), density
+#'   `dnorm(y, location, scale) / pnorm(location / scale)`. Its table has the
+#'   `location` and `scale` of the normal before truncation, which need not be
+#'   positive, and the `mean` of the positive values. A profile whose values
+#'   have a coefficient of variation of one or more has no finite maximum
+#'   (the density tends to an exponential as the location falls); the
+#'   location is then held at eight scales below zero.
 #' @param proportion Indicators holding proportions strictly between 0 and 1,
 #'   modelled as beta-distributed with one mean (logit link) and one precision
 #'   per profile (Ferrari and Cribari-Neto, 2004), so that the variance is
@@ -1372,7 +1379,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        censored = character(),
                        censoring = c("below", "above", "both"),
                        positive = character(),
-                       positive_model = c("gamma", "lognormal", "weibull"),
+                       positive_model = c("gamma", "lognormal", "weibull",
+                                          "truncated_normal"),
                        proportion = character(),
                        ordinal_model = c("adjacent", "cumulative"),
                        link = c("logit", "probit"),
@@ -1464,7 +1472,8 @@ multilpa <- function(data, vars, id, n_profiles,
                        censored = character(),
                        censoring = c("below", "above", "both"),
                        positive = character(),
-                       positive_model = c("gamma", "lognormal", "weibull"),
+                       positive_model = c("gamma", "lognormal", "weibull",
+                                          "truncated_normal"),
                        proportion = character(),
                        ordinal_model = c("adjacent", "cumulative"),
                        link = c("logit", "probit"),

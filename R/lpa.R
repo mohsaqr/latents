@@ -49,8 +49,8 @@
 #'     `ordinal_model` / `link` (adjacent-category, or cumulative logit or
 #'     probit) choose their models.
 #'   * `positive`, `proportion`: indicators in `vars` that are greater than
-#'     zero and skewed (`positive_model`: gamma, lognormal or Weibull) or
-#'     proportions strictly between 0 and 1 (beta).
+#'     zero and skewed (`positive_model`: gamma, lognormal, Weibull or
+#'     zero-truncated normal) or proportions strictly between 0 and 1 (beta).
 #'   * `n_starts` (default 10) and `seed`: the number of starts and the seed
 #'     that makes them reproducible.
 #'   * `boundary`: `"allow"` (default) or `"exclude"`, whether a solution

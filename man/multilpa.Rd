@@ -50,7 +50,7 @@ multilpa(
   censored = character(),
   censoring = c("below", "above", "both"),
   positive = character(),
-  positive_model = c("gamma", "lognormal", "weibull"),
+  positive_model = c("gamma", "lognormal", "weibull", "truncated_normal"),
   proportion = character(),
   ordinal_model = c("adjacent", "cumulative"),
   link = c("logit", "probit"),
@@ -292,7 +292,14 @@ durations, reaction times), modelled with the skewed distribution
 \item{positive_model}{The distribution of the \code{positive} indicators within
 a profile: \code{"gamma"} (the default), \code{"lognormal"} (\code{shape} is the
 standard deviation of the logarithm, \code{scale} the exponential of its
-mean) or \code{"weibull"}.}
+mean), \code{"weibull"}, or \code{"truncated_normal"}: a normal observed only when
+positive (Latent GOLD's \verb{continuous truncated}), density
+\code{dnorm(y, location, scale) / pnorm(location / scale)}. Its table has the
+\code{location} and \code{scale} of the normal before truncation, which need not be
+positive, and the \code{mean} of the positive values. A profile whose values
+have a coefficient of variation of one or more has no finite maximum
+(the density tends to an exponential as the location falls); the
+location is then held at eight scales below zero.}
 
 \item{proportion}{Indicators holding proportions strictly between 0 and 1,
 modelled as beta-distributed with one mean (logit link) and one precision

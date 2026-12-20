@@ -2139,6 +2139,7 @@ confint.multilpa <- function(object, parm, level = 0.95, data = NULL, ...) {
                                  "log_censored_variance",
                                  "positive_shape", "log_positive_shape",
                                  "positive_scale", "log_positive_scale",
+                                 "positive_location",
                                  "proportion_mean", "logit_proportion_mean",
                                  "proportion_precision", "log_proportion_precision",
                                  "direct_effect", "category_effect",

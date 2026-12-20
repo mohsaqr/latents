@@ -977,7 +977,9 @@
   is_log <- startsWith(names(natural), "count_mean") |
     startsWith(names(natural), "count_dispersion") |
     startsWith(names(natural), "censored_variance") |
-    startsWith(names(natural), "positive_") |
+    # The location of a truncated normal is estimated as it is.
+    (startsWith(names(natural), "positive_") &
+       !startsWith(names(natural), "positive_location")) |
     startsWith(names(natural), "proportion_precision")
   is_logit <- startsWith(names(natural), "count_inflation") |
     startsWith(names(natural), "proportion_mean")

@@ -1,0 +1,227 @@
+{
+  "fit": [
+    {
+      "run": "tn_k1",
+      "classes": 1,
+      "log_likelihood": -2373.294365845948,
+      "n_parameters": 6
+    },
+    {
+      "run": "tn_k2",
+      "classes": 2,
+      "log_likelihood": -3233.09253853264,
+      "n_parameters": 13
+    },
+    {
+      "run": "tn_k3",
+      "classes": 3,
+      "log_likelihood": -5024.959662173193,
+      "n_parameters": 14
+    }
+  ],
+  "shares": [
+    {
+      "run": "tn_k1",
+      "class": 1,
+      "share": 1.0
+    },
+    {
+      "run": "tn_k2",
+      "class": 1,
+      "share": 0.4636314073262957
+    },
+    {
+      "run": "tn_k2",
+      "class": 2,
+      "share": 0.5363685926737042
+    },
+    {
+      "run": "tn_k3",
+      "class": 1,
+      "share": 0.2897385398916328
+    },
+    {
+      "run": "tn_k3",
+      "class": 2,
+      "share": 0.2986172608521335
+    },
+    {
+      "run": "tn_k3",
+      "class": 3,
+      "share": 0.4116441992562337
+    }
+  ],
+  "parameters": [
+    {
+      "run": "tn_k1",
+      "indicator": "a",
+      "class": 1,
+      "location": 0.2846791535747439,
+      "location_se": 0.2795870610881405,
+      "variance": 2.955362622743596,
+      "variance_se": 0.4453647785259847,
+      "mean": 1.480391116666667
+    },
+    {
+      "run": "tn_k1",
+      "indicator": "b",
+      "class": 1,
+      "location": -0.8316174048666708,
+      "location_se": 0.5744242136563132,
+      "variance": 3.829805803568398,
+      "variance_se": 0.780422085523993,
+      "mean": 1.294926283333712
+    },
+    {
+      "run": "tn_k1",
+      "indicator": "c",
+      "class": 1,
+      "location": 3.013862981080356,
+      "location_se": 0.04027563214314438,
+      "variance": 0.9619180365004348,
+      "variance_se": 0.05721450190030201,
+      "mean": 3.01734975
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "a",
+      "class": 1,
+      "location": 0.5320571528498087,
+      "location_se": 0.1802258997070017,
+      "variance": 1.246892954950786,
+      "variance_se": 0.2470119002346366,
+      "mean": 1.114186812368927
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "a",
+      "class": 2,
+      "location": 4.022360451496127,
+      "location_se": 0.04984294824854811,
+      "variance": 0.9166109510415559,
+      "variance_se": 0.06977574004109409,
+      "mean": 4.022416566007799
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "b",
+      "class": 1,
+      "location": 1.995673483444676,
+      "location_se": 0.04369405705110377,
+      "variance": 0.6252693585356568,
+      "variance_se": 0.05192189885110593,
+      "mean": 2.008805514041789
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "b",
+      "class": 2,
+      "location": -0.9249324538658129,
+      "location_se": 0.6649754993215412,
+      "variance": 2.755580552798265,
+      "variance_se": 0.7202227402265935,
+      "mean": 1.039133172771447
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "c",
+      "class": 1,
+      "location": 1.132574610337283,
+      "location_se": 0.07489829385779544,
+      "variance": 0.8600908228158461,
+      "variance_se": 0.1080270289860851,
+      "mean": 1.330012783517394
+    },
+    {
+      "run": "tn_k2",
+      "indicator": "c",
+      "class": 2,
+      "location": 3.021839917905198,
+      "location_se": 0.03824536790845115,
+      "variance": 0.5629641643477615,
+      "variance_se": 0.04160323933302489,
+      "mean": 3.021929855803301
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "a",
+      "class": 1,
+      "location": 2.974471337695971,
+      "location_se": 0.04596894367723132,
+      "variance": 0.7168090235539346,
+      "variance_se": 0.06066238888818756,
+      "mean": 2.975176823089625
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "a",
+      "class": 2,
+      "location": 0.2325601596658299,
+      "location_se": 0.1616595493426979,
+      "variance": 0.8394381546796905,
+      "variance_se": 0.1475426770355897,
+      "mean": 0.8222557571689454
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "a",
+      "class": 3,
+      "location": 6.521933056856369,
+      "location_se": 0.0549336110682441,
+      "variance": 1.318552465632567,
+      "variance_se": 0.09892789058357515,
+      "mean": 6.521933102139415
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "b",
+      "class": 1,
+      "location": 0.7913836784848425,
+      "location_se": 0.1062295494398838,
+      "variance": 0.9635494807474139,
+      "variance_se": 0.1653847898186836,
+      "mean": 1.149572051003253
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "b",
+      "class": 2,
+      "location": 4.951726405713784,
+      "location_se": 0.04853263042237595,
+      "variance": 0.9629988402390031,
+      "variance_se": 0.07303280783540708,
+      "mean": 4.951727563913892
+    },
+    {
+      "run": "tn_k3",
+      "indicator": "b",
+      "class": 3,
+      "location": 2.470070168987466,
+      "location_se": 0.02530223756523399,
+      "variance": 0.3718441508320471,
+      "variance_se": 0.02196857953608949,
+      "mean": 2.470136716750384
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-positive-truncated-normal-latentgold.py",
+    "generated_at": "2026-12-20T22:54:44+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/truncated-normal-k1.csv",
+        "sha256": "53beefac46dc9aad60da607ed2f683adcd37aa235bf6f348b3939439ade5f48e"
+      },
+      {
+        "path": "tests/equivalence/data/truncated-normal-k2.csv",
+        "sha256": "2e6fee12392caf556309ec80f8d51bbe2b54168c518574d0caced0a62a5f8547"
+      },
+      {
+        "path": "tests/equivalence/data/truncated-normal-k3.csv",
+        "sha256": "85b9d7857eee322d50b669fb7899e12b902bc873f7d183b7f0b6cf284d625e1e"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine, kit equivalence/truncated-normal (latentgold/*.lgs, returned/*.lst, *_write.txt)"
+  }
+}

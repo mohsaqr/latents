@@ -11,12 +11,19 @@
 #                 gamma      shape a,      scale s,            mean a s
 #                 lognormal  shape sdlog,  scale exp(meanlog), mean s exp(a^2 / 2)
 #                 weibull    shape k,      scale lambda,       mean s gamma(1 + 1 / a)
+#               `positive_model = "truncated_normal"` is the zero-truncated
+#               normal (Latent GOLD's `continuous truncated`): a normal with
+#               location m and scale s observed only when positive, density
+#               dnorm(y, m, s) / pnorm(m / s) for y > 0. It is a location-scale
+#               family: its pair is the location (any real number, block
+#               `positive_location`) and the scale s (block `positive_scale`).
 #   proportion  beta in the mean-precision parametrisation of Ferrari and
 #               Cribari-Neto (2004): y ~ Beta(mu phi, (1 - mu) phi), the mean
 #               estimated on the logit scale and the precision on the log scale.
 #
 # Parameter blocks, each profiles x indicators: `positive_shape`,
-# `positive_scale`, `proportion_mean`, `proportion_precision`. Missing values
+# `positive_scale`, `positive_location` (truncated normal, in place of the
+# shape), `proportion_mean`, `proportion_precision`. Missing values
 # are integrated out (they contribute nothing), as for the other indicators.
 #
 # Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates
@@ -25,7 +32,20 @@
 #' The positive families
 #' @return A character vector; the first is the default.
 #' @noRd
-.latents_positive_models <- function() c("gamma", "lognormal", "weibull")
+.latents_positive_models <- function() {
+  c("gamma", "lognormal", "weibull", "truncated_normal")
+}
+
+#' Inverse Mills ratio of the lower tail: `dnorm(a) / pnorm(a)`
+#'
+#' Formed in log space, so it stays finite far in the lower tail, where it
+#' tends to `-a`.
+#' @param a A numeric vector or matrix.
+#' @return The ratio, of the shape of `a`.
+#' @noRd
+.latents_lower_mills <- function(a) {
+  exp(stats::dnorm(a, log = TRUE) - stats::pnorm(a, log.p = TRUE))
+}
 
 #' Validate the `positive` and `proportion` arguments
 #'
@@ -176,9 +196,11 @@
 #' Log density of a positive or proportion family, rows by profiles
 #'
 #' @param y Observed values (no `NA`).
-#' @param model `"gamma"`, `"lognormal"`, `"weibull"` or `"beta"`.
-#' @param first,second One value per profile: shape and scale, or for the
-#'   beta family mean and precision.
+#' @param model `"gamma"`, `"lognormal"`, `"weibull"`, `"truncated_normal"`
+#'   or `"beta"`.
+#' @param first,second One value per profile: shape and scale, for the
+#'   truncated normal location and scale, or for the beta family mean and
+#'   precision.
 #' @return A `length(y)` x profiles matrix of log densities.
 #' @noRd
 .latents_positive_density <- function(y, model, first, second) {
@@ -191,6 +213,10 @@
       0.5 * ((log_y - log(scale)) / shape)^2,
     weibull = log(shape) - log(scale) + (shape - 1) * (log_y - log(scale)) -
       exp(shape * (log_y - log(scale))),
+    # `shape` holds the location here: a normal observed only when positive.
+    truncated_normal = stats::dnorm(matrix(y, length(y), length(first)), shape, scale,
+                                    log = TRUE) -
+      stats::pnorm(shape / scale, log.p = TRUE),
     beta = lgamma(scale) - lgamma(shape * scale) - lgamma((1 - shape) * scale) +
       (shape * scale - 1) * log_y + ((1 - shape) * scale - 1) * log1p(-y))
 }
@@ -198,8 +224,8 @@
 #' Scores of a positive or proportion family in its unconstrained coordinates
 #'
 #' The derivatives of `.latents_positive_density()` with respect to the log
-#' shape and log scale, or for the beta family the logit mean and log
-#' precision.
+#' shape and log scale, for the truncated normal the location and log scale,
+#' or for the beta family the logit mean and log precision.
 #'
 #' @inheritParams .latents_positive_density
 #' @return A list with `first` and `second`, each `length(y)` x profiles.
@@ -219,6 +245,13 @@
       centred <- log_y - log(scale)
       power <- exp(shape * centred)
       list(first = 1 + shape * centred * (1 - power), second = shape * (power - 1))
+    },
+    truncated_normal = {
+      # log f = log dnorm(z) - log s - log pnorm(a), z = (y - m) / s, a = m / s.
+      z <- (y - shape) / scale
+      ratio <- shape / scale
+      mills <- .latents_lower_mills(ratio)
+      list(first = (z - mills) / scale, second = z^2 - 1 + mills * ratio)
     },
     beta = {
       log_other <- log1p(-y)
@@ -244,9 +277,84 @@
            model = model, first = blocks[[1L]], second = blocks[[2L]])
     })
   }
-  c(entry("positive", extra$positive_model %||% "gamma",
-          c("positive_shape", "positive_scale")),
+  positive_model <- extra$positive_model %||% "gamma"
+  c(entry("positive", positive_model,
+          c(if (identical(positive_model, "truncated_normal")) "positive_location" else
+            "positive_shape", "positive_scale")),
     entry("proportion", "beta", c("proportion_mean", "proportion_precision")))
+}
+
+#' The link of an entry's first parameter in the unconstrained coordinates
+#'
+#' The second parameter of every family is estimated on the log scale.
+#' @param entry An entry of `.latents_positive_entries()`.
+#' @return `"log"`, `"logit"` (beta mean) or `"identity"` (the location of a
+#'   truncated normal).
+#' @noRd
+.latents_positive_first_link <- function(entry) {
+  switch(entry$model, beta = "logit", truncated_normal = "identity", "log")
+}
+
+#' The parameter blocks of the entries, one matrix per block name
+#' @param entries `.latents_positive_entries()`.
+#' @param values One list per entry, with the numeric vectors `first` and
+#'   `second` (a value per profile).
+#' @param extra Prepared indicators, for the column names; `NULL` leaves the
+#'   matrices unnamed.
+#' @return A named list of profiles x indicators matrices: the blocks present.
+#' @noRd
+.latents_positive_assemble <- function(entries, values, extra = NULL) {
+  first <- vapply(entries, `[[`, character(1), "first")
+  second <- vapply(entries, `[[`, character(1), "second")
+  block_of <- function(name) {
+    field <- if (name %in% first) "first" else "second"
+    chosen <- (if (identical(field, "first")) first else second) == name
+    columns <- lapply(values[chosen], function(pair) unname(pair[[field]]))
+    matrix(unlist(columns, use.names = FALSE), ncol = length(columns),
+           dimnames = if (!is.null(extra)) {
+             list(NULL, vapply(entries[chosen], `[[`, character(1), "name"))
+           })
+  }
+  present <- intersect(.latents_positive_blocks(), c(first, second))
+  stats::setNames(lapply(present, block_of), present)
+}
+
+#' Weighted maximum likelihood of a zero-truncated normal sample
+#'
+#' With `a = m / s` and `u = 1 / s` the log likelihood per unit of weight is
+#' `log(u) - M2 u^2 / 2 + a M1 u - a^2 / 2 - log(pnorm(a))`, `M1` and `M2` the
+#' weighted means of `y` and `y^2`. Given `a` it is maximized by the positive
+#' root `u(a)` of `M2 u^2 - a M1 u - 1 = 0`, and the derivative of the profile
+#' is `M1 u(a) - a - dnorm(a) / pnorm(a)`. The family is a regular exponential
+#' family (its log likelihood is strictly concave in the natural parameters),
+#' so the profile has at most one stationary point, which Brent's method
+#' brackets and finds. A sample whose second moment is twice its squared mean
+#' or more (a coefficient of variation of one or more) has none: the location
+#' runs to minus infinity as the density tends to an exponential. The
+#' location is therefore kept no lower than eight scales below zero, where
+#' the density is that exponential to about two parts in a hundred.
+#' @param mean_y,mean_square Weighted means of `y` and `y^2`.
+#' @return `c(location, scale)`.
+#' @noRd
+.latents_truncated_normal_solve <- function(mean_y, mean_square) {
+  inverse_scale <- function(ratio) {
+    (ratio * mean_y + sqrt(ratio^2 * mean_y^2 + 4 * mean_square)) / (2 * mean_square)
+  }
+  slope <- function(ratio) {
+    mean_y * inverse_scale(ratio) - ratio - .latents_lower_mills(ratio)
+  }
+  bound <- -8
+  spread <- sqrt(max(mean_square - mean_y^2, 1e-12 * mean_y^2))
+  ratio <- if (slope(bound) <= 0) bound else {
+    # The slope is negative far to the right: a (M1^2 / M2 - 1) for large a.
+    upper <- max(10, 2 * mean_y / spread)
+    # Doubling until the root is bracketed; sequential by nature.
+    while (slope(upper) > 0) upper <- 2 * upper
+    stats::uniroot(slope, c(bound, upper), tol = 1e-13 * max(1, upper),
+                   maxiter = 1000L)$root
+  }
+  scale <- 1 / inverse_scale(ratio)
+  c(ratio * scale, scale)
 }
 
 #' Row-by-profile log densities of the positive and proportion indicators
@@ -379,15 +487,19 @@
 #'
 #' @param y Observed values (no `NA`).
 #' @param weight Their posterior weights.
-#' @param model `"gamma"`, `"lognormal"`, `"weibull"` or `"beta"`.
+#' @param model `"gamma"`, `"lognormal"`, `"weibull"`, `"truncated_normal"`
+#'   or `"beta"`.
 #' @param previous The profile's current pair, kept when the profile carries
 #'   no weight; `NULL` at a start.
-#' @return The pair: shape and scale, or mean and precision.
+#' @return The pair: shape and scale, location and scale, or mean and
+#'   precision.
 #' @noRd
 .latents_positive_solve <- function(y, weight, model, previous = NULL) {
   total <- sum(weight)
   if (!(total > 0)) {
-    return(previous %||% if (identical(model, "beta")) c(0.5, 2) else c(1, mean(y)))
+    return(previous %||% switch(model, beta = c(0.5, 2),
+                                truncated_normal = c(mean(y), stats::sd(y)),
+                                c(1, mean(y))))
   }
   log_y <- log(y)
   mean_log <- sum(weight * log_y) / total
@@ -406,6 +518,9 @@
       shift <- max(log_y)
       c(shape, exp(shift + log(sum(weight * exp(shape * (log_y - shift))) / total) / shape))
     },
+    truncated_normal = {
+      .latents_truncated_normal_solve(sum(weight * y) / total, sum(weight * y^2) / total)
+    },
     beta = {
       mean_y <- sum(weight * y) / total
       variance <- sum(weight * (y - mean_y)^2) / total
@@ -419,14 +534,16 @@
 #'
 #' Each profile's pair is its posterior-weighted maximum-likelihood estimate:
 #' closed form for the lognormal family, a one-dimensional Newton solve for
-#' the gamma and Weibull shapes, a two-dimensional one for the beta family.
+#' the gamma and Weibull shapes, a two-dimensional one for the beta and the
+#' truncated normal families.
 #'
 #' @param extra Prepared indicators.
 #' @param posteriors n x C posterior weights.
 #' @param previous The current parameters, or a list without the blocks at a
 #'   start.
 #' @return A list with the blocks present among `positive_shape`,
-#'   `positive_scale`, `proportion_mean` and `proportion_precision`.
+#'   `positive_scale`, `positive_location`, `proportion_mean` and
+#'   `proportion_precision`.
 #' @noRd
 .latents_positive_maximize <- function(extra, posteriors, previous) {
   n_profiles <- ncol(posteriors)
@@ -442,24 +559,17 @@
                               entry$model, current)
     }, numeric(2))
   })
-  block_of <- function(block, row) {
-    chosen <- vapply(entries, function(entry) identical(entry$block, block), logical(1))
-    if (!any(chosen)) return(NULL)
-    matrix(vapply(solved[chosen], function(pair) pair[row, ], numeric(n_profiles)),
-           n_profiles, dimnames = list(NULL, colnames(extra[[block]])))
-  }
-  blocks <- list(positive_shape = block_of("positive", 1L),
-                 positive_scale = block_of("positive", 2L),
-                 proportion_mean = block_of("proportion", 1L),
-                 proportion_precision = block_of("proportion", 2L))
-  blocks[!vapply(blocks, is.null, logical(1))]
+  .latents_positive_assemble(entries, lapply(solved, function(pair) {
+    list(first = pair[1L, ], second = pair[2L, ])
+  }), extra)
 }
 
 #' The names of the positive and proportion parameter blocks
 #' @return A character vector.
 #' @noRd
 .latents_positive_blocks <- function() {
-  c("positive_shape", "positive_scale", "proportion_mean", "proportion_precision")
+  c("positive_shape", "positive_scale", "positive_location", "proportion_mean",
+    "proportion_precision")
 }
 
 #' Free parameters of the positive and proportion indicators
@@ -506,16 +616,20 @@
 #' Can the E-step be evaluated at these positive and proportion blocks?
 #' @noRd
 .latents_positive_valid <- function(parameters) {
-  values <- unlist(parameters[intersect(.latents_positive_blocks(), names(parameters))],
-                   use.names = FALSE)
+  # The location of a truncated normal is any real number.
+  values <- unlist(parameters[intersect(setdiff(.latents_positive_blocks(),
+                                                "positive_location"),
+                                        names(parameters))], use.names = FALSE)
   all(is.finite(values) & values > 0) &&
-    all(parameters$proportion_mean < 1)
+    all(parameters$proportion_mean < 1) &&
+    all(is.finite(parameters$positive_location))
 }
 
 #' Inference coordinates of the positive and proportion indicators
 #'
 #' Per indicator its C first parameters then its C second ones: shapes then
-#' scales, both estimated on the log scale; means (logit scale) then
+#' scales, both estimated on the log scale; the locations of a truncated
+#' normal (as they are) then its scales (log scale); means (logit scale) then
 #' precisions (log scale).
 #' @param parameters A parameter list or fit carrying the blocks.
 #' @param extra Prepared indicators.
@@ -530,13 +644,15 @@
     indicator <- .latents_parameter_component(entry$name)
     first <- unname(parameters[[entry$first]][, entry$column])
     second <- unname(parameters[[entry$second]][, entry$column])
-    beta <- identical(entry$model, "beta")
+    link <- .latents_positive_first_link(entry)
     label <- function(block, link) {
-      sprintf("%s%s[%d,%s]", if (natural) "" else paste0(link, "_"), block,
-              seq_len(n_profiles), indicator)
+      sprintf("%s%s[%d,%s]",
+              if (natural || identical(link, "identity")) "" else paste0(link, "_"),
+              block, seq_len(n_profiles), indicator)
     }
-    c(stats::setNames(if (natural) first else if (beta) stats::qlogis(first) else
-                        log(first), label(entry$first, if (beta) "logit" else "log")),
+    c(stats::setNames(if (natural) first else
+                        switch(link, logit = stats::qlogis(first), identity = first,
+                               log(first)), label(entry$first, link)),
       stats::setNames(if (natural) second else log(second), label(entry$second, "log")))
   })
 }
@@ -551,19 +667,11 @@
   entries <- .latents_positive_entries(extra)
   pairs <- lapply(entries, function(entry) {
     first <- take(n_profiles)
-    list(first = if (identical(entry$model, "beta")) stats::plogis(first) else exp(first),
+    list(first = switch(.latents_positive_first_link(entry),
+                        logit = stats::plogis(first), identity = first, exp(first)),
          second = exp(take(n_profiles)))
   })
-  block_of <- function(block, field) {
-    chosen <- vapply(entries, function(entry) identical(entry$block, block), logical(1))
-    if (!any(chosen)) return(NULL)
-    matrix(vapply(pairs[chosen], `[[`, numeric(n_profiles), field), n_profiles)
-  }
-  blocks <- list(positive_shape = block_of("positive", "first"),
-                 positive_scale = block_of("positive", "second"),
-                 proportion_mean = block_of("proportion", "first"),
-                 proportion_precision = block_of("proportion", "second"))
-  blocks[!vapply(blocks, is.null, logical(1))]
+  .latents_positive_assemble(entries, pairs)
 }
 
 #' Row scores of the positive and proportion coordinates
@@ -600,24 +708,27 @@
 #' @noRd
 .latents_positive_labels <- function(extra, profiles, free = FALSE) {
   lapply(.latents_positive_entries(extra), function(entry) {
-    beta <- identical(entry$model, "beta")
+    link <- .latents_positive_first_link(entry)
     data.frame(level = "measurement", outcome = rep(profiles, times = 2L),
                term = entry$name,
                parameter = rep(c(
-                 paste0(if (free) if (beta) "logit_" else "log_", entry$first),
+                 paste0(if (free && !identical(link, "identity")) paste0(link, "_"),
+                        entry$first),
                  paste0(if (free) "log_", entry$second)), each = length(profiles)),
                stringsAsFactors = FALSE)
   })
 }
 
 #' The mean a positive family's shape and scale imply
-#' @param model `"gamma"`, `"lognormal"` or `"weibull"`.
-#' @param shape,scale The parameters.
+#' @param model `"gamma"`, `"lognormal"`, `"weibull"` or `"truncated_normal"`.
+#' @param shape,scale The parameters; for the truncated normal `shape` is the
+#'   location, and the mean is that of the values observed (the positive ones).
 #' @return The means.
 #' @noRd
 .latents_positive_mean <- function(model, shape, scale) {
   switch(model, gamma = shape * scale, lognormal = scale * exp(shape^2 / 2),
-         weibull = scale * gamma(1 + 1 / shape))
+         weibull = scale * gamma(1 + 1 / shape),
+         truncated_normal = shape + scale * .latents_lower_mills(shape / scale))
 }
 
 #' The positive indicators as a tidy table
@@ -628,23 +739,29 @@
 #'   `indicator`, `family`, `shape`, `scale` and the implied `mean`; with
 #'   `standard_errors`, also `shape_standard_error` and
 #'   `scale_standard_error`. For the lognormal family `shape` is the standard
-#'   deviation of the logarithm and `scale` the exponential of its mean.
+#'   deviation of the logarithm and `scale` the exponential of its mean. For
+#'   the truncated normal the columns are `location` and `scale` (the mean
+#'   and standard deviation of the normal before truncation), `mean` (of the
+#'   positive values, which is what is observed), `location_standard_error`
+#'   and `scale_standard_error`.
 #' @noRd
 .latents_positive_frame <- function(x, data = NULL, standard_errors = TRUE) {
-  shape <- x$positive_shape
   model <- x$extra_data$positive_model
+  first <- if (identical(model, "truncated_normal")) "location" else "shape"
+  shape <- x[[paste0("positive_", first)]]
   frame <- data.frame(profile = rep(seq_len(nrow(shape)), times = ncol(shape)),
                       indicator = rep(colnames(shape), each = nrow(shape)),
                       family = model, shape = as.vector(shape),
                       scale = as.vector(x$positive_scale), stringsAsFactors = FALSE)
   frame$mean <- .latents_positive_mean(model, frame$shape, frame$scale)
+  names(frame)[names(frame) == "shape"] <- first
   if (!isTRUE(standard_errors)) return(frame)
   errors <- .multilpa_table_errors(x, data, boundary = "fix")
   error_of <- function(parameter) {
     if (is.null(errors)) NA_real_ else
       .multilpa_match_error(errors, parameter, frame$profile, frame$indicator)
   }
-  frame$shape_standard_error <- error_of("positive_shape")
+  frame[[paste0(first, "_standard_error")]] <- error_of(paste0("positive_", first))
   frame$scale_standard_error <- error_of("positive_scale")
   frame
 }
@@ -701,6 +818,9 @@
       gamma = stats::rgamma(n, shape = first, scale = second),
       lognormal = stats::rlnorm(n, meanlog = log(second), sdlog = first),
       weibull = stats::rweibull(n, shape = first, scale = second),
+      # Inversion on the part of the normal above zero.
+      truncated_normal = stats::qnorm(
+        stats::runif(n, stats::pnorm(0, first, second), 1), first, second),
       beta = stats::rbeta(n, first * second, (1 - first) * second))
   })
   stats::setNames(drawn, vapply(entries, `[[`, character(1), "name"))
