@@ -1,0 +1,459 @@
+{
+  "values": [
+    {
+      "case": "v01",
+      "position": 1,
+      "estimate": -0.95637023,
+      "standard_error": 0.0561666
+    },
+    {
+      "case": "v01",
+      "position": 2,
+      "estimate": 0.78058087,
+      "standard_error": 0.044564836
+    },
+    {
+      "case": "v01",
+      "position": 3,
+      "estimate": 0.41887577,
+      "standard_error": 0.041684398
+    },
+    {
+      "case": "v01",
+      "position": 4,
+      "estimate": 1.9937038,
+      "standard_error": 0.064178059
+    },
+    {
+      "case": "v01",
+      "position": 5,
+      "estimate": -0.3786488,
+      "standard_error": 0.1013256
+    },
+    {
+      "case": "v01",
+      "position": 6,
+      "estimate": 0.74509374,
+      "standard_error": 0.087078288
+    },
+    {
+      "case": "v01",
+      "position": 7,
+      "estimate": -0.10306928,
+      "standard_error": 0.081647215
+    },
+    {
+      "case": "v02",
+      "position": 1,
+      "estimate": -0.93125725,
+      "standard_error": 0.069322637
+    },
+    {
+      "case": "v02",
+      "position": 2,
+      "estimate": 0.84054707,
+      "standard_error": 0.053719416
+    },
+    {
+      "case": "v02",
+      "position": 3,
+      "estimate": 0.4222232,
+      "standard_error": 0.056733787
+    },
+    {
+      "case": "v02",
+      "position": 4,
+      "estimate": 1.8866817,
+      "standard_error": 0.065272604
+    },
+    {
+      "case": "v02",
+      "position": 5,
+      "estimate": -0.18334394,
+      "standard_error": 0.08545533
+    },
+    {
+      "case": "v02",
+      "position": 6,
+      "estimate": 0.5840774,
+      "standard_error": 0.090414873
+    },
+    {
+      "case": "v02",
+      "position": 7,
+      "estimate": -0.10939081,
+      "standard_error": 0.12541109
+    },
+    {
+      "case": "v03",
+      "position": 1,
+      "estimate": -0.85114847,
+      "standard_error": 0.2770037
+    },
+    {
+      "case": "v03",
+      "position": 2,
+      "estimate": -0.39469911,
+      "standard_error": 0.11678545
+    },
+    {
+      "case": "v03",
+      "position": 3,
+      "estimate": 1.0866223,
+      "standard_error": 0.32588609
+    },
+    {
+      "case": "v03",
+      "position": 4,
+      "estimate": 1.4415699,
+      "standard_error": 0.19031968
+    },
+    {
+      "case": "v03",
+      "position": 5,
+      "estimate": 1.5200995,
+      "standard_error": 0.16570812
+    },
+    {
+      "case": "v03",
+      "position": 6,
+      "estimate": 0.94194962,
+      "standard_error": 0.21110037
+    },
+    {
+      "case": "v03",
+      "position": 7,
+      "estimate": 0.90707879,
+      "standard_error": 0.11383977
+    },
+    {
+      "case": "v03",
+      "position": 8,
+      "estimate": 1.3288939,
+      "standard_error": 0.27583406
+    },
+    {
+      "case": "v03",
+      "position": 9,
+      "estimate": -0.19577915,
+      "standard_error": 0.32526778
+    },
+    {
+      "case": "v04",
+      "position": 1,
+      "estimate": 2.3075754,
+      "standard_error": 0.073303242
+    },
+    {
+      "case": "v04",
+      "position": 2,
+      "estimate": 2.658567,
+      "standard_error": 0.074379586
+    },
+    {
+      "case": "v04",
+      "position": 3,
+      "estimate": 1.357634,
+      "standard_error": 0.12273699
+    },
+    {
+      "case": "v04",
+      "position": 4,
+      "estimate": 1.2446772,
+      "standard_error": 0.083597012
+    },
+    {
+      "case": "v04",
+      "position": 5,
+      "estimate": 0.19791859,
+      "standard_error": 0.06743949
+    },
+    {
+      "case": "v04",
+      "position": 6,
+      "estimate": 0.4044438,
+      "standard_error": 0.081417484
+    },
+    {
+      "case": "v04",
+      "position": 7,
+      "estimate": 0.78692188,
+      "standard_error": 0.065003477
+    },
+    {
+      "case": "v04",
+      "position": 8,
+      "estimate": 0.84314084,
+      "standard_error": 0.072958968
+    },
+    {
+      "case": "v04",
+      "position": 9,
+      "estimate": 0.48921888,
+      "standard_error": 0.12545118
+    },
+    {
+      "case": "v04",
+      "position": 10,
+      "estimate": -3.1712572,
+      "standard_error": 0.70361091
+    },
+    {
+      "case": "v04",
+      "position": 11,
+      "estimate": 4.0684389,
+      "standard_error": 0.73931648
+    },
+    {
+      "case": "v05",
+      "position": 1,
+      "estimate": 0.19412792,
+      "standard_error": 0.061185591
+    },
+    {
+      "case": "v05",
+      "position": 2,
+      "estimate": 0.38690763,
+      "standard_error": 0.080740743
+    },
+    {
+      "case": "v05",
+      "position": 3,
+      "estimate": 0.79043986,
+      "standard_error": 0.079487626
+    },
+    {
+      "case": "v05",
+      "position": 4,
+      "estimate": 0.84767597,
+      "standard_error": 0.093982763
+    },
+    {
+      "case": "v05",
+      "position": 5,
+      "estimate": 2.3338279,
+      "standard_error": 0.087455126
+    },
+    {
+      "case": "v05",
+      "position": 6,
+      "estimate": 2.6612617,
+      "standard_error": 0.069437245
+    },
+    {
+      "case": "v05",
+      "position": 7,
+      "estimate": 1.4237038,
+      "standard_error": 0.14334053
+    },
+    {
+      "case": "v05",
+      "position": 8,
+      "estimate": 1.2759762,
+      "standard_error": 0.090560878
+    },
+    {
+      "case": "v05",
+      "position": 9,
+      "estimate": -0.50100346,
+      "standard_error": 0.14459553
+    },
+    {
+      "case": "v05",
+      "position": 10,
+      "estimate": -1.0662188,
+      "standard_error": 0.1925576
+    },
+    {
+      "case": "v05",
+      "position": 11,
+      "estimate": 4.051,
+      "standard_error": 0.79550093
+    },
+    {
+      "case": "v06",
+      "position": 1,
+      "estimate": 0.21871657,
+      "standard_error": 0.10484564
+    },
+    {
+      "case": "v06",
+      "position": 2,
+      "estimate": 0.20619499,
+      "standard_error": 0.10110897
+    },
+    {
+      "case": "v06",
+      "position": 3,
+      "estimate": 0.28435475,
+      "standard_error": 0.12154571
+    },
+    {
+      "case": "v06",
+      "position": 4,
+      "estimate": 0.12811398,
+      "standard_error": 0.087696728
+    },
+    {
+      "case": "v06",
+      "position": 5,
+      "estimate": 0.058888365,
+      "standard_error": 0.11292947
+    },
+    {
+      "case": "v06",
+      "position": 6,
+      "estimate": 0.8227793,
+      "standard_error": 0.08389758
+    },
+    {
+      "case": "v06",
+      "position": 7,
+      "estimate": 0.93592015,
+      "standard_error": 0.095777471
+    },
+    {
+      "case": "v06",
+      "position": 8,
+      "estimate": 0.61617538,
+      "standard_error": 0.07152527
+    },
+    {
+      "case": "v06",
+      "position": 9,
+      "estimate": 0.52668321,
+      "standard_error": 0.06627345
+    },
+    {
+      "case": "v06",
+      "position": 10,
+      "estimate": 0.47186474,
+      "standard_error": 0.053724155
+    },
+    {
+      "case": "v06",
+      "position": 11,
+      "estimate": 0.50585621,
+      "standard_error": 0.043533804
+    },
+    {
+      "case": "v06",
+      "position": 12,
+      "estimate": 0.45678462,
+      "standard_error": 0.043750017
+    },
+    {
+      "case": "v06",
+      "position": 13,
+      "estimate": 0.51023493,
+      "standard_error": 0.037518347
+    },
+    {
+      "case": "v06",
+      "position": 14,
+      "estimate": 0.53305569,
+      "standard_error": 0.063071591
+    },
+    {
+      "case": "v06",
+      "position": 15,
+      "estimate": 0.95950867,
+      "standard_error": 0.14438014
+    },
+    {
+      "case": "v06",
+      "position": 16,
+      "estimate": 1.676544,
+      "standard_error": 0.11859852
+    },
+    {
+      "case": "v06",
+      "position": 17,
+      "estimate": 1.3512437,
+      "standard_error": 0.090804498
+    },
+    {
+      "case": "v06",
+      "position": 18,
+      "estimate": 1.8903719,
+      "standard_error": 0.10442564
+    },
+    {
+      "case": "v06",
+      "position": 19,
+      "estimate": 1.6207911,
+      "standard_error": 0.10362964
+    },
+    {
+      "case": "v06",
+      "position": 20,
+      "estimate": 1.8745628,
+      "standard_error": 0.099781105
+    },
+    {
+      "case": "v06",
+      "position": 21,
+      "estimate": 0.19486097,
+      "standard_error": 0.1916838
+    }
+  ],
+  "fit": [
+    {
+      "case": "v01",
+      "n_parameters": 7,
+      "log_likelihood": -623.65825,
+      "scaling_correction": 0.87471907
+    },
+    {
+      "case": "v02",
+      "n_parameters": 7,
+      "log_likelihood": -335.19117,
+      "scaling_correction": 0.72398479
+    },
+    {
+      "case": "v03",
+      "n_parameters": 9,
+      "log_likelihood": -701.45444,
+      "scaling_correction": 0.70205641
+    },
+    {
+      "case": "v04",
+      "n_parameters": 11,
+      "log_likelihood": -2389.6552,
+      "scaling_correction": 1.0655133
+    },
+    {
+      "case": "v05",
+      "n_parameters": 11,
+      "log_likelihood": -2406.5944,
+      "scaling_correction": 1.1759402
+    },
+    {
+      "case": "v06",
+      "n_parameters": 21,
+      "log_likelihood": -3361.7088,
+      "scaling_correction": 1.021355
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-survey-design-verbs-mplus.R",
+    "generated_at": "2026-12-20T23:20:21+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/complex-regression.csv",
+        "sha256": "c8359f810a17b7a15c73941bde71b46089ec676e73a5d2296480b8779f57c315"
+      },
+      {
+        "path": "tests/equivalence/data/complex-transition.csv",
+        "sha256": "b0adac31a1d8eb8a96920b5402c616f7240f731a6696e39dd450ff49c6234da8"
+      },
+      {
+        "path": "tests/equivalence/data/complex-factor.csv",
+        "sha256": "2cd64b42500210ef5d77aa1bf88a1d7b2c0bb0d0af0788cafdb18986548adaf0"
+      }
+    ],
+    "source": "equivalence/mplus-complex-verbs (v01-v06), Mplus 9.1.1, TYPE = COMPLEX MIXTURE, ESTIMATOR = MLR, STRATIFICATION with CLUSTER, WEIGHT, FINITE (SFRACTION, POPULATION) and SUBPOPULATION; values from SAVEDATA RESULTS (8 significant digits)"
+  }
+}
