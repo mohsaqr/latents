@@ -29,6 +29,8 @@ testthat::local_edition(3)
 # after 58 minutes, and Latent GOLD, with two continuous group-level factors
 # of 30 nodes each, had not finished the 1000 rows of ex10.4 after 34 minutes
 # (the generating script).
+# test-two-level-factor-mixture-cluster-factor.R compares them with Mplus on
+# four smaller datasets, Mplus started at the estimates of fmm().
 
 sim_mplus <- reference_fixture("fixtures/two-level-factor-mixture-simulated-mplus.json")
 sim_latentgold <- reference_fixture("fixtures/two-level-factor-mixture-latentgold.json")

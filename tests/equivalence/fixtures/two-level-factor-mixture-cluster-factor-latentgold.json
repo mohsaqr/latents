@@ -1,0 +1,52 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-two-level-factor-mixture-cluster-factor.R",
+    "generated_at": "2026-12-20T23:30:00+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/ex10.4.dat",
+        "sha256": "b15236b77cf399adeeebf9f277c005640496b49c0c9d5643cc393bc353057250"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/cluster-factor-varying_60x8.dat",
+        "sha256": "0156ad1e1ed61c5ebeb806e9171130d35470c569e8fc8b980a8eee1e5f02efbd"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/cluster-factor-varying_40x15.dat",
+        "sha256": "27012ad424598dd07094f3ac726cb8e5f84861403f4e02520c4764dabf55c6b9"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine, run by the generating script; each case stores its syntax in `input`"
+  },
+  "cases": {
+    "means10_4": {
+      "case": "means10_4",
+      "data": "tests/equivalence/data/two-level-factor-mixture/ex10.4.dat",
+      "log_likelihood": -5331.88447418045,
+      "n_parameters": 28,
+      "nodes": 30,
+      "seconds": 1174,
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'means10_4';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261220 sets=4 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='means10_4_write.txt';", "variables", "   groupid clus;", "   dependent y1 continuous, y2 continuous, y3 continuous, y4 continuous, y5 continuous;", "   latent GCF1 group continuous, GCF2 group continuous, Cluster nominal 2, F1 continuous;", "equations", "   GCF1;", "   (1) GCF2;", "   F1 | Cluster;", "   Cluster <- 1 + GCF2;", "   y1 <- 1 | Cluster + (1) GCF1 + (1) F1;", "   y2 <- 1 | Cluster + GCF1 + F1;", "   y3 <- 1 | Cluster + GCF1 + F1;", "   y4 <- 1 | Cluster + GCF1 + F1;", "   y5 <- 1 | Cluster + GCF1 + F1;", "   y1;", "   y2;", "   y3;", "   y4;", "   y5;", "end model"]
+    },
+    "varying_60x8": {
+      "case": "varying_60x8",
+      "data": "tests/equivalence/data/two-level-factor-mixture/cluster-factor-varying_60x8.dat",
+      "log_likelihood": -3243.77311389714,
+      "n_parameters": 28,
+      "nodes": 30,
+      "seconds": 96,
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'varying_60x8';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261220 sets=4 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='varying_60x8_write.txt';", "variables", "   groupid cluster;", "   dependent y1 continuous, y2 continuous, y3 continuous, y4 continuous, y5 continuous;", "   latent GCF1 group continuous, GCF2 group continuous, Cluster nominal 2, F1 continuous;", "equations", "   GCF1;", "   (1) GCF2;", "   F1 | Cluster;", "   Cluster <- 1 + GCF2;", "   y1 <- 1 | Cluster + (1) GCF1 + (1) F1;", "   y2 <- 1 | Cluster + GCF1 + F1;", "   y3 <- 1 | Cluster + GCF1 + F1;", "   y4 <- 1 | Cluster + GCF1 + F1;", "   y5 <- 1 | Cluster + GCF1 + F1;", "   y1;", "   y2;", "   y3;", "   y4;", "   y5;", "end model"]
+    },
+    "varying_40x15": {
+      "case": "varying_40x15",
+      "data": "tests/equivalence/data/two-level-factor-mixture/cluster-factor-varying_40x15.dat",
+      "log_likelihood": -4096.93814476976,
+      "n_parameters": 28,
+      "nodes": 30,
+      "seconds": 146,
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'varying_40x15';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261220 sets=4 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='varying_40x15_write.txt';", "variables", "   groupid cluster;", "   dependent y1 continuous, y2 continuous, y3 continuous, y4 continuous, y5 continuous;", "   latent GCF1 group continuous, GCF2 group continuous, Cluster nominal 2, F1 continuous;", "equations", "   GCF1;", "   (1) GCF2;", "   F1 | Cluster;", "   Cluster <- 1 + GCF2;", "   y1 <- 1 | Cluster + (1) GCF1 + (1) F1;", "   y2 <- 1 | Cluster + GCF1 + F1;", "   y3 <- 1 | Cluster + GCF1 + F1;", "   y4 <- 1 | Cluster + GCF1 + F1;", "   y5 <- 1 | Cluster + GCF1 + F1;", "   y1;", "   y2;", "   y3;", "   y4;", "   y5;", "end model"]
+    }
+  }
+}
