@@ -242,6 +242,12 @@ test_that("initial covariates: the fit does not depend on the covariate's unit",
   expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(initial_fit)), tolerance = 1e-7)
   expect_equal(100 * coef(refit)[["initial.x.profile_1"]],
                coef(initial_fit)[["initial.x.profile_1"]], tolerance = 1e-4)
+  # The Newton steps and the information are taken on the centred and scaled
+  # covariate: the fit is at a maximum and its standard errors follow the unit.
+  expect_true(refit$converged)
+  expect_lt(refit$max_score, 1e-4)
+  expect_equal(100 * sqrt(diag(vcov(refit)))[["initial.x.profile_1"]],
+               sqrt(diag(vcov(initial_fit)))[["initial.x.profile_1"]], tolerance = 1e-3)
 })
 
 test_that("initial covariates: a constant or incomplete covariate is refused by class", {
@@ -304,6 +310,10 @@ test_that("transition covariates: the fit does not depend on a covariate's unit"
                tolerance = 1e-7)
   slopes <- c("transition.x.profile_1->profile_2", "transition.x.profile_2->profile_1")
   expect_equal(100 * coef(refit)[slopes], coef(covariate_fit)[slopes], tolerance = 1e-4)
+  expect_true(refit$converged)
+  expect_lt(refit$max_score, 1e-4)
+  expect_equal(100 * sqrt(diag(vcov(refit)))[slopes],
+               sqrt(diag(vcov(covariate_fit)))[slopes], tolerance = 1e-3)
 })
 
 test_that("transition covariates: an incomplete covariate is refused by class", {

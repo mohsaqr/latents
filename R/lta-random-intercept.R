@@ -1836,17 +1836,27 @@
   accuracy <- .lta_ri_search_accuracy() / 100 * max(1, context$n_observed)
   # With `max_iter = 0` the starting values are reported as they are, on a
   # rule that integrates them as accurately as a fit.
-  # The search ran on centred and scaled covariates; from here on the model
-  # is that of the designs as supplied.
-  if (!is.null(context$chart)) {
-    best$theta <- .lta_ri_chart_theta(best$theta, n_profiles, design$spec,
-                                      context$chart, "to_raw")
-    design <- context$design_raw
-  }
   finished <- .lta_ri_finish(best, design, n_profiles, accuracy,
                              max_steps = if (context$max_iter > 0L) 8L else 0L)
   theta <- finished$theta
   at <- finished$at
+  # The search and the Newton steps ran on centred and scaled covariates,
+  # where a difference step is of the size of every parameter. The model is
+  # the same for the designs as supplied: the estimates are moved there, and
+  # the scores and the information with them, by the linear map between the
+  # two (`theta_chart = to_chart %*% theta`).
+  if (!is.null(context$chart)) {
+    to_chart <- vapply(seq_along(theta), function(index) {
+      .lta_ri_chart_theta(replace(numeric(length(theta)), index, 1), n_profiles,
+                          design$spec, context$chart, "to_chart")
+    }, numeric(length(theta)))
+    theta <- .lta_ri_chart_theta(theta, n_profiles, design$spec, context$chart, "to_raw")
+    at$evaluation$unit_scores <- at$evaluation$unit_scores %*% to_chart
+    if (!is.null(finished$information)) {
+      finished$information <- crossprod(to_chart, finished$information %*% to_chart)
+    }
+    design <- context$design_raw
+  }
   parameters <- .lta_ri_unpack(theta, n_profiles, design$spec)
   profile_names <- paste0("profile_", seq_len(n_profiles))
   dimnames(parameters$intercepts) <- list(profile_names, items)
