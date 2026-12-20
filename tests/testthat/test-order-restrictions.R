@@ -280,3 +280,46 @@ test_that("restrict refuses what it cannot restrict, by class", {
                                   restrict = list(g = "increasing")),
                class = "latents_bad_argument")
 })
+
+test_that("the restricted search starts with every class on the data", {
+  # The outcome rises and then falls in x, so the two unrestricted classes
+  # have slopes of opposite sign. Setting the negative slope to zero under
+  # the intercept fitted with it leaves that class far from every
+  # observation, where the likelihood is flat: the search must not stop there.
+  set.seed(1310)
+  n <- 150
+  x <- runif(n, 0.5, 1.3)
+  y <- 4 - 8 * abs(x - 0.9) + rnorm(n, 0, 0.3)
+  data <- data.frame(y = y, x = x)
+  fit <- mixture_regression(y ~ x, data, n_classes = 2, seed = 1,
+                            restrict = list(x = "positive"))
+  expect_true(fit$converged)
+  expect_true(all(fit$params$beta["x", ] >= 0))
+  # Invariant: the restricted maximum is not below the best of a direct
+  # multistart of the likelihood written by hand, under the same bounds.
+  design <- cbind(1, x)
+  lower <- c(-Inf, 0, -Inf, 0, log(0.01), log(0.01), -Inf)
+  set.seed(2)
+  starts <- lapply(seq_len(40L), function(index) {
+    c(rnorm(1, 2, 2), abs(rnorm(1, 0, 4)), rnorm(1, 2, 2), abs(rnorm(1, 0, 4)),
+      log(runif(2, 0.2, 1.5)), rnorm(1))
+  })
+  direct <- vapply(starts, function(start) {
+    -stats::optim(start, function(theta) {
+      value <- -restrict_hand_gaussian(theta, y, design)
+      if (is.finite(value)) value else 1e10
+    }, method = "L-BFGS-B", lower = lower, control = list(maxit = 2000L))$value
+  }, numeric(1))
+  expect_equal(restrict_hand_gaussian(restrict_packed(fit), y, design), fit$log_likelihood,
+               tolerance = 1e-8)
+  expect_gte(fit$log_likelihood, max(direct) - 1e-5)
+  # Every class keeps observations.
+  expect_true(all(colSums(fit$expectation$tau) > 5))
+  # The caller's random numbers are untouched by the restricted search.
+  set.seed(77)
+  before <- .Random.seed
+  again <- mixture_regression(y ~ x, data, n_classes = 2, seed = 1,
+                              restrict = list(x = "positive"))
+  expect_identical(.Random.seed, before)
+  expect_identical(again$log_likelihood, fit$log_likelihood)
+})

@@ -219,11 +219,13 @@
 #' @param fit The selected unrestricted fit.
 #' @param results Every start's result (`.mixture_run_starts()`).
 #' @param max_iter The caller's iteration bound.
+#' @param n_starts The caller's number of random starts.
+#' @param search The caller's `search` (`"informed"` or `"random"`).
 #' @return The fit: unchanged when it satisfies the restrictions, else at the
 #'   restricted maximum. Warns `latents_unconverged` when the optimiser
 #'   stopped on its iteration bound.
 #' @noRd
-.restrict_fit <- function(fit, results, max_iter) {
+.restrict_fit <- function(fit, results, max_iter, n_starts = 0L, search = "informed") {
   spec <- fit$spec
   template <- fit$params
   theta <- .mixture_pack(spec, template)
@@ -269,7 +271,26 @@
   starts <- c(list(phi), lapply(distinct, function(result) {
     drop(map$to_phi %*% .mixture_pack(spec, result$params))
   }))
-  climbs <- lapply(starts, climb)
+  # Projecting a converged unrestricted solution can leave a class far from
+  # every observation (a slope set to zero under an intercept fitted with
+  # it), where the likelihood is flat and the climb goes nowhere. Two further
+  # sets of candidates start inside the feasible set with every class on the
+  # data: the M-step under the bounds at each start solution's posterior, and
+  # the same step from the label launches of the unrestricted search. The
+  # launches are screened by a short climb, and the best three are climbed.
+  repaired <- lapply(distinct, function(result) {
+    .restrict_bounded_step(spec, map, result$params, result$expectation)
+  })
+  launched <- lapply(.restrict_launches(spec, n_starts, search), function(launch) {
+    .restrict_bounded_step(spec, map, .mixture_null_params(spec), launch)
+  })
+  screened <- lapply(launched, function(start) {
+    stats::optim(start, value, gradient, method = "L-BFGS-B", lower = map$lower,
+                 upper = map$upper, control = list(parscale = scale, maxit = 100L))
+  })
+  reached_screened <- vapply(screened, `[[`, numeric(1), "value")
+  kept <- utils::head(order(reached_screened)[!duplicated(signif(sort(reached_screened), 6L))], 3L)
+  climbs <- lapply(c(starts, repaired, lapply(screened[kept], `[[`, "par")), climb)
   best <- climbs[[which.min(vapply(climbs, `[[`, numeric(1), "value"))]]
   # Coordinates on a bound are set exactly on it.
   solution <- pmin(pmax(best$par, map$lower), map$upper)
@@ -295,6 +316,77 @@
   fit$log_likelihood <- .mixture_expectation(spec, fit$params)$log_likelihood
   fit$converged <- isTRUE(fit$converged) && converged
   fit
+}
+
+#' The M-step under the bounds at given posteriors
+#'
+#' The class sizes take their M-step values. When the unrestricted M-step of
+#' the regressions breaks a bound, the posterior-weighted complete-data log
+#' likelihood of the regression block is maximised under the bounds instead
+#' (L-BFGS-B with its analytic gradient, the posteriors held).
+#'
+#' @param spec The model specification.
+#' @param map The result of `.restrict_map()`.
+#' @param template A parameter list the M-step starts from.
+#' @param expectation An E-step result, or the pseudo E-step of a label launch
+#'   (`.mixture_seed_expectation()`).
+#' @return A point of phi inside the bounds.
+#' @noRd
+.restrict_bounded_step <- function(spec, map, template, expectation) {
+  params <- .mixture_maximization(spec, template, expectation)
+  theta <- .mixture_pack(spec, params)
+  phi <- drop(map$to_phi %*% theta)
+  if (all(phi >= map$lower) && all(phi <= map$upper)) return(phi)
+  # The class sizes do not enter the regression block's objective.
+  held <- !(startsWith(names(theta), "coefficient.") | startsWith(names(theta), "log_sigma."))
+  value <- function(point) {
+    objective <- .mixture_regression_objective(
+      spec, .mixture_unpack(spec, drop(map$to_theta %*% point), params), expectation$tau)
+    # L-BFGS-B needs a finite objective everywhere it steps.
+    if (is.finite(objective)) -objective else sqrt(.Machine$double.xmax)
+  }
+  gradient <- function(point) {
+    current <- .mixture_unpack(spec, drop(map$to_theta %*% point), params)
+    # The E-step's shape at this point, with the posteriors that are held: the
+    # regression block's scores are then the gradient of the objective.
+    shaped <- utils::modifyList(.mixture_expectation(spec, current), list(tau = expectation$tau))
+    score <- colSums(.mixture_unit_scores(spec, current, shaped))
+    score[held | !is.finite(score)] <- 0
+    -drop(crossprod(map$to_theta, score))
+  }
+  stats::optim(pmin(pmax(phi, map$lower), map$upper), value, gradient, method = "L-BFGS-B",
+               lower = map$lower, upper = map$upper, control = list(maxit = 200L))$par
+}
+
+#' Label launches of the restricted search
+#'
+#' The launches of `.mixture_run_starts()` (residual labels, random labels and
+#' the informed ones), drawn on a side stream so that the caller's random
+#' numbers are those of a fit without restrictions.
+#'
+#' @param spec The model specification.
+#' @param n_starts Number of random launches.
+#' @param search `"informed"` or `"random"`.
+#' @return A list of pseudo E-steps (`.mixture_seed_expectation()`); empty
+#'   for one class, whose regression has a single maximum.
+#' @noRd
+.restrict_launches <- function(spec, n_starts, search) {
+  if (spec$n_classes < 2L || n_starts < 1L) return(list())
+  units <- if (identical(spec$nesting, "observation")) spec$n else spec$n_groups
+  .mixture_side_stream({
+    random <- lapply(seq_len(n_starts), function(start) {
+      sample(rep_len(seq_len(spec$n_classes), units))
+    })
+    informed <- if (identical(search, "informed")) {
+      features <- .mixture_informed_features(spec)
+      lapply(seq_len(.mixture_informed_count(n_starts)), function(start) {
+        .mixture_informed_labels(features, spec$n_classes)
+      })
+    }
+    lapply(c(list(.mixture_residual_labels(spec)), random, informed), function(labels) {
+      .mixture_seed_expectation(spec, labels)
+    })
+  })
 }
 
 #' The restrictions of a fit as a tidy table

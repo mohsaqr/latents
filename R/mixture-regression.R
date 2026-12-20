@@ -872,7 +872,8 @@ mixture_regression <- function(formula, data, n_classes,
     fit <- .mixture_select(carrying, results, select_start,
                           tie = tol * max(1, .mixture_observed(carrying)))
     if (!is.null(spec$restrictions)) {
-      fit <- .restrict_fit(fit, results, as.integer(max_iter))
+      fit <- .mixture_with_seed(seed, .restrict_fit(
+        fit, results, as.integer(max_iter), as.integer(n_starts), search))
     }
     if (carrying$n < spec$n) {
       fit$spec <- spec
