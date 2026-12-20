@@ -654,3 +654,127 @@ test_that("fmm() reproduces the posted User's Guide output of example 7.20", {
                    tolerance = 6e-4, key = key(printed),
                    quantity = "robust (MLR) standard errors, posted ex7.20")
 })
+
+# ---------------------------------------------------------------------------
+# summary(), the tables of a summary and nobs() on the same fits. The fit
+# statistics do not depend on the numbering of the profiles; of the tables,
+# the rows that do not are compared (the loadings, equal across the classes
+# in every model, and m2's effects of covariates), and the class proportions
+# in increasing order. Mplus's count of observations is read from its
+# criteria: BIC - AIC = p (log n - 2), which the three printed decimals fix
+# within n 0.001 / p (under a tenth of an observation here).
+
+fs_structural <- setdiff(names(fs_fits), "m0")
+
+test_that("summary() carries Mplus's fit statistics", {
+  covers <- c("fmm()", "summary.latents_fmm_structural()")
+  for (model in fs_structural) {
+    summarised <- summary(fs_fits[[model]], vcov_type = "robust")
+    expect_s3_class(summarised, "summary_latents_fmm_structural")
+    printed <- fs_models[[model]]$fit
+    expect_reference(summarised$log_likelihood, printed$log_likelihood, reference = "Mplus",
+                     covers = covers, tolerance = 5e-4,
+                     quantity = sprintf("log likelihood in summary(), %s", model))
+    expect_reference(c(summarised$aic, summarised$bic), c(printed$aic, printed$bic),
+                     reference = "Mplus", covers = covers, tolerance = 1e-3,
+                     key = c("AIC", "BIC"), quantity = sprintf("AIC and BIC in summary(), %s", model))
+    expect_reference(summarised$n_parameters, printed$n_parameters, reference = "Mplus",
+                     covers = covers, tolerance = 0,
+                     quantity = sprintf("number of free parameters in summary(), %s", model))
+    expect_reference(summarised$n_observations,
+                     exp((printed$bic - printed$aic) / printed$n_parameters + 2),
+                     reference = "Mplus", covers = covers, tolerance = 0.5,
+                     quantity = sprintf("observations in summary() against the count implied by Mplus's AIC and BIC, %s", model))
+  }
+})
+
+test_that("the tables of a summary carry Mplus's rows", {
+  covers <- c("fmm()", "get_results.summary_latents_fmm_structural()")
+  for (model in fs_structural) {
+    summarised <- summary(fs_fits[[model]], vcov_type = "robust")
+    mplus <- fs_models[[model]]$parameters
+    mplus <- mplus[mplus$section == "unstandardized" & mplus$class == "1" & !mplus$fixed &
+                     grepl("\\.BY$", mplus$header), ]
+    loadings <- get_results(summarised, "loadings")
+    loadings <- loadings[loadings$profile == 1L, ]
+    ours <- loadings[match(paste(mplus$header, mplus$name),
+                           paste0(toupper(fs_factors[[model]][loadings$factor]), ".BY ",
+                                  toupper(loadings$indicator))), ]
+    stopifnot("every free Mplus loading has a row of the table" = !anyNA(ours$loading))
+    key <- paste(mplus$header, mplus$name)
+    expect_reference(ours$loading, mplus$estimate, reference = "Mplus", covers = covers,
+                     tolerance = 5e-4, key = key,
+                     quantity = sprintf("loadings in the summary's table, %s", model))
+    expect_reference(ours$standard_error, mplus$se, reference = "Mplus", covers = covers,
+                     tolerance = 5e-4, key = key,
+                     quantity = sprintf("robust (MLR) errors of the loadings in the summary's table, %s", model))
+  }
+  # m2 and m2miss: f ON x1 x2 and y3 ON x2, equal across the classes.
+  for (model in c("m2", "m2miss")) {
+    summarised <- summary(fs_fits[[model]], vcov_type = "robust")
+    mplus <- fs_models[[model]]$parameters
+    mplus <- mplus[mplus$section == "unstandardized" & mplus$class == "1", ]
+    mplus_key <- c("F.ON X1", "F.ON X2", "Y3.ON X2")
+    mplus <- mplus[match(mplus_key, paste(mplus$header, mplus$name)), ]
+    regressions <- get_results(summarised, "factor_regressions")
+    regressions <- regressions[regressions$profile == 1L, ]
+    direct <- get_results(summarised, "direct_effects")
+    direct <- direct[direct$profile == 1L, ]
+    expect_identical(c(regressions$predictor, direct$covariate), c("x1", "x2", "x2"))
+    expect_reference(c(regressions$estimate, direct$estimate), mplus$estimate,
+                     reference = "Mplus", covers = covers, tolerance = 5e-4, key = mplus_key,
+                     quantity = sprintf("effects of covariates in the summary's tables, %s", model))
+    expect_reference(c(regressions$standard_error, direct$standard_error), mplus$se,
+                     reference = "Mplus", covers = covers, tolerance = 5e-4, key = mplus_key,
+                     quantity = sprintf("robust (MLR) errors of the effects of covariates in the summary's tables, %s", model))
+  }
+})
+
+test_that("as.data.frame() of a summary carries Mplus's and Latent GOLD's rows", {
+  covers <- c("fmm()", "as.data.frame.summary_latents_fmm_structural()")
+  fit <- fs_fits$m2
+  pick <- function(table) {
+    table[table$parameter %in% c("loading", "factor_regression", "direct_effect"), ]
+  }
+  mplus <- fs_models$m2$parameters
+  mplus <- mplus[mplus$section == "unstandardized" & mplus$class == "1", ]
+  mplus_key <- c(paste("F.BY", paste0("Y", 2:6)), "F.ON X1", "F.ON X2", "Y3.ON X2")
+  mplus <- mplus[match(mplus_key, paste(mplus$header, mplus$name)), ]
+  robust <- pick(as.data.frame(summary(fit, vcov_type = "robust")))
+  expect_reference(robust$estimate, mplus$estimate, reference = "Mplus", covers = covers,
+                   tolerance = 5e-4, key = mplus_key,
+                   quantity = "as.data.frame(summary()): loadings and covariate effects, m2")
+  expect_reference(robust$standard_error, mplus$se, reference = "Mplus", covers = covers,
+                   tolerance = 5e-4, key = mplus_key,
+                   quantity = "as.data.frame(summary(vcov_type = \"robust\")): MLR errors of the same rows, m2")
+  latentgold <- fs_lg$m2$parameters
+  latentgold_key <- c(paste0("y", 2:6, " <- F1"), "F1 <- x1", "F1 <- x2", "y3 <- x2")
+  latentgold <- latentgold[match(latentgold_key, latentgold$key), ]
+  observed <- pick(as.data.frame(summary(fit)))
+  expect_reference(observed$estimate, latentgold$estimate, reference = "Latent GOLD",
+                   covers = covers, tolerance = 5e-5, key = latentgold_key,
+                   quantity = "as.data.frame(summary()): estimates of the same rows, m2")
+  expect_reference(observed$standard_error, latentgold$se_numerical, reference = "Latent GOLD",
+                   covers = covers, tolerance = 5e-5, key = latentgold_key,
+                   quantity = "as.data.frame(summary()): errors from the observed information, m2")
+})
+
+test_that("nobs() is the number of observations Mplus counts", {
+  covers <- c("fmm()", "nobs.latents_fmm_structural()")
+  data <- list(m1 = fs_mimic, m2 = fs_mimic, m3 = fs_mimic, m2miss = fs_missing, m4 = fs_three,
+               ex720 = fs_sem)
+  for (model in fs_structural) {
+    printed <- fs_models[[model]]$fit
+    expect_reference(stats::nobs(fs_fits[[model]]),
+                     exp((printed$bic - printed$aic) / printed$n_parameters + 2),
+                     reference = "Mplus", covers = covers, tolerance = 0.5,
+                     quantity = sprintf("observations against the count implied by Mplus's AIC and BIC, %s", model))
+    # Every row of these files has an observed indicator (m2miss: 12% of the
+    # values are missing, no row wholly).
+    with_indicator <- sum(rowSums(!is.na(data[[model]][fs_vars])) > 0L)
+    expect_reference(stats::nobs(fs_fits[[model]]), with_indicator,
+                     reference = "independent: rows of the data file with an observed indicator, base R",
+                     covers = covers, tolerance = 0,
+                     quantity = sprintf("observations against the rows with an observed indicator, %s", model))
+  }
+})
