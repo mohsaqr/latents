@@ -41,8 +41,8 @@ test_that("the log likelihoods and parameter counts match Mplus", {
 })
 
 # One row per parameter of a fit, in the terms the Mplus output is read in.
-our_rows <- function(fit, vcov_type) {
-  table <- function(what) as.data.frame(fit, what = what, vcov_type = vcov_type)
+our_rows <- function(fit, vcov_type,
+                     table = function(what) as.data.frame(fit, what = what, vcov_type = vcov_type)) {
   rows <- function(key, value, table) {
     data.frame(key = key, estimate = table[[value]], se = table$std_error)
   }
@@ -135,4 +135,70 @@ test_that("the factor mean and the class logits match Mplus up to the class orde
                    quantity = "factor mean and class logits, two-level factor mixture")
   expect_true(all(abs(compared$our_se - compared$their_se) <=
                     pmax(5e-3, 0.02 * compared$their_se)))
+})
+
+# ---- the other methods of the fit, each against the same Mplus runs -----------
+#
+# vcov() and nobs(), and summary() with get_results() of the summary. The
+# loadings are parameters of both programs on the same scale and do not depend
+# on the order of the classes (coef() holds them as `loading.<level>.<item>`),
+# so vcov() is compared on them: 5e-3, the tolerance of the standard errors
+# above where 2% of the error is smaller. The number of observations is the
+# one Mplus prints (fixtures/sample-sizes-mplus.json).
+
+sizes <- reference_fixture("fixtures/sample-sizes-mplus.json")
+type_of <- function(design) {
+  if (mplus$fit$estimator[mplus$fit$design == design] == "MLR") "robust" else "observed"
+}
+
+test_that("vcov() and nobs() of the two-level factor mixture match Mplus", {
+  invisible(lapply(names(fits), function(design) {
+    fit <- fits[[design]]
+    theirs <- their_rows(design, our_rows(fit, type_of(design)))
+    theirs <- theirs[startsWith(theirs$key, "loading "), ]
+    name <- sub("^loading (within|between) (.*)$", "loading.\\1.\\2", theirs$key)
+    expect_true(all(name %in% names(coef(fit))) && length(name) >= 4L)
+    errors <- sqrt(diag(vcov(fit, type = type_of(design))))
+    expect_reference(data.frame(key = name, se = unname(errors[name])),
+                     data.frame(key = name, se = theirs$se), reference = mplus, key = "key",
+                     covers = "vcov.latents_fmm_two_level()", tolerance = 5e-3,
+                     quantity = sprintf("standard errors of the loadings from vcov(type = \"%s\"), %s",
+                                        type_of(design), design),
+                     note = "Mplus ESTIMATOR = MLR against type = \"robust\", ML against \"observed\".")
+    printed <- sizes$sizes[sizes$sizes$kit == "two-level-factor-mixture" &
+                             sizes$sizes$design == design, ]
+    expect_reference(nobs(fit), printed$n_observations, reference = sizes,
+                     covers = "nobs.latents_fmm_two_level()", tolerance = 0,
+                     quantity = sprintf("number of observations (persons), %s", design))
+  }))
+})
+
+test_that("the tables of summary() of the two-level factor mixture match Mplus", {
+  invisible(lapply(names(fits), function(design) {
+    summarised <- summary(fits[[design]], vcov_type = type_of(design))
+    readers <- list(
+      "summary.latents_fmm_two_level()" = function(what) as.data.frame(summarised$tables[[what]]),
+      "get_results.summary_latents_fmm_two_level()" =
+        function(what) as.data.frame(get_results(summarised, what = what)))
+    invisible(lapply(names(readers), function(reader) {
+      ours <- our_rows(fits[[design]], type_of(design), table = readers[[reader]])
+      theirs <- their_rows(design, ours)
+      # Equal intercepts: Mplus's are the means of one class, ours of both.
+      if (design == "ug10_4") ours <- ours[ours$key %in% theirs$key, ]
+      expect_setequal(ours$key, theirs$key)
+      theirs <- theirs[match(ours$key, theirs$key), ]
+      expect_reference(ours[c("key", "estimate")], theirs[c("key", "estimate")],
+                       reference = mplus, covers = reader, tolerance = 5e-3, key = "key",
+                       quantity = sprintf("estimates in the tables of %s, %s", reader, design))
+      # 5e-3, or 2% where that is larger.
+      expect_true(all(abs(ours$se - theirs$se) <= pmax(5e-3, 0.02 * theirs$se)),
+                  label = paste(reader, design))
+      statistic <- readers[[reader]]("fit")
+      integrated <- design != "classes10_4"
+      expect_reference(statistic$log_likelihood,
+                       mplus$fit$log_likelihood[mplus$fit$design == design], reference = mplus,
+                       covers = reader, tolerance = if (integrated) 0.01 else 2e-3,
+                       quantity = sprintf("log likelihood in the fit table of %s, %s", reader, design))
+    }))
+  }))
 })
