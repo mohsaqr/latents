@@ -183,3 +183,37 @@ test_that("Mplus prints a maximum-likelihood intraclass correlation close to the
     key = "variable",
     reason = "Mplus prints, to three decimals, the intraclass correlation of its maximum-likelihood sample statistics, not the ANOVA estimator: the differences here are 0.0061, 0.0065 and 0.0038, where half the printed place is 0.0005.")
 })
+
+# as.data.frame() of a descriptives() table: the plain data frame a reader
+# computes on, every numeric column of it against the base R table above
+# (unequal groups, missing values) and, for the reliability columns of the
+# balanced data, against multilevel's mean-square ratios.
+test_that("as.data.frame() of the descriptives holds base R's numbers, column by column", {
+  data <- two_level_data()
+  vars <- c("y1", "y2", "z")
+  plain <- as.data.frame(descriptives(data, vars = vars, id = "g"))
+  expect_identical(class(plain), "data.frame")
+  expected <- reference_descriptives(data, vars, "g")
+  numeric_columns <- setdiff(names(expected), "variable")
+  expect_true(all(numeric_columns %in% names(plain)))
+  # Sums, square roots and one ratio of mean squares: rounding only.
+  invisible(lapply(numeric_columns, \(column) {
+    expect_reference(as.numeric(plain[[column]][match(vars, plain$variable)]),
+                     as.numeric(expected[[column]]), reference = "stats",
+                     covers = c("descriptives()", "as.data.frame.latents_descriptives()"),
+                     quantity = sprintf("column `%s` of the plain descriptives table, unequal groups",
+                                        column),
+                     tolerance = 1e-10, measure = "relative", key = vars)
+  }))
+  skip_if_not_installed("multilevel")
+  balanced <- balanced_two_level_data()
+  reliability <- as.data.frame(descriptives(balanced, vars = .reliability_vars, id = "g"))
+  fits <- lapply(.reliability_vars, \(variable) stats::aov(balanced[[variable]] ~ factor(balanced$g)))
+  expect_reference(c(reliability$icc, reliability$icc2),
+                   c(vapply(fits, multilevel::ICC1, numeric(1)), vapply(fits, multilevel::ICC2, numeric(1))),
+                   reference = "multilevel", covers = c("descriptives()", "as.data.frame.latents_descriptives()"),
+                   quantity = "ICC(1) and ICC(2) columns of the plain table, 40 groups of 6",
+                   tolerance = 1e-10, measure = "absolute",
+                   key = c(paste("icc", .reliability_vars), paste("icc2", .reliability_vars)),
+                   note = "multilevel::ICC1() and ICC2() of stats::aov(); equal group sizes, so n0 is the group size.")
+})
