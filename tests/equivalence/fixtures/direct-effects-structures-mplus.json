@@ -1,0 +1,1199 @@
+{
+  "fit": [
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "ML",
+      "log_likelihood": -2058.019,
+      "n_parameters": 11
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "log_likelihood": -3411.124,
+      "n_parameters": 17
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "ML",
+      "log_likelihood": -2049.974,
+      "n_parameters": 12
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "log_likelihood": -3410.076,
+      "n_parameters": 18
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "ML",
+      "log_likelihood": -2033.735,
+      "n_parameters": 12
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "log_likelihood": -3406.851,
+      "n_parameters": 18
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "ML",
+      "log_likelihood": -2046.207,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "log_likelihood": -3398.805,
+      "n_parameters": 19
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "ML",
+      "log_likelihood": -2001.604,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "log_likelihood": -3353.761,
+      "n_parameters": 19
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "ML",
+      "log_likelihood": -2001.596,
+      "n_parameters": 14
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "log_likelihood": -3352.924,
+      "n_parameters": 21
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "ML",
+      "log_likelihood": -1986.323,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "log_likelihood": -3349.17,
+      "n_parameters": 19
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "ML",
+      "log_likelihood": -1986.294,
+      "n_parameters": 14
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "log_likelihood": -3346.166,
+      "n_parameters": 21
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "MLR",
+      "log_likelihood": -2058.019,
+      "n_parameters": 11
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "MLR",
+      "log_likelihood": -2049.974,
+      "n_parameters": 12
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "MLR",
+      "log_likelihood": -2033.735,
+      "n_parameters": 12
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "MLR",
+      "log_likelihood": -2046.207,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "MLR",
+      "log_likelihood": -2001.604,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "MLR",
+      "log_likelihood": -2001.596,
+      "n_parameters": 14
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "MLR",
+      "log_likelihood": -1986.323,
+      "n_parameters": 13
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "MLR",
+      "log_likelihood": -1986.294,
+      "n_parameters": 14
+    }
+  ],
+  "effects": [
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.607,
+      "se": 0.06
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.383,
+      "se": 0.061
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.609,
+      "se": 0.062
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.435,
+      "se": 0.062
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.8,
+      "se": 0.075
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.593,
+      "se": 0.074
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.59,
+      "se": 0.048
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.376,
+      "se": 0.051
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.095,
+      "se": 0.074
+    },
+    {
+      "dataset": "s3",
+      "structure": "VII",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.802,
+      "se": 0.075
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.616,
+      "se": 0.066
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.378,
+      "se": 0.056
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.6,
+      "se": 0.067
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.438,
+      "se": 0.055
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.587,
+      "se": 0.047
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.372,
+      "se": 0.052
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.795,
+      "se": 0.073
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": -0.591,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.093,
+      "se": 0.072
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEI",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.799,
+      "se": 0.077
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.638,
+      "se": 0.06
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.35,
+      "se": 0.066
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.585,
+      "se": 0.071
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.464,
+      "se": 0.046
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.781,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.602,
+      "se": 0.073
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.588,
+      "se": 0.045
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.391,
+      "se": 0.059
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.076,
+      "se": 0.073
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVI",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.829,
+      "se": 0.063
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.613,
+      "se": 0.066
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.385,
+      "se": 0.057
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.611,
+      "se": 0.069
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.439,
+      "se": 0.058
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.089,
+      "se": 0.072
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.806,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.803,
+      "se": 0.074
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": -0.588,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": -0.59,
+      "se": 0.049
+    },
+    {
+      "dataset": "s3",
+      "structure": "VEE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.374,
+      "se": 0.054
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.645,
+      "se": 0.057
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.304,
+      "se": 0.073
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.606,
+      "se": 0.068
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.495,
+      "se": 0.053
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.846,
+      "se": 0.082
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.549,
+      "se": 0.07
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.569,
+      "se": 0.048
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.43,
+      "se": 0.055
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.103,
+      "se": 0.078
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.857,
+      "se": 0.064
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.645,
+      "se": 0.057
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.305,
+      "se": 0.073
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.606,
+      "se": 0.068
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.495,
+      "se": 0.054
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.568,
+      "se": 0.046
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.432,
+      "se": 0.055
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.852,
+      "se": 0.083
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": -0.543,
+      "se": 0.071
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.107,
+      "se": 0.08
+    },
+    {
+      "dataset": "s3",
+      "structure": "VVE",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.857,
+      "se": 0.066
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.648,
+      "se": 0.064
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.312,
+      "se": 0.067
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.618,
+      "se": 0.074
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.504,
+      "se": 0.047
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": -0.558,
+      "se": 0.043
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": 0.42,
+      "se": 0.062
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.824,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": -0.55,
+      "se": 0.075
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": 0.088,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "EEV",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.846,
+      "se": 0.063
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.649,
+      "se": 0.064
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.311,
+      "se": 0.067
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.616,
+      "se": 0.074
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.503,
+      "se": 0.047
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.825,
+      "se": 0.078
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.552,
+      "se": 0.076
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": 0.091,
+      "se": 0.078
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.849,
+      "se": 0.064
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y1",
+      "estimate": -0.562,
+      "se": 0.044
+    },
+    {
+      "dataset": "s3",
+      "structure": "EVV",
+      "estimator": "ML",
+      "class": 3,
+      "indicator": "y2",
+      "estimate": 0.42,
+      "se": 0.059
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.607,
+      "se": 0.062
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.383,
+      "se": 0.065
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.609,
+      "se": 0.075
+    },
+    {
+      "dataset": "s2",
+      "structure": "VII",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.435,
+      "se": 0.048
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.616,
+      "se": 0.062
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.378,
+      "se": 0.065
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.6,
+      "se": 0.076
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEI",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.438,
+      "se": 0.048
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.638,
+      "se": 0.06
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.35,
+      "se": 0.065
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.585,
+      "se": 0.076
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVI",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.464,
+      "se": 0.048
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.613,
+      "se": 0.063
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.385,
+      "se": 0.065
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.611,
+      "se": 0.077
+    },
+    {
+      "dataset": "s2",
+      "structure": "VEE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.439,
+      "se": 0.049
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.645,
+      "se": 0.063
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.304,
+      "se": 0.068
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.606,
+      "se": 0.078
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.495,
+      "se": 0.046
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.645,
+      "se": 0.063
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.305,
+      "se": 0.069
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.606,
+      "se": 0.079
+    },
+    {
+      "dataset": "s2",
+      "structure": "VVE",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.495,
+      "se": 0.047
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.648,
+      "se": 0.064
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.312,
+      "se": 0.067
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.618,
+      "se": 0.076
+    },
+    {
+      "dataset": "s2",
+      "structure": "EEV",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.504,
+      "se": 0.046
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y1",
+      "estimate": 0.649,
+      "se": 0.064
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "MLR",
+      "class": 1,
+      "indicator": "y2",
+      "estimate": -0.311,
+      "se": 0.067
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y1",
+      "estimate": -0.616,
+      "se": 0.077
+    },
+    {
+      "dataset": "s2",
+      "structure": "EVV",
+      "estimator": "MLR",
+      "class": 2,
+      "indicator": "y2",
+      "estimate": 0.503,
+      "se": 0.046
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-direct-effects-structures.R",
+    "generated_at": "2026-12-20T22:21:21+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/direct-m3-v3.csv",
+        "sha256": "aed669e38ae48845901d1fbae0c386f4087ae541888b47c1eeb842acd4dfa2f6"
+      },
+      {
+        "path": "tests/equivalence/data/direct-structures-s3.csv",
+        "sha256": "a8b2188a1ee617f9c4de63eba4d1b0cd029bf62075c9646ffb831a2a32b5e7d7"
+      }
+    ],
+    "source": "equivalence/direct-effects-covariance-structures/mplus/*.out: Mplus 9.1.1, TYPE = MIXTURE, the covariance structure by MODEL CONSTRAINT, STARTS 200 50, ESTIMATOR = ML with INFORMATION = OBSERVED, and MLR on s2"
+  }
+}
