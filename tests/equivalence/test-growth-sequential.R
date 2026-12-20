@@ -218,3 +218,212 @@ test_that("the tables of get_results() and summary() of the sequential growth mi
                      quantity = sprintf("their standard errors in as.data.frame(summary()), %s", design))
   }))
 })
+
+# as.data.frame(fit, what = ): each table of the fit as a plain data frame,
+# against the same Mplus 9.1.1 runs of example 8.7. Mplus's printed estimates
+# are mapped onto each table's own scale:
+#   coefficients   the growth factor means of each class, their standard
+#                  errors, 95% limits (estimate -+ 1.96 S.E.) and z (Est./S.E.)
+#   residual       sqrt of the residual variance, its error by the delta method
+#   random         the growth factors' variances and covariances
+#   transitions    P(C2 | C1) = plogis(mean of C2#1 + C2#1 ON C1#k), and the
+#                  joint probability with the C1 shares, softmax of the C1 means
+#   classes        the shares of the classes of each process
+#   trajectories   intercept mean + time x slope mean
+#   fit            log likelihood, parameter count, AIC and BIC from them
+# "assignments" (each unit's posteriors) and "starts" (the optimiser's record)
+# have no counterpart in the stored Mplus output and are not compared here.
+sequential_reference <- function(design) {
+  fit <- fits[[design]]
+  theirs <- mplus$parameters[mplus$parameters$design == design, ]
+  value <- function(section, parameter, class = NA, column = "estimate") {
+    at <- theirs$section == section & theirs$parameter == parameter &
+      (if (is.na(class)) is.na(theirs$class) else !is.na(theirs$class) & theirs$class == class)
+    stopifnot("one Mplus row" = sum(at) == 1L)
+    theirs[[column]][at]
+  }
+  processes <- c("first", "second")
+  sizes <- c(3L, 2L)
+  coefficients <- as.data.frame(fit, what = "coefficients")
+  intercepts <- subset(coefficients, term == "(Intercept)")
+  # Mplus's class of each of latents' classes, by the nearest intercept mean.
+  mplus_class <- lapply(seq_along(processes), function(process) {
+    own <- subset(intercepts, outcome == processes[[process]])
+    theirs_means <- vapply(seq_len(sizes[[process]]), function(class) {
+      value("Means", sprintf("I%d", process), sprintf("C%d#%d", process, class))
+    }, numeric(1))
+    found <- vapply(own$estimate, \(estimate) which.min(abs(theirs_means - estimate)), integer(1))
+    stopifnot("a one-to-one match of the classes" = !anyDuplicated(found))
+    stats::setNames(found, own$class)
+  })
+  factor_mean <- function(outcome, class, letter, column = "estimate") {
+    process <- match(outcome, processes)
+    value("Means", sprintf("%s%d", letter, process),
+          sprintf("C%d#%d", process, mplus_class[[process]][[as.character(class)]]), column)
+  }
+  letters_of <- c("(Intercept)" = "I", time = "S")
+  mean_column <- function(table, column) {
+    vapply(seq_len(nrow(table)), function(row) {
+      factor_mean(table$outcome[[row]], table$class[[row]], letters_of[[table$term[[row]]]], column)
+    }, numeric(1))
+  }
+  # The C1 shares and P(C2 = Mplus's class 1 | C1), in Mplus's class order.
+  first_logits <- c(value("Means", "C1#1"), value("Means", "C1#2"), 0)
+  first_share <- exp(first_logits) / sum(exp(first_logits))
+  to_one <- stats::plogis(value("Means", "C2#1") +
+                            c(value("C2#1 ON", "C1#1"), value("C2#1 ON", "C1#2"), 0))
+  conditional <- cbind(to_one, 1 - to_one)
+  list(fit = fit, theirs = theirs, value = value, coefficients = coefficients,
+       mean_column = mean_column, factor_mean = factor_mean, mplus_class = mplus_class,
+       first_share = first_share, conditional = conditional)
+}
+
+test_that("as.data.frame() of example 8.7: coefficients, trajectories and fit are Mplus's", {
+  covers <- c("mixture_regression()", "as.data.frame.latents_sequential_growth()")
+  z <- stats::qnorm(0.975)
+  invisible(lapply(names(fits), function(design) {
+    at <- sequential_reference(design)
+    table <- at$coefficients
+    key <- paste(table$outcome, table$term, table$class)
+    estimate <- at$mean_column(table, "estimate")
+    error <- at$mean_column(table, "se")
+    # 2e-3 as the file's other estimates (equivalence/growth-sequential/README.md).
+    expect_reference(table$estimate, estimate, reference = mplus, covers = covers,
+                     tolerance = 2e-3, key = key,
+                     quantity = sprintf("`estimate` of as.data.frame(what = \"coefficients\"), %s", design))
+    expect_reference(table$std_error, error, reference = mplus, covers = covers,
+                     tolerance = 2e-3, key = key,
+                     quantity = sprintf("`std_error` of as.data.frame(what = \"coefficients\"), %s", design))
+    # Estimate -+ 1.96 S.E. of Mplus's printed values: both tolerances.
+    expect_reference(c(table$conf_low, table$conf_high), c(estimate - z * error, estimate + z * error),
+                     reference = mplus, covers = covers, tolerance = 2e-3 * (1 + z),
+                     key = c(paste(key, "low"), paste(key, "high")),
+                     quantity = sprintf("95%% limits of as.data.frame(what = \"coefficients\"), %s", design))
+    # z of the means away from zero (|z| > 5), where the ratio of two numbers
+    # printed to three decimals is known to 2%.
+    clear <- abs(estimate / error) > 5
+    expect_reference(table$statistic[clear], (estimate / error)[clear], reference = mplus,
+                     covers = covers, tolerance = 0.02, measure = "relative", key = key[clear],
+                     quantity = sprintf("`statistic` of as.data.frame(what = \"coefficients\"), %s", design))
+
+    curves <- as.data.frame(at$fit, what = "trajectories")
+    expected <- vapply(seq_len(nrow(curves)), function(row) {
+      at$factor_mean(curves$outcome[[row]], curves$class[[row]], "I") +
+        curves$time[[row]] * at$factor_mean(curves$outcome[[row]], curves$class[[row]], "S")
+    }, numeric(1))
+    # Intercept + time x slope, time up to 3: four times the tolerance of one mean.
+    expect_reference(curves$linear_predictor, expected, reference = mplus, covers = covers,
+                     tolerance = 8e-3, key = paste(curves$outcome, curves$class, curves$time),
+                     quantity = sprintf("class trajectories of as.data.frame(what = \"trajectories\"), %s",
+                                        design))
+
+    criteria <- as.data.frame(at$fit, what = "fit")
+    theirs <- mplus$fit[mplus$fit$design == design, ]
+    n <- length(unique(long$id))
+    expect_reference(
+      c(criteria$log_likelihood, criteria$n_parameters, criteria$aic, criteria$bic),
+      c(theirs$log_likelihood, theirs$n_parameters,
+        -2 * theirs$log_likelihood + 2 * theirs$n_parameters,
+        -2 * theirs$log_likelihood + log(n) * theirs$n_parameters),
+      reference = mplus, covers = covers, tolerance = 4e-3,
+      key = c("log_likelihood", "n_parameters", "aic", "bic"),
+      quantity = sprintf("as.data.frame(what = \"fit\"), %s", design),
+      note = "AIC and BIC from Mplus's log likelihood and parameter count: twice the 2e-3 of the log likelihood.")
+  }))
+})
+
+test_that("as.data.frame() of example 8.7: residual and random-effect tables are Mplus's", {
+  covers <- c("mixture_regression()", "as.data.frame.latents_sequential_growth()")
+  invisible(lapply(names(fits), function(design) {
+    at <- sequential_reference(design)
+    residual <- as.data.frame(at$fit, what = "residual")
+    # Y1..Y4 are the first process at times 0..3, Y5..Y8 the second.
+    item <- 4L * (match(residual$outcome, c("first", "second")) - 1L) +
+      if (identical(design, "ug8_7")) as.integer(sub("time=", "", residual$occasion)) + 1L else 1L
+    variance <- vapply(item, \(i) at$value("Residual Variances", sprintf("Y%d", i)), numeric(1))
+    variance_error <- vapply(item, \(i) at$value("Residual Variances", sprintf("Y%d", i), NA, "se"),
+                             numeric(1))
+    key <- paste(residual$outcome, if (identical(design, "ug8_7")) residual$occasion)
+    expect_reference(residual$estimate, sqrt(variance), reference = mplus, covers = covers,
+                     tolerance = 2e-3, key = key,
+                     quantity = sprintf("residual standard deviations, as.data.frame(what = \"residual\"), %s",
+                                        design),
+                     note = "The square root of Mplus's residual variance.")
+    expect_reference(residual$std_error, variance_error / (2 * sqrt(variance)), reference = mplus,
+                     covers = covers, tolerance = 2e-3, key = key,
+                     quantity = sprintf("errors of the residual standard deviations (delta method), %s",
+                                        design))
+
+    random <- subset(as.data.frame(at$fit, what = "random"),
+                     parameter %in% c("variance", "covariance"))
+    label <- function(outcome, term) {
+      paste0(c("(Intercept)" = "I", time = "S")[term], match(outcome, c("first", "second")))
+    }
+    a <- label(random$outcome, random$term)
+    b <- label(random$with_outcome, random$with_term)
+    rows <- at$theirs
+    pick <- function(column) {
+      vapply(seq_along(a), function(i) {
+        hit <- if (identical(a[[i]], b[[i]])) {
+          rows$section == "Variances" & rows$parameter == a[[i]]
+        } else {
+          (rows$section == paste(a[[i]], "WITH") & rows$parameter == b[[i]]) |
+            (rows$section == paste(b[[i]], "WITH") & rows$parameter == a[[i]])
+        }
+        stopifnot("one Mplus row" = sum(hit) == 1L)
+        rows[[column]][hit]
+      }, numeric(1))
+    }
+    expect_reference(random$estimate, pick("estimate"), reference = mplus, covers = covers,
+                     tolerance = 2e-3, key = paste(a, b),
+                     quantity = sprintf("variances and covariances of the growth factors, as.data.frame(what = \"random\"), %s",
+                                        design))
+    # 2e-3, or 2% of Mplus's error where that is larger (the file's rule): the
+    # largest printed error of these rows is 0.155.
+    expect_reference(random$std_error, pick("se"), reference = mplus, covers = covers,
+                     tolerance = 0.02 * 0.155, key = paste(a, b),
+                     quantity = sprintf("errors of the growth factors' variances and covariances, %s",
+                                        design))
+  }))
+})
+
+test_that("as.data.frame() of example 8.7: transitions and class shares are Mplus's logits on the probability scale", {
+  covers <- c("mixture_regression()", "as.data.frame.latents_sequential_growth()")
+  invisible(lapply(names(fits), function(design) {
+    at <- sequential_reference(design)
+    moves <- as.data.frame(at$fit, what = "transitions")
+    from <- unname(at$mplus_class[[1L]][as.character(moves$from)])
+    to <- unname(at$mplus_class[[2L]][as.character(moves$to)])
+    probability <- at$conditional[cbind(from, to)]
+    key <- paste(moves$from, "to", moves$to)
+    # A probability moves by at most a quarter of the change in its logit,
+    # the sum of two logits printed to three decimals: 2e-3 covers both.
+    expect_reference(moves$probability, probability, reference = mplus, covers = covers,
+                     tolerance = 2e-3, key = key,
+                     quantity = sprintf("P(second class | first class), as.data.frame(what = \"transitions\"), %s",
+                                        design))
+    expect_reference(moves$joint_probability, at$first_share[from] * probability,
+                     reference = mplus, covers = covers, tolerance = 2e-3, key = key,
+                     quantity = sprintf("joint class probabilities, as.data.frame(what = \"transitions\"), %s",
+                                        design))
+    # From Mplus's last first-process class the logit is the C2#1 mean alone:
+    # the probability's error is p (1 - p) times that mean's error.
+    last <- from == 3L
+    expect_reference(moves$std_error[last],
+                     probability[last] * (1 - probability[last]) * at$value("Means", "C2#1", NA, "se"),
+                     reference = mplus, covers = covers, tolerance = 2e-3, key = key[last],
+                     quantity = sprintf("errors of the transition probabilities from Mplus's reference class, %s",
+                                        design))
+
+    shares <- as.data.frame(at$fit, what = "classes")
+    is_first <- shares$outcome == "first"
+    second_share <- colSums(at$first_share * at$conditional)
+    expected <- ifelse(is_first, NA_real_, NA_real_)
+    expected[is_first] <- at$first_share[at$mplus_class[[1L]][as.character(shares$class[is_first])]]
+    expected[!is_first] <- second_share[at$mplus_class[[2L]][as.character(shares$class[!is_first])]]
+    expect_reference(shares$share, expected, reference = mplus, covers = covers, tolerance = 2e-3,
+                     key = paste(shares$outcome, shares$class),
+                     quantity = sprintf("class shares, as.data.frame(what = \"classes\"), %s", design),
+                     note = "The softmax of Mplus's C1 means; for C2, summed over the C1 classes.")
+  }))
+})
