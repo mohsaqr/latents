@@ -113,15 +113,25 @@ probabilities, without correction for classification error;
 \item \code{"modal"}: each unit counts fully in its most probable class,
 without correction;
 \item \code{"lanza"}: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
-Mplus's former DCON). \code{x} must have the outcome among its
+Mplus's former DCON and DCAT). \code{x} must have the outcome among its
 \code{profile_covariates}, so the classes were estimated with it, and the
 class means are its posterior-weighted means in that fit (Latent
 GOLD's \code{profile = LTB}). Adding the outcome's square as a second
 covariate relaxes the equal-variance assumption (Bakk, Oberski and
-Vermunt 2016). Numeric outcomes at \code{level = "individuals"}, without
-\code{covariates}, \code{confounders} or \code{family}; the standard errors are the
+Vermunt 2016). At \code{level = "individuals"}, without \code{covariates},
+\code{confounders} or \code{family}; the standard errors of the means are the
 sandwich of the weighted means and ignore that the step-one weights
-are estimated;
+are estimated. For a categorical outcome (DCAT) the
+\code{profile_covariates} of \code{x} must be a full coding of its categories
+and nothing else, a 0/1 column for each category but one: Bayes'
+theorem then turns the class probabilities given the category and the
+sample shares of the categories into the probability of each category
+in each class, and the standard errors are the delta method on it with
+the sandwich covariance of the step-one coefficients (Asparouhov and
+Muthen 2014). The joint model of class and outcome is then saturated,
+so the estimates are those of the step-one model with the outcome as
+one more nominal indicator; the outcome must be observed for every
+unit;
 \item \code{"pseudo_class"}: pseudo-class draws (Wang, Brown and Bandeen-Roche
 2005; Mplus's former \code{AUXILIARY (e)}). Each unit's class is drawn \code{draws}
 times from its posterior class probabilities, the uncorrected
@@ -136,8 +146,13 @@ the reported scale, so the pooled interval of a probability is
 symmetric and can leave the unit interval. Like \code{"proportional"},
 it does not correct for classification error. The draws use R's
 random number generator: call \code{set.seed()} first for a reproducible
-table. Without \code{event}, \code{confounders}, \code{step_one = "estimated"} or
-\code{contrast = "overall"}, and not for known classes or trajectory fits.
+table. \code{contrast = "overall"} tests that a numeric outcome has the
+same mean in every class (Mplus's test of \code{AUXILIARY (e)}): the
+differences of the class means are averaged over the draws, their
+covariance is the mean covariance within the draws plus
+\code{(1 + 1/draws)} times the covariance between them, and the Wald
+statistic has a chi-square distribution with one degree of freedom
+per class but one. Without \code{event}, \code{confounders} or \code{step_one = "estimated"}, and not for known classes or trajectory fits.
 \item \code{"two_stage"}: the two-stage joint estimator of a time to an event
 (\code{event}; Bakk and Kuha 2018; \code{lcmm::externVar(method = "twoStageJoint")}). The joint likelihood of the step-one model and the
 time is maximized over the survival model alone, with the step-one
