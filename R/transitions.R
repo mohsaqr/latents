@@ -1275,7 +1275,6 @@ lta <- function(data, vars, id, n_profiles, time,
       "`cluster`" = !is.null(cluster),
       "a `constraints` table of logits" = logit_constraints,
       "`transition_covariates`" = length(transition_covariates) > 0L,
-      "`initial_covariates`" = length(initial_covariates) > 0L,
       "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
       "`group_covariates`" = length(group_covariates) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
@@ -1898,11 +1897,15 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' fit's own.
 #'
 #' The model has one group class, first-order transitions, invariant
-#' measurement and no covariates or stayer class (`weights` are taken),
-#' `drop_empty` and `min_probability` at defaults. With
+#' measurement and no transition covariates or stayer class (`weights` are
+#' taken), `drop_empty` and `min_probability` at defaults. With
 #' `transitions = "occasion"` each move has its own transition matrix, and
 #' the `"transitions"` table a block per occasion moved into (`occasion`);
-#' [get_tna()] pools the moves by their expected counts. An
+#' [get_tna()] pools the moves by their expected counts. With
+#' `initial_covariates` the initial logits (against the last profile) are
+#' linear in the covariates: the `"coefficients"` table holds them, named
+#' `initial.<covariate>.<profile>`, and the `"initial"` table the
+#' probabilities averaged over the units. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

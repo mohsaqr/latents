@@ -211,3 +211,48 @@ test_that("options a random intercept still does not take are refused by class",
   expect_error(chain_fit(transitions = "occasion", order = 2),
                class = "latents_bad_argument")
 })
+
+initial_fit <- chain_fit(initial_covariates = "x")
+
+test_that("initial covariates: the likelihood is the sum over paths at each person's value", {
+  expect_true(initial_fit$converged)
+  expect_identical(grep("^initial", names(coef(initial_fit)), value = TRUE),
+                   c("initial.profile_1", "initial.x.profile_1"))
+  expect_equal(as.numeric(logLik(initial_fit)),
+               chain_brute_force(chain_data, coef(initial_fit), initial_covariates = "x"),
+               tolerance = 1e-8)
+  # Invariant: the model contains the one without the covariate.
+  expect_gte(as.numeric(logLik(initial_fit)), as.numeric(logLik(homogeneous_fit)) - 1e-6)
+  expect_lt(initial_fit$max_score, 1e-4)
+  expect_score_is_derivative(initial_fit)
+  expect_true(all(is.finite(get_results(initial_fit, "coefficients")$standard_error)))
+  # The initial probabilities are averaged over the persons; one transition
+  # matrix remains.
+  expect_equal(sum(get_results(initial_fit, "initial")$probability), 1, tolerance = 1e-12)
+  expect_false("occasion" %in% names(get_results(initial_fit, "transitions")))
+  expect_output(print(initial_fit), "initial covariates")
+  expect_identical(nrow(simulate(initial_fit, seed = 3)), nrow(chain_data))
+})
+
+test_that("initial covariates: the fit does not depend on the covariate's unit", {
+  rescaled <- transform(chain_data, x = 1000 + 100 * x)
+  refit <- lta(rescaled, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+               categorical = chain_items, random_intercept = TRUE, n_starts = 2, seed = 4,
+               initial_covariates = "x")
+  expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(initial_fit)), tolerance = 1e-7)
+  expect_equal(100 * coef(refit)[["initial.x.profile_1"]],
+               coef(initial_fit)[["initial.x.profile_1"]], tolerance = 1e-4)
+})
+
+test_that("initial covariates: a constant or incomplete covariate is refused by class", {
+  expect_error(
+    lta(transform(chain_data, flat = 1), vars = chain_items, id = "id", time = "time",
+        n_profiles = 2, categorical = chain_items, random_intercept = TRUE, n_starts = 1,
+        initial_covariates = "flat"), class = "latents_bad_covariate")
+  incomplete <- chain_data
+  incomplete$x[1L] <- NA
+  expect_error(
+    lta(incomplete, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+        categorical = chain_items, random_intercept = TRUE, n_starts = 1,
+        initial_covariates = "x"), class = "latents_bad_data")
+})
