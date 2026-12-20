@@ -32,8 +32,9 @@ testthat::local_edition(3)
 # test-multilevel-random.R; the scaling correction carries no such factor in
 # either program.
 # Tolerances (the agreement of the kit's run of 2026-12-20, mini-ci
-# 20261220-231009, in brackets; the test itself: 20261220-233159): Mplus writes 8 significant digits, which is
-# up to 5e-8 of a log likelihood, compared at 1e-7 relative [3.2e-8].
+# 20261220-231009, in brackets; the test itself: 20261220-233159): Mplus
+# writes 8 significant digits, which is up to 5e-8 of a log likelihood,
+# compared at 1e-7 relative [3.2e-8].
 # Estimates at 5e-6 [7.9e-7]: both programs stop EM on the likelihood. With
 # WEIGHT, standard errors at 2e-6 [3.6e-7] and scaling corrections at 5e-6
 # [6.4e-7]. With BWEIGHT alone no Mplus start met the kit's EM criteria
