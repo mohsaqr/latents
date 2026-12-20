@@ -76,7 +76,8 @@ utils::globalVariables(c("indicator", "loading", "profile"))
 #' Category probabilities (and a count's mean) averaged over the factor's
 #' normal distribution in the profile, summed on 1601 equally spaced points
 #' from -8 to 8 standard deviations; a count's mean is
-#' `exp(nu + lambda alpha + lambda^2 psi / 2)`.
+#' `exp(nu + lambda alpha + lambda^2 psi / 2)`. With blocks the factor of an
+#' item is the subject's plus its block's, of variance `psi + omega`.
 #' @param fit A `latents_fmm_categorical` fit.
 #' @return A list with `layout` (one row per quantity: `kind`, `profile`,
 #'   `item`, `category`, `scale`) and `transform`, a function of a packed
@@ -107,7 +108,11 @@ utils::globalVariables(c("indicator", "loading", "profile"))
     parameters <- .fmc_unpack(theta, spec)
     probabilities <- unlist(lapply(categorical, function(item) {
       lapply(profiles, function(profile) {
-        f <- parameters$means[profile] + sqrt(parameters$variances[profile]) * points
+        variance <- parameters$variances[profile]
+        if (!is.null(parameters$block_variances)) {
+          variance <- variance + parameters$block_variances
+        }
+        f <- parameters$means[profile] + sqrt(variance) * points
         cuts <- parameters$thresholds[[item]][profile, ]
         density <- vapply(seq_len(spec$n_categories[item]), function(category) {
           exp(.fmc_density(spec$family[item], spec$ordinal_model, rep(category, length(f)),
@@ -189,6 +194,11 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                item = NA_integer_, cut = NA_integer_),
     data.frame(index = spec$variance_index, profile = seq_len(spec$n_profiles),
                item = NA_integer_, cut = NA_integer_))
+  if (!is.null(spec$blocks)) {
+    cells <- rbind(cells, data.frame(index = spec$block_variance_index,
+                                     profile = seq_len(spec$n_profiles),
+                                     item = NA_integer_, cut = NA_integer_))
+  }
   cells <- cells[!is.na(cells$index), , drop = FALSE]
   shared <- tapply(cells$profile, cells$index, function(values) length(unique(values)) > 1L)
   first <- cells[!duplicated(cells$index), , drop = FALSE]
@@ -261,14 +271,22 @@ utils::globalVariables(c("indicator", "loading", "profile"))
                                data.frame(profile = profiles, factor = "factor_1")),
     factor_covariances = {
       # The variance's error by the delta method from its log.
-      frame <- per_profile(spec$variance_index, parameters$variances, "covariance",
-                           data.frame(profile = profiles, factor = "factor_1",
-                                      with = "factor_1"))
-      scale <- ifelse(is.na(spec$variance_index), NA_real_, parameters$variances)
-      frame$standard_error <- frame$standard_error * scale
-      frame[c("conf_low", "conf_high")] <- lapply(
-        coefficients[match(spec$variance_index, seq_len(spec$n)), c("conf_low", "conf_high")],
-        exp)
+      variance_rows <- function(index, variances, factor) {
+        frame <- per_profile(index, variances, "covariance",
+                             data.frame(profile = profiles, factor = factor, with = factor))
+        scale <- ifelse(is.na(index), NA_real_, variances)
+        frame$standard_error <- frame$standard_error * scale
+        frame[c("conf_low", "conf_high")] <- lapply(
+          coefficients[match(index, seq_len(spec$n)), c("conf_low", "conf_high")], exp)
+        frame
+      }
+      frame <- variance_rows(spec$variance_index, parameters$variances, "factor_1")
+      # With blocks, the block factor's variance follows, shared by the profiles.
+      if (!is.null(spec$blocks)) {
+        frame <- rbind(frame, variance_rows(rep(spec$block_variance_index, n_profiles),
+                                            rep(parameters$block_variances, n_profiles),
+                                            "block"))
+      }
       frame
     },
     profile_probabilities = {
@@ -386,6 +404,13 @@ as.data.frame.latents_fmm_categorical <- function(x, row.names = NULL, optional 
 #' @return A single string.
 #' @noRd
 .fmc_model_name <- function(x) {
+  if (!is.null(x$blocks)) {
+    return(sprintf(paste(
+      "Random-effect latent class model with blocks: %d profile%s, a subject",
+      "factor and a block factor, %d blocks of %d binary indicators"),
+      x$n_profiles, if (x$n_profiles == 1L) "" else "s", length(x$blocks),
+      length(x$blocks[[1L]])))
+  }
   kind <- if (identical(x$loadings_model, "rasch")) "Mixed Rasch model" else
     if (identical(x$intercepts, "equal")) "Factor mixture model (equal thresholds)" else
       "Mixture IRT model"
@@ -420,7 +445,7 @@ summary.latents_fmm_categorical <- function(object, ...) {
   .multilpa_reject_extra_arguments(
     extra[is.na(match(supplied, c("level", "vcov_type")))], "summary()",
     "A factor mixture fit's summary takes `level` and `vcov_type`.")
-  structure(list(
+  result <- structure(list(
     n_profiles = object$n_profiles, family = object$family,
     loadings_model = object$loadings_model, intercepts = object$intercepts,
     factor_variances = object$factor_variances,
@@ -430,6 +455,8 @@ summary.latents_fmm_categorical <- function(object, ...) {
     n_nodes = object$n_nodes, n_best_replicated = object$n_best_replicated,
     tables = do.call(get_results.latents_fmm_categorical, c(list(object, "all"), extra))),
     class = "summary_latents_fmm_categorical")
+  if (!is.null(object$blocks)) result$blocks <- object$blocks
+  result
 }
 
 #' @noRd
