@@ -59,6 +59,26 @@
 #' regression or growth mixture: class memberships from the fitted mixing
 #' model (group classes first in a two-level model), random effects from
 #' each class's covariance, then outcomes from each row's class regression.
+#' A regression with known classes (`known_class`) keeps each person's
+#' known class and draws from that known class's mixture. A two-part growth
+#' mixture draws, for every fitted row, whether there is any amount and the
+#' amount, with the random effects of the two parts drawn jointly; under
+#' `positive = "normal"` a draw with an amount that is not positive is
+#' refused (`latents_unsupported_simulation`). A regression with several
+#' outcomes draws every outcome in the unit's class, the Gaussian outcomes
+#' with random effects or a residual covariance jointly within the unit.
+#'
+#' A survival mixture describes the time to the event and not the
+#' censoring. Its draws take the censoring times of the conditional
+#' bootstrap for censored data (Davison and Hinkley, 1997, Algorithm 3.1): a
+#' row whose fitted time is censored keeps that time as its censoring time,
+#' and a row with an event has a censoring time drawn from the product-limit
+#' estimate of the censoring distribution, given that it is later than the
+#' row's time (mass beyond the last censored time is placed at the largest
+#' fitted time). The drawn time is the earlier of the event's and the
+#' censoring time. A Cox mixture draws its event times from the fitted step
+#' function of the baseline hazard, so they are fitted event times; a draw
+#' beyond the last of them is censored.
 #'
 #' @param object A fitted model with a prediction method:
 #'   * a profile or class model from [lpa()], [lca()], [multilpa()] or
@@ -71,7 +91,10 @@
 #'   measurement, or known classes raises
 #'   `latents_unsupported_prediction`; the additive, dispersion and
 #'   cross-level families of [multilpa()] have no `predict()` method.
-#'   `simulate()` takes a mixture regression or a growth mixture only.
+#'   `simulate()` takes a mixture regression (with one outcome or several,
+#'   with known classes, or of survival times) or a growth mixture (a
+#'   two-part one included); the profile, class and transition models are
+#'   drawn by their own method, [simulate.multilpa()].
 #' @param newdata `NULL` (default) for the fitted rows, or a data frame with
 #'   the indicator or predictor columns (and `id` and membership covariates
 #'   where the model uses them).
@@ -87,6 +110,13 @@
 #'   * `"density"`: each row's log density under the fitted model, marginal
 #'     over profiles and group classes, for scoring or a held-out
 #'     likelihood.
+#'   * `"known_class"`, for a fit with known classes ([lpa()] or [lca()]
+#'     with `known_class`): each row's most probable known class given its
+#'     indicators alone, and the probability of every known class, the known
+#'     class's fitted proportion times the density of the indicators in it.
+#'     The known-class column is not read, so rows whose class is unknown
+#'     are classified: a discriminant analysis by a mixture within each
+#'     class (under `invariance = "none"`, the model of `mclust::MclustDA()`).
 #'
 #'   For a mixture regression:
 #'   * `"response"` (default): the mean outcome averaged over the classes
@@ -145,6 +175,9 @@
 #'     `probability_profile_2` and so on (a latent transition model has
 #'     these two types, with the `id` and `time` columns after `row`);
 #'   * `"density"`: `row` and `log_density`.
+#'   * `"known_class"`: `row`, `known_class` (the most probable known
+#'     class), `posterior` (its probability) and one
+#'     `probability_<known class>` column per known class.
 #'
 #'   Mixture regression:
 #'   * `"response"`: `row` and `fitted`, one row per observation;
@@ -173,7 +206,17 @@
 #'     column per random effect, one row per person and class.
 #'
 #'   `simulate()` returns one row per fitted row and one column per
-#'   simulation, `sim_1`, `sim_2`, ...
+#'   simulation, `sim_1`, `sim_2`, ... A survival mixture and a regression
+#'   with several outcomes return the simulations stacked instead, one row
+#'   per fitted row of each: `sim` (the simulation), `row` (the row of the
+#'   data), the drawn `time` and `status` (1 an event, 0 a censored time) or
+#'   one column per outcome (`NA` where the row has no observation of the
+#'   outcome), and `true_class`, the class the row was drawn from.
+#' @references Davison, A. C., & Hinkley, D. V. (1997). *Bootstrap methods
+#'   and their application*. Cambridge University Press.
+#'
+#'   Hastie, T., & Tibshirani, R. (1996). Discriminant analysis by Gaussian
+#'   mixtures. *Journal of the Royal Statistical Society B, 58*, 155-176.
 #' @section Conditions: `latents_bad_data` when `newdata` lacks an indicator
 #'   or the `id` column, contains a category absent from the estimation data,
 #'   contains unsupported missing values, or does not allow evaluation of the

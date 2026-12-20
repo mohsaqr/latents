@@ -35,7 +35,10 @@ An \code{\link[=lta]{lta()}} fit with covariates, occasion-specific transitions 
 measurement, or known classes raises
 \code{latents_unsupported_prediction}; the additive, dispersion and
 cross-level families of \code{\link[=multilpa]{multilpa()}} have no \code{predict()} method.
-\code{simulate()} takes a mixture regression or a growth mixture only.}
+\code{simulate()} takes a mixture regression (with one outcome or several,
+with known classes, or of survival times) or a growth mixture (a
+two-part one included); the profile, class and transition models are
+drawn by their own method, \code{\link[=simulate.multilpa]{simulate.multilpa()}}.}
 
 \item{newdata}{\code{NULL} (default) for the fitted rows, or a data frame with
 the indicator or predictor columns (and \code{id} and membership covariates
@@ -54,6 +57,13 @@ profile;
 \item \code{"density"}: each row's log density under the fitted model, marginal
 over profiles and group classes, for scoring or a held-out
 likelihood.
+\item \code{"known_class"}, for a fit with known classes (\code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}}
+with \code{known_class}): each row's most probable known class given its
+indicators alone, and the probability of every known class, the known
+class's fitted proportion times the density of the indicators in it.
+The known-class column is not read, so rows whose class is unknown
+are classified: a discriminant analysis by a mixture within each
+class (under \code{invariance = "none"}, the model of \code{mclust::MclustDA()}).
 }
 
 For a mixture regression:
@@ -124,6 +134,9 @@ and \code{group_posterior};
 \code{probability_profile_2} and so on (a latent transition model has
 these two types, with the \code{id} and \code{time} columns after \code{row});
 \item \code{"density"}: \code{row} and \code{log_density}.
+\item \code{"known_class"}: \code{row}, \code{known_class} (the most probable known
+class), \code{posterior} (its probability) and one
+\verb{probability_<known class>} column per known class.
 }
 
 Mixture regression:
@@ -157,7 +170,12 @@ column per random effect, one row per person and class.
 }
 
 \code{simulate()} returns one row per fitted row and one column per
-simulation, \code{sim_1}, \code{sim_2}, ...
+simulation, \code{sim_1}, \code{sim_2}, ... A survival mixture and a regression
+with several outcomes return the simulations stacked instead, one row
+per fitted row of each: \code{sim} (the simulation), \code{row} (the row of the
+data), the drawn \code{time} and \code{status} (1 an event, 0 a censored time) or
+one column per outcome (\code{NA} where the row has no observation of the
+outcome), and \code{true_class}, the class the row was drawn from.
 }
 \description{
 \code{predict()} applies a fitted model to the original sample or new
@@ -217,6 +235,26 @@ observed outcomes.
 regression or growth mixture: class memberships from the fitted mixing
 model (group classes first in a two-level model), random effects from
 each class's covariance, then outcomes from each row's class regression.
+A regression with known classes (\code{known_class}) keeps each person's
+known class and draws from that known class's mixture. A two-part growth
+mixture draws, for every fitted row, whether there is any amount and the
+amount, with the random effects of the two parts drawn jointly; under
+\code{positive = "normal"} a draw with an amount that is not positive is
+refused (\code{latents_unsupported_simulation}). A regression with several
+outcomes draws every outcome in the unit's class, the Gaussian outcomes
+with random effects or a residual covariance jointly within the unit.
+
+A survival mixture describes the time to the event and not the
+censoring. Its draws take the censoring times of the conditional
+bootstrap for censored data (Davison and Hinkley, 1997, Algorithm 3.1): a
+row whose fitted time is censored keeps that time as its censoring time,
+and a row with an event has a censoring time drawn from the product-limit
+estimate of the censoring distribution, given that it is later than the
+row's time (mass beyond the last censored time is placed at the largest
+fitted time). The drawn time is the earlier of the event's and the
+censoring time. A Cox mixture draws its event times from the fitted step
+function of the baseline hazard, so they are fitted event times; a draw
+beyond the last of them is censored.
 }
 \section{Conditions}{
  \code{latents_bad_data} when \code{newdata} lacks an indicator
@@ -257,4 +295,11 @@ growth <- mixture_regression(score ~ wave, data = subset(growth_scores, student 
                              n_classes = 2, id = "student", class_level = "group",
                              random = ~ 1, n_starts = 1, seed = 1)
 predict(growth, subset(growth_scores, student == 61), type = "conditional")
+}
+\references{
+Davison, A. C., & Hinkley, D. V. (1997). \emph{Bootstrap methods
+and their application}. Cambridge University Press.
+
+Hastie, T., & Tibshirani, R. (1996). Discriminant analysis by Gaussian
+mixtures. \emph{Journal of the Royal Statistical Society B, 58}, 155-176.
 }
