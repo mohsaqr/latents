@@ -206,6 +206,29 @@
 #'   (the response probability is the standard normal distribution function
 #'   of the linear predictor), refused with any other family. Probit
 #'   coefficients have no ratio scale, so their table has no `exp_estimate`.
+#'
+#'   With `random` and a `"gaussian"` outcome, `"beta"` or `"splines"`
+#'   estimates a monotone transformation of a curvilinear outcome (a score
+#'   with a ceiling or a floor, say) together with the growth mixture, which
+#'   is then the model of the transformed outcome: the latent process mixed
+#'   model of Proust-Lima, Philipps and Liquet (2017), as `lcmm::lcmm()` fits
+#'   it. `"beta"` is the beta distribution function (two shape parameters)
+#'   of the outcome rescaled to its range, widened at each end by half the
+#'   smallest distance between two values; `"splines"` is a combination of
+#'   integrated quadratic M-splines on five equidistant knots, and
+#'   `"<n>-equi-splines"` or `"<n>-quant-splines"` (lcmm's names) puts `n`
+#'   knots equidistantly or at the quantiles of the outcome. The
+#'   transformed outcome lies between 0 and 1 (the spline one is 0 at the
+#'   smallest outcome and 1 at the largest), so coefficients, variances,
+#'   trajectories and predictions are on that scale, and the log likelihood
+#'   is the outcome's (it includes the Jacobian, and compares with the fit of
+#'   the untransformed outcome).
+#'   `get_results(x, "link")` is the estimated transformation; standard
+#'   errors of the growth parameters carry its estimation. lcmm's
+#'   `"thresholds"` link is `family = "ordinal"` with `link = "probit"`.
+#'   A transformation needs `class_level = "group"`, `variance = "varying"`
+#'   or `"equal"` (lcmm's model is `"equal"`), and no `cluster`, `weights`,
+#'   `known_class`, `constraints`, `residual_correlation` or `dropout`.
 #' @param known_class `NULL` (default), or a column of `data` holding an
 #'   observed grouping of the units of `id` (Mplus `KNOWNCLASS`), the same at
 #'   every occasion of a unit. Needs `id` and `class_level = "group"`; the
@@ -381,6 +404,10 @@
 #'
 #' McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.
 #'
+#' Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended mixed models using latent classes and latent processes: The R package lcmm. Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
+#'
+#' Ramsay, J. O. (1988). Monotone regression splines in action. Statistical Science, 3(4), 425-441.
+#'
 #' Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
 #'
 #' Varadhan, R., & Roland, C. (2008). Simple and globally convergent methods for accelerating the convergence of any EM algorithm. Scandinavian Journal of Statistics, 35(2), 335-353.
@@ -435,7 +462,7 @@ mixture_regression <- function(formula, data, n_classes,
                    search = c("informed", "random"),
                    acceleration = c("squarem", "none"),
                    censoring = c("below", "above", "both"),
-                   link = c("logit", "probit"), known_class = NULL,
+                   link = c("logit", "probit", "beta", "splines"), known_class = NULL,
                    invariance = c("measurement", "full", "variances", "none"),
                    constraints = NULL, integration_points = NULL,
                    residual_covariance = c("none", "equal", "varying"),
@@ -448,6 +475,32 @@ mixture_regression <- function(formula, data, n_classes,
                    strata = NULL, fpc = NULL, subpopulation = NULL) {
   # Cut points of a baseline hazard belong to the piecewise exponential family.
   .survmix_breaks_scope(breaks, family, eval(formals()$family))
+  # A transformation of the outcome (R/growth-link.R) belongs to a Gaussian
+  # growth mixture; the categorical links are read further down.
+  growth_link <- .glink_parse(link, !missing(link))
+  .glink_check_arguments(growth_link, c(
+    "one outcome (a single formula)" = !.mvr_is_multivariate(formula),
+    "`random`" = !is.null(random),
+    "`family = \"gaussian\"`" = identical(family, "gaussian") ||
+      identical(family, eval(formals()$family)),
+    "persons classified (`class_level = \"group\"`)" = identical(class_level, "group"),
+    "no sampling design (`strata`, `fpc`, `subpopulation`)" =
+      is.null(strata) && is.null(fpc) && is.null(subpopulation),
+    "no `cluster`" = is.null(cluster), "no `weights`" = is.null(weights),
+    "no `known_class`" = is.null(known_class), "no `constraints`" = is.null(constraints),
+    "no `restrict`" = is.null(restrict), "no `training`" = is.null(training),
+    "`variance = \"varying\"` or `\"equal\"`" =
+      identical(variance, eval(formals()$variance)) ||
+      (is.character(variance) && length(variance) == 1L &&
+         variance %in% c("varying", "equal")),
+    "`residual_correlation = \"none\"`" = identical(residual_correlation, "none") ||
+      identical(residual_correlation, eval(formals()$residual_correlation)),
+    "`dropout = \"none\"`" = identical(dropout, "none") ||
+      identical(dropout, eval(formals()$dropout)),
+    "`cluster_random = \"none\"`" = identical(cluster_random, "none") ||
+      identical(cluster_random, eval(formals()$cluster_random)),
+    "`random_membership = FALSE`" = isFALSE(random_membership)))
+  if (!is.null(growth_link)) link <- "logit"
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
   # named, and its sandwich is then the design's.
@@ -734,6 +787,28 @@ mixture_regression <- function(formula, data, n_classes,
                            select_start = select_start, search = search)
       class(fit) <- c(if (two_part) "latents_growth_two_part", "latents_growth_integrated")
       if (!identical(vcov_type, "none")) fit$inference <- .gi_inference(fit, vcov_type)
+      return(fit)
+    }
+    if (!is.null(growth_link)) {
+      # The outcome's transformation is estimated with the growth mixture
+      # (R/growth-link.R); the linear model's search places the classes.
+      search_growth <- function(spec) {
+        standard <- .growth_standardize(spec)
+        .growth_check_covariance_design(standard$spec)
+        .growth_unstandardize_fit(.growth_fit(
+          standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start,
+          search), spec, standard)
+      }
+      fit <- .mixture_with_seed(seed, .glink_fit(spec, growth_link, search_growth, tol,
+                                                 min_variance))
+      fit$call <- fitting_call
+      fit$defaults <- preset$record
+      fit$settings <- list(n_starts = as.integer(n_starts),
+                           max_iter = as.integer(max_iter), tol = tol,
+                           min_variance = min_variance, seed = seed,
+                           select_start = select_start, search = search,
+                           acceleration = acceleration)
+      if (!identical(vcov_type, "none")) fit$inference <- .growth_inference(fit, vcov_type)
       return(fit)
     }
     known <- .mixture_known_attach(known, spec)

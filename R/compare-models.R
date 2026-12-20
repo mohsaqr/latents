@@ -416,7 +416,8 @@ compare_models <- function(..., n_profiles = NULL, n_group_classes = NULL,
   }
   signature <- function(fit) {
     spec <- fit$spec
-    list(y = spec$y, trials = spec$trials, family = spec$family,
+    # A transformed outcome is the same data as the outcome (R/growth-link.R).
+    list(y = fit$link$outcome %||% spec$y, trials = spec$trials, family = spec$family,
          categories = spec$category_levels, groups = spec$group_index,
          group_levels = spec$group_levels, clusters = spec$cluster_index,
          cluster_levels = spec$cluster_levels,

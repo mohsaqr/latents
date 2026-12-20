@@ -269,6 +269,13 @@
 #' @noRd
 .mixture_holdout_scores <- function(fit, newdata) {
   growth <- inherits(fit, "latents_growth_mixture")
+  if (!is.null(fit$link)) {
+    # A fold's transformation is defined on its own outcomes' range only, and
+    # the held-out likelihood would need its Jacobian (R/growth-link.R).
+    stop(errorCondition(paste(
+      "Cross-validation is not implemented for a transformed outcome",
+      "(`link = \"beta\"` or splines)."), class = "latents_bad_argument", call = NULL))
+  }
   if (growth) {
     spec <- .growth_new_spec(fit, newdata, TRUE)
     expectation <- .growth_fitted_expectation(fit, spec)

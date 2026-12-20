@@ -13,6 +13,13 @@
 #' @return A numeric vector, one value per fitted row, in the fitted order.
 #' @noRd
 .growth_draw <- function(object) {
+  # A transformed outcome is drawn on its scale and carried back
+  # (R/growth-link.R).
+  if (!is.null(object$link)) {
+    latent <- object
+    latent$link <- NULL
+    return(.glink_inverse(object$link, .growth_draw(latent)))
+  }
   spec <- object$spec
   params <- object$params
   structure <- .growth_structure(spec)

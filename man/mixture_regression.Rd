@@ -42,7 +42,7 @@ mixture_regression(
   search = c("informed", "random"),
   acceleration = c("squarem", "none"),
   censoring = c("below", "above", "both"),
-  link = c("logit", "probit"),
+  link = c("logit", "probit", "beta", "splines"),
   known_class = NULL,
   invariance = c("measurement", "full", "variances", "none"),
   constraints = NULL,
@@ -283,7 +283,30 @@ only that the outcome lies at or beyond it. Refused with other families.}
 binary part of a \code{"two_part"} one: \code{"logit"} (the default) or \code{"probit"}
 (the response probability is the standard normal distribution function
 of the linear predictor), refused with any other family. Probit
-coefficients have no ratio scale, so their table has no \code{exp_estimate}.}
+coefficients have no ratio scale, so their table has no \code{exp_estimate}.
+
+With \code{random} and a \code{"gaussian"} outcome, \code{"beta"} or \code{"splines"}
+estimates a monotone transformation of a curvilinear outcome (a score
+with a ceiling or a floor, say) together with the growth mixture, which
+is then the model of the transformed outcome: the latent process mixed
+model of Proust-Lima, Philipps and Liquet (2017), as \code{lcmm::lcmm()} fits
+it. \code{"beta"} is the beta distribution function (two shape parameters)
+of the outcome rescaled to its range, widened at each end by half the
+smallest distance between two values; \code{"splines"} is a combination of
+integrated quadratic M-splines on five equidistant knots, and
+\code{"<n>-equi-splines"} or \code{"<n>-quant-splines"} (lcmm's names) puts \code{n}
+knots equidistantly or at the quantiles of the outcome. The
+transformed outcome lies between 0 and 1 (the spline one is 0 at the
+smallest outcome and 1 at the largest), so coefficients, variances,
+trajectories and predictions are on that scale, and the log likelihood
+is the outcome's (it includes the Jacobian, and compares with the fit of
+the untransformed outcome).
+\code{get_results(x, "link")} is the estimated transformation; standard
+errors of the growth parameters carry its estimation. lcmm's
+\code{"thresholds"} link is \code{family = "ordinal"} with \code{link = "probit"}.
+A transformation needs \code{class_level = "group"}, \code{variance = "varying"}
+or \code{"equal"} (lcmm's model is \code{"equal"}), and no \code{cluster}, \code{weights},
+\code{known_class}, \code{constraints}, \code{residual_correlation} or \code{dropout}.}
 
 \item{known_class}{\code{NULL} (default), or a column of \code{data} holding an
 observed grouping of the units of \code{id} (Mplus \code{KNOWNCLASS}), the same at
@@ -493,6 +516,10 @@ Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decomp
 Lambert, D. (1992). Zero-inflated Poisson regression, with an application to defects in manufacturing. Technometrics, 34(1), 1-14.
 
 McFadden, D. (1974). Conditional logit analysis of qualitative choice behavior. In P. Zarembka (Ed.), Frontiers in Econometrics (pp. 105-142). Academic Press.
+
+Proust-Lima, C., Philipps, V., & Liquet, B. (2017). Estimation of extended mixed models using latent classes and latent processes: The R package lcmm. Journal of Statistical Software, 78(2), 1-56. \doi{10.18637/jss.v078.i02}
+
+Ramsay, J. O. (1988). Monotone regression splines in action. Statistical Science, 3(4), 425-441.
 
 Tobin, J. (1958). Estimation of relationships for limited dependent variables. Econometrica, 26(1), 24-36.
 

@@ -22,6 +22,8 @@
 #' @noRd
 .growth_inference <- function(fit, vcov_type = c("observed", "robust", "opg")) {
   vcov_type <- .latents_design_vcov(fit, .latents_match_formal(vcov_type), FALSE)
+  # A transformed outcome: the link parameters are estimated too.
+  if (!is.null(fit$link)) return(.glink_inference(fit, vcov_type))
   design <- if (.latents_has_design(fit)) fit[["design"]]
   if (is.null(fit$standard)) {
     inference <- .growth_inference_at(fit$spec, fit$stats, fit$params,
@@ -732,6 +734,8 @@
 .growth_tables <- function(x = NULL) {
   c("coefficients", "classes", "random", "membership", "fit", "assignments",
     "random_effects", "trajectories", "individual", "starts",
+    # Only a fit of a transformed outcome has it (R/growth-link.R).
+    if (!is.null(x$link)) "link",
     if (!is.null(x$spec$cluster)) c("group_classes", "clusters"),
     if (.growth_is_occasion(x$spec)) "residual_variances",
     # Only a fit made with `dropout` has them (R/growth-dropout.R).
@@ -747,7 +751,8 @@
   if (identical(what, "defaults")) return(.latents_defaults_frame(x))
   if (what %in% .dropout_tables()) return(.dropout_table(x, what, level))
   needs_inference <- what %in% c("coefficients", "classes", "random", "membership",
-                                 "trajectories", "group_classes", "residual_variances")
+                                 "trajectories", "group_classes", "residual_variances",
+                                 "link")
   inference <- if (needs_inference) .growth_resolve_inference(x, vcov_type)
   table <- switch(what,
     coefficients = .growth_coefficient_table(x, level, inference),
@@ -760,6 +765,7 @@
     trajectories = .growth_trajectory_table(x, level, inference, time),
     individual = .growth_individual_table(x, time),
     starts = x$starts,
+    link = .glink_table(x, level, inference),
     group_classes = .growth_group_class_table(x, level, inference),
     clusters = .growth_cluster_table(x),
     residual_variances = .growth_residual_variance_table(x, level, inference),
@@ -856,6 +862,11 @@
                      column("Class", "class", "label"), column("Observed", "observed"),
                      column("Class mean", "class_mean"), column("Predicted", "predicted"))),
     starts = list(title = "Starts", display = NULL),
+    link = list(
+      title = sprintf("Transformation of the outcome (%s%% CI)", percent),
+      display = list(column("Outcome", "outcome"), column("Transformed", "estimate"),
+                     column("SE", "std_error"),
+                     interval("conf_low", "conf_high", "estimate"))),
     group_classes = list(
       title = "Group classes: trajectory classes within each",
       display = list(column("Group class", "group_class", "label"),
@@ -953,6 +964,10 @@ print.latents_growth_mixture <- function(x, digits = 4L, ...) {
                 if (identical(x$spec$residual_correlation, "ar"))
                   sprintf(", rate %.*f", digits, process[["rate"]]) else "",
                 digits, process[["sd"]]))
+  }
+  if (!is.null(x$link)) {
+    cat(sprintf("  Outcome transformed: %s; estimates are on its scale\n",
+                .glink_description(x$link)))
   }
   .latents_print_weights(x)
   .latents_print_design(x)

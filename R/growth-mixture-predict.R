@@ -21,6 +21,11 @@
   new$random_design <- .growth_random_design(spec, newdata)
   new$sampling_weights <- NULL
   new$row_weights <- NULL
+  if (!is.null(object$link) && with_response) {
+    # The model is that of the transformed outcome (R/growth-link.R).
+    .glink_check_range(object$link, new$y)
+    new$y <- .glink_transform(object$link, object$link$eta, new$y)$value
+  }
   if (.growth_is_correlated(spec)) {
     times <- newdata[[spec$residual_time]]
     if (is.null(times) || anyNA(times) || any(!is.finite(times))) {
