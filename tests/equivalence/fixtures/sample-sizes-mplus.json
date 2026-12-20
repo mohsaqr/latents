@@ -1,0 +1,61 @@
+{
+  "sizes": [
+    {
+      "kit": "growth-sequential",
+      "design": "ug8_7",
+      "n_observations": 500,
+      "n_clusters": null
+    },
+    {
+      "kit": "growth-sequential",
+      "design": "nocross",
+      "n_observations": 500,
+      "n_clusters": null
+    },
+    {
+      "kit": "two-level-factor-mixture",
+      "design": "ug10_4",
+      "n_observations": 1000,
+      "n_clusters": 110
+    },
+    {
+      "kit": "two-level-factor-mixture",
+      "design": "means10_4",
+      "n_observations": 1000,
+      "n_clusters": 110
+    },
+    {
+      "kit": "two-level-factor-mixture",
+      "design": "classes10_4",
+      "n_observations": 1000,
+      "n_clusters": 110
+    },
+    {
+      "kit": "two-level-factor-mixture",
+      "design": "ug10_5",
+      "n_observations": 2000,
+      "n_clusters": 100
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-sample-sizes-mplus.R",
+    "generated_at": "2026-12-20T22:17:21+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-sequential/ex8.7.dat",
+        "sha256": "9915d0bcfca5d6e7815fe1f9e2486f21aadf6733e5409e506c0c8938c38f009d"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/ex10.4.dat",
+        "sha256": "b15236b77cf399adeeebf9f277c005640496b49c0c9d5643cc393bc353057250"
+      },
+      {
+        "path": "tests/equivalence/data/two-level-factor-mixture/ex10.5.dat",
+        "sha256": "3c5a8edf829afc7999417ce9a8a33928d51536c88c5b2795852340e181f3142c"
+      }
+    ],
+    "source": "equivalence/growth-sequential and equivalence/two-level-factor-mixture, full Mplus 9.1.1: 'Number of observations' and 'Number of clusters' of returned/<design>.out"
+  }
+}
