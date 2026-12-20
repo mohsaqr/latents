@@ -1,0 +1,2309 @@
+{
+  "fit": [
+    {
+      "run": "ex8.16a",
+      "log_likelihood": -6571.409,
+      "n_parameters": 16,
+      "bic": 13253.343
+    },
+    {
+      "run": "dtsaml",
+      "log_likelihood": -6571.409,
+      "n_parameters": 16,
+      "bic": 13253.343
+    },
+    {
+      "run": "dtsamlr",
+      "log_likelihood": -6571.409,
+      "n_parameters": 16,
+      "bic": 13253.343
+    },
+    {
+      "run": "dtsbml",
+      "log_likelihood": -3134.343,
+      "n_parameters": 16,
+      "bic": 6371.037
+    },
+    {
+      "run": "dtsbmlr",
+      "log_likelihood": -3134.343,
+      "n_parameters": 16,
+      "bic": 6371.037
+    },
+    {
+      "run": "dtscml",
+      "log_likelihood": -9227.155,
+      "n_parameters": 20,
+      "bic": 18600.574
+    },
+    {
+      "run": "dtscmlr",
+      "log_likelihood": -9227.155,
+      "n_parameters": 20,
+      "bic": 18600.574
+    },
+    {
+      "run": "dtsdml",
+      "log_likelihood": -5817.058,
+      "n_parameters": 17,
+      "bic": 11749.756
+    },
+    {
+      "run": "dtsdmlr",
+      "log_likelihood": -5817.058,
+      "n_parameters": 17,
+      "bic": 11749.756
+    }
+  ],
+  "parameters": [
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.052
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": -0.085,
+      "se": 0.051
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.491,
+      "se": 0.037
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": 1.096,
+      "se": 0.1
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.537,
+      "se": 0.093
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.209,
+      "se": 0.097
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.034,
+      "se": 0.111
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.775,
+      "se": 0.13
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.077
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.052
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.075
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.051
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.135
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.052
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.509,
+      "se": 0.048
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.496,
+      "se": 0.036
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.537,
+      "se": 0.093
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.209,
+      "se": 0.097
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.034,
+      "se": 0.111
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.775,
+      "se": 0.13
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.077
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.052
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.075
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.051
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.135
+    },
+    {
+      "run": "ex8.16a",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.135,
+      "se": 0.072
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.05
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.509,
+      "se": 0.047
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.496,
+      "se": 0.035
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -1.096,
+      "se": 0.102
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.441,
+      "se": 0.084
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.113,
+      "se": 0.101
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.062,
+      "se": 0.123
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.322,
+      "se": 0.151
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.074
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.051
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.074
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.05
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.127
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.05
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": -0.085,
+      "se": 0.052
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.491,
+      "se": 0.038
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.441,
+      "se": 0.084
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.113,
+      "se": 0.101
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.062,
+      "se": 0.123
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.322,
+      "se": 0.151
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.074
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.051
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.074
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.05
+    },
+    {
+      "run": "dtsaml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.127
+    },
+    {
+      "run": "dtsaml",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": 0.135,
+      "se": 0.072
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.052
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.509,
+      "se": 0.048
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.496,
+      "se": 0.036
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -1.096,
+      "se": 0.1
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.441,
+      "se": 0.085
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.113,
+      "se": 0.1
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.062,
+      "se": 0.121
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.322,
+      "se": 0.143
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.077
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.052
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.075
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.051
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.135
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.136,
+      "se": 0.052
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": -0.085,
+      "se": 0.051
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.491,
+      "se": 0.037
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.441,
+      "se": 0.085
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.113,
+      "se": 0.1
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.062,
+      "se": 0.121
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.322,
+      "se": 0.143
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.487,
+      "se": 0.077
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.241,
+      "se": 0.052
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.505,
+      "se": 0.075
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.571,
+      "se": 0.051
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.881,
+      "se": 0.135
+    },
+    {
+      "run": "dtsamlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": 0.135,
+      "se": 0.072
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": -0.046,
+      "se": 0.041
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 0.979,
+      "se": 0.051
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.427,
+      "se": 0.038
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": 1.513,
+      "se": 0.233
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 3.719,
+      "se": 0.262
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 3.041,
+      "se": 0.244
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 2.644,
+      "se": 0.237
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 2.066,
+      "se": 0.227
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.34,
+      "se": 0.061
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.164,
+      "se": 0.038
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.33,
+      "se": 0.062
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.266,
+      "se": 0.026
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.442,
+      "se": 0.065
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": -0.046,
+      "se": 0.041
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 3.008,
+      "se": 0.074
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.81,
+      "se": 0.054
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 3.719,
+      "se": 0.262
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 3.041,
+      "se": 0.244
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 2.644,
+      "se": 0.237
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 2.066,
+      "se": 0.227
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.34,
+      "se": 0.061
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.164,
+      "se": 0.038
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.33,
+      "se": 0.062
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.266,
+      "se": 0.026
+    },
+    {
+      "run": "dtsbml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.442,
+      "se": 0.065
+    },
+    {
+      "run": "dtsbml",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": 0.651,
+      "se": 0.116
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": -0.046,
+      "se": 0.043
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 0.979,
+      "se": 0.052
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.427,
+      "se": 0.039
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": 1.513,
+      "se": 0.236
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 3.719,
+      "se": 0.28
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 3.041,
+      "se": 0.239
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 2.644,
+      "se": 0.232
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 2.066,
+      "se": 0.231
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.34,
+      "se": 0.059
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.164,
+      "se": 0.041
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.33,
+      "se": 0.064
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.266,
+      "se": 0.028
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.442,
+      "se": 0.065
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": -0.046,
+      "se": 0.043
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 3.008,
+      "se": 0.077
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.81,
+      "se": 0.054
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 3.719,
+      "se": 0.28
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 3.041,
+      "se": 0.239
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 2.644,
+      "se": 0.232
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 2.066,
+      "se": 0.231
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.34,
+      "se": 0.059
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.164,
+      "se": 0.041
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.33,
+      "se": 0.064
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.266,
+      "se": 0.028
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.442,
+      "se": 0.065
+    },
+    {
+      "run": "dtsbmlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": 0.651,
+      "se": 0.117
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.519,
+      "se": 0.043
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.192,
+      "se": 0.03
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -0.933,
+      "se": 0.107
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.082
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.099
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.037
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": -0.048,
+      "se": 0.039
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.002,
+      "se": 0.027
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "F",
+      "estimate": 1.545,
+      "se": 0.1
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.082
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.099
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.037
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "I",
+      "estimate": 5.016,
+      "se": 0.034
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.517,
+      "se": 0.024
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.082
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.099
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.037
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscml",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscml",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.372,
+      "se": 0.067
+    },
+    {
+      "run": "dtscml",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#2",
+      "estimate": -0.366,
+      "se": 0.063
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.519,
+      "se": 0.043
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.192,
+      "se": 0.03
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -0.933,
+      "se": 0.109
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.081
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.098
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": -0.048,
+      "se": 0.039
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.002,
+      "se": 0.028
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "F",
+      "estimate": 1.545,
+      "se": 0.099
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.081
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.098
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.018,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "I",
+      "estimate": 5.016,
+      "se": 0.034
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Means",
+      "name": "S",
+      "estimate": -0.517,
+      "se": 0.024
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.408,
+      "se": 0.081
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.059,
+      "se": 0.085
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.999,
+      "se": 0.098
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.73,
+      "se": 0.11
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.345,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.15,
+      "se": 0.022
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.338,
+      "se": 0.038
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.422,
+      "se": 0.023
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Latent Class 3",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.338,
+      "se": 0.049
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.372,
+      "se": 0.067
+    },
+    {
+      "run": "dtscmlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#2",
+      "estimate": -0.366,
+      "se": 0.063
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.133,
+      "se": 0.056
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.504,
+      "se": 0.062
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.46,
+      "se": 0.042
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -0.975,
+      "se": 0.116
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.459,
+      "se": 0.09
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.108,
+      "se": 0.109
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.137,
+      "se": 0.139
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.24,
+      "se": 0.164
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.612,
+      "se": 0.086
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.308,
+      "se": 0.057
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.447,
+      "se": 0.08
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.59,
+      "se": 0.056
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.69,
+      "se": 0.138
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.058
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.133,
+      "se": 0.056
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 0.031,
+      "se": 0.057
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.478,
+      "se": 0.043
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.459,
+      "se": 0.09
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.108,
+      "se": 0.109
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.137,
+      "se": 0.139
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.24,
+      "se": 0.164
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.612,
+      "se": 0.086
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.308,
+      "se": 0.057
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.447,
+      "se": 0.08
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.59,
+      "se": 0.056
+    },
+    {
+      "run": "dtsdml",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.69,
+      "se": 0.138
+    },
+    {
+      "run": "dtsdml",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.079,
+      "se": 0.083
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.133,
+      "se": 0.057
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "I",
+      "estimate": 2.504,
+      "se": 0.066
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S",
+      "estimate": 1.46,
+      "se": 0.04
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "F",
+      "estimate": -0.975,
+      "se": 0.116
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.459,
+      "se": 0.088
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.108,
+      "se": 0.109
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.137,
+      "se": 0.138
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.24,
+      "se": 0.156
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.612,
+      "se": 0.084
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.308,
+      "se": 0.055
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.447,
+      "se": 0.08
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.59,
+      "se": 0.055
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.69,
+      "se": 0.13
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "U1 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "U2 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "U3 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "U4 ON",
+      "name": "X",
+      "estimate": 0.696,
+      "se": 0.059
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "S WITH",
+      "name": "I",
+      "estimate": 0.133,
+      "se": 0.057
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "I",
+      "estimate": 0.031,
+      "se": 0.055
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S",
+      "estimate": 0.478,
+      "se": 0.046
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 0.459,
+      "se": 0.088
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 0.108,
+      "se": 0.109
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 0.137,
+      "se": 0.138
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.24,
+      "se": 0.156
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "I",
+      "estimate": 0.612,
+      "se": 0.084
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Variances",
+      "name": "S",
+      "estimate": 0.308,
+      "se": 0.055
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y1",
+      "estimate": 0.447,
+      "se": 0.08
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y2",
+      "estimate": 0.59,
+      "se": 0.055
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y3",
+      "estimate": 0.69,
+      "se": 0.13
+    },
+    {
+      "run": "dtsdmlr",
+      "block": "Categorical Latent Variables",
+      "section": "Means",
+      "name": "C#1",
+      "estimate": -0.079,
+      "se": 0.085
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-discrete-survival-growth-mplus.R",
+    "generated_at": "2026-12-20T22:42:51+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/discrete-survival-growth-a.csv",
+        "sha256": "7f41c78efc3d337cf010fe5cbcd2ebcd325018f9799a35ccea3615938086d69c"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-survival-growth-b.csv",
+        "sha256": "baadde0305ce197ecafc039bb42bf7fd5cb44fcf6f930caab47b4fd11ad2a630"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-survival-growth-c.csv",
+        "sha256": "6888647545bfdbc4ea309a2bf30707a274b6ba5ac92b845125217b2b21e70e5d"
+      },
+      {
+        "path": "tests/equivalence/data/discrete-survival-growth-d.csv",
+        "sha256": "540916a56fce7a48de361665acd08498b47f70f2320db98564eebfdd9cbf696c"
+      }
+    ],
+    "source": "Mplus 9.1.1, kit equivalence/discrete-survival-growth/mplus (*.inp, *.out)"
+  }
+}
