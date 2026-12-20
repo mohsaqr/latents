@@ -42,6 +42,11 @@ likelihood);
 \code{n_parameters}, \code{aic}, \code{bic}, \code{bic_individual}, \code{entropy},
 \code{smallest_class}, \code{min_effective_groups}, \code{converged}, \code{boundary}
 and \code{n_best_replicated};
+\item a profile grid over distributions (\code{enumerate_lpa(distribution = )}):
+\code{candidate}, \code{n_profiles}, \code{distribution}, \code{model}, \code{log_likelihood},
+\code{n_parameters}, \code{aic}, \code{bic}, \code{sabic}, \code{entropy}, \code{smallest_profile},
+\code{min_df}, \code{converged}, \code{n_best_replicated} and \code{error}, every column
+kept;
 \item a regression grid: \code{n_classes}, \code{n_group_classes}, \code{log_likelihood},
 \code{n_parameters}, \code{aic}, \code{bic}, \code{bic_rows}, \code{sabic}, \code{icl}, \code{entropy},
 \code{smallest_share}, \code{converged}, \code{n_best_replicated} and \code{best_bic}

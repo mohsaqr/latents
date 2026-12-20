@@ -442,8 +442,10 @@
 #'     condition instead.}
 #'   \item{`latents_unsupported_distribution`}{A non-normal `distribution`
 #'     of [lpa()] was combined with something it does not take yet (missing
-#'     indicator values, `known_class`, `defaults`), or names a distribution
-#'     that is not fitted yet. Also inherits from `latents_bad_argument`.}
+#'     indicator values, `known_class`, `defaults`), or a grid of
+#'     [enumerate_lpa()] over distributions with an argument or a covariance
+#'     structure those fits do not take. Also inherits from
+#'     `latents_bad_argument`.}
 #'   \item{`latents_unsupported_guideline`}{`get_checks(guideline = )` was
 #'     asked for a guideline that does not apply to the fit, such as GRoLTS
 #'     for a model that is not a trajectory model, or the list of Weller et

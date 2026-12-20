@@ -11,7 +11,8 @@ enumerate_lpa(
   n_profiles = 1:4,
   model = "basic",
   ...,
-  defaults = c("latents", "mplus")
+  defaults = c("latents", "mplus"),
+  distribution = "normal"
 )
 }
 \arguments{
@@ -54,6 +55,19 @@ cross-validated log likelihood of every candidate, as in
 or \code{"mplus"}. Under \code{"mplus"} every candidate has equal
 variances unless \code{model} (or a structure in \code{...}) is given; each
 candidate records the preset.}
+
+\item{distribution}{The distributions of the indicators within a profile
+to cross with the numbers of profiles and the structures: one or more of
+\code{"normal"} (default), \code{"t"}, \code{"skew_normal"} and \code{"skew_t"}, as in
+\code{\link[=lpa]{lpa()}}. With \code{"normal"} alone the grid is the one described above. Any
+other value gives a grid over distributions: a skewed or heavy-tailed
+scale is fitted by normal profiles as several profiles (Bauer and Curran
+2003), and the grid shows whether the number of profiles the criteria
+prefer is still preferred when a profile may be skewed or heavy-tailed.
+Such a grid fits the structures \code{"EEI"}, \code{"VVI"}, \code{"EEE"} and \code{"VVV"}
+(\code{model = "basic"} is all four, \code{NULL} is \code{"VVI"}), needs complete data,
+and takes \code{n_starts}, \code{max_iter}, \code{tol}, \code{seed}, \code{df} and \code{min_variance}
+in \code{...}, as \code{\link[=lpa]{lpa()}} does for those distributions.}
 }
 \value{
 An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}
@@ -64,6 +78,23 @@ with the lowest value of each criterion; \code{\link[=plot]{plot()}} the criteri
 the number of profiles; and \code{\link[=get_candidate]{get_candidate()}} one fitted candidate, a
 \code{multilpa} fit. A candidate that could not be fitted keeps its row,
 with \code{NA} values.
+
+A grid over distributions has the class
+\code{latents_distribution_enumeration}. Every candidate is the fit \code{\link[=lpa]{lpa()}}
+returns for its number of profiles, structure and distribution.
+\code{\link[=get_candidates]{get_candidates()}} (also \code{\link[=as.data.frame]{as.data.frame()}}) has one row per candidate:
+\code{candidate} (its name, such as \code{"profiles2_VVI_skew_t"}), \code{n_profiles},
+\code{distribution}, \code{model}, \code{log_likelihood}, \code{n_parameters}, \code{aic}, \code{bic}
+and \code{sabic} (computed from the number of rows in one way for every
+distribution), \code{entropy}, \code{smallest_profile} (the smallest profile
+share), \code{min_df} (the smallest degrees of freedom of a t or skew-t
+candidate), \code{converged}, \code{n_best_replicated} and \code{error}. \code{\link[=get_best]{get_best()}}
+(also \code{\link[=summary]{summary()}}) has one row per criterion and scope: \code{criterion},
+\code{among} (\code{"all"}, or a distribution: the candidate that criterion
+prefers among the candidates of that distribution), \code{candidate},
+\code{n_profiles}, \code{distribution}, \code{model} and \code{value}. \code{\link[=plot]{plot()}} draws BIC
+against the number of profiles, a line per distribution, and
+\code{\link[=get_candidate]{get_candidate()}} returns one fit by its name.
 }
 \description{
 \code{enumerate_lpa()} fits latent profile models with different numbers of
@@ -84,6 +115,10 @@ is passed, when \code{model} names an unknown structure, and when \code{model} i
 with \code{variance_model}, \code{covariance_model}, \code{volume}, \code{shape} or
 \code{orientation}. A \code{latents_single_start} message names the candidates
 whose best log likelihood was reached from one start only.
+\code{latents_unsupported_distribution} (also \code{latents_bad_argument}) when a
+grid over distributions is given a structure, an argument or \code{defaults}
+that the non-normal fits do not take; \code{latents_bad_argument} for an
+unknown \code{distribution}.
 }
 
 \examples{
@@ -93,6 +128,18 @@ models <- enumerate_lpa(srl, c("cognitive_strategies", "intrinsic_value",
                         n_profiles = 1:3, n_starts = 2, seed = 1)
 summary(models)
 plot(models)
+# One skewed group looks like two normal profiles; a skew-normal profile
+# needs one.
+skewed <- data.frame(score = qchisq(ppoints(300), df = 3))
+checked <- enumerate_lpa(skewed, "score", n_profiles = 1:2, model = "VVI",
+                         distribution = c("normal", "skew_normal"),
+                         n_starts = 2, seed = 1)
+get_best(checked)
+}
+\references{
+Bauer, D. J., & Curran, P. J. (2003). Distributional
+assumptions of growth mixture models: Implications for overextraction of
+latent trajectory classes. \emph{Psychological Methods, 8}(3), 338-363.
 }
 \seealso{
 \code{\link[=lpa]{lpa()}} to fit one model; \code{\link[=enumerate_lca]{enumerate_lca()}} for categorical

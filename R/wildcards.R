@@ -2183,6 +2183,11 @@ overview <- function(x, plots = TRUE) {
 #'     `n_parameters`, `aic`, `bic`, `bic_individual`, `entropy`,
 #'     `smallest_class`, `min_effective_groups`, `converged`, `boundary`
 #'     and `n_best_replicated`;
+#'   * a profile grid over distributions (`enumerate_lpa(distribution = )`):
+#'     `candidate`, `n_profiles`, `distribution`, `model`, `log_likelihood`,
+#'     `n_parameters`, `aic`, `bic`, `sabic`, `entropy`, `smallest_profile`,
+#'     `min_df`, `converged`, `n_best_replicated` and `error`, every column
+#'     kept;
 #'   * a regression grid: `n_classes`, `n_group_classes`, `log_likelihood`,
 #'     `n_parameters`, `aic`, `bic`, `bic_rows`, `sabic`, `icl`, `entropy`,
 #'     `smallest_share`, `converged`, `n_best_replicated` and `best_bic`
@@ -2202,6 +2207,7 @@ overview <- function(x, plots = TRUE) {
 get_candidates <- function(x) {
   if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "candidates"))
   if (inherits(x, "latents_monte_carlo_sizes")) return(x$candidates)
+  if (inherits(x, "latents_distribution_enumeration")) return(.latents_result(x$table))
   table <- .latents_wild_grid_table(x, "candidates", "get_candidates", substitute(x))
   # A column empty in every row says nothing about these candidates: the
   # covariance structure and Gaussian checks of a class grid, the error of a
@@ -2237,6 +2243,11 @@ get_candidates <- function(x) {
 #'     of classes and covariance structure;
 #'   * `value`: its value of the criterion.
 #'
+#'   On a profile grid over distributions it has one row per criterion
+#'   (`aic`, `bic`, `sabic`) and scope: `among` is `"all"` or a distribution,
+#'   and `candidate`, `n_profiles`, `distribution`, `model` and `value`
+#'   describe the converged candidate with the lowest value in that scope.
+#'
 #'   On a transition grid or a grid of group-class families it is one row:
 #'   the row of `get_results(x, "candidates")` with the lowest BIC.
 #'
@@ -2261,6 +2272,9 @@ get_candidates <- function(x) {
 get_best <- function(x) {
   if (inherits(x, "latents_monte_carlo")) return(.mc_table(x, "selection"))
   if (inherits(x, "latents_monte_carlo_sizes")) return(x$selection)
+  if (inherits(x, "latents_distribution_enumeration")) {
+    return(.latents_result(.lpa_distribution_best(x)))
+  }
   .latents_wild_grid_table(x, "best", "get_best", substitute(x))
 }
 

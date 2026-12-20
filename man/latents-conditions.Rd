@@ -460,8 +460,10 @@ message gives the reason. Passing \code{data} to
 condition instead.}
 \item{\code{latents_unsupported_distribution}}{A non-normal \code{distribution}
 of \code{\link[=lpa]{lpa()}} was combined with something it does not take yet (missing
-indicator values, \code{known_class}, \code{defaults}), or names a distribution
-that is not fitted yet. Also inherits from \code{latents_bad_argument}.}
+indicator values, \code{known_class}, \code{defaults}), or a grid of
+\code{\link[=enumerate_lpa]{enumerate_lpa()}} over distributions with an argument or a covariance
+structure those fits do not take. Also inherits from
+\code{latents_bad_argument}.}
 \item{\code{latents_unsupported_guideline}}{\code{get_checks(guideline = )} was
 asked for a guideline that does not apply to the fit, such as GRoLTS
 for a model that is not a trajectory model, or the list of Weller et

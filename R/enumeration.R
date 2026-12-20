@@ -678,6 +678,14 @@ get_candidate <- function(x, n_profiles, n_group_classes = 1L,
     if (missing(n_profiles)) return(.latents_compared_model(x))
     return(.latents_compared_model(x, n_profiles))
   }
+  # A grid over distributions names its candidates by profiles, structure and
+  # distribution.
+  if (inherits(x, "latents_distribution_enumeration")) {
+    .latents_require("a grid over distributions has no group classes" =
+                       missing(n_group_classes))
+    return(.lpa_distribution_candidate(x, if (!missing(n_profiles)) n_profiles, model,
+                                       !missing(n_profiles)))
+  }
   # A grid of mixture regressions counts classes, not profiles and group
   # classes, and has its own accessor; it reached the profile-grid checks
   # below and failed one of them unclassed (review 2026-10-27).

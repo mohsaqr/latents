@@ -31,6 +31,11 @@ of classes and covariance structure;
 \item \code{value}: its value of the criterion.
 }
 
+On a profile grid over distributions it has one row per criterion
+(\code{aic}, \code{bic}, \code{sabic}) and scope: \code{among} is \code{"all"} or a distribution,
+and \code{candidate}, \code{n_profiles}, \code{distribution}, \code{model} and \code{value}
+describe the converged candidate with the lowest value in that scope.
+
 On a transition grid or a grid of group-class families it is one row:
 the row of \code{get_results(x, "candidates")} with the lowest BIC.
 

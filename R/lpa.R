@@ -892,6 +892,18 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'   or `"mplus"`. Under `"mplus"` every candidate has equal
 #'   variances unless `model` (or a structure in `...`) is given; each
 #'   candidate records the preset.
+#' @param distribution The distributions of the indicators within a profile
+#'   to cross with the numbers of profiles and the structures: one or more of
+#'   `"normal"` (default), `"t"`, `"skew_normal"` and `"skew_t"`, as in
+#'   [lpa()]. With `"normal"` alone the grid is the one described above. Any
+#'   other value gives a grid over distributions: a skewed or heavy-tailed
+#'   scale is fitted by normal profiles as several profiles (Bauer and Curran
+#'   2003), and the grid shows whether the number of profiles the criteria
+#'   prefer is still preferred when a profile may be skewed or heavy-tailed.
+#'   Such a grid fits the structures `"EEI"`, `"VVI"`, `"EEE"` and `"VVV"`
+#'   (`model = "basic"` is all four, `NULL` is `"VVI"`), needs complete data,
+#'   and takes `n_starts`, `max_iter`, `tol`, `seed`, `df` and `min_variance`
+#'   in `...`, as [lpa()] does for those distributions.
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
 #'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
 #'   candidate with its log likelihood, information criteria, entropy,
@@ -900,12 +912,36 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'   the number of profiles; and [get_candidate()] one fitted candidate, a
 #'   `multilpa` fit. A candidate that could not be fitted keeps its row,
 #'   with `NA` values.
+#'
+#'   A grid over distributions has the class
+#'   `latents_distribution_enumeration`. Every candidate is the fit [lpa()]
+#'   returns for its number of profiles, structure and distribution.
+#'   [get_candidates()] (also [as.data.frame()]) has one row per candidate:
+#'   `candidate` (its name, such as `"profiles2_VVI_skew_t"`), `n_profiles`,
+#'   `distribution`, `model`, `log_likelihood`, `n_parameters`, `aic`, `bic`
+#'   and `sabic` (computed from the number of rows in one way for every
+#'   distribution), `entropy`, `smallest_profile` (the smallest profile
+#'   share), `min_df` (the smallest degrees of freedom of a t or skew-t
+#'   candidate), `converged`, `n_best_replicated` and `error`. [get_best()]
+#'   (also [summary()]) has one row per criterion and scope: `criterion`,
+#'   `among` (`"all"`, or a distribution: the candidate that criterion
+#'   prefers among the candidates of that distribution), `candidate`,
+#'   `n_profiles`, `distribution`, `model` and `value`. [plot()] draws BIC
+#'   against the number of profiles, a line per distribution, and
+#'   [get_candidate()] returns one fit by its name.
 #' @section Conditions:
 #'   `latents_bad_argument` when `id`, `n_group_classes` or `known_class`
 #'   is passed, when `model` names an unknown structure, and when `model` is given together
 #'   with `variance_model`, `covariance_model`, `volume`, `shape` or
 #'   `orientation`. A `latents_single_start` message names the candidates
 #'   whose best log likelihood was reached from one start only.
+#'   `latents_unsupported_distribution` (also `latents_bad_argument`) when a
+#'   grid over distributions is given a structure, an argument or `defaults`
+#'   that the non-normal fits do not take; `latents_bad_argument` for an
+#'   unknown `distribution`.
+#' @references Bauer, D. J., & Curran, P. J. (2003). Distributional
+#'   assumptions of growth mixture models: Implications for overextraction of
+#'   latent trajectory classes. *Psychological Methods, 8*(3), 338-363.
 #' @seealso [lpa()] to fit one model; [enumerate_lca()] for categorical
 #'   indicators; [bootstrap_lrt()] to test one number of profiles against
 #'   another.
@@ -916,14 +952,32 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'                         n_profiles = 1:3, n_starts = 2, seed = 1)
 #' summary(models)
 #' plot(models)
+#' # One skewed group looks like two normal profiles; a skew-normal profile
+#' # needs one.
+#' skewed <- data.frame(score = qchisq(ppoints(300), df = 3))
+#' checked <- enumerate_lpa(skewed, "score", n_profiles = 1:2, model = "VVI",
+#'                          distribution = c("normal", "skew_normal"),
+#'                          n_starts = 2, seed = 1)
+#' get_best(checked)
 #' @export
 enumerate_lpa <- function(data, vars, n_profiles = 1:4, model = "basic", ...,
-                          defaults = c("latents", "mplus")) {
+                          defaults = c("latents", "mplus"), distribution = "normal") {
   .multilpa_single_level_call("enumerate_lpa", "enumerate_classes", list(...))
   # Preserve omission: the default gives way to legacy covariance switches
   # and to all-categorical data, whereas an explicit model does not.
   data_expression <- substitute(data)
   .latents_check_data_frame(data, data_expression)
+  # A grid over within-profile distributions has its own table
+  # (R/lpa-distribution-enumeration.R); the normal grid below is what it was.
+  distribution <- .lpa_enumeration_distributions(distribution)
+  if (!identical(distribution, "normal")) {
+    .latents_require(
+      "`defaults` is not available with a non-normal `distribution` yet" = missing(defaults),
+      .class = c("latents_unsupported_distribution", "latents_bad_argument"))
+    return(.lpa_distribution_enumerate(data, vars, n_profiles, model, !missing(model),
+                                       distribution, list(...), data_expression,
+                                       match.call()))
+  }
   # A preset's structure is one structure for every candidate, so it gives way
   # to a `model` the caller names, as `variance_model` does.
   preset <- .latents_preset_resolve(

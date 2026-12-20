@@ -87,6 +87,7 @@
     latents_transition_enumeration = "an enumeration of transition models",
     latents_family_enumeration = "an enumeration across model families",
     latents_regression_enumeration = "an enumeration of mixture regressions (from enumerate_regressions())",
+    latents_distribution_enumeration = "an enumeration over within-profile distributions (from enumerate_lpa(distribution = ))",
     multilpa_bootstrap_lrt = "a bootstrap likelihood ratio test (from bootstrap_lrt())",
     multilpa_diagnostics = "a diagnostics table (from diagnostics())",
     latents_comparison = "a model comparison (from compare_models())",
