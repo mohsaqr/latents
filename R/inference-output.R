@@ -175,7 +175,7 @@
   model <- .io_model(x, data)
   information <- .io_information(model, model$theta)
   .inference_positive_definite(information, "min_le_eps_max", paste(
-    "The observed information is singular (smallest to largest eigenvalue %.3g),",
+    "The observed information is singular,",
     "so no deletion statistic or jackknife can be formed;",
     "get_results(x, \"identification\") reports the rank."))
   inverse <- chol2inv(chol(information))
@@ -195,11 +195,65 @@
   model
 }
 
+#' Solve the score equations by Newton steps with the information recomputed
+#'
+#' The fallback of [.io_solve_scores()] for a deleted unit whose leave-one-out
+#' information differs too much from the held one for the chord iteration to
+#' settle (an influential unit). Each step uses the information at the current
+#' point, with eigenvalues below `1e-8` of the largest raised to that floor,
+#' and is halved until the objective does not fall. The run has converged
+#' when the step is below `tol` or the Newton decrement `g' I^-1 g` is below
+#' `1e-14` (a maximum on a boundary, where a logit keeps growing while the
+#' probabilities no longer move).
+#'
+#' @param gradient A function of the coordinates returning the score.
+#' @param objective A function of the coordinates returning the log
+#'   likelihood whose score `gradient` is.
+#' @param theta The starting point.
+#' @param tol Largest absolute step at which the iteration stops.
+#' @param max_iter The bound on the number of steps.
+#' @return A list of `theta`, `converged` and `iterations`.
+#' @noRd
+.io_solve_newton <- function(gradient, objective, theta, tol = 1e-10, max_iter = 100L) {
+  state <- list(theta = theta, converged = FALSE, iterations = 0L, value = objective(theta))
+  halvings <- 0.5^(0:30)
+  # A bounded Newton iteration: each step needs the previous one.
+  while (!state$converged && state$iterations < max_iter) {
+    score <- gradient(state$theta)
+    # The information is differenced from scores around the point, which can
+    # fail beside a boundary; the run then stops unsettled and is reported.
+    information <- tryCatch(
+      .inference_score_information(gradient, state$theta, 1e-4,
+                                   scheme = "five_point", h_rule = "plus1"),
+      error = function(condition) NULL)
+    if (is.null(information) || any(!is.finite(score)) || any(!is.finite(information))) break
+    spectrum <- eigen(information, symmetric = TRUE)
+    curvature <- pmax(spectrum$values, 1e-8 * max(abs(spectrum$values)))
+    rotated <- as.vector(crossprod(spectrum$vectors, score))
+    move <- as.vector(spectrum$vectors %*% (rotated / curvature))
+    decrement <- sum(rotated^2 / curvature)
+    values <- vapply(halvings, function(fraction) {
+      # A long step can leave the region where the likelihood is finite.
+      tryCatch(objective(state$theta + fraction * move), error = function(condition) NA_real_)
+    }, numeric(1))
+    accepted <- which(is.finite(values) & values >= state$value - 1e-12 * (1 + abs(state$value)))
+    if (length(accepted) == 0L) break
+    fraction <- halvings[[accepted[[1L]]]]
+    state$theta <- state$theta + fraction * move
+    state$value <- values[[accepted[[1L]]]]
+    state$iterations <- state$iterations + 1L
+    state$converged <- max(abs(fraction * move)) < tol || decrement < 1e-14
+  }
+  state[c("theta", "converged", "iterations")]
+}
+
 #' Leave-one-out estimates of a plain fit
 #'
 #' Each unit's deleted estimate solves the score equations of the other
 #' units, started from the full estimate, so every deleted estimate is the
-#' same labelled solution as the fit.
+#' same labelled solution as the fit. The chord iteration with the full
+#' data's information is tried first; a unit it does not settle for is solved
+#' by Newton steps with the deleted data's own information.
 #'
 #' @param model The list of `.io_settled()`.
 #' @return A units-by-coordinates matrix of deleted estimates, with attribute
@@ -207,9 +261,15 @@
 #' @noRd
 .io_leave_one_out <- function(model) {
   runs <- lapply(seq_len(model$n), function(unit) {
-    .io_solve_scores(
-      function(theta) colSums(model$scores(theta)[-unit, , drop = FALSE]),
-      model$theta, model$inverse)
+    gradient <- function(theta) colSums(model$scores(theta)[-unit, , drop = FALSE])
+    # A chord step that leaves the region where the likelihood is finite
+    # raises an error in the scores; the unit then goes to the Newton solver.
+    chord <- tryCatch(.io_solve_scores(gradient, model$theta, model$inverse),
+                      error = function(condition) list(converged = FALSE))
+    if (chord$converged) return(chord)
+    .io_solve_newton(gradient,
+                     function(theta) sum(model$unit_log_likelihood(theta)[-unit]),
+                     model$theta)
   })
   estimates <- do.call(rbind, lapply(runs, `[[`, "theta"))
   colnames(estimates) <- names(model$theta)
@@ -481,7 +541,7 @@
     model <- .io_model(x, data)
     information <- .io_expected_information(model)
     .inference_positive_definite(information, "min_le_eps_max", paste(
-      "The expected information is singular (smallest to largest eigenvalue %.3g);",
+      "The expected information is singular;",
       "get_results(x, \"identification\") reports the rank."))
     jacobian <- .multilpa_inference_jacobian(x)[model$free_natural, model$free, drop = FALSE]
     .inference_delta_covariance(jacobian, chol2inv(chol(information)))

@@ -267,3 +267,55 @@ test_that("the new outputs are off by default and refused for other fits", {
   expect_error(get_results(d3$fit, "unit_log_likelihood", method = "exact"),
                class = "latents_bad_argument")
 })
+
+test_that("a deleted unit the chord iteration does not settle for is solved by Newton steps", {
+  skip_on_cran()
+  # Three equal-variance profiles of iris: deleting one flower between two
+  # profiles moves the estimate further than the held information allows.
+  data <- stats::setNames(datasets::iris[1:4], c("sl", "sw", "pl", "pw"))
+  fit <- lpa(data, names(data), n_profiles = 3, model = "EEI", n_starts = 20, seed = 1, tol = 1e-12)
+  model <- .io_settled(fit, NULL, "test")
+  chord <- lapply(seq_len(model$n), function(unit) {
+    tryCatch(.io_solve_scores(
+      function(theta) colSums(model$scores(theta)[-unit, , drop = FALSE]), model$theta, model$inverse),
+      error = function(condition) list(converged = FALSE))
+  })
+  unsettled <- which(!vapply(chord, `[[`, logical(1), "converged"))
+  expect_gte(length(unsettled), 1L)
+  deleted <- .io_leave_one_out(model)
+  expect_true(all(attr(deleted, "converged")))
+  free <- .multilpa_free_index(fit, "natural")
+  units <- c(unsettled[[1L]], 1L)
+  invisible(lapply(units, function(unit) {
+    refit <- lpa(data[-unit, ], names(data), n_profiles = 3, model = "EEI",
+                 start = starting_values(fit), n_starts = 1, tol = 1e-13, max_iter = 20000)
+    expect_lt(max(abs(model$natural(deleted[unit, ]) -
+                        unname(.multilpa_coefficients(refit, "natural")[free]))), 1e-5)
+  }))
+  # No warning: every leave-one-out estimate settled.
+  expect_no_warning(parameter_inference(fit, method = "jackknife"))
+})
+
+test_that("the Newton solver agrees with the chord iteration where both settle", {
+  d3 <- io_d3()
+  model <- .io_settled(d3$fit, NULL, "test")
+  unit <- 5L
+  gradient <- function(theta) colSums(model$scores(theta)[-unit, , drop = FALSE])
+  chord <- .io_solve_scores(gradient, model$theta, model$inverse)
+  newton <- .io_solve_newton(gradient,
+                             function(theta) sum(model$unit_log_likelihood(theta)[-unit]),
+                             model$theta)
+  expect_true(chord$converged)
+  expect_true(newton$converged)
+  expect_lt(max(abs(chord$theta - newton$theta)), 1e-7)
+  # The deleted estimate is a maximum of the deleted likelihood: zero score.
+  expect_lt(max(abs(gradient(newton$theta))), 1e-6)
+})
+
+test_that("a Newton run without a usable step is returned unsettled and reported", {
+  run <- .io_solve_newton(function(theta) c(NaN, NaN), function(theta) -sum(theta^2), c(1, 1))
+  expect_false(run$converged)
+  expect_identical(run$iterations, 0L)
+  estimates <- structure(matrix(0, 2L, 1L), converged = c(TRUE, FALSE))
+  expect_warning(.io_warn_unsettled(estimates, "test"), class = "latents_unconverged")
+})
