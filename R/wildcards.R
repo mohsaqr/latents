@@ -1683,6 +1683,10 @@ plot_all <- function(x) {
 #'   Reporting on Latent Trajectory Studies (van de Schoot et al., 2017; 16
 #'   items in 21 rows). `x` is then one trajectory model: a
 #'   [mixture_regression()] fit with `id`, with or without random effects.
+#'   `"weller"` gives the nine entries of the table "Information to Include
+#'   in an LCA Report" of Weller et al. (2020, Table 1), numbered in the
+#'   table's order. `x` is then one latent class or profile model: a fit of
+#'   [lca()], [lpa()], [multilca()] or [multilpa()] by maximum likelihood.
 #' @return A data frame with one row per check (per candidate and check for
 #'   a grid) and the columns:
 #'   * `domain`: the group of the check, one of `"Estimation"`,
@@ -1720,12 +1724,18 @@ plot_all <- function(x) {
 #'
 #'   Errors with `guideline`: `latents_bad_argument` for an unknown
 #'   guideline; `latents_not_a_fit` when `x` is not one fitted model;
-#'   `latents_unsupported_guideline` when the fit is not a trajectory model.
+#'   `latents_unsupported_guideline` when the guideline does not cover the
+#'   fit: `"grolts"` for a model that is no trajectory model, `"weller"` for
+#'   a model that is no latent class or profile model.
 #' @references
 #' van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
 #' J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
 #' Trajectory Studies. *Structural Equation Modeling*, 24(3), 451-467.
 #' \doi{10.1080/10705511.2016.1247646}
+#'
+#' Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
+#' analysis: A guide to best practice. *Journal of Black Psychology*, 46(4),
+#' 287-311. \doi{10.1177/0095798420930932}
 #' @seealso [diagnostics()] for the checks and their rules; [get_entropy()],
 #'   [get_classification()], [get_avepp()], [get_replication()] and
 #'   [get_residuals()] for the tables behind them; [overview()].

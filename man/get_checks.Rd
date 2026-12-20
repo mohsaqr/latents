@@ -24,7 +24,11 @@ estimation failed has no rows;
 \code{"grolts"} for a table with one row per item of the Guidelines for
 Reporting on Latent Trajectory Studies (van de Schoot et al., 2017; 16
 items in 21 rows). \code{x} is then one trajectory model: a
-\code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random effects.}
+\code{\link[=mixture_regression]{mixture_regression()}} fit with \code{id}, with or without random effects.
+\code{"weller"} gives the nine entries of the table "Information to Include
+in an LCA Report" of Weller et al. (2020, Table 1), numbered in the
+table's order. \code{x} is then one latent class or profile model: a fit of
+\code{\link[=lca]{lca()}}, \code{\link[=lpa]{lpa()}}, \code{\link[=multilca]{multilca()}} or \code{\link[=multilpa]{multilpa()}} by maximum likelihood.}
 }
 \value{
 A data frame with one row per check (per candidate and check for
@@ -68,7 +72,9 @@ answer the fit holds;
 
 Errors with \code{guideline}: \code{latents_bad_argument} for an unknown
 guideline; \code{latents_not_a_fit} when \code{x} is not one fitted model;
-\code{latents_unsupported_guideline} when the fit is not a trajectory model.
+\code{latents_unsupported_guideline} when the guideline does not cover the
+fit: \code{"grolts"} for a model that is no trajectory model, \code{"weller"} for
+a model that is no latent class or profile model.
 }
 \description{
 \code{get_checks()} returns the checks that \code{\link[=diagnostics]{diagnostics()}} runs on a fitted
@@ -89,6 +95,10 @@ van de Schoot, R., Sijbrandij, M., Winter, S. D., Depaoli, S., & Vermunt,
 J. K. (2017). The GRoLTS-Checklist: Guidelines for Reporting on Latent
 Trajectory Studies. \emph{Structural Equation Modeling}, 24(3), 451-467.
 \doi{10.1080/10705511.2016.1247646}
+
+Weller, B. E., Bowen, N. K., & Faubert, S. J. (2020). Latent class
+analysis: A guide to best practice. \emph{Journal of Black Psychology}, 46(4),
+287-311. \doi{10.1177/0095798420930932}
 }
 \seealso{
 \code{\link[=diagnostics]{diagnostics()}} for the checks and their rules; \code{\link[=get_entropy]{get_entropy()}},

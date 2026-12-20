@@ -7,13 +7,18 @@
 
 #' The guidelines `get_checks(guideline = )` knows
 #' @noRd
-.latents_guidelines <- "grolts"
+.latents_guidelines <- c("grolts", "weller")
 
 #' The items of a reporting guideline
 #'
 #' GRoLTS: the 16 items (21 rows with the sub-items 3a-3c, 6a-6b, 14a-14c) of
 #' van de Schoot et al. (2017), in the checklist's wording.
-#' @param guideline `"grolts"`.
+#'
+#' Weller: the nine entries of Table 1, "Information to Include in an LCA
+#' Report", of Weller, Bowen and Faubert (2020, p. 296), in the table's wording
+#' and order. The table lists them as bullets without numbers; `item` is the
+#' position in the table.
+#' @param guideline `"grolts"` or `"weller"`.
 #' @return A data frame with the columns `item` and `guideline`.
 #' @noRd
 .latents_guideline_items <- function(guideline) {
@@ -53,7 +58,19 @@
       "15" = paste("Are characteristics of the final class solution numerically described",
                    "(i.e., means, SD/SE, n, CI, etc.)?"),
       "16" = paste("Are the syntax files available (either in the appendix, supplementary",
-                   "materials, or from the authors)?")))
+                   "materials, or from the authors)?")),
+    weller = c(
+      "1" = "Rationale for the selected indicator variables, if based on theory",
+      "2" = "Rationale for conducting exploratory models, if not based on theory",
+      "3" = "Data characteristics (e.g., descriptive statistics, missing data)",
+      "4" = "Statistical package and year",
+      "5" = "Estimation method",
+      "6" = paste("Criteria used for selecting class model, both statistical",
+                  "(e.g., BIC, SABIC, CAIC) and substantive"),
+      "7" = paste("Table that includes at least two fit criteria, entropy, and",
+                  "smallest average latent class posterior probability"),
+      "8" = "Figure of identified classes",
+      "9" = "Number of sample or percentage of sample in each class"))
   data.frame(item = names(items), guideline = unname(items), stringsAsFactors = FALSE)
 }
 
@@ -281,6 +298,68 @@
       if (nzchar(call_text)) sprintf("the call of this fit: %s", call_text) else ""))
 }
 
+#' Fit-criteria answer: information criteria of the fit, the relative entropy
+#' and the lowest average posterior probability of a class
+#'
+#' The criteria are those of `get_results(fit, "information_criteria")` with
+#' the individuals as the sample size; entropy and the lowest average posterior
+#' are the rows of the default checks, which have no value with one class.
+#' @param x A latent class or profile fit.
+#' @param checks The default `get_checks()` table of the fit.
+#' @noRd
+.latents_guideline_criteria <- function(x, checks) {
+  source <- paste("get_results(fit, \"information_criteria\"); get_entropy(fit);",
+                  "get_classification(fit)")
+  table <- get_results(x, "information_criteria")
+  columns <- c(AIC = "aic", BIC = "bic_individual", SABIC = "sabic_individual",
+               CAIC = "caic_individual")
+  values <- vapply(columns, \(column) as.numeric(table[[column]] %||% NA_real_), numeric(1))
+  values <- values[is.finite(values)]
+  criteria <- paste(sprintf("%s %.2f", names(values), values), collapse = ", ")
+  classified <- checks[checks$check %in% c("relative entropy", "lowest average posterior") &
+                         is.finite(checks$value), , drop = FALSE]
+  quality <- .latents_guideline_checks(classified,
+                                       c("relative entropy", "lowest average posterior"))
+  complete <- length(values) >= 2L &&
+    all(c("relative entropy", "lowest average posterior") %in% classified$check)
+  if (!complete) {
+    return(.latents_guideline_answer(
+      "no", paste(c(if (nzchar(criteria)) criteria,
+                    "no entropy and no average posterior probability with one class"),
+                  collapse = "; "), source))
+  }
+  .latents_guideline_answer("yes", paste(criteria, quality, sep = "; "), source)
+}
+
+#' The answers of a latent class or profile fit to the list of Weller et al.
+#' @param x A fit of `lpa()`, `lca()`, `multilpa()` or `multilca()`.
+#' @return A named list of one-row answers, one per entry of the list.
+#' @noRd
+.latents_guideline_weller <- function(x) {
+  quality <- diagnostics(x, plots = FALSE)
+  tables <- list(checks = get_results(quality, "checks"),
+                 classification = get_results(quality, "classification"))
+  indicators <- sprintf("the indicators of this fit: %s", paste(x$vars, collapse = ", "))
+  starts <- .latents_guideline_checks(
+    tables$checks, c("best log likelihood reached by", "starts failed or unfinished",
+                     "best start converged"))
+  list(
+    "1" = .latents_guideline_author(indicators),
+    "2" = .latents_guideline_author(),
+    "3" = .latents_guideline_author("computed from the data, not the fit",
+                                    "descriptives(data, vars)"),
+    "4" = .latents_guideline_software(),
+    "5" = .latents_guideline_answer(
+      "yes", paste(c("maximum likelihood by the EM algorithm", if (nzchar(starts)) starts),
+                   collapse = "; "), "get_replication(fit)"),
+    "6" = .latents_guideline_author(
+      .latents_guideline_checks(tables$checks, "log likelihood, parameters, BIC"),
+      "compare_models(...)"),
+    "7" = .latents_guideline_criteria(x, tables$checks),
+    "8" = .latents_guideline_answer("yes", "plots of the classes of the fit", "plot_all(fit)"),
+    "9" = .latents_guideline_sizes(tables))
+}
+
 #' Refuse a fit a guideline does not cover
 #' @param x The object.
 #' @param guideline The guideline asked for.
@@ -299,11 +378,17 @@
   }
   trajectory <- inherits(x, "latents_growth_mixture") ||
     (inherits(x, "latents_mixture_regression") && !is.null(x$spec$id))
-  if (!trajectory) {
-    stop(errorCondition(sprintf(paste(
-      "get_checks(guideline = \"%s\") is for a trajectory model, a",
-      "mixture_regression() fit with `id`, but `%s` is %s."),
-      guideline, label, .latents_describe(x)),
+  covered <- switch(guideline,
+    grolts = trajectory,
+    weller = identical(class(x)[[1L]], "multilpa"))
+  if (!covered) {
+    stop(errorCondition(sprintf(
+      "get_checks(guideline = \"%s\") is for %s, but `%s` is %s.", guideline,
+      switch(guideline,
+             grolts = "a trajectory model, a mixture_regression() fit with `id`",
+             weller = paste("a latent class or profile model, a fit of lca(), lpa(),",
+                            "multilca() or multilpa() by maximum likelihood")),
+      label, .latents_describe(x)),
       class = c("latents_unsupported_guideline", "latents_bad_argument"), call = NULL))
   }
   invisible(NULL)
@@ -311,7 +396,7 @@
 
 #' The reporting-guideline table of a fit
 #' @param x A fitted model.
-#' @param guideline `"grolts"`.
+#' @param guideline `"grolts"` or `"weller"`.
 #' @param expression The caller's expression for `x`.
 #' @return A data frame with one row per item and the columns `item`,
 #'   `guideline`, `answered`, `value` and `source`.
@@ -319,13 +404,14 @@
 .latents_guideline_table <- function(x, guideline, expression) {
   if (!(is.character(guideline) && length(guideline) == 1L && !is.na(guideline))) {
     stop(errorCondition(sprintf(
-      "`guideline` must be NULL or \"grolts\", not %s.", .latents_describe(guideline)),
+      "`guideline` must be NULL, \"grolts\" or \"weller\", not %s.", .latents_describe(guideline)),
       class = "latents_bad_argument", call = NULL))
   }
   guideline <- .latents_match_arg(guideline, .latents_guidelines, "guideline")
   .latents_guideline_require(x, guideline, expression)
   items <- .latents_guideline_items(guideline)
-  answers <- .latents_guideline_grolts(x)
+  answers <- switch(guideline, grolts = .latents_guideline_grolts(x),
+                    weller = .latents_guideline_weller(x))
   stopifnot("every item of the guideline has one answer" =
               identical(names(answers), items$item))
   result <- cbind(items, do.call(rbind, answers))

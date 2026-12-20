@@ -464,7 +464,8 @@ indicator values, \code{known_class}, \code{defaults}), or names a distribution
 that is not fitted yet. Also inherits from \code{latents_bad_argument}.}
 \item{\code{latents_unsupported_guideline}}{\code{get_checks(guideline = )} was
 asked for a guideline that does not apply to the fit, such as GRoLTS
-for a model that is not a trajectory model. Also inherits from
+for a model that is not a trajectory model, or the list of Weller et
+al. for one that is no latent class or profile model. Also inherits from
 \code{latents_bad_argument}.}
 \item{\code{latents_no_flagged_effects}}{A refit of the flagged direct
 effects was asked for, and the screen flags none.}

@@ -119,3 +119,93 @@ test_that("a guideline that does not cover the object is refused by class", {
   expect_error(get_checks(checklist_growth, guideline = c("grolts", "weller")),
                class = "latents_bad_argument")
 })
+
+# --- Weller, Bowen & Faubert (2020), Table 1 ----------------------------------
+
+# The nine entries of Table 1, "Information to Include in an LCA Report"
+# (Journal of Black Psychology 46(4), p. 296), copied from the article.
+weller_table_1 <- c(
+  "Rationale for the selected indicator variables, if based on theory",
+  "Rationale for conducting exploratory models, if not based on theory",
+  "Data characteristics (e.g., descriptive statistics, missing data)",
+  "Statistical package and year",
+  "Estimation method",
+  paste("Criteria used for selecting class model, both statistical (e.g., BIC, SABIC, CAIC)",
+        "and substantive"),
+  paste("Table that includes at least two fit criteria, entropy, and smallest average latent",
+        "class posterior probability"),
+  "Figure of identified classes",
+  "Number of sample or percentage of sample in each class")
+
+test_that("the list of Weller et al. has the nine entries of its Table 1, in order", {
+  table <- get_checks(checklist_lca, guideline = "weller")
+  expect_s3_class(table, "data.frame")
+  expect_named(table, c("item", "guideline", "answered", "value", "source"))
+  expect_identical(table$item, as.character(1:9))
+  expect_identical(table$guideline, weller_table_1)
+  expect_true(all(table$answered %in% c("yes", "no", "not determinable")))
+  expect_false(anyNA(table))
+  expect_true(all(nzchar(table$value)))
+})
+
+test_that("each value of the Weller list is the one its accessor returns", {
+  table <- get_checks(checklist_lca, guideline = "weller")
+  fit <- get_results(checklist_lca, "information_criteria")
+  replication <- get_replication(checklist_lca)
+  expect_match(answer(table, "1"), paste(checklist_items, collapse = ", "), fixed = TRUE)
+  expect_match(answer(table, "4"), as.character(utils::packageVersion("latents")),
+               fixed = TRUE)
+  expect_identical(answer(table, "5", "answered"), "yes")
+  expect_match(answer(table, "5"), sprintf(
+    "best log likelihood reached by: %d of %d starts", replication$n_best_replicated,
+    replication$n_starts), fixed = TRUE)
+  expect_match(answer(table, "6"), sprintf("%.2f", fit$bic_individual), fixed = TRUE)
+  expect_identical(answer(table, "7", "answered"), "yes")
+  expect_match(answer(table, "7"), sprintf(
+    "AIC %.2f, BIC %.2f, SABIC %.2f, CAIC %.2f", fit$aic, fit$bic_individual,
+    fit$sabic_individual, fit$caic_individual), fixed = TRUE)
+  entropy <- subset(get_entropy(checklist_lca), level == "individuals")$relative_entropy
+  expect_match(answer(table, "7"), sprintf("relative entropy: %.3f", entropy), fixed = TRUE)
+  expect_match(answer(table, "7"), sprintf(
+    "lowest average posterior: %.3f", min(get_classification(checklist_lca)$average_posterior)),
+    fixed = TRUE)
+  sizes <- get_classification(checklist_lca)
+  expect_identical(answer(table, "9"), paste(sprintf(
+    "class %s: %s assigned (%.1f%%), estimated share %.1f%%", sizes$class,
+    format(sizes$n_modal, trim = TRUE), 100 * sizes$proportion_modal,
+    100 * sizes$estimated_proportion), collapse = "; "))
+  expect_identical(answer(table, "8", "source"), "plot_all(fit)")
+})
+
+test_that("the Weller list marks what the author supplies and does not depend on the fit", {
+  classes <- get_checks(checklist_lca, guideline = "weller")
+  profiles <- get_checks(checklist_lpa, guideline = "weller")
+  author <- c("1", "2", "3", "6")
+  expect_true(all(subset(classes, classes$item %in% author)$answered == "not determinable"))
+  expect_true(all(startsWith(subset(classes, classes$item %in% author)$value,
+                             "author to supply")))
+  # Invariant: entries and wording do not depend on the fit.
+  expect_identical(classes$item, profiles$item)
+  expect_identical(classes$guideline, profiles$guideline)
+  expect_identical(get_checks(checklist_lca, guideline = "weller"), classes)
+  # One class has no entropy and no classification to tabulate.
+  one <- lpa(faithful, c("eruptions", "waiting"), n_profiles = 1, n_starts = 2, seed = 1)
+  expect_identical(answer(get_checks(one, guideline = "weller"), "7", "answered"), "no")
+  # A two-level fit answers the same nine entries, its sizes named by level.
+  nested <- quietly(multilpa(data.frame(faithful, g = rep(1:16, each = 17)),
+                             c("eruptions", "waiting"), id = "g", n_profiles = 2,
+                             n_group_classes = 2, n_starts = 4, seed = 1))
+  two_level <- get_checks(nested, guideline = "weller")
+  expect_identical(two_level$guideline, classes$guideline)
+  expect_match(answer(two_level, "9"), "groups class 1", fixed = TRUE)
+})
+
+test_that("the Weller list refuses a fit that is no latent class or profile model", {
+  expect_error(get_checks(checklist_growth, guideline = "weller"),
+               class = "latents_unsupported_guideline")
+  expect_error(get_checks(checklist_lcga, guideline = "weller"),
+               class = "latents_bad_argument")
+  expect_error(get_checks(faithful, guideline = "weller"), class = "latents_not_a_fit")
+  expect_error(get_checks(checklist_lca, guideline = "Weller et al."),
+               class = "latents_bad_argument")
+})
