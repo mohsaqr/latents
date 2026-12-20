@@ -38,9 +38,30 @@ and Cox hazards are proportional in the predictors within a class;
 the time, or one family per outcome (the repeated outcome's is
 \code{"gaussian"}).
 
+\code{family = "discrete_survival"} takes a discrete time instead, the number
+of the period (1, 2, ...) of the event or of the censoring: growth
+trajectory classes that predict a discrete-time event (Muthen & Masyn,
+2005; Mplus User's Guide example 8.16). The hazard of period \eqn{j} in
+class \eqn{k} is \deqn{\mathrm{logit}\, h_{kj}(x) = \tau_j + \alpha_k +
+x'\beta_k,}{logit h_kj(x) = tau_j + alpha_k + x' beta_k,} one logit per
+period shared by the classes, a class intercept (class 1 the reference)
+and class-specific log odds ratios of the predictors (proportional odds).
+An event must be observed in every period. Mplus writes the same model
+with a factor measured by the period indicators at loadings one: its
+thresholds are \eqn{-(\tau_j + \alpha_K)}{-(tau_j + alpha_K)} and the
+factor's mean in class \eqn{k} is \eqn{\alpha_k - \alpha_K}{alpha_k -
+alpha_K}, \eqn{K} its last class. The period logits are parameters of the
+model, counted in \code{n_parameters} and reported with their standard errors
+by \code{coef()} and \code{vcov()} (\code{event:period:1}, ...) and in the \code{"baseline"}
+table.
+
 \code{common}, given as a list named by outcome, shares coefficients between
 the classes; \code{variance}, named by outcome, shares the residual variance of
-the repeated outcome and the scale of log time (\code{c(score = "equal", event = "varying")}); \code{random_covariance = "equal"} shares \eqn{G}, and
+the repeated outcome and the scale of log time (\code{c(score = "equal", event = "varying")}), and \code{c(score = "occasion")} (or \code{"occasion_by_class"})
+gives each occasion of the repeated outcome its own residual variance, as
+in a growth mixture (the occasions are the values of \code{residual_time}, by
+default the time variable of \code{random}, which it needs);
+\code{random_covariance = "equal"} shares \eqn{G}, and
 \code{random_diagonal} leaves out the covariances. Class membership is a
 multinomial logit in the \code{membership} covariates, class 1 the reference;
 classes are numbered by decreasing size.
@@ -98,7 +119,9 @@ are of log time, or log hazard ratios for \code{"cox"}), \code{"residual"} (the
 residual standard deviations), \code{"random"} (variances, covariances and
 correlations of the random effects), \code{"scales"}, \code{"hazard_ratios"},
 \code{"time_ratios"}, \code{"survival"} (each class's survival function at the
-predictors' means, \verb{times =} choosing the times), \code{"baseline"} (Cox),
+predictors' means, \verb{times =} choosing the times), \code{"baseline"} (Cox: the
+jumps of the baseline hazard; discrete time: the logit, the hazard and the
+survival function of class 1 in each period),
 \code{"trajectories"} (each class's mean trajectory over the time variable,
 \verb{time =} naming it), \code{"classes"}, \code{"membership"}, \code{"fit"},
 \code{"assignments"} (one row per person) and \code{"starts"}. \code{print()},
@@ -156,6 +179,9 @@ get_results(fit, "trajectories")
 }
 }
 \references{
+Muthen, B., & Masyn, K. (2005). Discrete-time survival mixture analysis.
+Journal of Educational and Behavioral Statistics, 30(1), 27-58.
+
 Lin, H., Turnbull, B. W., McCulloch, C. E., & Slate, E. H. (2002). Latent
 class models for joint analysis of longitudinal biomarker and event
 process data: application to longitudinal prostate-specific antigen
