@@ -515,3 +515,160 @@ test_that("one class is GLMMadaptive's negative binomial and zero-inflated Poiss
                    reference = "glmmTMB", covers = "mixture_regression()", tolerance = 1e-8,
                    quantity = "Laplace log likelihood at glmmTMB's estimates, negative binomial")
 })
+
+# Every prediction of a fit from the model's definition, the integrals over the
+# random effects by the trapezoidal sums of helper-growth-dense.R: in class k,
+# with b normal, a row's outcome has the family's density at the linear
+# predictor x'beta_k + z'b, and the class has prior probability softmax(w'gamma).
+# The estimates are read from the fit (`params`: the coefficients by class, the
+# zero-inflation probability, the Cholesky factor of the random effects'
+# covariance and the class logits); the designs are rebuilt with model.matrix().
+integrated_dense <- function(fit, data, id, outcome, family, fixed, random, membership = ~ 1) {
+  params <- fit$params
+  k <- ncol(params$beta)
+  classes <- sprintf("class_%d", seq_len(k))
+  x <- stats::model.matrix(fixed, data)
+  z <- stats::model.matrix(random, data)
+  stopifnot("the fixed design is the fit's" = identical(colnames(x), rownames(params$beta)))
+  grid <- dense_grid(ncol(z), step = if (ncol(z) == 1L) 0.02 else 0.1)
+  rows_of <- split(seq_len(nrow(data)), data[[id]])
+  first <- vapply(rows_of, `[[`, integer(1), 1L)
+  scores <- stats::model.matrix(membership, data)[first, , drop = FALSE] %*% params$gamma
+  prior <- exp(scores - apply(scores, 1L, max))
+  prior <- prior / rowSums(prior)
+  per_class <- lapply(seq_len(k), function(class) {
+    factor <- params$random_factor[[min(class, length(params$random_factor))]]
+    inflation <- if (identical(family, "zero_inflated_poisson")) params$inflation[[class]] else 0
+    lapply(rows_of, function(rows) {
+      y <- data[[outcome]][rows]
+      dense_person(
+        drop(x[rows, , drop = FALSE] %*% params$beta[, class]), z[rows, , drop = FALSE],
+        factor, grid,
+        log_density = function(at) {
+          switch(family,
+            binomial = stats::dbinom(y, 1L, stats::plogis(at), log = TRUE),
+            poisson = stats::dpois(y, exp(at), log = TRUE),
+            # A zero is structural with probability `inflation`, or a Poisson zero.
+            zero_inflated_poisson = ifelse(
+              matrix(y == 0, nrow(at), ncol(at)),
+              log(inflation + (1 - inflation) * exp(-exp(at))),
+              log(1 - inflation) + stats::dpois(y, exp(at), log = TRUE))) |>
+            matrix(nrow(at), ncol(at))
+        },
+        response = function(at) {
+          if (identical(family, "binomial")) stats::plogis(at) else (1 - inflation) * exp(at)
+        })
+    })
+  })
+  gather <- function(class, what) unlist(lapply(per_class[[class]], `[[`, what), use.names = FALSE)
+  rows <- unlist(rows_of, use.names = FALSE)
+  person_of_row <- rep(seq_along(rows_of), lengths(rows_of))
+  log_marginal <- vapply(per_class, function(of_class) {
+    vapply(of_class, `[[`, numeric(1), "log_marginal")
+  }, numeric(length(rows_of))) |> matrix(length(rows_of), k)
+  posterior <- dense_posterior(log(prior) + log_marginal)
+  class_table <- function(what, weight_name, weights) {
+    do.call(rbind, lapply(seq_len(k), function(class) {
+      out <- data.frame(row = rows, class = classes[[class]],
+                        weight = weights[person_of_row, class], fitted = gather(class, what))
+      names(out)[3L] <- weight_name
+      out
+    }))
+  }
+  mixed <- function(table, weight_name) {
+    sums <- rowsum(table[[weight_name]] * table$fitted, table$row)
+    data.frame(row = as.integer(rownames(sums)), fitted = sums[, 1L])
+  }
+  class_response <- class_table("marginal", "prior", prior)
+  class_conditional <- class_table("conditional", "posterior", posterior)
+  ids <- data[[id]][first]
+  named <- function(table) stats::setNames(table, c(id, names(table)[-1L]))
+  list(class_response = class_response, response = mixed(class_response, "prior"),
+       class_conditional = class_conditional,
+       conditional = mixed(class_conditional, "posterior"),
+       posterior = named(cbind(data.frame(id = ids, probability = apply(posterior, 1L, max)),
+                               stats::setNames(as.data.frame(posterior),
+                                               sprintf("posterior_class_%d", seq_len(k))))),
+       class = classes[max.col(posterior, ties.method = "first")],
+       random_effects = named(do.call(rbind, lapply(seq_len(k), function(class) {
+         effects <- vapply(per_class[[class]], `[[`, numeric(ncol(z)), "effects") |>
+           matrix(ncol(z), length(rows_of))
+         cbind(data.frame(id = ids, class = classes[[class]], posterior = posterior[, class]),
+               stats::setNames(as.data.frame(t(effects)), colnames(z)))
+       }))))
+}
+
+# The six types of predict() against the dense reference. `marginal` is the
+# tolerance of the means over the prior of the random effects, `conditioned`
+# that of everything given a person's outcomes, which goes through the adaptive
+# Gauss-Hermite rule of the fit.
+expect_integrated_predictions <- function(fit, expected, id, label, marginal, conditioned) {
+  reference <- "independent: trapezoidal integration over the random effects on a fixed grid, base R"
+  predict_covers <- c("mixture_regression()", "predict.latents_growth_integrated()")
+  compare <- function(type, key, tolerance, quantity) {
+    expect_reference(predict(fit, type = type)[names(expected[[type]])], expected[[type]],
+                     reference = reference, covers = predict_covers, tolerance = tolerance,
+                     key = key, quantity = sprintf("%s, %s", quantity, label))
+  }
+  compare("class_response", c("row", "class"), marginal,
+          "prior and mean outcome over the random effects by class")
+  compare("response", "row", marginal,
+          "mean outcome over the random effects and the classes' priors")
+  compare("posterior", id, conditioned, "posterior class probabilities of the persons")
+  expect_reference(predict(fit, type = "posterior")$class, expected$class, reference = reference,
+                   covers = predict_covers, tolerance = 0,
+                   quantity = sprintf("most likely class of the persons, %s", label))
+  compare("class_conditional", c("row", "class"), conditioned,
+          "posterior and mean outcome given the person's outcomes by class")
+  compare("conditional", "row", conditioned,
+          "mean outcome given the person's outcomes over the class posteriors")
+  compare("random_effects", c(id, "class"), conditioned,
+          "posterior means of the random effects by class")
+}
+
+test_that("predictions of one class with a random intercept and slope are the definition's", {
+  vector <- glmm$vector
+  invisible(lapply(seq_len(nrow(vector)), function(i) {
+    data <- vector$data[[i]]
+    family <- vector$family[[i]]
+    fit <- mixture_regression(y ~ x + x2, data = data, n_classes = 1, family = family,
+                              id = "g", class_level = "group", random = ~ x,
+                              integration_points = 25, n_starts = 1, seed = 1, tol = 1e-10,
+                              vcov_type = "none")
+    expected <- integrated_dense(fit, data, id = "g", outcome = "y", family = family,
+                                 fixed = ~ x + x2, random = ~ x)
+    # The mean count over the random effects is a closed form in latents. The
+    # mean probability is latents' 15-point Gauss-Hermite rule per effect at
+    # the prior, which is 2.3e-6 from the grid's value (the grid's own value
+    # does not move in the ninth decimal when its step is halved).
+    expect_integrated_predictions(fit, expected, "g", vector$id[[i]],
+                                  marginal = if (identical(family, "binomial")) 5e-6 else 1e-8,
+                                  conditioned = 1e-7)
+  }))
+})
+
+test_that("predictions of two classes of counts with a random intercept are the definition's", {
+  # Example 8.5's counts (the first 300 persons, eight occasions), with x on
+  # the counts and on the classes: a Poisson and a zero-inflated Poisson model.
+  data <- subset(ug_long("growth-integrated-ex8.5a.dat", "u", 8L, seq(0, 0.7, by = 0.1)),
+                 id <= 300)
+  invisible(lapply(c("poisson", "zero_inflated_poisson"), function(family) {
+    arguments <- list(u ~ time + x, data = data, n_classes = 2, family = family, id = "id",
+                      class_level = "group", membership = ~ x, random = ~ 1,
+                      random_covariance = "equal", integration_points = 15, n_starts = 4,
+                      seed = 1, vcov_type = "none")
+    if (identical(family, "zero_inflated_poisson")) arguments$inflation <- "equal"
+    fit <- do.call(mixture_regression, arguments)
+    expected <- integrated_dense(fit, data, id = "id", outcome = "u", family = family,
+                                 fixed = ~ time + x, random = ~ 1, membership = ~ x)
+    # A person's posterior of the random intercept under zero inflation is a
+    # mixture (every zero is structural or a Poisson zero), further from the
+    # normal shape the 15 adaptive Gauss-Hermite points of the fit are placed
+    # for: latents' conditioned means are 9.6e-7 from the grid's at the worst
+    # (the Poisson model's are within 1e-7).
+    expect_integrated_predictions(fit, expected, "id",
+                                  sprintf("two %s classes, example 8.5's counts", family),
+                                  marginal = 1e-8,
+                                  conditioned = if (identical(family, "poisson")) 1e-7 else 5e-6)
+  }))
+})
