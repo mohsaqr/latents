@@ -100,9 +100,15 @@
 #'   indicator being `location + skew * |u| + e` with `u` standard normal and
 #'   `e` normal with the profile's scale matrix; it takes the same arguments
 #'   without `df`, and its `"profiles"` table has the implied mean, the
-#'   location, the skew, the scale and the implied variance. `"skew_t"` is not
-#'   fitted yet and stops with an error of class
-#'   `latents_unsupported_distribution`.
+#'   location, the skew, the scale and the implied variance. `"skew_t"` fits
+#'   multivariate skew-t profiles (Azzalini and Capitanio 2003; Cabral, Lachos
+#'   and Prates 2012; `DISTRIBUTION = SKEWT` of Mplus), an indicator being
+#'   `location + (skew * |u| + e) / sqrt(w)` with `w` a gamma variable of shape
+#'   and rate `df / 2`: skewed profiles with heavy tails. It takes the
+#'   arguments of `"t"`, `df` included, and its tables are those of
+#'   `"skew_normal"` with the degrees of freedom; the degrees of freedom
+#'   maximise the log likelihood itself at every iteration. [enumerate_lpa()]
+#'   crosses the distributions with the numbers of profiles.
 #' @param estimator `"ml"` (default): maximum likelihood, as described above.
 #'   `"bayes"`: the posterior distribution by Gibbs sampling with data
 #'   augmentation of profile membership, for numeric indicators that are

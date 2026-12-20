@@ -157,7 +157,9 @@ test_that("unsupported requests are refused by class", {
   vars <- c("a", "b", "c")
   expect_error(lpa(data, vars, 2, distribution = "skew_normal", df = "equal"),
                class = "latents_bad_argument")
-  expect_error(lpa(data, vars, 2, distribution = "skew_t"),
+  # A skew-t profile is fitted since BEY-10 (test-lpa-skew-t.R); what it does
+  # not take is still refused.
+  expect_error(lpa(data, vars, 2, distribution = "skew_t", missing = "fiml"),
                class = "latents_unsupported_distribution")
   expect_error(lpa(data, vars, 2, distribution = "cauchy"), class = "latents_bad_argument")
   expect_error(lpa(data, vars, 2, distribution = "t", missing = "fiml"),

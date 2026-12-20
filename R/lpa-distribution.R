@@ -1,6 +1,8 @@
 # Non-normal within-profile distributions for lpa(): mixtures of multivariate t
 # distributions (Peel & McLachlan 2000) and of multivariate skew-normal
-# distributions (Cabral, Lachos & Prates 2012), reached through `distribution`.
+# distributions (Cabral, Lachos & Prates 2012), and of multivariate skew-t
+# distributions (the same, with a gamma scale variable), reached through
+# `distribution`.
 # The normal engine is not touched: `distribution = "normal"` never enters this
 # file.
 
@@ -151,18 +153,30 @@
       }, logical(1)))
   }
   hard <- outer(partition, seq_len(n_profiles), `==`) + 0
-  skewed <- identical(design$distribution, "skew_normal")
-  e_step <- if (skewed) .lpa_sn_e_step else .lpa_t_e_step
-  m_step <- if (skewed) .lpa_sn_m_step else
-    function(y, e, parameters, design) .lpa_t_m_step(y, e, parameters$df, design)
   start_df <- design$df_fixed %||% rep(design$df_start, n_profiles)
-  parameters <- if (skewed) .lpa_sn_start(y, hard, design, reversed) else .lpa_t_m_step(
-    y, list(posteriors = hard, weights = matrix(1, nrow(y), n_profiles)),
-    start_df, utils::modifyList(design, list(df_fixed = start_df)))
+  engine <- switch(design$distribution,
+    skew_normal = list(e_step = .lpa_sn_e_step, m_step = .lpa_sn_m_step,
+                       start = function() .lpa_sn_start(y, hard, design, reversed)),
+    skew_t = list(e_step = .lpa_st_e_step, m_step = .lpa_st_m_step,
+                  start = function() c(.lpa_sn_start(y, hard, design, reversed),
+                                       list(df = start_df))),
+    list(e_step = .lpa_t_e_step,
+         m_step = function(y, e, parameters, design) .lpa_t_m_step(y, e, parameters$df, design),
+         start = function() .lpa_t_m_step(
+           y, list(posteriors = hard, weights = matrix(1, nrow(y), n_profiles)),
+           start_df, utils::modifyList(design, list(df_fixed = start_df)))))
+  e_step <- engine$e_step
+  m_step <- engine$m_step
+  parameters <- engine$start()
   if (!usable(parameters)) return(failed("an empty profile or a singular scale at the start"))
   previous <- -Inf
   iterations <- 0L
   converged <- FALSE
+  # The skew-t EM is slow along the ridge between the skews and the degrees of
+  # freedom, so its steps are lengthened where that raises the likelihood. The
+  # t and skew-normal fits take the plain steps they always took.
+  accelerated <- identical(design$distribution, "skew_t")
+  stride <- 1
   # A genuine loop: EM is a recursion whose length is not known in advance.
   repeat {
     e <- e_step(y, parameters)
@@ -175,6 +189,11 @@
     previous <- e$log_likelihood
     updated <- m_step(y, e, parameters, design)
     if (!usable(updated)) return(failed("an empty profile or a singular scale"))
+    if (accelerated) {
+      further <- .lpa_st_extrapolate(y, parameters, updated, stride, design, usable)
+      updated <- further$parameters
+      stride <- further$stride
+    }
     parameters <- updated
     iterations <- iterations + 1L
   }
@@ -354,6 +373,260 @@
        skews = skews, scales = scales)
 }
 
+#' The parts of a skew-t log density that do not depend on its degrees of freedom
+#'
+#' @param y Numeric matrix, one row per observation.
+#' @param location,skew Vectors, one value per column of `y`.
+#' @param scale Positive definite matrix.
+#' @return A list with the squared Mahalanobis distances `distance` of `y` from
+#'   `location` under `scale + skew skew'`, half the log determinant of that
+#'   matrix `log_root`, the mean `truncated_mean` and standard deviation `m` of
+#'   the skewing variable given `y` before truncation and scaling, and their
+#'   ratio `ratio`.
+#' @noRd
+.lpa_st_parts <- function(y, location, skew, scale) {
+  stopifnot("`y` must be a numeric matrix" = is.matrix(y) && is.numeric(y),
+            "`location` and `skew` must have one value per column of `y`" =
+              length(location) == ncol(y) && length(skew) == ncol(y))
+  centred <- t(y) - location
+  solved_skew <- chol2inv(chol(scale)) %*% skew
+  m <- 1 / sqrt(1 + sum(skew * solved_skew))
+  truncated_mean <- m^2 * drop(crossprod(centred, solved_skew))
+  root <- chol(scale + tcrossprod(skew))
+  list(distance = colSums(backsolve(root, centred, transpose = TRUE)^2),
+       log_root = sum(log(diag(root))), truncated_mean = truncated_mean, m = m,
+       ratio = truncated_mean / m)
+}
+
+#' Log density of a multivariate skew-t distribution from its parts
+#'
+#' The distribution of `location + (skew * |u| + e) / sqrt(w)`, with `u`
+#' standard normal, `e` normal with covariance `scale` and `w` gamma with shape
+#' and rate `df / 2` (Azzalini & Capitanio 2003 in the parameters of Cabral,
+#' Lachos & Prates 2012; the restricted skew-t of Lee & McLachlan 2013 and of
+#' Asparouhov & Muthen 2016): `2 * dt_p(y; location, scale + skew skew', df) *
+#' pt(a * sqrt((df + p) / (df + distance)), df + p)`, with `a` the `ratio` of
+#' `.lpa_st_parts()`.
+#'
+#' @param parts The result of `.lpa_st_parts()`.
+#' @param df Degrees of freedom, positive.
+#' @param p Number of indicators.
+#' @return The log densities, one value per observation.
+#' @noRd
+.lpa_st_log_density <- function(parts, df, p) {
+  stopifnot("`df` must be a single positive number" =
+              length(df) == 1L && is.finite(df) && df > 0)
+  log(2) + lgamma((df + p) / 2) - lgamma(df / 2) - (p / 2) * log(df * pi) -
+    parts$log_root - ((df + p) / 2) * log1p(parts$distance / df) +
+    stats::pt(parts$ratio * sqrt((df + p) / (df + parts$distance)), df + p, log.p = TRUE)
+}
+
+#' Log likelihood and posteriors of a mixture from its profiles' log densities
+#'
+#' @param log_density Matrix, rows by profiles.
+#' @param proportions Profile probabilities.
+#' @return A list with `row_log`, the log density of each row, `posteriors`
+#'   and `log_likelihood`.
+#' @noRd
+.lpa_mixture_rows <- function(log_density, proportions) {
+  joint <- log_density + rep(log(proportions), each = nrow(log_density))
+  top <- apply(joint, 1L, max)
+  row_log <- top + log(rowSums(exp(joint - top)))
+  list(row_log = row_log, posteriors = exp(joint - row_log), log_likelihood = sum(row_log))
+}
+
+#' E step of a skew-t mixture
+#'
+#' Given `y` and the scale variable `w`, the skewing variable `t = |u| /
+#' sqrt(w)` is normal with mean `truncated_mean` and variance `m^2 / w`,
+#' truncated to the positive half line. Integrating `w` out gives
+#' `E[w | y] = (df + p) / (df + distance) * pt(a * sqrt((df + p + 2) / (df +
+#' distance)), df + p + 2) / pt(a * sqrt((df + p) / (df + distance)), df + p)`
+#' and `tau = E[sqrt(w) * dnorm(sqrt(w) a) / pnorm(sqrt(w) a) | y]`, a gamma
+#' integral in closed form; then `E[w t | y] = E[w | y] * truncated_mean + m *
+#' tau` and `E[w t^2 | y] = E[w | y] * truncated_mean^2 + m^2 + m *
+#' truncated_mean * tau`.
+#'
+#' @param y Data matrix.
+#' @param parameters List with `proportions`, `means` (the locations, profiles
+#'   in rows), `skews`, `scales` and `df`.
+#' @return A list with the posteriors, `weights` (`E[w | y]`), `first`
+#'   (`E[w t | y]`) and `second` (`E[w t^2 | y]`), one column per profile and
+#'   not yet multiplied by the posteriors, and the log likelihood.
+#' @noRd
+.lpa_st_e_step <- function(y, parameters) {
+  p <- ncol(y)
+  n <- nrow(y)
+  profiles <- seq_along(parameters$proportions)
+  parts <- lapply(profiles, function(k) {
+    .lpa_st_parts(y, parameters$means[k, ], parameters$skews[k, ], parameters$scales[[k]])
+  })
+  log_density <- vapply(profiles, function(k) {
+    .lpa_st_log_density(parts[[k]], parameters$df[[k]], p)
+  }, numeric(n))
+  dim(log_density) <- c(n, length(profiles))
+  mixture <- .lpa_mixture_rows(log_density, parameters$proportions)
+  moments <- lapply(profiles, function(k) {
+    part <- parts[[k]]
+    df <- parameters$df[[k]]
+    reach <- df + part$distance
+    weight <- (df + p) / reach * exp(
+      stats::pt(part$ratio * sqrt((df + p + 2) / reach), df + p + 2, log.p = TRUE) -
+        stats::pt(part$ratio * sqrt((df + p) / reach), df + p, log.p = TRUE))
+    tau <- exp(log(2) - log_density[, k] - ((p + 1) / 2) * log(2 * pi) - part$log_root +
+                 (df / 2) * log(df / 2) - lgamma(df / 2) + lgamma((df + p + 1) / 2) -
+                 ((df + p + 1) / 2) * log((reach + part$ratio^2) / 2))
+    list(weights = weight,
+         first = weight * part$truncated_mean + part$m * tau,
+         second = weight * part$truncated_mean^2 + part$m^2 +
+           part$m * part$truncated_mean * tau)
+  })
+  collect <- function(name) {
+    values <- vapply(moments, function(moment) moment[[name]], numeric(n))
+    dim(values) <- c(n, length(profiles))
+    values
+  }
+  list(posteriors = mixture$posteriors, weights = collect("weights"),
+       first = collect("first"), second = collect("second"),
+       log_likelihood = mixture$log_likelihood)
+}
+
+#' Degrees of freedom of a skew-t mixture that maximise its log likelihood
+#'
+#' The expected log of the scale variable has no closed form under a skew-t
+#' distribution, so the degrees of freedom are not updated from the E step.
+#' They maximise the log likelihood of the data itself, the other parameters
+#' held fixed (the ECME step of Liu & Rubin 1994): one value for all profiles,
+#' or the profiles' values one after the other. A value is kept only when the
+#' log likelihood does not fall.
+#'
+#' @param y Data matrix.
+#' @param parameters The parameters after the other conditional M steps, with
+#'   the degrees of freedom of the E step in `df`.
+#' @param design The model design.
+#' @return The degrees of freedom, one per profile.
+#' @noRd
+.lpa_st_update_df <- function(y, parameters, design) {
+  p <- ncol(y)
+  profiles <- seq_along(parameters$proportions)
+  parts <- lapply(profiles, function(k) {
+    .lpa_st_parts(y, parameters$means[k, ], parameters$skews[k, ], parameters$scales[[k]])
+  })
+  log_likelihood <- function(df) {
+    log_density <- vapply(profiles, function(k) .lpa_st_log_density(parts[[k]], df[[k]], p),
+                          numeric(nrow(y)))
+    dim(log_density) <- c(nrow(y), length(profiles))
+    .lpa_mixture_rows(log_density, parameters$proportions)$log_likelihood
+  }
+  # `changed`: the profiles that take the candidate value.
+  improve <- function(df, changed) {
+    # Searched around the current value (a third below to a half above, inside
+    # the bounds): the steps of successive iterations reach any maximum, and a
+    # narrow bracket costs few evaluations of the likelihood.
+    current <- df[[changed[[1L]]]]
+    bracket <- c(max(design$df_bounds[[1L]], current / 1.5),
+                 min(design$df_bounds[[2L]], current * 1.5))
+    if (bracket[[2L]] <= bracket[[1L]]) return(df)
+    found <- stats::optimize(function(value) log_likelihood(replace(df, changed, value)),
+                             bracket, maximum = TRUE, tol = 1e-6)
+    if (is.finite(found$objective) && found$objective >= log_likelihood(df)) {
+      replace(df, changed, found$maximum)
+    } else df
+  }
+  if (identical(design$df_model, "equal")) return(improve(parameters$df, profiles))
+  Reduce(improve, profiles, parameters$df)
+}
+
+#' Conditional M steps of a skew-t mixture
+#'
+#' Locations given the skews, skews given the new locations, scale matrices
+#' given both (the skew-normal steps with the scale variable's conditional
+#' moments as weights, Cabral, Lachos & Prates 2012), then the degrees of
+#' freedom (`.lpa_st_update_df()`), so the likelihood does not fall.
+#'
+#' @param y Data matrix.
+#' @param e The E step.
+#' @param parameters The parameters the E step used.
+#' @param design The model design.
+#' @return The updated parameter list.
+#' @noRd
+.lpa_st_m_step <- function(y, e, parameters, design) {
+  n <- nrow(y)
+  p <- ncol(y)
+  profiles <- seq_len(ncol(e$posteriors))
+  sizes <- colSums(e$posteriors)
+  weights <- e$posteriors * e$weights
+  first <- e$posteriors * e$first
+  second <- e$posteriors * e$second
+  means <- t(vapply(profiles, function(k) {
+    (colSums(weights[, k] * y) - parameters$skews[k, ] * sum(first[, k])) / sum(weights[, k])
+  }, numeric(p)))
+  dim(means) <- c(length(profiles), p)
+  skews <- t(vapply(profiles, function(k) {
+    colSums(first[, k] * t(t(y) - means[k, ])) / sum(second[, k])
+  }, numeric(p)))
+  dim(skews) <- dim(means)
+  scatter <- lapply(profiles, function(k) {
+    centred <- t(t(y) - means[k, ])
+    cross <- tcrossprod(colSums(first[, k] * centred), skews[k, ])
+    crossprod(sqrt(weights[, k]) * centred) - cross - t(cross) +
+      sum(second[, k]) * tcrossprod(skews[k, ])
+  })
+  scales <- if (identical(design$variance_model, "equal")) {
+    rep(list(Reduce(`+`, scatter) / n), length(profiles))
+  } else {
+    Map(function(matrix, size) matrix / size, scatter, sizes)
+  }
+  if (identical(design$covariance_model, "diagonal")) {
+    scales <- lapply(scales, function(matrix) diag(diag(matrix), p))
+  }
+  updated <- list(proportions = sizes / n, means = means, skews = skews, scales = scales,
+                  df = parameters$df)
+  usable <- all(is.finite(unlist(scales))) && all(vapply(scales, function(scale) {
+    all(eigen(scale, symmetric = TRUE, only.values = TRUE)$values > 0)
+  }, logical(1))) && all(sizes > 0)
+  # A singular scale is left to the caller's check; it has no likelihood to maximise.
+  if (usable && is.null(design$df_fixed)) updated$df <- .lpa_st_update_df(y, updated, design)
+  updated
+}
+
+#' A longer step of the skew-t EM, taken only when it raises the likelihood
+#'
+#' The point `updated + stride * (updated - parameters)`, on the line through
+#' the last two iterates. It replaces `updated` when it is a valid parameter
+#' set (positive proportions, positive definite scales, degrees of freedom
+#' inside their bounds) with a higher log likelihood, and the stride doubles
+#' (up to 64); otherwise `updated` is kept and the stride halves (down to 1).
+#' The likelihood therefore rises at every iteration as in plain EM.
+#'
+#' @param y Data matrix.
+#' @param parameters,updated The parameters before and after the M step.
+#' @param stride The current multiple of the step.
+#' @param design The model design.
+#' @param usable The caller's check of a parameter set.
+#' @return A list with `parameters` and the next `stride`.
+#' @noRd
+.lpa_st_extrapolate <- function(y, parameters, updated, stride, design, usable) {
+  ahead <- function(new, old) new + stride * (new - old)
+  candidate <- list(
+    proportions = ahead(updated$proportions, parameters$proportions),
+    means = ahead(updated$means, parameters$means),
+    skews = ahead(updated$skews, parameters$skews),
+    scales = Map(ahead, updated$scales, parameters$scales),
+    df = ahead(updated$df, parameters$df))
+  kept <- list(parameters = updated, stride = max(1, stride / 2))
+  valid <- all(candidate$proportions > 0) &&
+    (!is.null(design$df_fixed) ||
+       all(candidate$df >= design$df_bounds[[1L]] & candidate$df <= design$df_bounds[[2L]])) &&
+    usable(candidate)
+  if (!valid) return(kept)
+  reached <- .lpa_st_e_step(y, candidate)$log_likelihood
+  if (is.finite(reached) && reached > .lpa_st_e_step(y, updated)$log_likelihood) {
+    return(list(parameters = candidate, stride = min(64, stride * 2)))
+  }
+  kept
+}
+
 #' Number of free parameters of a t mixture
 #'
 #' @param n_profiles,p Profiles and indicators.
@@ -369,7 +642,9 @@
   }
   n_df <- if (!is.null(design$df_fixed)) 0L else
     if (identical(design$df_model, "equal")) 1L else n_profiles
-  as.integer((n_profiles - 1L) + n_profiles * p + n_scales * per_scale + n_df)
+  # A skew-t profile has both the skews and the degrees of freedom.
+  n_skews <- if (identical(design$distribution, "skew_t")) n_profiles * p else 0L
+  as.integer((n_profiles - 1L) + n_profiles * p + n_skews + n_scales * per_scale + n_df)
 }
 
 #' Read the arguments a non-normal `lpa()` fit accepts from `...`
@@ -428,21 +703,17 @@
 #' Fit a latent profile model with non-normal profiles
 #'
 #' @param data,vars,n_profiles As in [lpa()].
-#' @param distribution `"t"`; `"skew_normal"` and `"skew_t"` are refused.
+#' @param distribution `"t"`, `"skew_normal"` or `"skew_t"`.
 #' @param dots The caller's `...`.
 #' @param call The caller's call.
 #' @return An object of class `latents_lpa_distribution`.
 #' @noRd
 .lpa_distribution_fit <- function(data, vars, n_profiles, distribution, dots, call) {
-  if (!distribution %in% c("t", "skew_normal")) {
-    stop(errorCondition(sprintf(paste0(
-      "`distribution = \"%s\"` is not fitted yet: `lpa()` fits \"normal\", \"t\" and ",
-      "\"skew_normal\" profiles."), distribution),
-      class = c("latents_unsupported_distribution", "latents_bad_argument"), call = NULL))
-  }
+  stopifnot("`distribution` must be \"t\", \"skew_normal\" or \"skew_t\"" =
+              distribution %in% c("t", "skew_normal", "skew_t"))
   design <- .lpa_distribution_design(dots, distribution)
-  .latents_require("`df` belongs to `distribution = \"t\"`" =
-                     identical(distribution, "t") || is.null(dots$df))
+  .latents_require("`df` belongs to `distribution = \"t\"` and `\"skew_t\"`" =
+                     distribution %in% c("t", "skew_t") || is.null(dots$df))
   .latents_require(
     "`vars` must name at least one column of `data`" =
       is.character(vars) && length(vars) >= 1L && !anyNA(vars) &&
@@ -506,8 +777,8 @@
     means = best$parameters$means[order_profiles, , drop = FALSE],
     scales = best$parameters$scales[order_profiles],
     df = best$parameters$df[order_profiles])
-  if (identical(distribution, "skew_normal")) {
-    parameters$df <- NULL
+  if (identical(distribution, "skew_normal")) parameters$df <- NULL
+  if (distribution %in% c("skew_normal", "skew_t")) {
     parameters$skews <- best$parameters$skews[order_profiles, , drop = FALSE]
     colnames(parameters$skews) <- vars
   }
@@ -618,6 +889,15 @@
   common <- .lpa_distribution_common_catalogue(x)
   variance_factor <- function(df) ifelse(df > 2, df / (df - 2), NA_real_)
   if (identical(x$distribution, "skew_normal")) return(.lpa_sn_catalogue(x, common))
+  degrees_of_freedom <- function(x) data.frame(
+    profile = profiles, df = x$parameters$df,
+    estimated = is.null(x$design$df_fixed),
+    at_bound = is.null(x$design$df_fixed) &
+      (x$parameters$df <= x$design$df_bounds[[1L]] |
+         x$parameters$df >= x$design$df_bounds[[2L]]))
+  if (identical(x$distribution, "skew_t")) {
+    return(c(.lpa_st_catalogue(x), list(degrees_of_freedom = degrees_of_freedom), common))
+  }
   c(list(
     profiles = function(x) do.call(rbind, lapply(profiles, function(k) {
       scale <- diag(x$parameters$scales[[k]])
@@ -632,12 +912,7 @@
                  variable_2 = x$vars[lower[, "row"]], scale = scale[lower],
                  covariance = scale[lower] * variance_factor(x$parameters$df[[k]]))
     })),
-    degrees_of_freedom = function(x) data.frame(
-      profile = profiles, df = x$parameters$df,
-      estimated = is.null(x$design$df_fixed),
-      at_bound = is.null(x$design$df_fixed) &
-        (x$parameters$df <= x$design$df_bounds[[1L]] |
-           x$parameters$df >= x$design$df_bounds[[2L]]))), common)
+    degrees_of_freedom = degrees_of_freedom), common)
 }
 
 #' The tables every non-normal profile fit has
@@ -706,6 +981,43 @@
     }))), common)
 }
 
+#' The parameter tables of a skew-t profile fit
+#'
+#' With `b = sqrt(df / pi) * gamma((df - 1) / 2) / gamma(df / 2)`, the mean of
+#' a profile is `location + b * skew` (degrees of freedom above 1) and its
+#' covariance `df / (df - 2) * (scale + skew skew') - b^2 * skew skew'` (above
+#' 2); they are `NA` where they do not exist.
+#'
+#' @param x The fit.
+#' @return A named list of functions of the fit.
+#' @noRd
+.lpa_st_catalogue <- function(x) {
+  profiles <- seq_len(x$n_profiles)
+  shift <- function(df) if (df > 1) sqrt(df / pi) * exp(lgamma((df - 1) / 2) - lgamma(df / 2)) else NA_real_
+  implied <- function(k) {
+    df <- x$parameters$df[[k]]
+    skew <- x$parameters$skews[k, ]
+    if (df <= 2) return(matrix(NA_real_, length(skew), length(skew)))
+    df / (df - 2) * (x$parameters$scales[[k]] + tcrossprod(skew)) - shift(df)^2 * tcrossprod(skew)
+  }
+  list(
+    profiles = function(x) do.call(rbind, lapply(profiles, function(k) {
+      skew <- x$parameters$skews[k, ]
+      df <- x$parameters$df[[k]]
+      data.frame(profile = k, variable = x$vars,
+                 mean = x$parameters$means[k, ] + skew * shift(df),
+                 location = x$parameters$means[k, ], skew = skew,
+                 scale = diag(x$parameters$scales[[k]]), variance = diag(implied(k)), df = df)
+    })),
+    covariances = function(x) do.call(rbind, lapply(profiles, function(k) {
+      scale <- x$parameters$scales[[k]]
+      lower <- which(lower.tri(scale, diag = TRUE), arr.ind = TRUE)
+      data.frame(profile = k, variable_1 = x$vars[lower[, "col"]],
+                 variable_2 = x$vars[lower[, "row"]], scale = scale[lower],
+                 covariance = implied(k)[lower])
+    })))
+}
+
 #' @noRd
 #' @export
 get_results.latents_lpa_distribution <- function(x, what = NULL, ...) {
@@ -752,12 +1064,12 @@ as.data.frame.latents_lpa_distribution <- function(x, row.names = NULL, optional
 print.latents_lpa_distribution <- function(x, ...) {
   fit <- .latents_plain_table(get_results(x, "fit"))
   cat(sprintf("Latent profile analysis with multivariate %s profiles: %d profile%s\n",
-              if (identical(x$distribution, "t")) "t" else "skew-normal",
+              c(t = "t", skew_normal = "skew-normal", skew_t = "skew-t")[[x$distribution]],
               x$n_profiles, if (x$n_profiles == 1L) "" else "s"))
   cat(sprintf("%d observations, %d indicators; %s scale matrices, %s across profiles\n",
               x$n_observations, length(x$vars), x$design$covariance_model,
               x$design$variance_model))
-  if (identical(x$distribution, "t")) {
+  if (x$distribution %in% c("t", "skew_t")) {
     cat(sprintf("Degrees of freedom: %s (%s)\n",
                 paste(formatC(x$parameters$df, format = "f", digits = 2), collapse = ", "),
                 if (is.null(x$design$df_fixed)) x$design$df_model else "fixed"))

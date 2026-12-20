@@ -104,9 +104,15 @@ freedom per profile and indicator), \code{"covariances"}, \code{"degrees_of_free
 indicator being \code{location + skew * |u| + e} with \code{u} standard normal and
 \code{e} normal with the profile's scale matrix; it takes the same arguments
 without \code{df}, and its \code{"profiles"} table has the implied mean, the
-location, the skew, the scale and the implied variance. \code{"skew_t"} is not
-fitted yet and stops with an error of class
-\code{latents_unsupported_distribution}.}
+location, the skew, the scale and the implied variance. \code{"skew_t"} fits
+multivariate skew-t profiles (Azzalini and Capitanio 2003; Cabral, Lachos
+and Prates 2012; \code{DISTRIBUTION = SKEWT} of Mplus), an indicator being
+\verb{location + (skew * |u| + e) / sqrt(w)} with \code{w} a gamma variable of shape
+and rate \code{df / 2}: skewed profiles with heavy tails. It takes the
+arguments of \code{"t"}, \code{df} included, and its tables are those of
+\code{"skew_normal"} with the degrees of freedom; the degrees of freedom
+maximise the log likelihood itself at every iteration. \code{\link[=enumerate_lpa]{enumerate_lpa()}}
+crosses the distributions with the numbers of profiles.}
 \item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
 \code{"bayes"}: the posterior distribution by Gibbs sampling with data
 augmentation of profile membership, for numeric indicators that are
