@@ -625,7 +625,8 @@
   on.exit(worker_report$signal(), add = TRUE)
   unknown <- setdiff(names(extra), setdiff(names(formals(lta)),
                                            c("data", "vars", "id", "time", "n_profiles",
-                                             "n_group_classes", "seed", "model")))
+                                             "n_group_classes", "seed", "model",
+                                             "estimator", "...")))
   if (length(unknown) > 0L) {
     stop(errorCondition(sprintf("%s %s not an argument of lta().",
                                 paste(sprintf("`%s`", unknown), collapse = ", "),

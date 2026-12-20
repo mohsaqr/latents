@@ -447,24 +447,53 @@
 #'   `category`.
 #' @param conditional A function of one draw giving the units-by-classes
 #'   membership probabilities.
-#' @param model `"lca"` or `"lpa"`.
+#' @param model `"lca"`, `"lpa"` or `"lta"`.
 #' @param vars The indicator names.
 #' @param priors One line describing the priors, for `print()`.
 #' @param call The call to record.
+#' @param class_columns The columns of a draw that hold one row per class
+#'   (default: all of them); the signature's `columns` lie among them.
+#' @param transition_columns The columns that hold a classes-by-classes
+#'   matrix, column by column, whose rows and columns are both relabelled
+#'   (a transition matrix); none by default. Any other column is kept as
+#'   drawn (a parameter shared by the classes).
+#' @param shares `NULL`, or draws by classes: the share of the data sampled
+#'   in each class, relabelled like the draws and used for the smallest
+#'   class of a chain in place of the first parameter block.
+#' @param draw_names `NULL`, or the names of the columns of the draws.
 #' @return An object of class `latents_bayes`.
 #' @noRd
 .latents_bayes_result <- function(chains, settings, log_prior, pivot, columns, scale,
-                                  labels, conditional, model, vars, priors, call) {
+                                  labels, conditional, model, vars, priors, call,
+                                  class_columns = NULL, transition_columns = integer(),
+                                  shares = NULL, draw_names = NULL) {
   n_classes <- settings$n_classes
   classes <- seq_len(n_classes)
   raw <- do.call(rbind, lapply(chains, `[[`, "draws"))
+  class_columns <- class_columns %||% seq_len(ncol(raw))
   kept <- nrow(chains[[1L]]$draws)
   chain <- rep(seq_len(settings$n_chains), each = kept)
   log_posterior <- unlist(lapply(chains, `[[`, "log_likelihood")) + log_prior(raw)
   pivot <- pivot %||% matrix(raw[which.max(log_posterior), columns], n_classes)
-  relabelled <- .latents_gibbs_relabel(raw, pivot, columns, scale)
-  draws <- relabelled$draws
-  colnames(draws) <- ifelse(
+  relabelled <- .latents_gibbs_relabel(raw[, class_columns, drop = FALSE], pivot,
+                                       columns, scale)
+  draws <- raw
+  draws[, class_columns] <- relabelled$draws
+  if (length(transition_columns) > 0L) {
+    # New entry (i, j) of a draw's matrix is its sampled entry
+    # (order[i], order[j]); the matrix is stored column by column.
+    from <- relabelled$orders[, rep(classes, times = n_classes), drop = FALSE]
+    to <- relabelled$orders[, rep(classes, each = n_classes), drop = FALSE]
+    draws[, transition_columns] <- matrix(
+      raw[, transition_columns, drop = FALSE][cbind(
+        rep(seq_len(nrow(raw)), times = n_classes^2),
+        as.vector((to - 1L) * n_classes + from))], nrow(raw))
+  }
+  sizes <- if (is.null(shares)) draws[, classes, drop = FALSE] else {
+    matrix(shares[cbind(rep(seq_len(nrow(raw)), times = n_classes),
+                        as.vector(relabelled$orders))], nrow(raw))
+  }
+  colnames(draws) <- draw_names %||% ifelse(
     is.na(labels$indicator), sprintf("%s[%d]", labels$parameter, labels$class),
     ifelse(is.na(labels$category),
            sprintf("%s[%d,%s]", labels$parameter, labels$class, labels$indicator),
@@ -492,7 +521,7 @@
     relabelled = as.vector(tapply(moved, chain, mean)),
     switched = as.vector(tapply(switched, chain, mean)),
     smallest_class = vapply(seq_len(settings$n_chains), function(one) {
-      min(colMeans(draws[chain == one, classes, drop = FALSE]))
+      min(colMeans(sizes[chain == one, , drop = FALSE]))
     }, numeric(1)),
     log_posterior = as.vector(tapply(log_posterior, chain, mean)))
 
@@ -598,9 +627,13 @@
 print.latents_bayes <- function(x, ...) {
   settings <- x$settings
   cat(sprintf(
-    "Bayesian latent %s analysis (Gibbs sampling): %d classes, %d indicators, %d units\n",
-    if (identical(x$model, "lpa")) "profile" else "class",
-    x$n_classes, length(x$vars), x$n))
+    "Bayesian latent %s analysis (Gibbs sampling): %d %s, %d indicators, %d units%s\n",
+    c(lca = "class", lpa = "profile", lta = "transition")[[x$model]],
+    x$n_classes, if (identical(x$model, "lta")) "profiles" else "classes",
+    length(x$vars), x$n,
+    if (identical(x$model, "lta")) {
+      sprintf(", %d rows, up to %d occasions", x$n_rows, x$n_occasions)
+    } else ""))
   cat(sprintf(
     "%d chains of %d sweeps, burn-in %d, thinning %d: %d draws kept\n",
     settings$n_chains, settings$n_iter, settings$burn_in, settings$thin,
@@ -613,9 +646,11 @@ print.latents_bayes <- function(x, ...) {
   cat(sprintf("Largest R-hat %.3f, smallest effective sample size %.0f\n\n",
               .latents_bayes_extreme(x$parameters$rhat, max),
               .latents_bayes_extreme(x$parameters$ess, min)))
-  sizes <- x$parameters[x$parameters$parameter == "class_size",
-                        c("class", "mean", "median", "sd", "lower", "upper",
-                          "rhat", "ess")]
+  shown <- c("mean", "median", "sd", "lower", "upper", "rhat", "ess")
+  sizes <- if (identical(x$model, "lta")) {
+    x$parameters[x$parameters$parameter %in% c("initial", "transition"),
+                 c("parameter", "class", "to", shown)]
+  } else x$parameters[x$parameters$parameter == "class_size", c("class", shown)]
   print(sizes, row.names = FALSE, digits = 3L)
   cat("\nas.data.frame() gives every parameter; what = \"posteriors\", \"chains\"",
       "or \"draws\" the other tables.\n")

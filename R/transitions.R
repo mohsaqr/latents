@@ -731,6 +731,28 @@
 #'   intensities are estimated for unequal gaps; the fit is a
 #'   `multilpa_ct_lta`. See [lta-continuous-time].
 #' @param cluster,random_logits `cluster`: `NULL` (default), or a column of `data` naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance (see [lta-options]). With `random_logits`, any of `"initial"` and one of `"transition"` and `"destination"`, the clusters move those logits by normal random effects and the fit is a `multilpa_random_lta` (see [lta-random-logits]).
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution of the basic model (homogeneous
+#'   first-order transitions, invariant measurement, one group class) by
+#'   Gibbs sampling, each unit's sequence of profiles drawn by forward
+#'   filtering and backward sampling. The priors are independent:
+#'   Dirichlet(`class_prior`) on the initial probabilities and
+#'   Dirichlet(`transition_prior`) on each row of the transition matrix (both
+#'   default 1, uniform), Dirichlet(`item_prior`) on the response
+#'   probabilities of a categorical indicator, and on a continuous indicator
+#'   the `mean_prior` and `variance_prior` of [lpa()]. Of the arguments above
+#'   the sampler takes `id`, `time`, `variance_model`, `missing`,
+#'   `categorical`, `occasions` and `seed`; any other is refused. The result
+#'   has class `latents_bayes`, with the tables described for `estimator` in
+#'   [lca()]: its parameters are `initial`, `transition` (from profile `class`
+#'   to profile `to`), `response_probability`, `mean` and `variance`, and
+#'   `what = "posteriors"` has one row per row of `data` with the
+#'   probabilities of the profiles at that occasion given all of the unit's
+#'   occasions.
+#' @param ... With `estimator = "bayes"` only, the sampler's settings:
+#'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`,
+#'   `transition_prior`, `item_prior`, `mean_prior`, `variance_prior` and
+#'   `pivot`, as in [lca()] and [lpa()].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'
@@ -973,8 +995,30 @@ lta <- function(data, vars, id, n_profiles, time,
                             time_model = c("discrete", "continuous"),
                             cluster = NULL, random_logits = NULL,
                             transition_structure = c("free", "symmetric",
-                                                     "tridiagonal", "equal_moves")) {
+                                                     "tridiagonal", "equal_moves"),
+                            estimator = c("ml", "bayes"), ...) {
   .latents_check_data_frame(data, substitute(data))
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    # Gibbs sampling of the basic model (R/bayes-gibbs-lta.R). The arguments
+    # the sampler shares with the maximum likelihood engine are passed as
+    # given; any other one given in the call is refused by name.
+    given <- setdiff(names(as.list(match.call(expand.dots = FALSE)))[-1L],
+                     c("data", "vars", "n_profiles", "estimator", "..."))
+    shared <- intersect(given, names(formals(.latents_bayes_lta)))
+    other <- setdiff(given, shared)
+    return(.latents_bayes_dispatch(
+      data, vars, n_profiles, c(mget(shared, envir = environment()), list(...)),
+      stats::setNames(rep(TRUE, length(other)), other), match.call(),
+      engine = .latents_bayes_lta))
+  }
+  if (...length() > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "%s: not %s of `lta()`. The sampler's settings (`n_chains`, `n_iter`,",
+      "the priors) are taken with `estimator = \"bayes\"` only."),
+      paste(sprintf("`%s`", ...names() %||% rep("", ...length())), collapse = ", "),
+      if (...length() == 1L) "an argument" else "arguments"),
+      class = "latents_bad_argument", call = NULL))
+  }
   # One number of profiles per occasion (R/lta-occasion-profiles.R).
   if (length(n_profiles) > 1L) {
     fitting_call <- match.call()
@@ -987,8 +1031,9 @@ lta <- function(data, vars, id, n_profiles, time,
   # It is called with the formals as symbols so that a condition raised while
   # validating the input names the arguments instead of embedding the data.
   fitting_call <- match.call()
-  formals_as_symbols <- lapply(stats::setNames(nm = names(formals(sys.function()))),
-                               as.symbol)
+  formals_as_symbols <- lapply(
+    stats::setNames(nm = setdiff(names(formals(sys.function())), c("estimator", "..."))),
+    as.symbol)
   setup_call <- as.call(c(list(quote(.lta_setup)), formals_as_symbols,
                           list(call = quote(fitting_call))))
   plan <- eval(setup_call, environment())
