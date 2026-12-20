@@ -338,7 +338,10 @@ hold; \code{get_results(fit, "restrictions")} lists the bounds, with \code{activ
 marking those the estimate is on. The number of parameters is unchanged.}
 
 \item{integration_points}{Quadrature points per random effect of a growth
-mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
+mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.
+For the former also \code{"montecarlo"}, a Monte Carlo rule of 500 draws, or
+\code{c(montecarlo = n)} for \code{n} draws, with any number of random effects
+(\link{growth-integration}, \emph{Monte Carlo integration}).}
 
 \item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 31). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.
 With it, \code{random_membership = TRUE} adds an independent normal effect of

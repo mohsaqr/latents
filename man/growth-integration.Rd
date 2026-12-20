@@ -16,7 +16,7 @@ regression of the chosen family, with linear predictor
 \deqn{\eta_{ijk} = x_{ij}'\beta_k + c_{ij}'\beta_c + z_{ij}'b_i, \quad
   b_i \sim N(0, G_k),}{eta_ijk = x_ij' beta_k + c_ij' beta_c + z_ij' b_i,
   b_i ~ N(0, G_k),}
-with \code{z} the design of \code{random} (one to three random effects, such as an
+with \code{z} the design of \code{random} (usually one to three random effects, such as an
 intercept and a slope) and \eqn{c} the \code{common} terms. The class density
 of a person is the integral over \eqn{b_i} of the product of the row
 densities: the logit or probit (\code{"binomial"}), the cumulative logit or
@@ -105,12 +105,47 @@ classes differ in level, the first class's zero, Mplus's parameterization
 of a categorical growth mixture. The random-effect covariance is one per
 class (\code{random_covariance = "varying"}) or shared (\code{"equal"}, Mplus's
 default), with or without covariances (\code{random_diagonal}).
+}
+
+\section{Monte Carlo integration}{
+
+A product Gauss-Hermite rule has as many nodes as its points raised to
+the number of random effects, which confines it to a few dimensions.
+\code{integration_points = "montecarlo"} replaces it by a Monte Carlo rule of
+500 draws, and \code{integration_points = c(montecarlo = n)} by one of \code{n}
+draws (an even number from 20 to 100000), whatever the number of random
+effects (Mplus's \code{INTEGRATION = MONTECARLO (n)}). The draws are from a
+multivariate Student t distribution with four degrees of freedom, in
+antithetic pairs, and each person's are moved to the mode of its
+posterior and scaled by the curvature there, as the Gauss-Hermite nodes
+are: importance sampling around the mode (Kuk, 1999), with a proposal
+whose tails are wider than the posterior's, so that the weights are
+bounded, and with weights normalized to sum to one, so that a normal
+posterior is integrated exactly. They are fixed by \code{seed} (by a constant without
+one) and shared by every person and every evaluation, so the likelihood
+that is maximized is a smooth function of the parameters and a fit is
+reproducible; another seed gives another sample and estimates that differ
+by Monte Carlo error. \code{get_results(fit, "fit")} then has \code{integration}
+(\code{"montecarlo"}), the draws in \code{integration_points}, \code{integration_se},
+the Monte Carlo standard error of the log likelihood at the estimates
+(the draws are common to the persons, so their errors are summed before
+the variance over the pairs of draws is taken), and in \code{quadrature_change}
+the change of the log likelihood under an independent sample of four
+times the draws. A change beyond four standard errors of that difference
+is warned about (\code{latents_quadrature_inaccurate}). Likelihood-based
+comparisons of two fits (information criteria, likelihood-ratio tests)
+carry the Monte Carlo error of both; where a product rule is affordable
+it is the more accurate one. Beyond three random effects there is no
+default rule: \code{integration_points} is \code{"montecarlo"}, or a number of
+Gauss-Hermite points whose product rule has at most 20000 nodes. The
+other models with integrated random effects (\link{multilevel-random},
+\link{lta-random-logits}) take Gauss-Hermite rules only.
 
 Not covered here (they need the Gaussian family and are refused with
 \code{latents_bad_argument}): \code{cluster}, \code{known_class}, \code{residual_correlation},
 \code{constraints} and \code{random_covariance = "proportional"}; sampling \code{weights}
-are refused with \code{latents_unsupported_weights}, and more than three random
-effects, or \code{family = "nominal"}, with \code{latents_bad_argument}.
+are refused with \code{latents_unsupported_weights}, and \code{family = "nominal"}
+with \code{latents_bad_argument}.
 }
 
 \section{Tables}{
@@ -176,6 +211,10 @@ get_results(fit, "random")
 \references{
 Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
 outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
+
+Kuk, A. Y. C. (1999). Laplace importance sampling for generalized linear
+mixed models. Journal of Statistical Computation and Simulation, 63(2),
+143-158.
 
 Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the
 log-likelihood function in the nonlinear mixed-effects model. Journal of
