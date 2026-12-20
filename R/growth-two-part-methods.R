@@ -519,7 +519,9 @@ print.latents_growth_two_part <- function(x, digits = 4L, ...) {
               x$spec$positive, .mixture_link(x$spec)))
   cat(sprintf("  %d classes, %d persons, %d observations, %d of them positive\n",
               fit$n_classes, fit$n_persons, fit$n_observations, fit$n_positive))
-  cat(sprintf("  Random %s, covariance %s; adaptive quadrature, %d points per effect\n",
+  cat(sprintf(paste0("  Random %s, covariance %s; ", if (.gi_monte_carlo(x$spec))
+    "adaptive Monte Carlo integration, %d draws\n" else
+      "adaptive quadrature, %d points per effect\n"),
               paste(colnames(x$spec$random_design), collapse = ", "),
               if (identical(fit$random_covariance, "equal")) "shared across classes" else
                 "class-specific", fit$integration_points))

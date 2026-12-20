@@ -15,7 +15,7 @@
 #' \deqn{\eta_{ijk} = x_{ij}'\beta_k + c_{ij}'\beta_c + z_{ij}'b_i, \quad
 #'   b_i \sim N(0, G_k),}{eta_ijk = x_ij' beta_k + c_ij' beta_c + z_ij' b_i,
 #'   b_i ~ N(0, G_k),}
-#' with `z` the design of `random` (one to three random effects, such as an
+#' with `z` the design of `random` (usually one to three random effects, such as an
 #' intercept and a slope) and \eqn{c} the `common` terms. The class density
 #' of a person is the integral over \eqn{b_i} of the product of the row
 #' densities: the logit or probit (`"binomial"`), the cumulative logit or
@@ -105,11 +105,44 @@
 #' class (`random_covariance = "varying"`) or shared (`"equal"`, Mplus's
 #' default), with or without covariances (`random_diagonal`).
 #'
+#' @section Monte Carlo integration:
+#' A product Gauss-Hermite rule has as many nodes as its points raised to
+#' the number of random effects, which confines it to a few dimensions.
+#' `integration_points = "montecarlo"` replaces it by a Monte Carlo rule of
+#' 500 draws, and `integration_points = c(montecarlo = n)` by one of `n`
+#' draws (an even number from 20 to 100000), whatever the number of random
+#' effects (Mplus's `INTEGRATION = MONTECARLO (n)`). The draws are from a
+#' multivariate Student t distribution with four degrees of freedom, in
+#' antithetic pairs, and each person's are moved to the mode of its
+#' posterior and scaled by the curvature there, as the Gauss-Hermite nodes
+#' are: importance sampling around the mode (Kuk, 1999), with a proposal
+#' whose tails are wider than the posterior's, so that the weights are
+#' bounded, and with weights normalized to sum to one, so that a normal
+#' posterior is integrated exactly. They are fixed by `seed` (by a constant without
+#' one) and shared by every person and every evaluation, so the likelihood
+#' that is maximized is a smooth function of the parameters and a fit is
+#' reproducible; another seed gives another sample and estimates that differ
+#' by Monte Carlo error. `get_results(fit, "fit")` then has `integration`
+#' (`"montecarlo"`), the draws in `integration_points`, `integration_se`,
+#' the Monte Carlo standard error of the log likelihood at the estimates
+#' (the draws are common to the persons, so their errors are summed before
+#' the variance over the pairs of draws is taken), and in `quadrature_change`
+#' the change of the log likelihood under an independent sample of four
+#' times the draws. A change beyond four standard errors of that difference
+#' is warned about (`latents_quadrature_inaccurate`). Likelihood-based
+#' comparisons of two fits (information criteria, likelihood-ratio tests)
+#' carry the Monte Carlo error of both; where a product rule is affordable
+#' it is the more accurate one. Beyond three random effects there is no
+#' default rule: `integration_points` is `"montecarlo"`, or a number of
+#' Gauss-Hermite points whose product rule has at most 20000 nodes. The
+#' other models with integrated random effects ([multilevel-random],
+#' [lta-random-logits]) take Gauss-Hermite rules only.
+#'
 #' Not covered here (they need the Gaussian family and are refused with
 #' `latents_bad_argument`): `cluster`, `known_class`, `residual_correlation`,
 #' `constraints` and `random_covariance = "proportional"`; sampling `weights`
-#' are refused with `latents_unsupported_weights`, and more than three random
-#' effects, or `family = "nominal"`, with `latents_bad_argument`.
+#' are refused with `latents_unsupported_weights`, and `family = "nominal"`
+#' with `latents_bad_argument`.
 #'
 #' @section Tables:
 #' `get_results()` (`as.data.frame()` gives `"coefficients"`) returns one
@@ -159,6 +192,10 @@
 #' @references
 #' Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
 #' outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
+#'
+#' Kuk, A. Y. C. (1999). Laplace importance sampling for generalized linear
+#' mixed models. Journal of Statistical Computation and Simulation, 63(2),
+#' 143-158.
 #'
 #' Pinheiro, J. C., & Bates, D. M. (1995). Approximations to the
 #' log-likelihood function in the nonlinear mixed-effects model. Journal of
@@ -418,6 +455,14 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     converged = x$converged, n_best_replicated = x$n_best_replicated,
     random_boundary = length(x$boundary) + length(x$singular_covariance) > 0L,
     stringsAsFactors = FALSE)
+  # A Monte Carlo rule: `integration_points` are its draws, and the standard
+  # error of the log likelihood they leave is reported.
+  if (.gi_monte_carlo(x$spec)) {
+    at <- match("integration_points", names(out))
+    out <- cbind(out[seq_len(at - 1L)], integration = "montecarlo", out[at],
+                 integration_se = x$integration_se, out[-seq_len(at)],
+                 stringsAsFactors = FALSE)
+  }
   if (!two_part) return(out)
   # The distribution of the positive part and the number of positive amounts.
   at <- match("family", names(out))
@@ -507,6 +552,7 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 #' @return A list with `nodes` (M x q, standard normal) and `weights`.
 #' @noRd
 .gi_prior_rule <- function(n_random) {
+  stopifnot("the prior product rule is for one to three random effects" = n_random <= 3L)
   rule <- .agh_rule(c(25L, 15L, 9L)[n_random], n_random, prune = 1e-12)
   list(nodes = rule$nodes,
        weights = exp(rule$log_weight + rowSums(stats::dnorm(rule$nodes, log = TRUE))))
@@ -531,14 +577,19 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 .gi_marginal_response <- function(spec, params, eta, random_design, inflation) {
   log_link <- spec$family %in% c("poisson", "negative_binomial", "zero_inflated_poisson",
                                  "zero_inflated_negative_binomial")
-  rule <- .gi_prior_rule(spec$n_random)
+  # Beyond three random effects the product rule is out of reach and not
+  # needed: a row's z'b is one normal variable of variance z' G_k z, so its
+  # mean response is a one-dimensional integral.
+  reduced <- spec$n_random > 3L
+  rule <- .gi_prior_rule(if (reduced) 1L else spec$n_random)
   factors <- .gi_factors(spec, params)
   vapply(seq_len(spec$n_classes), function(k) {
     if (log_link) {
       spread <- rowSums((random_design %*% factors[[k]])^2)
       return((1 - inflation[, k]) * exp(eta[, k] + spread / 2))
     }
-    effects <- random_design %*% factors[[k]] %*% t(rule$nodes)
+    effects <- if (reduced) sqrt(rowSums((random_design %*% factors[[k]])^2)) %o%
+      rule$nodes[, 1L] else random_design %*% factors[[k]] %*% t(rule$nodes)
     drop(.gi_class_response(spec, params, k, eta[, k] + effects, inflation[, k]) %*%
            rule$weights)
   }, numeric(nrow(eta))) |> matrix(nrow(eta), spec$n_classes)
@@ -777,7 +828,9 @@ print.latents_growth_integrated <- function(x, digits = 4L, ...) {
   cat(sprintf("  %d classes, %d persons, %d observations\n", fit$n_classes,
               fit$n_persons, fit$n_observations))
   random <- paste("random", .growth_random_description(x$spec))
-  cat(sprintf("  %s%s, covariance %s; adaptive quadrature, %d points per effect\n",
+  cat(sprintf(paste0("  %s%s, covariance %s; ", if (.gi_monte_carlo(x$spec))
+    "adaptive Monte Carlo integration, %d draws\n" else
+      "adaptive quadrature, %d points per effect\n"),
               toupper(substr(random, 1L, 1L)), substring(random, 2L),
               if (identical(fit$random_covariance, "equal")) "shared across classes" else
                 "class-specific", fit$integration_points))

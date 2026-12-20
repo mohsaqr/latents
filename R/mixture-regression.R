@@ -254,6 +254,9 @@
 #'   marking those the estimate is on. The number of parameters is unchanged.
 #' @param integration_points Quadrature points per random effect of a growth
 #'   mixture of a family other than `"gaussian"` ([growth-integration]) or of [multilevel-random].
+#'   For the former also `"montecarlo"`, a Monte Carlo rule of 500 draws, or
+#'   `c(montecarlo = n)` for `n` draws, with any number of random effects
+#'   ([growth-integration], *Monte Carlo integration*).
 #' @param random_membership `TRUE` gives the units of `id` a normal random effect on the class logits of their rows (`class_level = "observation"`), or the clusters of `cluster` one on the class logits of their persons (`class_level = "group"`); `group_membership` then holds covariates of that effect. See [multilevel-random]. Default `FALSE`.
 #' @param training `NULL` (default), or partially known class membership of
 #'   the rows (Mplus `TRAINING`): the name of one column of `data` holding
@@ -797,7 +800,8 @@ mixture_regression <- function(formula, data, n_classes,
       if (identical(link, "probit")) spec$link <- "probit"
     }
     if (integrated) {
-      spec <- .gi_spec(spec, random_covariance, random_diagonal, integration_points)
+      spec <- .gi_spec(spec, random_covariance, random_diagonal, integration_points,
+                       seed)
       .gi_check_covariance_design(spec)
       fit <- .mixture_with_seed(seed, .gi_fit(
         spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))

@@ -70,6 +70,95 @@
 #' @noRd
 .gi_default_points <- function(n_random) c(15L, 11L, 7L)[n_random]
 
+#' The integration rule `integration_points` asks for
+#'
+#' `NULL` or a whole number from 3 to 50 is a product Gauss-Hermite rule of
+#' that many points per random effect. `"montecarlo"` is a Monte Carlo rule
+#' of `.gi_monte_carlo_draws()` draws, and `c(montecarlo = n)` one of `n`
+#' draws (Mplus's `INTEGRATION = MONTECARLO (n)`): an even number, since the
+#' draws are antithetic (`.agh_rule_monte_carlo()`).
+#' @param integration_points The argument of [mixture_regression()].
+#' @return A list with `method` (`"gauss_hermite"` or `"montecarlo"`) and
+#'   `points` (`NULL` for the default of a product rule); raises
+#'   `latents_bad_argument`.
+#' @noRd
+.gi_integration <- function(integration_points) {
+  bad <- function() {
+    stop(errorCondition(paste(
+      "`integration_points` must be NULL, a single whole number from 3 to 50",
+      "(Gauss-Hermite points per random effect), \"montecarlo\", or",
+      "c(montecarlo = n) with n an even whole number of draws from 20 to 100000."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (is.null(integration_points)) return(list(method = "gauss_hermite", points = NULL))
+  if (length(integration_points) != 1L || is.na(integration_points)) bad()
+  if (is.character(integration_points)) {
+    if (!identical(unname(integration_points), "montecarlo")) bad()
+    return(list(method = "montecarlo", points = .gi_monte_carlo_draws()))
+  }
+  if (!is.numeric(integration_points) || !is.finite(integration_points) ||
+      integration_points != round(integration_points)) bad()
+  if (identical(names(integration_points), "montecarlo")) {
+    if (integration_points < 20 || integration_points > 1e5 ||
+        integration_points %% 2 != 0) bad()
+    return(list(method = "montecarlo", points = as.integer(integration_points)))
+  }
+  # Three is the fewest for which the score at the nodes is a usable
+  # search gradient (one node, the Laplace approximation, has no curvature
+  # of the integrand in it); a coarse rule is warned about after the fit.
+  if (!is.null(names(integration_points)) || integration_points < 3 ||
+      integration_points > 50) bad()
+  list(method = "gauss_hermite", points = as.integer(integration_points))
+}
+
+#' Default number of draws of a Monte Carlo rule
+#'
+#' 500, Mplus's default for `INTEGRATION = MONTECARLO`. The fit reports the
+#' Monte Carlo standard error of its log likelihood (`integration_se`).
+#' @noRd
+.gi_monte_carlo_draws <- function() 500L
+
+#' The seed of a Monte Carlo rule in a fit without a seed
+#' @noRd
+.gi_monte_carlo_seed <- function() 20261220L
+
+#' Largest number of nodes of a product rule beyond three dimensions
+#' @noRd
+.gi_product_nodes <- function() 20000L
+
+#' The points per random effect of a product Gauss-Hermite rule
+#'
+#' One to three random effects have a default (`.gi_default_points()`). A
+#' product rule in more dimensions is taken only at a stated number of points
+#' and up to `.gi_product_nodes()` nodes: it grows as `points^q`, and the
+#' Monte Carlo rule is the one for those dimensions.
+#' @param points The points asked for, or `NULL`.
+#' @param n_random Number of random effects.
+#' @return The points per random effect; raises `latents_bad_argument`.
+#' @noRd
+.gi_product_points <- function(points, n_random) {
+  if (n_random <= 3L) return(as.integer(points %||% .gi_default_points(n_random)))
+  if (is.null(points)) {
+    stop(errorCondition(sprintf(paste(
+      "%d random effects: there is no default Gauss-Hermite rule beyond three.",
+      "Set `integration_points = \"montecarlo\"` (or `c(montecarlo = n)` for n",
+      "draws), or a number of Gauss-Hermite points per random effect."), n_random),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (points^n_random > .gi_product_nodes()) {
+    stop(errorCondition(sprintf(paste(
+      "%d Gauss-Hermite points for each of %d random effects are %.0f nodes, more",
+      "than the %d a product rule is taken at. Use fewer points, or",
+      "`integration_points = \"montecarlo\"`."), points, n_random, points^n_random,
+      .gi_product_nodes()), class = "latents_bad_argument", call = NULL))
+  }
+  as.integer(points)
+}
+
+#' Whether a specification integrates by Monte Carlo
+#' @noRd
+.gi_monte_carlo <- function(spec) identical(spec$rule$method, "montecarlo")
+
 #' Refuse what the integrated growth mixture does not cover
 #' @return `NULL`, invisibly; raises `latents_bad_argument` or
 #'   `latents_unsupported_weights`.
@@ -100,15 +189,7 @@
   if (!is.null(weights)) {
     .latents_refuse_weights(sprintf("a growth mixture of a %s outcome", family))
   }
-  if (!is.null(integration_points) &&
-      !(is.numeric(integration_points) && length(integration_points) == 1L &&
-        is.finite(integration_points) && integration_points == round(integration_points) &&
-        integration_points >= 3 && integration_points <= 50)) {
-    # Three is the fewest for which the score at the nodes is a usable
-    # search gradient (one node, the Laplace approximation, has no curvature
-    # of the integrand in it); a coarse rule is warned about after the fit.
-    bad("`integration_points` must be NULL or a single whole number from 3 to 50.")
-  }
+  .gi_integration(integration_points)
   invisible(NULL)
 }
 
@@ -117,22 +198,20 @@
 #' @param spec The regression specification with `random_design` (and, for
 #'   occasion variances, `occasion_index`).
 #' @param random_covariance,random_diagonal As in [mixture_regression()].
-#' @param integration_points Points per random effect, or `NULL`.
+#' @param integration_points Points per random effect, a Monte Carlo rule
+#'   (`.gi_integration()`), or `NULL`.
+#' @param seed The fit's seed, from which a Monte Carlo rule is drawn.
 #' @return `spec` with `random_covariance`, `random_diagonal`, `n_random`,
-#'   `integration_points` and `rule`.
+#'   `integration_points` and `rule`; with a Monte Carlo rule also
+#'   `integration_seed`.
 #' @noRd
-.gi_spec <- function(spec, random_covariance, random_diagonal, integration_points) {
+.gi_spec <- function(spec, random_covariance, random_diagonal, integration_points,
+                     seed = NULL) {
   n_random <- ncol(spec$random_design)
   if (n_random < 1L) {
     stop(errorCondition(paste(
       "`random` has no terms (`~ 0`): a growth mixture needs at least one random",
       "effect. Leave `random` out for a latent class growth model."),
-      class = "latents_bad_argument", call = NULL))
-  }
-  if (n_random > 3L) {
-    stop(errorCondition(sprintf(paste(
-      "%d random effects: numerical integration is implemented for one to three",
-      "(an intercept, a slope and a quadratic term)."), n_random),
       class = "latents_bad_argument", call = NULL))
   }
   if (.growth_is_occasion(spec) &&
@@ -145,8 +224,16 @@
   spec$random_covariance <- random_covariance
   spec$random_diagonal <- random_diagonal
   spec$n_random <- n_random
-  spec$integration_points <- as.integer(integration_points %||% .gi_default_points(n_random))
-  spec$rule <- .agh_rule(spec$integration_points, n_random)
+  integration <- .gi_integration(integration_points)
+  if (identical(integration$method, "montecarlo")) {
+    # The draws are the fit's own: a function of its seed, or of a fixed one.
+    spec$integration_points <- integration$points
+    spec$integration_seed <- as.integer(seed %||% .gi_monte_carlo_seed())
+    spec$rule <- .agh_rule_monte_carlo(integration$points, n_random, spec$integration_seed)
+  } else {
+    spec$integration_points <- .gi_product_points(integration$points, n_random)
+    spec$rule <- .agh_rule(spec$integration_points, n_random)
+  }
   spec$integrated <- TRUE
   spec
 }
@@ -1727,10 +1814,31 @@
                                      paste(described, collapse = "; ")),
                              class = "latents_random_boundary", call = NULL))
   }
-  # The accuracy of the integration: the log likelihood under a rule with
-  # four more points per random effect, nodes placed afresh. Whole product
-  # rules, as the fit's: see `.agh_rule()` on why an adaptive rule is not
-  # pruned.
+  accuracy <- if (.gi_monte_carlo(spec)) {
+    .gi_monte_carlo_accuracy(spec, params, nodes, evaluation)
+  } else {
+    .gi_product_accuracy(spec, params, nodes, evaluation)
+  }
+  quadrature_change <- accuracy$change
+  list(spec = spec, params = params, nodes = nodes, evaluation = evaluation,
+       log_likelihood = evaluation$log_likelihood, n_parameters = length(theta),
+       converged = chosen$converged && nodes$converged, rounds = chosen$rounds,
+       gain = chosen$gain, modes_unconverged = sum(!nodes$unit_converged),
+       starts = starts, boundary = boundary, separated = separated,
+       singular_covariance = singular,
+       n_best_replicated = replicated, replication_tolerance = tolerance,
+       quadrature_change = quadrature_change, integration_se = accuracy$se)
+}
+
+#' The accuracy of a product Gauss-Hermite rule at the estimates
+#'
+#' The log likelihood under a rule with four more points per random effect,
+#' nodes placed afresh. Whole product rules, as the fit's: see `.agh_rule()`
+#' on why an adaptive rule is not pruned.
+#' @return A list with `change`; warns (`latents_quadrature_inaccurate`)
+#'   above `.gi_quadrature_tolerance()`.
+#' @noRd
+.gi_product_accuracy <- function(spec, params, nodes, evaluation) {
   finer <- spec
   finer$rule <- .agh_rule(spec$integration_points + 4L, spec$n_random)
   check <- .gi_evaluate(finer, params,
@@ -1744,14 +1852,71 @@
       spec$integration_points, spec$integration_points + 4L, quadrature_change),
       class = "latents_quadrature_inaccurate", call = NULL))
   }
-  list(spec = spec, params = params, nodes = nodes, evaluation = evaluation,
-       log_likelihood = evaluation$log_likelihood, n_parameters = length(theta),
-       converged = chosen$converged && nodes$converged, rounds = chosen$rounds,
-       gain = chosen$gain, modes_unconverged = sum(!nodes$unit_converged),
-       starts = starts, boundary = boundary, separated = separated,
-       singular_covariance = singular,
-       n_best_replicated = replicated, replication_tolerance = tolerance,
-       quadrature_change = quadrature_change)
+  list(change = quadrature_change, se = NULL)
+}
+
+#' Monte Carlo standard error of the log likelihood at fixed parameters
+#'
+#' Person i's class density is sum_m w_m f_ik(t_m) with the normalized
+#' weights w_m = r_m / sum r of the rule (`.agh_rule_monte_carlo()`), a ratio
+#' of two means over the M draws. To first order the log likelihood
+#' sum_i log sum_k pi_k sum_m w_m f_ik(t_m) has the error mean_m d_m with
+#'
+#'   d_m = M (sum_i sum_k tau_ik p_ikm - n w_m),
+#'
+#' tau the class posteriors, p_ikm = w_m f_ik(t_m) / sum_m' w_m' f_ik(t_m')
+#' the node posteriors and n the number of persons. The draws are shared by
+#' the persons, so their errors are not independent and d_m is summed over
+#' them before its variance is taken; a draw and its reflection are one
+#' observation of the M / 2.
+#' @param evaluation Result of `.gi_evaluate()`.
+#' @param rule The Monte Carlo rule it was evaluated under.
+#' @return The standard error.
+#' @noRd
+.gi_monte_carlo_se <- function(evaluation, rule) {
+  n_draws <- length(rule$weight)
+  per_draw <- (Reduce(`+`, lapply(seq_along(evaluation$node_posterior), function(k) {
+    colSums(evaluation$posterior[, k] * evaluation$node_posterior[[k]])
+  })) - sum(evaluation$posterior) * rule$weight) * n_draws
+  half <- seq_len(n_draws / 2L)
+  pairs <- (per_draw[half] + per_draw[half + n_draws / 2L]) / 2
+  stats::sd(pairs) / sqrt(n_draws / 2)
+}
+
+#' Multiple of the Monte Carlo standard error beyond which a rule is doubted
+#' @noRd
+.gi_monte_carlo_bound <- function() 4
+
+#' The accuracy of a Monte Carlo rule at the estimates
+#'
+#' The Monte Carlo standard error of the log likelihood, and its change
+#' under an independent rule of four times the draws (the next seed), nodes
+#' placed afresh. The two log likelihoods differ by Monte Carlo error alone,
+#' so a change beyond `.gi_monte_carlo_bound()` standard errors of their
+#' difference says that the standard errors themselves do not describe the
+#' rule: a posterior with tails heavier than its normal approximation.
+#' @return A list with `change` and `se`; warns
+#'   (`latents_quadrature_inaccurate`) in that case.
+#' @noRd
+.gi_monte_carlo_accuracy <- function(spec, params, nodes, evaluation) {
+  se <- .gi_monte_carlo_se(evaluation, spec$rule)
+  finer <- spec
+  finer$rule <- .agh_rule_monte_carlo(4L * spec$integration_points, spec$n_random,
+                                      spec$integration_seed + 1L)
+  check <- .gi_evaluate(finer, params, .gi_locate(finer, params, start = nodes$warm))
+  change <- check$log_likelihood - evaluation$log_likelihood
+  bound <- .gi_monte_carlo_bound() *
+    sqrt(se^2 + .gi_monte_carlo_se(check, finer$rule)^2)
+  if (abs(change) > max(bound, .gi_quadrature_tolerance())) {
+    warning(warningCondition(sprintf(paste(
+      "The Monte Carlo integration is not accurate here: an independent sample of",
+      "%d draws changes the log likelihood at the estimates by %.3g, beyond %g",
+      "Monte Carlo standard errors (%.3g). Raise the draws",
+      "(`integration_points = c(montecarlo = n)`)."),
+      4L * spec$integration_points, change, .gi_monte_carlo_bound(), bound),
+      class = "latents_quadrature_inaccurate", call = NULL))
+  }
+  list(change = change, se = se)
 }
 
 #' Classes of a binary outcome whose coefficients have no finite maximum

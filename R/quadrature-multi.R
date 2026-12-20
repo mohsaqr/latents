@@ -74,7 +74,9 @@
 #' A product Gauss-Hermite rule in q dimensions
 #'
 #' @param n_points Nodes per dimension.
-#' @param n_random Number of dimensions q (1 to 3).
+#' @param n_random Number of dimensions q: the rule has `n_points^q` nodes, so
+#'   its callers bound q (`.gi_integration()`); beyond three dimensions the
+#'   Monte Carlo rule of R/quadrature-monte-carlo.R is the practical one.
 #' @param prune Relative weight below which a product node is dropped; 0
 #'   (the default) keeps every node, the exact product rule. Only for a rule
 #'   used where it stands, at the prior, on a bounded integrand: there a
@@ -92,8 +94,9 @@
 #' @noRd
 .agh_rule <- function(n_points, n_random, prune = 0) {
   stopifnot(
-    "`n_random` must be 1, 2 or 3" = is.numeric(n_random) && length(n_random) == 1L &&
-      n_random %in% 1:3,
+    "`n_random` must be a positive whole number" = is.numeric(n_random) &&
+      length(n_random) == 1L && is.finite(n_random) && n_random >= 1 &&
+      n_random == round(n_random),
     "`prune` must be a single number in [0, 1)" = is.numeric(prune) &&
       length(prune) == 1L && is.finite(prune) && prune >= 0 && prune < 1)
   base <- .agh_hermite(n_points)
