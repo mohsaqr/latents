@@ -706,7 +706,10 @@
       "summary.latents_lpa_distribution()",
       "vcov.latents_fmm_two_level()",
       "vcov.latents_sequential_growth()",
-      "get_tna.multilpa_ri_lta()"
+      "get_tna.multilpa_ri_lta()",
+      "simulate.multilpa_covariates()",
+      "simulate.multilpa_transitions()",
+      "simulate.multilpa_lta()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -789,9 +792,6 @@
       "summary.latents_fmm_categorical()": "tested in tests/testthat/test-fmm-categorical.R against the fit's own tables; no declared external comparison yet",
       "nobs.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
       "summary.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
-      "simulate.multilpa_covariates()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "simulate.multilpa_transitions()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
-      "simulate.multilpa_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_ri_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
