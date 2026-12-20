@@ -5,17 +5,23 @@
 #
 # The data are the posted files of the examples (statmodel.com, Mplus User's
 # Guide, chapter 10), kept unchanged in tests/equivalence/data/mplus-ug-ex10.*.dat.
-# The MODEL commands are the posted ones; ANALYSIS is tightened: random
-# starts, convergence criteria far below the defaults, and an integration
-# that does not carry the error of the default (15 adaptive points; LEARNINGS,
-# "Mplus adaptive quadrature"): 200 points with ADAPTIVE = OFF for the
-# one-dimensional integrals of 10.2 and 10.3, 30 adaptive points a dimension
-# for the two-dimensional ones of 10.9 and 10.10. Examples 10.2 and 10.3 are
-# run with ESTIMATOR = ML (standard errors from the observed information) and
-# with the default MLR (sandwich); 10.9 and 10.10 with ML. Example 10.10
-# takes about ten times the others a start (2000 persons, 900 integration
-# points, two class variables): 20 starts with 5 final optimizations and
-# criteria of 1e-8 (log likelihood), 1e-10 (relative) and 1e-6 (derivatives).
+# The MODEL commands are the posted ones; ANALYSIS is tightened: convergence
+# criteria of 1e-8 and smaller, and an integration that does not carry the
+# error of the default (15 adaptive points; LEARNINGS, "Mplus adaptive
+# quadrature"): 200 points with ADAPTIVE = OFF for the one-dimensional
+# integrals of 10.2 and 10.3, 30 adaptive points a dimension for the
+# two-dimensional ones of 10.9 and 10.10. Examples 10.2 and 10.3 are run with
+# 40 random starts (10 final optimizations), with ESTIMATOR = ML (standard
+# errors from the observed information) and with the default MLR (sandwich).
+# Examples 10.9 and 10.10 are run with ML from one set of starting values
+# (STARTS = 0, as the posted input of 10.9 has it): 900 integration points
+# make a random start that converges slowly cost an hour under these
+# criteria. 10.9 starts from its posted values; 10.10, whose posted input has
+# none, from class means near those of its posted output ([ib*3 sb*1],
+# [ib*0 sb*0.5], [ib2*2]): starting values only, the model is the posted one.
+# In place of a replicated best log likelihood, each of the two must reach
+# the best of the 100 random starts of the posted run (User's Guide outputs:
+# -5919.509 and -11854.500, with the default integration) within 0.01.
 # Every number is as Mplus prints it (three decimals). `parameters` has one
 # row per printed estimate with a standard error: run, level, block, section,
 # name, estimate, se.
@@ -38,14 +44,12 @@ data_file <- function(example) {
 
 tight <- c("  LOGCRITERION = 1E-10; RLOGCRITERION = 1E-12; CONVERGENCE = 1E-8;",
            "  MCONVERGENCE = 1E-8; MITERATIONS = 20000;")
-lighter <- c("  LOGCRITERION = 1E-8; RLOGCRITERION = 1E-10; CONVERGENCE = 1E-8;",
-             "  MCONVERGENCE = 1E-6; MITERATIONS = 20000;")
-analysis <- function(type, estimator, integration, starts, criteria) c(
+analysis <- function(type, estimator, integration, starts) c(
   sprintf("ANALYSIS: TYPE = %s;", type),
   sprintf("  ESTIMATOR = %s; PROCESSORS = 1;", estimator),
   sprintf("  STARTS = %s;", starts),
   sprintf("  ALGORITHM = INTEGRATION; %s", integration),
-  criteria)
+  tight)
 head_lines <- list(
   ex10.2 = c("TITLE: User's Guide example 10.2;", "DATA: FILE = ex10.2.dat;",
              "VARIABLE: NAMES ARE y x1 x2 w dummy clus;", "  USEVARIABLES = y-w;",
@@ -77,23 +81,29 @@ models <- list(
               "  iw sw ON x;", "  c ON x;", "  %BETWEEN%", "  %OVERALL%",
               "  ib sb | y1@0 y2@1 y3@2 y4@3;", "  ib2 | y1-y4@1;", "  y1-y4@0;",
               "  ib sb ON w;", "  c#1 ON w;", "  sb@0; c#1;", "  ib2@0;", "  cb ON w;",
-              "MODEL c:", "  %BETWEEN%", "  %c#1%", "  [ib sb];", "  %c#2%", "  [ib sb];",
-              "MODEL cb:", "  %BETWEEN%", "  %cb#1%", "  [ib2@0];", "  %cb#2%", "  [ib2];"))
+              "MODEL c:", "  %BETWEEN%", "  %c#1%", "  [ib*3 sb*1];", "  %c#2%",
+              "  [ib*0 sb*0.5];",
+              "MODEL cb:", "  %BETWEEN%", "  %cb#1%", "  [ib2@0];", "  %cb#2%", "  [ib2*2];"))
 fixed <- "INTEGRATION = 200; ADAPTIVE = OFF;"
 runs <- rbind(
   data.frame(set = "regression", example = rep(c("ex10.2", "ex10.3"), each = 2L),
              tag = c("ml", "mlr"), estimator = c("ML", "MLR"), integration = fixed,
-             starts = "40 10", criteria = "tight"),
+             starts = "40 10", posted = NA_real_),
   data.frame(set = "growth", example = c("ex10.9", "ex10.10"), tag = "ml-a30",
-             estimator = "ML", integration = "INTEGRATION = 30;",
-             starts = c("40 10", "20 5"), criteria = c("tight", "lighter")))
+             estimator = "ML", integration = "INTEGRATION = 30;", starts = "0",
+             posted = c(-5919.509, -11854.500)))
 runs$run <- paste(runs$example, runs$tag, sep = "-")
 runs <- runs[runs$set %in% sets, ]
+# MPLUS_UG_RUNS (run names separated by commas) keeps some of the runs only: a
+# fixture written that way is partial and is not the one to commit.
+only <- strsplit(Sys.getenv("MPLUS_UG_RUNS", ""), ",", fixed = TRUE)[[1L]]
+if (length(only)) runs <- runs[runs$run %in% only, ]
+stopifnot("there is a run to read" = nrow(runs) > 0L)
 input_of <- function(row) {
   example <- runs$example[[row]]
   c(head_lines[[example]],
     analysis(types[[example]], runs$estimator[[row]], runs$integration[[row]],
-             runs$starts[[row]], get(runs$criteria[[row]])),
+             runs$starts[[row]]),
     models[[example]], "OUTPUT: TECH1;")
 }
 inputs <- stats::setNames(lapply(seq_len(nrow(runs)), input_of), runs$run)
@@ -128,9 +138,11 @@ read_fit <- function(name) {
   value <- function(pattern) {
     as.numeric(sub(".*\\s(-?[0-9.]+)\\s*$", "\\1", grep(pattern, lines, value = TRUE)[[1L]]))
   }
-  stopifnot("the best log likelihood was replicated" =
-              any(grepl("BEST LOGLIKELIHOOD VALUE HAS BEEN REPLICATED", lines)),
-            "the run ended normally" = any(grepl("THE MODEL ESTIMATION TERMINATED NORMALLY", lines)))
+  posted <- runs$posted[[match(name, runs$run)]]
+  stopifnot("the run ended normally" = any(grepl("THE MODEL ESTIMATION TERMINATED NORMALLY", lines)),
+            "the best log likelihood was replicated, or the posted run's best was reached" =
+              if (is.na(posted)) any(grepl("BEST LOGLIKELIHOOD VALUE HAS BEEN REPLICATED", lines)) else
+                value("H0 Value") > posted - 0.01)
   data.frame(run = name, log_likelihood = value("H0 Value"),
              n_parameters = value("Number of Free Parameters"),
              bic = value("Bayesian \\(BIC\\)"),
