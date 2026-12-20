@@ -725,7 +725,8 @@
       "nobs.multilpa_random_lta()",
       "summary.multilpa_random_lta()",
       "nobs.multilpa_known_class()",
-      "summary.multilpa_known_class()"
+      "summary.multilpa_known_class()",
+      "polish()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -791,7 +792,6 @@
       "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers"
     },
     "not_yet": {
-      "polish()": "checked against a fit at a tight EM tolerance and by the scores at the polished estimates in tests/testthat/test-polish.R; the comparison with Mplus at full precision (the simulab fixtures) is not yet a declared comparison of this suite",
       "simulate.multilpa_ri_lta()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_additive()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_known_class()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
