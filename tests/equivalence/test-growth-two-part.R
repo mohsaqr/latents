@@ -413,3 +413,150 @@ test_that("a random slope in the binary part: GLMMadaptive's hurdle model with t
                    quantity = "random-effect variances and covariances, binary random intercept and slope (GLMMadaptive)",
                    note = "GLMMadaptive stops 5e-6 below latents' maximum, along the binary variances (0.9943 against 0.9928)")
 })
+
+# Every prediction of a two-part fit from the model's definition, the integrals
+# over the two random intercepts by the trapezoidal sums of
+# helper-growth-dense.R: in class k, with b = (b_u, b_m) normal,
+#   P(y > 0 | b)            = plogis(binary predictor + b_u)
+#   log y | y > 0, b        ~ N(continuous predictor + b_m, residual variance)
+#   E(y | y > 0, b)         = exp(continuous predictor + b_m + variance / 2)
+# The estimates are read from the fit (`params`: the coefficients by class, the
+# residual variance, the Cholesky factor of the random intercepts' covariance
+# and the class logits).
+two_part_dense <- function(fit, data) {
+  stopifnot("the reference is written for complete amounts" = !anyNA(data$y))
+  params <- fit$params
+  k <- ncol(params$beta)
+  classes <- sprintf("class_%d", seq_len(k))
+  grid <- dense_grid(2L)
+  data$row <- seq_len(nrow(data))
+  persons <- split(data, data$id)
+  sizes <- vapply(persons, nrow, integer(1))
+  person_of_row <- rep(seq_along(persons), sizes)
+  rows <- unlist(lapply(persons, `[[`, "row"), use.names = FALSE)
+  prior <- exp(params$gamma[1L, ]) / sum(exp(params$gamma[1L, ]))
+  per_class <- lapply(seq_len(k), function(class) {
+    beta <- params$beta[, class]
+    factor <- params$random_factor[[min(class, length(params$random_factor))]]
+    variance <- params$sigma2[[class]]
+    lapply(persons, function(person) {
+      n <- nrow(person)
+      positive <- person$y > 0
+      eta <- c(beta[["binary:(Intercept)"]] + beta[["binary:time"]] * person$time,
+               beta[["continuous:(Intercept)"]] + beta[["continuous:time"]] * person$time)
+      dense_person(
+        eta, rbind(cbind(rep(1, n), 0), cbind(0, rep(1, n))), factor, grid,
+        log_density = function(at) {
+          probability <- stats::plogis(at[seq_len(n), , drop = FALSE])
+          out <- log1p(-probability)
+          out[positive, ] <- log(probability[positive, , drop = FALSE]) +
+            stats::dnorm(log(person$y[positive]), at[n + which(positive), , drop = FALSE],
+                         sqrt(variance), log = TRUE)
+          out
+        },
+        response = function(at) {
+          probability <- stats::plogis(at[seq_len(n), , drop = FALSE])
+          rbind(probability, probability * exp(at[n + seq_len(n), , drop = FALSE] + variance / 2))
+        })
+    })
+  })
+  # The first half of a person's means are the probabilities, the second the amounts.
+  gather <- function(class, what, amounts) {
+    unlist(lapply(per_class[[class]], function(one) {
+      n <- length(one[[what]]) / 2
+      one[[what]][(if (amounts) n else 0) + seq_len(n)]
+    }), use.names = FALSE)
+  }
+  log_marginal <- vapply(per_class, function(of_class) {
+    vapply(of_class, `[[`, numeric(1), "log_marginal")
+  }, numeric(length(persons))) |> matrix(length(persons), k)
+  posterior <- dense_posterior(sweep(log_marginal, 2L, log(prior), "+"))
+  class_table <- function(what, weight_name, weights) {
+    do.call(rbind, lapply(seq_len(k), function(class) {
+      probability <- gather(class, what, FALSE)
+      overall <- gather(class, what, TRUE)
+      out <- data.frame(row = rows, class = classes[[class]],
+                        weight = weights[person_of_row, class], probability = probability,
+                        positive_mean = overall / probability, fitted = overall)
+      names(out)[3L] <- weight_name
+      out
+    }))
+  }
+  mixed <- function(table, weight_name) {
+    sums <- rowsum(cbind(probability = table[[weight_name]] * table$probability,
+                         fitted = table[[weight_name]] * table$fitted), table$row)
+    data.frame(row = as.integer(rownames(sums)), probability = sums[, "probability"],
+               positive_mean = sums[, "fitted"] / sums[, "probability"],
+               fitted = sums[, "fitted"])
+  }
+  class_response <- class_table("marginal", "prior",
+                                matrix(prior, length(persons), k, byrow = TRUE))
+  class_conditional <- class_table("conditional", "posterior", posterior)
+  ids <- vapply(persons, function(person) person$id[[1L]], data$id[[1L]])
+  list(class_response = class_response, response = mixed(class_response, "prior"),
+       class_conditional = class_conditional,
+       conditional = mixed(class_conditional, "posterior"),
+       posterior = cbind(data.frame(id = ids, probability = apply(posterior, 1L, max)),
+                         stats::setNames(as.data.frame(posterior),
+                                         sprintf("posterior_class_%d", seq_len(k)))),
+       class = classes[max.col(posterior, ties.method = "first")],
+       random_effects = do.call(rbind, lapply(seq_len(k), function(class) {
+         effects <- t(vapply(per_class[[class]], `[[`, numeric(2), "effects"))
+         data.frame(id = ids, class = classes[[class]], posterior = posterior[, class],
+                    binary = effects[, 1L], continuous = effects[, 2L])
+       })))
+}
+
+# The six types of predict() against the dense reference. The means over the
+# prior of the random effects are closed forms and one-dimensional sums in
+# latents: 1e-8. Those given a person's amounts go through latents' adaptive
+# Gauss-Hermite rule of the fit (`integration_points` per effect), whose error
+# the tolerance `conditioned` admits: with 15 points the worst differences
+# from the grid are 1.2e-8 (a mean amount of 4.7), 1e-9 (a random intercept)
+# and 5e-11 (a posterior probability).
+expect_two_part_predictions <- function(fit, data, label, conditioned) {
+  expected <- two_part_dense(fit, data)
+  reference <- "independent: trapezoidal integration over the random intercepts on a fixed grid, base R"
+  predict_covers <- c("mixture_regression()", "predict.latents_growth_two_part()")
+  compare <- function(type, key, tolerance, quantity, ours = predict(fit, type = type)) {
+    expect_reference(ours[names(expected[[type]])], expected[[type]], reference = reference,
+                     covers = predict_covers, tolerance = tolerance, key = key,
+                     quantity = sprintf("%s, %s", quantity, label))
+  }
+  compare("class_response", c("row", "class"), 1e-8,
+          "prior, probability of an amount, mean positive amount and mean amount by class")
+  compare("response", "row", 1e-8,
+          "probability of an amount, mean positive amount and mean amount over the classes' priors")
+  compare("posterior", "id", conditioned,
+          "posterior class probabilities of the persons")
+  expect_reference(predict(fit, type = "posterior")$class, expected$class, reference = reference,
+                   covers = predict_covers, tolerance = 0,
+                   quantity = sprintf("most likely class of the persons, %s", label))
+  compare("class_conditional", c("row", "class"), conditioned,
+          "posterior and means given the person's amounts by class")
+  compare("conditional", "row", conditioned,
+          "means given the person's amounts over the class posteriors")
+  effects <- predict(fit, type = "random_effects")
+  names(effects)[4:5] <- c("binary", "continuous")
+  compare("random_effects", c("id", "class"), conditioned,
+          "posterior means of the two random intercepts by class", ours = effects)
+}
+
+test_that("predictions of two classes are the definition's, integrated on a fixed grid", {
+  data <- two_part_long("growth-two-part-tp3.dat", 0:2)
+  fit <- mixture_regression(y ~ time, data = data, n_classes = 2, family = "two_part", id = "id",
+                            class_level = "group", random = ~ 1, random_covariance = "equal",
+                            variance = "equal", integration_points = 15, n_starts = 8, seed = 1,
+                            vcov_type = "none")
+  expect_two_part_predictions(fit, data, "two classes, three occasions (tp3)",
+                              conditioned = 1e-7)
+})
+
+test_that("predictions of one class are the definition's, integrated on a fixed grid", {
+  data <- two_part_long("growth-two-part-tp1.dat", 0:3)
+  fit <- mixture_regression(y ~ time, data = data, n_classes = 1, family = "two_part", id = "id",
+                            class_level = "group", random = ~ 1, integration_points = 15,
+                            n_starts = 1, seed = 1, tol = 1e-10, vcov_type = "none")
+  expect_two_part_predictions(fit, data, "one class, four occasions (tp1)",
+                              conditioned = 1e-7)
+})
