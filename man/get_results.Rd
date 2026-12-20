@@ -168,7 +168,9 @@ fit: \code{unit}, \code{log_likelihood}, \code{likelihood_displacement} (twice t
 of the full-data log likelihood at the estimate without the unit),
 \code{cooks_distance} (the move of the estimate without the unit, in the
 metric of the observed information; not divided by the number of
-parameters) and \code{method}. Takes \code{method}: \code{"one_step"} (default, from the
+parameters; measured in the free coordinates of the fit, which are
+means, log variances and logits, and the value depends on that choice
+beyond first order) and \code{method}. Takes \code{method}: \code{"one_step"} (default, from the
 unit's score and the information) or \code{"exact"} (every leave-one-out
 estimate solved, for small samples). Not part of \code{"all"}.}
 \item{\code{"entropy"}}{One row per level: \code{level}, \code{n_classes},

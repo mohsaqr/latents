@@ -253,6 +253,11 @@
 #' (Cook, 1977, in the generalized form Mplus saves, without a division by
 #' the number of parameters) and the likelihood displacement is
 #' `2 (l(theta) - l(theta_(i)))` on the full data (Cook and Weisberg, 1982).
+#' `d_i` is in the free coordinates (means, log variances, baseline-category
+#' logits). Mplus's OUTCOOK moves a variance on the variance scale and a
+#' polytomous item in cumulative logits, so the two agree exactly only for
+#' binary items; in Mplus's coordinates the exact statistic is Mplus's
+#' (tests/equivalence/test-influence.R).
 #' The one-step approximation takes `d_i = -I^{-1} s_i` from the unit's score
 #' `s_i`; `"exact"` solves each leave-one-out likelihood.
 #'

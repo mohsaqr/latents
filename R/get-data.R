@@ -158,7 +158,9 @@
 #'     of the full-data log likelihood at the estimate without the unit),
 #'     `cooks_distance` (the move of the estimate without the unit, in the
 #'     metric of the observed information; not divided by the number of
-#'     parameters) and `method`. Takes `method`: `"one_step"` (default, from the
+#'     parameters; measured in the free coordinates of the fit, which are
+#'     means, log variances and logits, and the value depends on that choice
+#'     beyond first order) and `method`. Takes `method`: `"one_step"` (default, from the
 #'     unit's score and the information) or `"exact"` (every leave-one-out
 #'     estimate solved, for small samples). Not part of `"all"`.}
 #'   \item{`"entropy"`}{One row per level: `level`, `n_classes`,
