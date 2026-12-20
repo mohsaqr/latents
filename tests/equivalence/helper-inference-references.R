@@ -90,7 +90,7 @@ lc_table_order <- function(shares, tables) {
 # row per deleted unit): sqrt((n - 1) / n sum (theta_(i) - mean)^2) (Efron, 1982).
 jackknife_errors <- function(deleted) {
   n <- nrow(deleted)
-  sqrt((n - 1) / n * colSums(sweep(deleted, 2L, colMeans(deleted), "-")^2))
+  unname(sqrt((n - 1) / n * colSums(sweep(deleted, 2L, colMeans(deleted), "-")^2)))
 }
 
 # A Gaussian mixture in natural parameters: shares but the last, the means
@@ -116,6 +116,10 @@ gm_covariance <- function(parts, profile, dimension) {
   sigma
 }
 gm_log_likelihood <- function(theta, data, profiles, shared, full) {
+  sum(gm_unit_log_likelihood(theta, data, profiles, shared, full))
+}
+# The log density of each unit.
+gm_unit_log_likelihood <- function(theta, data, profiles, shared, full) {
   dimension <- ncol(data)
   parts <- gm_unpack(theta, profiles, dimension, shared, full)
   density <- vapply(seq_len(profiles), \(profile) {
@@ -125,7 +129,7 @@ gm_log_likelihood <- function(theta, data, profiles, shared, full) {
     quadratic <- colSums(backsolve(root, t(centred), transpose = TRUE)^2)
     parts$shares[[profile]] * exp(-0.5 * quadratic - sum(log(diag(root))) - dimension / 2 * log(2 * pi))
   }, numeric(nrow(data)))
-  sum(log(rowSums(density)))
+  log(rowSums(density))
 }
 # Standardised mean differences and the Mahalanobis distance of every pair of
 # profiles (lower-numbered first): per pair, one difference per indicator,
@@ -139,7 +143,7 @@ gm_separation <- function(theta, profiles, dimension, shared, full) {
     pooled <- (gm_covariance(parts, from, dimension) + gm_covariance(parts, to, dimension)) / 2
     c((parts$means[to, ] - parts$means[from, ]) / sqrt(diag(pooled)),
       sqrt(stats::mahalanobis(parts$means[to, ], parts$means[from, ], pooled)))
-  }))
+  }), use.names = FALSE)
 }
 
 # The posterior probabilities of the profiles (rows: units).
@@ -197,14 +201,16 @@ gm_table_order_of_mclust <- function(parameters, shared, full) {
     matrix <- as.matrix(sigma[, , owner])
     if (full) matrix[lower.tri(matrix, diag = TRUE)] else diag(matrix)
   }))
-  c(as.vector(parameters$mean), spread, parameters$pro)
+  unname(c(as.vector(parameters$mean), spread, parameters$pro))
 }
 
 # mclust's EM of one covariance model (`meVVI()`, ...), reached by name:
 # mclust::me() looks the function up on the search path, which needs the
 # package attached.
 mclust_em <- function(model) getExportedValue("mclust", paste0("me", model))
-# EM to a relative log-likelihood change of 1e-12.
+# EM to a relative log-likelihood change of 1e-14: at 1e-12 a delete-one
+# refit of overlapping profiles stops about 1e-4 of its jackknife deviation
+# short of the maximum.
 mclust_tight <- function() {
-  mclust::emControl(tol = c(1e-12, sqrt(.Machine$double.eps)), itmax = c(100000L, 100000L))
+  mclust::emControl(tol = c(1e-14, sqrt(.Machine$double.eps)), itmax = c(100000L, 100000L))
 }
