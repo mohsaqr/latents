@@ -1390,7 +1390,8 @@
 #' @return A list with `intercepts` (profiles by items, on the scale of the
 #'   linear predictor), `category`, `variance`, and the logits
 #'   `initial_logits` (design columns by profiles but the last) and
-#'   `move_logits` (design columns by moves, by origin and then destination).
+#'   `move_logits` (design columns by moves, by origin and then destination);
+#'   without designs also the probabilities `initial` and `transition`.
 #' @noRd
 .lta_ri_baseline <- function(baseline, spec, n_profiles, chart = NULL) {
   bound <- function(probability) pmin(pmax(probability, 0.02), 0.98)
@@ -1436,6 +1437,7 @@
     transition <- matrix(bound(.lta_ri_baseline_table(baseline, "transitions")$probability),
                          n_profiles, n_profiles, byrow = TRUE)
     return(list(
+      initial = initial, transition = transition,
       initial_logits = matrix(log(initial[-n_profiles] / initial[n_profiles]), 1L),
       move_logits = matrix(unlist(lapply(seq_len(n_profiles), function(origin) {
         log(transition[origin, -origin] / transition[origin, origin])
