@@ -608,6 +608,11 @@
       "logLik.latents_multilevel_random()",
       "vcov.latents_multilevel_random()",
       "simulate.latents_mixture_regression()",
+      "simulate.latents_growth_two_part()",
+      "simulate.latents_known_mixture()",
+      "simulate.latents_multivariate_regression()",
+      "simulate.latents_survival_mixture()",
+      "predict.multilpa_known_class()",
       "as.data.frame.latents_multivariate_regression()",
       "coef.latents_multivariate_regression()",
       "get_results.latents_multivariate_regression()",
@@ -738,11 +743,7 @@
       "plot_group_series()": "draws a plot (ggplot2); returns no numbers",
       "plot_icc()": "draws a plot (ggplot2); returns no numbers",
       "simulate.latents_fmm_two_level()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_growth_two_part()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_known_mixture()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_multivariate_regression()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_survival_mixture()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers"
+      "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers"
     },
     "not_yet": {
       "polish()": "checked against a fit at a tight EM tolerance and by the scores at the polished estimates in tests/testthat/test-polish.R; the comparison with Mplus at full precision (the simulab fixtures) is not yet a declared comparison of this suite",
@@ -762,7 +763,6 @@
       "nobs.latents_fmm_categorical()": "tested in tests/testthat/test-fmm-categorical.R against the fit's own tables; no declared external comparison yet",
       "summary.latents_fmm_categorical()": "tested in tests/testthat/test-fmm-categorical.R against the fit's own tables; no declared external comparison yet",
       "nobs.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
-      "predict.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
       "summary.multilpa_known_class()": "tested in tests/testthat/test-known-class.R against the fit's own tables; no external reference yet",
       "simulate.multilpa_covariates()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
       "simulate.multilpa_transitions()": "tested in tests/testthat/test-simulate.R (the same generator as simulate.multilpa(), which is compared with closed forms and mclust in equivalence/test-simulate-power.R); no declared external comparison of this family yet",
