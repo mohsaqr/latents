@@ -67,10 +67,10 @@ hand_mixture <- function(log_density, proportions) {
 }
 # A fit's estimates from its public tables: per profile the location (the mean
 # of a t profile), the scale matrix, the degrees of freedom or the skew.
-fit_estimates <- function(fit) {
-  profiles <- as.data.frame(fit, what = "profiles")
-  cells <- as.data.frame(fit, what = "covariances")
-  sizes <- as.data.frame(fit, what = "profile_probabilities")
+fit_estimates <- function(fit, read = \(what) as.data.frame(fit, what = what)) {
+  profiles <- read("profiles")
+  cells <- read("covariances")
+  sizes <- read("profile_probabilities")
   lapply(sizes$profile, \(k) {
     one <- profiles[profiles$profile == k, ]
     scale <- matrix(0, nrow(one), nrow(one), dimnames = list(one$variable, one$variable))
@@ -152,64 +152,78 @@ test_that("the skew-normal log likelihood is that of the definition integrated n
                    measure = "relative", quantity = sprintf("log likelihood at the estimates, %s", case$case))
 })
 
+# One case against Mplus. `read` returns a table of the fit by its name, `label`
+# starts the quantities (empty for the tables of as.data.frame()).
+mplus_compare <- function(case, covers, read, label = "") {
+  estimates <- fit_estimates(NULL, read)
+  expected <- mplus$parameters[mplus$parameters$case == case$case, ]
+  statistics <- mplus$fit[mplus$fit$case == case$case, ]
+  # Mplus numbers its classes its own way: matched by the location of `a`.
+  mplus_a <- expected[expected$parameter == "location" & expected$indicator == "a", ]
+  ours_a <- vapply(estimates, \(profile) profile$location[[1L]], numeric(1))
+  order <- vapply(mplus_a$estimate[order(mplus_a$class)], \(value) which.min(abs(ours_a - value)),
+                  integer(1))
+  expect_false(anyDuplicated(order) > 0L)
+  ours <- do.call(rbind, lapply(seq_along(order), \(class) {
+    profile <- estimates[[order[[class]]]]
+    lower <- which(lower.tri(profile$scale, diag = TRUE), arr.ind = TRUE)
+    rbind(
+      data.frame(parameter = "location", class = class, indicator = distribution_vars,
+                 indicator_2 = NA_character_, estimate = profile$location),
+      data.frame(parameter = "scale", class = class, indicator = distribution_vars[lower[, "col"]],
+                 indicator_2 = distribution_vars[lower[, "row"]], estimate = profile$scale[lower]),
+      if (!is.null(profile$skew)) data.frame(parameter = "skew", class = class,
+                                             indicator = distribution_vars,
+                                             indicator_2 = NA_character_, estimate = profile$skew),
+      if (!is.na(profile$df)) data.frame(parameter = "df", class = class, indicator = NA_character_,
+                                         indicator_2 = NA_character_, estimate = profile$df),
+      data.frame(parameter = "proportion", class = class, indicator = NA_character_,
+                 indicator_2 = NA_character_, estimate = profile$proportion))
+  }))
+  key <- \(table) paste(table$parameter, table$class, ifelse(is.na(table$indicator), "", table$indicator),
+                        ifelse(is.na(table$indicator_2), "", table$indicator_2))
+  ours$key <- key(ours)
+  expected$key <- key(expected)
+  ours <- ours[ours$key %in% expected$key, ]
+  table <- read("fit")
+  # Mplus writes 8 significant digits to RESULTS: 5e-5 on a log likelihood of
+  # about -1600. Both programs stop EM on the change of the likelihood; the
+  # estimates then agree to about 1e-4 (a degree of freedom, whose likelihood
+  # is flat, to 1e-3 of its size).
+  expect_reference(table$log_likelihood, statistics$log_likelihood, reference = mplus,
+                   covers = c(covers, if (identical(label, "")) "logLik.latents_lpa_distribution()"),
+                   tolerance = 5e-5,
+                   quantity = sprintf("%slog likelihood, %s", label, case$case))
+  expect_reference(table$n_parameters, statistics$n_parameters, reference = mplus, covers = covers,
+                   tolerance = 0, quantity = sprintf("%snumber of parameters, %s", label, case$case))
+  expect_reference(table$bic, statistics$bic, reference = mplus, covers = covers, tolerance = 1e-4,
+                   quantity = sprintf("%sBIC, %s", label, case$case))
+  moments <- ours$parameter != "df"
+  expect_reference(ours[moments, c("key", "estimate")],
+                   expected[expected$parameter != "df", c("key", "estimate")], key = "key",
+                   reference = mplus, covers = covers, tolerance = 1e-4,
+                   quantity = sprintf("%slocations, scale matrices, skews and proportions, %s", label, case$case))
+  if (any(!moments)) {
+    expect_reference(ours[!moments, c("key", "estimate")],
+                     expected[expected$parameter == "df", c("key", "estimate")], key = "key",
+                     reference = mplus, covers = covers, tolerance = 1e-3, measure = "relative",
+                     quantity = sprintf("%sdegrees of freedom, %s", label, case$case))
+  }
+}
+
 test_that("t and skew-normal profile models agree with Mplus DISTRIBUTION = TDIST and SKEWNORMAL", {
-  covers <- c("lpa()", "as.data.frame.latents_lpa_distribution()")
-  compared <- distribution_cases
-  invisible(lapply(compared, \(case) {
+  invisible(lapply(distribution_cases, \(case) {
     fit <- distribution_fits(case)
-    estimates <- fit_estimates(fit)
-    expected <- mplus$parameters[mplus$parameters$case == case$case, ]
-    statistics <- mplus$fit[mplus$fit$case == case$case, ]
-    # Mplus numbers its classes its own way: matched by the location of `a`.
-    mplus_a <- expected[expected$parameter == "location" & expected$indicator == "a", ]
-    ours_a <- vapply(estimates, \(profile) profile$location[[1L]], numeric(1))
-    order <- vapply(mplus_a$estimate[order(mplus_a$class)], \(value) which.min(abs(ours_a - value)),
-                    integer(1))
-    expect_false(anyDuplicated(order) > 0L)
-    ours <- do.call(rbind, lapply(seq_along(order), \(class) {
-      profile <- estimates[[order[[class]]]]
-      lower <- which(lower.tri(profile$scale, diag = TRUE), arr.ind = TRUE)
-      rbind(
-        data.frame(parameter = "location", class = class, indicator = distribution_vars,
-                   indicator_2 = NA_character_, estimate = profile$location),
-        data.frame(parameter = "scale", class = class, indicator = distribution_vars[lower[, "col"]],
-                   indicator_2 = distribution_vars[lower[, "row"]], estimate = profile$scale[lower]),
-        if (!is.null(profile$skew)) data.frame(parameter = "skew", class = class,
-                                               indicator = distribution_vars,
-                                               indicator_2 = NA_character_, estimate = profile$skew),
-        if (!is.na(profile$df)) data.frame(parameter = "df", class = class, indicator = NA_character_,
-                                           indicator_2 = NA_character_, estimate = profile$df),
-        data.frame(parameter = "proportion", class = class, indicator = NA_character_,
-                   indicator_2 = NA_character_, estimate = profile$proportion))
-    }))
-    key <- \(table) paste(table$parameter, table$class, ifelse(is.na(table$indicator), "", table$indicator),
-                          ifelse(is.na(table$indicator_2), "", table$indicator_2))
-    ours$key <- key(ours)
-    expected$key <- key(expected)
-    ours <- ours[ours$key %in% expected$key, ]
-    table <- as.data.frame(fit, what = "fit")
-    # Mplus writes 8 significant digits to RESULTS: 5e-5 on a log likelihood of
-    # about -1600. Both programs stop EM on the change of the likelihood; the
-    # estimates then agree to about 1e-4 (a degree of freedom, whose likelihood
-    # is flat, to 1e-3 of its size).
-    expect_reference(table$log_likelihood, statistics$log_likelihood, reference = mplus,
-                     covers = c(covers, "logLik.latents_lpa_distribution()"), tolerance = 5e-5,
-                     quantity = sprintf("log likelihood, %s", case$case))
-    expect_reference(table$n_parameters, statistics$n_parameters, reference = mplus, covers = covers,
-                     tolerance = 0, quantity = sprintf("number of parameters, %s", case$case))
-    expect_reference(table$bic, statistics$bic, reference = mplus, covers = covers, tolerance = 1e-4,
-                     quantity = sprintf("BIC, %s", case$case))
-    moments <- ours$parameter != "df"
-    expect_reference(ours[moments, c("key", "estimate")],
-                     expected[expected$parameter != "df", c("key", "estimate")], key = "key",
-                     reference = mplus, covers = covers, tolerance = 1e-4,
-                     quantity = sprintf("locations, scale matrices, skews and proportions, %s", case$case))
-    if (any(!moments)) {
-      expect_reference(ours[!moments, c("key", "estimate")],
-                       expected[expected$parameter == "df", c("key", "estimate")], key = "key",
-                       reference = mplus, covers = covers, tolerance = 1e-3, measure = "relative",
-                       quantity = sprintf("degrees of freedom, %s", case$case))
-    }
+    mplus_compare(case, c("lpa()", "as.data.frame.latents_lpa_distribution()"),
+                  \(what) as.data.frame(fit, what = what))
+  }))
+})
+
+test_that("the tables of summary() agree with Mplus DISTRIBUTION = TDIST and SKEWNORMAL", {
+  invisible(lapply(distribution_cases, \(case) {
+    tables <- summary(distribution_fits(case))
+    mplus_compare(case, "summary.latents_lpa_distribution()", \(what) as.data.frame(tables[[what]]),
+                  label = "summary(): ")
   }))
 })
 
