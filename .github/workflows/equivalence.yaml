@@ -67,6 +67,8 @@ jobs:
             any::poLCA
             any::multilevLCA
             any::depmixS4
+            any::msm
+            any::expm
             any::flexmix
             any::betareg
             any::lcmm
