@@ -285,3 +285,19 @@ test_that("indicators given as a character vector fit the one-level model as bef
   expect_false("log_block_variance.shared" %in% names(coef(flat)))
   expect_identical(flat$vars, small_fit$vars)
 })
+
+test_that("simulate() draws the block factors: items of a block share them, blocks do not", {
+  # A fit whose block factor carries nearly everything (variance 25) and
+  # whose subject factor is the unit one of free loadings, thresholds zero:
+  # two items of a block then agree far more often than items of two blocks.
+  loud <- small_fit
+  loud$parameters$block_variances <- 25
+  loud$parameters$thresholds <- lapply(loud$parameters$thresholds, function(cuts) cuts * 0)
+  drawn <- simulate(loud, seed = 4, n = 4000)
+  responses <- as.data.frame(lapply(drawn[names(small)], function(column) as.integer(factor(column))))
+  agreement <- function(first, second) mean(responses[[first]] == responses[[second]])
+  expect_identical(nrow(responses), 4000L)
+  expect_gt(agreement("t1_i1", "t1_i2"), 0.75)
+  expect_lt(agreement("t1_i1", "t2_i1"), 0.65)
+  expect_identical(simulate(loud, seed = 4, n = 50), simulate(loud, seed = 4, n = 50))
+})

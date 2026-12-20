@@ -81,7 +81,8 @@
 #' each indicator from its family at `lambda_jk f`: a binary or ordinal
 #' response from the category probabilities of the fit's own item response
 #' function (`.fmc_density()`), a count from the Poisson distribution with
-#' log mean `nu_jk + lambda_jk f`.
+#' log mean `nu_jk + lambda_jk f`. A fit with blocks of repeated items adds
+#' each block's factor (variance `omega`) to `f` for the block's items.
 #' @param object A `latents_fmm_categorical` fit.
 #' @param design The fitted data.
 #' @return A list with `data` (the indicators), `profile` (each row's
@@ -94,8 +95,15 @@
   profile <- .latents_draw_rows(matrix(exp(parameters$log_pi), n, spec$n_profiles,
                                        byrow = TRUE))
   f <- stats::rnorm(n, parameters$means[profile], sqrt(parameters$variances[profile]))
+  # With blocks of repeated items, a row has a block factor for each block
+  # beside its own factor, and an item responds to their sum.
+  block_factor <- if (!is.null(spec$blocks)) {
+    matrix(stats::rnorm(n * length(spec$blocks), 0, sqrt(parameters$block_variances)),
+           n, length(spec$blocks))
+  }
   values <- lapply(seq_len(spec$n_items), function(item) {
-    linear <- parameters$loadings[profile, item] * f
+    own <- if (is.null(block_factor)) f else f + block_factor[, spec$block_of[item]]
+    linear <- parameters$loadings[profile, item] * own
     thresholds <- parameters$thresholds[[item]]
     if (identical(spec$family[item], "count")) {
       return(stats::rpois(n, exp(linear + thresholds[profile, 1L])))
