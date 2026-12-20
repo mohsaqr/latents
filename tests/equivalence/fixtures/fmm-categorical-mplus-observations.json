@@ -1,0 +1,31 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "read from the outputs of the kit equivalence/fmm-categorical, mplus/<case>/<case>.out (Number of observations), parity round 2 lane G1",
+    "generated_at": "2026-12-20",
+    "data": "as fixtures/fmm-categorical-mplus.json"
+  },
+  "observations": [
+    {
+      "case": "ex727_irt",
+      "n_observations": 2000
+    },
+    {
+      "case": "ex727_rasch",
+      "n_observations": 2000
+    },
+    {
+      "case": "ex727_equal",
+      "n_observations": 2000
+    },
+    {
+      "case": "dentistry",
+      "n_observations": 3869
+    },
+    {
+      "case": "mixed",
+      "n_observations": 1000
+    }
+  ]
+}

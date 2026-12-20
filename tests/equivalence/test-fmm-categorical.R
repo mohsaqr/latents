@@ -275,3 +275,148 @@ test_that("Mplus's posted ex7.27 log likelihoods are those of its 15-point rule"
                    "point where the rule overstates the integral by 1.45 (latents' integral there",
                    "is -8194.2504, below the maximum)."))
 })
+
+# ---- summary(), its tables and nobs() ---------------------------------------
+#
+# The same fits through the methods of the fit. Latent GOLD's listing states
+# the number of cases, Npar, LL and the criteria based on LL (four decimals;
+# fixtures/fmm-categorical-latentgold-statistics.json); Mplus's output the
+# number of observations (fixtures/fmm-categorical-mplus-observations.json).
+# Both were read from the listings of the kit equivalence/fmm-categorical.
+# The criteria are -2 LL + penalty: twice the log likelihood's tolerance
+# (1e-4) plus half a unit of the fourth decimal.
+
+latentgold_statistics <- reference_fixture("fixtures/fmm-categorical-latentgold-statistics.json")
+mplus_observations <- reference_fixture("fixtures/fmm-categorical-mplus-observations.json")
+
+test_that("summary() carries Latent GOLD's statistics", {
+  covers <- c("fmm()", "summary.latents_fmm_categorical()")
+  printed <- latentgold_statistics$statistics
+  summaries <- lapply(stats::setNames(nm = printed$case), function(case) summary(fits[[case]]))
+  of <- function(field) vapply(summaries, function(s) as.numeric(s[[field]]), numeric(1))
+  expect_s3_class(summaries[[1L]], "summary_latents_fmm_categorical")
+  expect_reference(data.frame(case = printed$case, log_likelihood = of("log_likelihood")),
+                   printed[c("case", "log_likelihood")], reference = latentgold_statistics,
+                   covers = covers, quantity = "log likelihood in summary()",
+                   tolerance = 1e-4 + 5e-5, key = "case")
+  expect_reference(data.frame(case = printed$case, aic = of("aic"), bic = of("bic"),
+                              sabic = of("sabic")),
+                   printed[c("case", "aic", "bic", "sabic")], reference = latentgold_statistics,
+                   covers = covers, quantity = "AIC, BIC and SABIC in summary()",
+                   tolerance = 2e-4 + 5e-5, key = "case")
+  expect_reference(data.frame(case = printed$case, n_parameters = of("n_parameters"),
+                              n_observations = of("n_observations")),
+                   data.frame(case = printed$case, n_parameters = printed$n_parameters,
+                              n_observations = printed$n_cases),
+                   reference = latentgold_statistics, covers = covers,
+                   quantity = "free parameters and cases in summary()", tolerance = 0, key = "case")
+})
+
+test_that("the tables of a summary carry Mplus's class shares and Latent GOLD's fit", {
+  covers <- c("fmm()", "get_results.summary_latents_fmm_categorical()")
+  # The shares in increasing order do not depend on the numbering of the
+  # classes: plogis() of Mplus's class logit and its complement. The slope of
+  # plogis() is at most 1/4: a quarter of the estimates' tolerance.
+  shares <- lapply(close_cases, function(case) {
+    logit <- mplus$cases[[case]]$estimates[["logit.profile_2"]]
+    table <- get_results(summary(fits[[case]]), "profile_probabilities")
+    list(ours = data.frame(key = paste(case, c("smaller", "larger")),
+                           share = sort(table$probability)),
+         theirs = data.frame(key = paste(case, c("smaller", "larger")),
+                             share = sort(c(stats::plogis(logit), 1 - stats::plogis(logit)))))
+  })
+  expect_reference(do.call(rbind, lapply(shares, `[[`, "ours")),
+                   do.call(rbind, lapply(shares, `[[`, "theirs")), reference = mplus,
+                   covers = covers, quantity = "class shares in the summary's profile_probabilities",
+                   tolerance = 0.01 / 4, key = "key")
+  printed <- latentgold_statistics$statistics
+  tables <- lapply(stats::setNames(nm = printed$case), function(case) {
+    get_results(summary(fits[[case]]), "fit")
+  })
+  expect_reference(data.frame(case = printed$case,
+                              log_likelihood = vapply(tables, function(t) t$log_likelihood, numeric(1))),
+                   printed[c("case", "log_likelihood")], reference = latentgold_statistics,
+                   covers = covers, quantity = "log likelihood in the summary's fit table",
+                   tolerance = 1e-4 + 5e-5, key = "case")
+  expect_reference(data.frame(case = printed$case,
+                              n_parameters = vapply(tables, function(t) as.numeric(t$n_parameters), numeric(1))),
+                   data.frame(case = printed$case, n_parameters = printed$n_parameters),
+                   reference = latentgold_statistics, covers = covers,
+                   quantity = "free parameters in the summary's fit table", tolerance = 0,
+                   key = "case")
+})
+
+test_that("as.data.frame() of a summary carries Mplus's estimates and robust errors", {
+  covers <- c("fmm()", "as.data.frame.summary_latents_fmm_categorical()")
+  # The coefficient table is in the fit's own numbering of the profiles.
+  # Where every parameter belongs to one profile, the other numbering is the
+  # same rows under the other profile's names with the class logit's sign
+  # changed: Mplus's values are put under the fit's names that way. A case is
+  # compared when that renaming is the whole of aligned()'s change of order
+  # (not with shared thresholds, whose values move with the factor mean).
+  renamed <- function(names) {
+    sub("profile_0", "profile_2", sub("profile_2", "profile_1",
+                                      sub("profile_1", "profile_0", names)))
+  }
+  in_fit_order <- function(case, values) {
+    theta <- coef(fits[[case]])
+    reference <- unlist(mplus$cases[[case]]$estimates)
+    moved <- aligned(fits[[case]], reference)$estimate
+    if (isTRUE(all.equal(moved, unname(theta), tolerance = 1e-12))) return(values[names(theta)])
+    counterpart <- renamed(names(theta))
+    counterpart[names(theta) == "logit.profile_2"] <- "logit.profile_2"
+    sign <- ifelse(names(theta) == "logit.profile_2", -1, 1)
+    if (!all(counterpart %in% names(theta)) ||
+        !isTRUE(all.equal(moved, unname(sign * theta[counterpart]), tolerance = 1e-8))) {
+      return(NULL)
+    }
+    # Mplus's value of the fit's parameter `name` is its value of the
+    # counterpart: reference[name'] with name the counterpart of name'.
+    at <- match(names(theta), counterpart)
+    stats::setNames(values[names(theta)[at]], names(theta))
+  }
+  compared <- Filter(function(case) {
+    !is.null(in_fit_order(case, unlist(mplus$cases[[case]]$estimates)))
+  }, close_cases)
+  expect_gt(length(compared), 0L)
+  invisible(lapply(compared, function(case) {
+    theta <- coef(fits[[case]])
+    sign <- ifelse(names(theta) == "logit.profile_2" &
+                     !isTRUE(all.equal(aligned(fits[[case]],
+                                               unlist(mplus$cases[[case]]$estimates))$estimate,
+                                       unname(theta), tolerance = 1e-12)), -1, 1)
+    reference <- sign * in_fit_order(case, unlist(mplus$cases[[case]]$estimates))
+    table <- as.data.frame(summary(fits[[case]], vcov_type = "robust"))
+    stopifnot("the table's rows are the fit's parameters" =
+                identical(table$parameter, names(theta)))
+    expect_reference(table$estimate, unname(reference), reference = mplus, covers = covers,
+                     quantity = sprintf("estimates in as.data.frame(summary()), %s", case),
+                     tolerance = 0.01, key = table$parameter)
+    errors <- mplus$cases[[case]]$standard_errors
+    if (!is.null(errors)) {
+      n <- fits[[case]]$n_observations
+      expect_reference(table$standard_error * sqrt((n - 1) / n),
+                       unname(in_fit_order(case, unlist(errors))),
+                       reference = mplus, covers = covers,
+                       quantity = sprintf("robust (MLR) standard errors in as.data.frame(summary(vcov_type = \"robust\")), %s", case),
+                       tolerance = 0.02, measure = "relative", key = table$parameter,
+                       note = "latents' robust errors times sqrt((n - 1) / n): Mplus's MLR has no CR1 factor")
+    }
+  }))
+})
+
+test_that("nobs() is the number of cases Latent GOLD and Mplus count", {
+  covers <- c("fmm()", "nobs.latents_fmm_categorical()")
+  printed <- latentgold_statistics$statistics
+  expect_reference(data.frame(case = printed$case,
+                              n = vapply(printed$case, function(case) as.numeric(stats::nobs(fits[[case]])), numeric(1))),
+                   data.frame(case = printed$case, n = printed$n_cases),
+                   reference = latentgold_statistics, covers = covers,
+                   quantity = "number of cases", tolerance = 0, key = "case")
+  counted <- mplus_observations$observations
+  expect_reference(data.frame(case = counted$case,
+                              n = vapply(counted$case, function(case) as.numeric(stats::nobs(fits[[case]])), numeric(1))),
+                   data.frame(case = counted$case, n = counted$n_observations),
+                   reference = mplus_observations, covers = covers,
+                   quantity = "number of observations", tolerance = 0, key = "case")
+})

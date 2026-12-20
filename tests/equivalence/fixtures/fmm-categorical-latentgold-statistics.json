@@ -1,0 +1,56 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "read from the listings of the kit equivalence/fmm-categorical, latentgold/returned/<case>.lst (Number of cases, Npar, LL, and BIC, AIC and SABIC based on LL), parity round 2 lane G1",
+    "generated_at": "2026-12-20",
+    "data": "as fixtures/fmm-categorical-latentgold.json"
+  },
+  "statistics": [
+    {
+      "case": "ex727_irt",
+      "n_cases": 2000,
+      "n_parameters": 33,
+      "log_likelihood": -8193.988,
+      "bic": 16638.8057,
+      "aic": 16453.976,
+      "sabic": 16533.9629
+    },
+    {
+      "case": "ex727_rasch",
+      "n_cases": 2000,
+      "n_parameters": 19,
+      "log_likelihood": -8226.2287,
+      "bic": 16596.8746,
+      "aic": 16490.4575,
+      "sabic": 16536.5106
+    },
+    {
+      "case": "ex727_equal",
+      "n_cases": 2000,
+      "n_parameters": 19,
+      "log_likelihood": -8627.3029,
+      "bic": 17399.0229,
+      "aic": 17292.6057,
+      "sabic": 17338.6588
+    },
+    {
+      "case": "dentistry",
+      "n_cases": 3869,
+      "n_parameters": 16,
+      "log_likelihood": -7408.6441,
+      "bic": 14949.4603,
+      "aic": 14849.2882,
+      "sabic": 14898.6197
+    },
+    {
+      "case": "mixed_adjacent",
+      "n_cases": 1000,
+      "n_parameters": 31,
+      "log_likelihood": -6750.0551,
+      "bic": 13714.2506,
+      "aic": 13562.1102,
+      "sabic": 13615.7929
+    }
+  ]
+}
