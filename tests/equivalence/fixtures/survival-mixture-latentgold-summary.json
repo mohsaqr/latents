@@ -1,0 +1,89 @@
+{
+  "runs": [
+    {
+      "run": "exponential2aft",
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2"],
+      "n_parameters": 6,
+      "bic": 3322.7172,
+      "aic": 3294.6096,
+      "sabic": 3303.6639,
+      "classification_error": 0.11730519913357,
+      "entropy": 212.189176957502,
+      "icl_bic": 3747.09558673322,
+      "modal": [312.16181160337, 64.0059709102254, 29.8381883966303, 393.994029089774],
+      "sizes": [0.470209728141994, 0.529790271858007],
+      "z_values": [1.1332, -7.8664, 39.8023, 0.062, -6.028, 12.1692],
+      "p_values": [0.26, 3.7e-15, 0, 0.95, 1.7e-09, 4.5e-34]
+    },
+    {
+      "run": "weibull2aft",
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "n_parameters": 8,
+      "bic": 3209.8054,
+      "aic": 3172.3285,
+      "sabic": 3184.401,
+      "classification_error": 0.0607732069997682,
+      "entropy": 107.90594242526,
+      "icl_bic": 3425.61732201539,
+      "modal": [326.464154660612, 26.0827202604263, 22.5358453393882, 424.917279739573],
+      "sizes": [0.440683593651297, 0.559316406348702],
+      "z_values": [3.1834, -8.4869, 107.7378, 18.2362, -15.9689, 24.9345, 18.2749, 24.9369],
+      "p_values": [0.0015, 2.1e-17, 0, 2.7e-74, 2.1e-57, 3.1e-137, 1.3e-74, 3e-137]
+    },
+    {
+      "run": "lognormal2",
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "n_parameters": 8,
+      "bic": 3284.8848,
+      "aic": 3247.4079,
+      "sabic": 3259.4804,
+      "classification_error": 0.0505666904090776,
+      "entropy": 91.9310739144637,
+      "icl_bic": 3468.74696431348,
+      "modal": [299.016660436605, 17.4700127638671, 22.9833395633949, 460.529987236133],
+      "sizes": [0.39560834150059, 0.604391658499411],
+      "z_values": [5.6224, -9.5473, 103.1241, 20.5085, -13.1028, 22.9889, 8.9178, 13.472],
+      "p_values": [1.9e-08, 1.3e-21, 0, 1.8e-93, 3.2e-39, 6e-117, 4.8e-19, 2.3e-41]
+    },
+    {
+      "run": "loglogistic2",
+      "order": ["membership intercept", "membership z", "intercept 1", "intercept 2", "x 1", "x 2", "shape 1", "shape 2"],
+      "n_parameters": 8,
+      "bic": 3692.7892,
+      "aic": 3655.3123,
+      "sabic": 3667.3848,
+      "classification_error": 0.122946022082986,
+      "entropy": 220.534505679036,
+      "icl_bic": 4133.85823234691,
+      "modal": [269.110928654208, 52.4677463205969, 45.8890713457922, 432.532253679403],
+      "sizes": [0.401973343718506, 0.598026656281494],
+      "z_values": [3.5257, -7.4918, 45.1286, 10.7186, -10.1323, 12.9564, 11.2829, 18.3573],
+      "p_values": [0.00042, 6.8e-14, 0, 8.3e-27, 4e-24, 2.2e-38, 1.6e-29, 2.9e-75]
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-mixture-latentgold-summary.R",
+    "generated_at": "2026-12-20T22:48:47+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-aft-exponential.csv",
+        "sha256": "25e91b0ec3beccb62c14f5fc0994b2e02e24c2b3b5d6b106ae942e1806c8d1bc"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull.csv",
+        "sha256": "f1439be698c79bb1a4b450d0b9653c4dd6f63c10dee4f5dbed65f8cbfb4acdac"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-lognormal.csv",
+        "sha256": "8b6f3b4f80c96afc8227c69035220cf0fd2c17963c996d172089ca3a864f03dc"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-loglogistic.csv",
+        "sha256": "8853aef5560c9159824ee61af43c24609f7708ee2104b6efdb2e23d6c0a7d65b"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine, kit equivalence/survival-mixtures/latentgold (*.lgs; returned/*.lst and returned/*_write.txt, copied to equivalence/survival-predict/latentgold)"
+  }
+}

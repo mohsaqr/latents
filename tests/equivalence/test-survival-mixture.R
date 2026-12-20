@@ -553,3 +553,471 @@ test_that("the discrete-time likelihood is the latent class model of the period 
                    covers = discrete_covers, tolerance = 1e-12,
                    quantity = "survival as the running product of one minus the hazards")
 })
+
+# summary() and its tables, predict(), and the discrete-time fit's own
+# as.data.frame() and vcov(): the numbers read through each method.
+
+summary_covers <- c("mixture_regression()", "summary.latents_survival_mixture()")
+summary_frame_covers <- c(summary_covers, "as.data.frame.summary_latents_survival_mixture()")
+summary_table_covers <- c(summary_covers, "get_results.summary_latents_survival_mixture()")
+predict_covers <- c("mixture_regression()", "predict.latents_survival_mixture()")
+
+test_that("the summary of one accelerated failure time class is summary(survreg)'s", {
+  skip_without_reference("survival")
+  invisible(lapply(aft_families, function(family) {
+    data <- survival_data(paste0("aft-", family))
+    fit <- mixture_regression(Surv(time, event) ~ x + z, data, n_classes = 1, family = family)
+    reference <- survival::survreg(survival::Surv(time, event) ~ x + z, data = data,
+                                   dist = family)
+    expected <- summary(reference)$table
+    key <- c("(Intercept)", "x", "z")
+    described <- summary(fit)
+    ours <- as.data.frame(described)
+    ours <- ours[match(key, ours$term), ]
+    # The tolerances of the coefficients and errors of the fit (above).
+    expect_reference(ours$estimate, unname(expected[key, "Value"]), reference = "survival",
+                     covers = summary_frame_covers, tolerance = 1e-6, key = key,
+                     quantity = sprintf("summary: coefficients, one %s class", family))
+    expect_reference(ours$std_error, unname(expected[key, "Std. Error"]),
+                     reference = "survival", covers = summary_frame_covers, tolerance = 1e-5,
+                     measure = "relative", key = key,
+                     quantity = sprintf("summary: standard errors, one %s class", family))
+    expect_reference(ours$statistic, unname(expected[key, "z"]), reference = "survival",
+                     covers = summary_frame_covers, tolerance = 1e-5, measure = "relative",
+                     key = key, quantity = sprintf("summary: z statistics, one %s class", family))
+    expect_reference(ours$p_value, unname(expected[key, "p"]), reference = "survival",
+                     covers = summary_frame_covers, tolerance = 1e-6, key = key,
+                     quantity = sprintf("summary: two-sided p-values, one %s class", family))
+    # A level other than the default one.
+    limits <- as.data.frame(summary(fit, level = 0.9))
+    limits <- limits[match(key, limits$term), ]
+    expect_reference(c(limits$conf_low, limits$conf_high),
+                     as.vector(stats::confint(reference, level = 0.9)[key, ]),
+                     reference = "survival", covers = summary_frame_covers, tolerance = 1e-5,
+                     quantity = sprintf("summary(level = 0.9): Wald limits, one %s class", family))
+    # survreg's robust errors are the sandwich without latents' n / (n - 1).
+    robust <- survival::survreg(survival::Surv(time, event) ~ x + z, data = data,
+                                dist = family, robust = TRUE)
+    sandwich <- as.data.frame(summary(fit, vcov_type = "robust"))
+    sandwich <- sandwich[match(key, sandwich$term), ]
+    n <- nrow(data)
+    expect_reference(sandwich$std_error * sqrt((n - 1) / n),
+                     unname(sqrt(diag(stats::vcov(robust)))[key]), reference = "survival",
+                     covers = summary_frame_covers, tolerance = 1e-5, measure = "relative",
+                     key = key,
+                     quantity = sprintf("summary(vcov_type = \"robust\"): standard errors, one %s class",
+                                        family))
+    statistics <- as.data.frame(get_results(described, "fit"))
+    degrees <- attr(stats::logLik(reference), "df")
+    expect_reference(
+      c(statistics$log_likelihood, statistics$n_parameters, statistics$aic, statistics$bic,
+        statistics$n_events),
+      c(reference$loglik[[2L]], degrees, stats::AIC(reference),
+        -2 * reference$loglik[[2L]] + log(n) * degrees, sum(data$event)),
+      reference = "survival", covers = summary_table_covers, tolerance = 1e-8,
+      measure = "relative",
+      key = c("log likelihood", "parameters", "AIC", "BIC", "events"),
+      quantity = sprintf("summary: fit statistics, one %s class", family))
+    if (!identical(family, "exponential")) {
+      scale <- as.data.frame(get_results(described, "scales"))
+      scale <- scale[scale$parameter == "scale", ]
+      log_scale <- expected["Log(scale)", ]
+      expect_reference(
+        c(scale$estimate, scale$conf_low, scale$conf_high),
+        unname(exp(log_scale[["Value"]] +
+                     c(0, -1, 1) * stats::qnorm(0.975) * log_scale[["Std. Error"]])),
+        reference = "survival", covers = summary_table_covers, tolerance = 1e-5,
+        key = c("scale", "lower limit", "upper limit"),
+        quantity = sprintf("summary: scale of log time and its limits, one %s class", family))
+    }
+  }))
+})
+
+latentgold_summary <- reference_fixture("fixtures/survival-mixture-latentgold-summary.json")
+latentgold_runs <- c(exponential = "exponential2aft", weibull = "weibull2aft",
+                     lognormal = "lognormal2", loglogistic = "loglogistic2")
+latentgold_extra <- function(name) {
+  at <- match(name, latentgold_summary$runs$run)
+  values <- lapply(latentgold_summary$runs, function(column) column[[at]])
+  # The modal table by row: latent class in rows, assigned class in columns.
+  values$modal <- matrix(values$modal, 2L, 2L, byrow = TRUE)
+  values
+}
+# latents' classes in the order of Latent GOLD's clusters: its Cluster 1 is
+# the class with the nearer intercept (as latentgold_metric() above).
+latentgold_classes <- function(fit, run) {
+  intercepts <- coef(fit)[c("class_1:(Intercept)", "class_2:(Intercept)")]
+  first <- which.min(abs(intercepts - run$values[["intercept 1"]]))
+  c(first, 3L - first)
+}
+
+test_that("the summary's tables of two accelerated failure time classes are Latent GOLD 6.1's", {
+  invisible(lapply(aft_families, function(family) {
+    data <- survival_data(paste0("aft-", family))
+    fit <- two_class_fit(data, family)
+    run <- latentgold_run(latentgold_runs[[family]])
+    extra <- latentgold_extra(latentgold_runs[[family]])
+    classes <- latentgold_classes(fit, run)
+    sign <- if (classes[[1L]] == 1L) 1 else -1
+    described <- summary(fit)
+    table <- as.data.frame(described)
+    at <- match(paste(rep(sprintf("class_%d", classes), 2L),
+                      rep(c("(Intercept)", "x"), each = 2L)),
+                paste(table$class, table$term))
+    key <- c("intercept 1", "intercept 2", "x 1", "x 2")
+    expect_reference(table$estimate[at], unname(run$values[key]), reference = latentgold,
+                     covers = summary_frame_covers, tolerance = 1e-4, key = key,
+                     quantity = sprintf("summary: coefficients of log time, two %s classes",
+                                        family))
+    expect_reference(table$std_error[at], unname(run$errors[key]), reference = latentgold,
+                     covers = summary_frame_covers, tolerance = 1e-3, measure = "relative",
+                     key = key,
+                     quantity = sprintf("summary: standard errors, two %s classes", family))
+    # Latent GOLD lists z-values to four decimals (half a unit: 5e-5); the
+    # estimates of the two programs agree to seven digits, so a z of 100
+    # agrees to 1e-4 of its size: scaled by the larger of one and the z.
+    z <- stats::setNames(extra$z_values, extra$order)
+    expect_reference(table$statistic[at], unname(z[key]), reference = latentgold_summary,
+                     covers = summary_frame_covers, tolerance = 1e-4, measure = "scaled",
+                     key = key,
+                     quantity = sprintf("summary: z statistics, two %s classes", family))
+    membership <- as.data.frame(get_results(described, "membership"))
+    membership <- membership[match(c("(Intercept)", "z"), membership$term), ]
+    logits <- c("membership intercept", "membership z")
+    expect_reference(sign * membership$estimate, unname(run$values[logits]),
+                     reference = latentgold, covers = summary_table_covers, tolerance = 1e-4,
+                     key = logits,
+                     quantity = sprintf("summary: membership logits, two %s classes", family))
+    expect_reference(membership$std_error, unname(run$errors[logits]), reference = latentgold,
+                     covers = summary_table_covers, tolerance = 1e-3, measure = "relative",
+                     key = logits,
+                     quantity = sprintf("summary: errors of the membership logits, two %s classes",
+                                        family))
+    expect_reference(sign * membership$statistic, unname(z[logits]),
+                     reference = latentgold_summary, covers = summary_table_covers,
+                     tolerance = 1e-4, measure = "scaled", key = logits,
+                     quantity = sprintf("summary: z of the membership logits, two %s classes",
+                                        family))
+    # Listed to two significant digits: half a unit of the second is at most
+    # five percent. A p-value below the smallest double is listed and is zero here.
+    p <- stats::setNames(extra$p_values, extra$order)
+    expect_reference(membership$p_value, unname(p[logits]), reference = latentgold_summary,
+                     covers = summary_table_covers, tolerance = 0.05, measure = "relative",
+                     key = logits,
+                     quantity = sprintf("summary: p-values of the membership logits, two %s classes",
+                                        family))
+    statistics <- as.data.frame(get_results(described, "fit"))
+    # BIC, AIC and SABIC as listed (four decimals); ICL-BIC from the write file.
+    expect_reference(c(statistics$n_parameters, statistics$aic, statistics$bic,
+                       statistics$sabic),
+                     c(extra$n_parameters, extra$aic, extra$bic, extra$sabic),
+                     reference = latentgold_summary, covers = summary_table_covers,
+                     tolerance = 1e-4, key = c("parameters", "AIC", "BIC", "SABIC"),
+                     quantity = sprintf("summary: information criteria, two %s classes", family))
+    expect_reference(statistics$icl, extra$icl_bic, reference = latentgold_summary,
+                     covers = summary_table_covers, tolerance = 1e-4,
+                     quantity = sprintf("summary: ICL (Latent GOLD's ICL-BIC), two %s classes",
+                                        family))
+    shares <- as.data.frame(get_results(described, "classes"))[classes, ]
+    assigned <- colSums(extra$modal)
+    expect_reference(c(shares$share, shares$count, shares$n_assigned, shares$mean_posterior),
+                     c(extra$sizes, rowSums(extra$modal), assigned, diag(extra$modal) / assigned),
+                     reference = latentgold_summary, covers = summary_table_covers,
+                     tolerance = 1e-4,
+                     key = paste(rep(c("share", "expected count", "rows assigned",
+                                       "average posterior of the assigned"), each = 2L),
+                                 rep(c("Cluster 1", "Cluster 2"), 4L)),
+                     quantity = sprintf("summary: class table, two %s classes", family))
+    if (!identical(family, "exponential")) {
+      scales <- as.data.frame(get_results(described, "scales"))
+      scales <- scales[scales$parameter == "scale", ]
+      scales <- scales[match(sprintf("class_%d", classes), scales$class), ]
+      # Latent GOLD's shape is one over the scale; its log-normal variance the square.
+      ours <- if (identical(family, "lognormal")) scales$estimate^2 else 1 / scales$estimate
+      expect_reference(ours, unname(run$values[c("shape 1", "shape 2")]),
+                       reference = latentgold, covers = summary_table_covers, tolerance = 1e-4,
+                       key = c("shape 1", "shape 2"),
+                       quantity = sprintf("summary: scales in Latent GOLD's metric, two %s classes",
+                                          family))
+    }
+  }))
+})
+
+test_that("predicted survival of one class at new rows is survreg's and survfit(coxph)'s", {
+  skip_without_reference("survival")
+  new <- data.frame(x = c(-1, 0, 0.5, 2), z = c(1, -0.5, 0, 0.3))
+  times <- c(0.5, 2, 5, 10)
+  invisible(lapply(aft_families, function(family) {
+    data <- survival_data(paste0("aft-", family))
+    fit <- mixture_regression(Surv(time, event) ~ x + z, data, n_classes = 1, family = family)
+    reference <- survival::survreg(survival::Surv(time, event) ~ x + z, data = data,
+                                   dist = family)
+    linear <- unname(stats::predict(reference, newdata = new, type = "lp"))
+    ours <- predict(fit, newdata = new, type = "survival", times = times)
+    expect_reference(ours$survival,
+                     1 - survival::psurvreg(rep(times, each = nrow(new)),
+                                            mean = rep(linear, length(times)),
+                                            scale = reference$scale, distribution = family),
+                     reference = "survival", covers = predict_covers, tolerance = 1e-6,
+                     key = sprintf("row %d, t = %s", ours$row, ours$time),
+                     quantity = sprintf("predict(type = \"survival\") at new rows, one %s class",
+                                        family))
+    fitted <- predict(fit, type = "survival", times = 2)
+    expect_reference(fitted$survival,
+                     1 - survival::psurvreg(2, mean = unname(reference$linear.predictors),
+                                            scale = reference$scale, distribution = family),
+                     reference = "survival", covers = predict_covers, tolerance = 1e-6,
+                     quantity = sprintf("predict(type = \"survival\") of the fitted rows at t = 2, one %s class",
+                                        family))
+  }))
+  invisible(lapply(c("aft-weibull", "aft-weibull-tied"), function(name) {
+    data <- survival_data(name)
+    fit <- mixture_regression(Surv(time, event) ~ x + z, data, n_classes = 1, family = "cox")
+    reference <- survival::coxph(survival::Surv(time, event) ~ x + z, data = data,
+                                 ties = "breslow")
+    at <- unname(stats::quantile(data$time, c(0.1, 0.3, 0.5, 0.7)))
+    curve <- summary(survival::survfit(reference, newdata = new), times = at)
+    ours <- predict(fit, newdata = new, type = "survival", times = at)
+    # survfit's matrix has a row per time and a column per new row.
+    expect_reference(ours$survival, as.vector(t(curve$surv)), reference = "survival",
+                     covers = predict_covers, tolerance = 1e-7,
+                     key = sprintf("row %d, time %d", ours$row,
+                                   rep(seq_along(at), each = nrow(new))),
+                     quantity = sprintf("predict(type = \"survival\") at new rows, Cox, %s", name))
+  }))
+})
+
+# Latent GOLD's estimates of a two-class run as the parameters of its model:
+# coefficients of log time, the scale of log time and the membership logits.
+latentgold_model <- function(run, family) {
+  scale <- if (identical(family, "exponential")) c(1, 1) else {
+    shape <- unname(run$values[c("shape 1", "shape 2")])
+    if (identical(family, "lognormal")) sqrt(shape) else 1 / shape
+  }
+  list(intercept = unname(run$values[c("intercept 1", "intercept 2")]),
+       slope = unname(run$values[c("x 1", "x 2")]), scale = scale,
+       logit = unname(run$values[c("membership intercept", "membership z")]))
+}
+
+test_that("predictions of two accelerated failure time classes are Latent GOLD 6.1's", {
+  skip_without_reference("survival")
+  new <- data.frame(x = c(-1, 0, 0.5, 2), z = c(1, -0.5, 0, 0.3))
+  times <- c(0.5, 2, 5, 10)
+  invisible(lapply(aft_families, function(family) {
+    data <- survival_data(paste0("aft-", family))
+    fit <- two_class_fit(data, family)
+    run <- latentgold_run(latentgold_runs[[family]])
+    extra <- latentgold_extra(latentgold_runs[[family]])
+    classes <- latentgold_classes(fit, run)
+    # The classification table of Latent GOLD: the posteriors of each latent
+    # class summed over the rows assigned to each class. It is a sum over 800
+    # rows of posteriors that agree as the estimates do.
+    cross <- function(posterior, assigned) {
+      vapply(classes, function(to) {
+        vapply(classes, function(latent) {
+          sum(posterior[[sprintf("probability_class_%d", latent)]][assigned == to])
+        }, numeric(1))
+      }, numeric(2))
+    }
+    key <- c("latent 1, assigned 1", "latent 2, assigned 1", "latent 1, assigned 2",
+             "latent 2, assigned 2")
+    posterior <- predict(fit, type = "posterior")
+    modal <- predict(fit, type = "class")
+    expect_reference(as.vector(cross(posterior, modal$class)), as.vector(extra$modal),
+                     reference = latentgold_summary, covers = predict_covers, tolerance = 1e-3,
+                     key = key,
+                     quantity = sprintf("predict(): modal classification table of the fitted rows, two %s classes",
+                                        family))
+    expect_reference(1 - mean(modal$posterior), extra$classification_error,
+                     reference = latentgold_summary, covers = predict_covers, tolerance = 1e-6,
+                     quantity = sprintf("predict(type = \"class\"): classification error, two %s classes",
+                                        family))
+    # The same rows given as new data are classified from the estimates alone.
+    scored <- predict(fit, newdata = data, type = "posterior")
+    expect_reference(as.vector(cross(scored, predict(fit, newdata = data)$class)),
+                     as.vector(extra$modal), reference = latentgold_summary,
+                     covers = predict_covers, tolerance = 1e-3, key = key,
+                     quantity = sprintf("predict(newdata): modal classification table, two %s classes",
+                                        family))
+    # The survival of a new row under Latent GOLD's estimates, the classes
+    # weighted by its membership probabilities, with survival's distributions.
+    model <- latentgold_model(run, family)
+    second <- stats::plogis(model$logit[[1L]] + model$logit[[2L]] * new$z)
+    weight <- cbind(1 - second, second)
+    by_class <- vapply(1:2, function(class) {
+      1 - survival::psurvreg(rep(times, each = nrow(new)),
+                             mean = rep(model$intercept[[class]] + model$slope[[class]] * new$x,
+                                        length(times)),
+                             scale = model$scale[[class]], distribution = family)
+    }, numeric(nrow(new) * length(times)))
+    ours <- predict(fit, newdata = new, type = "survival", times = times)
+    labels <- sprintf("row %d, t = %s", ours$row, ours$time)
+    expect_reference(ours$survival,
+                     rowSums(weight[rep(seq_len(nrow(new)), length(times)), ] * by_class),
+                     reference = latentgold, covers = predict_covers, tolerance = 1e-5,
+                     key = labels,
+                     note = "Latent GOLD's estimates through survival::psurvreg",
+                     quantity = sprintf("predict(type = \"survival\") at new rows, two %s classes",
+                                        family))
+    expect_reference(
+      c(ours[[sprintf("survival_class_%d", classes[[1L]])]],
+        ours[[sprintf("survival_class_%d", classes[[2L]])]]),
+      as.vector(by_class), reference = latentgold, covers = predict_covers, tolerance = 1e-5,
+      key = paste(rep(c("Cluster 1", "Cluster 2"), each = length(labels)), labels),
+      note = "Latent GOLD's estimates through survival::psurvreg",
+      quantity = sprintf("predict(type = \"survival\"): class survival at new rows, two %s classes",
+                         family))
+  }))
+})
+
+discrete_frame_covers <- c("mixture_regression()", "as.data.frame.latents_discrete_survival()")
+discrete_vcov_covers <- c("mixture_regression()", "vcov.latents_discrete_survival()")
+
+test_that("one discrete-time class: as.data.frame() and vcov() are glm's on the person-period rows", {
+  skip_without_reference("numDeriv")
+  data <- survival_data("discrete")
+  fit <- mixture_regression(Surv(period, event) ~ x, data, n_classes = 1,
+                            family = "discrete_survival")
+  # One row per person and period at risk; the event is in the last one.
+  rows <- data[rep(seq_len(nrow(data)), data$period), c("period", "event", "x")]
+  rows$at <- sequence(data$period)
+  rows$y <- as.integer(rows$at == rows$period & rows$event == 1)
+  reference <- stats::glm(y ~ 0 + factor(at) + x, family = stats::binomial(), data = rows,
+                          control = stats::glm.control(epsilon = 1e-12, maxit = 100))
+  expected <- summary(reference)$coefficients
+  key <- c(sprintf("period %d", 1:5), "x")
+  table <- as.data.frame(fit)
+  stopifnot("a row per period and one of x" = nrow(table) == 6L,
+            "periods first, then x" = identical(table$term[[6L]], "x"))
+  expect_reference(table$estimate, unname(expected[, "Estimate"]), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-6, key = key,
+                   quantity = "as.data.frame(): hazard logits and slope, one discrete-time class")
+  expect_reference(table$std_error, unname(expected[, "Std. Error"]), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-5, measure = "relative",
+                   key = key, quantity = "as.data.frame(): standard errors, one discrete-time class")
+  expect_reference(table$statistic, unname(expected[, "z value"]), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-5, measure = "relative",
+                   key = key, quantity = "as.data.frame(): z statistics, one discrete-time class")
+  expect_reference(c(table$conf_low, table$conf_high),
+                   as.vector(stats::confint.default(reference)), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-5,
+                   quantity = "as.data.frame(): 95% Wald limits, one discrete-time class")
+  expect_reference(as.vector(vcov(fit)), as.vector(stats::vcov(reference)),
+                   reference = "stats", covers = discrete_vcov_covers, tolerance = 1e-7,
+                   quantity = "vcov(): covariance of the estimates, one discrete-time class")
+  # The hazard of each period at the mean of x, its logit's error and limits.
+  at_mean <- data.frame(at = 1:5, x = mean(data$x))
+  link <- stats::predict(reference, newdata = at_mean, type = "link", se.fit = TRUE)
+  hazards <- as.data.frame(fit, what = "hazards")
+  periods <- sprintf("period %d", 1:5)
+  expect_reference(c(hazards$at_risk, hazards$events),
+                   c(as.vector(table(rows$at)), as.vector(tapply(rows$y, rows$at, sum))),
+                   reference = "stats", covers = discrete_frame_covers, tolerance = 0,
+                   quantity = "as.data.frame(what = \"hazards\"): persons at risk and events")
+  expect_reference(hazards$hazard, unname(stats::plogis(link$fit)), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-7, key = periods,
+                   quantity = "as.data.frame(what = \"hazards\"): hazards at the mean of x")
+  expect_reference(hazards$std_error, unname(link$se.fit), reference = "stats",
+                   covers = discrete_frame_covers, tolerance = 1e-5, measure = "relative",
+                   key = periods,
+                   quantity = "as.data.frame(what = \"hazards\"): errors of the hazard logits")
+  expect_reference(c(hazards$conf_low, hazards$conf_high),
+                   unname(stats::plogis(c(link$fit - stats::qnorm(0.975) * link$se.fit,
+                                          link$fit + stats::qnorm(0.975) * link$se.fit))),
+                   reference = "stats", covers = discrete_frame_covers, tolerance = 1e-6,
+                   quantity = "as.data.frame(what = \"hazards\"): 95% limits of the hazards")
+  # Survival after each period and its limits on the log(-log) scale, the
+  # delta method with a numerical derivative of glm's estimates.
+  design <- stats::model.matrix(~ 0 + factor(at) + x, at_mean)
+  log_cumulative <- function(theta) {
+    log(-cumsum(stats::plogis(-as.vector(design %*% theta), log.p = TRUE)))
+  }
+  center <- log_cumulative(stats::coef(reference))
+  jacobian <- numDeriv::jacobian(log_cumulative, stats::coef(reference))
+  spread <- sqrt(diag(jacobian %*% stats::vcov(reference) %*% t(jacobian)))
+  survival <- as.data.frame(fit, what = "survival")
+  expect_reference(c(survival$survival, survival$conf_low, survival$conf_high),
+                   exp(-exp(c(center, center + stats::qnorm(0.975) * spread,
+                              center - stats::qnorm(0.975) * spread))),
+                   reference = "stats", covers = discrete_frame_covers, tolerance = 1e-6,
+                   key = paste(rep(c("survival", "lower limit", "upper limit"), each = 5L),
+                               periods),
+                   note = "glm's estimates and covariance; the delta method with numDeriv's Jacobian",
+                   quantity = "as.data.frame(what = \"survival\"): survival and its log(-log) limits")
+})
+
+mplus_posteriors <- reference_fixture("fixtures/survival-mixture-mplus-posteriors.json")
+mplus_saved <- function(name) {
+  at <- match(name, mplus_posteriors$runs$run)
+  lapply(mplus_posteriors$runs, function(column) column[[at]])
+}
+
+test_that("posteriors, classes and the summary's class statistics are Mplus 9.1.1's saved ones", {
+  # Mplus's class 1 is latents' class with the nearer slope of x; Mplus's
+  # exponential slope is of the log hazard, minus latents' of log time.
+  cases <- list(list(run = "exponential2p", data = "aft-exponential", family = "exponential",
+                     slope_sign = -1),
+                list(run = "cox2mlp", data = "aft-weibull", family = "cox", slope_sign = 1))
+  invisible(lapply(cases, function(case) {
+    data <- survival_data(case$data)
+    fit <- two_class_fit(data, case$family)
+    saved <- mplus_saved(case$run)
+    slopes <- case$slope_sign * coef(fit)[c("class_1:x", "class_2:x")]
+    first <- which.min(abs(slopes - saved$slope_class_1))
+    classes <- c(first, 3L - first)
+    column <- sprintf("probability_class_%d", first)
+    # Saved to ten decimals. The two programs stop at estimates that agree
+    # to Mplus's three printed decimals; a posterior moves with them.
+    posterior <- predict(fit, type = "posterior")
+    expect_reference(posterior[[column]], saved$cprob1, reference = mplus_posteriors,
+                     covers = predict_covers, tolerance = 1e-3,
+                     quantity = sprintf("predict(type = \"posterior\"): probability of Mplus's class 1, every fitted row, %s",
+                                        case$run))
+    scored <- predict(fit, newdata = data, type = "posterior")
+    expect_reference(scored[[column]], saved$cprob1, reference = mplus_posteriors,
+                     covers = predict_covers, tolerance = 1e-3,
+                     quantity = sprintf("predict(newdata, type = \"posterior\"): probability of Mplus's class 1, %s",
+                                        case$run))
+    # The most likely class, where Mplus's probability is not within 0.005
+    # of one half (there the third decimal of an estimate decides).
+    clear <- abs(saved$cprob1 - 0.5) > 0.005
+    modal <- predict(fit, type = "class")
+    expect_reference(match(modal$class, classes)[clear], saved$class[clear],
+                     reference = mplus_posteriors, covers = predict_covers, tolerance = 0,
+                     quantity = sprintf("predict(type = \"class\"): most likely class, %s",
+                                        case$run))
+    described <- summary(fit)
+    statistics <- as.data.frame(get_results(described, "fit"))
+    # A Cox log likelihood differs from Mplus's by a constant of the data.
+    constant <- if (identical(case$family, "cox")) baseline_constant(data, "mplus") else 0
+    # Mplus counts one parameter more in the exponential mixture, the hazard
+    # of the interval beyond the last time, which no observation reaches (the
+    # log likelihoods are equal, above): its criteria carry that penalty.
+    uncounted <- saved$n_parameters - statistics$n_parameters
+    n <- nrow(data)
+    expect_reference(uncounted, if (identical(case$family, "cox")) 0 else 1,
+                     reference = mplus_posteriors, covers = summary_table_covers,
+                     tolerance = 0,
+                     quantity = sprintf("summary: parameters Mplus counts beyond latents', %s",
+                                        case$run))
+    expect_reference(c(statistics$aic, statistics$bic, statistics$sabic) - 2 * constant +
+                       uncounted * c(2, log(n), log((n + 2) / 24)),
+                     c(saved$aic, saved$bic, saved$sabic), reference = mplus_posteriors,
+                     covers = summary_table_covers, tolerance = 0.001,
+                     key = c("AIC", "BIC", "sample-size adjusted BIC"),
+                     quantity = sprintf("summary: information criteria, %s", case$run))
+    expect_reference(statistics$entropy, saved$entropy, reference = mplus_posteriors,
+                     covers = summary_table_covers, tolerance = 0.0005,
+                     quantity = sprintf("summary: entropy, %s", case$run))
+    shares <- as.data.frame(get_results(described, "classes"))[classes, ]
+    # Counts printed to five decimals; they move with the estimates.
+    expect_reference(shares$count, saved$counts_model, reference = mplus_posteriors,
+                     covers = summary_table_covers, tolerance = 0.01,
+                     key = c("class 1", "class 2"),
+                     quantity = sprintf("summary: expected class counts, %s", case$run))
+    expect_reference(shares$share, saved$counts_model / nrow(data),
+                     reference = mplus_posteriors, covers = summary_table_covers,
+                     tolerance = 1e-4, key = c("class 1", "class 2"),
+                     quantity = sprintf("summary: class shares, %s", case$run))
+  }))
+})
