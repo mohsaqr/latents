@@ -108,6 +108,9 @@
     "msm": {
       "authority": "open-source"
     },
+    "expm": {
+      "authority": "open-source"
+    },
     "marginaleffects": {
       "authority": "open-source"
     },
