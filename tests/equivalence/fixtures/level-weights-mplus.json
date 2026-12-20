@@ -1,0 +1,7124 @@
+{
+  "values": [
+    {
+      "case": "w1-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9202734,
+      "standard_error": 0.0781021
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 2.9929554,
+      "standard_error": 0.11416248
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.88682882,
+      "standard_error": 0.11876049
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1289568,
+      "standard_error": 0.13596119
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.13433357,
+      "standard_error": 0.074335508
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.052144057,
+      "standard_error": 0.067577907
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0099088,
+      "standard_error": 0.11277832
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0868567,
+      "standard_error": 0.099374483
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.084113982,
+      "standard_error": 0.37561921
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.1679219,
+      "standard_error": 0.22331487
+    },
+    {
+      "case": "w1-cn",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.5642191,
+      "standard_error": 0.29078629
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.15720221,
+      "standard_error": 0.073738906
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.046716202,
+      "standard_error": 0.068260323
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98088979,
+      "standard_error": 0.11664648
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0251623,
+      "standard_error": 0.08490092
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9021118,
+      "standard_error": 0.091250234
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0473096,
+      "standard_error": 0.11113069
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.8964317,
+      "standard_error": 0.1150674
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0735793,
+      "standard_error": 0.11664838
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.1725421,
+      "standard_error": 0.41480678
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.2506083,
+      "standard_error": 0.28056226
+    },
+    {
+      "case": "w1-cs",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.5250793,
+      "standard_error": 0.30457787
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9021118,
+      "standard_error": 0.091250234
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0473096,
+      "standard_error": 0.11113069
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.89643171,
+      "standard_error": 0.1150674
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0735793,
+      "standard_error": 0.11664838
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.15720221,
+      "standard_error": 0.073738906
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.046716202,
+      "standard_error": 0.068260323
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98088979,
+      "standard_error": 0.11664648
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0251623,
+      "standard_error": 0.08490092
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.1725421,
+      "standard_error": 0.41480678
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.2506083,
+      "standard_error": 0.28056226
+    },
+    {
+      "case": "w1-cu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.5250793,
+      "standard_error": 0.30457787
+    },
+    {
+      "case": "w1-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9181952,
+      "standard_error": 0.079640678
+    },
+    {
+      "case": "w1-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 2.9851648,
+      "standard_error": 0.11503457
+    },
+    {
+      "case": "w1-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.89443336,
+      "standard_error": 0.11912617
+    },
+    {
+      "case": "w1-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1322198,
+      "standard_error": 0.13502238
+    },
+    {
+      "case": "w1-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.12918285,
+      "standard_error": 0.07502555
+    },
+    {
+      "case": "w1-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.051574594,
+      "standard_error": 0.067593276
+    },
+    {
+      "case": "w1-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0098359,
+      "standard_error": 0.11280571
+    },
+    {
+      "case": "w1-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0906498,
+      "standard_error": 0.10002589
+    },
+    {
+      "case": "w1-en",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.064306322,
+      "standard_error": 0.38686815
+    },
+    {
+      "case": "w1-en",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.3923749,
+      "standard_error": 0.32959564
+    },
+    {
+      "case": "w1-en",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.5238365,
+      "standard_error": 0.2989391
+    },
+    {
+      "case": "w1-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.8985404,
+      "standard_error": 0.09368497
+    },
+    {
+      "case": "w1-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0391796,
+      "standard_error": 0.11116381
+    },
+    {
+      "case": "w1-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.90419798,
+      "standard_error": 0.11668714
+    },
+    {
+      "case": "w1-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0783595,
+      "standard_error": 0.11711413
+    },
+    {
+      "case": "w1-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.1525605,
+      "standard_error": 0.07391012
+    },
+    {
+      "case": "w1-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.046483317,
+      "standard_error": 0.068413154
+    },
+    {
+      "case": "w1-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97657614,
+      "standard_error": 0.1148134
+    },
+    {
+      "case": "w1-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0276423,
+      "standard_error": 0.085327406
+    },
+    {
+      "case": "w1-es",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.1529039,
+      "standard_error": 0.42216363
+    },
+    {
+      "case": "w1-es",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.2161518,
+      "standard_error": 0.29242168
+    },
+    {
+      "case": "w1-es",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.4876757,
+      "standard_error": 0.3177378
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.8985404,
+      "standard_error": 0.09368497
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0391796,
+      "standard_error": 0.11116381
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.90419798,
+      "standard_error": 0.11668714
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0783595,
+      "standard_error": 0.11711413
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.1525605,
+      "standard_error": 0.07391012
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.046483317,
+      "standard_error": 0.068413154
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97657614,
+      "standard_error": 0.1148134
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0276423,
+      "standard_error": 0.085327406
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.1529039,
+      "standard_error": 0.42216363
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.2161518,
+      "standard_error": 0.29242168
+    },
+    {
+      "case": "w1-eu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.4876757,
+      "standard_error": 0.3177378
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.092478237,
+      "standard_error": 0.066870612
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.011398346,
+      "standard_error": 0.071850555
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0038882,
+      "standard_error": 0.11373221
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0204886,
+      "standard_error": 0.08368865
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.8954136,
+      "standard_error": 0.095868742
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0575332,
+      "standard_error": 0.10618849
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97414026,
+      "standard_error": 0.1216452
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0912753,
+      "standard_error": 0.11143488
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.30737016,
+      "standard_error": 0.3614904
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.3391708,
+      "standard_error": 0.23622535
+    },
+    {
+      "case": "w1-ns",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.6573099,
+      "standard_error": 0.30157808
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.09247825,
+      "standard_error": 0.066870743
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.011398361,
+      "standard_error": 0.071850602
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0038882,
+      "standard_error": 0.11373264
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0204886,
+      "standard_error": 0.083689082
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.8954136,
+      "standard_error": 0.095868937
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.0575332,
+      "standard_error": 0.10618864
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97414029,
+      "standard_error": 0.12164596
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0912753,
+      "standard_error": 0.11143571
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.30737039,
+      "standard_error": 0.36149079
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.3391711,
+      "standard_error": 0.23622549
+    },
+    {
+      "case": "w1-nu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.6573101,
+      "standard_error": 0.30157826
+    },
+    {
+      "case": "w1-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9190011,
+      "standard_error": 0.078493323
+    },
+    {
+      "case": "w1-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 2.9826817,
+      "standard_error": 0.11791875
+    },
+    {
+      "case": "w1-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.90693928,
+      "standard_error": 0.12021285
+    },
+    {
+      "case": "w1-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1403924,
+      "standard_error": 0.13718442
+    },
+    {
+      "case": "w1-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.14294105,
+      "standard_error": 0.076324929
+    },
+    {
+      "case": "w1-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.039759121,
+      "standard_error": 0.069548575
+    },
+    {
+      "case": "w1-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.006812,
+      "standard_error": 0.11148105
+    },
+    {
+      "case": "w1-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0698097,
+      "standard_error": 0.094322149
+    },
+    {
+      "case": "w1-un",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.082208494,
+      "standard_error": 0.36800277
+    },
+    {
+      "case": "w1-un",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.3858971,
+      "standard_error": 0.33746482
+    },
+    {
+      "case": "w1-un",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.5816848,
+      "standard_error": 0.27841254
+    },
+    {
+      "case": "w1-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9009331,
+      "standard_error": 0.09348829
+    },
+    {
+      "case": "w1-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.040995,
+      "standard_error": 0.11163042
+    },
+    {
+      "case": "w1-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.91730573,
+      "standard_error": 0.11867739
+    },
+    {
+      "case": "w1-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.081059,
+      "standard_error": 0.1210086
+    },
+    {
+      "case": "w1-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.16507504,
+      "standard_error": 0.075867048
+    },
+    {
+      "case": "w1-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.035489586,
+      "standard_error": 0.070642153
+    },
+    {
+      "case": "w1-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.96840505,
+      "standard_error": 0.11273916
+    },
+    {
+      "case": "w1-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0108307,
+      "standard_error": 0.081133127
+    },
+    {
+      "case": "w1-us",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.22489787,
+      "standard_error": 0.52277863
+    },
+    {
+      "case": "w1-us",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.3274448,
+      "standard_error": 0.41531934
+    },
+    {
+      "case": "w1-us",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.5663407,
+      "standard_error": 0.26013223
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.9009331,
+      "standard_error": 0.09348829
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 3.040995,
+      "standard_error": 0.11163042
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.91730572,
+      "standard_error": 0.11867739
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.081059,
+      "standard_error": 0.1210086
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -0.16507504,
+      "standard_error": 0.075867048
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.035489586,
+      "standard_error": 0.070642153
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.96840505,
+      "standard_error": 0.11273916
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0108307,
+      "standard_error": 0.081133127
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.22489787,
+      "standard_error": 0.52277865
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.2388959,
+      "standard_error": 0.45651314
+    },
+    {
+      "case": "w1-uu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.5663407,
+      "standard_error": 0.26013223
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5559332,
+      "standard_error": 0.053666055
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.050901079,
+      "standard_error": 0.062500616
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0678501,
+      "standard_error": 0.039831781
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.61007568,
+      "standard_error": 0.046358906
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.95048694,
+      "standard_error": 0.083999983
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.49771614,
+      "standard_error": 0.04145757
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4735589,
+      "standard_error": 0.044678904
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62249541,
+      "standard_error": 0.060500868
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.5805959,
+      "standard_error": 0.056285764
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.483976,
+      "standard_error": 0.050830101
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.82032108,
+      "standard_error": 0.076164048
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.9016406,
+      "standard_error": 0.068536119
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.5700838,
+      "standard_error": 0.071162599
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4803326,
+      "standard_error": 0.044432574
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.82130064,
+      "standard_error": 0.082191727
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0094396,
+      "standard_error": 0.10826292
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.51937492,
+      "standard_error": 0.040417938
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2691528,
+      "standard_error": 0.12263287
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.40373819,
+      "standard_error": 0.27836991
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.2534336,
+      "standard_error": 0.18454427
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.39761295,
+      "standard_error": 0.095816539
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.8026309,
+      "standard_error": 0.18326137
+    },
+    {
+      "case": "w2-cn",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.4946762,
+      "standard_error": 0.18862535
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4702226,
+      "standard_error": 0.044888547
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62510921,
+      "standard_error": 0.058982691
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.57296989,
+      "standard_error": 0.06484691
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45649632,
+      "standard_error": 0.053923096
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78479121,
+      "standard_error": 0.076436147
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.90065179,
+      "standard_error": 0.072179299
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.57013969,
+      "standard_error": 0.07359571
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4853275,
+      "standard_error": 0.045327873
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.8097392,
+      "standard_error": 0.092432067
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.99940602,
+      "standard_error": 0.1212934
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.5228879,
+      "standard_error": 0.039270372
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2453325,
+      "standard_error": 0.14246136
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5209123,
+      "standard_error": 0.057374799
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.034653818,
+      "standard_error": 0.056868792
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0577338,
+      "standard_error": 0.042521946
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60426742,
+      "standard_error": 0.050829022
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.95539001,
+      "standard_error": 0.083541025
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48517196,
+      "standard_error": 0.042834182
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.44962236,
+      "standard_error": 0.29526111
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.6470704,
+      "standard_error": 0.18808696
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.5605374,
+      "standard_error": 0.097432667
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 3.2260454,
+      "standard_error": 0.26663953
+    },
+    {
+      "case": "w2-cs",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.7826945,
+      "standard_error": 0.2044825
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4702226,
+      "standard_error": 0.044888547
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62510921,
+      "standard_error": 0.058982691
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.57296989,
+      "standard_error": 0.06484691
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45649632,
+      "standard_error": 0.053923096
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78479121,
+      "standard_error": 0.076436147
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.90065179,
+      "standard_error": 0.072179299
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.57013969,
+      "standard_error": 0.07359571
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4853275,
+      "standard_error": 0.045327873
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.8097392,
+      "standard_error": 0.092432067
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.99940602,
+      "standard_error": 0.1212934
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.5228879,
+      "standard_error": 0.039270373
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2453325,
+      "standard_error": 0.14246136
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5209123,
+      "standard_error": 0.057374799
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.034653818,
+      "standard_error": 0.056868792
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0577338,
+      "standard_error": 0.042521946
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60426742,
+      "standard_error": 0.050829022
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.95539001,
+      "standard_error": 0.083541025
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48517196,
+      "standard_error": 0.042834182
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.44962236,
+      "standard_error": 0.29526111
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.6470704,
+      "standard_error": 0.18808696
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.5605374,
+      "standard_error": 0.097432667
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 3.2260454,
+      "standard_error": 0.26663953
+    },
+    {
+      "case": "w2-cu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.7826945,
+      "standard_error": 0.2044825
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5575664,
+      "standard_error": 0.052483697
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.049527227,
+      "standard_error": 0.062073961
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0644732,
+      "standard_error": 0.040319267
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60790306,
+      "standard_error": 0.046676655
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.94626566,
+      "standard_error": 0.084298283
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.50068829,
+      "standard_error": 0.041726888
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4722817,
+      "standard_error": 0.046523885
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.6204775,
+      "standard_error": 0.060379813
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.58416325,
+      "standard_error": 0.056259283
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.49449694,
+      "standard_error": 0.051712112
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.81687775,
+      "standard_error": 0.076073651
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.89615808,
+      "standard_error": 0.067294124
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.57327678,
+      "standard_error": 0.069477794
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4805496,
+      "standard_error": 0.04449208
+    },
+    {
+      "case": "w2-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.82388463,
+      "standard_error": 0.082164192
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0035229,
+      "standard_error": 0.10577172
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.51723599,
+      "standard_error": 0.040331051
+    },
+    {
+      "case": "w2-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2700726,
+      "standard_error": 0.12208261
+    },
+    {
+      "case": "w2-en",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.41033109,
+      "standard_error": 0.27997208
+    },
+    {
+      "case": "w2-en",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.54289566,
+      "standard_error": 0.084700033
+    },
+    {
+      "case": "w2-en",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.1136787,
+      "standard_error": 0.17581856
+    },
+    {
+      "case": "w2-en",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.806383,
+      "standard_error": 0.18014356
+    },
+    {
+      "case": "w2-en",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.5079523,
+      "standard_error": 0.18960765
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5247814,
+      "standard_error": 0.055856551
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.03447245,
+      "standard_error": 0.0574204
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0548374,
+      "standard_error": 0.043421863
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60082432,
+      "standard_error": 0.050855785
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.9513232,
+      "standard_error": 0.084397088
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48881812,
+      "standard_error": 0.043439299
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.5718253,
+      "standard_error": 0.072117566
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.485902,
+      "standard_error": 0.045160339
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.81073417,
+      "standard_error": 0.091999324
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.99384947,
+      "standard_error": 0.11788916
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.52046401,
+      "standard_error": 0.038958436
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.248644,
+      "standard_error": 0.14065128
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4694166,
+      "standard_error": 0.047347186
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62256636,
+      "standard_error": 0.059358426
+    },
+    {
+      "case": "w2-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.57525946,
+      "standard_error": 0.064590037
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.46810492,
+      "standard_error": 0.055951415
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78303313,
+      "standard_error": 0.077281352
+    },
+    {
+      "case": "w2-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.89519315,
+      "standard_error": 0.071050695
+    },
+    {
+      "case": "w2-es",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.45924724,
+      "standard_error": 0.2974577
+    },
+    {
+      "case": "w2-es",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5884655,
+      "standard_error": 0.22579064
+    },
+    {
+      "case": "w2-es",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.35544879,
+      "standard_error": 0.10775101
+    },
+    {
+      "case": "w2-es",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 3.2432656,
+      "standard_error": 0.27122407
+    },
+    {
+      "case": "w2-es",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.4592962,
+      "standard_error": 0.21120907
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.5718253,
+      "standard_error": 0.072117566
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.485902,
+      "standard_error": 0.045160339
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.81073417,
+      "standard_error": 0.091999324
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.99384947,
+      "standard_error": 0.11788917
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.52046401,
+      "standard_error": 0.038958436
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.248644,
+      "standard_error": 0.14065128
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4694166,
+      "standard_error": 0.047347186
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62256636,
+      "standard_error": 0.059358426
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.57525946,
+      "standard_error": 0.064590037
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.46810492,
+      "standard_error": 0.055951415
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78303312,
+      "standard_error": 0.077281352
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.89519315,
+      "standard_error": 0.071050695
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5247814,
+      "standard_error": 0.055856551
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.03447245,
+      "standard_error": 0.0574204
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0548374,
+      "standard_error": 0.043421863
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60082432,
+      "standard_error": 0.050855785
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.9513232,
+      "standard_error": 0.084397088
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48881812,
+      "standard_error": 0.043439299
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.45924724,
+      "standard_error": 0.2974577
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.2330167,
+      "standard_error": 0.1975514
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.5884655,
+      "standard_error": 0.22579064
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.7839695,
+      "standard_error": 0.19966775
+    },
+    {
+      "case": "w2-eu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -3.2432656,
+      "standard_error": 0.27122407
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4570426,
+      "standard_error": 0.043230091
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.59350686,
+      "standard_error": 0.057062981
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60480757,
+      "standard_error": 0.062983547
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.44398812,
+      "standard_error": 0.04945732
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78350131,
+      "standard_error": 0.071233592
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.88487456,
+      "standard_error": 0.063403165
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.55665241,
+      "standard_error": 0.065819528
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5041964,
+      "standard_error": 0.043154899
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.87434527,
+      "standard_error": 0.076825682
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98561312,
+      "standard_error": 0.11590125
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.51635792,
+      "standard_error": 0.036646425
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2376304,
+      "standard_error": 0.11599891
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.4982604,
+      "standard_error": 0.05281626
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.0067944183,
+      "standard_error": 0.055381054
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0329568,
+      "standard_error": 0.037387457
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60812009,
+      "standard_error": 0.045140281
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.96391668,
+      "standard_error": 0.073388615
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.49813926,
+      "standard_error": 0.037641954
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.39477882,
+      "standard_error": 0.29420734
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.396874,
+      "standard_error": 0.19061449
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.0779611,
+      "standard_error": 0.17708772
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.8930077,
+      "standard_error": 0.24319183
+    },
+    {
+      "case": "w2-ns",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.6057335,
+      "standard_error": 0.18834847
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4570426,
+      "standard_error": 0.043230089
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.59350686,
+      "standard_error": 0.057062997
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60480757,
+      "standard_error": 0.06298355
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.44398812,
+      "standard_error": 0.049457333
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.78350131,
+      "standard_error": 0.071233621
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.88487456,
+      "standard_error": 0.063403171
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.55665241,
+      "standard_error": 0.065819531
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5041964,
+      "standard_error": 0.043154924
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.87434527,
+      "standard_error": 0.07682572
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98561312,
+      "standard_error": 0.11590128
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.51635792,
+      "standard_error": 0.036646437
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2376304,
+      "standard_error": 0.11599896
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.4982604,
+      "standard_error": 0.05281629
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.0067944182,
+      "standard_error": 0.055381065
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0329568,
+      "standard_error": 0.037387463
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60812009,
+      "standard_error": 0.045140362
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.96391668,
+      "standard_error": 0.073388618
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.49813926,
+      "standard_error": 0.037641978
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.39477882,
+      "standard_error": 0.2942074
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.396874,
+      "standard_error": 0.19061452
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.0779611,
+      "standard_error": 0.17708773
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.8930077,
+      "standard_error": 0.24319194
+    },
+    {
+      "case": "w2-nu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.6057335,
+      "standard_error": 0.18834848
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4769328,
+      "standard_error": 0.042779576
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62009659,
+      "standard_error": 0.05901212
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.57463265,
+      "standard_error": 0.054739837
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.47871778,
+      "standard_error": 0.049406599
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.83045868,
+      "standard_error": 0.077688773
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.90834249,
+      "standard_error": 0.068948631
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5622023,
+      "standard_error": 0.05468115
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.030023519,
+      "standard_error": 0.063069866
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0654777,
+      "standard_error": 0.040419274
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.61820376,
+      "standard_error": 0.04476981
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.95900108,
+      "standard_error": 0.088324366
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.49760603,
+      "standard_error": 0.041912087
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.55816423,
+      "standard_error": 0.073122021
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4721049,
+      "standard_error": 0.044834925
+    },
+    {
+      "case": "w2-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.83888995,
+      "standard_error": 0.080580196
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.99277563,
+      "standard_error": 0.10654204
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.52401511,
+      "standard_error": 0.041232548
+    },
+    {
+      "case": "w2-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2415362,
+      "standard_error": 0.11954759
+    },
+    {
+      "case": "w2-un",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.40917186,
+      "standard_error": 0.27803069
+    },
+    {
+      "case": "w2-un",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.42484145,
+      "standard_error": 0.094171653
+    },
+    {
+      "case": "w2-un",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.2228761,
+      "standard_error": 0.1829223
+    },
+    {
+      "case": "w2-un",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.4813652,
+      "standard_error": 0.18452477
+    },
+    {
+      "case": "w2-un",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.7864951,
+      "standard_error": 0.17997441
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4732312,
+      "standard_error": 0.042900384
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62485546,
+      "standard_error": 0.056216006
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.56697762,
+      "standard_error": 0.062731532
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45281332,
+      "standard_error": 0.051879874
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.79217176,
+      "standard_error": 0.075991137
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.90509582,
+      "standard_error": 0.072870954
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5268332,
+      "standard_error": 0.057784108
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.017774289,
+      "standard_error": 0.056437687
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.056527,
+      "standard_error": 0.042580057
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.61000092,
+      "standard_error": 0.048348721
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.96329535,
+      "standard_error": 0.087602581
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48428795,
+      "standard_error": 0.043803222
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.55627493,
+      "standard_error": 0.07408638
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4782849,
+      "standard_error": 0.045409451
+    },
+    {
+      "case": "w2-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.82690057,
+      "standard_error": 0.090256804
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98097396,
+      "standard_error": 0.11766875
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.52822391,
+      "standard_error": 0.040242356
+    },
+    {
+      "case": "w2-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2219456,
+      "standard_error": 0.13933275
+    },
+    {
+      "case": "w2-us",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.45656519,
+      "standard_error": 0.29481259
+    },
+    {
+      "case": "w2-us",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.0381256,
+      "standard_error": 0.19159591
+    },
+    {
+      "case": "w2-us",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.57455153,
+      "standard_error": 0.098136085
+    },
+    {
+      "case": "w2-us",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.4221131,
+      "standard_error": 0.2071087
+    },
+    {
+      "case": "w2-us",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -1.7687505,
+      "standard_error": 0.20183151
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.55627493,
+      "standard_error": 0.07408638
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4782849,
+      "standard_error": 0.045409451
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.82690057,
+      "standard_error": 0.090256804
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.98097396,
+      "standard_error": 0.11766875
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.52822391,
+      "standard_error": 0.040242356
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.2219456,
+      "standard_error": 0.13933275
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5268332,
+      "standard_error": 0.057784108
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.017774289,
+      "standard_error": 0.056437687
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.056527,
+      "standard_error": 0.042580057
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.61000092,
+      "standard_error": 0.048348721
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.96329535,
+      "standard_error": 0.087602581
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.48428795,
+      "standard_error": 0.043803222
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.4732312,
+      "standard_error": 0.042900384
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.62485546,
+      "standard_error": 0.056216006
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.56697762,
+      "standard_error": 0.062731532
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45281332,
+      "standard_error": 0.051879874
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.79217176,
+      "standard_error": 0.075991137
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.90509583,
+      "standard_error": 0.072870954
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.45656519,
+      "standard_error": 0.29481259
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.3839875,
+      "standard_error": 0.10979305
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5781865,
+      "standard_error": 0.23701139
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.4221131,
+      "standard_error": 0.2071087
+    },
+    {
+      "case": "w2-uu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 3.1908636,
+      "standard_error": 0.25882526
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2928257,
+      "standard_error": 0.069650286
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8614925,
+      "standard_error": 0.073952715
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0801446,
+      "standard_error": 0.041802727
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.99723682,
+      "standard_error": 0.048105197
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.82690369,
+      "standard_error": 0.066065821
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0116484,
+      "standard_error": 0.083193185
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60914285,
+      "standard_error": 0.047934085
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87418483,
+      "standard_error": 0.066776647
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.39933759,
+      "standard_error": 0.093293902
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.02925429,
+      "standard_error": 0.048151651
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.079406829,
+      "standard_error": 0.059741288
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.028424395,
+      "standard_error": 0.057115134
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97216037,
+      "standard_error": 0.17119995
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.62176177,
+      "standard_error": 0.059920872
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.1418915,
+      "standard_error": 0.086833422
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.90740876,
+      "standard_error": 0.10242549
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2686719,
+      "standard_error": 0.046129855
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5217593,
+      "standard_error": 0.063557372
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5414835,
+      "standard_error": 0.052072598
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.90226331,
+      "standard_error": 0.066301745
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.59405907,
+      "standard_error": 0.049203255
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1250388,
+      "standard_error": 0.086218518
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.72074096,
+      "standard_error": 0.061539787
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.421018,
+      "standard_error": 0.096746743
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.78162585,
+      "standard_error": 0.38247552
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.033526691,
+      "standard_error": 0.27705679
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5009497,
+      "standard_error": 0.21278084
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -2.2045342,
+      "standard_error": 0.22719597
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.012576,
+      "standard_error": 0.23406251
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.2520081,
+      "standard_error": 0.41112894
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.091016112,
+      "standard_error": 0.30486975
+    },
+    {
+      "case": "w3-cn",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.6732859,
+      "standard_error": 0.24035496
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.43769503,
+      "standard_error": 0.11492556
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.014155435,
+      "standard_error": 0.057245306
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.08258828,
+      "standard_error": 0.062945193
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.00046460757,
+      "standard_error": 0.062538794
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0256119,
+      "standard_error": 0.1858923
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.65595488,
+      "standard_error": 0.079388465
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0899806,
+      "standard_error": 0.094375399
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89783119,
+      "standard_error": 0.11529814
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2473252,
+      "standard_error": 0.049368993
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.508011,
+      "standard_error": 0.077852598
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5421593,
+      "standard_error": 0.055829575
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87705479,
+      "standard_error": 0.073075599
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.59779642,
+      "standard_error": 0.053499434
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1399226,
+      "standard_error": 0.10511953
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.73955289,
+      "standard_error": 0.071230993
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.4299201,
+      "standard_error": 0.096829202
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2902806,
+      "standard_error": 0.06197904
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.844541,
+      "standard_error": 0.07498513
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0985056,
+      "standard_error": 0.043250823
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0086655,
+      "standard_error": 0.045071613
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.82572823,
+      "standard_error": 0.06257289
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.98773337,
+      "standard_error": 0.078543279
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.59141589,
+      "standard_error": 0.052425111
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87452622,
+      "standard_error": 0.06465814
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.020691752,
+      "standard_error": 0.30717048
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.75067783,
+      "standard_error": 0.39873621
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.63435124,
+      "standard_error": 0.34914442
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 1.477282,
+      "standard_error": 0.20720414
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.6816532,
+      "standard_error": 0.39044818
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.080620532,
+      "standard_error": 0.32216983
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.77993479,
+      "standard_error": 0.48256293
+    },
+    {
+      "case": "w3-cs",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -2.0420786,
+      "standard_error": 0.27521989
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2902806,
+      "standard_error": 0.06197904
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.844541,
+      "standard_error": 0.07498513
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0985056,
+      "standard_error": 0.043250823
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0086655,
+      "standard_error": 0.045071613
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.82572823,
+      "standard_error": 0.06257289
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.98773337,
+      "standard_error": 0.078543279
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.59141589,
+      "standard_error": 0.052425111
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87452622,
+      "standard_error": 0.06465814
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.43769503,
+      "standard_error": 0.11492556
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.014155435,
+      "standard_error": 0.057245306
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.08258828,
+      "standard_error": 0.062945193
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.00046460758,
+      "standard_error": 0.062538794
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0256119,
+      "standard_error": 0.1858923
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.65595488,
+      "standard_error": 0.079388465
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0899806,
+      "standard_error": 0.094375399
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89783119,
+      "standard_error": 0.11529814
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2473252,
+      "standard_error": 0.049368993
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.508011,
+      "standard_error": 0.077852598
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5421593,
+      "standard_error": 0.055829575
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87705479,
+      "standard_error": 0.073075599
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.59779642,
+      "standard_error": 0.053499434
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1399226,
+      "standard_error": 0.10511953
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.73955289,
+      "standard_error": 0.071230993
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.4299201,
+      "standard_error": 0.096829202
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.77136958,
+      "standard_error": 0.37261598
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.75067783,
+      "standard_error": 0.39873621
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.56479659,
+      "standard_error": 0.30199602
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.84948945,
+      "standard_error": 0.30820107
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.1226991,
+      "standard_error": 0.36082948
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.3388889,
+      "standard_error": 0.34901744
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -2.0420786,
+      "standard_error": 0.27521989
+    },
+    {
+      "case": "w3-cu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -1.2621438,
+      "standard_error": 0.42071389
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.40599077,
+      "standard_error": 0.090025181
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.022695079,
+      "standard_error": 0.048717376
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.085196236,
+      "standard_error": 0.060919425
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.030480531,
+      "standard_error": 0.056543906
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.97152738,
+      "standard_error": 0.16078896
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.62417139,
+      "standard_error": 0.05928666
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.128588,
+      "standard_error": 0.086186408
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.8991683,
+      "standard_error": 0.10194436
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2498163,
+      "standard_error": 0.04641426
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5390769,
+      "standard_error": 0.062388347
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5400745,
+      "standard_error": 0.050837437
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89679674,
+      "standard_error": 0.063332799
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.58286284,
+      "standard_error": 0.046224368
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1105352,
+      "standard_error": 0.084792557
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.73149655,
+      "standard_error": 0.060813922
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.391995,
+      "standard_error": 0.095333052
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2966739,
+      "standard_error": 0.073411195
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.841642,
+      "standard_error": 0.073826225
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0832887,
+      "standard_error": 0.042816862
+    },
+    {
+      "case": "w3-en",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0029254,
+      "standard_error": 0.049118987
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.83687396,
+      "standard_error": 0.065371487
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0134023,
+      "standard_error": 0.084472909
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60249841,
+      "standard_error": 0.044780405
+    },
+    {
+      "case": "w3-en",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88401769,
+      "standard_error": 0.066931024
+    },
+    {
+      "case": "w3-en",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.82258649,
+      "standard_error": 0.42721104
+    },
+    {
+      "case": "w3-en",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.77209483,
+      "standard_error": 0.38416551
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5310544,
+      "standard_error": 0.36593475
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.53053104,
+      "standard_error": 0.27864836
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.98811635,
+      "standard_error": 0.43656936
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.0956493,
+      "standard_error": 0.26745131
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 3.5461761,
+      "standard_error": 0.39186079
+    },
+    {
+      "case": "w3-en",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.06555,
+      "standard_error": 0.32206429
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2906338,
+      "standard_error": 0.063669282
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8196917,
+      "standard_error": 0.077139963
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.1013302,
+      "standard_error": 0.044347127
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0112668,
+      "standard_error": 0.045770541
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.83339164,
+      "standard_error": 0.062394907
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.99407983,
+      "standard_error": 0.08326544
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.58374888,
+      "standard_error": 0.051713992
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88652531,
+      "standard_error": 0.065232544
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45538545,
+      "standard_error": 0.11321205
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.0061323787,
+      "standard_error": 0.059440927
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.092329221,
+      "standard_error": 0.06480327
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.0036025305,
+      "standard_error": 0.061207216
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0381379,
+      "standard_error": 0.17143836
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.66299534,
+      "standard_error": 0.080310079
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0716003,
+      "standard_error": 0.095392598
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88483004,
+      "standard_error": 0.11456808
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.227954,
+      "standard_error": 0.050152198
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5321845,
+      "standard_error": 0.07605877
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5445307,
+      "standard_error": 0.054123189
+    },
+    {
+      "case": "w3-es",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.8766065,
+      "standard_error": 0.069609461
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.58996053,
+      "standard_error": 0.052158683
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1149135,
+      "standard_error": 0.098467057
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.74711115,
+      "standard_error": 0.070599264
+    },
+    {
+      "case": "w3-es",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.3976981,
+      "standard_error": 0.096730174
+    },
+    {
+      "case": "w3-es",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.013878501,
+      "standard_error": 0.32767901
+    },
+    {
+      "case": "w3-es",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.80937078,
+      "standard_error": 0.46025292
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5329705,
+      "standard_error": 0.21945397
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.9889485,
+      "standard_error": 0.26344807
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.05726586,
+      "standard_error": 0.30773098
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.4838054,
+      "standard_error": 0.26449486
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.1401616,
+      "standard_error": 0.32344043
+    },
+    {
+      "case": "w3-es",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 1.0799325,
+      "standard_error": 0.39528617
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2906338,
+      "standard_error": 0.063669282
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8196917,
+      "standard_error": 0.077139963
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.1013302,
+      "standard_error": 0.044347127
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0112668,
+      "standard_error": 0.045770541
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.83339164,
+      "standard_error": 0.062394907
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.99407983,
+      "standard_error": 0.08326544
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.58374888,
+      "standard_error": 0.051713992
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88652531,
+      "standard_error": 0.065232544
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.45538545,
+      "standard_error": 0.11321205
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.0061323789,
+      "standard_error": 0.059440927
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.092329221,
+      "standard_error": 0.06480327
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.0036025305,
+      "standard_error": 0.061207216
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0381379,
+      "standard_error": 0.17143836
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.66299534,
+      "standard_error": 0.080310079
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0716003,
+      "standard_error": 0.095392598
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88483004,
+      "standard_error": 0.11456808
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.227954,
+      "standard_error": 0.050152198
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5321845,
+      "standard_error": 0.07605877
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5445307,
+      "standard_error": 0.054123189
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.8766065,
+      "standard_error": 0.069609461
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.58996053,
+      "standard_error": 0.052158683
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1149135,
+      "standard_error": 0.098467057
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.74711115,
+      "standard_error": 0.070599264
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.3976981,
+      "standard_error": 0.096730174
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.80937078,
+      "standard_error": 0.46025292
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.013878501,
+      "standard_error": 0.32767901
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.5329705,
+      "standard_error": 0.21945397
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.9889485,
+      "standard_error": 0.26344807
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.1401616,
+      "standard_error": 0.32344043
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.0799325,
+      "standard_error": 0.39528617
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.05726586,
+      "standard_error": 0.30773098
+    },
+    {
+      "case": "w3-eu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.4838054,
+      "standard_error": 0.26449486
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5506228,
+      "standard_error": 0.052410498
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8797058,
+      "standard_error": 0.063385127
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0940877,
+      "standard_error": 0.037941997
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.99407962,
+      "standard_error": 0.051369209
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.81569587,
+      "standard_error": 0.06471874
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0348669,
+      "standard_error": 0.076899693
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.58295756,
+      "standard_error": 0.047080595
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.9109788,
+      "standard_error": 0.067480707
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.046500385,
+      "standard_error": 0.067142818
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.011505381,
+      "standard_error": 0.047745387
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.048618508,
+      "standard_error": 0.052198573
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.014659732,
+      "standard_error": 0.059953706
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.86290451,
+      "standard_error": 0.13032236
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.60585035,
+      "standard_error": 0.055706382
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0947752,
+      "standard_error": 0.081437569
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87715859,
+      "standard_error": 0.10150875
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.0656297,
+      "standard_error": 0.053098002
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4825722,
+      "standard_error": 0.067091031
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.4871194,
+      "standard_error": 0.047739184
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.84030636,
+      "standard_error": 0.063385864
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.63720343,
+      "standard_error": 0.055451862
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1470669,
+      "standard_error": 0.093847417
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.80147483,
+      "standard_error": 0.072873686
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.4159152,
+      "standard_error": 0.093531568
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.79280672,
+      "standard_error": 0.34172023
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.093158115,
+      "standard_error": 0.26089838
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.86763201,
+      "standard_error": 0.14319435
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.107285,
+      "standard_error": 0.271088
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.2733359,
+      "standard_error": 0.23969477
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.7260307,
+      "standard_error": 0.39561236
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -1.4782145,
+      "standard_error": 0.23220313
+    },
+    {
+      "case": "w3-ns",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.0506803,
+      "standard_error": 0.28457094
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.046500313,
+      "standard_error": 0.067142972
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": -0.011505449,
+      "standard_error": 0.047745508
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.048618495,
+      "standard_error": 0.052198624
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.014659728,
+      "standard_error": 0.05995374
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.86290435,
+      "standard_error": 0.13032293
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.60585027,
+      "standard_error": 0.055706803
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0947752,
+      "standard_error": 0.081437566
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.87715856,
+      "standard_error": 0.10150881
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.0656296,
+      "standard_error": 0.05309814
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.4825722,
+      "standard_error": 0.067091128
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.4871193,
+      "standard_error": 0.047739341
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.84030632,
+      "standard_error": 0.063385905
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.63720346,
+      "standard_error": 0.055452284
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.147067,
+      "standard_error": 0.093847453
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.80147489,
+      "standard_error": 0.072874022
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.4159152,
+      "standard_error": 0.093531599
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.5506228,
+      "standard_error": 0.052410591
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8797058,
+      "standard_error": 0.063385162
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0940877,
+      "standard_error": 0.037942028
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.9940796,
+      "standard_error": 0.051369245
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.81569589,
+      "standard_error": 0.064719094
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0348669,
+      "standard_error": 0.076899732
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.58295757,
+      "standard_error": 0.047080743
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.91097883,
+      "standard_error": 0.067480735
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.093158189,
+      "standard_error": 0.2608984
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -0.79280678,
+      "standard_error": 0.34172038
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.9749175,
+      "standard_error": 0.23924707
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.86763199,
+      "standard_error": 0.14319437
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 3.528895,
+      "standard_error": 0.26960215
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.4782145,
+      "standard_error": 0.23220311
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 1.5473051,
+      "standard_error": 0.45069828
+    },
+    {
+      "case": "w3-nu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.2733359,
+      "standard_error": 0.23969486
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.41761419,
+      "standard_error": 0.097263715
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.022899325,
+      "standard_error": 0.04909822
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.097935898,
+      "standard_error": 0.058175576
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.011578749,
+      "standard_error": 0.06254242
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.9514429,
+      "standard_error": 0.16962994
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.60918855,
+      "standard_error": 0.059638323
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.1428447,
+      "standard_error": 0.090752052
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89129516,
+      "standard_error": 0.10221307
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2957484,
+      "standard_error": 0.049012768
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5192041,
+      "standard_error": 0.064121337
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5288668,
+      "standard_error": 0.05024995
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88039076,
+      "standard_error": 0.061723647
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.60001302,
+      "standard_error": 0.049541267
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1166242,
+      "standard_error": 0.087153158
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.72147354,
+      "standard_error": 0.060429212
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.3825649,
+      "standard_error": 0.09189428
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2436129,
+      "standard_error": 0.061038358
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8646211,
+      "standard_error": 0.068182102
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0663684,
+      "standard_error": 0.040815135
+    },
+    {
+      "case": "w3-un",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -0.98521082,
+      "standard_error": 0.0487686
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.81844717,
+      "standard_error": 0.061776245
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.0310206,
+      "standard_error": 0.082669524
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.62160622,
+      "standard_error": 0.049279732
+    },
+    {
+      "case": "w3-un",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89674539,
+      "standard_error": 0.077683134
+    },
+    {
+      "case": "w3-un",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.59187996,
+      "standard_error": 0.33024477
+    },
+    {
+      "case": "w3-un",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.57772721,
+      "standard_error": 0.33580158
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.28964657,
+      "standard_error": 0.36808728
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 2.5743288,
+      "standard_error": 0.2524566
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 1.7993181,
+      "standard_error": 0.4200147
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.9158982,
+      "standard_error": 0.33905051
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -1.7323165,
+      "standard_error": 0.47056458
+    },
+    {
+      "case": "w3-un",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -2.2124704,
+      "standard_error": 0.24685178
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2425223,
+      "standard_error": 0.057949035
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8509787,
+      "standard_error": 0.069375055
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0888199,
+      "standard_error": 0.042733272
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0092765,
+      "standard_error": 0.049156379
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.81539071,
+      "standard_error": 0.058491087
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.014175,
+      "standard_error": 0.078214802
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60379766,
+      "standard_error": 0.052303286
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89582665,
+      "standard_error": 0.074862334
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.46972751,
+      "standard_error": 0.12335057
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.0060484837,
+      "standard_error": 0.058452284
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.10724101,
+      "standard_error": 0.061597802
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.02361968,
+      "standard_error": 0.067858629
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0184366,
+      "standard_error": 0.19445076
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.64990501,
+      "standard_error": 0.087297323
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.081238,
+      "standard_error": 0.097008795
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88812001,
+      "standard_error": 0.11276131
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2825644,
+      "standard_error": 0.053373423
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5094142,
+      "standard_error": 0.078600535
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5269381,
+      "standard_error": 0.055031864
+    },
+    {
+      "case": "w3-us",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.85975195,
+      "standard_error": 0.069090326
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.6049211,
+      "standard_error": 0.056592416
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1241864,
+      "standard_error": 0.10015174
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.73436259,
+      "standard_error": 0.070847713
+    },
+    {
+      "case": "w3-us",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.3962701,
+      "standard_error": 0.09252219
+    },
+    {
+      "case": "w3-us",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.59535391,
+      "standard_error": 0.36551603
+    },
+    {
+      "case": "w3-us",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.040996931,
+      "standard_error": 0.28684387
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.32719995,
+      "standard_error": 0.16893482
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.6523458,
+      "standard_error": 0.29735321
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.2392631,
+      "standard_error": 0.25474862
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.5463298,
+      "standard_error": 0.46528015
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": -1.2940637,
+      "standard_error": 0.29822829
+    },
+    {
+      "case": "w3-us",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.1230372,
+      "standard_error": 0.31780729
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.46972751,
+      "standard_error": 0.12335057
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.0060484827,
+      "standard_error": 0.058452284
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -0.10724101,
+      "standard_error": 0.061597802
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.02361968,
+      "standard_error": 0.067858629
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 1.0184366,
+      "standard_error": 0.19445076
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 0.64990501,
+      "standard_error": 0.087297322
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.081238,
+      "standard_error": 0.097008795
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.88812001,
+      "standard_error": 0.11276131
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": -1.2425223,
+      "standard_error": 0.057949035
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.8509787,
+      "standard_error": 0.069375055
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 1.0888199,
+      "standard_error": 0.042733271
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": -1.0092765,
+      "standard_error": 0.049156379
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.81539071,
+      "standard_error": 0.058491087
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.014175,
+      "standard_error": 0.078214802
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.60379766,
+      "standard_error": 0.052303286
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.89582666,
+      "standard_error": 0.074862334
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 2.2825644,
+      "standard_error": 0.053373423
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.5094142,
+      "standard_error": 0.078600535
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": -1.5269381,
+      "standard_error": 0.055031864
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "mean",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 0.85975195,
+      "standard_error": 0.069090326
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y1",
+      "estimate": 0.6049211,
+      "standard_error": 0.056592416
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y2",
+      "estimate": 1.1241864,
+      "standard_error": 0.10015174
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y3",
+      "estimate": 0.73436259,
+      "standard_error": 0.070847713
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "variance",
+      "profile": 3,
+      "group_class": null,
+      "indicator": "y4",
+      "estimate": 1.3962701,
+      "standard_error": 0.09252219
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.59535391,
+      "standard_error": 0.36551603
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.63635084,
+      "standard_error": 0.35898404
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -2.1986756,
+      "standard_error": 0.35850312
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_intercept",
+      "profile": 2,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -2.566463,
+      "standard_error": 0.27510155
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.5463298,
+      "standard_error": 0.46528015
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.2392631,
+      "standard_error": 0.25474862
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 2.669367,
+      "standard_error": 0.31769137
+    },
+    {
+      "case": "w3-uu",
+      "parameter": "profile_on_class",
+      "profile": 2,
+      "group_class": 2,
+      "indicator": null,
+      "estimate": 0.94519932,
+      "standard_error": 0.38374388
+    }
+  ],
+  "fit": [
+    {
+      "case": "w1-cn",
+      "log_likelihood": -1332.6618,
+      "scaling_correction": 1.1989621
+    },
+    {
+      "case": "w1-cs",
+      "log_likelihood": -1323.7106,
+      "scaling_correction": 1.2934169
+    },
+    {
+      "case": "w1-cu",
+      "log_likelihood": -1970.3314,
+      "scaling_correction": 1.9252395
+    },
+    {
+      "case": "w1-en",
+      "log_likelihood": -1164.2025,
+      "scaling_correction": 1.0563778
+    },
+    {
+      "case": "w1-es",
+      "log_likelihood": -1328.4609,
+      "scaling_correction": 1.3150243
+    },
+    {
+      "case": "w1-eu",
+      "log_likelihood": -1721.1494,
+      "scaling_correction": 1.7037411
+    },
+    {
+      "case": "w1-ns",
+      "log_likelihood": -1329.503,
+      "scaling_correction": 1.1637838
+    },
+    {
+      "case": "w1-nu",
+      "log_likelihood": -1978.9534,
+      "scaling_correction": 1.7322854
+    },
+    {
+      "case": "w1-un",
+      "log_likelihood": -2678.2707,
+      "scaling_correction": 2.3889593
+    },
+    {
+      "case": "w1-us",
+      "log_likelihood": -1312.006,
+      "scaling_correction": 1.356185
+    },
+    {
+      "case": "w1-uu",
+      "log_likelihood": -3969.5733,
+      "scaling_correction": 4.1032402
+    },
+    {
+      "case": "w2-cn",
+      "log_likelihood": -4861.2869,
+      "scaling_correction": 1.0696142
+    },
+    {
+      "case": "w2-cs",
+      "log_likelihood": -4840.2591,
+      "scaling_correction": 1.2145948
+    },
+    {
+      "case": "w2-cu",
+      "log_likelihood": -5307.8403,
+      "scaling_correction": 1.3319277
+    },
+    {
+      "case": "w2-en",
+      "log_likelihood": -3883.6749,
+      "scaling_correction": 0.85802835
+    },
+    {
+      "case": "w2-es",
+      "log_likelihood": -4848.665,
+      "scaling_correction": 1.2223938
+    },
+    {
+      "case": "w2-eu",
+      "log_likelihood": -4235.7695,
+      "scaling_correction": 1.0678771
+    },
+    {
+      "case": "w2-ns",
+      "log_likelihood": -4860.5558,
+      "scaling_correction": 1.0555073
+    },
+    {
+      "case": "w2-nu",
+      "log_likelihood": -5330.0976,
+      "scaling_correction": 1.1574723
+    },
+    {
+      "case": "w2-un",
+      "log_likelihood": -5586.3398,
+      "scaling_correction": 1.2254979
+    },
+    {
+      "case": "w2-us",
+      "log_likelihood": -4836.0174,
+      "scaling_correction": 1.197768
+    },
+    {
+      "case": "w2-uu",
+      "log_likelihood": -6065.522,
+      "scaling_correction": 1.5022874
+    },
+    {
+      "case": "w3-cn",
+      "log_likelihood": -7803.5313,
+      "scaling_correction": 1.2091988
+    },
+    {
+      "case": "w3-cs",
+      "log_likelihood": -7828.1026,
+      "scaling_correction": 1.3720266
+    },
+    {
+      "case": "w3-cu",
+      "log_likelihood": -11545.514,
+      "scaling_correction": 2.023575
+    },
+    {
+      "case": "w3-en",
+      "log_likelihood": -5731.8787,
+      "scaling_correction": 0.89803263
+    },
+    {
+      "case": "w3-es",
+      "log_likelihood": -7830.5051,
+      "scaling_correction": 1.4067994
+    },
+    {
+      "case": "w3-eu",
+      "log_likelihood": -8522.955,
+      "scaling_correction": 1.5312023
+    },
+    {
+      "case": "w3-ns",
+      "log_likelihood": -7823.1218,
+      "scaling_correction": 1.1761293
+    },
+    {
+      "case": "w3-nu",
+      "log_likelihood": -11538.168,
+      "scaling_correction": 1.7346524
+    },
+    {
+      "case": "w3-un",
+      "log_likelihood": -10888.571,
+      "scaling_correction": 1.6336293
+    },
+    {
+      "case": "w3-us",
+      "log_likelihood": -7768.3515,
+      "scaling_correction": 1.3388478
+    },
+    {
+      "case": "w3-uu",
+      "log_likelihood": -15993.396,
+      "scaling_correction": 2.756405
+    }
+  ],
+  "cases": [
+    {
+      "case": "w1-cn",
+      "data": "w1",
+      "within": true,
+      "between": false,
+      "weight_scale": "cluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-cs",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-cu",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-en",
+      "data": "w1",
+      "within": true,
+      "between": false,
+      "weight_scale": "ecluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-es",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-eu",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-ns",
+      "data": "w1",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "sample",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-nu",
+      "data": "w1",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-un",
+      "data": "w1",
+      "within": true,
+      "between": false,
+      "weight_scale": "unscaled",
+      "weight_scale_between": null,
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-us",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w1-uu",
+      "data": "w1",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w1.csv",
+      "n_indicators": 2,
+      "n_profiles": 2,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-cn",
+      "data": "w2",
+      "within": true,
+      "between": false,
+      "weight_scale": "cluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-cs",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-cu",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-en",
+      "data": "w2",
+      "within": true,
+      "between": false,
+      "weight_scale": "ecluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-es",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-eu",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-ns",
+      "data": "w2",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "sample",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-nu",
+      "data": "w2",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-un",
+      "data": "w2",
+      "within": true,
+      "between": false,
+      "weight_scale": "unscaled",
+      "weight_scale_between": null,
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-us",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w2-uu",
+      "data": "w2",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w2.csv",
+      "n_indicators": 3,
+      "n_profiles": 3,
+      "n_group_classes": 2
+    },
+    {
+      "case": "w3-cn",
+      "data": "w3",
+      "within": true,
+      "between": false,
+      "weight_scale": "cluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-cs",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-cu",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-en",
+      "data": "w3",
+      "within": true,
+      "between": false,
+      "weight_scale": "ecluster",
+      "weight_scale_between": null,
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-es",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-eu",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-ns",
+      "data": "w3",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "sample",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-nu",
+      "data": "w3",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-un",
+      "data": "w3",
+      "within": true,
+      "between": false,
+      "weight_scale": "unscaled",
+      "weight_scale_between": null,
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-us",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "sample",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    },
+    {
+      "case": "w3-uu",
+      "data": "w3",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "unscaled",
+      "file": "level-weights-w3.csv",
+      "n_indicators": 4,
+      "n_profiles": 3,
+      "n_group_classes": 3
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-level-weights-mplus.R",
+    "generated_at": "2026-12-20T22:57:56+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/level-weights-w1.csv",
+        "sha256": "92d61d60787abd9051036222f2f15ad7f51d7f3031518fbf26e03382a7f1fb2e"
+      },
+      {
+        "path": "tests/equivalence/data/level-weights-w2.csv",
+        "sha256": "e65b551a828fc7cc0d4250d512732338fc2234c645e0e49aae61400c7cc3406f"
+      },
+      {
+        "path": "tests/equivalence/data/level-weights-w3.csv",
+        "sha256": "53157c0bfa862b16ecb093ef54ad97393de4df4e57d9cb4b9ecffafbd9077e44"
+      }
+    ],
+    "source": "equivalence/mplus-level-weights, Mplus 9.1.1, TYPE = TWOLEVEL MIXTURE, ESTIMATOR = MLR, CLASSES = cb cw with BETWEEN = cb, WEIGHT, BWEIGHT, WTSCALE (CLUSTER, ECLUSTER, UNSCALED) and BWTSCALE (SAMPLE, UNSCALED); values from SAVEDATA RESULTS (8 significant digits)"
+  }
+}
