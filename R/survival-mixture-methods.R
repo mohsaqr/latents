@@ -405,6 +405,14 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
       exp(params$log_hazard[, class])
     return(log(as.vector(cumulative)) + eta)
   }
+  if (identical(spec$type, "discrete")) {
+    # -log S after period j: the sum of log(1 + exp(tau_l + eta)), l <= j.
+    logit <- params$log_hazard[, class]
+    return(unname(mapply(function(time, eta) {
+      through <- seq_len(min(floor(time), length(logit)))
+      log(sum(-stats::plogis(-(logit[through] + eta), log.p = TRUE)))
+    }, times, eta)))
+  }
   standardized <- (log(times) - eta) / exp(params$log_scale[[class]])
   log_survival <- switch(spec$family,
     lognormal = stats::pnorm(standardized, lower.tail = FALSE, log.p = TRUE),
@@ -428,7 +436,7 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 #' @noRd
 .survmix_survival_table <- function(x, level, inference, times = NULL) {
   spec <- x$spec
-  times <- times %||% if (identical(spec$type, "cox")) {
+  times <- times %||% if (spec$type %in% c("cox", "discrete")) {
     unique(c(0, spec$event_times, max(spec$time)))
   } else {
     seq(0, max(spec$time), length.out = 50L)
@@ -473,6 +481,16 @@ utils::globalVariables(c("survival", "class_label", "conf_low", "conf_high", "pe
 .survmix_baseline_table <- function(x, level = 0.95, inference = NULL) {
   if (identical(x$spec$type, "piecewise")) {
     return(.survmix_piecewise_table(x, level, inference))
+  }
+  if (identical(x$spec$type, "discrete")) {
+    # One row per period: the hazard is a probability, the survival function
+    # the product of its complements.
+    logit <- x$params$log_hazard[, 1L]
+    return(data.frame(period = x$spec$event_times,
+                      at_risk = unname(colSums(x$spec$at_risk)),
+                      n_events = tabulate(x$spec$event_index, x$spec$n_event_times),
+                      logit = logit, hazard = stats::plogis(logit),
+                      survival = cumprod(stats::plogis(-logit))))
   }
   hazard <- exp(x$params$log_hazard[, 1L])
   data.frame(time = x$spec$event_times,
@@ -709,6 +727,8 @@ as.data.frame.latents_survival_mixture <- function(x, row.names = NULL, optional
       "piecewise exponential regressions (baseline hazard constant on %d interval%s,",
       "proportional across classes)"), spec$n_event_times,
       if (spec$n_event_times == 1L) "" else "s"),
+    discrete_survival = paste("discrete-time hazard regressions (period logits shared",
+                              "by the classes, proportional odds)"),
     sprintf("%s accelerated failure time regressions",
             c(exponential = "exponential", weibull = "Weibull", lognormal = "log-normal",
               loglogistic = "log-logistic")[[spec$family]]))

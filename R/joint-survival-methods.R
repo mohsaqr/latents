@@ -34,10 +34,31 @@
 #' the time, or one family per outcome (the repeated outcome's is
 #' `"gaussian"`).
 #'
+#' `family = "discrete_survival"` takes a discrete time instead, the number
+#' of the period (1, 2, ...) of the event or of the censoring: growth
+#' trajectory classes that predict a discrete-time event (Muthen & Masyn,
+#' 2005; Mplus User's Guide example 8.16). The hazard of period \eqn{j} in
+#' class \eqn{k} is \deqn{\mathrm{logit}\, h_{kj}(x) = \tau_j + \alpha_k +
+#' x'\beta_k,}{logit h_kj(x) = tau_j + alpha_k + x' beta_k,} one logit per
+#' period shared by the classes, a class intercept (class 1 the reference)
+#' and class-specific log odds ratios of the predictors (proportional odds).
+#' An event must be observed in every period. Mplus writes the same model
+#' with a factor measured by the period indicators at loadings one: its
+#' thresholds are \eqn{-(\tau_j + \alpha_K)}{-(tau_j + alpha_K)} and the
+#' factor's mean in class \eqn{k} is \eqn{\alpha_k - \alpha_K}{alpha_k -
+#' alpha_K}, \eqn{K} its last class. The period logits are parameters of the
+#' model, counted in `n_parameters` and reported with their standard errors
+#' by `coef()` and `vcov()` (`event:period:1`, ...) and in the `"baseline"`
+#' table.
+#'
 #' `common`, given as a list named by outcome, shares coefficients between
 #' the classes; `variance`, named by outcome, shares the residual variance of
 #' the repeated outcome and the scale of log time (`c(score = "equal", event
-#' = "varying")`); `random_covariance = "equal"` shares \eqn{G}, and
+#' = "varying")`), and `c(score = "occasion")` (or `"occasion_by_class"`)
+#' gives each occasion of the repeated outcome its own residual variance, as
+#' in a growth mixture (the occasions are the values of `residual_time`, by
+#' default the time variable of `random`, which it needs);
+#' `random_covariance = "equal"` shares \eqn{G}, and
 #' `random_diagonal` leaves out the covariances. Class membership is a
 #' multinomial logit in the `membership` covariates, class 1 the reference;
 #' classes are numbered by decreasing size.
@@ -90,7 +111,9 @@
 #' residual standard deviations), `"random"` (variances, covariances and
 #' correlations of the random effects), `"scales"`, `"hazard_ratios"`,
 #' `"time_ratios"`, `"survival"` (each class's survival function at the
-#' predictors' means, `times =` choosing the times), `"baseline"` (Cox),
+#' predictors' means, `times =` choosing the times), `"baseline"` (Cox: the
+#' jumps of the baseline hazard; discrete time: the logit, the hazard and the
+#' survival function of class 1 in each period),
 #' `"trajectories"` (each class's mean trajectory over the time variable,
 #' `time =` naming it), `"classes"`, `"membership"`, `"fit"`,
 #' `"assignments"` (one row per person) and `"starts"`. `print()`,
@@ -125,6 +148,9 @@
 #' @return A fit of class `latents_joint_survival`.
 #'
 #' @references
+#' Muthen, B., & Masyn, K. (2005). Discrete-time survival mixture analysis.
+#' Journal of Educational and Behavioral Statistics, 30(1), 27-58.
+#'
 #' Lin, H., Turnbull, B. W., McCulloch, C. E., & Slate, E. H. (2002). Latent
 #' class models for joint analysis of longitudinal biomarker and event
 #' process data: application to longitudinal prostate-specific antigen
@@ -217,7 +243,8 @@ utils::globalVariables(c("value", "panel"))
   family <- x$spec$family
   c("coefficients", "residual", if (x$spec$block$n_random > 0L) "random",
     if (aft && !identical(family, "exponential")) "scales",
-    if (!aft || family %in% c("exponential", "weibull")) "hazard_ratios",
+    if (identical(family, "cox") || family %in% c("exponential", "weibull"))
+      "hazard_ratios",
     if (aft) "time_ratios", "survival", if (!aft) "baseline", "trajectories",
     "classes", "membership", "fit", "assignments", "starts")
 }
@@ -273,8 +300,10 @@ utils::globalVariables(c("value", "panel"))
     NA_real_
   wald <- .inference_wald(natural$value(theta), std_error, level)
   rows <- natural$table$block == kind
-  columns <- if (identical(kind, "residual")) c("outcome", "class", "parameter") else
-    c("class", "parameter", "term", "with_term")
+  columns <- if (identical(kind, "residual")) {
+    c("outcome", "class", if (!all(is.na(natural$table$occasion[rows]))) "occasion",
+      "parameter")
+  } else c("class", "parameter", "term", "with_term")
   out <- cbind(natural$table[rows, columns, drop = FALSE],
                wald[rows, c("estimate", "std_error", "conf_low", "conf_high"), drop = FALSE])
   rownames(out) <- NULL
@@ -348,6 +377,9 @@ utils::globalVariables(c("value", "panel"))
     n_best_replicated = x$n_best_replicated, boundary = length(x$boundary) > 0L,
     vcov_type = x$inference$vcov_type %||% "none", stringsAsFactors = FALSE)
   if (identical(spec$family, "cox")) out$n_event_times <- spec$survival$n_event_times
+  if (identical(spec$family, "discrete_survival")) {
+    out$n_periods <- spec$survival$n_event_times
+  }
   out
 }
 
@@ -405,8 +437,11 @@ utils::globalVariables(c("value", "panel"))
                      interval, column("p", "p_value", "p"))),
     residual = list(
       title = sprintf("Residual standard deviation (%s%% CI)", percent),
-      display = list(column("Outcome", "outcome", "label"), column("Class", "class", "label"),
-                     column("Estimate", "estimate"), interval)),
+      display = c(list(column("Outcome", "outcome", "label"),
+                       column("Class", "class", "label")),
+                  if ("occasion" %in% names(table))
+                    list(column("Occasion", "occasion", "label")),
+                  list(column("Estimate", "estimate"), interval))),
     random = list(
       title = sprintf("Random effects (%s%% CI)", percent),
       display = list(column("Class", "class", "label"),
@@ -642,7 +677,8 @@ plot.latents_joint_survival <- function(x, time = NULL, times = NULL, level = 0.
   time_name <- setdiff(names(trajectories), c("outcome", "class", "estimate", "std_error",
                                               "conf_low", "conf_high"))
   view <- .jsurv_survival_view(plain, inference)
-  cox <- identical(x$spec$family, "cox")
+  # A step function: the Cox curve, and the discrete-time one.
+  cox <- x$spec$family %in% c("cox", "discrete_survival")
   if (cox && !is.null(times)) {
     events <- x$spec$survival$event_times
     times <- sort(unique(c(times, events[events >= min(times) & events <= max(times)])))

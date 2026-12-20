@@ -299,7 +299,9 @@ test_that("what the joint model does not define is refused by class", {
                class = "latents_bad_argument")
   expect_error(fit_with(weights = "x"), class = "latents_bad_argument")
   expect_error(fit_with(cluster = "x"), class = "latents_bad_argument")
-  expect_error(fit_with(family = "discrete_survival"), class = "latents_bad_argument")
+  # A discrete-time family needs whole periods (the joint model takes it
+  # since GRO-19: tests/testthat/test-joint-discrete-survival.R).
+  expect_error(fit_with(family = "discrete_survival"), class = "latents_bad_data")
   expect_error(fit_with(family = c(score = "poisson", event = "weibull")),
                class = "latents_bad_argument")
   expect_error(fit_with(family = "cox", vcov_type = "opg"),

@@ -36,7 +36,8 @@
 
 #' The survival families of a joint model
 #' @noRd
-.jsurv_families <- c("weibull", "exponential", "lognormal", "loglogistic", "cox")
+.jsurv_families <- c("weibull", "exponential", "lognormal", "loglogistic", "cox",
+                     "discrete_survival")
 
 #' Is the outcome of a formula written `Surv(time, event)`?
 #' @param one A formula.
@@ -85,7 +86,7 @@
   allowed <- c("formula", "data", "n_classes", "family", "id", "class_level", "common",
                "membership", "variance", "n_starts", "max_iter", "tol", "min_variance",
                "seed", "missing", "select_start", "vcov_type", "random",
-               "random_covariance", "random_diagonal", "search")
+               "random_covariance", "random_diagonal", "search", "residual_time")
   # One class variable, of persons: `n_group_classes = 1`, its default, says
   # nothing more; any other value asks for group classes the model has not.
   if ("n_group_classes" %in% given) {
@@ -144,15 +145,23 @@
     }
     family <- unname(family[[outcomes[is_surv]]])
   }
-  if (identical(family, "discrete_survival")) {
-    bad_argument(paste(
-      "A joint model takes a continuous time to the event: \"weibull\",",
-      "\"exponential\", \"lognormal\", \"loglogistic\" or \"cox\"."))
-  }
   family <- .latents_match_arg(family, .jsurv_families, "family")
-  variance <- .mvr_per_outcome(if_given("variance"), c("varying", "equal"), "variance",
-                               outcomes)
-  shaped <- !family %in% c("exponential", "cox")
+  variance <- .mvr_per_outcome(if_given("variance"),
+                               c("varying", "equal", "occasion", "occasion_by_class"),
+                               "variance", outcomes)
+  by_occasion <- variance %in% c("occasion", "occasion_by_class")
+  # One value for both outcomes: the occasions are the repeated outcome's.
+  if (by_occasion[is_surv] && isTRUE(attr(variance, "broadcast"))) {
+    variance[is_surv] <- "varying"
+    by_occasion[is_surv] <- FALSE
+  }
+  if (by_occasion[is_surv]) {
+    bad_argument(sprintf(paste(
+      "`variance = \"%s\"` gives each occasion of the repeated outcome its own",
+      "residual variance; name the outcome, as in `variance = c(%s = \"%s\")`."),
+      variance[[outcomes[is_surv]]], outcomes[!is_surv], variance[[outcomes[is_surv]]]))
+  }
+  shaped <- !family %in% c("exponential", "cox", "discrete_survival")
   if (!shaped && !isTRUE(attr(variance, "broadcast")) &&
       identical(variance[[outcomes[is_surv]]], "equal")) {
     bad_argument(sprintf(paste(
@@ -181,6 +190,16 @@
     bad_argument(paste("`random_covariance = \"proportional\"` is not available for a",
                        "joint model; use \"varying\" or \"equal\"."))
   }
+  # Occasion-specific residual variances: the occasions are the values of a
+  # time column, named as in a growth mixture (R/growth-mixture-occasion.R).
+  occasion_time <- if (by_occasion[!is_surv]) {
+    .growth_occasion_time(variance[[outcomes[!is_surv]]], "none", if_given("residual_time"),
+                          random, formulas[[outcomes[!is_surv]]], args$data)
+  } else if ("residual_time" %in% given) {
+    bad_argument(paste(
+      "`residual_time` names the occasions of occasion-specific residual",
+      "variances: give `variance = \"occasion\"` for the repeated outcome as well."))
+  }
   if (is.null(random) && (isTRUE(args$random_diagonal) || "random_covariance" %in% given)) {
     bad_argument(paste("`random_covariance` and `random_diagonal` describe the random",
                        "effects; give `random` as well."))
@@ -189,7 +208,8 @@
   membership <- .mixture_as_formula(args$membership, "membership")
   spec <- .jsurv_spec(formulas, is_surv, args$data, as.integer(args$n_classes), family,
                       args$id, common, membership, random, variance, random_covariance,
-                      isTRUE(args$random_diagonal), args$min_variance, missing)
+                      isTRUE(args$random_diagonal), args$min_variance, missing,
+                      occasion_time)
   n_starts <- as.integer(args$n_starts)
   max_iter <- as.integer(args$max_iter)
   fit <- .mixture_with_seed(args$seed, .jsurv_fit(spec, n_starts, max_iter, args$tol,
@@ -226,7 +246,7 @@
 #' @noRd
 .jsurv_spec <- function(formulas, is_surv, data, n_classes, family, id, common, membership,
                         random, variance, random_covariance, random_diagonal, min_variance,
-                        missing) {
+                        missing, occasion_time = NULL) {
   refuse <- function(message, class = "latents_bad_data") {
     stop(errorCondition(message, class = class, call = NULL))
   }
@@ -244,7 +264,7 @@
   }
   growth_variables <- unique(c(all.vars(growth_formula),
                                all.vars(common[[growth_name]] %||% ~1),
-                               all.vars(random %||% ~1)))
+                               all.vars(random %||% ~1), occasion_time))
   person_variables <- unique(c(all.vars(survival_formula),
                                all.vars(common[[survival_name]] %||% ~1),
                                all.vars(membership)))
@@ -297,8 +317,18 @@
   no_formula <- stats::as.formula("~ 1", env = baseenv())
   growth <- .mixture_spec(
     growth_formula, kept, 1L, "gaussian", NULL, "observation", 1L, common[[growth_name]],
-    no_formula, no_formula, variance[[growth_name]], min_variance, "error",
-    random = random, joint = TRUE)
+    no_formula, no_formula,
+    # The outcome's own specification knows one residual variance; the
+    # occasions' are the block's.
+    switch(variance[[growth_name]], occasion = "equal", occasion_by_class = "varying",
+           variance[[growth_name]]),
+    min_variance, "error", random = random, joint = TRUE)
+  if (!is.null(occasion_time)) {
+    growth$occasion <- .mvr_occasions(
+      kept[[occasion_time]][growth$kept_rows], occasion_time,
+      unit_of_row[growth$kept_rows], n_units,
+      identical(variance[[growth_name]], "occasion_by_class"), growth_name)
+  }
   growth$n_classes <- n_classes
   growth$kept_rows <- kept_rows[growth$kept_rows]
   growth$unit_index <- unit_of_row
@@ -315,7 +345,7 @@
   survival <- .survmix_spec(
     survival_formula, persons, n_classes, family, common[[survival_name]], membership,
     "error", scale_shared = identical(variance[[survival_name]], "equal") &&
-      !family %in% c("exponential", "cox"),
+      !family %in% c("exponential", "cox", "discrete_survival"),
     min_variance = min_variance, joint = TRUE)
   survival$name <- survival_name
   list(growth = growth, block = block, survival = survival, n_classes = n_classes,
@@ -323,7 +353,8 @@
        kept_rows = kept_rows, id = id, outcome_names = outcomes, growth_name = growth_name,
        survival_name = survival_name, family = family, random = random,
        random_covariance = random_covariance, random_diagonal = random_diagonal,
-       variance = variance, membership = membership, common = common,
+       variance = variance, occasion_time = occasion_time, membership = membership,
+       common = common,
        n_observations = growth$n, min_variance = min_variance)
 }
 
@@ -597,7 +628,8 @@
 #' @noRd
 .jsurv_degenerate <- function(spec, layout, params, evaluation) {
   if (.survmix_degenerate(spec$survival, params$survival, evaluation)) return(TRUE)
-  log_sd <- 0.5 * log(vapply(params$block$sigma, function(matrix) matrix[1L, 1L],
+  # Every residual variance: the outcome's, or each occasion's.
+  log_sd <- 0.5 * log(vapply(params$block$sigma, function(matrix) min(diag(matrix)),
                              numeric(1)))
   any(log_sd <= spec$block$sigma_floor[[1L]] + 1e-8)
 }

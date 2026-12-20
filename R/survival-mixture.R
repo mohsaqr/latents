@@ -413,6 +413,8 @@
     refuse("Every survival time must be positive and finite.")
   }
   if (sum(status) < 1) refuse("No event is observed: every time is censored.")
+  discrete <- identical(family, "discrete_survival")
+  if (discrete) time <- .survmix_discrete_periods(time, status)
   model_data <- data[kept, , drop = FALSE]
   frame <- .survmix_frame(predictors, model_data, stats::na.fail)
   model_terms <- stats::terms(frame)
@@ -425,8 +427,9 @@
     .mixture_common_columns(common, model_terms, design)
   has_intercept <- "(Intercept)" %in% colnames(design)
   piecewise <- identical(family, "piecewise_exponential")
-  # Both hazard models take their level from the baseline, not an intercept.
-  cox <- identical(family, "cox") || piecewise
+  # The baseline (the Cox hazard, the piecewise hazard, or the period logits
+  # of a discrete-time model) takes the place of the intercept.
+  cox <- family %in% c("cox", "discrete_survival") || piecewise
   if (!cox && !has_intercept) {
     refuse(paste(
       "An accelerated failure time model needs its intercept (the location of",
@@ -470,7 +473,7 @@
       "is fitted by one class as well as by several. Add predictors, or use a",
       "parametric family."), "latents_not_identified")
   }
-  event_times <- sort(unique(time[status > 0]))
+  event_times <- if (discrete) seq_len(max(time)) else sort(unique(time[status > 0]))
   log_event_times <- log(time[status > 0])
   spread <- if (length(log_event_times) > 1L) stats::var(log_event_times) else 0
   event_index <- ifelse(status > 0, match(time, event_times), NA_integer_)
@@ -494,8 +497,13 @@
               collapse = ", ")))
     }
   }
+  # A discrete-time model: who is at risk in each period, and whose event it
+  # is (persons by periods).
+  periods <- if (discrete) list(
+    at_risk = outer(time, event_times, ">="),
+    own = outer(time, event_times, "==") * (status > 0))
   list(family = family,
-       type = if (piecewise) "piecewise" else if (cox) "cox" else "aft",
+       type = if (piecewise) "piecewise" else if (discrete) "discrete" else if (cox) "cox" else "aft",
        breaks = breaks, exposure = exposure, n = length(kept),
        n_classes = n_classes, time = time, log_time = log(time), status = status,
        n_events = sum(status), x = x, common = colnames(x) %in% common_columns,
@@ -504,6 +512,7 @@
        event_times = event_times, n_event_times = n_baseline,
        event_index = event_index,
        last_index = findInterval(time, event_times),
+       at_risk = periods$at_risk, own_event = periods$own,
        # A class whose scale falls under this floor has collapsed on a few
        # coincident times (the likelihood of a location-scale mixture is
        # unbounded there, as a normal mixture's is).
@@ -638,7 +647,7 @@
     count <- length(names)
   }
   alpha <- integer(k)
-  if (.survmix_has_baseline(spec) && k > 1L) {
+  if (!identical(spec$type, "aft") && k > 1L) {
     alpha[-1L] <- count + seq_len(k - 1L)
     names <- c(names, paste0(classes[-1L], ":(Intercept)"))  # k > 1 here
     count <- length(names)
@@ -664,9 +673,19 @@
     names <- c(names, paste0("log_baseline:", seq_len(j)))
     n_structural <- length(names)
   }
+  moved <- c(beta, scale, alpha)
+  if (identical(spec$type, "discrete")) {
+    # One logit per period, shared by the classes: parameters of the model
+    # as any other (counted, and moved by the regression M-step).
+    j <- spec$n_event_times
+    hazard <- matrix(n_structural + seq_len(j), j, k)
+    names <- c(names, paste0("period:", seq_len(j)))
+    n_structural <- length(names)
+    moved <- c(moved, hazard)
+  }
   list(names = names, beta = beta, scale = scale, alpha = alpha, gamma = gamma,
        hazard = hazard, n_structural = n_structural,
-       regression = sort(unique(c(beta, scale, alpha)[c(beta, scale, alpha) > 0L])),
+       regression = sort(unique(moved[moved > 0L])),
        long = c(as.vector(beta), scale, alpha[-1L], as.vector(gamma), as.vector(hazard)))
 }
 
@@ -825,6 +844,7 @@
       d_eta = -error$slope / scale,
       d_log_scale = -error$slope * standardized - spec$status))
   }
+  if (identical(spec$type, "discrete")) return(.survmix_discrete_pieces(spec, params, eta))
   hazard <- exp(params$log_hazard)
   cumulative <- .survmix_cumulative_baseline(spec, hazard)
   relative <- exp(eta)
@@ -832,6 +852,75 @@
                             drop = FALSE]
   list(log_density = spec$status * (jump + eta) - cumulative * relative,
        d_eta = spec$status - cumulative * relative, relative = relative, hazard = hazard)
+}
+
+#' The periods of a discrete-time survival outcome
+#'
+#' @param period The time of every row: the number of the period (1, 2, ...)
+#'   in which the event or the censoring happened.
+#' @param status The event indicator of every row.
+#' @return `period` as integers; `latents_bad_data` when it is not a whole
+#'   number from 1, or a period has no event (its hazard is not estimable).
+#' @noRd
+.survmix_discrete_periods <- function(period, status) {
+  refuse <- function(message) {
+    stop(errorCondition(message, class = "latents_bad_data", call = NULL))
+  }
+  whole <- all(is.finite(period)) && all(period >= 1) &&
+    all(abs(period - round(period)) < sqrt(.Machine$double.eps))
+  if (!whole) {
+    refuse(paste(
+      "A discrete-time survival model needs the time as the number of the",
+      "period (1, 2, ...) in which the event or the censoring happened."))
+  }
+  # Every period needs an event, so there cannot be more periods than events
+  # (asked before the periods are counted out).
+  if (max(period) > max(sum(status), 1)) {
+    refuse(sprintf(paste(
+      "The largest period is %s but only %d events are observed: the periods",
+      "must count from 1, with an event observed in each."),
+      format(max(period), scientific = FALSE), as.integer(sum(status))))
+  }
+  period <- as.integer(round(period))
+  events <- tabulate(period[status > 0], max(period))
+  if (any(events == 0L)) {
+    refuse(sprintf(paste(
+      "No event is observed in period %s, so its hazard is not estimable;",
+      "merge periods or end the observation window earlier."),
+      paste(which(events == 0L), collapse = ", ")))
+  }
+  period
+}
+
+#' Class log densities of a discrete-time survival outcome
+#'
+#' The hazard of period `j` in class `k` is `plogis(tau_j + eta_k)`: period
+#' logits shared by the classes and the class's linear predictor
+#' (proportional odds; Muthen & Masyn, 2005). A person at risk for the periods
+#' 1 to `t` contributes `1 - h` for each period survived and `h` for the
+#' period of the event.
+#' @param spec The specification (`at_risk`, `own_event`: persons by periods).
+#' @param params The parameters; `log_hazard` holds the period logits.
+#' @param eta Persons by classes: the linear predictor.
+#' @return A list: `log_density`, `d_eta` (persons by classes) and
+#'   `period_hazard`, per class the persons-by-periods hazards, zero where the
+#'   person is no longer at risk.
+#' @noRd
+.survmix_discrete_pieces <- function(spec, params, eta) {
+  k <- spec$n_classes
+  per_class <- lapply(seq_len(k), function(class) {
+    logit <- outer(eta[, class], params$log_hazard[, class], "+")
+    list(log_survival = rowSums(spec$at_risk * stats::plogis(-logit, log.p = TRUE)),
+         hazard = spec$at_risk * stats::plogis(logit))
+  })
+  log_survival <- vapply(per_class, `[[`, numeric(spec$n), "log_survival")
+  expected <- vapply(per_class, function(one) rowSums(one$hazard), numeric(spec$n))
+  jump <- params$log_hazard[ifelse(is.na(spec$event_index), 1L, spec$event_index), ,
+                            drop = FALSE]
+  # An event in period t: h_t prod_{j < t} (1 - h_j) = exp(logit_t) prod_{j <= t} (1 - h_j).
+  list(log_density = spec$status * (jump + eta) + matrix(log_survival, spec$n, k),
+       d_eta = spec$status - matrix(expected, spec$n, k),
+       period_hazard = lapply(per_class, `[[`, "hazard"))
 }
 
 #' Gradient of a weighted sum of class log densities, in packed order
@@ -860,6 +949,11 @@
       as.vector(.survmix_event_sums(weights, spec$event_index, spec$n_event_times) -
                   pieces$hazard * .survmix_risk_totals(
                     spec, .survmix_weighted(weights, pieces$relative)))
+    } else if (identical(spec$type, "discrete")) {
+      unlist(lapply(seq_len(k), function(class) {
+        colSums(.survmix_weighted(weights[, class],
+                                  spec$own_event - pieces$period_hazard[[class]]))
+      }))
     })
   out <- numeric(length(layout$names))
   free <- layout$long > 0L
@@ -897,6 +991,11 @@
       per_class(function(class) {
         .survmix_weighted(posterior[, class], own - at_risk * tcrossprod(
           pieces$relative[, class], pieces$hazard[, class]))
+      })
+    } else if (identical(spec$type, "discrete")) {
+      per_class(function(class) {
+        .survmix_weighted(posterior[, class],
+                          spec$own_event - pieces$period_hazard[[class]])
       })
     })
   free <- layout$long > 0L
@@ -1050,6 +1149,11 @@
       params$log_scale[] <- log(max(stats::sd(spec$log_time), 1e-3))
     }
   }
+  if (identical(spec$type, "discrete")) {
+    # The observed hazard of each period (an event is observed in each).
+    observed <- colSums(spec$own_event) / colSums(spec$at_risk)
+    params$log_hazard[] <- stats::qlogis(pmin(pmax(observed, 1e-6), 1 - 1e-6))
+  }
   weights <- matrix(1 / spec$n_classes, spec$n, spec$n_classes)
   .survmix_m_step(spec, layout, params, weights, steps = 200L)
 }
@@ -1064,6 +1168,11 @@
   eta <- as.vector(spec$x %*% params$beta[, 1L]) + spec$offset
   if (identical(spec$type, "aft")) {
     return((spec$log_time - eta) / exp(params$log_scale[[1L]]))
+  }
+  if (identical(spec$type, "discrete")) {
+    # Expected events over the periods at risk, less the observed one.
+    hazard <- stats::plogis(outer(eta, params$log_hazard[, 1L], "+"))
+    return(rowSums(spec$at_risk * hazard) - spec$status)
   }
   cumulative <- .survmix_cumulative_baseline(spec, exp(params$log_hazard[, 1L, drop = FALSE]))
   as.vector(cumulative) * exp(eta) - spec$status
@@ -1295,7 +1404,9 @@
     sum(.survmix_evaluate(spec, layout, moved)$log_likelihood)
   }
   k <- spec$n_classes
-  cox <- .survmix_has_baseline(spec)
+  # A hazard model (Cox, piecewise, discrete time): the class level is
+  # `alpha`, a larger linear predictor an earlier event.
+  cox <- !identical(spec$type, "aft")
   posterior <- evaluation$posterior
   total <- sum(evaluation$log_likelihood)
   own <- which(!spec$common)
@@ -1328,7 +1439,11 @@
       level[classes] <- -step * anchor
       moved$log_hazard <- moved$log_hazard + level[[1L]]
       moved$alpha <- level - level[[1L]] + moved$alpha
-      moved <- .survmix_profile_baseline(spec, moved, posterior)
+      # (The period logits of a discrete-time model stay where they are: the
+      # rows at the anchor keep their hazards, which is what the test needs.)
+      if (.survmix_has_baseline(spec)) {
+        moved <- .survmix_profile_baseline(spec, moved, posterior)
+      }
     } else {
       moved$beta[constant, classes] <- moved$beta[constant, classes] - step * anchor
     }
