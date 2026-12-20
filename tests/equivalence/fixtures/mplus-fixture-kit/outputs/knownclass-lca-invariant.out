@@ -1,0 +1,978 @@
+Mplus VERSION 9.1.1 (Mac)
+MUTHEN & MUTHEN
+12/20/2026   9:48 PM
+
+INPUT INSTRUCTIONS
+
+  TITLE: knownclass-lca, measurement invariant, g(3) c(3);
+  DATA: FILE = knownclass-lca.dat;
+  VARIABLE:
+      NAMES = grp u1 u2 u3 u4 u5 u6 u7 u8;
+      USEVARIABLES = u1 u2 u3 u4 u5 u6 u7 u8;
+      CATEGORICAL = u1-u8;
+      CLASSES = g(3) c(3);
+      KNOWNCLASS = g (grp = 1 grp = 2 grp = 3);
+  ANALYSIS:
+      TYPE = MIXTURE;
+      ESTIMATOR = MLR;
+      STARTS = 200 50;
+      PROCESSORS = 1;
+      LOGCRITERION = 0.0000000001;
+      RLOGCRITERION = 0.000000000001;
+      MCONVERGENCE = 0.000000001;
+      MITERATIONS = 5000;
+  MODEL:
+      %OVERALL%
+      c ON g;
+  MODEL c:
+      %c#1%
+      [u1$1-u8$1];
+      %c#2%
+      [u1$1-u8$1];
+      %c#3%
+      [u1$1-u8$1];
+  OUTPUT: TECH1;
+  SAVEDATA:
+      RESULTS ARE knownclass-lca-invariant-results.dat;
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+knownclass-lca, measurement invariant, g(3) c(3);
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                        2400
+
+Number of dependent variables                                    8
+Number of independent variables                                  0
+Number of continuous latent variables                            0
+Number of categorical latent variables                           2
+
+Observed dependent variables
+
+  Binary and ordered categorical (ordinal)
+   U1          U2          U3          U4          U5          U6
+   U7          U8
+
+Categorical latent variables
+   G           C
+
+  Knownclass            G
+
+
+Estimator                                                      MLR
+Information matrix                                        OBSERVED
+Optimization Specifications for the Quasi-Newton Algorithm for
+Continuous Outcomes
+  Maximum number of iterations                                 100
+  Convergence criterion                                  0.100D-05
+Optimization Specifications for the EM Algorithm
+  Maximum number of iterations                                5000
+  Convergence criteria
+    Loglikelihood change                                 0.100D-09
+    Relative loglikelihood change                        0.100D-11
+    Derivative                                           0.100D-08
+Optimization Specifications for the M step of the EM Algorithm for
+Categorical Latent Variables
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-05
+  Basis for M step termination                           ITERATION
+Optimization Specifications for the M step of the EM Algorithm for
+Censored, Binary or Ordered Categorical (Ordinal), Unordered
+Categorical (Nominal) and Count Outcomes
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-05
+  Basis for M step termination                           ITERATION
+  Maximum value for logit thresholds                            15
+  Minimum value for logit thresholds                           -15
+  Minimum expected cell size for chi-square              0.100D-01
+Optimization algorithm                                         EMA
+Random Starts Specifications
+  Number of initial stage random starts                        200
+  Number of final stage optimizations                           50
+  Number of initial stage iterations                            10
+  Initial stage convergence criterion                    0.100D+01
+  Random starts scale                                    0.500D+01
+  Random seed for generating random starts                       0
+Parameterization                                             LOGIT
+Link                                                         LOGIT
+
+Input data file(s)
+  knownclass-lca.dat
+Input data format  FREE
+
+
+UNIVARIATE PROPORTIONS AND COUNTS FOR CATEGORICAL VARIABLES
+
+    U1
+      Category 1    0.477         1145.000
+      Category 2    0.523         1255.000
+    U2
+      Category 1    0.356          854.000
+      Category 2    0.644         1546.000
+    U3
+      Category 1    0.589         1413.000
+      Category 2    0.411          987.000
+    U4
+      Category 1    0.390          936.000
+      Category 2    0.610         1464.000
+    U5
+      Category 1    0.477         1145.000
+      Category 2    0.523         1255.000
+    U6
+      Category 1    0.373          895.000
+      Category 2    0.627         1505.000
+    U7
+      Category 1    0.584         1401.000
+      Category 2    0.416          999.000
+    U8
+      Category 1    0.371          891.000
+      Category 2    0.629         1509.000
+
+
+RANDOM STARTS RESULTS RANKED FROM THE BEST TO THE WORST LOGLIKELIHOOD VALUES
+
+Final stage loglikelihood values at local maxima, seeds, and initial stage start numbers:
+
+          -13666.318  966014           37
+          -13666.318  579995           183
+          -13666.318  848890           95
+          -13666.318  370466           41
+          -13666.318  851945           18
+          -13666.318  93468            3
+          -13666.318  321390           133
+          -13666.318  415931           10
+          -13666.318  479273           156
+          -13666.318  432148           30
+          -13666.318  263268           165
+          -13666.318  136842           58
+          -13666.318  195873           6
+          -13666.318  76337            76
+          -13666.318  303634           169
+          -13666.318  364676           27
+          -13666.318  626891           32
+          -13666.318  417035           149
+          -13666.318  576220           115
+          -13666.318  793035           187
+          -13666.318  794236           127
+          -13666.318  931874           141
+          -13666.318  783110           72
+          -13666.318  unperturbed      0
+          -13666.318  414284           158
+          -13666.318  329127           185
+          -13666.318  674171           195
+          -13666.318  107446           12
+          -13666.318  789985           67
+          -13666.318  484501           163
+          -13666.318  268217           83
+          -13666.318  939709           112
+          -13666.318  318230           46
+          -13666.318  319144           176
+          -13666.318  437181           135
+          -13666.318  190339           102
+          -13666.318  915107           54
+          -13666.318  802779           122
+          -13666.318  741888           138
+          -13666.318  950604           172
+          -13666.318  569131           26
+          -13666.318  85462            51
+          -13666.318  637345           19
+          -13666.318  618000           190
+          -13666.318  383986           159
+          -13666.318  246261           38
+          -13666.318  535804           111
+          -13666.318  192071           142
+          -13666.318  22089            143
+          -13666.318  991329           182
+
+
+
+THE BEST LOGLIKELIHOOD VALUE HAS BEEN REPLICATED.  RERUN WITH AT LEAST TWICE THE
+RANDOM STARTS TO CHECK THAT THE BEST LOGLIKELIHOOD IS STILL OBTAINED AND REPLICATED.
+
+
+THE MODEL ESTIMATION TERMINATED NORMALLY
+
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       32
+
+Loglikelihood
+
+          H0 Value                      -13666.318
+          H0 Scaling Correction Factor      1.0128
+            for MLR
+
+Information Criteria
+
+          Akaike (AIC)                   27396.636
+          Bayesian (BIC)                 27581.699
+          Sample-Size Adjusted BIC       27480.028
+            (n* = (n + 2) / 24)
+
+Chi-Square Test of Model Fit for the Binary and Ordered Categorical
+(Ordinal) Outcomes
+
+          Pearson Chi-Square
+
+          Value                            729.988
+          Degrees of Freedom                   735
+          P-Value                           0.5452
+
+          Likelihood Ratio Chi-Square
+
+          Value                            748.602
+          Degrees of Freedom                   735
+          P-Value                           0.3557
+
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR EACH LATENT CLASS VARIABLE
+BASED ON THE ESTIMATED MODEL
+
+  Latent Class
+    Variable    Class
+
+    G              1       938.00000          0.39083
+                   2       877.00000          0.36542
+                   3       585.00000          0.24375
+    C              1       795.83624          0.33160
+                   2       704.40485          0.29350
+                   3       899.75885          0.37490
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASS PATTERNS
+BASED ON THE ESTIMATED MODEL
+
+  Latent Class
+    Pattern
+
+    1  1        245.09216          0.10212
+    1  2        135.60059          0.05650
+    1  3        557.30726          0.23221
+    2  1        405.89740          0.16912
+    2  2        240.68748          0.10029
+    2  3        230.41512          0.09601
+    3  1        144.84669          0.06035
+    3  2        328.11680          0.13672
+    3  3        112.03651          0.04668
+
+     Additional output is available using the TECH15 option of the OUTPUT command.
+
+
+LATENT TRANSITION PROBABILITIES BASED ON THE ESTIMATED MODEL
+
+  G Classes (Rows) by C Classes (Columns)
+
+            1        2        3
+
+   1     0.261    0.145    0.594
+   2     0.463    0.274    0.263
+   3     0.248    0.561    0.192
+
+
+TRANSITION PROBABILITY ODDS
+
+     TRANSITION TABLE ODDS AND 95% CONFIDENCE INTERVALS FOR G TO C
+        1.000(1.000,1.000)   0.553(0.393,0.779)   2.274(1.741,2.970)
+        1.686(1.333,2.134)   1.000(1.000,1.000)   0.957(0.739,1.241)
+        1.293(0.888,1.883)   2.929(2.261,3.794)   1.000(1.000,1.000)
+
+
+C-SPECIFIC CLASSIFICATION RESULTS
+
+Classification Quality for G
+
+     Entropy                         1.000
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2        3
+
+    1   1.000    0.000    0.000
+    2   0.000    1.000    0.000
+    3   0.000    0.000    1.000
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2        3
+
+    1   1.000    0.000    0.000
+    2   0.000    1.000    0.000
+    3   0.000    0.000    1.000
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2        3
+
+    1     13.816    0.000    0.000
+    2      0.000   13.816    0.000
+    3    -13.816  -13.816    0.000
+
+Classification Quality for C
+
+     Entropy                         0.694
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2        3
+
+    1   0.808    0.089    0.103
+    2   0.107    0.890    0.003
+    3   0.113    0.003    0.884
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2        3
+
+    1   0.773    0.095    0.132
+    2   0.096    0.900    0.004
+    3   0.087    0.002    0.911
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2        3
+
+    1      1.770   -0.322    0.000
+    2      3.216    5.454    0.000
+    3     -2.350   -5.978    0.000
+
+
+MODEL RESULTS
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Parameters for Class-specific Model Parts of C
+
+Latent Class C#1
+
+ Thresholds
+    U1$1               0.144      0.108      1.337      0.181
+    U2$1              -1.379      0.160     -8.614      0.000
+    U3$1               1.364      0.145      9.375      0.000
+    U4$1              -0.655      0.107     -6.100      0.000
+    U5$1               0.085      0.112      0.759      0.448
+    U6$1              -1.165      0.131     -8.900      0.000
+    U7$1               1.165      0.137      8.510      0.000
+    U8$1              -0.842      0.114     -7.377      0.000
+
+Latent Class C#2
+
+ Thresholds
+    U1$1               2.058      0.157     13.140      0.000
+    U2$1               1.379      0.135     10.190      0.000
+    U3$1               1.641      0.116     14.148      0.000
+    U4$1               0.973      0.104      9.315      0.000
+    U5$1               2.164      0.172     12.606      0.000
+    U6$1               1.451      0.154      9.424      0.000
+    U7$1               1.639      0.116     14.084      0.000
+    U8$1               1.030      0.115      8.921      0.000
+
+Latent Class C#3
+
+ Thresholds
+    U1$1              -2.150      0.161    -13.349      0.000
+    U2$1              -1.768      0.109    -16.193      0.000
+    U3$1              -1.323      0.127    -10.413      0.000
+    U4$1              -1.587      0.105    -15.154      0.000
+    U5$1              -2.098      0.149    -14.039      0.000
+    U6$1              -1.733      0.107    -16.125      0.000
+    U7$1              -1.223      0.112    -10.965      0.000
+    U8$1              -1.758      0.109    -16.087      0.000
+
+Categorical Latent Variables
+
+ C#1      ON
+    G#1               -1.078      0.214     -5.046      0.000
+    G#2                0.309      0.215      1.442      0.149
+
+ C#2      ON
+    G#1               -2.488      0.168    -14.784      0.000
+    G#2               -1.031      0.164     -6.285      0.000
+
+ Means
+    G#1                0.472      0.053      8.962      0.000
+    G#2                0.405      0.053      7.585      0.000
+    C#1                0.257      0.192      1.339      0.180
+    C#2                1.075      0.132      8.138      0.000
+
+
+QUALITY OF NUMERICAL RESULTS
+
+     Condition Number for the Information Matrix              0.835E-02
+       (ratio of smallest to largest eigenvalue)
+
+
+LATENT CLASS INDICATOR MEANS AND PROBABILITIES FOR EACH LATENT CLASS
+
+     MEAN/PROBABILITY PROFILES FOR C
+                       Latent class
+                     1      2      3
+     U1
+       Category 1  0.536  0.887  0.104
+       Category 2  0.464  0.113  0.896
+     U2
+       Category 1  0.201  0.799  0.146
+       Category 2  0.799  0.201  0.854
+     U3
+       Category 1  0.796  0.838  0.210
+       Category 2  0.204  0.162  0.790
+     U4
+       Category 1  0.342  0.726  0.170
+       Category 2  0.658  0.274  0.830
+     U5
+       Category 1  0.521  0.897  0.109
+       Category 2  0.479  0.103  0.891
+     U6
+       Category 1  0.238  0.810  0.150
+       Category 2  0.762  0.190  0.850
+     U7
+       Category 1  0.762  0.837  0.227
+       Category 2  0.238  0.163  0.773
+     U8
+       Category 1  0.301  0.737  0.147
+       Category 2  0.699  0.263  0.853
+
+
+RESULTS IN PROBABILITY SCALE
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Results for Class-specific Model Parts of C
+
+Latent Class C#1
+
+ U1
+    Category 1         0.536      0.027     20.000      0.000
+    Category 2         0.464      0.027     17.317      0.000
+ U2
+    Category 1         0.201      0.026      7.821      0.000
+    Category 2         0.799      0.026     31.052      0.000
+ U3
+    Category 1         0.796      0.024     33.761      0.000
+    Category 2         0.204      0.024      8.633      0.000
+ U4
+    Category 1         0.342      0.024     14.147      0.000
+    Category 2         0.658      0.024     27.238      0.000
+ U5
+    Category 1         0.521      0.028     18.704      0.000
+    Category 2         0.479      0.028     17.184      0.000
+ U6
+    Category 1         0.238      0.024     10.025      0.000
+    Category 2         0.762      0.024     32.132      0.000
+ U7
+    Category 1         0.762      0.025     30.724      0.000
+    Category 2         0.238      0.025      9.585      0.000
+ U8
+    Category 1         0.301      0.024     12.538      0.000
+    Category 2         0.699      0.024     29.097      0.000
+
+Latent Class C#2
+
+ U1
+    Category 1         0.887      0.016     56.370      0.000
+    Category 2         0.113      0.016      7.202      0.000
+ U2
+    Category 1         0.799      0.022     36.733      0.000
+    Category 2         0.201      0.022      9.246      0.000
+ U3
+    Category 1         0.838      0.016     53.108      0.000
+    Category 2         0.162      0.016     10.296      0.000
+ U4
+    Category 1         0.726      0.021     34.905      0.000
+    Category 2         0.274      0.021     13.196      0.000
+ U5
+    Category 1         0.897      0.016     56.551      0.000
+    Category 2         0.103      0.016      6.493      0.000
+ U6
+    Category 1         0.810      0.024     34.208      0.000
+    Category 2         0.190      0.024      8.020      0.000
+ U7
+    Category 1         0.837      0.016     52.844      0.000
+    Category 2         0.163      0.016     10.264      0.000
+ U8
+    Category 1         0.737      0.022     32.922      0.000
+    Category 2         0.263      0.022     11.754      0.000
+
+Latent Class C#3
+
+ U1
+    Category 1         0.104      0.015      6.932      0.000
+    Category 2         0.896      0.015     59.512      0.000
+ U2
+    Category 1         0.146      0.014     10.719      0.000
+    Category 2         0.854      0.014     62.830      0.000
+ U3
+    Category 1         0.210      0.021      9.965      0.000
+    Category 2         0.790      0.021     37.422      0.000
+ U4
+    Category 1         0.170      0.015     11.502      0.000
+    Category 2         0.830      0.015     56.235      0.000
+ U5
+    Category 1         0.109      0.015      7.514      0.000
+    Category 2         0.891      0.015     61.216      0.000
+ U6
+    Category 1         0.150      0.014     10.948      0.000
+    Category 2         0.850      0.014     61.953      0.000
+ U7
+    Category 1         0.227      0.020     11.601      0.000
+    Category 2         0.773      0.020     39.425      0.000
+ U8
+    Category 1         0.147      0.014     10.726      0.000
+    Category 2         0.853      0.014     62.239      0.000
+
+
+LATENT CLASS INDICATOR ODDS RATIOS FOR THE LATENT CLASSES
+
+                                                95% C.I.
+                    Estimate       S.E.  Lower 2.5% Upper 2.5%
+
+Results for Class-specific Model Parts of C
+
+Latent Class C#1 Compared to Latent Class C#2
+
+ U1
+    Category > 1       6.777      1.311      4.638      9.903
+ U2
+    Category > 1      15.773      3.101     10.729     23.189
+ U3
+    Category > 1       1.319      0.269      0.884      1.967
+ U4
+    Category > 1       5.093      0.760      3.801      6.823
+ U5
+    Category > 1       8.002      1.607      5.398     11.862
+ U6
+    Category > 1      13.672      2.600      9.418     19.847
+ U7
+    Category > 1       1.606      0.316      1.093      2.361
+ U8
+    Category > 1       6.501      1.026      4.770      8.859
+
+Latent Class C#1 Compared to Latent Class C#3
+
+ U1
+    Category > 1       0.101      0.019      0.069      0.147
+ U2
+    Category > 1       0.677      0.146      0.444      1.034
+ U3
+    Category > 1       0.068      0.013      0.047      0.098
+ U4
+    Category > 1       0.394      0.064      0.286      0.542
+ U5
+    Category > 1       0.113      0.021      0.078      0.164
+ U6
+    Category > 1       0.566      0.106      0.393      0.816
+ U7
+    Category > 1       0.092      0.016      0.065      0.129
+ U8
+    Category > 1       0.400      0.069      0.285      0.561
+
+Latent Class C#2 Compared to Latent Class C#3
+
+ U1
+    Category > 1       0.015      0.003      0.010      0.023
+ U2
+    Category > 1       0.043      0.008      0.030      0.061
+ U3
+    Category > 1       0.052      0.009      0.037      0.072
+ U4
+    Category > 1       0.077      0.011      0.058      0.103
+ U5
+    Category > 1       0.014      0.003      0.009      0.022
+ U6
+    Category > 1       0.041      0.008      0.029      0.060
+ U7
+    Category > 1       0.057      0.009      0.042      0.078
+ U8
+    Category > 1       0.062      0.010      0.045      0.084
+
+
+TECHNICAL 1 OUTPUT
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 1 1
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 1 2
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 1 3
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 2 1
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 2 2
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 2 3
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 3 1
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 3 2
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS PATTERN 3 3
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS INDICATOR MODEL PART
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    1             2             3             4             5
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                    6             7             8
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    9            10            11            12            13
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   14            15            16
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                   17            18            19            20            21
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   22            23            24
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    1             2             3             4             5
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                    6             7             8
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    9            10            11            12            13
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   14            15            16
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                   17            18            19            20            21
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   22            23            24
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    1             2             3             4             5
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                    6             7             8
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                    9            10            11            12            13
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   14            15            16
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                   17            18            19            20            21
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+                   22            23            24
+
+
+     PARAMETER SPECIFICATION FOR LATENT CLASS REGRESSION MODEL PART
+
+
+           ALPHA(C)
+              G#1           G#2           G#3           C#1           C#2
+              ________      ________      ________      ________      ________
+                   25            26             0            27            28
+
+
+           ALPHA(C)
+              C#3
+              ________
+                    0
+
+
+           BETA(C)
+              G#1           G#2           G#3
+              ________      ________      ________
+ C#1               29            31             0
+ C#2               30            32             0
+ C#3                0             0             0
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 1 1
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 1 2
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 1 3
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 2 1
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 2 2
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 2 3
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 3 1
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 3 2
+
+
+     STARTING VALUES FOR LATENT CLASS PATTERN 3 3
+
+
+     STARTING VALUES FOR LATENT CLASS INDICATOR MODEL PART
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.425        -0.927         0.025        -0.781        -0.425
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.853         0.005        -0.860
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.092        -0.593         0.359        -0.447        -0.092
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.520         0.338        -0.527
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                0.242        -0.260         0.692        -0.114         0.242
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 1 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.186         0.672        -0.194
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.425        -0.927         0.025        -0.781        -0.425
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.853         0.005        -0.860
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.092        -0.593         0.359        -0.447        -0.092
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.520         0.338        -0.527
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                0.242        -0.260         0.692        -0.114         0.242
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 2 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.186         0.672        -0.194
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 1
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.425        -0.927         0.025        -0.781        -0.425
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 1
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.853         0.005        -0.860
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 2
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+               -0.092        -0.593         0.359        -0.447        -0.092
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 2
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.520         0.338        -0.527
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 3
+              U1$1          U2$1          U3$1          U4$1          U5$1
+              ________      ________      ________      ________      ________
+                0.242        -0.260         0.692        -0.114         0.242
+
+
+           TAU(U) FOR LATENT CLASS PATTERN 3 3
+              U6$1          U7$1          U8$1
+              ________      ________      ________
+               -0.186         0.672        -0.194
+
+
+     STARTING VALUES FOR LATENT CLASS REGRESSION MODEL PART
+
+
+           ALPHA(C)
+              G#1           G#2           G#3           C#1           C#2
+              ________      ________      ________      ________      ________
+                0.000         0.000         0.000         0.000         0.000
+
+
+           ALPHA(C)
+              C#3
+              ________
+                0.000
+
+
+           BETA(C)
+              G#1           G#2           G#3
+              ________      ________      ________
+ C#1            0.000         0.000         0.000
+ C#2            0.000         0.000         0.000
+ C#3            0.000         0.000         0.000
+
+
+RESULTS SAVING INFORMATION
+
+  Order of data
+
+    Parameter estimates
+     (saved in order shown in Technical 1 output)
+    Standard errors
+     (saved in order shown in Technical 1 output)
+    Number of Free Parameters
+    H0 Loglikelihood
+    H0 Scaling Correction Factor for MLR
+    Akaike (AIC)
+    Bayesian (BIC)
+    Sample-Size Adjusted BIC
+    Entropy
+    Pearson Chi-Square : Value
+    Pearson Chi-Square : Degrees of Freedom
+    Pearson Chi-Square : P-Value
+    Likelihood Chi-Square : Value
+    Likelihood Chi-Square : Degrees of Freedom
+    Likelihood Chi-Square : P-Value
+    Condition Number
+
+  Save file
+    knownclass-lca-invariant-results.dat
+
+  Save file format           Free
+
+
+     Beginning Time:  21:48:23
+        Ending Time:  21:48:50
+       Elapsed Time:  00:00:27
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2026 Muthen & Muthen

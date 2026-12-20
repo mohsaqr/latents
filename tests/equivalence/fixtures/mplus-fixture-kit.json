@@ -1,0 +1,227 @@
+{
+  "runs": [
+    {
+      "case": "enumeration",
+      "model": "k1",
+      "input": "enumeration-k1.inp",
+      "data": "enumeration.dat",
+      "input_md5": "164c6eddca0bc4e6c8cbf66f92c15da9",
+      "data_md5": "dba3d95f01716317620cc008e3d5234e",
+      "output_md5": "d5305fc96646f344058cc742b1a8edea",
+      "run_at": "2026-12-20 21:50:54 EET"
+    },
+    {
+      "case": "enumeration",
+      "model": "k2",
+      "input": "enumeration-k2.inp",
+      "data": "enumeration.dat",
+      "input_md5": "9b22de962187025f42afb57aa3e87d4e",
+      "data_md5": "dba3d95f01716317620cc008e3d5234e",
+      "output_md5": "bfee1e2ab2bfe32637c1084c7d962354",
+      "run_at": "2026-12-20 21:51:10 EET"
+    },
+    {
+      "case": "enumeration",
+      "model": "k3",
+      "input": "enumeration-k3.inp",
+      "data": "enumeration.dat",
+      "input_md5": "6f1906002a826850ed4c0f59cd6578fd",
+      "data_md5": "dba3d95f01716317620cc008e3d5234e",
+      "output_md5": "92f2e30b5c4260a3c672625da0c9e768",
+      "run_at": "2026-12-20 21:51:37 EET"
+    },
+    {
+      "case": "enumeration",
+      "model": "k4",
+      "input": "enumeration-k4.inp",
+      "data": "enumeration.dat",
+      "input_md5": "77606d3e7091807a5638f608afc01b70",
+      "data_md5": "dba3d95f01716317620cc008e3d5234e",
+      "output_md5": "a0f2898e80d0f4c5f8968682256272b4",
+      "run_at": "2026-12-20 21:52:19 EET"
+    },
+    {
+      "case": "enumeration",
+      "model": "k5",
+      "input": "enumeration-k5.inp",
+      "data": "enumeration.dat",
+      "input_md5": "d2c4a194a310a65d2536441215e682ad",
+      "data_md5": "dba3d95f01716317620cc008e3d5234e",
+      "output_md5": "70b2a93fe295bc07b6050ec0ffd35d99",
+      "run_at": "2026-12-20 23:11:35 EET"
+    },
+    {
+      "case": "fmm-clark",
+      "model": "fmm2",
+      "input": "fmm-clark-fmm2.inp",
+      "data": "fmm-clark.dat",
+      "input_md5": "dfa1afdd938b69e9157360c252112b4e",
+      "data_md5": "f94cfb2534b0f859205f0f1edf019362",
+      "output_md5": "fac4fe6bc46a5f6306db0e6d466770c8",
+      "run_at": "2026-12-20 21:56:05 EET"
+    },
+    {
+      "case": "fmm-clark",
+      "model": "fmm3",
+      "input": "fmm-clark-fmm3.inp",
+      "data": "fmm-clark.dat",
+      "input_md5": "0b41f70c0a96cede426f7e850606fe49",
+      "data_md5": "f94cfb2534b0f859205f0f1edf019362",
+      "output_md5": "baebdaa88e8e6ecfb3ec974d1e8168e7",
+      "run_at": "2026-12-20 21:57:28 EET"
+    },
+    {
+      "case": "fmm-clark",
+      "model": "fmm4",
+      "input": "fmm-clark-fmm4.inp",
+      "data": "fmm-clark.dat",
+      "input_md5": "4918ed25f07721652cf84ef26f923ba0",
+      "data_md5": "f94cfb2534b0f859205f0f1edf019362",
+      "output_md5": "874c0beb2275bb668340a27378989798",
+      "run_at": "2026-12-20 21:58:55 EET"
+    },
+    {
+      "case": "fmm-clark-small",
+      "model": "fmm2",
+      "input": "fmm-clark-small-fmm2.inp",
+      "data": "fmm-clark-small.dat",
+      "input_md5": "34d50b6ec38909ad724a6ca442a9f850",
+      "data_md5": "cac2e924f095be8ac1b9e5d6dc5d09fb",
+      "output_md5": "08cea627d552958e64f929423818c0db",
+      "run_at": "2026-12-20 21:59:22 EET"
+    },
+    {
+      "case": "fmm-clark-small",
+      "model": "fmm3",
+      "input": "fmm-clark-small-fmm3.inp",
+      "data": "fmm-clark-small.dat",
+      "input_md5": "8aeb9ffb7c5993a1c0900b868afe04ad",
+      "data_md5": "cac2e924f095be8ac1b9e5d6dc5d09fb",
+      "output_md5": "6c1c92d6d322647b683c3b9ca3b3a9d4",
+      "run_at": "2026-12-20 22:00:23 EET"
+    },
+    {
+      "case": "fmm-clark-small",
+      "model": "fmm4",
+      "input": "fmm-clark-small-fmm4.inp",
+      "data": "fmm-clark-small.dat",
+      "input_md5": "0fcfc51da8fcc292693a7a7248cd7d47",
+      "data_md5": "cac2e924f095be8ac1b9e5d6dc5d09fb",
+      "output_md5": "0bff9515934d3bdc2668752f03b8186b",
+      "run_at": "2026-12-20 22:00:39 EET"
+    },
+    {
+      "case": "fmm-mfa",
+      "model": "ccu",
+      "input": "fmm-mfa-ccu.inp",
+      "data": "fmm-mfa.dat",
+      "input_md5": "db4482fca906b15387837dab1548d947",
+      "data_md5": "dde79b91eda76c1a45859e0555225151",
+      "output_md5": "c077c5b6b1c3b15eb55ac2b0ab6fbbae",
+      "run_at": "2026-12-20 22:01:26 EET"
+    },
+    {
+      "case": "fmm-mfa-small",
+      "model": "ccu",
+      "input": "fmm-mfa-small-ccu.inp",
+      "data": "fmm-mfa-small.dat",
+      "input_md5": "dc49972c71c2f17f6654177dabb4f1e8",
+      "data_md5": "0ee13d550c62d9da609fbc99a84da3dc",
+      "output_md5": "a271c91011668bc36c39bc4070ba77ff",
+      "run_at": "2026-12-20 22:02:47 EET"
+    },
+    {
+      "case": "fmm-mfa-small",
+      "model": "ucu",
+      "input": "fmm-mfa-small-ucu.inp",
+      "data": "fmm-mfa-small.dat",
+      "input_md5": "1a13f2fb9ab03e5a836dcce4562d0463",
+      "data_md5": "0ee13d550c62d9da609fbc99a84da3dc",
+      "output_md5": "833e98c4707a25dbfc4bdfc2eba6a547",
+      "run_at": "2026-12-20 22:03:08 EET"
+    },
+    {
+      "case": "fmm-mfa-small",
+      "model": "uuu",
+      "input": "fmm-mfa-small-uuu.inp",
+      "data": "fmm-mfa-small.dat",
+      "input_md5": "aa0f37009f56213bdbbf4b45c6fd92fc",
+      "data_md5": "0ee13d550c62d9da609fbc99a84da3dc",
+      "output_md5": "c390bd0a124b7882850a37ab049ad449",
+      "run_at": "2026-12-20 22:03:18 EET"
+    },
+    {
+      "case": "fmm-mfa",
+      "model": "ucu",
+      "input": "fmm-mfa-ucu.inp",
+      "data": "fmm-mfa.dat",
+      "input_md5": "bd77da24f60c03a77a70e12b05407b86",
+      "data_md5": "dde79b91eda76c1a45859e0555225151",
+      "output_md5": "550f188d5da4cfcc347ee958a11ccc08",
+      "run_at": "2026-12-20 22:01:49 EET"
+    },
+    {
+      "case": "fmm-mfa",
+      "model": "uuu",
+      "input": "fmm-mfa-uuu.inp",
+      "data": "fmm-mfa.dat",
+      "input_md5": "62ca41d2cc0a52ebf2fa207c4f1c8896",
+      "data_md5": "dde79b91eda76c1a45859e0555225151",
+      "output_md5": "adea4084ea39649cc13d26a33d000e2e",
+      "run_at": "2026-12-20 22:02:40 EET"
+    },
+    {
+      "case": "knownclass-lca",
+      "model": "invariant",
+      "input": "knownclass-lca-invariant.inp",
+      "data": "knownclass-lca.dat",
+      "input_md5": "21bcab38c89bcbdcc33aa3679900c92c",
+      "data_md5": "e5477b4f42771ea5b55f6e08fec12455",
+      "output_md5": "eca37bc0552acabadbebd2860a5a1884",
+      "run_at": "2026-12-20 21:48:50 EET"
+    },
+    {
+      "case": "knownclass-lca",
+      "model": "noninvariant",
+      "input": "knownclass-lca-noninvariant.inp",
+      "data": "knownclass-lca.dat",
+      "input_md5": "a0723e60a2cd829082ce805eb0b326cc",
+      "data_md5": "e5477b4f42771ea5b55f6e08fec12455",
+      "output_md5": "6b4779cb979b10a12d433fe288426c12",
+      "run_at": "2026-12-20 21:50:53 EET"
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-mplus-fixture-kit.R",
+    "generated_at": "2026-12-20T23:14:09+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/enumeration.dat",
+        "sha256": "a44e9785073deabd63eea28957f5cb214cf15d412bb2bfe093601c363f9e5f75"
+      },
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/fmm-clark.dat",
+        "sha256": "2bad6a1549c5ba608735da5937d5d760230c9e49858d1c0d86b790436378e83c"
+      },
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/fmm-clark-small.dat",
+        "sha256": "56c5adbe13586f19f4ce176d08cf2e636bb3567ca855c464481222967d421907"
+      },
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/fmm-mfa.dat",
+        "sha256": "9732793df973f5a1092512da016ec42d5ea5ef678e4b507e4df359669290427f"
+      },
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/fmm-mfa-small.dat",
+        "sha256": "916532afc086753543f7e8e3f46fdf1fb145fa2b4ec1f7fc295b5a8f42058660"
+      },
+      {
+        "path": "tests/equivalence/fixtures/mplus-fixture-kit/data/knownclass-lca.dat",
+        "sha256": "365c33b5725c5c7bb9f1116c8733093e137db5679b9ec409bc7ce8a369c1daf7"
+      }
+    ],
+    "source": "full Mplus 9.1.1 (Mac), kit equivalence/mplus-fixtures (kit/*.inp and *.dat, returned/*.out, returned/provenance.csv)"
+  }
+}
