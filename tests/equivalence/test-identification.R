@@ -14,6 +14,9 @@ testthat::local_edition(3)
 #   independent        the Jacobian coded here from the model's definition
 #                      (natural parameters, exact central differences of a
 #                      multilinear function), its rank by singular values
+#                      for a profile fit, the rank of the unit scores of a
+#                      Gaussian mixture likelihood coded there in natural
+#                      parameters (numDeriv::jacobian())
 #   Latent GOLD 6.1    fixtures/identification-latentgold.json: the
 #                      `identification` output of the same models on the same
 #                      data (kit equivalence/se-identification)
@@ -21,7 +24,8 @@ testthat::local_edition(3)
 #                      reports a non-identified model at its estimate
 # Data: poLCA's values (Goodman's Stouffer-Toby items, 216 respondents),
 # carcinoma (Agresti, 118 slides) and gss82 (McCutcheon, 1202 respondents),
-# copied to data/se-identification/. A rank and a count of parameters are
+# copied to data/se-identification/; faithful, iris and mclust's diabetes for
+# the profile fits. A rank and a count of parameters are
 # integers: tolerance 0.
 
 identification_data <- function(name) {
@@ -154,5 +158,34 @@ test_that("rank, deficiency and parameter count match an independent Jacobian", 
                      quantity = sprintf("rank deficiency at each of 10 random points, %s", case_label(entry)),
                      tolerance = 0, measure = "absolute")
     expect_identical(entry$random$identified, entry$random$deficiency == 0L)
+  }))
+})
+
+test_that("a profile fit's rank is that of the unit scores of an independent likelihood", {
+  skip_without_reference("numDeriv")
+  reference <- "independent: unit scores of a Gaussian mixture likelihood in natural parameters, numDeriv Jacobian"
+  cases <- list(faithful_vvv = list(data = "faithful", profiles = 2L, model = "VVV"),
+                iris_vvi = list(data = "iris", profiles = 2L, model = "VVI"),
+                diabetes_vvi = list(data = "diabetes", profiles = 3L, model = "VVI"),
+                iris_eei = list(data = "iris", profiles = 3L, model = "EEI"))
+  invisible(lapply(names(cases), \(name) {
+    case <- cases[[name]]
+    data <- identification_data(case$data)
+    fit <- suppressMessages(lpa(data, names(data), n_profiles = case$profiles, model = case$model,
+                                n_starts = 50, seed = 1, tol = 1e-12))
+    shared <- startsWith(case$model, "E")
+    full <- identical(case$model, "VVV")
+    theta <- gm_theta_of_fit(fit, shared, full)
+    scores <- numDeriv::jacobian(gm_unit_log_likelihood, theta, data = as.matrix(data),
+                                 profiles = case$profiles, shared = shared, full = full)
+    # Columns scaled to unit length: the natural parameters carry the data's units.
+    values <- svd(sweep(scores, 2L, sqrt(colSums(scores^2)), "/"), nu = 0L, nv = 0L)$d
+    table <- get_results(fit, "identification", n_points = 0)
+    expect_reference(table$n_parameters, length(theta), reference = reference, covers = covers,
+                     quantity = sprintf("free parameters, %s", name), tolerance = 0, measure = "absolute")
+    expect_reference(table$rank, sum(values > 1e-8 * max(values)), reference = reference, covers = covers,
+                     quantity = sprintf("rank of the unit scores at the estimate, %s", name),
+                     tolerance = 0, measure = "absolute")
+    expect_true(table$identified)
   }))
 })
