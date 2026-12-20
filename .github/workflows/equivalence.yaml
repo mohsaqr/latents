@@ -68,6 +68,7 @@ jobs:
             any::multilevLCA
             any::depmixS4
             any::flexmix
+            any::betareg
             any::lcmm
             any::nnet
             any::nlme
