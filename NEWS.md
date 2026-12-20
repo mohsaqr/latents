@@ -1,11 +1,13 @@
-# latents 1.8.5
+# latents 1.8.6
 
 Refit if a model has
 
 * a random intercept in `lta()` with continuous or count indicators: two
   different response patterns could be read as one;
 * `lta(transitions = "occasion")` with a profile that nobody occupies before
-  a move: parameters that the data cannot inform were counted in AIC and BIC.
+  a move: parameters that the data cannot inform were counted in AIC and BIC;
+* `mixture_regression(restrict = )`: the search under the bounds could stop
+  with a class left empty, at a lower log likelihood than the maximum.
 
 Compute again
 
@@ -16,7 +18,10 @@ Compute again
 * `enumerate_regressions(bootstrap = )` of a binary, ordinal, nominal or count
   outcome: replicates with a separated class are now kept. Leaving them out
   made the p-value too small where they were common, which favoured too many
-  classes.
+  classes;
+* `parameter_inference(method = "jackknife")` that warned of delete-one
+  estimates that did not settle: its standard errors were wrong; those
+  estimates are now solved by Newton steps.
 
 Other results of 1.6.0 are unchanged.
 
@@ -40,6 +45,16 @@ Other results of 1.6.0 are unchanged.
 * `enumerate_regressions()` and `enumerate_classes()` take `cv = ` for
   cross-validation.
 
+* `link = "beta"`, `"splines"`, `"<n>-equi-splines"` or `"<n>-quant-splines"`
+  with `random` fits a growth mixture of a transformed outcome, the
+  transformation estimated with the model; `get_results(fit, "link")` gives it.
+* `family = "piecewise_exponential"` with `breaks` fits survival mixtures with
+  a piecewise-constant baseline hazard.
+* `strata`, `fpc` and `subpopulation` give design-based standard errors of a
+  complex sample; also in `lta()` and `fmm()`.
+* `simulate()` draws from regressions with known classes, two-part growth
+  mixtures, survival mixtures and regressions with several outcomes.
+
 ## Profile and class models
 
 * `lpa()` and `lca()`: fixed or equal means, variances, proportions and
@@ -58,6 +73,16 @@ Other results of 1.6.0 are unchanged.
 * `class_tree()`: a tree of two-class splits.
 * `multilpa(family = "additive")` and the dispersion families take
   `missing = "fiml"`.
+
+* `positive_model = "truncated_normal"` fits zero-truncated normal indicators.
+* `predict(fit, newdata, type = "known_class")` gives the probability of each
+  known class from the indicators (a discriminant model).
+* `subpopulation` analyses a domain of a complex sample; `replicate_weights`
+  and `replicate_scale` give replicate-weight standard errors in
+  `parameter_inference()`.
+* `weight_scale_between = "sample_size"` scales the cluster weights as Mplus
+  `BWTSCALE = SAMPLE` does. `"sample"` is unchanged; it gives the same
+  estimates and standard errors, and a log likelihood on another scale.
 
 ## Factor mixtures
 
@@ -82,6 +107,10 @@ Other results of 1.6.0 are unchanged.
 * The random-intercept model takes sampling weights.
 * `get_viterbi()`, `get_filtered()` and `get_transition_checks()`.
 
+* `lta(estimator = "bayes")` samples the basic transition model.
+* `lta(random_intercept = TRUE)` takes `transitions = "occasion"`,
+  `initial_covariates` and `transition_covariates`.
+
 ## External variables
 
 * `three_step()`: covariates of the outcome, Poisson, negative binomial and
@@ -91,6 +120,9 @@ Other results of 1.6.0 are unchanged.
 * `plot()` on the result of `r3step()` draws its odds ratios, and on that of
   `three_step()` the means, probabilities or class differences, as a forest
   plot with the numbers beside it. Significant rows are highlighted.
+
+* `three_step(method = "lanza")` takes a categorical outcome, and
+  `method = "pseudo_class"` gives the overall test with `contrast = "overall"`.
 
 ## Evaluation
 
@@ -124,6 +156,9 @@ Other results of 1.6.0 are unchanged.
   every column unrounded, and `print(x, digits = )` the former print.
 * `print(x, html = TRUE)` opens a table as a page; a knitted document sets it
   as a table (HTML, PDF or Word).
+
+* `get_checks(guideline = "weller")` answers the reporting list of Weller,
+  Bowen and Faubert (2020) for a latent class or profile fit.
 
 # latents 1.6.0
 
