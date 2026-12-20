@@ -1,0 +1,157 @@
+{
+  "fit": {
+    "example": "ex6.21",
+    "n": 500,
+    "log_likelihood": -1037.276,
+    "n_parameters": 22,
+    "bic": 2211.273
+  },
+  "parameters": [
+    {
+      "section": "T ON",
+      "name": "X",
+      "estimate": 0.09,
+      "se": 0.063
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#1",
+      "estimate": 0.046,
+      "se": 0.01
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#2",
+      "estimate": 0.045,
+      "se": 0.01
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#3",
+      "estimate": 0.058,
+      "se": 0.012
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#4",
+      "estimate": 0.042,
+      "se": 0.011
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#5",
+      "estimate": 0.037,
+      "se": 0.011
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#6",
+      "estimate": 0.062,
+      "se": 0.015
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#7",
+      "estimate": 0.061,
+      "se": 0.015
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#8",
+      "estimate": 0.06,
+      "se": 0.016
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#9",
+      "estimate": 0.061,
+      "se": 0.017
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#10",
+      "estimate": 0.047,
+      "se": 0.016
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#11",
+      "estimate": 0.069,
+      "se": 0.02
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#12",
+      "estimate": 0.063,
+      "se": 0.02
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#13",
+      "estimate": 0.056,
+      "se": 0.02
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#14",
+      "estimate": 0.061,
+      "se": 0.021
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#15",
+      "estimate": 0.06,
+      "se": 0.023
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#16",
+      "estimate": 0.039,
+      "se": 0.02
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#17",
+      "estimate": 0.044,
+      "se": 0.022
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#18",
+      "estimate": 0.063,
+      "se": 0.028
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#19",
+      "estimate": 0.055,
+      "se": 0.027
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#20",
+      "estimate": 0.091,
+      "se": 0.037
+    },
+    {
+      "section": "Base Hazard Parameters",
+      "name": "T#21",
+      "estimate": 0.044,
+      "se": 0.007
+    }
+  ],
+  "output_sha256": "5acc7a6d1c104414ac0634d0444ea878fcd09cbfc9013f6aad926f7f8891c88a",
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-piecewise-published.py",
+    "generated_at": "2026-12-20T23:05:34+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-ex6.21.dat",
+        "sha256": "d7e9edba38f3499f53285735d6a0f3a1fd8008fa1a18609728444642132ebde8"
+      }
+    ],
+    "source": "Mplus User's Guide example 6.21: the output and data shipped with Mplus 9.1.1 (Examples/usersguide)"
+  }
+}

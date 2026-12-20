@@ -140,3 +140,50 @@ test_that("a two-class piecewise exponential mixture is the maximum of the likel
                      quantity = sprintf("standard errors from the Hessian of the base R likelihood (%s data)", name))
   }))
 })
+
+published <- reference_fixture("fixtures/survival-piecewise-mplus-ug.json")
+
+test_that("User's Guide example 6.21, a parametric proportional hazards model, is the shipped output's", {
+  data <- utils::read.table(reference_data("data/survival-ex6.21.dat"),
+                            col.names = c("t", "x", "tc"))
+  data$event <- 1 - data$tc
+  # SURVIVAL = t (20*1): twenty intervals of length one, and beyond 20.
+  fit <- mixture_regression(Surv(t, event) ~ x, data, n_classes = 1,
+                            family = "piecewise_exponential", breaks = 1:20,
+                            vcov_type = "robust")
+  hazards <- published$parameters[published$parameters$section == "Base Hazard Parameters", ]
+  slope <- published$parameters[published$parameters$section == "T ON", ]
+  stopifnot("twenty-one posted hazards and one slope" = nrow(hazards) == 21L && nrow(slope) == 1L)
+  # Three printed decimals: half a unit of the last place.
+  expect_reference(as.numeric(logLik(fit)), published$fit$log_likelihood,
+                   reference = published, covers = fit_covers, tolerance = 0.0005,
+                   quantity = "log likelihood, ex6.21")
+  expect_reference(as.numeric(attr(logLik(fit), "df")), as.numeric(published$fit$n_parameters),
+                   reference = published, covers = fit_covers, tolerance = 0,
+                   quantity = "number of free parameters, ex6.21")
+  expect_reference(as.data.frame(get_results(fit, "fit"))$bic, published$fit$bic,
+                   reference = published,
+                   covers = c("mixture_regression()", "get_results.latents_survival_mixture()"),
+                   tolerance = 0.001, quantity = "BIC, ex6.21")
+  expect_reference(coef(fit)[["class_1:x"]], slope$estimate, reference = published,
+                   covers = estimate_covers, tolerance = 0.0005,
+                   quantity = "log hazard ratio of x, ex6.21")
+  baseline <- as.data.frame(get_results(fit, "baseline", vcov_type = "robust"))
+  key <- paste("interval", seq_len(21L))
+  expect_reference(baseline$hazard, hazards$estimate, reference = published,
+                   covers = c("mixture_regression()", "get_results.latents_survival_mixture()",
+                              "as.data.frame.latents_survival_mixture()"),
+                   tolerance = 0.0005, key = key,
+                   quantity = "baseline hazards of the 21 intervals, ex6.21")
+  # Mplus's MLR error is the sandwich without the n / (n - 1) factor.
+  n <- nrow(data)
+  shrink <- sqrt((n - 1) / n)
+  expect_reference(sqrt(vcov(fit)["class_1:x", "class_1:x"]) * shrink, slope$se,
+                   reference = published, covers = error_covers, tolerance = 0.0005,
+                   quantity = "robust (MLR) standard error of x, ex6.21")
+  expect_reference(baseline$std_error * shrink, hazards$se, reference = published,
+                   covers = c("mixture_regression()", "get_results.latents_survival_mixture()",
+                              "as.data.frame.latents_survival_mixture()"),
+                   tolerance = 0.0005, key = key,
+                   quantity = "robust (MLR) standard errors of the baseline hazards, ex6.21")
+})
