@@ -705,7 +705,8 @@
       "summary.latents_sequential_growth()",
       "summary.latents_lpa_distribution()",
       "vcov.latents_fmm_two_level()",
-      "vcov.latents_sequential_growth()"
+      "vcov.latents_sequential_growth()",
+      "get_tna.multilpa_ri_lta()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -778,7 +779,6 @@
       "get_results.summary_multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
       "nobs.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
       "summary.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "get_tna.multilpa_ri_lta()": "tested in tests/testthat/test-lta-random-intercept.R against the fit's own tables; no declared external comparison yet",
       "as.data.frame.summary_latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",
       "get_results.summary_latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",
       "summary.latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",

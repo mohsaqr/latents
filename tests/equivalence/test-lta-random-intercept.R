@@ -398,3 +398,42 @@ test_that("lta(random_intercept = TRUE) recovers the parameters that generated t
     }))
   }))
 })
+
+# get_tna(): the fitted transition matrix as a tna network, its initial
+# probabilities the network's. The weights and the initial probabilities are
+# read from the network and put beside the programs' probabilities (states by
+# decreasing mean intercept, as everywhere in this file): Latent GOLD's at
+# 1e-6, as the tables above; Mplus's ML runs at 1e-5, as its probabilities
+# above.
+network_rows <- function(dataset) {
+  fit <- fits[[dataset]]
+  network <- get_tna(fit)
+  rank_of <- order(order(rowMeans(ri_fit_parameters(fit)$nu), decreasing = TRUE))
+  states <- seq_len(fit$n_profiles)
+  moves <- expand.grid(from = states, to = states)
+  data.frame(dataset = dataset,
+             quantity = c(sprintf("initial_prob[rank%d]", rank_of),
+                          sprintf("transition_prob[rank%d->rank%d]", rank_of[moves$from],
+                                  rank_of[moves$to])),
+             value = c(unname(network$inits),
+                       unname(network$weights)[cbind(moves$from, moves$to)]))
+}
+
+test_that("get_tna() is the network of Latent GOLD's and Mplus's probabilities", {
+  testthat::skip_if_not_installed("tna")
+  covers <- c("lta()", "get_tna.multilpa_ri_lta()")
+  ours <- do.call(rbind, lapply(simulated, network_rows))
+  theirs <- subset(latentgold$parameter, grepl("^(initial|transition)_prob", quantity),
+                   select = c(dataset, quantity, value))
+  expect_s3_class(get_tna(fits$a), "tna")
+  expect_reference(ours, theirs, reference = "Latent GOLD", covers = covers,
+                   quantity = "weights and initial probabilities of the network",
+                   tolerance = 1e-6, key = c("dataset", "quantity"))
+  ours_mplus <- transform(ours, case = sprintf("%s_ri_ml", dataset))
+  theirs_mplus <- mplus$parameter[is_probability(mplus$parameter$quantity) &
+                                    grepl("_ri_ml$", mplus$parameter$case), ]
+  expect_reference(ours_mplus[c("case", "quantity", "value")],
+                   theirs_mplus[c("case", "quantity", "value")], reference = "Mplus",
+                   covers = covers, quantity = "weights and initial probabilities of the network",
+                   tolerance = 1e-5, key = c("case", "quantity"))
+})
