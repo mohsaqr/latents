@@ -21,8 +21,9 @@ testthat::local_edition(3)
 #   Mplus 9.1.1       MODEL CONSTRAINT on d1, d3, d4, d6, r1 and r2: inequalities
 #                     for the signs, squares of NEW parameters for the steps of
 #                     a factor, fixtures/order-restrictions-mplus.json.
-#   stats             a bound that binds removes the term: d3 is glm() without
-#                     it.
+#   stats, mclust     a bound that binds in every class removes the term: d3 is
+#                     glm() without it, r2 the two-component normal mixture of
+#                     the outcome (a stationary point of mclust's EM).
 # Tolerances, fixed before the comparison: half a unit of the reference's last
 # printed place (Latent GOLD four decimals, Mplus three) plus 1e-6 of the
 # value; counts exactly. Standard errors against the observed information. A
@@ -210,4 +211,26 @@ test_that("a bound that binds in every class removes the term", {
   expect_reference(stats::setNames(ours$std_error, ours$term), sqrt(diag(stats::vcov(reference))),
                    reference = "stats", covers = covers, tolerance = 1e-6,
                    quantity = "standard errors, d3 against glm() without the bounded term")
+  # r2: both slopes on the bound leave a two-component normal mixture of NOx.
+  # mclust's EM for that mixture, started at latents' estimates, must stay
+  # there: the estimates are a stationary point of its likelihood.
+  skip_without_reference("mclust")
+  theta <- coef(fits$r2)
+  share <- stats::plogis(theta[["membership.class_2.(Intercept)"]])
+  start <- list(pro = c(1 - share, share),
+                mean = unname(theta[c("coefficient.class_1.(Intercept)", "coefficient.class_2.(Intercept)")]),
+                variance = list(modelName = "V", d = 1L, G = 2L,
+                                sigmasq = unname(exp(2 * theta[c("log_sigma.class_1", "log_sigma.class_2")]))))
+  mixture <- mclust::emV(read_case("r2")$NOx, parameters = start,
+                        control = mclust::emControl(tol = 1e-12, itmax = 10000L))
+  mixture_log_likelihood <- sum(mclust::dens(read_case("r2")$NOx, modelName = "V",
+                                             parameters = mixture$parameters, logarithm = TRUE))
+  expect_reference(fits$r2$log_likelihood, mixture_log_likelihood, reference = "mclust", covers = covers,
+                   quantity = "log likelihood, r2 against the normal mixture of the outcome", tolerance = 1e-6)
+  expect_reference(start$mean, unname(mixture$parameters$mean), reference = "mclust", covers = covers,
+                   quantity = "class intercepts, r2 against the component means of mclust's EM from them",
+                   tolerance = 1e-5)
+  expect_reference(start$variance$sigmasq, unname(mixture$parameters$variance$sigmasq), reference = "mclust",
+                   covers = covers, tolerance = 1e-5,
+                   quantity = "residual variances, r2 against the component variances of mclust's EM from them")
 })
