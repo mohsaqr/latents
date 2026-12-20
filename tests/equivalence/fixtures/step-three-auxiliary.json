@@ -1,0 +1,540 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-step-three-auxiliary.py",
+    "generated_at": "2026-12-21T00:13:36+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/step-three-auxiliary-a.csv",
+        "sha256": "e29e8bf6e1e20cf85dbd374575a7b8828f5bbf3382bfa4da664a2337a131cb3e"
+      },
+      {
+        "path": "tests/equivalence/data/step-three-auxiliary-b.csv",
+        "sha256": "fb362eeea4191bcd2ac4d5712ff768d80eb031e114b987ad759d97d4e0732b87"
+      },
+      {
+        "path": "tests/equivalence/data/step-three-auxiliary-c.csv",
+        "sha256": "094810a06ce8e6f3be4bf93a02e7c88b59f7a96d4c68bfa69603faf0ca13116a"
+      }
+    ],
+    "kit": "equivalence/step-three-auxiliary",
+    "kit_inputs": [
+      "dce4b039d02326a853912b09159c2ba1 a_lanza.inp",
+      "0610ea365ebda7346d32617f50f2ba69 a_onestep.inp",
+      "a616b373bbe5096b345f7e4c3cee8cd7 b_lanza.inp",
+      "b3717d9125927a5cd2c4a3c10074a0e3 b_onestep.inp",
+      "1e004a53d45ae264d49c2d756c603937 c_lanza.inp",
+      "dab21bb025de3a0124ff7b6526cfb3f7 c_onestep.inp",
+      "26d6e686d6b11a4d5745fd5e3a4e2cf4 a.dat",
+      "6831656beb11eccd83d894f127fd5b49 b.dat",
+      "794cd7dc81a9c4e3847c5aa4a20e0e78 c.dat"
+    ]
+  },
+  "probabilities": [
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.196,
+      "standard_error": 0.014,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.303,
+      "standard_error": 0.012,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.501,
+      "standard_error": 0.013,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.6,
+      "standard_error": 0.019,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.284,
+      "standard_error": 0.017,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "lanza",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.115,
+      "standard_error": 0.015,
+      "log_likelihood": -3390.755
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.6,
+      "standard_error": 0.025,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.284,
+      "standard_error": 0.023,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.115,
+      "standard_error": 0.017,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.196,
+      "standard_error": 0.017,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.303,
+      "standard_error": 0.02,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "a",
+      "model": "onestep",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.501,
+      "standard_error": 0.021,
+      "log_likelihood": -4485.475
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.087,
+      "standard_error": 0.012,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.645,
+      "standard_error": 0.022,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.033,
+      "standard_error": 0.011,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 4,
+      "estimate": 0.039,
+      "standard_error": 0.011,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 5,
+      "estimate": 0.108,
+      "standard_error": 0.011,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 1,
+      "category": 6,
+      "estimate": 0.089,
+      "standard_error": 0.012,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.077,
+      "standard_error": 0.016,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.089,
+      "standard_error": 0.019,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.315,
+      "standard_error": 0.022,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 4,
+      "estimate": 0.24,
+      "standard_error": 0.02,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 5,
+      "estimate": 0.08,
+      "standard_error": 0.015,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 2,
+      "category": 6,
+      "estimate": 0.2,
+      "standard_error": 0.019,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 1,
+      "estimate": 0.158,
+      "standard_error": 0.012,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 2,
+      "estimate": 0.106,
+      "standard_error": 0.016,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 3,
+      "estimate": 0.221,
+      "standard_error": 0.014,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 4,
+      "estimate": 0.254,
+      "standard_error": 0.014,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 5,
+      "estimate": 0.09,
+      "standard_error": 0.011,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "lanza",
+      "class": 3,
+      "category": 6,
+      "estimate": 0.171,
+      "standard_error": 0.013,
+      "log_likelihood": -12628.143
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.158,
+      "standard_error": 0.016,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.106,
+      "standard_error": 0.017,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 3,
+      "estimate": 0.221,
+      "standard_error": 0.018,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 4,
+      "estimate": 0.254,
+      "standard_error": 0.018,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 5,
+      "estimate": 0.09,
+      "standard_error": 0.013,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 1,
+      "category": 6,
+      "estimate": 0.171,
+      "standard_error": 0.016,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.087,
+      "standard_error": 0.013,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.645,
+      "standard_error": 0.025,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 3,
+      "estimate": 0.033,
+      "standard_error": 0.011,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 4,
+      "estimate": 0.039,
+      "standard_error": 0.012,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 5,
+      "estimate": 0.108,
+      "standard_error": 0.013,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 2,
+      "category": 6,
+      "estimate": 0.089,
+      "standard_error": 0.013,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 1,
+      "estimate": 0.077,
+      "standard_error": 0.017,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 2,
+      "estimate": 0.089,
+      "standard_error": 0.02,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 3,
+      "estimate": 0.315,
+      "standard_error": 0.025,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 4,
+      "estimate": 0.24,
+      "standard_error": 0.023,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 5,
+      "estimate": 0.08,
+      "standard_error": 0.016,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "b",
+      "model": "onestep",
+      "class": 3,
+      "category": 6,
+      "estimate": 0.2,
+      "standard_error": 0.022,
+      "log_likelihood": -16036.451
+    },
+    {
+      "case": "c",
+      "model": "lanza",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.692,
+      "standard_error": 0.031,
+      "log_likelihood": -1530.403
+    },
+    {
+      "case": "c",
+      "model": "lanza",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.308,
+      "standard_error": 0.031,
+      "log_likelihood": -1530.403
+    },
+    {
+      "case": "c",
+      "model": "lanza",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.361,
+      "standard_error": 0.023,
+      "log_likelihood": -1530.403
+    },
+    {
+      "case": "c",
+      "model": "lanza",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.639,
+      "standard_error": 0.023,
+      "log_likelihood": -1530.403
+    },
+    {
+      "case": "c",
+      "model": "onestep",
+      "class": 1,
+      "category": 1,
+      "estimate": 0.692,
+      "standard_error": 0.036,
+      "log_likelihood": -1876.972
+    },
+    {
+      "case": "c",
+      "model": "onestep",
+      "class": 1,
+      "category": 2,
+      "estimate": 0.308,
+      "standard_error": 0.036,
+      "log_likelihood": -1876.972
+    },
+    {
+      "case": "c",
+      "model": "onestep",
+      "class": 2,
+      "category": 1,
+      "estimate": 0.361,
+      "standard_error": 0.031,
+      "log_likelihood": -1876.972
+    },
+    {
+      "case": "c",
+      "model": "onestep",
+      "class": 2,
+      "category": 2,
+      "estimate": 0.639,
+      "standard_error": 0.031,
+      "log_likelihood": -1876.972
+    }
+  ]
+}
