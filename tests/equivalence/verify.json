@@ -165,6 +165,9 @@
     "posterior": {
       "authority": "open-source"
     },
+    "Stan": {
+      "authority": "open-source"
+    },
     "teigen": {
       "authority": "open-source"
     },
