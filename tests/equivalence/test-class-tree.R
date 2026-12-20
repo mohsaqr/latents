@@ -241,6 +241,39 @@ test_that("the tree agrees with Latent GOLD's latent class tree", {
   }))
 })
 
+test_that("summary() gives the node table Latent GOLD's latent class tree gives", {
+  latentgold <- reference_fixture("fixtures/class-tree-latentgold.json")
+  covers <- "summary.latents_class_tree()"
+  invisible(lapply(names(tree_cases), \(case) {
+    nodes <- summary(tree_fits(case))
+    expected <- latentgold$nodes[latentgold$nodes$case == case, ]
+    key <- \(table) sprintf("node %d", table$node)
+    nodes$key <- key(nodes)
+    expected$key <- key(expected)
+    nodes$split <- as.numeric(nodes$kept)
+    expected$split <- as.numeric(expected$split)
+    expect_reference(nodes[c("key", "split")], expected[c("key", "split")], key = "key",
+                     reference = latentgold, covers = covers, tolerance = 0,
+                     quantity = sprintf("summary(): whether a node is split (1) or a leaf (0), dataset %s", case))
+    # The tolerances of the comparison of as.data.frame() above: 1e-5 of the
+    # size and of the log likelihood (the two programs' maxima of the splits
+    # above a node, and Latent GOLD's four printed decimals).
+    expect_reference(nodes[c("key", "size")], expected[c("key", "size")], key = "key",
+                     reference = latentgold, covers = covers, tolerance = 1e-5, measure = "relative",
+                     quantity = sprintf("summary(): node sizes, dataset %s", case))
+    below <- expected[!is.na(expected$log_likelihood_without), ]
+    expect_reference(nodes[match(below$key, nodes$key), c("key", "log_likelihood_without")],
+                     below[c("key", "log_likelihood_without")], key = "key", reference = latentgold,
+                     covers = covers, tolerance = 1e-5, measure = "relative",
+                     quantity = sprintf("summary(): one-class log likelihood of the nodes below the root, dataset %s",
+                                        case))
+    expect_reference(nodes[c("key", "log_likelihood_with")], expected[c("key", "log_likelihood_with")],
+                     key = "key", reference = latentgold, covers = covers, tolerance = 1e-5,
+                     measure = "relative",
+                     quantity = sprintf("summary(): two-class log likelihood of every node, dataset %s", case))
+  }))
+})
+
 test_that("the continuous splits below the root are mclust's weighted EM maxima", {
   skip_without_reference("mclust")
   covers <- c("class_tree()", "as.data.frame.latents_class_tree()")
