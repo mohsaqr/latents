@@ -13,7 +13,7 @@ in \code{fmm()}: the model, its estimation and what is refused.
 \section{Categorical indicators}{
 
 Within profile \code{k} one factor \code{f} is normal with mean \code{alpha_k} and
-variance \code{psi_k}, and an indicator responds to \code{lambda_kj f} through its
+variance \code{psi_k}, and an indicator responds to \verb{lambda_kj f} through its
 thresholds \code{tau_kjc}: a binary one with \verb{logit P(u = 2) = lambda f - tau}, an ordinal one with \verb{logit P(u > c) = lambda f - tau_c} under
 \code{ordinal_model = "cumulative"} (the graded response model, Mplus's
 thresholds) or \verb{log P(u = c + 1) / P(u = c) = lambda f - tau_c} under
@@ -36,6 +36,18 @@ class model of Qu, Tan and Kutner (1996) is \code{loadings = "equal"} (and
 \code{loadings = "rasch"}). \code{n_factors} must be one, and \code{variance_model}
 and \code{factor_variances = "zero"} are refused.
 
+Repeated blocks of binary items (the same items on several occasions,
+or by several raters) are given as \code{vars}, a list of character vectors
+of one length, one per block, the same item at each position. Each
+subject then has, beside \code{f}, a normal block factor \code{g_b} for each block,
+of one free variance \code{omega} (\code{"block"} in \code{"factor_covariances"}), and
+item \code{j} at position \code{l} of block \code{b} has `logit P(u = 2) = lambda_l (f
+\itemize{
+\item g_b) - tau_kj\verb{: a loading per position, shared by blocks and profiles,   and thresholds in every profile. This is the latent class model with a   random effect at a second level, randomLCA's }level2 = TRUE\verb{(Beath,   2017; its}constload = TRUE\code{is}loadings = "rasch"\verb{) and, on one row   per block, Mplus's }TYPE = TWOLEVEL MIXTURE\verb{with a between-level class   variable and one factor at each level with equal loadings. It takes  }loadings = "equal"\code{or}"rasch"\verb{, }intercepts = "varying"\code{and  }factor_variances = "equal"\verb{; a block a subject did not answer is   missing (}missing = "fiml"`). The block factors are integrated by an
+inner equally spaced rule within the subject factor's adaptive one, and
+quasi-Newton runs on the marginal likelihood take the place of EM.
+}
+
 The factor is integrated out of each response pattern in each profile by
 adaptive quadrature, equally spaced nodes at the pattern's posterior
 mean and spread (Naylor & Smith, 1982), doubled until two further
@@ -57,7 +69,7 @@ tables of up to 4096 cells are judged, by the rank of the Jacobian of
 their probabilities). The controls in \code{...} are \code{n_starts} (default 4)
 and \code{n_screen} (default \code{5 * n_starts}) random starts screened by
 \code{screen_iter} (default 10) EM iterations, Mplus's \verb{STARTS = 20 4} and
-\verb{STITERATIONS = 10} (raise them for a model that will be reported, and
+\code{STITERATIONS = 10} (raise them for a model that will be reported, and
 check that the best log likelihood is replicated in
 \code{get_results(fit, "starts")}); \code{seed}, \code{max_iter} (the EM iterations of a
 start, default 1000; \code{0} evaluates the starts and moves nothing), \code{tol}
@@ -77,6 +89,7 @@ factor), \code{"assignments"}, \code{"posteriors"}, \code{"factor_scores"} (the
 factor's posterior mean and standard deviation per row), \code{"entropy"},
 \code{"information_criteria"}, \code{"fit"} and \code{"starts"}.
 }
+
 \seealso{
 \code{\link[=fmm]{fmm()}}
 }

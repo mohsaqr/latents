@@ -96,6 +96,12 @@
 #' @param n_profiles Number of profiles.
 #' @param loadings,intercepts,factor_variances The switches, matched.
 #' @param ordinal_model `"adjacent"` or `"cumulative"`.
+#' @param blocks `NULL`, or the blocks of a two-level model (from
+#'   `.fmb_blocks()`): positions in `items`, one vector per block, position
+#'   `l` of every block the same item. Each free loading is then shared by
+#'   the items at one position (named after the first block's item), and the
+#'   block factor's log variance, `log_block_variance.shared`, is packed
+#'   last.
 #' @return A list with the arguments, `n` (the number of parameters),
 #'   `names`, `logit_index` (one per profile, `NA` for the first),
 #'   `threshold_index` (per indicator, profiles by thresholds),
@@ -104,11 +110,13 @@
 #'   `block` (the block of each parameter), `n_thresholds`, `ordered_groups`
 #'   (the positions of each set of ordered cumulative thresholds) and
 #'   `working` (`FALSE`: the vector holds the thresholds themselves; see
-#'   `.fmc_working()`).
+#'   `.fmc_working()`); with blocks also `blocks`, `block_of` and
+#'   `block_position` (per item) and `block_variance_index`.
 #' @noRd
 .fmc_spec <- function(items, family, n_categories, n_profiles,
                       loadings = "equal", intercepts = "varying",
-                      factor_variances = "equal", ordinal_model = "adjacent") {
+                      factor_variances = "equal", ordinal_model = "adjacent",
+                      blocks = NULL) {
   stopifnot(
     "`items` must name the indicators" = is.character(items) && length(items) >= 1L,
     "`family` must give a known family per indicator" =
@@ -153,6 +161,16 @@
     if (reference) labels[, 1L] <- NA_character_
     labels
   }
+  if (!is.null(blocks)) {
+    # The items at one position of the blocks share a loading.
+    block_of <- rep(seq_along(blocks), lengths(blocks))[order(unlist(blocks))]
+    block_position <- sequence(lengths(blocks))[order(unlist(blocks))]
+    if (!rasch) {
+      loading_labels[] <- rep(sprintf("loading.shared.%s", items[blocks[[1L]][block_position]]),
+                              each = n_profiles)
+    }
+  }
+  block_labels <- if (!is.null(blocks)) "log_block_variance.shared"
   mean_labels <- if (shared_thresholds) c(NA, sprintf("factor_mean.%s", profiles[-1L])) else
     rep(NA_character_, n_profiles)
   variance_labels <- if (rasch || reference) {
@@ -160,10 +178,11 @@
             owner(rasch && identical(factor_variances, "equal")))
   } else rep(NA_character_, n_profiles)
   # The packed order: logits, thresholds by indicator, loadings by indicator,
-  # means, variances. Within a block, labels in first-appearance order.
+  # means, variances, the block variance. Within a block, labels in
+  # first-appearance order.
   ordered <- c(logit_labels,
                unlist(lapply(threshold_labels, function(block) as.vector(t(block)))),
-               as.vector(loading_labels), mean_labels, variance_labels)
+               as.vector(loading_labels), mean_labels, variance_labels, block_labels)
   names <- unique(ordered[!is.na(ordered)])
   position <- function(labels) {
     index <- match(labels, names)
@@ -172,6 +191,7 @@
   prefix <- sub("\\..*$", "", names)
   block <- c(logit = "logit", threshold = "threshold", intercept = "threshold",
              loading = "loading", factor_mean = "factor_mean",
+             log_block_variance = "block_variance",
              log_factor_variance = "factor_variance")[prefix]
   stopifnot("every parameter belongs to one block" = !anyNA(block))
   threshold_index <- lapply(threshold_labels, position)
@@ -183,17 +203,20 @@
     rows <- unique(threshold_index[[item]])
     lapply(seq_len(nrow(rows)), function(row) rows[row, ])
   }), recursive = FALSE)
-  list(items = items, family = family, n_categories = as.integer(n_categories),
-       n_profiles = n_profiles, n_items = n_items, n_thresholds = n_thresholds,
-       loadings = loadings, intercepts = intercepts,
-       factor_variances = factor_variances, ordinal_model = ordinal_model,
-       reference = reference, rasch = rasch, names = names, n = length(names),
-       block = unname(block), working = FALSE, ordered_groups = ordered_groups %||% list(),
-       logit_index = position(logit_labels),
-       threshold_index = threshold_index,
-       loading_index = position(loading_labels),
-       mean_index = position(mean_labels),
-       variance_index = position(variance_labels))
+  spec <- list(items = items, family = family, n_categories = as.integer(n_categories),
+               n_profiles = n_profiles, n_items = n_items, n_thresholds = n_thresholds,
+               loadings = loadings, intercepts = intercepts,
+               factor_variances = factor_variances, ordinal_model = ordinal_model,
+               reference = reference, rasch = rasch, names = names, n = length(names),
+               block = unname(block), working = FALSE, ordered_groups = ordered_groups %||% list(),
+               logit_index = position(logit_labels),
+               threshold_index = threshold_index,
+               loading_index = position(loading_labels),
+               mean_index = position(mean_labels),
+               variance_index = position(variance_labels))
+  if (is.null(blocks)) return(spec)
+  c(spec, list(blocks = blocks, block_of = block_of, block_position = block_position,
+               block_variance_index = position(block_labels)))
 }
 
 #' Unpack a parameter vector
@@ -201,7 +224,8 @@
 #' @param spec Result of `.fmc_spec()`.
 #' @return A list with `log_pi` (one per profile), `thresholds` (per
 #'   indicator, profiles by thresholds), `loadings` (profiles by indicators),
-#'   `means` and `variances` (one per profile).
+#'   `means` and `variances` (one per profile); with blocks also
+#'   `block_variances` (one value).
 #' @noRd
 .fmc_unpack <- function(theta, spec) {
   stopifnot("`theta` must hold one value per parameter" =
@@ -213,17 +237,21 @@
     if (is.matrix(index)) matrix(values, nrow(index), ncol(index)) else values
   }
   logits <- take(spec$logit_index, 0)
-  list(log_pi = logits - .fmc_log_sum(logits),
-       thresholds = lapply(spec$threshold_index, take, fixed = 0),
-       loadings = take(spec$loading_index, 1),
-       means = take(spec$mean_index, 0),
-       variances = exp(take(spec$variance_index, 0)))
+  parameters <- list(log_pi = logits - .fmc_log_sum(logits),
+                     thresholds = lapply(spec$threshold_index, take, fixed = 0),
+                     loadings = take(spec$loading_index, 1),
+                     means = take(spec$mean_index, 0),
+                     variances = exp(take(spec$variance_index, 0)))
+  if (!is.null(spec$block_variance_index)) {
+    parameters$block_variances <- exp(theta[spec$block_variance_index])
+  }
+  parameters
 }
 
 #' Pack parameter blocks into one named vector
 #' @param spec Result of `.fmc_spec()`.
 #' @param parameters A list as `.fmc_unpack()` returns, with `pi` (profile
-#'   proportions) in place of `log_pi`.
+#'   proportions) in place of `log_pi` (and `block_variances` with blocks).
 #' @return The named packed vector; a shared parameter takes the first
 #'   profile's value.
 #' @noRd
@@ -236,6 +264,10 @@
     data.frame(index = as.vector(spec$loading_index), value = as.vector(parameters$loadings)),
     data.frame(index = spec$mean_index, value = parameters$means),
     data.frame(index = spec$variance_index, value = log(parameters$variances)))
+  if (!is.null(spec$block_variance_index)) {
+    cells <- rbind(cells, data.frame(index = spec$block_variance_index,
+                                     value = log(parameters$block_variances)))
+  }
   cells <- cells[!is.na(cells$index) & !duplicated(cells$index), , drop = FALSE]
   stopifnot("every parameter must be given a value" =
               setequal(cells$index, seq_len(spec$n)) && !anyNA(cells$value))
@@ -332,6 +364,7 @@
 .fmc_lower <- function(spec, min_factor_variance) {
   lower <- rep(-Inf, spec$n)
   lower[stats::na.omit(unique(spec$variance_index))] <- log(min_factor_variance)
+  lower[spec$block_variance_index] <- log(min_factor_variance)
   if (isTRUE(spec$working)) lower[.fmc_gap_positions(spec)] <- .ordinal_min_log_gap
   lower
 }
@@ -639,6 +672,7 @@
 #'   value per pattern).
 #' @noRd
 .fmc_place <- function(theta, spec, design, rule, start = NULL) {
+  if (!is.null(spec$blocks)) return(.fmb_place(theta, spec, design, rule, start))
   parameters <- .fmc_unpack(theta, spec)
   n_patterns <- design$n_patterns
   profiles <- seq_len(spec$n_profiles)
@@ -717,6 +751,7 @@
 #'   working one when `spec$working`).
 #' @noRd
 .fmc_evaluate <- function(theta, spec, design, grid, scores = TRUE) {
+  if (!is.null(spec$blocks)) return(.fmb_evaluate(theta, spec, design, grid, scores))
   parameters <- .fmc_unpack(theta, spec)
   profiles <- seq_len(spec$n_profiles)
   items <- seq_len(spec$n_items)
@@ -828,6 +863,7 @@
 #'   exponentially convergent trapezoidal rule. SIAM Review, 56, 385-458.
 #' @noRd
 .fmc_quadrature_error <- function(at, theta, spec, design, rule) {
+  if (!is.null(spec$blocks)) return(.fmb_quadrature_error(at, theta, spec, design, rule))
   parameters <- .fmc_unpack(theta, spec)
   finest <- .quadrature_double(.quadrature_double(rule))
   n_fine <- length(finest$nodes)
@@ -1113,6 +1149,10 @@
 #' @noRd
 .fmc_em <- function(theta, spec, design, rule, max_iter, tolerance,
                     min_factor_variance, location = NULL) {
+  if (!is.null(spec$blocks)) {
+    return(.fmb_ascent(theta, spec, design, rule, max_iter, tolerance,
+                       min_factor_variance, location))
+  }
   at <- .fmc_at(theta, spec, design, rule, start = location, scores = FALSE)
   state <- list(theta = theta, at = at, converged = FALSE, iterations = 0L,
                 history = at$log_likelihood)
@@ -1155,7 +1195,7 @@
 #' which each profile's thresholds are read off its weighted response
 #' proportions (a half added to every category); free loadings between 0.5
 #' and 1.5, free factor variances between 0.5 and 2 and free factor means
-#' standard normal.
+#' standard normal; with blocks, a block variance between 0.25 and 1.
 #' @param spec,design As for `.fmc_evaluate()`.
 #' @return A named packed vector.
 #' @noRd
@@ -1190,12 +1230,13 @@
     matrix(unlist(rows), n_profiles, spec$n_thresholds[item], byrow = TRUE)
   })
   sizes <- colSums(weighted)
-  list(pi = sizes / sum(sizes), thresholds = thresholds,
-       loadings = matrix(stats::runif(n_profiles * spec$n_items, 0.5, 1.5),
-                         n_profiles, spec$n_items),
-       means = c(0, stats::rnorm(n_profiles - 1L)),
-       variances = stats::runif(n_profiles, 0.5, 2)) |>
-    .fmc_pack(spec = spec)
+  start <- list(pi = sizes / sum(sizes), thresholds = thresholds,
+                loadings = matrix(stats::runif(n_profiles * spec$n_items, 0.5, 1.5),
+                                  n_profiles, spec$n_items),
+                means = c(0, stats::rnorm(n_profiles - 1L)),
+                variances = stats::runif(n_profiles, 0.5, 2))
+  if (!is.null(spec$blocks)) start$block_variances <- stats::runif(1L, 0.25, 1)
+  .fmc_pack(spec, start)
 }
 
 #' Newton steps on the marginal likelihood
@@ -1593,8 +1634,10 @@
     }),
     loadings = matrix(1 + 0.4 * wave(n_profiles * spec$n_items, 11), n_profiles, spec$n_items),
     means = c(0, 0.8 * wave(n_profiles - 1L, 17)),
-    variances = 1 + 0.5 * wave(n_profiles, 23)))
-  at <- .fmc_at(theta, spec, design, .quadrature_rule(81L))
+    variances = 1 + 0.5 * wave(n_profiles, 23), block_variances = 0.6))
+  # A nested integral (blocks) on 31 nodes a side: the rank needs the
+  # directions, not the last digits.
+  at <- .fmc_at(theta, spec, design, .quadrature_rule(if (is.null(spec$blocks)) 81L else 31L))
   jacobian <- exp(at$evaluation$log_likelihood) * at$evaluation$scores
   singular <- svd(jacobian, nu = 0L, nv = 0L)$d
   sum(singular > 1e-7 * singular[1L])
@@ -1685,7 +1728,7 @@
   spec <- .fmc_spec(vars, family, n_categories, n_profiles,
                     loadings = switches$loadings, intercepts = switches$intercepts,
                     factor_variances = switches$factor_variances,
-                    ordinal_model = controls$ordinal_model)
+                    ordinal_model = controls$ordinal_model, blocks = controls$blocks)
   # Categorical indicators have a finite number of response patterns, one
   # fixed by the others; no more parameters than that can be told apart.
   if (!any(family == "count") && log2(spec$n + 1) > sum(log2(n_categories))) {
@@ -1708,7 +1751,10 @@
     em_tolerance = 0.05, score_tolerance = controls$tol * max(1, n_observed),
     min_factor_variance = controls$min_variance,
     accuracy = 1e-9 * max(1, n_observed), search_accuracy = 1e-7 * max(1, n_observed),
-    search_nodes = 161L, max_nodes = 321L)
+    # A nested integral (blocks) costs the square of the nodes: its ladder
+    # (31, 61, 121) stops sooner.
+    search_nodes = if (is.null(spec$blocks)) 161L else 61L,
+    max_nodes = if (is.null(spec$blocks)) 321L else 121L)
   .latents_local_seed(controls$seed)
   search <- .fmc_search(context)
   selected <- search$attempts[[search$best]]
@@ -1793,8 +1839,10 @@
   categories <- response$layout$scale == "probability"
   response_boundary <- any(response$transform(theta)[categories] <= 1e-6)
   estimated <- context$max_iter > 0L
+  block_variance_boundary <- !is.null(spec$block_variance_index) &&
+    parameters$block_variances <= 1.01 * context$min_factor_variance
   at_bound <- probability_boundary || variance_boundary || threshold_boundary ||
-    response_boundary
+    response_boundary || block_variance_boundary
   singular <- estimated && !at_bound && is.null(settled$information)
   settled_rule <- settled$quadrature_error <= context$accuracy
   stationary <- settled$max_score <= context$score_tolerance
@@ -1838,6 +1886,10 @@
     tol = inputs$controls$tol, min_variance = context$min_factor_variance,
     select_start = context$select_start, seed = inputs$controls$seed),
     class = "latents_fmm_categorical")
+  if (!is.null(spec$blocks)) {
+    fit$blocks <- lapply(spec$blocks, function(block) inputs$vars[block])
+    fit$block_variance_boundary <- block_variance_boundary
+  }
   .fmc_warn(fit, context)
   .latents_keep_data(fit, inputs$data)
 }
@@ -1876,6 +1928,11 @@
       "A factor variance is at its lower bound `min_variance`: the factor has",
       "no spread in a profile. Wald inference is withheld."),
       class = "latents_boundary", call = NULL))
+  } else if (isTRUE(fit$block_variance_boundary)) {
+    warning(warningCondition(paste(
+      "The block factor's variance is at its lower bound `min_variance`: the",
+      "items of a block share nothing beyond the subject's factor. Wald",
+      "inference is withheld."), class = "latents_boundary", call = NULL))
   } else if (fit$threshold_boundary) {
     warning(warningCondition(paste(
       "Two thresholds of an ordinal indicator have met in a profile: the",
@@ -1917,10 +1974,12 @@
 #' @param categorical,ordinal,count The indicators of each kind.
 #' @param controls The arguments in `...`.
 #' @param call The public call.
+#' @param blocks `NULL`, or the caller's `vars` when it is a list of blocks
+#'   of repeated binary items (`.fmb_blocks()`).
 #' @return A `latents_fmm_categorical` fit.
 #' @noRd
 .fmc_entry <- function(data, vars, n_profiles, n_factors, switches, variance_given,
-                       categorical, ordinal, count, controls, call) {
+                       categorical, ordinal, count, controls, call, blocks = NULL) {
   kinds <- list(categorical = categorical, ordinal = ordinal, count = count)
   .latents_require(
     "`categorical`, `ordinal` and `count` must be character vectors of names in `vars`" =
@@ -1990,6 +2049,11 @@
   .multilpa_check_seed(controls$seed)
   controls[c("n_starts", "n_screen", "screen_iter", "max_iter")] <-
     lapply(controls[c("n_starts", "n_screen", "screen_iter", "max_iter")], as.integer)
-  controls$n_nodes <- 41L
+  if (!is.null(blocks)) {
+    controls$blocks <- .fmb_blocks(blocks, vars, categorical, switches)
+  }
+  # Blocks: the outer rule of a nested integral, whose 21 nodes are too few
+  # for the search (an error of 5e-3 on a design of the kit, 5e-7 at 31).
+  controls$n_nodes <- if (is.null(controls$blocks)) 41L else 31L
   .fmc_fit(data, vars, n_profiles, switches, categorical, ordinal, count, controls, call)
 }

@@ -36,7 +36,10 @@ fmm(
 \item{data}{A data frame with one row per observation.}
 
 \item{vars}{Names of the indicator columns: numeric, or categorical ones
-named in \code{categorical}, \code{ordinal} or \code{count}.}
+named in \code{categorical}, \code{ordinal} or \code{count}. A list of character
+vectors of one length, one per block, gives repeated blocks of binary
+items (the same items on several occasions or by several raters) and a
+second-level random effect: see \link{fmm-categorical}.}
 
 \item{n_profiles}{Number of profiles; a positive integer.}
 
@@ -493,6 +496,9 @@ get_results(irt, "responses")
 \references{
 Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 mean- and covariance-structure models. \emph{Psychometrika, 64}, 475-494.
+
+Beath, K. J. (2017). randomLCA: An R package for latent class with random
+effects analysis. \emph{Journal of Statistical Software, 81}(13), 1-25.
 
 Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 of item parameters: Application of an EM algorithm. \emph{Psychometrika, 46},

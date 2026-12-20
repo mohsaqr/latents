@@ -639,7 +639,10 @@
 #'
 #' @param data A data frame with one row per observation.
 #' @param vars Names of the indicator columns: numeric, or categorical ones
-#'   named in `categorical`, `ordinal` or `count`.
+#'   named in `categorical`, `ordinal` or `count`. A list of character
+#'   vectors of one length, one per block, gives repeated blocks of binary
+#'   items (the same items on several occasions or by several raters) and a
+#'   second-level random effect: see [fmm-categorical].
 #' @param n_profiles Number of profiles; a positive integer.
 #' @param n_factors Number of factors within each profile; a positive integer
 #'   below the number of indicators small enough for the factor model to be
@@ -962,6 +965,9 @@
 #' Arminger, G., Stein, P., & Wittenberg, J. (1999). Mixtures of conditional
 #' mean- and covariance-structure models. *Psychometrika, 64*, 475-494.
 #'
+#' Beath, K. J. (2017). randomLCA: An R package for latent class with random
+#' effects analysis. *Journal of Statistical Software, 81*(13), 1-25.
+#'
 #' Bock, R. D., & Aitkin, M. (1981). Marginal maximum likelihood estimation
 #' of item parameters: Application of an EM algorithm. *Psychometrika, 46*,
 #' 443-459.
@@ -1112,6 +1118,17 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   # Read before `variance_model` is matched, which makes it supplied.
   variance_given <- !missing(variance_model)
   .latents_check_data_frame(data, substitute(data))
+  # A list of blocks of repeated binary items: the indicators are its
+  # elements in order, and the blocks go to the categorical engine.
+  blocks <- if (is.list(vars)) vars
+  if (!is.null(blocks)) {
+    .latents_require(
+      "`vars` as a list must hold character vectors of column names, one per block" =
+        length(blocks) >= 1L &&
+        all(vapply(blocks, \(block) is.character(block) && length(block) >= 1L &&
+                     !anyNA(block), logical(1))))
+    vars <- unlist(blocks, use.names = FALSE)
+  }
   loadings <- .latents_match_arg(loadings, c("equal", "varying", "rasch"), "loadings")
   variance_model <- .latents_match_arg(variance_model,
                                        names(.latents_factor_variance_letters()),
@@ -1137,6 +1154,14 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
   if (is.null(cluster) && !identical(as.numeric(n_group_classes), 1)) {
     stop(errorCondition(paste(
       "`n_group_classes` are classes of the clusters of `cluster`; name their column."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  if (!is.null(blocks) && (!is.null(cluster) || structural ||
+                           length(c(categorical, ordinal, count)) == 0L)) {
+    stop(errorCondition(paste(
+      "`vars` as a list gives blocks of repeated binary items, a model of",
+      "`categorical` indicators without `cluster` and without covariates; name",
+      "the indicators in `categorical`, or give `vars` as a character vector."),
       class = "latents_bad_argument", call = NULL))
   }
   if (!is.null(cluster)) {
@@ -1179,7 +1204,7 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                       list(loadings = loadings, intercepts = intercepts,
                            factor_variances = factor_variances),
                       variance_given, categorical, ordinal, count,
-                      controls, call))
+                      controls, call, blocks = blocks))
   }
   if (identical(loadings, "rasch")) {
     stop(errorCondition(paste(
@@ -1630,6 +1655,24 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
 #'   `"varying"` for randomLCA's `byclass = TRUE`; its `constload = TRUE` is
 #'   `loadings = "rasch"`). `n_factors` must be one, and `variance_model`
 #'   and `factor_variances = "zero"` are refused.
+#'
+#'   Repeated blocks of binary items (the same items on several occasions,
+#'   or by several raters) are given as `vars`, a list of character vectors
+#'   of one length, one per block, the same item at each position. Each
+#'   subject then has, beside `f`, a normal block factor `g_b` for each block,
+#'   of one free variance `omega` (`"block"` in `"factor_covariances"`), and
+#'   item `j` at position `l` of block `b` has `logit P(u = 2) = lambda_l (f
+#'   + g_b) - tau_kj`: a loading per position, shared by blocks and profiles,
+#'   and thresholds in every profile. This is the latent class model with a
+#'   random effect at a second level, randomLCA's `level2 = TRUE` (Beath,
+#'   2017; its `constload = TRUE` is `loadings = "rasch"`) and, on one row
+#'   per block, Mplus's `TYPE = TWOLEVEL MIXTURE` with a between-level class
+#'   variable and one factor at each level with equal loadings. It takes
+#'   `loadings = "equal"` or `"rasch"`, `intercepts = "varying"` and
+#'   `factor_variances = "equal"`; a block a subject did not answer is
+#'   missing (`missing = "fiml"`). The block factors are integrated by an
+#'   inner equally spaced rule within the subject factor's adaptive one, and
+#'   quasi-Newton runs on the marginal likelihood take the place of EM.
 #'
 #'   The factor is integrated out of each response pattern in each profile by
 #'   adaptive quadrature, equally spaced nodes at the pattern's posterior
