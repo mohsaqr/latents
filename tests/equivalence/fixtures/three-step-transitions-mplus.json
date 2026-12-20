@@ -1,0 +1,2788 @@
+{
+  "not_terminated": ["t3_bch_cluster", "t3_bch_plain"],
+  "fit": [
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "log_likelihood": -1693.91,
+      "n_parameters": 11
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "log_likelihood": -1693.91,
+      "n_parameters": 11
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "log_likelihood": -1704.247,
+      "n_parameters": 8
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "log_likelihood": -1710.713,
+      "n_parameters": 5
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "log_likelihood": -1710.713,
+      "n_parameters": 5
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "log_likelihood": -1704.247,
+      "n_parameters": 8
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "log_likelihood": -2498.101,
+      "n_parameters": 11
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "log_likelihood": -2498.101,
+      "n_parameters": 11
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "log_likelihood": -2614.819,
+      "n_parameters": 8
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "log_likelihood": -2623.139,
+      "n_parameters": 5
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "log_likelihood": -2623.139,
+      "n_parameters": 5
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "log_likelihood": -2614.819,
+      "n_parameters": 8
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "log_likelihood": -3618.473,
+      "n_parameters": 18
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "log_likelihood": -3618.473,
+      "n_parameters": 18
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "log_likelihood": -3740.674,
+      "n_parameters": 18
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "log_likelihood": -3758.559,
+      "n_parameters": 10
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "log_likelihood": -3758.559,
+      "n_parameters": 10
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "log_likelihood": -3740.674,
+      "n_parameters": 18
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "log_likelihood": -1507.546,
+      "n_parameters": 7
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "log_likelihood": -1507.546,
+      "n_parameters": 7
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "log_likelihood": -1579.843,
+      "n_parameters": 4
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "log_likelihood": -1579.843,
+      "n_parameters": 4
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "log_likelihood": -982.434,
+      "n_parameters": 11
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "log_likelihood": -982.434,
+      "n_parameters": 11
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "log_likelihood": -1036.213,
+      "n_parameters": 8
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "log_likelihood": -1041.605,
+      "n_parameters": 5
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "log_likelihood": -1041.605,
+      "n_parameters": 5
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "log_likelihood": -1036.213,
+      "n_parameters": 8
+    }
+  ],
+  "parameters": [
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.067,
+      "se": 0.074
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.052,
+      "se": 0.098
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.017,
+      "se": 0.137
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.538,
+      "se": 0.249
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.103,
+      "se": 0.095
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.808,
+      "se": 0.115
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.962,
+      "se": 0.084
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.46,
+      "se": 0.145
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.067,
+      "se": 0.074
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.052,
+      "se": 0.098
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.017,
+      "se": 0.137
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.538,
+      "se": 0.248
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.103,
+      "se": 0.095
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.808,
+      "se": 0.115
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.962,
+      "se": 0.084
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.46,
+      "se": 0.145
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.063,
+      "se": 0.074
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.06,
+      "se": 0.098
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.024,
+      "se": 0.137
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.549,
+      "se": 0.25
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.087,
+      "se": 0.094
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.861,
+      "se": 0.113
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.96,
+      "se": 0.084
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.458,
+      "se": 0.144
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.065,
+      "se": 0.074
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.024,
+      "se": 0.14
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.083,
+      "se": 0.093
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.963,
+      "se": 0.084
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.065,
+      "se": 0.079
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.024,
+      "se": 0.125
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.083,
+      "se": 0.111
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.963,
+      "se": 0.078
+    },
+    {
+      "case": "t1",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.232,
+      "se": 0.073
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.063,
+      "se": 0.074
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.06,
+      "se": 0.107
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 1.024,
+      "se": 0.137
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.549,
+      "se": 0.241
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.087,
+      "se": 0.094
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.861,
+      "se": 0.124
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.96,
+      "se": 0.084
+    },
+    {
+      "case": "t1",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.458,
+      "se": 0.145
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 2.991,
+      "se": 0.077
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.512,
+      "se": 0.144
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.155,
+      "se": 0.13
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.034,
+      "se": 0.235
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.962,
+      "se": 0.153
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.419,
+      "se": 0.319
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.073,
+      "se": 0.06
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.854,
+      "se": 0.079
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 2.991,
+      "se": 0.08
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.512,
+      "se": 0.14
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.155,
+      "se": 0.126
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.034,
+      "se": 0.234
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.962,
+      "se": 0.148
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.419,
+      "se": 0.301
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.073,
+      "se": 0.058
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.854,
+      "se": 0.079
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 2.98,
+      "se": 0.074
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.542,
+      "se": 0.135
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.088,
+      "se": 0.113
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.161,
+      "se": 0.158
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.955,
+      "se": 0.139
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.387,
+      "se": 0.191
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.038,
+      "se": 0.057
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.945,
+      "se": 0.071
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 3.006,
+      "se": 0.075
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.219,
+      "se": 0.065
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.059,
+      "se": 0.116
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.219,
+      "se": 0.065
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.89,
+      "se": 0.134
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.219,
+      "se": 0.065
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.023,
+      "se": 0.056
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.219,
+      "se": 0.065
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 3.006,
+      "se": 0.071
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.219,
+      "se": 0.066
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.059,
+      "se": 0.115
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.219,
+      "se": 0.066
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.89,
+      "se": 0.127
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.219,
+      "se": 0.066
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.023,
+      "se": 0.063
+    },
+    {
+      "case": "t2",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.219,
+      "se": 0.066
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 2.98,
+      "se": 0.078
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.542,
+      "se": 0.136
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 2.088,
+      "se": 0.112
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.161,
+      "se": 0.178
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.955,
+      "se": 0.135
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.387,
+      "se": 0.223
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.038,
+      "se": 0.056
+    },
+    {
+      "case": "t2",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.945,
+      "se": 0.078
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.042,
+      "se": 0.077
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.989,
+      "se": 0.203
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.265,
+      "se": 0.214
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.934,
+      "se": 0.174
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.854,
+      "se": 0.106
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.96,
+      "se": 0.237
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.885,
+      "se": 0.16
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.631,
+      "se": 0.29
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.411,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.042,
+      "se": 0.075
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.989,
+      "se": 0.203
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.265,
+      "se": 0.213
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.934,
+      "se": 0.176
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.854,
+      "se": 0.107
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.96,
+      "se": 0.236
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.885,
+      "se": 0.16
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.631,
+      "se": 0.288
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.411,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.02,
+      "se": 0.076
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.119,
+      "se": 0.107
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.949,
+      "se": 0.142
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.697,
+      "se": 0.218
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.312,
+      "se": 0.204
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 2.366,
+      "se": 0.482
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.954,
+      "se": 0.124
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.62,
+      "se": 0.21
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.843,
+      "se": 0.103
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.483,
+      "se": 0.187
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.817,
+      "se": 0.173
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.379,
+      "se": 0.407
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.921,
+      "se": 0.157
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.264,
+      "se": 0.308
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.874,
+      "se": 0.186
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.048,
+      "se": 0.176
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8.004,
+      "se": 0.102
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.831,
+      "se": 0.196
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.001,
+      "se": 0.075
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.853,
+      "se": 0.138
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.359,
+      "se": 0.229
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.916,
+      "se": 0.121
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.838,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.828,
+      "se": 0.162
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.898,
+      "se": 0.156
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.813,
+      "se": 0.181
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8.037,
+      "se": 0.101
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.374,
+      "se": 0.079
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.001,
+      "se": 0.081
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.853,
+      "se": 0.163
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.359,
+      "se": 0.183
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.916,
+      "se": 0.162
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.838,
+      "se": 0.095
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.828,
+      "se": 0.165
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.898,
+      "se": 0.156
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.813,
+      "se": 0.206
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8.037,
+      "se": 0.088
+    },
+    {
+      "case": "t3",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.374,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": -0.02,
+      "se": 0.074
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 1.119,
+      "se": 0.111
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": 0.949,
+      "se": 0.128
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.697,
+      "se": 0.188
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 2.312,
+      "se": 0.207
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 2.366,
+      "se": 0.442
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": 2.954,
+      "se": 0.121
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.62,
+      "se": 0.167
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "5",
+      "estimate": 3.843,
+      "se": 0.099
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "5",
+      "estimate": 1.483,
+      "se": 0.181
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "6",
+      "estimate": 4.817,
+      "se": 0.17
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "6",
+      "estimate": 1.379,
+      "se": 0.351
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "7",
+      "estimate": 5.921,
+      "se": 0.155
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "7",
+      "estimate": 1.264,
+      "se": 0.287
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "8",
+      "estimate": 6.874,
+      "se": 0.185
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "8",
+      "estimate": 1.048,
+      "se": 0.258
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "9",
+      "estimate": 8.004,
+      "se": 0.1
+    },
+    {
+      "case": "t3",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "9",
+      "estimate": 1.831,
+      "se": 0.198
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "1 0",
+      "estimate": 0.051,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "1 1",
+      "estimate": 0.949,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "2 0",
+      "estimate": 0.095,
+      "se": 0.039
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "2 1",
+      "estimate": 0.905,
+      "se": 0.039
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "3 0",
+      "estimate": 0.451,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "3 1",
+      "estimate": 0.549,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "4 0",
+      "estimate": 0.831,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "4 1",
+      "estimate": 0.169,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "1 0",
+      "estimate": 0.051,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "1 1",
+      "estimate": 0.949,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "2 0",
+      "estimate": 0.095,
+      "se": 0.037
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "2 1",
+      "estimate": 0.905,
+      "se": 0.037
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "3 0",
+      "estimate": 0.451,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "3 1",
+      "estimate": 0.549,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "4 0",
+      "estimate": 0.831,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "bch",
+      "design": "plain",
+      "kind": "probability",
+      "key": "4 1",
+      "estimate": 0.169,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "1 0",
+      "estimate": 0.051,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "1 1",
+      "estimate": 0.949,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "2 0",
+      "estimate": 0.094,
+      "se": 0.038
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "2 1",
+      "estimate": 0.906,
+      "se": 0.038
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "3 0",
+      "estimate": 0.451,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "3 1",
+      "estimate": 0.549,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "4 0",
+      "estimate": 0.831,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "probability",
+      "key": "4 1",
+      "estimate": 0.169,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "1 0",
+      "estimate": 0.051,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "1 1",
+      "estimate": 0.949,
+      "se": 0.015
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "2 0",
+      "estimate": 0.094,
+      "se": 0.037
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "2 1",
+      "estimate": 0.906,
+      "se": 0.037
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "3 0",
+      "estimate": 0.451,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "3 1",
+      "estimate": 0.549,
+      "se": 0.053
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "4 0",
+      "estimate": 0.831,
+      "se": 0.023
+    },
+    {
+      "case": "t4",
+      "model": "ml",
+      "design": "plain",
+      "kind": "probability",
+      "key": "4 1",
+      "estimate": 0.169,
+      "se": 0.023
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.608,
+      "se": 0.058
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.698,
+      "se": 0.072
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.73,
+      "se": 0.195
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.932,
+      "se": 0.431
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.482,
+      "se": 0.183
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.344,
+      "se": 0.23
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.783,
+      "se": 0.065
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.463,
+      "se": 0.061
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.608,
+      "se": 0.063
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.698,
+      "se": 0.079
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.73,
+      "se": 0.202
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.932,
+      "se": 0.448
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.482,
+      "se": 0.183
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.344,
+      "se": 0.23
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.783,
+      "se": 0.066
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.463,
+      "se": 0.066
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.625,
+      "se": 0.056
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.733,
+      "se": 0.071
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.893,
+      "se": 0.115
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.387,
+      "se": 0.095
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.499,
+      "se": 0.15
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.372,
+      "se": 0.136
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.783,
+      "se": 0.063
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.461,
+      "se": 0.055
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.633,
+      "se": 0.056
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.593,
+      "se": 0.043
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.86,
+      "se": 0.11
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.593,
+      "se": 0.043
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.42,
+      "se": 0.147
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.593,
+      "se": 0.043
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.77,
+      "se": 0.062
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "cluster",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.593,
+      "se": 0.043
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.633,
+      "se": 0.057
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.593,
+      "se": 0.045
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.86,
+      "se": 0.14
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.593,
+      "se": 0.045
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.42,
+      "se": 0.17
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.593,
+      "se": 0.045
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.77,
+      "se": 0.07
+    },
+    {
+      "case": "t5",
+      "model": "ml_equal",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.593,
+      "se": 0.045
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "1",
+      "estimate": 0.625,
+      "se": 0.062
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "1",
+      "estimate": 0.733,
+      "se": 0.076
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "2",
+      "estimate": -0.893,
+      "se": 0.122
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "2",
+      "estimate": 0.387,
+      "se": 0.111
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "3",
+      "estimate": 0.499,
+      "se": 0.149
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "3",
+      "estimate": 0.372,
+      "se": 0.143
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "mean",
+      "key": "4",
+      "estimate": -0.783,
+      "se": 0.064
+    },
+    {
+      "case": "t5",
+      "model": "ml",
+      "design": "plain",
+      "kind": "variance",
+      "key": "4",
+      "estimate": 0.461,
+      "se": 0.064
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-three-step-transitions-mplus.R",
+    "generated_at": "2026-12-21T00:03:30+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t1.csv",
+        "sha256": "b8a4de2445aafc5aa119a926b864c538bb1125c5f8264e98383d26acc3051a40"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t2.csv",
+        "sha256": "dd619a9531558a6e5e77636ab328ca148f5879005b5861c48864ad9a4f17bcb6"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t3.csv",
+        "sha256": "586321230667283a2e382232b132b99b37cd4aebc33c63604a2cf6479118ed73"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t4.csv",
+        "sha256": "dd619a9531558a6e5e77636ab328ca148f5879005b5861c48864ad9a4f17bcb6"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t5.csv",
+        "sha256": "d2a0ab67264d0047d49e98cdc608323e182bebadb02f9304445b6bf8779bc727"
+      }
+    ],
+    "source": "equivalence/three-step-transitions-mplus/mplus/*.out: Mplus 9.1.1, the manual three-step with the pair of profiles as the latent class: ML with the assigned pair NOMINAL at fixed logits, or TRAINING = (BCH) weights; plain (ML, observed information; BCH under MLR) and TYPE = COMPLEX with the person as cluster"
+  }
+}
