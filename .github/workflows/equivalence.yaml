@@ -62,6 +62,7 @@ jobs:
             any::sandwich
             any::knitr
             any::rmarkdown
+            any::glmnet
             any::glca
             any::poLCA
             any::multilevLCA
