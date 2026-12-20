@@ -1,0 +1,773 @@
+{
+  "fit": [
+    {
+      "run": "ex10.2-ml",
+      "log_likelihood": -1574.785,
+      "n_parameters": 11,
+      "bic": 3225.556
+    },
+    {
+      "run": "ex10.2-mlr",
+      "log_likelihood": -1574.785,
+      "n_parameters": 11,
+      "bic": 3225.556
+    },
+    {
+      "run": "ex10.3-ml",
+      "log_likelihood": -1944.206,
+      "n_parameters": 21,
+      "bic": 4033.475
+    },
+    {
+      "run": "ex10.3-mlr",
+      "log_likelihood": -1944.206,
+      "n_parameters": 21,
+      "bic": 4033.475
+    }
+  ],
+  "parameters": [
+    {
+      "run": "ex10.2-ml",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.005,
+      "se": 0.048
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.005,
+      "se": 0.048
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.695,
+      "se": 0.086
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S1",
+      "estimate": 1.943,
+      "se": 0.052
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S2",
+      "estimate": 1.018,
+      "se": 0.049
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 0.805,
+      "se": 0.116
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.497,
+      "se": 0.092
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.695,
+      "se": 0.086
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S1",
+      "estimate": 0.972,
+      "se": 0.048
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S2",
+      "estimate": 1.944,
+      "se": 0.052
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 2.464,
+      "se": 0.116
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.497,
+      "se": 0.092
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": -0.821,
+      "se": 0.251
+    },
+    {
+      "run": "ex10.2-ml",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": 0.068,
+      "se": 0.215
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.005,
+      "se": 0.046
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.005,
+      "se": 0.046
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.695,
+      "se": 0.075
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S1",
+      "estimate": 1.943,
+      "se": 0.059
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Means",
+      "name": "S2",
+      "estimate": 1.018,
+      "se": 0.042
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 0.805,
+      "se": 0.118
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.497,
+      "se": 0.092
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.695,
+      "se": 0.075
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S1",
+      "estimate": 0.972,
+      "se": 0.042
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Means",
+      "name": "S2",
+      "estimate": 1.944,
+      "se": 0.059
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 2.464,
+      "se": 0.115
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.497,
+      "se": 0.092
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": -0.821,
+      "se": 0.217
+    },
+    {
+      "run": "ex10.2-mlr",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": 0.068,
+      "se": 0.217
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "X1",
+      "estimate": 1.958,
+      "se": 0.033
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "X2",
+      "estimate": 0.976,
+      "se": 0.034
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.008,
+      "se": 0.048
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "X1",
+      "estimate": 1.958,
+      "se": 0.033
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "X2",
+      "estimate": 0.976,
+      "se": 0.034
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.008,
+      "se": 0.048
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.71,
+      "se": 0.111
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 2.174,
+      "se": 0.119
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.955,
+      "se": 0.317
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.798,
+      "se": 0.318
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.281,
+      "se": 0.285
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.582,
+      "se": 0.299
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": 0.491,
+      "se": 0.305
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.756,
+      "se": 0.313
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.492,
+      "se": 0.104
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.71,
+      "se": 0.111
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 0.886,
+      "se": 0.182
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.517,
+      "se": 0.475
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.26,
+      "se": 0.384
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.945,
+      "se": 0.499
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.651,
+      "se": 0.326
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.119,
+      "se": 0.36
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.977,
+      "se": 0.352
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.492,
+      "se": 0.104
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": 1.439,
+      "se": 0.446
+    },
+    {
+      "run": "ex10.3-ml",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": 0.393,
+      "se": 0.337
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "X1",
+      "estimate": 1.958,
+      "se": 0.033
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "X2",
+      "estimate": 0.976,
+      "se": 0.034
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.008,
+      "se": 0.045
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "X1",
+      "estimate": 1.958,
+      "se": 0.033
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "X2",
+      "estimate": 0.976,
+      "se": 0.034
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Within Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 1.008,
+      "se": 0.045
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.71,
+      "se": 0.123
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 2.174,
+      "se": 0.111
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": -0.955,
+      "se": 0.314
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": -0.798,
+      "se": 0.361
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": -0.281,
+      "se": 0.302
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": 0.582,
+      "se": 0.329
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": 0.491,
+      "se": 0.36
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Thresholds",
+      "name": "U6$1",
+      "estimate": 0.756,
+      "se": 0.368
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 1",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.492,
+      "se": 0.107
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Y ON",
+      "name": "W",
+      "estimate": 0.71,
+      "se": 0.123
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Intercepts",
+      "name": "Y",
+      "estimate": 0.886,
+      "se": 0.23
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U1$1",
+      "estimate": 1.517,
+      "se": 0.568
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U2$1",
+      "estimate": 1.26,
+      "se": 0.403
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U3$1",
+      "estimate": 1.945,
+      "se": 0.508
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U4$1",
+      "estimate": -0.651,
+      "se": 0.328
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U5$1",
+      "estimate": -1.119,
+      "se": 0.385
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Thresholds",
+      "name": "U6$1",
+      "estimate": -0.977,
+      "se": 0.355
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Latent Class 2",
+      "section": "Residual Variances",
+      "name": "Y",
+      "estimate": 0.492,
+      "se": 0.107
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "CB#1 ON",
+      "name": "W",
+      "estimate": 1.439,
+      "se": 0.527
+    },
+    {
+      "run": "ex10.3-mlr",
+      "level": "Between Level",
+      "block": "Categorical Latent Variables",
+      "section": "Intercepts",
+      "name": "CB#1",
+      "estimate": 0.393,
+      "se": 0.43
+    }
+  ],
+  "inputs": {
+    "ex10.2-ml": "TITLE:this is an example of two-level mixture \n\tregression for a continuous dependent variable\n        with a between-level categorical latent variable\nDATA:\tFILE = ex10.2.dat;\nVARIABLE:\tNAMES ARE y x1 x2 w dummy clus;\n\tUSEVARIABLES = y-w;\n\tCLASSES = cb(2);\n\tWITHIN = x1 x2;\n\tBETWEEN = cb w;\n\tCLUSTER = clus;\nANALYSIS:\tTYPE = TWOLEVEL MIXTURE RANDOM;\n  ESTIMATOR = ML; PROCESSORS = 1;\n  STARTS = 40 10;\n  ALGORITHM = INTEGRATION; INTEGRATION = 200; ADAPTIVE = OFF;\n  LOGCRITERION = 1E-10; RLOGCRITERION = 1E-12; CONVERGENCE = 1E-8;\n  MCONVERGENCE = 1E-8; MITERATIONS = 20000;\nMODEL:\n\t%WITHIN%\n\t%OVERALL%\n\ts1 | y ON x1;\n\ts2 | y ON x2;\n\t%BETWEEN%\n\t%OVERALL% \n\tcb y ON w; s1-s2@0;\n\t%cb#1%\n\t[s1 s2];\n\t%cb#2%\n\t[s1 s2];\n \n",
+    "ex10.2-mlr": "TITLE:this is an example of two-level mixture \n\tregression for a continuous dependent variable\n        with a between-level categorical latent variable\nDATA:\tFILE = ex10.2.dat;\nVARIABLE:\tNAMES ARE y x1 x2 w dummy clus;\n\tUSEVARIABLES = y-w;\n\tCLASSES = cb(2);\n\tWITHIN = x1 x2;\n\tBETWEEN = cb w;\n\tCLUSTER = clus;\nANALYSIS:\tTYPE = TWOLEVEL MIXTURE RANDOM;\n  ESTIMATOR = MLR; PROCESSORS = 1;\n  STARTS = 40 10;\n  ALGORITHM = INTEGRATION; INTEGRATION = 200; ADAPTIVE = OFF;\n  LOGCRITERION = 1E-10; RLOGCRITERION = 1E-12; CONVERGENCE = 1E-8;\n  MCONVERGENCE = 1E-8; MITERATIONS = 20000;\nMODEL:\n\t%WITHIN%\n\t%OVERALL%\n\ts1 | y ON x1;\n\ts2 | y ON x2;\n\t%BETWEEN%\n\t%OVERALL% \n\tcb y ON w; s1-s2@0;\n\t%cb#1%\n\t[s1 s2];\n\t%cb#2%\n\t[s1 s2];\n \n",
+    "ex10.3-ml": "TITLE:\tthis is an example of a two-level mixture \n\tregression for a continuous dependent variable with\n        between-level categorical latent class indicators\n        for a between-level categorical latent variable\nDATA:\tFILE = ex10.3.dat;\nVARIABLE:\tNAMES ARE u1-u6 y x1 x2 w dummy clus;\n\tUSEVARIABLES = u1-w;\n\tCATEGORICAL = u1-u6; CLASSES = cb(2);\n\tWITHIN = x1 x2;\n\tBETWEEN = cb w u1-u6;\n\tCLUSTER = clus;\nANALYSIS:\tTYPE = TWOLEVEL MIXTURE;\n  ESTIMATOR = ML; PROCESSORS = 1;\n  STARTS = 40 10;\n  ALGORITHM = INTEGRATION; INTEGRATION = 200; ADAPTIVE = OFF;\n  LOGCRITERION = 1E-10; RLOGCRITERION = 1E-12; CONVERGENCE = 1E-8;\n  MCONVERGENCE = 1E-8; MITERATIONS = 20000;\nMODEL:\n\t%WITHIN%\n\t%OVERALL%\n\ty ON x1 x2;\n\t%BETWEEN%\n\t%OVERALL% \n\tcb ON w;\n\ty ON w;\nOUTPUT:\tTECH1 TECH8;\t\n",
+    "ex10.3-mlr": "TITLE:\tthis is an example of a two-level mixture \n\tregression for a continuous dependent variable with\n        between-level categorical latent class indicators\n        for a between-level categorical latent variable\nDATA:\tFILE = ex10.3.dat;\nVARIABLE:\tNAMES ARE u1-u6 y x1 x2 w dummy clus;\n\tUSEVARIABLES = u1-w;\n\tCATEGORICAL = u1-u6; CLASSES = cb(2);\n\tWITHIN = x1 x2;\n\tBETWEEN = cb w u1-u6;\n\tCLUSTER = clus;\nANALYSIS:\tTYPE = TWOLEVEL MIXTURE;\n  ESTIMATOR = MLR; PROCESSORS = 1;\n  STARTS = 40 10;\n  ALGORITHM = INTEGRATION; INTEGRATION = 200; ADAPTIVE = OFF;\n  LOGCRITERION = 1E-10; RLOGCRITERION = 1E-12; CONVERGENCE = 1E-8;\n  MCONVERGENCE = 1E-8; MITERATIONS = 20000;\nMODEL:\n\t%WITHIN%\n\t%OVERALL%\n\ty ON x1 x2;\n\t%BETWEEN%\n\t%OVERALL% \n\tcb ON w;\n\ty ON w;\nOUTPUT:\tTECH1 TECH8;\t\n"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-mplus-ug-two-level.R",
+    "generated_at": "2026-12-20T22:34:06+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/mplus-ug-ex10.2.dat",
+        "sha256": "c9faede726d2adb56a92e456d6e332d25adb3d875f93b98f982ecaa36a0bcc0b"
+      },
+      {
+        "path": "tests/equivalence/data/mplus-ug-ex10.3.dat",
+        "sha256": "5a1a4a3ee18e19bd045111a6b1af1b3a0aa99bb94c198de16b8aa2ccda222125"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), the posted MODEL commands of the User's Guide examples on their posted data, ANALYSIS tightened; inputs in `inputs`, written and run by the generating script"
+  }
+}
