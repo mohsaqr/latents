@@ -81,18 +81,25 @@
   n_profiles <- fit$n_profiles
   profiles <- seq_len(n_profiles)
   spec <- fit$spec
-  rows <- function(kind, profile, item, category = NA_integer_, scale = "probability") {
+  rows <- function(kind, profile, item, category = NA_integer_, scale = "probability",
+                   occasion = NA_integer_) {
     # A kind the fit has no indicator of gives no rows.
     n_rows <- length(profile)
     data.frame(kind = rep(kind, n_rows), profile = profile,
                item = rep_len(item, n_rows), category = rep_len(category, n_rows),
-               scale = rep(scale, n_rows))
+               scale = rep(scale, n_rows), occasion = rep_len(occasion, n_rows))
   }
+  # Transitions per move, or under a covariate: a matrix for each occasion
+  # moved into, averaged over the persons who make the move.
+  by_occasion <- isTRUE(fit$by_occasion)
+  moves <- if (by_occasion) seq_len(fit$n_occasions - 1L) else 1L
   binary <- which(spec$family == "binary")
   counted <- which(spec$family == "count")
   layout <- do.call(rbind, c(
-    list(rows("transition", rep(profiles, times = n_profiles), NA_integer_,
-              rep(profiles, each = n_profiles)),
+    list(rows("transition", rep(rep(profiles, times = n_profiles), times = length(moves)),
+              NA_integer_, rep(rep(profiles, each = n_profiles), times = length(moves)),
+              occasion = if (by_occasion) rep(moves + 1L, each = n_profiles^2) else
+                NA_integer_),
          rows("initial", profiles, NA_integer_),
          rows("response", rep(profiles, times = length(binary)),
               rep(binary, each = n_profiles), 2L)),
@@ -120,7 +127,13 @@
         drop(weight %*% fitted$probabilities)
       }, numeric(spec$n_categories[item])))
     }))
-    c(as.vector(exp(parameters$log_transition)), exp(parameters$log_initial),
+    averaged <- if (!is.null(fit$chain)) {
+      .lta_ri_chain_average(parameters, fit$chain, fit$pattern_weights,
+                            fit$pattern_within)
+    }
+    c(if (by_occasion) unlist(lapply(averaged$transition, as.vector)) else
+        as.vector(averaged$pooled %||% exp(parameters$log_transition)),
+      averaged$initial %||% exp(parameters$log_initial),
       as.vector(.lta_ri_marginal_probability(
         parameters$intercepts[, binary, drop = FALSE], parameters$loadings[binary])),
       ordinal,
@@ -209,10 +222,22 @@
       # the other transition fits; the cells are stored column by column.
       cells <- derived("transition", "probability")
       names(cells)[match(c("profile", "category"), names(cells))] <- c("from", "to")
-      cells <- cells[order(cells$from, cells$to), ]
-      data.frame(cells[c("from", "to", "probability", measured)],
-                 expected_count = as.vector(t(fit$transition_counts)),
-                 origin_expected_count = rowSums(fit$transition_counts)[cells$from],
+      if (!isTRUE(fit$by_occasion)) {
+        cells <- cells[order(cells$from, cells$to), ]
+        return(data.frame(cells[c("from", "to", "probability", measured)],
+                          expected_count = as.vector(t(fit$transition_counts)),
+                          origin_expected_count = rowSums(fit$transition_counts)[cells$from],
+                          stable = cells$from == cells$to, row.names = NULL))
+      }
+      # One block per occasion moved into, as the other transition fits
+      # give them.
+      cells <- cells[order(cells$occasion, cells$from, cells$to), ]
+      counts <- fit$transition_counts_by_occasion
+      data.frame(cells[c("occasion", "from", "to", "probability", measured)],
+                 expected_count = unlist(lapply(counts, function(count) as.vector(t(count)))),
+                 origin_expected_count = unlist(lapply(counts, function(count) {
+                   rep(rowSums(count), each = n_profiles)
+                 })),
                  stable = cells$from == cells$to, row.names = NULL)
     },
     initial = data.frame(
@@ -352,9 +377,15 @@ as.data.frame.multilpa_ri_lta <- function(x, row.names = NULL, optional = FALSE,
 #' @noRd
 #' @export
 print.multilpa_ri_lta <- function(x, ...) {
+  described <- c(
+    if (identical(x$transitions %||% "homogeneous", "homogeneous")) {
+      "homogeneous transitions"
+    } else "transitions per occasion",
+    if (length(x$transition_covariates) > 0L) "transition covariates",
+    if (length(x$initial_covariates) > 0L) "initial covariates")
   cat(sprintf(paste0(
     "Latent transition model with a random intercept: %d profiles ",
-    "(homogeneous transitions)\n",
+    "(", paste(described, collapse = ", "), ")\n",
     "%d groups, %d observations, %d occasions; log-likelihood %.3f, ",
     "%d parameters, BIC %.3f\n",
     "Without the random intercept: log-likelihood %.3f, %d parameters\n",
@@ -484,16 +515,24 @@ plot.multilpa_ri_lta <- function(x, main = NULL, subtitle = NULL, ...) {
 }
 
 # One group class and homogeneous transitions: the fitted matrix is the
-# network, with nothing to pool.
+# network, with nothing to pool. Transitions per occasion, or under a
+# covariate, are pooled by their expected moves, as the other transition
+# fits' are.
 #' @noRd
 #' @export
 get_tna.multilpa_ri_lta <- function(x, ...) {
   .multilpa_require_tna()
-  if (any(rowSums(x$transition_counts) <= 0)) {
+  totals <- rowSums(x$transition_counts)
+  if (any(totals <= 0)) {
     .multilpa_warn_tna_empty_rows(
       "the rows of get_results(fit, \"transitions\") whose `origin_expected_count` is 0")
   }
   states <- rownames(x$transition_probabilities)
-  tna::tna(x$transition_probabilities,
+  probabilities <- x$transition_probabilities
+  if (isTRUE(x$by_occasion)) {
+    probabilities[totals > 0, ] <- (x$transition_counts / ifelse(totals > 0, totals, 1))[
+      totals > 0, , drop = FALSE]
+  }
+  tna::tna(probabilities,
            inits = stats::setNames(as.numeric(x$initial_probabilities), states), ...)
 }

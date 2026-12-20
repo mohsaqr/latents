@@ -315,8 +315,8 @@ needs fewer iterations and never lowers the likelihood;
 \code{FALSE}). \code{TRUE} fits the random-intercept latent transition model of
 Muthen and Asparouhov (2022), in which stable differences between units
 are carried by the intercept and not by staying in a profile. It takes
-binary, ordinal, count and continuous indicators and fits the basic model
-only (see \emph{Random intercept}).}
+binary, ordinal, count and continuous indicators and a part of the
+options (see \emph{Random intercept}).}
 
 \item{screen_iter}{For \code{search = "emEM"} only, the EM iterations each screened start runs before the best \code{n_starts} are kept (default 20, at most \code{max_iter}). With \code{n_screen} and \code{n_starts} it corresponds to Mplus \verb{STARTS = n_screen n_starts; STITERATIONS = screen_iter}, except that a start stops at the end of the accelerated EM cycle that reaches \code{screen_iter}, at most two iterations later; Latent GOLD's \code{sets} and \code{iterations} are close, but add a second stage for the best tenth.}
 

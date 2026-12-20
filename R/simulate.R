@@ -545,13 +545,30 @@ simulate.multilpa_cross_level <- simulate.multilpa
   n_groups <- nrow(layout$slot)
   eta <- stats::rnorm(n_groups)
   states <- matrix(NA_integer_, n_groups, layout$n_occasions)
-  states[, 1L] <- .latents_draw_rows(matrix(exp(parameters$log_initial), n_groups,
-                                            n_profiles, byrow = TRUE))
+  # Transitions per occasion or under covariates: each person's own, from
+  # the designs of the person's response pattern.
+  chain <- if (!is.null(object$chain)) .lta_ri_chain(parameters, object$chain)
+  pattern <- object$pattern_of_group
+  states[, 1L] <- .latents_draw_rows(if (is.null(chain)) {
+    matrix(exp(parameters$log_initial), n_groups, n_profiles, byrow = TRUE)
+  } else if (nrow(chain$initial) == 1L) {
+    matrix(chain$initial, n_groups, n_profiles, byrow = TRUE)
+  } else chain$initial[pattern, , drop = FALSE])
   # Each occasion's state depends on the previous one: the draw is
   # vectorized over persons and sequential over occasions.
   invisible(lapply(seq_len(layout$n_occasions)[-1L], function(t) {
-    states[, t] <<- .latents_draw_rows(
-      exp(parameters$log_transition[states[, t - 1L], , drop = FALSE]))
+    origin <- states[, t - 1L]
+    move <- chain$transition[[t - 1L]]
+    states[, t] <<- .latents_draw_rows(if (is.null(chain)) {
+      exp(parameters$log_transition[origin, , drop = FALSE])
+    } else if (ncol(move) == n_profiles) {
+      move[origin, , drop = FALSE]
+    } else {
+      # A person's cells of the origin, one per destination.
+      matrix(move[cbind(rep(pattern, times = n_profiles),
+                        (rep(seq_len(n_profiles), each = n_groups) - 1L) * n_profiles +
+                          rep(origin, times = n_profiles))], n_groups, n_profiles)
+    })
   }))
   observed <- !is.na(layout$slot)
   rows <- layout$slot[observed]

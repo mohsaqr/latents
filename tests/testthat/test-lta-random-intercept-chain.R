@@ -1,0 +1,213 @@
+# lta(random_intercept = TRUE) with transitions per occasion and with
+# covariates of the initial and transition logits. The likelihood is checked
+# against a sum over every path of states with the intercept integrated on a
+# fine grid, written from the model's definition; the comparisons with Mplus
+# are in tests/equivalence/test-lta-random-intercept-chain.R.
+
+# More than 0.9 s under CRAN's settings: skipped there to keep the check within
+# its time limit; it runs in CI and locally.
+skip_on_cran()
+
+chain_items <- c("u1", "u2", "u3")
+chain_truth <- list(
+  intercepts = rbind(c(-1.4, -1.0, -1.8), c(1.2, 1.5, 0.9)),
+  loadings = c(0.9, 1.2, 0.6))
+
+# Binary panel data: transitions that differ by occasion and with the
+# covariates `x` (constant in a person) and `z` (changing over occasions);
+# the initial state depends on `x`.
+chain_simulate <- function(n, n_occasions, seed) {
+  .latents_local_seed(seed)
+  eta <- stats::rnorm(n)
+  x <- stats::rnorm(n, 50, 10)
+  z <- matrix(stats::rnorm(n * n_occasions), n, n_occasions)
+  first <- 1L + (stats::runif(n) > stats::plogis(0.2 + 0.08 * (x - 50)))
+  leave <- function(state, occasion) {
+    stats::plogis(c(-1.4, -0.6)[state] + c(0.6, -0.5, 0.3, 0)[occasion] +
+                    0.05 * (x - 50) * c(1, -1)[state] + 0.5 * z[, occasion])
+  }
+  states <- Reduce(function(previous, occasion) {
+    ifelse(stats::runif(n) < leave(previous, occasion), 3L - previous, previous)
+  }, seq_len(n_occasions)[-1L], accumulate = TRUE, init = first)
+  long <- do.call(rbind, lapply(seq_len(n_occasions), function(occasion) {
+    logit <- chain_truth$intercepts[states[[occasion]], , drop = FALSE] +
+      outer(eta, chain_truth$loadings)
+    responses <- matrix(stats::rbinom(length(logit), 1L, stats::plogis(logit)),
+                        n, ncol(logit), dimnames = list(NULL, chain_items))
+    data.frame(id = seq_len(n), time = occasion, responses, x = x, z = z[, occasion])
+  }))
+  long[order(long$id, long$time), ]
+}
+
+# The log likelihood of a fit by the model's definition, from its named
+# coefficients alone: every person's sum over the paths of states, the
+# intercept integrated on a grid of 0.01 from -9 to 9. A logit of a design
+# column is named after it (`transition.occasion_3.profile_1->profile_2`,
+# `initial.x.profile_1`); the columns are an intercept, or one per occasion
+# moved into, and the covariates. Uses nothing of the package.
+chain_brute_force <- function(data, coefficients, items = chain_items,
+                              initial_covariates = character(),
+                              transition_covariates = character()) {
+  n_profiles <- 2L
+  grid <- seq(-9, 9, by = 0.01)
+  weight <- stats::dnorm(grid) * 0.01
+  value <- function(name) unname(coefficients[[name]])
+  intercepts <- vapply(items, function(item) {
+    c(value(sprintf("intercept.profile_1.%s", item)),
+      value(sprintf("intercept.profile_2.%s", item)))
+  }, numeric(2))
+  loadings <- vapply(items, function(item) value(sprintf("loading.%s", item)), numeric(1))
+  per_occasion <- any(grepl("^transition\\.occasion_", names(coefficients)))
+  sum(vapply(split(data, data$id), function(person) {
+    person <- person[order(person$time), ]
+    n_occasions <- nrow(person)
+    initial_logit <- value("initial.profile_1") +
+      sum(vapply(initial_covariates, function(covariate) {
+        value(sprintf("initial.%s.profile_1", covariate)) * person[[covariate]][1L]
+      }, numeric(1)))
+    initial <- c(stats::plogis(initial_logit), 1 - stats::plogis(initial_logit))
+    # Row `origin`: the probabilities of the destinations at the occasion.
+    transition <- lapply(seq_len(n_occasions)[-1L], function(occasion) {
+      t(vapply(seq_len(n_profiles), function(origin) {
+        move <- sprintf("profile_%d->profile_%d", origin, 3L - origin)
+        logit <- (if (per_occasion) {
+          value(sprintf("transition.occasion_%d.%s", occasion, move))
+        } else value(sprintf("transition.%s", move))) +
+          sum(vapply(transition_covariates, function(covariate) {
+            value(sprintf("transition.%s.%s", covariate, move)) *
+              person[[covariate]][occasion]
+          }, numeric(1)))
+        probabilities <- numeric(n_profiles)
+        probabilities[3L - origin] <- stats::plogis(logit)
+        probabilities[origin] <- 1 - stats::plogis(logit)
+        probabilities
+      }, numeric(n_profiles)))
+    })
+    # Per occasion, grid points by profiles: the probability of the responses.
+    emission <- lapply(seq_len(n_occasions), function(occasion) {
+      vapply(seq_len(n_profiles), function(profile) {
+        Reduce(`*`, lapply(seq_along(items), function(item) {
+          response <- person[[items[item]]][occasion]
+          probability <- stats::plogis(intercepts[profile, item] + loadings[item] * grid)
+          if (is.na(response)) 1 else if (response == 1) probability else 1 - probability
+        }), 1)
+      }, numeric(length(grid)))
+    })
+    paths <- as.matrix(expand.grid(rep(list(seq_len(n_profiles)), n_occasions)))
+    likelihood <- Reduce(`+`, lapply(seq_len(nrow(paths)), function(row) {
+      path <- paths[row, ]
+      prior <- initial[path[1L]] * prod(vapply(seq_len(n_occasions)[-1L], function(occasion) {
+        transition[[occasion - 1L]][path[occasion - 1L], path[occasion]]
+      }, numeric(1)))
+      prior * Reduce(`*`, lapply(seq_len(n_occasions), function(occasion) {
+        emission[[occasion]][, path[occasion]]
+      }))
+    }))
+    log(sum(weight * likelihood))
+  }, numeric(1)))
+}
+
+chain_data <- chain_simulate(300L, 4L, seed = 31)
+chain_fit <- function(...) {
+  lta(chain_data, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+      categorical = chain_items, random_intercept = TRUE, n_starts = 2, seed = 4, ...)
+}
+homogeneous_fit <- chain_fit()
+
+# The design of a fit, rebuilt from what the fit keeps: its patterns with
+# their weights, spans and chain designs.
+chain_design <- function(fit) {
+  layout <- .multilpa_sequence_layout(fit$group_index, fit$time_values, fit$n_groups,
+                                      fit$occasions)
+  codes <- vapply(chain_items, function(item) 1 + as.numeric(chain_data[[item]]),
+                  numeric(nrow(chain_data)))
+  design <- .lta_ri_design(codes, layout, fit$spec)
+  # The fit's patterns also tell the persons apart by their covariates: each
+  # is the response pattern of its first person.
+  first <- match(seq_len(max(fit$pattern_of_group)), fit$pattern_of_group)
+  design <- .lta_ri_take(design, design$pattern_of_group[first])
+  design$weights <- fit$pattern_weights
+  design$chain <- fit$chain
+  design
+}
+
+# The analytic score beside central differences of the log likelihood on the
+# same nodes, away from the maximum.
+expect_score_is_derivative <- function(fit) {
+  design <- chain_design(fit)
+  theta <- coef(fit) + 0.05 * cos(seq_along(coef(fit)))
+  at <- .lta_ri_at(theta, design, .quadrature_rule(61L), fit$n_profiles)
+  on_grid <- function(point) {
+    sum(design$weights * .lta_ri_evaluate(point, design, at$grid, fit$n_profiles,
+                                          moments = FALSE)$log_likelihood)
+  }
+  scale <- pmax(1, abs(theta))
+  numeric_score <- vapply(seq_along(theta), function(index) {
+    step <- replace(numeric(length(theta)), index, 1e-5 * scale[index])
+    (on_grid(theta + step) - on_grid(theta - step)) / (2e-5 * scale[index])
+  }, numeric(1))
+  expect_equal(unname(at$score), numeric_score, tolerance = 1e-6)
+}
+
+occasion_fit <- chain_fit(transitions = "occasion")
+
+test_that("transitions per occasion: one set of logits per move, by name", {
+  names_of <- names(coef(occasion_fit))
+  expect_identical(
+    grep("^transition", names_of, value = TRUE),
+    as.vector(t(outer(sprintf("transition.occasion_%d.", 2:4),
+                      c("profile_1->profile_2", "profile_2->profile_1"), paste0))))
+  expect_identical(length(coef(occasion_fit)), length(coef(homogeneous_fit)) + 4L)
+  expect_identical(occasion_fit$n_parameters, length(coef(occasion_fit)))
+  # The homogeneous model keeps its names.
+  expect_identical(grep("^transition", names(coef(homogeneous_fit)), value = TRUE),
+                   c("transition.profile_1->profile_2", "transition.profile_2->profile_1"))
+})
+
+test_that("transitions per occasion: the likelihood is the sum over paths", {
+  expect_true(occasion_fit$converged)
+  expect_equal(as.numeric(logLik(occasion_fit)),
+               chain_brute_force(chain_data, coef(occasion_fit)), tolerance = 1e-8)
+  expect_equal(as.numeric(logLik(homogeneous_fit)),
+               chain_brute_force(chain_data, coef(homogeneous_fit)), tolerance = 1e-8)
+  # Invariant: the model per occasion contains the homogeneous one.
+  expect_gte(as.numeric(logLik(occasion_fit)), as.numeric(logLik(homogeneous_fit)) - 1e-6)
+  expect_lt(occasion_fit$max_score, 1e-4)
+  expect_score_is_derivative(occasion_fit)
+})
+
+test_that("transitions per occasion: the table has a block per occasion", {
+  table <- get_results(occasion_fit, "transitions")
+  expect_identical(names(table)[1:4], c("occasion", "from", "to", "probability"))
+  expect_equal(table$occasion, rep(2:4, each = 4L))
+  expect_equal(as.vector(tapply(table$probability, list(table$from, table$occasion), sum)),
+               rep(1, 6L), tolerance = 1e-12)
+  # Every person makes each move once.
+  expect_equal(as.vector(tapply(table$expected_count, table$occasion, sum)),
+               rep(300, 3L), tolerance = 1e-6)
+  expect_true(all(is.finite(table$standard_error)))
+  # The table is the logits of its occasion.
+  second <- table[table$occasion == 2L, ]
+  expect_equal(second$probability[second$from == 1L & second$to == 2L],
+               stats::plogis(coef(occasion_fit)[["transition.occasion_2.profile_1->profile_2"]]),
+               tolerance = 1e-12)
+  expect_false("occasion" %in% names(get_results(homogeneous_fit, "transitions")))
+  expect_output(print(occasion_fit), "transitions per occasion")
+  expect_s3_class(summary(occasion_fit), "summary_multilpa_ri_lta")
+})
+
+test_that("transitions per occasion: simulate() and get_tna() follow the fit", {
+  drawn <- simulate(occasion_fit, seed = 3)
+  expect_identical(nrow(drawn), nrow(chain_data))
+  skip_if_not_installed("tna")
+  network <- get_tna(occasion_fit)
+  pooled <- occasion_fit$transition_counts / rowSums(occasion_fit$transition_counts)
+  expect_equal(unname(network$weights), unname(pooled), tolerance = 1e-12)
+})
+
+test_that("options a random intercept still does not take are refused by class", {
+  expect_error(chain_fit(transitions = "occasion", mover_stayer = TRUE),
+               class = "latents_bad_argument")
+  expect_error(chain_fit(transitions = "occasion", order = 2),
+               class = "latents_bad_argument")
+})

@@ -28,9 +28,12 @@ is the one fitted without the intercept, whose log likelihood and number
 of parameters the print method and the \code{"fit"} table show beside the
 fit's own.
 
-The model is the basic one: one group class, homogeneous first-order
-transitions, invariant measurement, no covariates or stayer class
-(\code{weights} are taken), \code{drop_empty} and \code{min_probability} at defaults. An
+The model has one group class, first-order transitions, invariant
+measurement and no covariates or stayer class (\code{weights} are taken),
+\code{drop_empty} and \code{min_probability} at defaults. With
+\code{transitions = "occasion"} each move has its own transition matrix, and
+the \code{"transitions"} table a block per occasion moved into (\code{occasion});
+\code{\link[=get_tna]{get_tna()}} pools the moves by their expected counts. An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

@@ -711,8 +711,8 @@
 #'   `FALSE`). `TRUE` fits the random-intercept latent transition model of
 #'   Muthen and Asparouhov (2022), in which stable differences between units
 #'   are carried by the intercept and not by staying in a profile. It takes
-#'   binary, ordinal, count and continuous indicators and fits the basic model
-#'   only (see *Random intercept*).
+#'   binary, ordinal, count and continuous indicators and a part of the
+#'   options (see *Random intercept*).
 #' @param known_class `NULL` (default), or a column of `data` holding an
 #'   observed grouping of the units (Mplus `KNOWNCLASS`), the same at every
 #'   occasion of a unit. The initial and transition probabilities are then
@@ -1274,7 +1274,6 @@ lta <- function(data, vars, id, n_profiles, time,
       "`n_group_classes` above 1" = n_group_classes > 1L,
       "`cluster`" = !is.null(cluster),
       "a `constraints` table of logits" = logit_constraints,
-      "`transitions = \"occasion\"`" = !identical(transitions, "homogeneous"),
       "`transition_covariates`" = length(transition_covariates) > 0L,
       "`initial_covariates`" = length(initial_covariates) > 0L,
       "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
@@ -1298,7 +1297,10 @@ lta <- function(data, vars, id, n_profiles, time,
                          select_start, drop_empty, time_values, call,
                          ordinal = ordinal, count = count,
                          variance_model = variance_model,
-                         min_variance = min_variance, weights = weights))
+                         min_variance = min_variance, weights = weights,
+                         transitions = transitions,
+                         transition_covariates = transition_covariates,
+                         initial_covariates = initial_covariates))
   }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate
@@ -1895,9 +1897,12 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' of parameters the print method and the `"fit"` table show beside the
 #' fit's own.
 #'
-#' The model is the basic one: one group class, homogeneous first-order
-#' transitions, invariant measurement, no covariates or stayer class
-#' (`weights` are taken), `drop_empty` and `min_probability` at defaults. An
+#' The model has one group class, first-order transitions, invariant
+#' measurement and no covariates or stayer class (`weights` are taken),
+#' `drop_empty` and `min_probability` at defaults. With
+#' `transitions = "occasion"` each move has its own transition matrix, and
+#' the `"transitions"` table a block per occasion moved into (`occasion`);
+#' [get_tna()] pools the moves by their expected counts. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

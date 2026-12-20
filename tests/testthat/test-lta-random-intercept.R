@@ -399,7 +399,6 @@ test_that("unsupported options and data are refused by class", {
   }
   expect_error(fit_with(order = 2), class = "latents_bad_argument")
   expect_error(fit_with(mover_stayer = TRUE), class = "latents_bad_argument")
-  expect_error(fit_with(transitions = "occasion"), class = "latents_bad_argument")
   expect_error(fit_with(measurement = "occasion"), class = "latents_bad_argument")
   expect_error(fit_with(n_group_classes = 2), class = "latents_bad_argument")
   expect_error(fit_with(search = "emEM"), class = "latents_bad_argument")
