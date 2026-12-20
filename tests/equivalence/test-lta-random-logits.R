@@ -454,3 +454,214 @@ test_that("group-level continuous factors on the Markov logits: Latent GOLD 6.1"
                      tolerance = half_place(4L) + 5e-5)
   }))
 })
+
+# --- the methods of the fit: summary(), its tables, nobs(), confint() ---------
+#
+# The same fits and the same printed numbers, read through the methods a user
+# calls. A probability of the `responses` table is plogis(-threshold) of
+# Mplus's threshold (slope at most 1/4, so a quarter of the threshold's
+# tolerance) and plogis() of Latent GOLD's logit; a variance of the
+# `profiles` table is the square of its standard deviation. The profiles are
+# matched to the program's classes by the nearest values.
+
+# The rows of a program named `<prefix><item>_<class word><class>`, as a matrix
+# of items by classes.
+printed_matrix <- function(rows, pattern) {
+  found <- regmatches(rows$parameter, regexec(pattern, rows$parameter))
+  kept <- lengths(found) > 0L
+  item <- vapply(found[kept], `[[`, character(1), 2L)
+  class <- as.integer(vapply(found[kept], `[[`, character(1), 3L))
+  items <- unique(item)
+  out <- matrix(NA_real_, length(items), max(class), dimnames = list(items, NULL))
+  out[cbind(match(item, items), class)] <- rows$estimate[kept]
+  out
+}
+# A table's column as items by profiles, the profiles in the order nearest
+# the program's classes.
+table_matrix <- function(table, column, printed) {
+  profiles <- sort(unique(table$profile))
+  items <- unique(table$indicator)
+  ours <- vapply(profiles, function(profile) {
+    table[[column]][match(paste(items, profile), paste(table$indicator, table$profile))]
+  }, numeric(length(items)))
+  orders <- permutations(length(profiles))
+  distance <- vapply(orders, function(order) sum((ours[, order, drop = FALSE] - printed)^2),
+                     numeric(1))
+  unname(ours[, orders[[which.min(distance)]], drop = FALSE])
+}
+# The number of units Mplus's criteria count: BIC - AIC = p (log n - 2).
+implied_units <- function(fit_row) {
+  exp((fit_row$bic - fit_row$aic) / fit_row$n_parameters + 2)
+}
+
+test_that("summary() and its tables carry Mplus 9.1.1's results of example 10.12", {
+  fit <- fits$ug
+  fit_row <- fit_of(mplus_ug, "ug_gh30")
+  rows <- rows_of(mplus_ug, "ug_gh30")
+  summarised <- summary(fit, vcov_type = "robust")
+  expect_s3_class(summarised, "summary_multilpa_random_lta")
+  expect_reference(c(summarised$log_likelihood, summarised$aic, summarised$bic),
+                   c(fit_row$log_likelihood, fit_row$aic, fit_row$bic), "Mplus",
+                   c("lta()", "summary.multilpa_random_lta()"),
+                   "ug_gh30 log likelihood, AIC and BIC in summary()",
+                   tolerance = half_place(3L) + 1e-3, key = c("log_likelihood", "aic", "bic"))
+  expect_reference(summarised$n_parameters, fit_row$n_parameters, "Mplus",
+                   c("lta()", "summary.multilpa_random_lta()"),
+                   "ug_gh30 free parameters in summary()", tolerance = 0)
+  # The variance of the initial logit, with the robust error on Mplus's scale.
+  variances <- get_results(summarised, "random_variances")
+  variance <- variances[variances$coefficient == "initial.profile_1" &
+                          variances$parameter == "variance", ]
+  expect_reference(c(variance$estimate, variance$standard_error * cluster_scale(fit)),
+                   unlist(rows[rows$parameter == "variance_c1", c("estimate", "se")]), "Mplus",
+                   c("lta()", "get_results.summary_multilpa_random_lta()"),
+                   "ug_gh30 variance of the initial logit in the summary's random_variances",
+                   tolerance = mplus_tolerance, key = c("estimate", "se"))
+  # P(u = 1 | class) = plogis(-threshold).
+  printed <- stats::plogis(-printed_matrix(rows, "^threshold_(item[0-9]+)_class_([0-9]+)$"))
+  responses <- get_results(summarised, "responses")
+  responses <- responses[responses$category == "1", ]
+  expect_reference(table_matrix(responses, "probability", printed), unname(printed), "Mplus",
+                   c("lta()", "get_results.summary_multilpa_random_lta()"),
+                   "ug_gh30 response probabilities in the summary's responses",
+                   tolerance = mplus_tolerance / 4)
+  criteria <- as.data.frame(summarised, what = "information_criteria")
+  expect_reference(c(criteria$log_likelihood, criteria$aic, criteria$bic),
+                   c(fit_row$log_likelihood, fit_row$aic, fit_row$bic), "Mplus",
+                   c("lta()", "as.data.frame.summary_multilpa_random_lta()"),
+                   "ug_gh30 log likelihood, AIC and BIC in the summary's information_criteria",
+                   tolerance = half_place(3L) + 1e-3, key = c("log_likelihood", "aic", "bic"))
+  expect_reference(criteria$n_parameters, fit_row$n_parameters, "Mplus",
+                   c("lta()", "as.data.frame.summary_multilpa_random_lta()"),
+                   "ug_gh30 free parameters in the summary's information_criteria",
+                   tolerance = 0)
+})
+
+test_that("the summaries of the Demo cases carry Mplus 9.1.1 Demo's results", {
+  invisible(lapply(c("a", "c"), function(case) {
+    fit <- fits[[case]]
+    fit_row <- fit_of(mplus_demo, case)
+    summarised <- summary(fit)
+    expect_reference(c(summarised$log_likelihood, summarised$aic, summarised$bic),
+                     c(fit_row$log_likelihood, fit_row$aic, fit_row$bic), "Mplus",
+                     c("lta()", "summary.multilpa_random_lta()"),
+                     paste(case, "log likelihood, AIC and BIC in summary()"),
+                     tolerance = half_place(3L) + 1e-3, key = c("log_likelihood", "aic", "bic"))
+    criteria <- as.data.frame(summarised, what = "information_criteria")
+    expect_reference(c(criteria$log_likelihood, criteria$aic, criteria$bic),
+                     c(fit_row$log_likelihood, fit_row$aic, fit_row$bic), "Mplus",
+                     c("lta()", "as.data.frame.summary_multilpa_random_lta()"),
+                     paste(case, "log likelihood, AIC and BIC in the summary's information_criteria"),
+                     tolerance = half_place(3L) + 1e-3, key = c("log_likelihood", "aic", "bic"))
+  }))
+  rows <- rows_of(mplus_demo, "a")
+  printed <- stats::plogis(-printed_matrix(rows, "^threshold_(item[0-9]+)_class_([0-9]+)$"))
+  responses <- get_results(summary(fits$a), "responses")
+  responses <- responses[responses$category == "1", ]
+  expect_reference(table_matrix(responses, "probability", printed), unname(printed), "Mplus",
+                   c("lta()", "get_results.summary_multilpa_random_lta()"),
+                   "a response probabilities in the summary's responses",
+                   tolerance = mplus_tolerance / 4)
+})
+
+test_that("as.data.frame() carries Latent GOLD 6.1's measurement parameters", {
+  covers_table <- c("lta()", "as.data.frame.multilpa_random_lta()")
+  # Binary items (a, d): P(y = 1 | state) = plogis(logit).
+  invisible(lapply(c("a", "d"), function(case) {
+    rows <- rows_of(latentgold, case)
+    printed <- stats::plogis(printed_matrix(rows, "^item_(y[0-9]+)_s([0-9]+)$"))
+    responses <- as.data.frame(fits[[case]], what = "responses")
+    responses <- responses[responses$category == "1", ]
+    expect_reference(table_matrix(responses, "probability", printed), unname(printed),
+                     "Latent GOLD", covers_table,
+                     paste(case, "response probabilities in as.data.frame(what = \"responses\")"),
+                     tolerance = (half_place(4L) + 2e-5) / 4)
+  }))
+  # Continuous items (c two profiles, e three): the means, and the shared
+  # variance as the square of the table's standard deviation.
+  invisible(lapply(c("c", "e"), function(case) {
+    rows <- rows_of(latentgold, case)
+    printed <- printed_matrix(rows, "^mean_(y[0-9]+)_s([0-9]+)$")
+    profiles <- as.data.frame(fits[[case]], what = "profiles")
+    expect_reference(table_matrix(profiles, "mean", printed), unname(printed), "Latent GOLD",
+                     covers_table,
+                     paste(case, "profile means in as.data.frame(what = \"profiles\")"),
+                     tolerance = half_place(4L) + 2e-5)
+    variances <- rows[grepl("^variance_y[0-9]+$", rows$parameter), ]
+    first <- profiles[profiles$profile == profiles$profile[[1L]], ]
+    ours <- first$standard_deviation[match(sub("^variance_", "", variances$parameter),
+                                          first$indicator)]^2
+    expect_reference(ours, variances$estimate, "Latent GOLD", covers_table,
+                     paste(case, "residual variances in as.data.frame(what = \"profiles\")"),
+                     tolerance = half_place(4L) + 2e-5, key = variances$parameter)
+  }))
+  coefficients <- as.data.frame(fits$a)
+  expect_reference(coefficients$estimate, unname(coef(fits$a)),
+                   "independent: the table's estimates are coef(), whose values Latent GOLD and Mplus print",
+                   covers_table, "a estimates of as.data.frame() against coef()",
+                   tolerance = 0, key = coefficients$parameter)
+})
+
+test_that("nobs() is the number of units the programs count", {
+  covers_n <- c("lta()", "nobs.multilpa_random_lta()")
+  # Example 10.12: 100 clusters of 20 persons, one record each in Mplus's file.
+  records <- nrow(utils::read.table(reference_data("data/lta-random-ex10.12.dat")))
+  expect_reference(stats::nobs(fits$ug), records,
+                   "published: Mplus User's Guide example 10.12, the records of ex10.12.dat",
+                   covers_n, "ug number of units", tolerance = 0)
+  # Mplus's AIC and BIC give the count it used: the three printed decimals
+  # fix it within n 0.001 / p, under a third of a unit here.
+  invisible(lapply(c("ug", "ug_gh30"), function(case) {
+    expect_reference(stats::nobs(fits$ug), implied_units(fit_of(mplus_ug, case)), "Mplus",
+                     covers_n, paste(case, "number of units implied by Mplus's AIC and BIC"),
+                     tolerance = 0.5)
+  }))
+  invisible(lapply(c("a", "b", "c"), function(case) {
+    expect_reference(stats::nobs(fits[[case]]), implied_units(fit_of(mplus_demo, case)), "Mplus",
+                     covers_n, paste(case, "number of units implied by Mplus's AIC and BIC"),
+                     tolerance = 0.5)
+  }))
+})
+
+test_that("confint() is Latent GOLD 6.1's Wald interval of the measurement parameters", {
+  z <- stats::qnorm(0.975)
+  # The interval of a printed estimate and error: both rounded to four
+  # decimals, so half a unit for the estimate and z times half a unit for the
+  # error, plus what the comparison of the estimates showed.
+  tolerance <- (half_place(4L) + 2e-5) * (1 + z)
+  invisible(lapply(list(list(case = "a", prefix = "item", name = "response.%s.profile_%d.1"),
+                        list(case = "d", prefix = "item", name = "response.%s.profile_%d.1"),
+                        list(case = "c", prefix = "mean", name = "mean.%s.profile_%d"),
+                        list(case = "e", prefix = "mean", name = "mean.%s.profile_%d")),
+                   function(this) {
+    fit <- fits[[this$case]]
+    rows <- rows_of(latentgold, this$case)
+    pattern <- sprintf("^%s_(y[0-9]+)_s([0-9]+)$", this$prefix)
+    rows <- rows[grepl(pattern, rows$parameter), ]
+    item <- sub(pattern, "\\1", rows$parameter)
+    state <- as.integer(sub(pattern, "\\2", rows$parameter))
+    # Latent GOLD's state s is the profile whose coefficients are nearest.
+    orders <- permutations(fit$n_profiles)
+    names_of <- function(order) sprintf(this$name, item, order[state])
+    distance <- vapply(orders, function(order) {
+      sum((coef(fit)[names_of(order)] - rows$estimate)^2)
+    }, numeric(1))
+    parameters <- names_of(orders[[which.min(distance)]])
+    interval <- stats::confint(fit, parm = parameters)
+    expect_identical(interval$parameter, parameters)
+    expect_reference(c(interval$conf_low, interval$conf_high),
+                     c(rows$estimate - z * rows$se, rows$estimate + z * rows$se), "Latent GOLD",
+                     c("lta()", "confint.multilpa_random_lta()"),
+                     paste(this$case, "95% Wald intervals of the measurement parameters"),
+                     tolerance = tolerance,
+                     key = c(paste(rows$parameter, "low"), paste(rows$parameter, "high")))
+    narrow <- stats::confint(fit, parm = parameters, level = 0.8)
+    z80 <- stats::qnorm(0.9)
+    expect_reference(c(narrow$conf_low, narrow$conf_high),
+                     c(rows$estimate - z80 * rows$se, rows$estimate + z80 * rows$se),
+                     "Latent GOLD", c("lta()", "confint.multilpa_random_lta()"),
+                     paste(this$case, "80% Wald intervals of the measurement parameters"),
+                     tolerance = (half_place(4L) + 2e-5) * (1 + z80),
+                     key = c(paste(rows$parameter, "low"), paste(rows$parameter, "high")))
+  }))
+})

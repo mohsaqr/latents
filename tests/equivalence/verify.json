@@ -713,7 +713,13 @@
       "summary.latents_fmm_categorical()",
       "simulate.multilpa_covariates()",
       "simulate.multilpa_transitions()",
-      "simulate.multilpa_lta()"
+      "simulate.multilpa_lta()",
+      "confint.multilpa_random_lta()",
+      "as.data.frame.multilpa_random_lta()",
+      "as.data.frame.summary_multilpa_random_lta()",
+      "get_results.summary_multilpa_random_lta()",
+      "nobs.multilpa_random_lta()",
+      "summary.multilpa_random_lta()"
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
@@ -780,12 +786,6 @@
     },
     "not_yet": {
       "polish()": "checked against a fit at a tight EM tolerance and by the scores at the polished estimates in tests/testthat/test-polish.R; the comparison with Mplus at full precision (the simulab fixtures) is not yet a declared comparison of this suite",
-      "confint.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "as.data.frame.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "as.data.frame.summary_multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "get_results.summary_multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "nobs.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
-      "summary.multilpa_random_lta()": "tested in tests/testthat/test-lta-random-logits.R and test-m5-review-lta-random.R against the fit's own tables and hand computations; no declared external comparison yet",
       "as.data.frame.summary_latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",
       "get_results.summary_latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",
       "summary.latents_fmm_structural()": "tested in tests/testthat/test-fmm-structural.R against the fit's own tables; no declared external comparison yet",
