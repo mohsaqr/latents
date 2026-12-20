@@ -104,6 +104,20 @@ chain_sim_fit <- function(...) {
       categorical = chain_sim_items, random_intercept = TRUE, n_starts = 6, seed = 1, ...)
 }
 
+test_that("a random-intercept model with transitions per occasion equals Mplus's", {
+  mplus <- reference_fixture("fixtures/lta-random-intercept-chain-sim-occasion-mplus.json")
+  fit <- chain_sim_fit(transitions = "occasion")
+  classes <- chain_classes(fit, mplus, "u1")
+  data_name <- "simulated panel, transitions per occasion"
+  expect_chain_measurement(fit, mplus, classes, data_name)
+  expect_chain_moves(fit, mplus, classes, 2:3, c("c2_mean", "c3_mean"),
+                     c("c2_on_c1", "c3_on_c2"), data_name)
+  direction <- if (classes[1L] == 1L) 1 else -1
+  expect_reference(direction * coef(fit)[["initial.profile_1"]], mplus$estimate$c1_mean,
+                   reference = "Mplus", covers = chain_covers,
+                   quantity = "initial logit, simulated panel", tolerance = 1e-4)
+})
+
 test_that("a random-intercept model with an initial covariate equals Mplus's", {
   mplus <- reference_fixture("fixtures/lta-random-intercept-chain-sim-initial-mplus.json")
   fit <- chain_sim_fit(transitions = "occasion", initial_covariates = "x")
@@ -124,5 +138,35 @@ test_that("a random-intercept model with an initial covariate equals Mplus's", {
                    c(mplus$standard_error$c1_mean, mplus$standard_error$c1_on_x),
                    reference = "Mplus", covers = c("lta()", "vcov.multilpa_ri_lta()"),
                    quantity = "standard errors of the initial logit and its slope",
+                   tolerance = 1e-4, measure = "relative")
+})
+
+test_that("a random-intercept model with transition covariates equals Mplus's", {
+  # Slopes per origin, equal over the two moves: `x` is constant in a person,
+  # `z` is read at the occasion moved into.
+  mplus <- reference_fixture("fixtures/lta-random-intercept-chain-sim-transition-mplus.json")
+  fit <- chain_sim_fit(transitions = "occasion", transition_covariates = c("x", "z"))
+  classes <- chain_classes(fit, mplus, "u1")
+  data_name <- "simulated panel, transition covariates"
+  expect_chain_measurement(fit, mplus, classes, data_name)
+  expect_chain_moves(fit, mplus, classes, 2:3, c("c2_mean", "c3_mean"),
+                     c("c2_on_c1", "c3_on_c2"), data_name)
+  # Mplus's slope in its class 1 is that of staying there, the negative of
+  # latents' slope of leaving; in its class 2 it is latents' slope of moving
+  # into class 1.
+  leave <- sprintf("profile_%d->profile_%d", classes[1L], classes[2L])
+  enter <- sprintf("profile_%d->profile_%d", classes[2L], classes[1L])
+  slopes <- c(sprintf("transition.x.%s", c(leave, enter)),
+              sprintf("transition.z.%s", c(leave, enter)))
+  reference <- c("c1_x", "c2_x", "c1_z", "c2_z")
+  expect_reference(unname(c(-1, 1, -1, 1) * coef(fit)[slopes]),
+                   unname(unlist(mplus$estimate)[reference]), reference = "Mplus",
+                   covers = chain_covers,
+                   quantity = "slopes of the transition logits on the covariates, by origin",
+                   tolerance = 1e-4)
+  expect_reference(unname(sqrt(diag(vcov(fit)))[slopes]),
+                   unname(unlist(mplus$standard_error)[reference]), reference = "Mplus",
+                   covers = c("lta()", "vcov.multilpa_ri_lta()"),
+                   quantity = "standard errors of the slopes of the transition logits",
                    tolerance = 1e-4, measure = "relative")
 })
