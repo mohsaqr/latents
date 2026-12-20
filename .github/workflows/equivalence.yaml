@@ -106,6 +106,7 @@ jobs:
             any::posterior
             any::sn
             any::teigen
+            any::MplusAutomation
 
       - name: Install current package for worker processes
         run: R CMD INSTALL .
