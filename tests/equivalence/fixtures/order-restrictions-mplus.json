@@ -1,0 +1,437 @@
+{
+  "fit": [
+    {
+      "case": "d1",
+      "log_likelihood": -497.417,
+      "n_parameters": 9
+    },
+    {
+      "case": "d3",
+      "log_likelihood": -474.485,
+      "n_parameters": 3
+    },
+    {
+      "case": "d4",
+      "log_likelihood": -873.045,
+      "n_parameters": 11
+    },
+    {
+      "case": "d6",
+      "log_likelihood": -2153.963,
+      "n_parameters": 9
+    },
+    {
+      "case": "r1",
+      "log_likelihood": -197.798,
+      "n_parameters": 7
+    },
+    {
+      "case": "r2",
+      "log_likelihood": -120.15,
+      "n_parameters": 7
+    }
+  ],
+  "parameters": [
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.166,
+      "se": 0.043
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.825,
+      "se": 0.041
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.996,
+      "se": 0.042
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.213,
+      "se": 0.028
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 1.537,
+      "se": 0.041
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.99,
+      "se": 0.041
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.308,
+      "se": 0.033
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.379,
+      "se": 0.122
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.487,
+      "se": 0.046
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.34,
+      "se": 0.052
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose2",
+      "estimate": 0.454,
+      "se": 0.083
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose3",
+      "estimate": 0.932,
+      "se": 0.086
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose4",
+      "estimate": 1.469,
+      "se": 0.085
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -2.918,
+      "se": 0.059
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.269,
+      "se": 0.022
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose2",
+      "estimate": 0.748,
+      "se": 0.074
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose3",
+      "estimate": 0.748,
+      "se": 0.074
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose4",
+      "estimate": 1.984,
+      "se": 0.087
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.01,
+      "se": 0.062
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.268,
+      "se": 0.022
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.027,
+      "se": 0.082
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "level2",
+      "estimate": -0.264,
+      "se": 0.106
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "level3",
+      "estimate": -0.923,
+      "se": 0.131
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x",
+      "estimate": 0.512,
+      "se": 0.042
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.478,
+      "se": 0.076
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "level2",
+      "estimate": -0.322,
+      "se": 0.034
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "level3",
+      "estimate": -0.322,
+      "se": 0.034
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 2.691,
+      "se": 0.025
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.289,
+      "se": 0.075
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "tension2",
+      "estimate": -0.269,
+      "se": 0.125
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "tension3",
+      "estimate": -0.384,
+      "se": 0.113
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.231,
+      "se": 0.064
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "tension2",
+      "estimate": -0.467,
+      "se": 0.088
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "tension3",
+      "estimate": -0.594,
+      "se": 0.119
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.996,
+      "se": 0.054
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.398,
+      "se": 0.363
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "E",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.464,
+      "se": 0.12
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.115,
+      "se": 0.065
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "E",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.354,
+      "se": 0.125
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.456,
+      "se": 0.138
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.915,
+      "se": 0.32
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-order-restrictions.R",
+    "generated_at": "2026-12-20T22:36:26+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/order-restrictions-d1.csv",
+        "sha256": "3cb336aa220dbca5cb4817b95e99ec8b6ecfa024c102e52192e125653aca8a44"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d3.csv",
+        "sha256": "637cb3181f1d5480fdc409829e5347f4d43a278562c446d8c705044cfafcc2d4"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d4.csv",
+        "sha256": "ef736ea392ba4b3583ed308d9460d36e836dbab394aefdd6b4c95e9df9e2161e"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d6.csv",
+        "sha256": "e08a268274dcb849b92017d9b7d0f682110e48bd75994cbc24cdc075529ffde5"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-r1.csv",
+        "sha256": "25bc1977b26cf6788cf4685bc2e44255a4b79ddad2ffc636a475eb21b1873223"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-r2.csv",
+        "sha256": "0b92ed9567807e6be51a4b900237ae8e9afe1cabff6fd25fc13eabcccd70bf2d"
+      }
+    ],
+    "source": "equivalence/order-restrictions/mplus/*.out: Mplus 9.1.1, MODEL CONSTRAINT, ESTIMATOR = ML, INFORMATION = OBSERVED, STARTS 200 50"
+  }
+}

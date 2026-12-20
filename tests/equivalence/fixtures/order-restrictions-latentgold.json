@@ -1,0 +1,649 @@
+{
+  "fit": [
+    {
+      "case": "d1",
+      "log_likelihood": -497.4172,
+      "n_parameters": 8,
+      "activated": 1
+    },
+    {
+      "case": "d1s",
+      "log_likelihood": -474.0897,
+      "n_parameters": 9,
+      "activated": 0
+    },
+    {
+      "case": "d1free",
+      "log_likelihood": -474.0897,
+      "n_parameters": 9,
+      "activated": 0
+    },
+    {
+      "case": "d3",
+      "log_likelihood": -474.4775,
+      "n_parameters": 2,
+      "activated": 1
+    },
+    {
+      "case": "d4",
+      "log_likelihood": -873.0452,
+      "n_parameters": 10,
+      "activated": 1
+    },
+    {
+      "case": "d5",
+      "log_likelihood": -878.6428,
+      "n_parameters": 4,
+      "activated": 1
+    },
+    {
+      "case": "d6",
+      "log_likelihood": -2153.963,
+      "n_parameters": 7,
+      "activated": 2
+    },
+    {
+      "case": "r1",
+      "log_likelihood": -197.7976,
+      "n_parameters": 7,
+      "activated": 0
+    },
+    {
+      "case": "r2",
+      "log_likelihood": -120.15,
+      "n_parameters": 5,
+      "activated": 2
+    }
+  ],
+  "parameters": [
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.3787,
+      "se": 0.1219
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.9962,
+      "se": 0.0422
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.9902,
+      "se": 0.041
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.1663,
+      "se": 0.0433
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 1.5369,
+      "se": 0.0409
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.8248,
+      "se": 0.0409
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d1",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2127,
+      "se": 0.0279
+    },
+    {
+      "case": "d1",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.3083,
+      "se": 0.0332
+    },
+    {
+      "case": "d1s",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.346,
+      "se": 0.1187
+    },
+    {
+      "case": "d1s",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.9871,
+      "se": 0.0412
+    },
+    {
+      "case": "d1s",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.9899,
+      "se": 0.0356
+    },
+    {
+      "case": "d1s",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.1638,
+      "se": 0.0424
+    },
+    {
+      "case": "d1s",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 1.5157,
+      "se": 0.0378
+    },
+    {
+      "case": "d1s",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.8255,
+      "se": 0.0392
+    },
+    {
+      "case": "d1s",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": -0.2778,
+      "se": 0.038
+    },
+    {
+      "case": "d1s",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2213,
+      "se": 0.0278
+    },
+    {
+      "case": "d1s",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2328,
+      "se": 0.0253
+    },
+    {
+      "case": "d1free",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.346,
+      "se": 0.1187
+    },
+    {
+      "case": "d1free",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.9899,
+      "se": 0.0356
+    },
+    {
+      "case": "d1free",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -0.9871,
+      "se": 0.0412
+    },
+    {
+      "case": "d1free",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 1.5157,
+      "se": 0.0378
+    },
+    {
+      "case": "d1free",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.1638,
+      "se": 0.0424
+    },
+    {
+      "case": "d1free",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": -0.2778,
+      "se": 0.038
+    },
+    {
+      "case": "d1free",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0.8255,
+      "se": 0.0392
+    },
+    {
+      "case": "d1free",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2328,
+      "se": 0.0253
+    },
+    {
+      "case": "d1free",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2213,
+      "se": 0.0278
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.3404,
+      "se": 0.0517
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0.4869,
+      "se": 0.0459
+    },
+    {
+      "case": "d3",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x2",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.0267,
+      "se": 0.0817
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.0098,
+      "se": 0.0624
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -2.9178,
+      "se": 0.0591
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose2",
+      "estimate": 0.7478,
+      "se": 0.0744
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose3",
+      "estimate": 0.7478,
+      "se": 0.0744
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "dose4",
+      "estimate": 1.9843,
+      "se": 0.0873
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose2",
+      "estimate": 0.4539,
+      "se": 0.0834
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose3",
+      "estimate": 0.9319,
+      "se": 0.0857
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "dose4",
+      "estimate": 1.4689,
+      "se": 0.0854
+    },
+    {
+      "case": "d4",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2683,
+      "se": 0.0218
+    },
+    {
+      "case": "d4",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.2693,
+      "se": 0.0221
+    },
+    {
+      "case": "d5",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.2533,
+      "se": 0.1314
+    },
+    {
+      "case": "d5",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": -1.0691,
+      "se": 0.0649
+    },
+    {
+      "case": "d5",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.1775,
+      "se": 0.0794
+    },
+    {
+      "case": "d5",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": -0.8242,
+      "se": 0.0642
+    },
+    {
+      "case": "d5",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": -0.2892,
+      "se": 0.075
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 0.4784,
+      "se": 0.0757
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 2.6906,
+      "se": 0.0252
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "level2",
+      "estimate": -0.2643,
+      "se": 0.1063
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "level3",
+      "estimate": -0.9232,
+      "se": 0.1311
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "level2",
+      "estimate": -0.3218,
+      "se": 0.0339
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "level3",
+      "estimate": -0.3218,
+      "se": 0.0339
+    },
+    {
+      "case": "d6",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "x",
+      "estimate": 0.5122,
+      "se": 0.0423
+    },
+    {
+      "case": "d6",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "x",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.3984,
+      "se": 0.3632
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.9963,
+      "se": 0.0539
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.2309,
+      "se": 0.0638
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "tension2",
+      "estimate": -0.4667,
+      "se": 0.0881
+    },
+    {
+      "case": "r1",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "tension3",
+      "estimate": -0.594,
+      "se": 0.119
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "tension2",
+      "estimate": -0.2692,
+      "se": 0.1251
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "tension3",
+      "estimate": -0.3839,
+      "se": 0.1127
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "class_logit",
+      "term": "(Intercept)",
+      "estimate": 0.9146,
+      "se": 0.3195
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 3.4644,
+      "se": 0.1195
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "(Intercept)",
+      "estimate": 1.3536,
+      "se": 0.1248
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "coefficient",
+      "term": "E",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "coefficient",
+      "term": "E",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.1147,
+      "se": 0.0647
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "kind": "residual_variance",
+      "term": null,
+      "estimate": 0.4561,
+      "se": 0.1385
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-order-restrictions.R",
+    "generated_at": "2026-12-20T22:36:26+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/order-restrictions-d1.csv",
+        "sha256": "3cb336aa220dbca5cb4817b95e99ec8b6ecfa024c102e52192e125653aca8a44"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d3.csv",
+        "sha256": "637cb3181f1d5480fdc409829e5347f4d43a278562c446d8c705044cfafcc2d4"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d4.csv",
+        "sha256": "ef736ea392ba4b3583ed308d9460d36e836dbab394aefdd6b4c95e9df9e2161e"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d5.csv",
+        "sha256": "a29f354323de22a369566ff04e7ef41e1ad8a9195f50e20fadd9de3d964bdbf5"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-d6.csv",
+        "sha256": "e08a268274dcb849b92017d9b7d0f682110e48bd75994cbc24cdc075529ffde5"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-r1.csv",
+        "sha256": "25bc1977b26cf6788cf4685bc2e44255a4b79ddad2ffc636a475eb21b1873223"
+      },
+      {
+        "path": "tests/equivalence/data/order-restrictions-r2.csv",
+        "sha256": "0b92ed9567807e6be51a4b900237ae8e9afe1cabff6fd25fc13eabcccd70bf2d"
+      }
+    ],
+    "source": "equivalence/order-restrictions/latentgold/*.lst: Latent GOLD 6.1 syntax, monotonicity restrictions (label = +; label = -;), 100 start sets, tolerance 1e-12, standard errors from the observed information"
+  }
+}
