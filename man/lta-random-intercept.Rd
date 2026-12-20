@@ -29,15 +29,20 @@ of parameters the print method and the \code{"fit"} table show beside the
 fit's own.
 
 The model has one group class, first-order transitions, invariant
-measurement and no transition covariates or stayer class (\code{weights} are
-taken), \code{drop_empty} and \code{min_probability} at defaults. With
-\code{transitions = "occasion"} each move has its own transition matrix, and
-the \code{"transitions"} table a block per occasion moved into (\code{occasion});
-\code{\link[=get_tna]{get_tna()}} pools the moves by their expected counts. With
-\code{initial_covariates} the initial logits (against the last profile) are
-linear in the covariates: the \code{"coefficients"} table holds them, named
-\code{initial.<covariate>.<profile>}, and the \code{"initial"} table the
-probabilities averaged over the units. An
+measurement and no stayer class (\code{weights} are taken), \code{drop_empty} and
+\code{min_probability} at defaults. With \code{transitions = "occasion"} each move
+has its own transition matrix, and the \code{"transitions"} table a block per
+occasion moved into (\code{occasion}); \code{\link[=get_tna]{get_tna()}} pools the moves by their
+expected counts. With \code{initial_covariates} the initial logits (against
+the last profile) are linear in the covariates: the \code{"coefficients"}
+table holds them, named \code{initial.<covariate>.<profile>}, and the
+\code{"initial"} table the probabilities averaged over the units. With
+\code{transition_covariates} the logits of moving to another profile, against
+staying, are linear in the covariates read at the destination occasion,
+with a slope per origin and destination
+(\code{transition.<covariate>.<origin>-><destination>} in \code{"coefficients"});
+the \code{"transitions"} table then holds, per occasion moved into, the
+probabilities averaged over the units that make the move. An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

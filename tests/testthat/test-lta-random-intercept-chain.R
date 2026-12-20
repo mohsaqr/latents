@@ -256,3 +256,61 @@ test_that("initial covariates: a constant or incomplete covariate is refused by 
         categorical = chain_items, random_intercept = TRUE, n_starts = 1,
         initial_covariates = "x"), class = "latents_bad_data")
 })
+
+covariate_fit <- chain_fit(transition_covariates = c("x", "z"))
+
+test_that("transition covariates: the likelihood is the sum over paths at each person's values", {
+  expect_true(covariate_fit$converged)
+  expect_identical(
+    grep("^transition", names(coef(covariate_fit)), value = TRUE),
+    c("transition.profile_1->profile_2", "transition.profile_2->profile_1",
+      "transition.x.profile_1->profile_2", "transition.x.profile_2->profile_1",
+      "transition.z.profile_1->profile_2", "transition.z.profile_2->profile_1"))
+  expect_equal(as.numeric(logLik(covariate_fit)),
+               chain_brute_force(chain_data, coef(covariate_fit),
+                                 transition_covariates = c("x", "z")),
+               tolerance = 1e-8)
+  # Invariant: the model contains the one without the covariates.
+  expect_gte(as.numeric(logLik(covariate_fit)), as.numeric(logLik(homogeneous_fit)) - 1e-6)
+  expect_lt(covariate_fit$max_score, 1e-4)
+  expect_score_is_derivative(covariate_fit)
+  expect_true(all(is.finite(get_results(covariate_fit, "coefficients")$standard_error)))
+  # A transition matrix per occasion, averaged over the persons.
+  transitions <- get_results(covariate_fit, "transitions")
+  expect_equal(transitions$occasion, rep(2:4, each = 4L))
+  expect_equal(as.vector(tapply(transitions$probability,
+                                list(transitions$from, transitions$occasion), sum)),
+               rep(1, 6L), tolerance = 1e-12)
+  expect_output(print(covariate_fit), "transition covariates")
+  expect_identical(nrow(simulate(covariate_fit, seed = 3)), nrow(chain_data))
+})
+
+test_that("transition covariates combine with transitions per occasion and initial covariates", {
+  full <- chain_fit(transitions = "occasion", initial_covariates = "x",
+                    transition_covariates = c("x", "z"))
+  expect_equal(as.numeric(logLik(full)),
+               chain_brute_force(chain_data, coef(full), initial_covariates = "x",
+                                 transition_covariates = c("x", "z")), tolerance = 1e-8)
+  expect_gte(as.numeric(logLik(full)), as.numeric(logLik(covariate_fit)) - 1e-6)
+  expect_score_is_derivative(full)
+})
+
+test_that("transition covariates: the fit does not depend on a covariate's unit", {
+  rescaled <- transform(chain_data, x = 1000 + 100 * x)
+  refit <- lta(rescaled, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+               categorical = chain_items, random_intercept = TRUE, n_starts = 2, seed = 4,
+               transition_covariates = c("x", "z"))
+  expect_equal(as.numeric(logLik(refit)), as.numeric(logLik(covariate_fit)),
+               tolerance = 1e-7)
+  slopes <- c("transition.x.profile_1->profile_2", "transition.x.profile_2->profile_1")
+  expect_equal(100 * coef(refit)[slopes], coef(covariate_fit)[slopes], tolerance = 1e-4)
+})
+
+test_that("transition covariates: an incomplete covariate is refused by class", {
+  incomplete <- chain_data
+  incomplete$z[3L] <- NA
+  expect_error(
+    lta(incomplete, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+        categorical = chain_items, random_intercept = TRUE, n_starts = 1,
+        transition_covariates = "z"), class = "latents_bad_data")
+})
