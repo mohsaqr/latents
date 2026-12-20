@@ -11,6 +11,12 @@ testthat::local_edition(3)
 #   b3  ReadingSkills accuracy (Smithson and Verkuilen 2006; betareg), n = 44
 #   b4  GasolineYield yield (Prater 1956; betareg), n = 32
 # References:
+#   Latent GOLD 6.1    `dependent <y> beta` (the logit of the mean and a
+#                      dispersion sigma^2 = 1 / precision in every class),
+#                      b1 to b4, the kit equivalence/beta-indicators,
+#                      fixtures/beta-indicators-latentgold.json. On b4 Latent
+#                      GOLD ends at another, narrower maximum: a declared
+#                      known difference.
 #   betareg 3.2        one class: betareg(y ~ 1) on b1, b3 and b4 (mean,
 #                      precision, their errors, log likelihood); two classes:
 #                      betamix(y ~ 1 | 1, k = 2) on b1, b3 and b4.
@@ -18,7 +24,9 @@ testthat::local_edition(3)
 #                      dnorm() and maximised from the generating values;
 #                      stats::optimHess() for the standard errors.
 #   recovery           the generating values of b1's design, 40 seeds.
-# Tolerances: betareg one class 1e-6 (scaled);
+# Tolerances: Latent GOLD half a unit of its fourth printed decimal plus
+# 1e-6 of the value, parameter counts exactly, latents' errors carried to
+# Latent GOLD's scale by the delta method. betareg one class 1e-6 (scaled);
 # betamix 1e-6 on the log likelihood and 1e-4 on the estimates (its EM run
 # to 1e-12). The definition 1e-6 on the log likelihood, 1e-4 (scaled) on the
 # estimates and errors. Recovery: the mean of the estimates within four
@@ -205,4 +213,124 @@ test_that("a two-class beta mixture recovers the values that generated the data"
   }))
   coverage <- stats::setNames(colMeans(runs[, 5:8]), names(truth))
   expect_true(all(coverage >= 0.85), info = paste(format(coverage), collapse = " "))
+})
+
+# ---- Latent GOLD 6.1 ---------------------------------------------------------
+
+latentgold <- reference_fixture("fixtures/beta-indicators-latentgold.json")
+latentgold_cases <- list(b1 = list(proportion = "p", continuous = character(), classes = 2L),
+                         b2 = list(proportion = c("p1", "p2"), continuous = "x", classes = 3L),
+                         b3 = list(proportion = "accuracy", continuous = character(), classes = 2L),
+                         b4 = list(proportion = "yield", continuous = character(), classes = 2L))
+
+test_that("beta indicators are Latent GOLD 6.1's beta dependents", {
+  invisible(lapply(names(latentgold_cases), function(case) {
+    spec <- latentgold_cases[[case]]
+    fit <- lpa(beta_data(case), c(spec$proportion, spec$continuous), spec$classes,
+               proportion = spec$proportion, model = "VVI", n_starts = 20L, seed = 1L,
+               tol = 1e-14)
+    of_case <- function(part) latentgold[[part]][latentgold[[part]]$case == case, ]
+    half <- function(values) 0.5e-4 + 1e-6 * max(abs(values))
+    expect_reference(as.integer(fit$n_parameters), as.integer(of_case("fit")$n_parameters),
+                     reference = latentgold, covers = "lpa()", tolerance = 0,
+                     quantity = sprintf("%s: number of free parameters", case))
+    if (identical(case, "b4")) {
+      # Latent GOLD ends at another maximum of this likelihood (32 cases): a
+      # class of 3.7 cases with precision 1003, log likelihood 30.1838. It is
+      # a maximum (the block below), and latents does not reach it from 500
+      # starts; latents and betamix end at 29.4413.
+      expect_known_difference(
+        fit$log_likelihood, of_case("fit")$log_likelihood, reference = latentgold,
+        covers = "lpa()", tolerance = half(of_case("fit")$log_likelihood),
+        quantity = sprintf("%s: log likelihood", case),
+        reason = paste("Latent GOLD ends at a narrower local maximum of the likelihood (a",
+                       "class of 3.7 of the 32 cases, precision 1003, log likelihood 30.1838)",
+                       "which latents' starts do not reach; latents ends at the maximum",
+                       "betamix finds (29.4413). The beta mixture likelihood is unbounded,",
+                       "so neither is a global maximum."),
+        agrees_with = "betareg::betamix(k = 2) on the same data (this file)")
+      return(invisible(NULL))
+    }
+    expect_reference(fit$log_likelihood, of_case("fit")$log_likelihood, reference = latentgold,
+                     covers = "lpa()", tolerance = half(of_case("fit")$log_likelihood),
+                     quantity = sprintf("%s: log likelihood", case))
+    # latents' estimates on Latent GOLD's scales: the logit of a beta mean
+    # and the dispersion 1 / precision, their errors by the delta method.
+    beta <- as.data.frame(get_results(fit, "proportion"))
+    ours <- rbind(
+      data.frame(indicator = beta$indicator, profile = beta$profile,
+                 intercept = stats::qlogis(beta$mean),
+                 intercept_se = beta$standard_error / (beta$mean * (1 - beta$mean)),
+                 variance = 1 / beta$precision,
+                 variance_se = beta$precision_standard_error / beta$precision^2),
+      if (length(spec$continuous)) {
+        normal <- as.data.frame(get_results(fit, "profiles"))
+        data.frame(indicator = normal$indicator, profile = normal$profile,
+                   intercept = normal$mean, intercept_se = normal$mean_standard_error,
+                   variance = normal$variance, variance_se = normal$variance_standard_error)
+      })
+    # Classes of both programs in the order of the first beta indicator's mean.
+    intercepts <- of_case("intercepts")
+    variances <- of_case("variances")
+    first <- spec$proportion[[1L]]
+    theirs_order <- with(intercepts[intercepts$indicator == first, ], class[order(estimate)])
+    ours_order <- with(ours[ours$indicator == first, ], profile[order(intercept)])
+    pair <- function(table, column) {
+      at <- match(paste(table$indicator, match(table$class, theirs_order)),
+                  paste(ours$indicator, match(ours$profile, ours_order)))
+      stopifnot("every Latent GOLD row has its latents row" = !anyNA(at))
+      ours[[column]][at]
+    }
+    compare <- function(table, estimate, error, what) {
+      key <- sprintf("%s class %d", table$indicator, table$class)
+      expect_reference(data.frame(key = key, estimate = pair(table, estimate)),
+                       data.frame(key = key, estimate = table$estimate),
+                       reference = latentgold, covers = beta_covers, key = "key",
+                       tolerance = half(table$estimate),
+                       quantity = sprintf("%s: %s", case, what))
+      expect_reference(data.frame(key = key, se = pair(table, error)),
+                       data.frame(key = key, se = table$se),
+                       reference = latentgold, covers = beta_covers, key = "key",
+                       tolerance = half(table$se),
+                       quantity = sprintf("%s: standard errors of %s", case, what))
+    }
+    compare(intercepts, "intercept", "intercept_se",
+            "logits of the beta means (means of a Gaussian indicator)")
+    compare(variances, "variance", "variance_se",
+            "beta dispersions 1 / precision (variances of a Gaussian indicator)")
+    sizes <- of_case("sizes")
+    probabilities <- as.data.frame(get_results(fit, "profile_probabilities"))
+    expect_reference(
+      stats::setNames(probabilities$probability[match(ours_order[match(sizes$class, theirs_order)],
+                                                      probabilities$profile)],
+                      sprintf("class %d", sizes$class)),
+      stats::setNames(sizes$size, sprintf("class %d", sizes$class)),
+      reference = latentgold, covers = beta_covers, tolerance = half(sizes$size),
+      quantity = sprintf("%s: class sizes", case))
+  }))
+})
+
+test_that("Latent GOLD's b4 solution is a maximum of the definition, above latents'", {
+  data <- beta_data("b4")
+  printed <- function(part) latentgold[[part]][latentgold[[part]]$case == "b4", ]
+  log_likelihood <- function(theta) {
+    weights <- c(stats::plogis(theta[[5L]]), stats::plogis(-theta[[5L]]))
+    density <- vapply(1:2, function(k) {
+      weights[[k]] * stats::dbeta(data$yield, stats::plogis(theta[[k]]) * exp(theta[[2L + k]]),
+                                  stats::plogis(-theta[[k]]) * exp(theta[[2L + k]]))
+    }, numeric(nrow(data)))
+    sum(log(rowSums(density)))
+  }
+  start <- c(printed("intercepts")$estimate, -log(printed("variances")$estimate),
+             stats::qlogis(printed("sizes")$size[[1L]]))
+  # Not results of latents: plain expectations. Latent GOLD's log likelihood
+  # is the definition's at its printed estimates (four decimals of a
+  # dispersion of 0.0010 leave the third decimal open), and the maximum
+  # reached from there is Latent GOLD's.
+  expect_lt(abs(log_likelihood(start) - printed("fit")$log_likelihood), 5e-3)
+  optimum <- stats::nlminb(start, function(theta) -log_likelihood(theta),
+                           control = list(rel.tol = 1e-14, iter.max = 5000L, eval.max = 10000L))
+  expect_lt(abs(-optimum$objective - printed("fit")$log_likelihood), 0.8e-4)
+  fit <- lpa(data, "yield", 2L, proportion = "yield", n_starts = 20L, seed = 1L, tol = 1e-14)
+  expect_lt(fit$log_likelihood, -optimum$objective - 0.7)
 })
