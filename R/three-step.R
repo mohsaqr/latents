@@ -377,15 +377,25 @@
 #'   * `"modal"`: each unit counts fully in its most probable class,
 #'     without correction;
 #'   * `"lanza"`: the Lanza-Tran-Bray approach (Lanza, Tran and Bray 2013;
-#'     Mplus's former DCON). `x` must have the outcome among its
+#'     Mplus's former DCON and DCAT). `x` must have the outcome among its
 #'     `profile_covariates`, so the classes were estimated with it, and the
 #'     class means are its posterior-weighted means in that fit (Latent
 #'     GOLD's `profile = LTB`). Adding the outcome's square as a second
 #'     covariate relaxes the equal-variance assumption (Bakk, Oberski and
-#'     Vermunt 2016). Numeric outcomes at `level = "individuals"`, without
-#'     `covariates`, `confounders` or `family`; the standard errors are the
+#'     Vermunt 2016). At `level = "individuals"`, without `covariates`,
+#'     `confounders` or `family`; the standard errors of the means are the
 #'     sandwich of the weighted means and ignore that the step-one weights
-#'     are estimated;
+#'     are estimated. For a categorical outcome (DCAT) the
+#'     `profile_covariates` of `x` must be a full coding of its categories
+#'     and nothing else, a 0/1 column for each category but one: Bayes'
+#'     theorem then turns the class probabilities given the category and the
+#'     sample shares of the categories into the probability of each category
+#'     in each class, and the standard errors are the delta method on it with
+#'     the sandwich covariance of the step-one coefficients (Asparouhov and
+#'     Muthen 2014). The joint model of class and outcome is then saturated,
+#'     so the estimates are those of the step-one model with the outcome as
+#'     one more nominal indicator; the outcome must be observed for every
+#'     unit;
 #'   * `"pseudo_class"`: pseudo-class draws (Wang, Brown and Bandeen-Roche
 #'     2005; Mplus's former `AUXILIARY (e)`). Each unit's class is drawn `draws`
 #'     times from its posterior class probabilities, the uncorrected
@@ -400,8 +410,14 @@
 #'     symmetric and can leave the unit interval. Like `"proportional"`,
 #'     it does not correct for classification error. The draws use R's
 #'     random number generator: call `set.seed()` first for a reproducible
-#'     table. Without `event`, `confounders`, `step_one = "estimated"` or
-#'     `contrast = "overall"`, and not for known classes or trajectory fits.
+#'     table. `contrast = "overall"` tests that a numeric outcome has the
+#'     same mean in every class (Mplus's test of `AUXILIARY (e)`): the
+#'     differences of the class means are averaged over the draws, their
+#'     covariance is the mean covariance within the draws plus
+#'     `(1 + 1/draws)` times the covariance between them, and the Wald
+#'     statistic has a chi-square distribution with one degree of freedom
+#'     per class but one. Without `event`, `confounders` or `step_one =
+#'     "estimated"`, and not for known classes or trajectory fits.
 #'   * `"two_stage"`: the two-stage joint estimator of a time to an event
 #'     (`event`; Bakk and Kuha 2018; `lcmm::externVar(method =
 #'     "twoStageJoint")`). The joint likelihood of the step-one model and the
@@ -892,7 +908,7 @@ three_step <- function(x, data, outcome,
   adjust <- .latents_match_formal(adjust)
   vcov_type <- .latents_match_formal(vcov_type)
   .step3_pseudo_check(pseudo, draws, missing(draws), step_one, known, event,
-                      .trajectory_is_fit(x), contrast)
+                      .trajectory_is_fit(x))
   if (identical(vcov_type, "observed") && !identical(method, "ml") && !two_stage) {
     stop(errorCondition(paste(
       "`vcov_type = \"observed\"` is the inverse information of the ML",
@@ -1071,7 +1087,25 @@ three_step <- function(x, data, outcome,
     values <- analysed$values
     categories <- analysed$categories
   }
+  if (lanza && categorical) {
+    # Mplus's former DCAT: Bayes' theorem on the saturated membership model.
+    return(finish(.multilpa_three_step_categorical(
+      pieces, as.integer(values), categories, level, "lanza", ci_level, contrast, adjust,
+      vcov_type, given = .step3_lanza_categorical(x, pieces, as.integer(values),
+                                                  categories, outcome))))
+  }
   if (pseudo) {
+    # The test that every class has the same mean pools the draws' pairwise
+    # differences (Mplus's former AUXILIARY (e)); a categorical outcome and a
+    # regression report no covariance between their rows to pool.
+    overall <- identical(contrast, "overall")
+    if (overall && (categorical || regression$used)) {
+      stop(errorCondition(paste(
+        "`method = \"pseudo_class\"` with `contrast = \"overall\"` tests the",
+        "equality of a numeric outcome's class means; for a categorical outcome",
+        "or with `covariates` use `contrast = \"pairs\"`."),
+        class = "latents_unsupported_three_step", call = NULL))
+    }
     return(finish(.step3_pseudo_class(pieces, draws, ci_level, adjust, function(drawn) {
       if (regression$used) {
         fitted <- .step3_regression_fit(drawn, values, design, family, method, variance,
@@ -1080,8 +1114,9 @@ three_step <- function(x, data, outcome,
                                        ci_level, contrast, adjust, vcov_type, variance))
       }
       .multilpa_three_step_estimate(drawn, values, categories, level, method, ci_level,
-                                    contrast, adjust, vcov_type, variance, NULL, family)
-    })))
+                                    if (overall) "pairs" else contrast, adjust, vcov_type,
+                                    variance, NULL, family)
+    }, overall = overall)))
   }
   if (!is.null(event)) {
     return(finish(.step3_survival(pieces, values, status, survival_family, method, level,

@@ -15,8 +15,8 @@
 #' Check the arguments of a pseudo-class analysis
 #'
 #' @param pseudo Whether `method = "pseudo_class"` was asked for.
-#' @param draws,step_one,event,contrast As given to [three_step()], the
-#'   choices matched.
+#' @param draws,step_one,event As given to [three_step()], the choices
+#'   matched.
 #' @param draws_missing Whether `draws` was left at its default.
 #' @param known,trajectory Whether the fit has known classes, or is a
 #'   trajectory fit.
@@ -25,7 +25,7 @@
 #'   `latents_unsupported_three_step` for an analysis the draws do not cover.
 #' @noRd
 .step3_pseudo_check <- function(pseudo, draws, draws_missing, step_one, known, event,
-                                trajectory, contrast) {
+                                trajectory) {
   bad <- function(message, class = "latents_bad_argument") {
     stop(errorCondition(message, class = class, call = NULL))
   }
@@ -45,9 +45,7 @@
     "`step_one = \"estimated\"`"[identical(step_one, "estimated")],
     "a fit with known classes"[known],
     "a time to an event (`event`)"[!is.null(event)],
-    "a trajectory fit"[trajectory],
-    "`contrast = \"overall\"` (a Wald test is not pooled by Rubin's rules; use `\"pairs\"`)"[
-      identical(contrast, "overall")])
+    "a trajectory fit"[trajectory])
   if (length(unsupported) > 0L) {
     bad(sprintf("`method = \"pseudo_class\"` is not available for %s.",
                 paste(unsupported, collapse = ", ")),
@@ -98,9 +96,13 @@
 #' @param ci_level,adjust As in [three_step()], matched.
 #' @param analyse A function of `pieces` returning the step-three table of
 #'   the modal method.
-#' @return The pooled table (`.step3_pseudo_pool()`).
+#' @param overall Whether `analyse` returns the pairwise differences of a
+#'   numeric outcome's class means, to be pooled into one test that they are
+#'   all zero (`.step3_pseudo_overall()`).
+#' @return The pooled table (`.step3_pseudo_pool()`), or the pooled test.
 #' @noRd
-.step3_pseudo_class <- function(pieces, draws, ci_level, adjust, analyse) {
+.step3_pseudo_class <- function(pieces, draws, ci_level, adjust, analyse,
+                                overall = FALSE) {
   classes <- seq_len(pieces$n_classes)
   tables <- lapply(seq_len(draws), function(draw) {
     drawn <- pieces
@@ -116,6 +118,7 @@
         call = NULL))
     })
   })
+  if (overall) return(.step3_pseudo_overall(tables, pieces$n_classes))
   .step3_pseudo_pool(tables, ci_level, adjust)
 }
 
@@ -186,4 +189,69 @@
   }
   attr(result, "draws") <- length(tables)
   result
+}
+
+#' Test that every class has the same mean, pooled over pseudo-class draws
+#'
+#' Mplus's former `AUXILIARY = (e)` (Asparouhov and Muthen 2007, "Wald test
+#' of mean equality for potential latent class predictors in mixture
+#' modeling"). With `d_l` the differences of the class means from the first
+#' class's in draw `l` and `W_l` their covariance there, the statistic is
+#'
+#'   d' V^{-1} d,  d = mean_l d_l,  V = mean_l W_l + (1 + 1/L) cov_l(d_l),
+#'
+#' referred to a chi-square distribution with one degree of freedom per
+#' class but the first. It does not depend on which differences span the
+#' contrasts. `W_l` is rebuilt from the draw's table of pairwise differences:
+#' the variances of `mu_a - mu_1`, `mu_b - mu_1` and `mu_b - mu_a` give the
+#' covariance of the first two, whatever units the table's variance treats
+#' as independent.
+#' @param tables The draws' `contrast = "pairs"` tables of a numeric outcome.
+#' @param n_classes The number of classes.
+#' @return A one-row table: `level`, `method`, `statistic`, `df`, `p_value`;
+#'   the statistic is `NA` when a draw's difference has no standard error.
+#' @noRd
+.step3_pseudo_overall <- function(tables, n_classes) {
+  first <- tables[[1L]]
+  others <- seq_len(n_classes)[-1L]
+  row_of <- function(class, reference) {
+    match(paste(class, reference), paste(first$class, first$reference_class))
+  }
+  against_first <- row_of(others, 1L)
+  within_of <- function(table) {
+    variance <- table$standard_error^2
+    outer(others, others, Vectorize(function(a, b) {
+      if (a == b) return(variance[row_of(a, 1L)])
+      (variance[row_of(a, 1L)] + variance[row_of(b, 1L)] -
+         variance[row_of(max(a, b), min(a, b))]) / 2
+    }))
+  }
+  differences <- matrix(vapply(tables, function(table) table$estimate[against_first],
+                               numeric(length(others))), nrow = length(others))
+  pooled <- rowMeans(differences)
+  within <- Reduce(`+`, lapply(tables, within_of)) / length(tables)
+  between <- stats::cov(t(differences))
+  total <- within + (1 + 1 / length(tables)) * between
+  statistic <- if (anyNA(total)) NA_real_ else tryCatch(
+    as.numeric(crossprod(pooled, solve(total, pooled))),
+    error = function(condition) {
+      warning(warningCondition(paste(
+        "The pooled covariance of the class contrasts is singular, so the",
+        "overall test has no statistic."),
+        class = "latents_singular_information", call = NULL))
+      NA_real_
+    })
+  df <- length(others)
+  result <- data.frame(level = first$level[[1L]], method = "pseudo_class",
+                       statistic = statistic, df = df,
+                       p_value = stats::pchisq(statistic, df, lower.tail = FALSE),
+                       row.names = NULL, stringsAsFactors = FALSE)
+  attr(result, "vcov_type") <- attr(first, "vcov_type")
+  attr(result, "draws") <- length(tables)
+  column <- .latents_column
+  .latents_table(result, NULL,
+                 sprintf("Distal outcome: equal across classes (pseudo-class, %d draws, Wald)",
+                         length(tables)),
+                 list(column("Wald", "statistic"), column("df", "df", "integer"),
+                      column("p", "p_value", "p")))
 }

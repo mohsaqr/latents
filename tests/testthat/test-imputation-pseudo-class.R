@@ -181,7 +181,12 @@ test_that("pseudo-class arguments fail by class", {
   expect_error(three_step(fit, data, "y", method = "pseudo_class", draws = 2.5),
                class = "latents_bad_argument")
   expect_error(three_step(fit, data, "y", draws = 10), class = "latents_bad_argument")
-  expect_error(three_step(fit, data, "y", method = "pseudo_class",
+  # The overall test is pooled for a numeric outcome's means only
+  # (test-step-three-auxiliary.R).
+  expect_error(three_step(fit, data, "passed", method = "pseudo_class",
+                          contrast = "overall"),
+               class = "latents_unsupported_three_step")
+  expect_error(three_step(fit, data, "y", method = "pseudo_class", covariates = "z",
                           contrast = "overall"),
                class = "latents_unsupported_three_step")
   expect_error(three_step(fit, data, "y", method = "pseudo_class",

@@ -1052,9 +1052,11 @@
 
 #' Check a Lanza-Tran-Bray step three
 #'
-#' The fit must hold the outcome as a covariate of class membership, a
-#' numeric one, at the individual level; the method takes no step-three
-#' covariates, confounders or family.
+#' The fit must hold the outcome as a covariate of class membership at the
+#' individual level: a numeric outcome under its own name, a categorical one
+#' as the indicator columns of its categories (checked on the units by
+#' `.step3_lanza_categorical()`). The method takes no step-three covariates,
+#' confounders or family.
 #' @param x The fit.
 #' @param outcome The outcome's name.
 #' @param categorical Whether the outcome is categorical.
@@ -1067,14 +1069,20 @@
   bad <- function(...) {
     stop(errorCondition(paste(...), class = "latents_bad_argument", call = NULL))
   }
-  if (!inherits(x, "multilpa_covariates") || !outcome %in% x$profile_covariates) {
+  if (categorical) {
+    if (!inherits(x, "multilpa_covariates") || length(x$profile_covariates) == 0L) {
+      bad(sprintf(paste(
+        "`method = \"lanza\"` reads the class probabilities of a categorical",
+        "outcome from a step-one fit that has its categories as the covariates",
+        "of class membership; refit with `profile_covariates` naming a 0/1",
+        "column for every category of `%s` but one (Lanza, Tran and Bray 2013)."),
+        outcome))
+    }
+  } else if (!inherits(x, "multilpa_covariates") || !outcome %in% x$profile_covariates) {
     bad(sprintf(paste(
       "`method = \"lanza\"` reads the outcome's class means from a step-one fit",
       "that has it as a covariate of class membership; refit with",
       "`profile_covariates = \"%s\"` (Lanza, Tran and Bray 2013)."), outcome))
-  }
-  if (categorical) {
-    bad("`method = \"lanza\"` is available for a numeric outcome.")
   }
   if (!identical(level, "individuals") || !identical(step_one, "fixed") ||
       length(covariates) > 0L || length(confounders) > 0L || !is.null(family)) {
@@ -1082,4 +1090,117 @@
         "\"fixed\"` and no `covariates`, `confounders` or `family`.")
   }
   invisible(NULL)
+}
+
+#' The Lanza-Tran-Bray class probabilities of a categorical outcome
+#'
+#' Mplus's former `AUXILIARY = (DCAT)`. The step-one model has the indicator
+#' columns of the outcome's categories as its only covariates of class
+#' membership, so it holds `P(class | category)` without restriction; with
+#' the sample shares of the categories Bayes' theorem gives
+#'
+#'   P(category j | class k) = p_j pi_jk / sum_j' p_j' pi_j'k.
+#'
+#' At the maximum `pi_jk` is the mean posterior probability of class `k`
+#' among the units of category `j` (the score equation of a saturated
+#' membership regression), so the estimate is the posterior-weighted share of
+#' the category in the class. Its covariance is the delta method on the
+#' formula above (Asparouhov and Muthen 2014): the membership coefficients
+#' carry the sandwich covariance of the step-one fit (`vcov(vcov_type =
+#' "robust")`, Mplus's MLR), the shares `p` that of a multinomial sample, and the two are independent because the joint model
+#' of outcome and class is saturated.
+#' @param x The step-one fit.
+#' @param pieces The classified units.
+#' @param codes The outcome's category codes, one per unit.
+#' @param categories The category labels.
+#' @param outcome The outcome's name, for messages.
+#' @return A list for `.multilpa_three_step_categorical(given = )`:
+#'   `probabilities` (classes by categories), `clustered` (a root of the
+#'   covariance of the probabilities laid out class by class) and
+#'   `effective_n`.
+#' @noRd
+.step3_lanza_categorical <- function(x, pieces, codes, categories, outcome) {
+  bad <- function(...) {
+    stop(errorCondition(paste(...), class = "latents_bad_argument", call = NULL))
+  }
+  if (x$n_group_classes > 1L || length(x$group_covariates) > 0L) {
+    bad("`method = \"lanza\"` with a categorical outcome takes a step-one fit",
+        "with one group class and no group covariates.")
+  }
+  if (!is.null(pieces$step_one)) {
+    bad(sprintf(paste(
+      "`method = \"lanza\"` needs `%s` for every unit of step one, whose",
+      "membership model it was a covariate of; `missing = \"exclude\"` does",
+      "not apply."), outcome))
+  }
+  n_categories <- length(categories)
+  n_classes <- pieces$n_classes
+  design <- cbind(1, as.matrix(
+    .multilpa_membership_covariate_frame(x)[pieces$kept, , drop = FALSE]))
+  first <- match(seq_len(n_categories), codes)
+  by_category <- design[first, , drop = FALSE]
+  # A full coding of the categories: constant within a category, and the
+  # intercept and the covariates tell every category apart and nothing more.
+  saturated <- ncol(design) == n_categories &&
+    isTRUE(all.equal(design, by_category[codes, , drop = FALSE],
+                     check.attributes = FALSE)) &&
+    qr(by_category)$rank == n_categories
+  if (!saturated) {
+    bad(sprintf(paste(
+      "`method = \"lanza\"` with a categorical outcome needs a step-one fit",
+      "whose `profile_covariates` are a full coding of the categories of `%s`",
+      "and nothing else: a 0/1 column for each of its %d categories but one.",
+      "This fit has %d membership covariate%s%s."), outcome, n_categories,
+      ncol(design) - 1L, if (ncol(design) == 2L) "" else "s",
+      if (ncol(design) == n_categories) ", which do not code the categories" else ""))
+  }
+  indicators <- outer(codes, seq_len(n_categories), "==") * 1
+  posteriors <- pieces$posteriors
+  counts <- crossprod(indicators, posteriors)
+  sizes <- colSums(posteriors)
+  # Categories by classes: P(category | class), P(class | category), and the
+  # sample shares of the categories.
+  shares <- sweep(counts, 2L, sizes, "/")
+  prior <- counts / rowSums(counts)
+  marginal <- rowSums(counts) / sum(counts)
+  terms <- rownames(x$profile_coefficients)
+  free <- colnames(x$profile_coefficients)
+  names <- .multilpa_parameter_names(data.frame(
+    level = "profile", parameter = "coefficient", outcome = rep(free, each = length(terms)),
+    term = rep(terms, times = length(free)), stringsAsFactors = FALSE))
+  coefficient_covariance <- tryCatch(
+    stats::vcov(x, vcov_type = "robust")[names, names, drop = FALSE],
+    error = function(condition) {
+      warning(warningCondition(sprintf(paste(
+        "The covariance of the step-one membership coefficients is unavailable",
+        "(%s), so the class probabilities of `%s` are reported without standard",
+        "errors, intervals or tests."), conditionMessage(condition), outcome),
+        class = "latents_boundary", call = NULL))
+      NULL
+    })
+  clustered <- if (is.null(coefficient_covariance)) {
+    matrix(NA_real_, n_classes * n_categories, n_classes * n_categories)
+  } else {
+    share_covariance <- (diag(marginal, n_categories) - tcrossprod(marginal)) / sum(counts)
+    # d P(j | k) / d pi_j'k = (p_j' / s_k) (1[j = j'] - P(j | k)) and
+    # d P(j | k) / d p_j' = (pi_j'k / s_k) (1[j = j'] - P(j | k)), with
+    # s_k = sum_j p_j pi_jk; d pi_j'k / d eta_j'l = pi_j'k (1[k = l] - pi_j'l)
+    # for the logit eta_j'l of class l against the last class in category j'.
+    jacobians <- lapply(seq_len(n_classes), function(class) {
+      centring <- diag(n_categories) - matrix(shares[, class], n_categories, n_categories)
+      total <- sum(marginal * prior[, class])
+      on_prior <- do.call(cbind, lapply(seq_along(free), function(other) {
+        (prior[, class] * ((class == other) - prior[, other])) * by_category
+      }))
+      list(coefficients = centring %*% (marginal / total * on_prior),
+           shares = centring %*% diag(prior[, class] / total, n_categories))
+    })
+    on_coefficients <- do.call(rbind, lapply(jacobians, `[[`, "coefficients"))
+    on_shares <- do.call(rbind, lapply(jacobians, `[[`, "shares"))
+    covariance <- on_coefficients %*% coefficient_covariance %*% t(on_coefficients) +
+      on_shares %*% share_covariance %*% t(on_shares)
+    t(.multilpa_covariance_root(covariance))
+  }
+  list(probabilities = t(shares), clustered = clustered,
+       effective_n = sizes^2 / colSums(posteriors^2))
 }

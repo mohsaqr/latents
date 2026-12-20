@@ -21,15 +21,23 @@
 #' @param categories The category labels, in code order.
 #' @param level,method,ci_level,contrast,adjust,vcov_type As in [three_step()].
 #' @param correction Optional step-one covariance correction closure.
+#' @param given `NULL`, or the class probabilities estimated elsewhere (the
+#'   Lanza-Tran-Bray approach, `.step3_lanza_categorical()`): a list of
+#'   `probabilities` (classes by categories), `clustered` (rows whose cross
+#'   product is the covariance of the probabilities laid out class by class)
+#'   and `effective_n`. The table is then built from them.
 #' @return The table [three_step()] returns.
 #' @noRd
 .multilpa_three_step_categorical <- function(pieces, codes, categories, level, method,
                                              ci_level, contrast, adjust, vcov_type,
-                                             correction = NULL) {
+                                             correction = NULL, given = NULL) {
   n_classes <- pieces$n_classes
   n_categories <- length(categories)
   indicators <- outer(codes, seq_len(n_categories), "==") * 1
-  if (identical(method, "ml")) {
+  if (!is.null(given)) {
+    probabilities <- given$probabilities
+    effective_n <- given$effective_n
+  } else if (identical(method, "ml")) {
     fit <- .multilpa_step_categorical_fit(pieces, indicators)
     probabilities <- fit$probabilities
     # A maximum with a probability of 0 or 1 sits where its logit is infinite:
@@ -60,9 +68,11 @@
     carrying <- weights
     effective_n <- totals^2 / colSums(weights^2)
   }
-  clustered <- .multilpa_step_clusters(influence, pieces, vcov_type)
-  thin <- .multilpa_step_thin(carrying, pieces, vcov_type)
-  clustered[, rep(thin, each = n_categories)] <- NA_real_
+  if (is.null(given)) {
+    clustered <- .multilpa_step_clusters(influence, pieces, vcov_type)
+    thin <- .multilpa_step_thin(carrying, pieces, vcov_type)
+    clustered[, rep(thin, each = n_categories)] <- NA_real_
+  } else clustered <- given$clustered
   if (!is.null(correction) && !all(is.na(clustered))) {
     if (identical(method, "ml")) {
       free <- seq_len(n_categories - 1L)
