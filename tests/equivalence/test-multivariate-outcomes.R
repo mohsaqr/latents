@@ -48,6 +48,8 @@ covers <- c("mixture_regression()", "get_results.latents_multivariate_regression
             "coef.latents_multivariate_regression()",
             "vcov.latents_multivariate_regression()")
 
+predict_covers <- c("mixture_regression()", "predict.latents_multivariate_regression()")
+
 mvreg <- utils::read.csv(reference_data(file.path("data", "multivariate-outcomes-mvreg.csv")))
 parallel <- utils::read.csv(reference_data(file.path("data",
                                                      "multivariate-outcomes-parallel.csv")))
@@ -389,6 +391,48 @@ test_that("a count and a binary outcome are flexmix's two components", {
                    reference = "flexmix", covers = covers, tolerance = 1e-4,
                    quantity = "membership logit and its slope on the concomitant variable")
 
+  # Predictions against flexmix's own (posterior(), clusters(), predict()), each
+  # program at its own estimates: they agree to 1e-4 above, and a probability
+  # or a mean moves by no more than that. latents' class j is the flexmix
+  # component `component[j]`.
+  component <- order$theirs[match(1:2, order$ours)]
+  posterior <- predict(fit, type = "posterior")
+  expect_reference(c(posterior$probability_class_1, posterior$probability_class_2),
+                   as.vector(unname(flexmix::posterior(reference)[, component])),
+                   reference = "flexmix", covers = predict_covers, tolerance = 1e-4,
+                   quantity = "posterior class probabilities of the 800 rows, a count and a binary outcome")
+  expect_reference(posterior$posterior,
+                   apply(flexmix::posterior(reference), 1L, max), reference = "flexmix",
+                   covers = predict_covers, tolerance = 1e-4,
+                   quantity = "posterior probability of the most likely class, a count and a binary outcome")
+  expect_reference(predict(fit, type = "class")$class,
+                   match(flexmix::clusters(reference), component), reference = "flexmix",
+                   covers = predict_covers, tolerance = 0,
+                   quantity = "most likely class of the 800 rows, a count and a binary outcome")
+  by_component <- flexmix::predict(reference)
+  class_response <- predict(fit, type = "class_response")
+  ours_mean <- function(table, outcome_name, class_name = NULL) {
+    rows <- table$outcome == outcome_name &
+      (if (is.null(class_name)) TRUE else table$class == class_name)
+    table$fitted[rows][order(table$row[rows])]
+  }
+  invisible(lapply(1:2, function(class) {
+    theirs <- by_component[[sprintf("Comp.%d", component[[class]])]]
+    expect_reference(c(ours_mean(class_response, "count", sprintf("class_%d", class)),
+                       ours_mean(class_response, "binary", sprintf("class_%d", class))),
+                     as.vector(unname(theirs)), reference = "flexmix",
+                     covers = predict_covers, tolerance = 1e-4,
+                     quantity = sprintf("expected count and probability of every row in class %d",
+                                        class))
+  }))
+  # flexmix weights its components' means by the concomitant model's priors.
+  aggregated <- flexmix::predict(reference, aggregate = TRUE)
+  response <- predict(fit, type = "response")
+  expect_reference(c(ours_mean(response, "count"), ours_mean(response, "binary")),
+                   c(aggregated[[1L]][, 1L], aggregated[[2L]][, 1L]), reference = "flexmix",
+                   covers = predict_covers, tolerance = 1e-4,
+                   quantity = "expected count and probability of every row over the classes' priors")
+
   shared <- flexmix_fit(list(flexmix::FLXMRglmfix(count ~ 1, fixed = ~ x, family = "poisson"),
                              binomial_model()), flexmix::FLXPconstant())
   fit_shared <- mixture_regression(list(count ~ x, binary ~ x), mvreg, n_classes = 2,
@@ -576,4 +620,97 @@ test_that("two processes with their own random effects are lcmm's mpjlcmm", {
   expect_reference(residual$std_error, errors[c(9L, 17L)], reference = "lcmm",
                    covers = covers, tolerance = 1e-5,
                    quantity = "standard error of the residual standard deviation of each process")
+  # mpjlcmm's posterior class probabilities (pprob: the person, the most
+  # likely class, one column per class), each program at its own estimates,
+  # which agree to 1e-6: a probability moves by a few times that.
+  posterior <- predict(fit, type = "posterior")
+  theirs <- reference$pprob[match(posterior$id, reference$pprob$id), ]
+  columns <- if (reversed) 4:3 else 3:4
+  expect_reference(c(posterior$probability_class_1, posterior$probability_class_2),
+                   unlist(theirs[columns], use.names = FALSE), reference = "lcmm",
+                   covers = predict_covers, tolerance = 1e-5,
+                   quantity = "posterior class probabilities of the 400 persons, two processes")
+  expect_reference(predict(fit, type = "class")$class,
+                   if (reversed) 3L - as.integer(theirs$class) else as.integer(theirs$class),
+                   reference = "lcmm", covers = predict_covers, tolerance = 0,
+                   quantity = "most likely class of the 400 persons, two processes")
+})
+
+
+test_that("predictions of four outcomes are the class means and Bayes' rule written out", {
+  # From the model's definition and the estimates in the fit's tables alone:
+  # in class k the two Gaussian outcomes are bivariate normal about their
+  # regression lines, the count is Poisson with a log link and the binary
+  # outcome Bernoulli with a logit link, independent of the Gaussian pair; the
+  # class has prior probability plogis(+-(g0 + g1 w)). Exact arithmetic on both
+  # sides: 1e-10.
+  classes <- c("class_1", "class_2")
+  invisible(lapply(c("equal", "varying"), function(covariance) {
+    fit <- mvreg_fit(four, four_families, residual_covariance = covariance)
+    rows <- ours_rows(fit)
+    value <- function(kind, class, name) {
+      found <- rows$estimate[rows$kind == kind & rows$class == class & rows$name == name]
+      stopifnot("one estimate of that name" = length(found) == 1L)
+      found
+    }
+    eta <- function(outcome, class) {
+      value("coefficient", class, paste0(outcome, ":(Intercept)")) +
+        value("coefficient", class, paste0(outcome, ":x")) * mvreg$x
+    }
+    means <- lapply(classes, function(class) {
+      cbind(y1 = eta("y1", class), y2 = eta("y2", class), count = exp(eta("count", class)),
+            binary = stats::plogis(eta("binary", class)))
+    })
+    log_density <- vapply(seq_along(classes), function(k) {
+      v1 <- value("residual", classes[[k]], "y1~y1")
+      v2 <- value("residual", classes[[k]], "y2~y2")
+      c12 <- value("residual", classes[[k]], "y1~y2")
+      r1 <- mvreg$y1 - means[[k]][, "y1"]
+      r2 <- mvreg$y2 - means[[k]][, "y2"]
+      determinant <- v1 * v2 - c12^2
+      -log(2 * pi) - 0.5 * log(determinant) -
+        0.5 * (v2 * r1^2 - 2 * c12 * r1 * r2 + v1 * r2^2) / determinant +
+        stats::dpois(mvreg$count, means[[k]][, "count"], log = TRUE) +
+        stats::dbinom(mvreg$binary, 1L, means[[k]][, "binary"], log = TRUE)
+    }, numeric(nrow(mvreg)))
+    logit <- value("membership", "class_2", "(Intercept)") +
+      value("membership", "class_2", "w") * mvreg$w
+    prior <- cbind(1 - stats::plogis(logit), stats::plogis(logit))
+    joint <- prior * exp(log_density - apply(log_density, 1L, max))
+    bayes <- joint / rowSums(joint)
+    reference <- "independent: class means and Bayes' rule from the model's definition, base R"
+    label <- sprintf("four outcomes, %s residual covariance", covariance)
+
+    posterior <- predict(fit, type = "posterior")
+    expect_reference(c(posterior$probability_class_1, posterior$probability_class_2),
+                     as.vector(bayes), reference = reference, covers = predict_covers,
+                     tolerance = 1e-10,
+                     quantity = sprintf("posterior class probabilities, %s", label))
+    expect_reference(posterior$posterior, apply(bayes, 1L, max), reference = reference,
+                     covers = predict_covers, tolerance = 1e-10,
+                     quantity = sprintf("posterior probability of the most likely class, %s", label))
+    expect_reference(predict(fit, type = "class")$class, max.col(bayes, ties.method = "first"),
+                     reference = reference, covers = predict_covers, tolerance = 0,
+                     quantity = sprintf("most likely class, %s", label))
+    # One row per outcome, class and data row, in that order.
+    class_response <- predict(fit, type = "class_response")
+    expected <- do.call(rbind, lapply(four, function(outcome) {
+      data.frame(outcome = outcome, row = rep(seq_len(nrow(mvreg)), 2L),
+                 class = rep(classes, each = nrow(mvreg)), prior = as.vector(prior),
+                 fitted = c(means[[1L]][, outcome], means[[2L]][, outcome]))
+    }))
+    expect_reference(class_response[c("outcome", "row", "class", "prior", "fitted")], expected,
+                     reference = reference, covers = predict_covers, tolerance = 1e-10,
+                     key = c("outcome", "row", "class"),
+                     quantity = sprintf("prior and mean of every outcome in every class, %s", label))
+    response <- predict(fit, type = "response")
+    mixed <- prior[, 1L] * means[[1L]] + prior[, 2L] * means[[2L]]
+    expect_reference(response[c("outcome", "row", "fitted")],
+                     data.frame(outcome = rep(four, each = nrow(mvreg)),
+                                row = rep(seq_len(nrow(mvreg)), length(four)),
+                                fitted = as.vector(mixed[, four])),
+                     reference = reference, covers = predict_covers, tolerance = 1e-10,
+                     key = c("outcome", "row"),
+                     quantity = sprintf("mean of every outcome over the classes' priors, %s", label))
+  }))
 })
