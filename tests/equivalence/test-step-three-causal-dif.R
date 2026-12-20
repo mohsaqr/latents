@@ -147,3 +147,95 @@ test_that("the rows subset() takes of a step-three table are Latent GOLD's", {
                      note = "vcov_type = \"robust\" against Latent GOLD's robust errors.")
   }))
 })
+
+# as.data.frame() of a step-three table: the plain data frame behind the
+# marked table of three_step() and r3step(), every numeric column a reference
+# value exists for. Estimates and standard errors are Latent GOLD's printed
+# ones; the limits are Latent GOLD's estimate -+ qnorm(0.975) of its standard
+# error and the z statistic their ratio, so their tolerances carry the
+# rounding of both printed numbers (four decimals: 5.001e-05 each).
+test_that("as.data.frame() of the step-three tables holds Latent GOLD's numbers", {
+  covers_table <- function(verb) c(verb, "as.data.frame.latents_step_three()")
+  z <- stats::qnorm(0.975)
+  means <- reference$means
+  rows <- means[means$standard_errors == "robust", , drop = FALSE]
+  invisible(lapply(unique(paste(rows$case, rows$ipw)), function(key) {
+    expected <- rows[paste(rows$case, rows$ipw) == key, , drop = FALSE]
+    case <- expected$case[[1L]]
+    ipw <- expected$ipw[[1L]]
+    marked <- if (identical(ipw, "none")) {
+      three_step(fits[[case]], case_data[[case]], "y", vcov_type = "independent")
+    } else {
+      three_step(fits[[case]], case_data[[case]], "y", confounders = confounders[[case]],
+                 ipw = ipw, vcov_type = "independent")
+    }
+    expect_s3_class(marked, "latents_step_three")
+    table <- as.data.frame(marked)
+    expect_false(inherits(table, "latents_step_three"))
+    expect_null(attr(table, "step_three"))
+    hit <- match(expected$class, table$class)
+    label <- paste0("class_", expected$class)
+    tolerance <- max(expected$tolerance_estimate)
+    error_tolerance <- max(expected$tolerance_error)
+    expect_reference(table$estimate[hit], expected$estimate, reference = "Latent GOLD",
+                     covers = covers_table("three_step()"), key = label,
+                     quantity = sprintf("%s: `estimate` of the plain table, class means of y, ipw = %s",
+                                        case, ipw),
+                     tolerance = tolerance, measure = "absolute")
+    expect_reference(table$standard_error[hit], expected$standard_error,
+                     reference = "Latent GOLD", covers = covers_table("three_step()"), key = label,
+                     quantity = sprintf("%s: `standard_error` of the plain table, ipw = %s", case, ipw),
+                     tolerance = error_tolerance, measure = "absolute")
+    expect_reference(c(table$conf_low[hit], table$conf_high[hit]),
+                     c(expected$estimate - z * expected$standard_error,
+                       expected$estimate + z * expected$standard_error),
+                     reference = "Latent GOLD", covers = covers_table("three_step()"),
+                     key = c(paste(label, "low"), paste(label, "high")),
+                     quantity = sprintf("%s: 95%% limits of the plain table, ipw = %s", case, ipw),
+                     tolerance = tolerance + z * error_tolerance, measure = "absolute",
+                     note = "Latent GOLD's estimate -+ 1.96 of its robust standard error; the rounding of both.")
+  }))
+  membership <- reference$membership
+  invisible(lapply(unique(paste(membership$case, membership$model, membership$standard_errors)),
+                   function(key) {
+    expected <- membership[paste(membership$case, membership$model,
+                                 membership$standard_errors) == key, , drop = FALSE]
+    case <- expected$case[[1L]]
+    dif <- if (identical(expected$model[[1L]], "dif")) "g" else character()
+    robust <- identical(expected$standard_errors[[1L]], "robust")
+    marked <- r3step(fits[[case]], case_data[[case]], c("z", "g"), dif = dif,
+                     vcov_type = if (robust) "robust" else "observed")
+    expect_s3_class(marked, "latents_step_three")
+    table <- as.data.frame(marked)
+    expect_false(inherits(table, "latents_step_three"))
+    hit <- match(paste0("profile_", expected$class, expected$term),
+                 paste0(table$outcome, table$term))
+    label <- paste(expected$class, expected$term)
+    tolerance <- max(expected$tolerance_estimate)
+    error_tolerance <- max(expected$tolerance_error)
+    what <- sprintf("%s, %s, %s errors", case, expected$model[[1L]], expected$standard_errors[[1L]])
+    expect_reference(table$estimate[hit], expected$estimate, reference = "Latent GOLD",
+                     covers = covers_table("r3step()"), key = label,
+                     quantity = sprintf("`estimate` of the plain membership table: %s", what),
+                     tolerance = tolerance, measure = "absolute")
+    expect_reference(table$standard_error[hit], expected$standard_error,
+                     reference = "Latent GOLD", covers = covers_table("r3step()"), key = label,
+                     quantity = sprintf("`standard_error` of the plain membership table: %s", what),
+                     tolerance = error_tolerance, measure = "absolute")
+    expect_reference(c(table$conf_low[hit], table$conf_high[hit]),
+                     c(expected$estimate - z * expected$standard_error,
+                       expected$estimate + z * expected$standard_error),
+                     reference = "Latent GOLD", covers = covers_table("r3step()"),
+                     key = c(paste(label, "low"), paste(label, "high")),
+                     quantity = sprintf("95%% limits of the plain membership table: %s", what),
+                     tolerance = tolerance + z * error_tolerance, measure = "absolute",
+                     note = "Latent GOLD's estimate -+ 1.96 of its standard error; the rounding of both.")
+    # z = estimate / standard error: the rounding of the two printed numbers,
+    # (5e-5 + |z| 5e-5) / se, is at most 0.01 for these rows (|z| < 14, se > 0.07).
+    expect_reference(table$statistic[hit], expected$estimate / expected$standard_error,
+                     reference = "Latent GOLD", covers = covers_table("r3step()"), key = label,
+                     quantity = sprintf("`statistic` of the plain membership table: %s", what),
+                     tolerance = 0.01, measure = "absolute",
+                     note = "The ratio of Latent GOLD's printed estimate and standard error.")
+  }))
+})
