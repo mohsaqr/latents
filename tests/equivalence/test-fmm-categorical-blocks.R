@@ -1,0 +1,244 @@
+# The edition of DESCRIPTION (Config/testthat/edition: 3), stated here because a re-run
+# of this file outside the package finds no DESCRIPTION and would fall back to edition 2.
+testthat::local_edition(3)
+
+# fmm(vars = <list of blocks>, categorical =), the random-effect latent class model with a
+# second level (a block factor for each block of repeated binary items),
+# against randomLCA 1.1.5's randomLCA(random = TRUE, level2 = TRUE) (Beath,
+# 2017), stored by fixtures/make-fmm-categorical-blocks.R from the kit
+# equivalence/lca-level2/ (2026-12-13). Nothing here runs randomLCA.
+#
+# Cases: randomLCA's own two-level example, the symptoms data (4 six-month
+# periods of 4 symptoms, missing periods), fitted as on its help page
+# (constload = FALSE, penalty = 0.1) with its 21 quadrature points and with
+# 41; and two data sets simulated by the kit (n = 1000): 3 blocks of 3 items
+# fitted with loadings per position (constload = FALSE), and 4 blocks of 2
+# items fitted with one loading (constload = TRUE, fmm()'s loadings =
+# "rasch"), with penalty = 0, so that both programs maximize the likelihood
+# itself.
+#
+# What is compared where:
+# * The integral (every case): latents' log likelihood and marginal
+#   response probabilities at randomLCA's estimates against randomLCA's
+#   (its log likelihood is the unpenalized one also when it maximizes a
+#   penalized one). randomLCA's integral of the symptoms data is off by more
+#   than the tolerance at the help page's 21 points (its Itchyrash loading
+#   is 6.7 and its thresholds near 10: the integrand is nearly a step in the
+#   factor) and less so at 41; latents' is settled at its 121 nodes (the
+#   kit's latents/settled-symptoms.csv: within 3e-8 at 241). Both
+#   symptoms cases are recorded as known differences.
+# * The maximum (the simulated cases): log likelihood, estimates, standard
+#   errors, class and marginal response probabilities of latents' own fit.
+#   On design B randomLCA stops at a lower point from its own starts (one
+#   item's outcome logits near +-9.2); its fitting routine started at
+#   latents' maximum stays there (the simulated_constant case, made by the
+#   kit's randomlca/run-from-latents.R). The lower point is kept for the
+#   integral and recorded as a known difference for the maximum.
+#   The symptoms data are left out of this part: without a penalty their
+#   likelihood rises as the Itchyrash loading grows without bound (latents'
+#   fit, equivalence/lca-level2/latents/fit-symptoms.log: loading 11, no
+#   settled maximum), so randomLCA's example is penalized and fmm() has no
+#   penalty.
+#
+# Tolerances, fixed from the precision of each side before the comparison:
+# * randomLCA integrates with 21 adaptive Gauss-Hermite points for each
+#   random effect and stops its quasi-Newton runs (nlm) on its own criteria;
+#   latents settles its integral to 1e-9 per observed value. Log
+#   likelihoods are compared at 1e-3, as the one-level model's is with
+#   randomLCA in test-fmm-categorical.R.
+# * Estimates on fmm()'s scale (logits, thresholds, loadings, log variances):
+#   0.01 absolute; class and response probabilities 1e-3.
+# * Standard errors: randomLCA's come from nlm's finite-difference Hessian
+#   of its quadrature sum, latents' from central differences of its
+#   analytic score; 2% relative.
+
+randomlca <- reference_fixture("fixtures/fmm-categorical-blocks-randomlca.json")
+cases <- randomlca$cases
+maxima <- c("simulated_free", "simulated_constant")
+integrals <- c("simulated_free", "simulated_constant", "simulated_constant_own_starts")
+
+symptoms <- utils::read.table(reference_data("data/fmm-categorical-blocks-symptoms.dat"),
+                              header = TRUE)
+simulated_a <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-a.dat"),
+                                 header = TRUE)
+simulated_b <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-b.dat"),
+                                 header = TRUE)
+blocks_of <- function(items, size) unname(split(items, rep(seq_len(length(items) / size), each = size)))
+
+fit_blocks <- function(data, size, ...) {
+  items <- names(data)
+  quietly(fmm(data, blocks_of(items, size), n_profiles = 2, categorical = items, seed = 1, ...))
+}
+# Of the symptoms data only the model and the data are needed: the start,
+# not moved (max_iter = 0).
+symptoms_model <- fit_blocks(symptoms, 4L, missing = "fiml", max_iter = 0, n_starts = 1,
+                             n_screen = 1)
+rasch_fit <- fit_blocks(simulated_b, 2L, n_starts = 4, loadings = "rasch")
+fits <- list(
+  symptoms_q21 = symptoms_model, symptoms_q41 = symptoms_model,
+  simulated_free = fit_blocks(simulated_a, 3L, n_starts = 4),
+  simulated_constant = rasch_fit, simulated_constant_own_starts = rasch_fit)
+
+# latents' log likelihood (121 nodes a side) and marginal response
+# probabilities at randomLCA's estimates.
+at_reference <- function(case) {
+  fit <- fits[[case]]
+  point <- unlist(cases[[case]]$estimates)[names(coef(fit))]
+  derived <- latents:::.fmc_derived(fit)
+  layout <- derived$layout
+  response <- layout$kind == "response" & layout$category == 2L
+  list(log_likelihood = latents:::.fmc_at(point, fit$spec, fit$design,
+                                          latents:::.quadrature_rule(121L),
+                                          scores = FALSE)$log_likelihood,
+       responses = stats::setNames(derived$transform(point)[response],
+                                   sprintf("profile_%d.%s", layout$profile[response],
+                                           fit$vars[layout$item[response]])))
+}
+references <- lapply(stats::setNames(names(cases), names(cases)), at_reference)
+
+# A fit's estimates and standard errors in the reference's profile order: the
+# order nearer the reference (the profiles change places, the logit its
+# sign; with thresholds in every profile and a shared loading and
+# variances, the swap is a permutation, the errors with it).
+aligned <- function(fit, reference) {
+  theta <- coef(fit)
+  table <- get_results(fit, "coefficients")
+  errors <- stats::setNames(table$standard_error, table$parameter)
+  swap <- names(theta)
+  thresholds <- grepl("^threshold", swap)
+  swap[thresholds] <- ifelse(grepl("profile_1", swap[thresholds]),
+                             sub("profile_1", "profile_2", swap[thresholds]),
+                             sub("profile_2", "profile_1", swap[thresholds]))
+  swapped <- stats::setNames(theta[swap], names(theta))
+  swapped[["logit.profile_2"]] <- -theta[["logit.profile_2"]]
+  target <- unlist(reference$estimates)[names(theta)]
+  turned <- sum((swapped - target)^2) < sum((theta - target)^2)
+  list(estimates = if (turned) swapped else theta,
+       standard_errors = stats::setNames(errors[if (turned) swap else names(theta)], names(theta)),
+       turned = turned)
+}
+keyed <- function(case, values, name) {
+  data.frame(key = paste(case, names(values)), stats::setNames(list(unname(values)), name))
+}
+bind <- function(pieces) do.call(rbind, pieces)
+
+test_that("fmm(blocks =)'s integral at randomLCA's estimates is randomLCA's", {
+  log_likelihoods <- function(chosen, side) {
+    bind(lapply(chosen, function(case) {
+      data.frame(case = case, log_likelihood = if (side == "ours") references[[case]]$log_likelihood else
+        cases[[case]]$log_likelihood)
+    }))
+  }
+  expect_reference(
+    log_likelihoods(integrals, "ours"), log_likelihoods(integrals, "reference"),
+    reference = randomlca, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood at randomLCA's estimates (randomLCA's unpenalized log likelihood)",
+    tolerance = 1e-3, key = "case")
+  symptoms <- c("symptoms_q21", "symptoms_q41")
+  expect_known_difference(
+    log_likelihoods(symptoms, "ours"), log_likelihoods(symptoms, "reference"),
+    reference = randomlca, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood of the symptoms data at randomLCA's estimates, 21 and 41 quadrature points",
+    tolerance = 1e-3, key = "case",
+    reason = paste("randomLCA's adaptive Gauss-Hermite rule does not settle the integral at an",
+                   "Itchyrash loading near 7: its log likelihood moves from 0.124 below latents'",
+                   "(21 points) to 0.0068 below (41 points), toward latents' value, which is",
+                   "settled at 121 nodes."),
+    agrees_with = "randomLCA(quadpoints) increased")
+  responses <- function(chosen, side) {
+    bind(lapply(chosen, function(case) {
+      ours <- references[[case]]$responses
+      if (side == "ours") return(keyed(case, ours, "probability"))
+      keyed(case, unlist(cases[[case]]$marginal_probabilities)[names(ours)], "probability")
+    }))
+  }
+  expect_reference(
+    # calcMargProb() sums 51 Gauss-Hermite points for each random effect,
+    # whatever the fit's quadpoints: every case is compared.
+    responses(names(cases), "ours"), responses(names(cases), "reference"),
+    reference = randomlca, covers = "get_results.latents_fmm_categorical()",
+    quantity = "response probabilities averaged over both random effects at randomLCA's estimates (calcMargProb())",
+    tolerance = 1e-3, key = "key")
+})
+
+test_that("fmm(blocks =) reaches randomLCA's maximum of the two-level model", {
+  expect_reference(
+    bind(lapply(maxima, function(case) {
+      data.frame(case = case, log_likelihood = as.numeric(logLik(fits[[case]])))
+    })),
+    bind(lapply(maxima, function(case) {
+      data.frame(case = case, log_likelihood = cases[[case]]$log_likelihood)
+    })),
+    reference = randomlca, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood at the maximum, randomLCA(random = TRUE, level2 = TRUE, penalty = 0)",
+    tolerance = 1e-3, key = "case")
+  expect_known_difference(
+    data.frame(case = "simulated_constant_own_starts",
+               log_likelihood = as.numeric(logLik(fits$simulated_constant_own_starts))),
+    data.frame(case = "simulated_constant_own_starts",
+               log_likelihood = cases$simulated_constant_own_starts$log_likelihood),
+    reference = randomlca, covers = "fmm()",
+    quantity = "log likelihood at the maximum, randomLCA's own starts (design B, constload = TRUE)",
+    tolerance = 1e-3, key = "case",
+    reason = paste("From its own starts randomLCA stops at a lower point, one item's outcome",
+                   "logits near +-9.2; started at latents' maximum its routine stays there",
+                   "(the simulated_constant case)."),
+    agrees_with = "randomLCA's fitAdaptRandom2() started at latents' maximum")
+  expect_reference(
+    bind(lapply(names(cases), function(case) {
+      data.frame(case = case, n_parameters = fits[[case]]$n_parameters)
+    })),
+    bind(lapply(names(cases), function(case) {
+      data.frame(case = case, n_parameters = cases[[case]]$n_parameters)
+    })),
+    reference = randomlca, covers = "fmm()", quantity = "number of free parameters",
+    tolerance = 0, key = "case")
+})
+
+test_that("fmm(blocks =)'s estimates and standard errors agree with randomLCA's", {
+  compared <- lapply(maxima, function(case) {
+    ours <- aligned(fits[[case]], cases[[case]])
+    list(estimates = keyed(case, ours$estimates, "estimate"),
+         expected = keyed(case, unlist(cases[[case]]$estimates)[names(ours$estimates)], "estimate"),
+         errors = keyed(case, ours$standard_errors, "standard_error"),
+         expected_errors = keyed(case, unlist(cases[[case]]$standard_errors)[names(ours$estimates)],
+                                 "standard_error"))
+  })
+  part <- function(name) bind(lapply(compared, `[[`, name))
+  expect_reference(part("estimates"), part("expected"), reference = randomlca,
+                   covers = c("fmm()", "coef.latents_fmm_categorical()",
+                              "get_results.latents_fmm_categorical()"),
+                   quantity = "estimates on fmm()'s scale (logit, thresholds, loadings, log variances)",
+                   tolerance = 0.01, key = "key")
+  expect_reference(part("errors"), part("expected_errors"), reference = randomlca,
+                   covers = c("get_results.latents_fmm_categorical()",
+                              "vcov.latents_fmm_categorical()"),
+                   quantity = "standard errors (observed information) on fmm()'s scale",
+                   tolerance = 0.02, measure = "relative", key = "key")
+})
+
+test_that("the class and marginal response probabilities agree with randomLCA's", {
+  probabilities <- lapply(maxima, function(case) {
+    fit <- fits[[case]]
+    order <- if (aligned(fit, cases[[case]])$turned) 2:1 else 1:2
+    classes <- get_results(fit, "profile_probabilities")$probability[order]
+    responses <- subset(get_results(fit, "responses"), category == "1")
+    responses$profile <- match(responses$profile, order)
+    list(classes = keyed(case, stats::setNames(classes, c("class_1", "class_2")), "probability"),
+         expected_classes = keyed(case, stats::setNames(unlist(cases[[case]]$class_probabilities),
+                                                        c("class_1", "class_2")), "probability"),
+         responses = keyed(case, stats::setNames(responses$probability,
+                                                 sprintf("profile_%d.%s", responses$profile,
+                                                         responses$indicator)), "probability"),
+         expected_responses = keyed(case, unlist(cases[[case]]$marginal_probabilities),
+                                    "probability"))
+  })
+  part <- function(name) bind(lapply(probabilities, `[[`, name))
+  expect_reference(part("classes"), part("expected_classes"), reference = randomlca,
+                   covers = "get_results.latents_fmm_categorical()",
+                   quantity = "class probabilities", tolerance = 1e-3, key = "key")
+  expect_reference(part("responses"), part("expected_responses"), reference = randomlca,
+                   covers = "get_results.latents_fmm_categorical()",
+                   quantity = "response probabilities averaged over both random effects (randomLCA's calcMargProb())",
+                   tolerance = 1e-3, key = "key")
+})
