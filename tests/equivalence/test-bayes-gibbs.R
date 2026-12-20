@@ -50,9 +50,19 @@ class_order <- function(ours, theirs) {
 
 test_that("the posterior means and standard deviations agree with Mplus's Bayes estimator", {
   mplus <- reference_fixture("fixtures/bayes-gibbs-mplus.json")
-  invisible(lapply(c("lca-a", "lca-b", "lpa"), \(case) {
-    covers <- c(if (identical(case, "lpa")) "lpa()" else "lca()", "as.data.frame.latents_bayes()")
-    ours <- keyed(as.data.frame(bayes_fit(case)))
+  # The parameter table as each of its three accessors returns it: the fit is
+  # sampled once and every accessor's table is compared with Mplus.
+  accessors <- list("as.data.frame.latents_bayes()" = \(fit) as.data.frame(fit),
+                    "summary.latents_bayes()" = \(fit) summary(fit),
+                    "get_results.latents_bayes()" = \(fit) get_results(fit))
+  cases <- expand.grid(accessor = names(accessors), case = c("lca-a", "lca-b", "lpa"),
+                       stringsAsFactors = FALSE)
+  fits <- lapply(stats::setNames(nm = unique(cases$case)), bayes_fit)
+  invisible(Map(\(case, accessor) {
+    covers <- c(if (identical(case, "lpa")) "lpa()" else "lca()", accessor)
+    read_by <- if (identical(accessor, "as.data.frame.latents_bayes()")) "" else
+      sprintf(", read by %s", accessor)
+    ours <- keyed(accessors[[accessor]](fits[[case]]))
     theirs <- keyed(mplus$posterior[mplus$posterior$case == case, ])
     theirs$category <- as.character(theirs$category)
     order <- class_order(ours, theirs)
@@ -67,7 +77,7 @@ test_that("the posterior means and standard deviations agree with Mplus's Bayes 
     expect_reference(stats::setNames(ours$mean / combined, key(theirs)),
                      stats::setNames(theirs$mean / combined, key(theirs)),
                      reference = mplus, covers = covers, tolerance = 4, measure = "absolute",
-                     quantity = sprintf("posterior means in Monte Carlo standard errors, dataset %s", case),
+                     quantity = sprintf("posterior means in Monte Carlo standard errors, dataset %s%s", case, read_by),
                      note = sprintf(paste(
                        "Seeded Monte Carlo: both values are divided by the Monte Carlo standard error of their",
                        "difference (ours: sd / sqrt(ess), 4 chains of 5000 kept draws; Mplus: batch means of",
@@ -80,12 +90,12 @@ test_that("the posterior means and standard deviations agree with Mplus's Bayes 
     relative_error <- sqrt(sum(1 / (2 * effective)))
     expect_reference(stats::setNames(ours$sd, key(theirs)), stats::setNames(theirs$sd, key(theirs)),
                      reference = mplus, covers = covers, tolerance = 4 * relative_error, measure = "relative",
-                     quantity = sprintf("posterior standard deviations, dataset %s", case),
+                     quantity = sprintf("posterior standard deviations, dataset %s%s", case, read_by),
                      note = sprintf(paste(
                        "Four relative Monte Carlo standard errors of a standard deviation, sqrt(1 / (2 m)) for",
                        "each sampler at its smallest effective size (ours %.0f, Mplus %.0f): 4 * %.4f."),
                        effective[[1L]], effective[[2L]], relative_error))
-  }))
+  }, cases$case, cases$accessor))
 })
 
 # ---- recovery -----------------------------------------------------------------
