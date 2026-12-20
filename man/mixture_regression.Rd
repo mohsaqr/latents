@@ -340,7 +340,16 @@ marking those the estimate is on. The number of parameters is unchanged.}
 \item{integration_points}{Quadrature points per random effect of a growth
 mixture of a family other than \code{"gaussian"} (\link{growth-integration}) or of \link{multilevel-random}.}
 
-\item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 31). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.}
+\item{cluster_random}{\code{"intercept"} gives the clusters of \code{cluster} a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (\code{id}, \code{class_level = "group"}, \code{random}); the growth classes stay with the persons and the cluster effect is integrated by quadrature (\code{integration_points}, an odd number, default 31). The fit has class \code{latents_growth_cluster_random}; \code{as.data.frame(fit, what = )} returns its \code{"estimates"}, \code{"persons"}, \code{"clusters"} and \code{"fit"} tables. Default \code{"none"}.
+With it, \code{random_membership = TRUE} adds an independent normal effect of
+the clusters on the class logits of their persons (a loading per class,
+the first 0; with two classes its square is the variance of the class
+logit between clusters), and \code{n_group_classes} above 1 gives the clusters
+classes that shift the growth intercept (the first, with the lowest
+intercept, by 0), with \code{group_membership} their covariates. Both effects
+are then integrated by a product rule (default 31 points each), and a
+cluster covariate of the class logits goes in \code{membership}. \code{variance}
+may be any of its values.}
 
 \item{breaks}{The cut points of the piecewise-constant baseline hazard of
 \code{family = "piecewise_exponential"} (\link{survival-mixtures}): positive

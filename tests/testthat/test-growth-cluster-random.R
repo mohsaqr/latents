@@ -196,7 +196,9 @@ test_that("the default is unchanged and bad calls are refused by class", {
   expect_error(two_level(cluster_random = "slope"), class = "latents_bad_argument")
   expect_error(two_level(cluster = NULL), class = "latents_bad_argument")
   expect_error(two_level(cluster = "person"), class = "latents_bad_argument")
-  expect_error(two_level(n_group_classes = 2), class = "latents_bad_argument")
+  # Classes of clusters are a model of their own (test-growth-cluster-classes.R);
+  # their covariates without them are refused.
+  expect_error(two_level(group_membership = ~ time), class = "latents_bad_argument")
   expect_error(two_level(family = "poisson"), class = "latents_bad_argument")
   expect_error(two_level(integration_points = 10), class = "latents_bad_argument")
   expect_error(two_level(weights = "time"), class = "latents_bad_argument")

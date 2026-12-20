@@ -271,6 +271,15 @@
 #'   `known_class`, several outcomes or the survival families
 #'   (`latents_bad_argument`).
 #' @param cluster_random `"intercept"` gives the clusters of `cluster` a normal random intercept on the growth intercept of their persons, with one variance for all classes, in a Gaussian growth mixture (`id`, `class_level = "group"`, `random`); the growth classes stay with the persons and the cluster effect is integrated by quadrature (`integration_points`, an odd number, default 31). The fit has class `latents_growth_cluster_random`; `as.data.frame(fit, what = )` returns its `"estimates"`, `"persons"`, `"clusters"` and `"fit"` tables. Default `"none"`.
+#'   With it, `random_membership = TRUE` adds an independent normal effect of
+#'   the clusters on the class logits of their persons (a loading per class,
+#'   the first 0; with two classes its square is the variance of the class
+#'   logit between clusters), and `n_group_classes` above 1 gives the clusters
+#'   classes that shift the growth intercept (the first, with the lowest
+#'   intercept, by 0), with `group_membership` their covariates. Both effects
+#'   are then integrated by a product rule (default 31 points each), and a
+#'   cluster covariate of the class logits goes in `membership`. `variance`
+#'   may be any of its values.
 #' @param breaks The cut points of the piecewise-constant baseline hazard of
 #'   `family = "piecewise_exponential"` ([survival-mixtures]): positive
 #'   numbers in increasing order. The hazard is constant on `(0, a_1]`,

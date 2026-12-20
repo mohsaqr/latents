@@ -244,9 +244,22 @@
     parameter = rep("coefficient", ncol(spec$z)), class = rep("all", ncol(spec$z)),
     term = colnames(spec$z) %||% character(0),
     estimate = as.numeric(params$common %||% numeric(0)))
-  residual <- data.frame(parameter = "residual_variance", class = as.character(classes),
-                         term = "residual",
-                         estimate = rep_len(as.vector(params$sigma2), spec$n_classes))
+  residual <- if (.growth_is_occasion(spec)) {
+    # One row per occasion and class (the same values in every class under
+    # `variance = "occasion"`).
+    occasions <- .growth_n_occasions(spec)
+    data.frame(parameter = "residual_variance",
+               class = rep(as.character(classes), each = occasions),
+               term = rep(sprintf("%s=%s", spec$occasion_time,
+                                  format(spec$occasion_levels, trim = TRUE)),
+                          spec$n_classes),
+               estimate = as.vector(matrix(params$occasion_variance, occasions,
+                                           spec$n_classes)))
+  } else {
+    data.frame(parameter = "residual_variance", class = as.character(classes),
+               term = "residual",
+               estimate = rep_len(as.vector(params$sigma2), spec$n_classes))
+  }
   random <- do.call(rbind, lapply(classes, function(k) {
     data.frame(parameter = ifelse(pairs[, 1L] == pairs[, 2L], "random_variance",
                                   "random_covariance"),
@@ -285,13 +298,16 @@
 #' @noRd
 .gcr_computable <- function(stats, params, tau, spread) {
   random <- unlist(params$random_covariance, use.names = FALSE)
-  values <- c(tau, params$sigma2, random, params$random_scale,
+  # Occasion-specific residual variances are held in their own matrix.
+  residual <- as.vector(params$occasion_variance %||% params$sigma2)
+  values <- c(tau, residual, random, params$random_scale,
               unlist(params$beta, use.names = FALSE))
-  if (!all(is.finite(values)) || any(params$sigma2 <= 0)) return(FALSE)
-  largest <- max(tau^2, params$sigma2, max(abs(random)) * max(params$random_scale))
+  if (!all(is.finite(values)) || any(residual <= 0)) return(FALSE)
+  largest <- max(tau^2, residual, max(abs(random)) * max(params$random_scale))
   if (largest > 1e6 * spread) return(FALSE)
-  ratio <- max(abs(random)) * max(params$random_scale) * max(abs(stats$pattern_zz)) /
-    min(params$sigma2)
+  # The dense path of occasion variances keeps no per-pattern cross-products.
+  ratio <- max(abs(random)) * max(params$random_scale) *
+    max(abs(stats$pattern_zz %||% 1)) / min(residual)
   ratio < 1e12
 }
 
@@ -351,24 +367,26 @@
        gradient = gradient, hessian = hessian)
 }
 
-#' Fit a two-level growth mixture with a cluster random intercept
+#' Check and prepare a two-level growth mixture with a cluster random intercept
 #'
-#' [mixture_regression()] with `id` (the persons), `class_level = "group"`,
-#' `random`, `cluster` (the clusters of the persons) and
-#' `cluster_random = "intercept"`.
+#' Checks the arguments, fits the single-level growth mixture that starts the
+#' search and indexes the clusters of the persons.
 #' @param arguments The evaluated arguments of the caller.
 #' @param supplied Names of the arguments the caller gave.
-#' @param call The caller's call.
-#' @return A `latents_growth_cluster_random` fit.
+#' @param extra Further argument names the caller's model takes.
+#' @return A list with `baseline` (the single-level fit), `spec`, `stats`,
+#'   `with_errors`, `cluster`, `id`, `cluster_levels`, `cluster_index` (each
+#'   person's cluster) and `first_row` (each person's first row among the
+#'   rows of the fit); raises `latents_bad_argument` or `latents_bad_data`.
 #' @noRd
-.gcr_fit <- function(arguments, supplied, call) {
+.gcr_setup <- function(arguments, supplied, extra = character(0)) {
   .mlr_check_supplied(
     supplied,
     c("formula", "data", "n_classes", "family", "id", "class_level", "cluster",
       "cluster_random", "common", "membership", "variance", "n_starts", "max_iter",
       "tol", "min_variance", "seed", "missing", "select_start", "random",
       "random_covariance", "random_diagonal", "integration_points", "search",
-      "vcov_type"),
+      "vcov_type", "residual_time", extra),
     "A growth mixture with a cluster random intercept (`cluster_random`)")
   cluster <- arguments$cluster
   id <- arguments$id
@@ -383,16 +401,13 @@
       is.data.frame(data) && cluster %in% names(data) && !identical(cluster, id),
     "`cluster_random = \"intercept\"` is fitted for `family = \"gaussian\"`" =
       !"family" %in% supplied || identical(arguments$family, "gaussian"),
-    "`variance` must be \"varying\" or \"equal\" with `cluster_random`" =
-      !"variance" %in% supplied || all(arguments$variance %in% c("varying", "equal")),
     "`vcov_type` must be \"observed\" or \"none\" with `cluster_random`" =
       !"vcov_type" %in% supplied || all(arguments$vcov_type %in% c("observed", "none")))
-  rule <- .gcr_rule(arguments$integration_points)
   with_errors <- !("vcov_type" %in% supplied && identical(arguments$vcov_type, "none"))
   # The model without the cluster effect: the single-level growth mixture, by
   # the released engine's own search.
   passed <- setdiff(supplied, c("cluster", "cluster_random", "integration_points",
-                                "vcov_type"))
+                                "vcov_type", extra))
   baseline <- do.call(mixture_regression,
                       c(arguments[passed], list(vcov_type = "none")))
   spec <- baseline$spec
@@ -425,6 +440,35 @@
   .latents_require(
     "A cluster random intercept needs at least 3 clusters, one of them with several persons" =
       length(cluster_levels) >= 3L && length(cluster_levels) < spec$n_groups)
+  list(baseline = baseline, spec = spec, stats = stats, with_errors = with_errors,
+       cluster = cluster, id = id, cluster_levels = cluster_levels,
+       cluster_index = cluster_index, first_row = first_row)
+}
+
+#' Fit a two-level growth mixture with a cluster random intercept
+#'
+#' [mixture_regression()] with `id` (the persons), `class_level = "group"`,
+#' `random`, `cluster` (the clusters of the persons) and
+#' `cluster_random = "intercept"`.
+#' @param arguments The evaluated arguments of the caller.
+#' @param supplied Names of the arguments the caller gave.
+#' @param call The caller's call.
+#' @return A `latents_growth_cluster_random` fit.
+#' @noRd
+.gcr_fit <- function(arguments, supplied, call) {
+  # A cluster effect on the class logits, or classes of clusters, beside the
+  # random intercept: the two-dimensional model of R/growth-cluster-classes.R.
+  if (.gcc_requested(arguments, supplied)) return(.gcc_fit(arguments, supplied, call))
+  rule <- .gcr_rule(arguments$integration_points)
+  setup <- .gcr_setup(arguments, supplied)
+  baseline <- setup$baseline
+  spec <- setup$spec
+  stats <- setup$stats
+  with_errors <- setup$with_errors
+  cluster <- setup$cluster
+  id <- setup$id
+  cluster_levels <- setup$cluster_levels
+  cluster_index <- setup$cluster_index
   theta <- .growth_pack(spec, baseline$params)
   stopifnot("the single-level parameters must be finite" = all(is.finite(theta)))
   spread <- stats::var(spec$y)
@@ -521,7 +565,10 @@
 #'   `class`, `term`, `estimate`, `se`), `"persons"` (one row per person: the
 #'   person, its cluster, `class` and one `probability_<k>` column per class),
 #'   `"clusters"` (one row per cluster: `cluster`, `n_persons`, the posterior
-#'   mean `effect` and its `sd`) or `"fit"` (one row: log likelihood,
+#'   mean `effect` and its `sd`; with `random_membership` also
+#'   `membership_effect`, the posterior mean of the standard normal effect on
+#'   the class logits, and with classes of clusters `cluster_class` and one
+#'   `cluster_class_probability_<g>` column per cluster class) or `"fit"` (one row: log likelihood,
 #'   parameters, criteria, convergence, quadrature error).
 #' @param ... Unused.
 #' @return A data frame.
@@ -542,9 +589,21 @@ as.data.frame.latents_growth_cluster_random <- function(x, row.names = NULL,
                             c(x$id, x$cluster)),
             class = max.col(x$posterior, ties.method = "first"), probabilities)
     },
-    clusters = data.frame(cluster = x$cluster_values,
-                          n_persons = tabulate(x$cluster_index, x$n_clusters),
-                          effect = x$cluster_effects, sd = x$cluster_effect_sd),
+    clusters = {
+      out <- data.frame(cluster = x$cluster_values,
+                        n_persons = tabulate(x$cluster_index, x$n_clusters),
+                        effect = x$cluster_effects, sd = x$cluster_effect_sd)
+      # The model of R/growth-cluster-classes.R adds its own columns.
+      if (!is.null(x$membership_effects)) out$membership_effect <- x$membership_effects
+      if (!is.null(x$cluster_class_posterior)) {
+        probabilities <- as.data.frame(x$cluster_class_posterior)
+        names(probabilities) <- sprintf("cluster_class_probability_%d",
+                                        seq_len(x$n_group_classes))
+        out <- cbind(out, cluster_class = max.col(x$cluster_class_posterior,
+                                                  ties.method = "first"), probabilities)
+      }
+      out
+    },
     fit = data.frame(
       n_classes = x$n_classes, n_persons = x$n_persons, n_clusters = x$n_clusters,
       log_likelihood = x$log_likelihood, n_parameters = x$n_parameters,
@@ -566,6 +625,15 @@ print.latents_growth_cluster_random <- function(x, ...) {
     x$n_clusters, x$cluster))
   cat(sprintf("Cluster random intercept: variance %.4f (sd %.4f), common to the classes\n",
               x$cluster_variance, x$cluster_sd))
+  if (isTRUE(x$random_membership)) {
+    cat(sprintf("Cluster effect on the class logits: loading%s %s (class 1: 0)\n",
+                if (x$n_classes > 2L) "s" else "",
+                paste(sprintf("%.4f", x$membership_loadings[-1L]), collapse = ", ")))
+  }
+  if (isTRUE(x$n_group_classes > 1L)) {
+    cat(sprintf("Classes of clusters: %d, intercept shifts %s\n", x$n_group_classes,
+                paste(sprintf("%.4f", x$cluster_class_shifts), collapse = ", ")))
+  }
   cat(sprintf("Log likelihood %.4f with %d parameters (single level: %.4f); BIC %.2f\n",
               x$log_likelihood, x$n_parameters, x$baseline$log_likelihood, x$bic))
   cat(sprintf("Converged: %s; %d integration points (error %.1e)\n",
