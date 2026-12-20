@@ -1,0 +1,1451 @@
+{
+  "values": [
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.4451813,
+      "standard_error": 0.1657672
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.225091,
+      "standard_error": 0.16650247
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.3699471,
+      "standard_error": 0.16807475
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.83014864,
+      "standard_error": 0.10880804
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 1.9560289,
+      "standard_error": 0.1887948
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.7488071,
+      "standard_error": 0.21498887
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1271157,
+      "standard_error": 0.18801496
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6092687,
+      "standard_error": 0.19621015
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1553692,
+      "standard_error": 0.17373838
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0715381,
+      "standard_error": 0.15968033
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.013158444,
+      "standard_error": 0.30342418
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.94536319,
+      "standard_error": 0.16708134
+    },
+    {
+      "case": "w4-cn",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.4081377,
+      "standard_error": 0.20417921
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8130683,
+      "standard_error": 0.23937825
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1324105,
+      "standard_error": 0.19188531
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6895841,
+      "standard_error": 0.18761778
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1934724,
+      "standard_error": 0.1835481
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0222358,
+      "standard_error": 0.16625833
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5001801,
+      "standard_error": 0.16356552
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.1890751,
+      "standard_error": 0.17354169
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4494462,
+      "standard_error": 0.18118665
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.77098551,
+      "standard_error": 0.1079022
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0309575,
+      "standard_error": 0.21403585
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.11304129,
+      "standard_error": 0.33717191
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.88287447,
+      "standard_error": 0.17100279
+    },
+    {
+      "case": "w4-cs",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.3803308,
+      "standard_error": 0.22140454
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5001801,
+      "standard_error": 0.16356552
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.1890751,
+      "standard_error": 0.17354169
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4494462,
+      "standard_error": 0.18118665
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.77098551,
+      "standard_error": 0.1079022
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0309575,
+      "standard_error": 0.21403585
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8130683,
+      "standard_error": 0.23937825
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1324105,
+      "standard_error": 0.19188531
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6895841,
+      "standard_error": 0.18761778
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1934724,
+      "standard_error": 0.1835481
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0222358,
+      "standard_error": 0.16625833
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.11304129,
+      "standard_error": 0.33717191
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.88287447,
+      "standard_error": 0.17100279
+    },
+    {
+      "case": "w4-cu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3803308,
+      "standard_error": 0.22140454
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.7096618,
+      "standard_error": 0.21276474
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1309752,
+      "standard_error": 0.1850827
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6046963,
+      "standard_error": 0.19225425
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1751678,
+      "standard_error": 0.17468208
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0815089,
+      "standard_error": 0.15988621
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.4540217,
+      "standard_error": 0.1658778
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2447735,
+      "standard_error": 0.16669241
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.3681762,
+      "standard_error": 0.164768
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.85229518,
+      "standard_error": 0.10860116
+    },
+    {
+      "case": "w4-en",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 1.9586828,
+      "standard_error": 0.18864965
+    },
+    {
+      "case": "w4-en",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.0012880643,
+      "standard_error": 0.30901605
+    },
+    {
+      "case": "w4-en",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4552656,
+      "standard_error": 0.17302008
+    },
+    {
+      "case": "w4-en",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3926482,
+      "standard_error": 0.21061113
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.7707786,
+      "standard_error": 0.24085141
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1442559,
+      "standard_error": 0.19079125
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6838815,
+      "standard_error": 0.18640884
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.2123362,
+      "standard_error": 0.1858998
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0367887,
+      "standard_error": 0.16437745
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5067504,
+      "standard_error": 0.16369012
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2056819,
+      "standard_error": 0.17332499
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4452054,
+      "standard_error": 0.17668673
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.79243858,
+      "standard_error": 0.10740063
+    },
+    {
+      "case": "w4-es",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.036846,
+      "standard_error": 0.2138127
+    },
+    {
+      "case": "w4-es",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -0.1245588,
+      "standard_error": 0.34108262
+    },
+    {
+      "case": "w4-es",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": 0.88338057,
+      "standard_error": 0.1744669
+    },
+    {
+      "case": "w4-es",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": -2.3712642,
+      "standard_error": 0.22808626
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.7707786,
+      "standard_error": 0.24085141
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1442559,
+      "standard_error": 0.19079125
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6838815,
+      "standard_error": 0.18640884
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.2123362,
+      "standard_error": 0.1858998
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0367887,
+      "standard_error": 0.16437745
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5067504,
+      "standard_error": 0.16369012
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2056819,
+      "standard_error": 0.17332499
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4452054,
+      "standard_error": 0.17668673
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.79243858,
+      "standard_error": 0.10740063
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.036846,
+      "standard_error": 0.2138127
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.1245588,
+      "standard_error": 0.34108262
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4878837,
+      "standard_error": 0.18079811
+    },
+    {
+      "case": "w4-eu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3712642,
+      "standard_error": 0.22808626
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8727575,
+      "standard_error": 0.23784067
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1717937,
+      "standard_error": 0.1900955
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.4984658,
+      "standard_error": 0.15255783
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.3211016,
+      "standard_error": 0.13969747
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -0.98786942,
+      "standard_error": 0.13021468
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5134847,
+      "standard_error": 0.14125435
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2259544,
+      "standard_error": 0.13923713
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.524998,
+      "standard_error": 0.17235671
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.86201971,
+      "standard_error": 0.10855555
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0745452,
+      "standard_error": 0.19474143
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.073173262,
+      "standard_error": 0.31512296
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4154114,
+      "standard_error": 0.12032934
+    },
+    {
+      "case": "w4-ns",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3664829,
+      "standard_error": 0.19059869
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8727575,
+      "standard_error": 0.23784067
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1717937,
+      "standard_error": 0.1900955
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.4984659,
+      "standard_error": 0.15255784
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.3211016,
+      "standard_error": 0.13969748
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -0.98786945,
+      "standard_error": 0.13021469
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.5134847,
+      "standard_error": 0.14125435
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2259543,
+      "standard_error": 0.13923713
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.524998,
+      "standard_error": 0.1723567
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.86201969,
+      "standard_error": 0.10855554
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0745451,
+      "standard_error": 0.19474143
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.07317327,
+      "standard_error": 0.31512295
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4154115,
+      "standard_error": 0.12032934
+    },
+    {
+      "case": "w4-nu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3664829,
+      "standard_error": 0.19059867
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.4148048,
+      "standard_error": 0.16292289
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.2390015,
+      "standard_error": 0.17405679
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.3617136,
+      "standard_error": 0.16777614
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.8031564,
+      "standard_error": 0.11162441
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 1.9625752,
+      "standard_error": 0.19384006
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.7530889,
+      "standard_error": 0.21250983
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1376879,
+      "standard_error": 0.18855974
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.5817762,
+      "standard_error": 0.19616241
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.144763,
+      "standard_error": 0.16855154
+    },
+    {
+      "case": "w4-un",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0874985,
+      "standard_error": 0.16536508
+    },
+    {
+      "case": "w4-un",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.03154629,
+      "standard_error": 0.30143959
+    },
+    {
+      "case": "w4-un",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -0.96921206,
+      "standard_error": 0.15978557
+    },
+    {
+      "case": "w4-un",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.446551,
+      "standard_error": 0.20266152
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8122282,
+      "standard_error": 0.23235446
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1388414,
+      "standard_error": 0.19226325
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6616921,
+      "standard_error": 0.18885998
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1780923,
+      "standard_error": 0.17740267
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0299414,
+      "standard_error": 0.17198739
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.470351,
+      "standard_error": 0.16085012
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.209223,
+      "standard_error": 0.17610922
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4412875,
+      "standard_error": 0.17907581
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.74255791,
+      "standard_error": 0.11091267
+    },
+    {
+      "case": "w4-us",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0301627,
+      "standard_error": 0.21647043
+    },
+    {
+      "case": "w4-us",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.088237718,
+      "standard_error": 0.33977035
+    },
+    {
+      "case": "w4-us",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4902911,
+      "standard_error": 0.19499301
+    },
+    {
+      "case": "w4-us",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3961988,
+      "standard_error": 0.22373549
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": -1.8122282,
+      "standard_error": 0.23235446
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": -1.1388414,
+      "standard_error": 0.19226325
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": -1.6616921,
+      "standard_error": 0.18885998
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": -1.1780923,
+      "standard_error": 0.17740267
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 1,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": -1.0299414,
+      "standard_error": 0.17198739
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u1",
+      "estimate": 1.470351,
+      "standard_error": 0.16085012
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u2",
+      "estimate": 1.209223,
+      "standard_error": 0.17610922
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u3",
+      "estimate": 1.4412875,
+      "standard_error": 0.17907581
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u4",
+      "estimate": 0.74255791,
+      "standard_error": 0.11091267
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "threshold",
+      "profile": 2,
+      "group_class": null,
+      "indicator": "u5",
+      "estimate": 2.0301627,
+      "standard_error": 0.21647043
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "class_logit",
+      "profile": null,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 0.088237717,
+      "standard_error": 0.33977035
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "profile_intercept",
+      "profile": 1,
+      "group_class": null,
+      "indicator": null,
+      "estimate": -1.4902911,
+      "standard_error": 0.19499301
+    },
+    {
+      "case": "w4-uu",
+      "parameter": "profile_on_class",
+      "profile": 1,
+      "group_class": 1,
+      "indicator": null,
+      "estimate": 2.3961988,
+      "standard_error": 0.22373549
+    }
+  ],
+  "fit": [
+    {
+      "case": "w4-cn",
+      "log_likelihood": -2212.2484,
+      "scaling_correction": 1.2164743
+    },
+    {
+      "case": "w4-cs",
+      "log_likelihood": -2199.5576,
+      "scaling_correction": 1.344796
+    },
+    {
+      "case": "w4-cu",
+      "log_likelihood": -2247.418,
+      "scaling_correction": 1.3740575
+    },
+    {
+      "case": "w4-en",
+      "log_likelihood": -1791.9115,
+      "scaling_correction": 0.98927672
+    },
+    {
+      "case": "w4-es",
+      "log_likelihood": -2203.3062,
+      "scaling_correction": 1.3627049
+    },
+    {
+      "case": "w4-eu",
+      "log_likelihood": -1817.0056,
+      "scaling_correction": 1.123785
+    },
+    {
+      "case": "w4-ns",
+      "log_likelihood": -2184.0334,
+      "scaling_correction": 1.0793428
+    },
+    {
+      "case": "w4-nu",
+      "log_likelihood": -2231.556,
+      "scaling_correction": 1.1028284
+    },
+    {
+      "case": "w4-un",
+      "log_likelihood": -2480.874,
+      "scaling_correction": 1.3792368
+    },
+    {
+      "case": "w4-us",
+      "log_likelihood": -2200.5017,
+      "scaling_correction": 1.3493706
+    },
+    {
+      "case": "w4-uu",
+      "log_likelihood": -2517.4349,
+      "scaling_correction": 1.5437173
+    }
+  ],
+  "cases": [
+    {
+      "case": "w4-cn",
+      "data": "w4",
+      "within": true,
+      "between": false,
+      "weight_scale": "cluster",
+      "weight_scale_between": null
+    },
+    {
+      "case": "w4-cs",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "sample"
+    },
+    {
+      "case": "w4-cu",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "cluster",
+      "weight_scale_between": "unscaled"
+    },
+    {
+      "case": "w4-en",
+      "data": "w4",
+      "within": true,
+      "between": false,
+      "weight_scale": "ecluster",
+      "weight_scale_between": null
+    },
+    {
+      "case": "w4-es",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "sample"
+    },
+    {
+      "case": "w4-eu",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "ecluster",
+      "weight_scale_between": "unscaled"
+    },
+    {
+      "case": "w4-ns",
+      "data": "w4",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "sample"
+    },
+    {
+      "case": "w4-nu",
+      "data": "w4",
+      "within": false,
+      "between": true,
+      "weight_scale": null,
+      "weight_scale_between": "unscaled"
+    },
+    {
+      "case": "w4-un",
+      "data": "w4",
+      "within": true,
+      "between": false,
+      "weight_scale": "unscaled",
+      "weight_scale_between": null
+    },
+    {
+      "case": "w4-us",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "sample"
+    },
+    {
+      "case": "w4-uu",
+      "data": "w4",
+      "within": true,
+      "between": true,
+      "weight_scale": "unscaled",
+      "weight_scale_between": "unscaled"
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-level-weights-lca-mplus.R",
+    "generated_at": "2026-12-20T23:39:22+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/level-weights-w4.csv",
+        "sha256": "c9023eb0537227ebf20464c56ec4dc7df5deb551c139f166e963a3555c9a8910"
+      }
+    ],
+    "source": "equivalence/mplus-level-weights (w4), Mplus 9.1.1, TYPE = TWOLEVEL MIXTURE, ESTIMATOR = MLR, CATEGORICAL items, CLASSES = cb cw with BETWEEN = cb, WEIGHT, BWEIGHT, WTSCALE (CLUSTER, ECLUSTER, UNSCALED) and BWTSCALE (SAMPLE, UNSCALED); values from SAVEDATA RESULTS (8 significant digits)"
+  }
+}
