@@ -154,6 +154,10 @@ study_a <- quiet(monte_carlo(population_a, n = 300, reps = reps_a, seed = 4533))
 parameters_a <- as.data.frame(study_a)
 replications_a <- get_replication(study_a)
 summary_a <- as.data.frame(summary(study_a))
+# The summary's numbers reach the comparisons through as.data.frame(): both
+# methods are what a comparison of them covers.
+summary_covers <- c("summary.latents_monte_carlo()",
+                    "as.data.frame.summary_latents_monte_carlo()")
 mplus_a <- mplus$parameters[mplus$parameters$design == "designA", ]
 mplus_summary <- function(design) mplus$summary[mplus$summary$design == design, ]
 # The spread of a replication's standard error, from latents' own
@@ -213,11 +217,11 @@ test_that("monte_carlo() reproduces Mplus MONTECARLO design A within Monte Carlo
                    tolerance = 4 * mc_se_share(0.5, reps_a, r_mplus))
   ll <- mplus_summary("designA")
   expect_reference(summary_a$log_likelihood_mean, ll$ll_mean, reference = mplus,
-                   covers = "summary.latents_monte_carlo()", quantity = "mean log likelihood, design A",
+                   covers = summary_covers, quantity = "mean log likelihood, design A",
                    tolerance = 4 * mc_se_mean(ll$ll_sd, reps_a, r_mplus))
   expect_reference(c(aic = summary_a$aic_mean, bic = summary_a$bic_mean, sabic = summary_a$sabic_mean),
                    c(aic = ll$aic_mean, bic = ll$bic_mean, sabic = ll$sabic_mean),
-                   reference = mplus, covers = "summary.latents_monte_carlo()",
+                   reference = mplus, covers = summary_covers,
                    quantity = "mean AIC, BIC and SABIC, design A",
                    tolerance = 4 * 2 * mc_se_mean(ll$ll_sd, reps_a, r_mplus),
                    note = "AIC, BIC and SABIC are -2 LL plus a constant: their error is twice the log likelihood's")
@@ -319,11 +323,11 @@ test_that("monte_carlo() reproduces Latent GOLD's MCstudy of design A within Mon
                    tolerance = 4 * mc_se_share(0.95, reps_a, r_lg))
   statistics <- latentgold$statistics[latentgold$statistics$design == "A", ]
   expect_reference(summary_a$log_likelihood_mean, statistics$mean_LL, reference = latentgold,
-                   covers = "summary.latents_monte_carlo()", quantity = "mean log likelihood, design A",
+                   covers = summary_covers, quantity = "mean log likelihood, design A",
                    tolerance = 4 * mc_se_mean(statistics$sd_LL, reps_a, statistics$n_replicates))
   expect_reference(c(bic = summary_a$bic_mean, aic = summary_a$aic_mean),
                    c(bic = statistics$mean_BIC, aic = statistics$mean_AIC),
-                   reference = latentgold, covers = "summary.latents_monte_carlo()",
+                   reference = latentgold, covers = summary_covers,
                    quantity = "mean BIC and AIC, design A",
                    tolerance = 4 * 2 * mc_se_mean(statistics$sd_LL, reps_a, statistics$n_replicates))
 })
