@@ -105,3 +105,116 @@ test_that("the estimates and standard errors of example 8.7 match Mplus", {
                  tolerance = 0.02)
   }
 })
+
+# ---- the methods of the fit, each against the same Mplus runs -----------------
+#
+# coef(), vcov(), logLik(), nobs(), get_results() and summary() with its two
+# readers. The growth factor means are parameters of both programs on the
+# same scale (coef() holds them as `<outcome>.coefficient.class_<k>.<term>`),
+# so they are compared as they are returned: 2e-3 for an estimate, a standard
+# error and the log likelihood (Mplus prints three decimals; the tolerances of
+# equivalence/growth-sequential/README.md). The classes of a process are
+# paired with Mplus's by the order of their intercepts. The number of
+# observations is the one Mplus prints (fixtures/sample-sizes-mplus.json).
+
+sizes <- reference_fixture("fixtures/sample-sizes-mplus.json")
+term_of <- c(I = "(Intercept)", S = "time")
+# Mplus's growth factor means of one design, keyed as coef() names them.
+mplus_means <- function(design, fit) {
+  all_rows <- mplus$parameters
+  rows <- all_rows[all_rows$design == design & all_rows$section == "Means" &
+                     grepl("^[IS][12]$", all_rows$parameter), ]
+  rows$outcome <- c("first", "second")[as.integer(substr(rows$parameter, 2L, 2L))]
+  rows$term <- unname(term_of[substr(rows$parameter, 1L, 1L)])
+  ours <- coef(fit)
+  rows$own <- unsplit(lapply(split(rows, rows$outcome), \(process) {
+    intercepts <- process[process$term == "(Intercept)", ]
+    found <- ours[sprintf("%s.coefficient.class_%d.(Intercept)", process$outcome[[1L]],
+                          seq_len(nrow(intercepts)))]
+    # The k-th smallest Mplus intercept is the class with our k-th smallest.
+    paired <- order(found)[rank(intercepts$estimate)]
+    paired[match(process$class, intercepts$class)]
+  }), rows$outcome)
+  rows$key <- sprintf("%s.coefficient.class_%d.%s", rows$outcome, rows$own, rows$term)
+  rows
+}
+table_rows <- function(table, theirs) {
+  at <- match(paste(theirs$outcome, theirs$own, theirs$term),
+              paste(table$outcome, table$class, table$term))
+  data.frame(key = theirs$key, estimate = table$estimate[at], se = table$std_error[at])
+}
+
+test_that("coef(), vcov(), logLik() and nobs() of the sequential growth mixture match Mplus", {
+  invisible(lapply(names(fits), \(design) {
+    fit <- fits[[design]]
+    theirs <- mplus_means(design, fit)
+    expect_identical(anyDuplicated(theirs$key), 0L)
+    expect_reference(data.frame(key = theirs$key, estimate = unname(coef(fit)[theirs$key])),
+                     theirs[c("key", "estimate")], reference = mplus, key = "key",
+                     covers = "coef.latents_sequential_growth()", tolerance = 2e-3,
+                     quantity = sprintf("growth factor means read from coef(), %s", design))
+    expect_reference(data.frame(key = theirs$key, se = unname(sqrt(diag(vcov(fit)))[theirs$key])),
+                     theirs[c("key", "se")], reference = mplus, key = "key",
+                     covers = "vcov.latents_sequential_growth()", tolerance = 2e-3,
+                     quantity = sprintf("standard errors of the growth factor means from vcov(), %s",
+                                        design),
+                     note = "Observed information on both sides (Mplus INFORMATION = OBSERVED).")
+    statistics <- mplus$fit[mplus$fit$design == design, ]
+    expect_reference(as.numeric(logLik(fit)), statistics$log_likelihood, reference = mplus,
+                     covers = "logLik.latents_sequential_growth()", tolerance = 2e-3,
+                     quantity = sprintf("log likelihood from logLik(), %s", design))
+    expect_reference(attr(logLik(fit), "df"), statistics$n_parameters, reference = mplus,
+                     covers = "logLik.latents_sequential_growth()", tolerance = 0,
+                     quantity = sprintf("number of free parameters, the df of logLik(), %s", design))
+    observations <- sizes$sizes$n_observations[sizes$sizes$kit == "growth-sequential" &
+                                                 sizes$sizes$design == design]
+    expect_reference(nobs(fit), observations, reference = sizes,
+                     covers = "nobs.latents_sequential_growth()", tolerance = 0,
+                     quantity = sprintf("number of observations (persons), %s", design))
+    expect_reference(attr(logLik(fit), "nobs"), observations, reference = sizes,
+                     covers = "logLik.latents_sequential_growth()", tolerance = 0,
+                     quantity = sprintf("number of observations, the nobs of logLik(), %s", design))
+  }))
+})
+
+test_that("the tables of get_results() and summary() of the sequential growth mixture match Mplus", {
+  invisible(lapply(names(fits), \(design) {
+    fit <- fits[[design]]
+    theirs <- mplus_means(design, fit)
+    statistics <- mplus$fit[mplus$fit$design == design, ]
+    summarised <- summary(fit)
+    readers <- list(
+      "get_results.latents_sequential_growth()" = \(what) as.data.frame(get_results(fit, what = what)),
+      "summary.latents_sequential_growth()" = \(what) as.data.frame(summarised$tables[[what]]),
+      "get_results.summary_latents_sequential_growth()" =
+        \(what) as.data.frame(get_results(summarised, what = what)))
+    invisible(lapply(names(readers), \(reader) {
+      ours <- table_rows(readers[[reader]]("coefficients"), theirs)
+      expect_reference(ours[c("key", "estimate")], theirs[c("key", "estimate")], reference = mplus,
+                       key = "key", covers = reader, tolerance = 2e-3,
+                       quantity = sprintf("growth factor means in the coefficients table of %s, %s",
+                                          reader, design))
+      expect_reference(ours[c("key", "se")], theirs[c("key", "se")], reference = mplus, key = "key",
+                       covers = reader, tolerance = 2e-3,
+                       quantity = sprintf("their standard errors in the coefficients table of %s, %s",
+                                          reader, design))
+      statistic <- readers[[reader]]("fit")
+      expect_reference(statistic$log_likelihood, statistics$log_likelihood, reference = mplus,
+                       covers = reader, tolerance = 2e-3,
+                       quantity = sprintf("log likelihood in the fit table of %s, %s", reader, design))
+      expect_reference(statistic$n_parameters, statistics$n_parameters, reference = mplus,
+                       covers = reader, tolerance = 0,
+                       quantity = sprintf("number of parameters in the fit table of %s, %s", reader,
+                                          design))
+    }))
+    # as.data.frame() of the summary is its primary table, the coefficients.
+    primary <- table_rows(as.data.frame(summarised), theirs)
+    covers <- "as.data.frame.summary_latents_sequential_growth()"
+    expect_reference(primary[c("key", "estimate")], theirs[c("key", "estimate")], reference = mplus,
+                     key = "key", covers = covers, tolerance = 2e-3,
+                     quantity = sprintf("growth factor means in as.data.frame(summary()), %s", design))
+    expect_reference(primary[c("key", "se")], theirs[c("key", "se")], reference = mplus, key = "key",
+                     covers = covers, tolerance = 2e-3,
+                     quantity = sprintf("their standard errors in as.data.frame(summary()), %s", design))
+  }))
+})
