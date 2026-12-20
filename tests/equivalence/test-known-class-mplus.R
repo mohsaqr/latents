@@ -5,30 +5,30 @@ testthat::local_edition(3)
 # The methods of lpa() and lca() fits with known classes: nobs(), summary()
 # and predict().
 #
-# Mplus KNOWNCLASS outputs (fixtures/known-class-methods-mplus.json, written
-# by fixtures/make-known-class-methods.R from the kit
+# Mplus 9.1.1 KNOWNCLASS runs that save the posterior class probabilities
+# (fixtures/known-class-methods-mplus.json, written by
+# fixtures/make-known-class-methods.R from the kit
 # equivalence/p2-known-class-methods):
 #
-#   ex721             User's Guide example 7.21 as statmodel.com posts it
-#                     (Mplus 8; 1000 records, four indicators, means equal
-#                     across the known classes, variances across the latent
-#                     ones)
-#   lpa2m_means       Mplus 9.1.1 Demo: two indicators, y2 missing for 8%
-#                     (FIML), means equal across the known classes, variances
-#                     free
-#   lca2_measurement  Mplus 9.1.1 Demo: two three-category items, thresholds
-#                     equal across the known classes
+#   ex721             User's Guide example 7.21 (1000 records, four
+#                     indicators, means equal across the known classes,
+#                     variances across the latent ones)
+#   lpa2m_means       two indicators, y2 missing for 8% (FIML), means equal
+#                     across the known classes, variances free
+#   lca2_measurement  two three-category items, thresholds equal across the
+#                     known classes
 #
 # Mplus prints three decimals (five for the pattern proportions): half a unit
 # of the last place plus 1e-5 (2e-5 for AIC and BIC, twice the log
-# likelihood's). Mplus's known class `cg` h is the h-th level of the grouping
-# column; its latent class is matched to latents' profile by the nearest
-# printed means (thresholds).
+# likelihood's). It saves the posterior probabilities with ten decimals.
+# Mplus's known class `cg` h is the h-th level of the grouping column; its
+# latent class is matched to latents' profile by the nearest printed means
+# (thresholds).
 #
-# predict(): these outputs save no posterior probabilities. The posterior
-# probabilities, the most likely profiles and the log densities are compared
-# with Bayes' rule on the mixture written here in base R from the rows of
-# summary()'s tables, which the tests above compare with Mplus.
+# predict() is compared twice: with Mplus's saved probabilities and most
+# likely classes, and with Bayes' rule on the mixture written here in base R
+# from the rows of summary()'s tables. The log density has no counterpart in
+# Mplus's saved file and is compared with the second only.
 
 mplus_methods <- reference_fixture("fixtures/known-class-methods-mplus.json")
 methods_fit <- function(case) mplus_methods$fit[mplus_methods$fit$case == case, ]
@@ -166,6 +166,55 @@ test_that("the tables of summary() carry Mplus's estimates of every latent class
                      quantity = sprintf("proportions of the patterns in summary()'s profile_probabilities, %s", case))
   }))
 })
+
+# Mplus saves the probabilities with ten decimals; the two programs stop
+# their iterations at different points. Shown: 1.8e-8 (ex721), 8.2e-7
+# (lpa2m_means) and 8.8e-7 (lca2_measurement).
+known_posterior_tolerance <- 2e-6
+# Mplus's saved probabilities of a case as records by latents' profiles: the
+# record's own known class's two patterns (the others are zero).
+saved_posteriors <- function(case) {
+  saved <- mplus_methods$saved[[case]]
+  cprob <- matrix(unlist(saved$cprob), ncol = 4L)
+  cg <- match(known_data[[case]]$g, known_levels(case))
+  stopifnot("Mplus's known class is the grouping column's level" = identical(cg, as.integer(saved$cg)))
+  # CPROB1-CPROB4 are the patterns (1 1), (1 2), (2 1), (2 2).
+  own <- cbind(cprob[cbind(seq_along(cg), 2L * (cg - 1L) + 1L)],
+               cprob[cbind(seq_along(cg), 2L * (cg - 1L) + 2L)])
+  list(posterior = own[, order(class_order[, case]), drop = FALSE],
+       class = class_order[as.integer(saved$c), case], outside = 1 - rowSums(own))
+}
+
+test_that("predict() gives Mplus's saved posterior probabilities and most likely classes", {
+  covers <- c("lpa()", "lca()", "predict.multilpa_known_class()")
+  invisible(lapply(known_cases, \(case) {
+    fit <- known_fits[[case]]
+    saved <- saved_posteriors(case)
+    expect_lt(max(abs(saved$outside)), 1e-9)
+    posterior <- stats::predict(fit, type = "posterior")
+    expect_identical(posterior$row, seq_len(nrow(known_data[[case]])))
+    ours <- cbind(posterior$probability_profile_1, posterior$probability_profile_2)
+    expect_reference(ours, saved$posterior, reference = mplus_methods, covers = covers,
+                     tolerance = known_posterior_tolerance,
+                     quantity = sprintf("posterior probabilities of the profiles, every record, %s", case))
+    # The most likely class, on the records where it is not a near tie in
+    # either program (a posterior within 1e-4 of one half).
+    clear <- abs(saved$posterior[, 1L] - 0.5) > 1e-4
+    modal <- stats::predict(fit, type = "class")
+    expect_reference(modal$profile[clear], saved$class[clear], reference = mplus_methods,
+                     covers = covers, tolerance = 0,
+                     quantity = sprintf("most likely profile, %d of %d records, %s", sum(clear),
+                                        length(clear), case))
+    # New data: the first 60 records scored as new rows.
+    rows <- seq_len(60L)
+    scored <- stats::predict(fit, newdata = known_data[[case]][rows, ], type = "posterior")
+    expect_reference(cbind(scored$probability_profile_1, scored$probability_profile_2),
+                     saved$posterior[rows, ], reference = mplus_methods, covers = covers,
+                     tolerance = known_posterior_tolerance,
+                     quantity = sprintf("posterior probabilities of 60 records given as newdata, %s", case))
+  }))
+})
+
 
 # The joint log density of every record with each profile, from the rows of
 # summary()'s tables: log P(k | h) + sum_j log f(y_j | k, h) over the

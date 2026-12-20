@@ -32,7 +32,9 @@ pattern_results <- function(lines) {
   after <- grep("^[A-Z][A-Z ,]+$", lines)
   block <- lines[(start + 1L):(after[after > start][[1L]] - 1L)]
   pattern <- regmatches(block, regexec("^Latent Class Pattern ([0-9]+) ([0-9]+)$", block))
-  single <- regmatches(block, regexec("^Latent Class C#([0-9]+)$", block))
+  # A section of one latent class variable alone (C#k, or CG#h in the layout
+  # of a model written in parts) holds what the other variable's classes share.
+  single <- regmatches(block, regexec("^Latent Class (CG|C)#([0-9]+)$", block))
   sections <- which(lengths(pattern) > 0L | lengths(single) > 0L |
                       grepl("^Categorical Latent Variables", block))
   blocks <- grep("^ [A-Za-z]", block)
@@ -43,24 +45,28 @@ pattern_results <- function(lines) {
               all(findInterval(rows, sections) > 0L) && all(findInterval(rows, blocks) > 0L))
   section <- sections[findInterval(rows, sections)]
   table <- data.frame(
-    cg = vapply(pattern[section], \(found) if (length(found)) as.integer(found[[2L]]) else NA_integer_,
-                integer(1)),
-    c = vapply(seq_along(section), \(i) {
-      if (length(pattern[[section[[i]]]])) as.integer(pattern[[section[[i]]]][[3L]]) else
-        if (length(single[[section[[i]]]])) as.integer(single[[section[[i]]]][[2L]]) else NA_integer_
+    cg = vapply(section, \(at) {
+      if (length(pattern[[at]])) as.integer(pattern[[at]][[2L]]) else
+        if (length(single[[at]]) && single[[at]][[2L]] == "CG") as.integer(single[[at]][[3L]]) else
+          NA_integer_
+    }, integer(1)),
+    c = vapply(section, \(at) {
+      if (length(pattern[[at]])) as.integer(pattern[[at]][[3L]]) else
+        if (length(single[[at]]) && single[[at]][[2L]] == "C") as.integer(single[[at]][[3L]]) else
+          NA_integer_
     }, integer(1)),
     block = trimws(block[blocks[findInterval(rows, blocks)]]),
     parameter = vapply(values[rows], `[[`, character(1), 2L),
     estimate = as.numeric(vapply(values[rows], `[[`, character(1), 3L)),
     standard_error = as.numeric(vapply(values[rows], `[[`, character(1), 4L)),
     stringsAsFactors = FALSE)
-  # A section of a class of `c` alone holds what the known classes share: its
-  # rows are repeated for each known class.
-  shared <- is.na(table$cg) & !is.na(table$c)
-  known <- sort(unique(table$cg[!is.na(table$cg)]))
-  if (length(known) == 0L) known <- 1:2
-  rbind(table[!is.na(table$cg), ],
-        do.call(rbind, lapply(known, \(h) transform(table[shared, ], cg = h))))
+  # The rows of a section of one variable alone are repeated for each class
+  # of the other.
+  across_known <- is.na(table$cg) & !is.na(table$c)
+  across_latent <- !is.na(table$cg) & is.na(table$c)
+  rbind(table[!is.na(table$cg) & !is.na(table$c), ],
+        do.call(rbind, lapply(1:2, \(h) transform(table[across_known, ], cg = h))),
+        do.call(rbind, lapply(1:2, \(k) transform(table[across_latent, ], c = k))))
 }
 
 #' One case of the kit
@@ -82,12 +88,13 @@ read_case <- function(case) {
   saved <- if (has_saved) {
     # The saved file: its variables are listed under "Order and format of variables".
     order_at <- grep("Order and format of variables", lines)[[1L]]
-    listed <- regmatches(lines[order_at + seq_len(40L)],
-                         regexec("^ +(\\S+) +F[0-9.]+$", lines[order_at + seq_len(40L)]))
+    format_at <- grep("Save file format", lines)[[1L]]
+    listing <- lines[(order_at + 1L):(format_at - 1L)]
+    listed <- regmatches(listing, regexec("^ +(\\S+) +[FI][0-9.]+$", listing))
     columns <- vapply(listed[lengths(listed) > 0L], `[[`, character(1), 2L)
     table <- utils::read.table(saved_file, col.names = columns, na.strings = "*")
     list(columns = columns, cprob = unname(as.matrix(table[grep("^CPROB", columns)])),
-         cg = table$CG, c = table$C)
+         cg = table$MLCCG, c = table$MLCC)
   }
   list(
     fit = data.frame(case = case, output = if (has_saved) "Mplus 9.1.1" else version_of(lines),
