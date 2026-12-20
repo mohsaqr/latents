@@ -97,3 +97,53 @@ test_that("the membership regression with dif matches Latent GOLD's dif option",
                      note = "vcov_type = \"observed\" against the model-based errors, \"robust\" against the robust ones.")
   }
 })
+
+test_that("the rows subset() takes of a step-three table are Latent GOLD's", {
+  covers <- "subset.latents_step_three()"
+  # Class means (step3 modal bch, no weights): every class but the first.
+  means <- reference$means
+  means <- means[means$standard_errors == "robust" & means$ipw == "none", , drop = FALSE]
+  invisible(lapply(unique(means$case), function(case) {
+    expected <- means[means$case == case, , drop = FALSE]
+    expected <- expected[expected$class != expected$class[[1L]], , drop = FALSE]
+    table <- three_step(fits[[case]], case_data[[case]], "y", vcov_type = "independent")
+    others <- expected$class
+    rows <- subset(table, class %in% others, select = c(class, estimate, standard_error))
+    expect_s3_class(rows, "latents_step_three")
+    expect_identical(nrow(rows), nrow(expected))
+    hit <- match(expected$class, rows$class)
+    expect_reference(rows$estimate[hit], expected$estimate, reference = "Latent GOLD",
+                     covers = covers, key = paste0("class_", expected$class),
+                     quantity = sprintf("%s: class means of y in the rows subset() keeps", case),
+                     tolerance = max(expected$tolerance_estimate), measure = "absolute",
+                     note = "three_step() table of the BCH class means, the first class dropped by subset().")
+    expect_reference(rows$standard_error[hit], expected$standard_error, reference = "Latent GOLD",
+                     covers = covers, key = paste0("class_", expected$class),
+                     quantity = sprintf("%s: robust standard errors in the rows subset() keeps", case),
+                     tolerance = max(expected$tolerance_error), measure = "absolute",
+                     note = "latents' vcov_type = \"independent\"; Latent GOLD's robust errors, both with n / (n - 1).")
+  }))
+  # Membership logits (step3 modal ml with dif = g): the rows of the covariate z.
+  membership <- reference$membership
+  membership <- membership[membership$model == "dif" & membership$standard_errors == "robust" &
+                             membership$term == "z", , drop = FALSE]
+  invisible(lapply(unique(membership$case), function(case) {
+    expected <- membership[membership$case == case, , drop = FALSE]
+    table <- r3step(fits[[case]], case_data[[case]], c("z", "g"), dif = "g", vcov_type = "robust")
+    rows <- subset(table, term == "z")
+    expect_s3_class(rows, "latents_step_three")
+    expect_identical(unique(as.character(rows$term)), "z")
+    hit <- match(paste0("profile_", expected$class), rows$outcome)
+    expect_reference(rows$estimate[hit], expected$estimate, reference = "Latent GOLD",
+                     covers = covers, key = paste(expected$class, expected$term),
+                     quantity = sprintf("%s: membership logits of z in the rows subset() keeps", case),
+                     tolerance = max(expected$tolerance_estimate), measure = "absolute",
+                     note = "Latent GOLD step3 modal ml with dif = g on latents' posteriors, logits against the last class.")
+    expect_reference(rows$standard_error[hit], expected$standard_error, reference = "Latent GOLD",
+                     covers = covers, key = paste(expected$class, expected$term),
+                     quantity = sprintf("%s: robust standard errors of the logits of z in the rows subset() keeps",
+                                        case),
+                     tolerance = max(expected$tolerance_error), measure = "absolute",
+                     note = "vcov_type = \"robust\" against Latent GOLD's robust errors.")
+  }))
+})
