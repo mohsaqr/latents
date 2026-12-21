@@ -1,0 +1,2157 @@
+{
+  "cases": [
+    {
+      "part": "fits",
+      "case": "st1-full",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "fits",
+      "case": "st1-diagonal",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "fits",
+      "case": "st1-equal-df",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVV",
+      "df": "equal",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "fits",
+      "case": "st1-equal-scale",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "EEE",
+      "df": "varying",
+      "variance_model": "equal",
+      "covariance_model": "full"
+    },
+    {
+      "part": "fits",
+      "case": "st2-full",
+      "data": "st2",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "fits",
+      "case": "st2-diagonal",
+      "data": "st2",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVI-normal",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVI-normal",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVI-t",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVI-t",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVI-skewnormal",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVI-skewnormal",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVI-skewt",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVI-skewt",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVV-normal",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "normal",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVV-normal",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "normal",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVV-t",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVV-t",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVV-skewnormal",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "skew_normal",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVV-skewnormal",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "skew_normal",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-1-VVV-skewt",
+      "data": "og1",
+      "n_profiles": 1,
+      "distribution": "skew_t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og1-2-VVV-skewt",
+      "data": "og1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVV",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "full"
+    },
+    {
+      "part": "grid",
+      "case": "og2-1-VVI-normal",
+      "data": "og2",
+      "n_profiles": 1,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-2-VVI-normal",
+      "data": "og2",
+      "n_profiles": 2,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-1-VVI-t",
+      "data": "og2",
+      "n_profiles": 1,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-2-VVI-t",
+      "data": "og2",
+      "n_profiles": 2,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-1-VVI-skewnormal",
+      "data": "og2",
+      "n_profiles": 1,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-2-VVI-skewnormal",
+      "data": "og2",
+      "n_profiles": 2,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-1-VVI-skewt",
+      "data": "og2",
+      "n_profiles": 1,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "og2-2-VVI-skewt",
+      "data": "og2",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-1-VVI-normal",
+      "data": "st1",
+      "n_profiles": 1,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-2-VVI-normal",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-1-VVI-t",
+      "data": "st1",
+      "n_profiles": 1,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-2-VVI-t",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-1-VVI-skewnormal",
+      "data": "st1",
+      "n_profiles": 1,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-2-VVI-skewnormal",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_normal",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-1-VVI-skewt",
+      "data": "st1",
+      "n_profiles": 1,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    },
+    {
+      "part": "grid",
+      "case": "st1-2-VVI-skewt",
+      "data": "st1",
+      "n_profiles": 2,
+      "distribution": "skew_t",
+      "model": "VVI",
+      "df": "varying",
+      "variance_model": "varying",
+      "covariance_model": "diagonal"
+    }
+  ],
+  "fit": [
+    {
+      "case": "st1-full",
+      "log_likelihood": -2025.2304,
+      "n_parameters": 27,
+      "bic": 4212.2303,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-diagonal",
+      "log_likelihood": -2027.2092,
+      "n_parameters": 21,
+      "bic": 4180.2392,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-equal-df",
+      "log_likelihood": -2025.3995,
+      "n_parameters": 26,
+      "bic": 4206.5771,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-equal-scale",
+      "log_likelihood": -2027.384,
+      "n_parameters": 21,
+      "bic": 4180.5887,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st2-full",
+      "log_likelihood": -2371.3031,
+      "n_parameters": 27,
+      "bic": 4910.4005,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st2-diagonal",
+      "log_likelihood": -2373.6877,
+      "n_parameters": 21,
+      "bic": 4877.8821,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVI-normal",
+      "log_likelihood": -1876.3743,
+      "n_parameters": 4,
+      "bic": 3777.607,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVI-normal",
+      "log_likelihood": -1642.9731,
+      "n_parameters": 9,
+      "bic": 3341.8776,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVI-t",
+      "log_likelihood": -1807.5286,
+      "n_parameters": 5,
+      "bic": 3646.1303,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVI-t",
+      "log_likelihood": -1625.892,
+      "n_parameters": 11,
+      "bic": 3320.1447,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVI-skewnormal",
+      "log_likelihood": -1565.2677,
+      "n_parameters": 6,
+      "bic": 3167.823,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVI-skewnormal",
+      "log_likelihood": -1547.3986,
+      "n_parameters": 13,
+      "bic": 3175.587,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVI-skewt",
+      "log_likelihood": -1552.2427,
+      "n_parameters": 7,
+      "bic": 3147.9876,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVI-skewt",
+      "log_likelihood": -1545.5129,
+      "n_parameters": 15,
+      "bic": 3184.245,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": true,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVV-normal",
+      "log_likelihood": -1625.2926,
+      "n_parameters": 5,
+      "bic": 3281.6583,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVV-normal",
+      "log_likelihood": -1558.5765,
+      "n_parameters": 11,
+      "bic": 3185.5138,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVV-t",
+      "log_likelihood": -1608.7164,
+      "n_parameters": 6,
+      "bic": 3254.7205,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVV-t",
+      "log_likelihood": -1555.7184,
+      "n_parameters": 13,
+      "bic": 3192.2267,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVV-skewnormal",
+      "log_likelihood": -1564.0711,
+      "n_parameters": 7,
+      "bic": 3171.6445,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVV-skewnormal",
+      "log_likelihood": -1548.4116,
+      "n_parameters": 15,
+      "bic": 3190.0422,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-1-VVV-skewt",
+      "log_likelihood": -1551.8374,
+      "n_parameters": 8,
+      "bic": 3153.3917,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og1-2-VVV-skewt",
+      "log_likelihood": -1545.9776,
+      "n_parameters": 17,
+      "bic": 3197.6035,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": true,
+      "digits": 8
+    },
+    {
+      "case": "og2-1-VVI-normal",
+      "log_likelihood": -3432.5034,
+      "n_parameters": 6,
+      "bic": 6903.3883,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og2-2-VVI-normal",
+      "log_likelihood": -2917.8989,
+      "n_parameters": 13,
+      "bic": 5918.9578,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og2-1-VVI-t",
+      "log_likelihood": null,
+      "n_parameters": null,
+      "bic": null,
+      "terminated_normally": false,
+      "stopped": true,
+      "replicated": false,
+      "flagged": false,
+      "digits": 3
+    },
+    {
+      "case": "og2-2-VVI-t",
+      "log_likelihood": -2900.9108,
+      "n_parameters": 15,
+      "bic": 5897.7755,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": true,
+      "digits": 8
+    },
+    {
+      "case": "og2-1-VVI-skewnormal",
+      "log_likelihood": -3140.0234,
+      "n_parameters": 9,
+      "bic": 6337.6191,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og2-2-VVI-skewnormal",
+      "log_likelihood": -2668.4644,
+      "n_parameters": 19,
+      "bic": 5458.4706,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og2-1-VVI-skewt",
+      "log_likelihood": -3123.3698,
+      "n_parameters": 10,
+      "bic": 6310.7089,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "og2-2-VVI-skewt",
+      "log_likelihood": -2667.5017,
+      "n_parameters": 21,
+      "bic": 5469.339,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-1-VVI-normal",
+      "log_likelihood": -2657.8668,
+      "n_parameters": 6,
+      "bic": 5351.6824,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-2-VVI-normal",
+      "log_likelihood": -2224.6325,
+      "n_parameters": 13,
+      "bic": 4527.154,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-1-VVI-t",
+      "log_likelihood": -2656.3641,
+      "n_parameters": 7,
+      "bic": 5354.6684,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-2-VVI-t",
+      "log_likelihood": null,
+      "n_parameters": null,
+      "bic": null,
+      "terminated_normally": false,
+      "stopped": true,
+      "replicated": false,
+      "flagged": false,
+      "digits": 3
+    },
+    {
+      "case": "st1-1-VVI-skewnormal",
+      "log_likelihood": -2357.778,
+      "n_parameters": 9,
+      "bic": 4769.4792,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-2-VVI-skewnormal",
+      "log_likelihood": -2090.7256,
+      "n_parameters": 19,
+      "bic": 4295.289,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-1-VVI-skewt",
+      "log_likelihood": -2299.8577,
+      "n_parameters": 10,
+      "bic": 4659.63,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    },
+    {
+      "case": "st1-2-VVI-skewt",
+      "log_likelihood": -2027.2092,
+      "n_parameters": 21,
+      "bic": 4180.2392,
+      "terminated_normally": true,
+      "stopped": false,
+      "replicated": true,
+      "flagged": false,
+      "digits": 8
+    }
+  ],
+  "parameters": [
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.078656785
+    },
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.13297248
+    },
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.041082794
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.36408978
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.050177779
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.61695768
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.03863071
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.0037725821
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.53403757
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.9329208
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.67947303
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.0037159062
+    },
+    {
+      "case": "st1-full",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 6.466059
+    },
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.8117586
+    },
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 5.0637354
+    },
+    {
+      "case": "st1-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.8460382
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.4545209
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.10453209
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.47566315
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.11555749
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.12566478
+    },
+    {
+      "case": "st1-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.64197713
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.2859214
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.083639144
+    },
+    {
+      "case": "st1-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.8440902
+    },
+    {
+      "case": "st1-full",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 5.2845592
+    },
+    {
+      "case": "st1-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.496554441791852
+    },
+    {
+      "case": "st1-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.503445558208148
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.08748425
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.077231728
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.072381457
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.3587772
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.58729178
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.53438466
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.9450791
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.74981442
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.034214242
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 6.4541617
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.9102335
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 4.9221597
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.9250732
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.35565168
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.47077912
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.55328543
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.4008727
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.092001826
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.930635
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 5.346777
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.497709009482974
+    },
+    {
+      "case": "st1-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.502290990517026
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.061579399
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.12567913
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.035050767
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.37061743
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.047083311
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.60518085
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.039512382
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.0036869524
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.52376531
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.8936966
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.68304742
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.011699461
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 5.7713086
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.8214749
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 5.0621983
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.8615003
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.45660096
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.10558499
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.48260952
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.11030153
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.12857709
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.640324
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.3064517
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.080681855
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.8729641
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 5.7713086
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.497773365119428
+    },
+    {
+      "case": "st1-equal-df",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.502226634880572
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -0.085682859
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.015595916
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -0.062250994
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.36955306
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.042749408
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.50972103
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.0056512497
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.016002853
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.5276412
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.9177305
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.81009612
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.023243138
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 6.1867073
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 5.9067809
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 4.9625988
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": -4.9472322
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.36955306
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.042749408
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.50972103
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.0056512497
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": 0.016002853
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.5276412
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -1.4086175
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 0.038930893
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.9758524
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 5.5052002
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.49645136858467
+    },
+    {
+      "case": "st1-equal-scale",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.50354863141533
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.091152175
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.12090842
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.19156347
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.20686052
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": -0.0095092903
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.31537413
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": -0.065083227
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.041835947
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.442834
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.5201979
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.95262654
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.9013549
+    },
+    {
+      "case": "st2-full",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.27627
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 7.1444886
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -6.1521812
+    },
+    {
+      "case": "st2-full",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 5.9924477
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.25413487
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "b",
+      "estimate": 0.069082477
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.311892
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "c",
+      "estimate": 0.05211146
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "c",
+      "estimate": -0.047378787
+    },
+    {
+      "case": "st2-full",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.27732341
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -2.1408336
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 1.6550168
+    },
+    {
+      "case": "st2-full",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.0095055
+    },
+    {
+      "case": "st2-full",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 13.157003
+    },
+    {
+      "case": "st2-full",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.438258273686594
+    },
+    {
+      "case": "st2-full",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.561741726313406
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 0.11786354
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.086111956
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.21974461
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.24917133
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.27962993
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.48618777
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 1.4767696
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -0.99009121
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 1,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 1.8539325
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "df",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 3.2503609
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": 7.0744146
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": -6.0695936
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "location",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 6.0508704
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": "a",
+      "estimate": 0.29948998
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": "b",
+      "estimate": 0.37607766
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "scale",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": "c",
+      "estimate": 0.30683268
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "a",
+      "indicator_2": null,
+      "estimate": -2.0534239
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "b",
+      "indicator_2": null,
+      "estimate": 1.5549316
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "skew",
+      "class": 2,
+      "indicator": "c",
+      "indicator_2": null,
+      "estimate": 0.93666231
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "df",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 11.753848
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "proportion",
+      "class": 1,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.437579206442974
+    },
+    {
+      "case": "st2-diagonal",
+      "parameter": "proportion",
+      "class": 2,
+      "indicator": null,
+      "indicator_2": null,
+      "estimate": 0.562420793557026
+    }
+  ],
+  "inputs": {
+    "st1-full": "TITLE: st1-full;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c;\n  b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-full-results.dat;",
+    "st1-diagonal": "TITLE: st1-diagonal;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-diagonal-results.dat;",
+    "st1-equal-df": "TITLE: st1-equal-df;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c;\n  b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF} (d);\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF} (d);\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-equal-df-results.dat;",
+    "st1-equal-scale": "TITLE: st1-equal-scale;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c;\n  b WITH c;\n  %k#1%\n  [a b c];\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-equal-scale-results.dat;",
+    "st2-full": "TITLE: st2-full;\nDATA: FILE = st2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b c;\n  b WITH c;\n  %k#1%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  a WITH b c;\n  b WITH c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st2-full-results.dat;",
+    "st2-diagonal": "TITLE: st2-diagonal;\nDATA: FILE = st2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st2-diagonal-results.dat;",
+    "og1-1-VVI-normal": "TITLE: og1-1-VVI-normal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVI-normal-results.dat;",
+    "og1-2-VVI-normal": "TITLE: og1-2-VVI-normal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  %k#2%\n  [a b];\n  a b;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVI-normal-results.dat;",
+    "og1-1-VVI-t": "TITLE: og1-1-VVI-t;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVI-t-results.dat;",
+    "og1-2-VVI-t": "TITLE: og1-2-VVI-t;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {DF};\n  %k#2%\n  [a b];\n  a b;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVI-t-results.dat;",
+    "og1-1-VVI-skewnormal": "TITLE: og1-1-VVI-skewnormal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {a b};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVI-skewnormal-results.dat;",
+    "og1-2-VVI-skewnormal": "TITLE: og1-2-VVI-skewnormal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {a b};\n  %k#2%\n  [a b];\n  a b;\n  {a b};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVI-skewnormal-results.dat;",
+    "og1-1-VVI-skewt": "TITLE: og1-1-VVI-skewt;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {a b};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVI-skewt-results.dat;",
+    "og1-2-VVI-skewt": "TITLE: og1-2-VVI-skewt;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b];\n  a b;\n  {a b};\n  {DF};\n  %k#2%\n  [a b];\n  a b;\n  {a b};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVI-skewt-results.dat;",
+    "og1-1-VVV-normal": "TITLE: og1-1-VVV-normal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVV-normal-results.dat;",
+    "og1-2-VVV-normal": "TITLE: og1-2-VVV-normal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  %k#2%\n  [a b];\n  a b;\n  a WITH b;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVV-normal-results.dat;",
+    "og1-1-VVV-t": "TITLE: og1-1-VVV-t;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVV-t-results.dat;",
+    "og1-2-VVV-t": "TITLE: og1-2-VVV-t;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {DF};\n  %k#2%\n  [a b];\n  a b;\n  a WITH b;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVV-t-results.dat;",
+    "og1-1-VVV-skewnormal": "TITLE: og1-1-VVV-skewnormal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVV-skewnormal-results.dat;",
+    "og1-2-VVV-skewnormal": "TITLE: og1-2-VVV-skewnormal;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\n  %k#2%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVV-skewnormal-results.dat;",
+    "og1-1-VVV-skewt": "TITLE: og1-1-VVV-skewt;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-1-VVV-skewt-results.dat;",
+    "og1-2-VVV-skewt": "TITLE: og1-2-VVV-skewt;\nDATA: FILE = og1.dat;\nVARIABLE: NAMES = a b;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  a WITH b;\n  %k#1%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\n  {DF};\n  %k#2%\n  [a b];\n  a b;\n  a WITH b;\n  {a b};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og1-2-VVV-skewt-results.dat;",
+    "og2-1-VVI-normal": "TITLE: og2-1-VVI-normal;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-1-VVI-normal-results.dat;",
+    "og2-2-VVI-normal": "TITLE: og2-2-VVI-normal;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  %k#2%\n  [a b c];\n  a b c;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-2-VVI-normal-results.dat;",
+    "og2-1-VVI-t": "TITLE: og2-1-VVI-t;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-1-VVI-t-results.dat;",
+    "og2-2-VVI-t": "TITLE: og2-2-VVI-t;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-2-VVI-t-results.dat;",
+    "og2-1-VVI-skewnormal": "TITLE: og2-1-VVI-skewnormal;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-1-VVI-skewnormal-results.dat;",
+    "og2-2-VVI-skewnormal": "TITLE: og2-2-VVI-skewnormal;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-2-VVI-skewnormal-results.dat;",
+    "og2-1-VVI-skewt": "TITLE: og2-1-VVI-skewt;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-1-VVI-skewt-results.dat;",
+    "og2-2-VVI-skewt": "TITLE: og2-2-VVI-skewt;\nDATA: FILE = og2.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = og2-2-VVI-skewt-results.dat;",
+    "st1-1-VVI-normal": "TITLE: st1-1-VVI-normal;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-1-VVI-normal-results.dat;",
+    "st1-2-VVI-normal": "TITLE: st1-2-VVI-normal;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = NORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  %k#2%\n  [a b c];\n  a b c;\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-2-VVI-normal-results.dat;",
+    "st1-1-VVI-t": "TITLE: st1-1-VVI-t;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-1-VVI-t-results.dat;",
+    "st1-2-VVI-t": "TITLE: st1-2-VVI-t;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = TDIST;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-2-VVI-t-results.dat;",
+    "st1-1-VVI-skewnormal": "TITLE: st1-1-VVI-skewnormal;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-1-VVI-skewnormal-results.dat;",
+    "st1-2-VVI-skewnormal": "TITLE: st1-2-VVI-skewnormal;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWNORMAL;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-2-VVI-skewnormal-results.dat;",
+    "st1-1-VVI-skewt": "TITLE: st1-1-VVI-skewt;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (1);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 20 5;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-1-VVI-skewt-results.dat;",
+    "st1-2-VVI-skewt": "TITLE: st1-2-VVI-skewt;\nDATA: FILE = st1.dat;\nVARIABLE: NAMES = a b c;\n  CLASSES = k (2);\nANALYSIS: TYPE = MIXTURE;\n  DISTRIBUTION = SKEWT;\n  ESTIMATOR = ML;\n  PROCESSORS = 1;\n  STARTS = 40 8;\n  CONVERGENCE = 0.00000001;\n  LOGCRITERION = 0.0000000001;\n  RLOGCRITERION = 0.000000000001;\n  MCONVERGENCE = 0.0000001;\n  MITERATIONS = 10000;\nMODEL:\n  %OVERALL%\n  %k#1%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\n  %k#2%\n  [a b c];\n  a b c;\n  {a b c};\n  {DF};\nOUTPUT: TECH1;\nSAVEDATA: RESULTS = st1-2-VVI-skewt-results.dat;"
+  },
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-distribution-grid-mplus.R",
+    "generated_at": "2026-12-21T21:38:58+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/distribution-grid-st1.csv",
+        "sha256": "0be6cae3af29b9d695e4a9ef6de066349f23eaddd704b07cc0b465ef2056d78e"
+      },
+      {
+        "path": "tests/equivalence/data/distribution-grid-st2.csv",
+        "sha256": "564160df11a4cdbbef13c4c6b471baaccb7e33697b6a7b99621dc3b4e423c0c3"
+      },
+      {
+        "path": "tests/equivalence/data/distribution-grid-og1.csv",
+        "sha256": "5d3e3e0dcac75d4e95e7df879d33b1cf25d61a741f9bb8b86557342b73364dbd"
+      },
+      {
+        "path": "tests/equivalence/data/distribution-grid-og2.csv",
+        "sha256": "a257bf7be416197b97ff30b21f316b423a1a95e0371ba71aaa4170a6ba12c673"
+      }
+    ],
+    "source": "Mplus 9.1.1 (full), TYPE = MIXTURE, ESTIMATOR = ML, DISTRIBUTION = NORMAL, TDIST, SKEWNORMAL and SKEWT, STARTS = 40 8 (20 5 with one class); statistics and estimates from SAVEDATA RESULTS (8 significant digits); inputs in `inputs`, written and run by the generating script"
+  }
+}
