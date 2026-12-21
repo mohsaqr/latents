@@ -185,6 +185,9 @@
     },
     "glmnet": {
       "authority": "open-source"
+    },
+    "effectsize": {
+      "authority": "open-source"
     }
   },
   "related": {

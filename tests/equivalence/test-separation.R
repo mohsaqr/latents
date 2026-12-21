@@ -138,3 +138,120 @@ test_that("the intervals cover the effect sizes that generated the data", {
                    quantity = "coverage of the 95% interval over 200 data sets, n = 400",
                    tolerance = 0.05, measure = "absolute")
 })
+
+# ---- effectsize ---------------------------------------------------------------
+# effectsize::cohens_d(pooled_sd = TRUE) and effectsize::mahalanobis_d(
+# pooled_cov = TRUE) (Ben-Shachar, Ludecke and Makowski, 2020) are functions
+# of two samples. Two samples of 60 rows are made whose means and covariance
+# matrices are exactly those of the two profiles (MASS::mvrnorm(empirical =
+# TRUE)); with equal sizes the pooled variance is the mean of the two, the
+# denominator of get_results(fit, "separation"). Tolerance 1e-8 relative:
+# the moments of the samples are the profiles' to rounding error.
+test_that("effect sizes are effectsize's Cohen's d and Mahalanobis D of samples with the profiles' moments", {
+  skip_without_reference(c("effectsize", "MASS"))
+  invisible(lapply(names(separation_fits), \(name) {
+    entry <- separation_fits[[name]]
+    profiles <- entry$case$profiles
+    dimension <- ncol(entry$data)
+    parts <- gm_unpack(gm_theta_of_fit(entry$fit, entry$shared, entry$full), profiles, dimension,
+                       entry$shared, entry$full)
+    samples <- withr::with_seed(20261221, lapply(seq_len(profiles), \(profile) {
+      MASS::mvrnorm(60L, parts$means[profile, ], gm_covariance(parts, profile, dimension), empirical = TRUE)
+    }))
+    pairs <- utils::combn(profiles, 2L)
+    reference <- unlist(lapply(seq_len(ncol(pairs)), \(pair) {
+      from <- samples[[pairs[1L, pair]]]
+      to <- samples[[pairs[2L, pair]]]
+      c(vapply(seq_len(dimension), \(j) {
+        effectsize::cohens_d(to[, j], from[, j], pooled_sd = TRUE, ci = NULL)$Cohens_d
+      }, numeric(1)),
+      effectsize::mahalanobis_d(as.data.frame(to), as.data.frame(from), pooled_cov = TRUE, ci = NULL)$Mahalanobis_D)
+    }))
+    expect_reference(entry$table$estimate, reference, reference = "effectsize", covers = covers,
+                     quantity = sprintf("standardised mean differences and Mahalanobis distances, %s", name),
+                     tolerance = 1e-8, measure = "relative")
+  }))
+})
+
+# ---- bootstrap intervals --------------------------------------------------------
+# mclust::MclustBootstrap(type = "bs") resamples the rows and refits each
+# resample by me() from the posteriors of the maximum (no label switching);
+# the effect sizes of every replicate give a bootstrap standard error and a
+# percentile interval. Tolerances, fixed before the first run (kit
+# equivalence/separation-effect-sizes, 2026-12-14, and this file's header):
+#   standard error   the delta-method error within 25% of the bootstrap
+#                    standard deviation (a first-order error against a
+#                    resampled one, 1999 resamples)
+#   limits           each delta-method limit within 0.75 bootstrap standard
+#                    deviations of the percentile limit: the delta interval is
+#                    symmetric (or log-symmetric), the percentile one follows
+#                    the skewness of the replicates
+# Fits whose profiles are well apart (faithful, iris with two profiles): a
+# resample's refit stays at the same pair of profiles.
+test_that("delta-method errors and intervals agree with mclust's bootstrap of the effect sizes", {
+  skip_on_cran()
+  skip_without_reference("mclust")
+  invisible(lapply(c("faithful_vvv", "iris_vvi"), \(name) {
+    entry <- separation_fits[[name]]
+    profiles <- entry$case$profiles
+    dimension <- ncol(entry$data)
+    theta <- gm_theta_of_fit(entry$fit, entry$shared, entry$full)
+    whole <- mclust_em(entry$case$model)(data = entry$data, z = gm_posterior(theta, entry$data, profiles,
+                                                                           entry$shared, entry$full),
+                                         control = mclust_tight())
+    object <- do.call(mclust::Mclust, list(data = entry$data, G = profiles, modelNames = entry$case$model,
+                                           verbose = FALSE), envir = asNamespace("mclust"))
+    object$z <- whole$z
+    object$parameters <- whole$parameters
+    object$loglik <- whole$loglik
+    object$control <- mclust::emControl(tol = c(1e-10, 1e-10))
+    boot <- withr::with_seed(20261221, mclust::MclustBootstrap(object, nboot = 1999L, type = "bs",
+                                                               verbose = FALSE))
+    replicates <- t(vapply(seq_len(dim(boot$pro)[[1L]]), \(b) {
+      # Means as indicators by profiles, the layout of an mclust fit.
+      parameters <- list(pro = boot$pro[b, ], mean = boot$mean[b, , ],
+                         variance = list(sigma = boot$variance[b, , , ]))
+      gm_separation(gm_theta_of_mclust(parameters, entry$shared, entry$full), profiles, dimension,
+                    entry$shared, entry$full)
+    }, numeric(nrow(entry$table))))
+    replicates <- replicates[stats::complete.cases(replicates), , drop = FALSE]
+    spread <- apply(replicates, 2L, stats::sd)
+    low <- apply(replicates, 2L, stats::quantile, probs = 0.025, names = FALSE)
+    high <- apply(replicates, 2L, stats::quantile, probs = 0.975, names = FALSE)
+    labels <- ifelse(entry$table$measure == "smd", entry$table$indicator, "mahalanobis")
+    # The bootstrap does not assume normal profiles; neither does the
+    # sandwich. The observed information does: on iris the petal width of
+    # setosa (recorded to 0.1, 0.1 to 0.6) has a variance whose sampling
+    # error the normal model overstates, and the error and lower limit of
+    # that indicator's difference are outside the bounds (found in the first
+    # run, 2026-12-21; the bounds were not changed).
+    normal_theory <- identical(name, "iris_vvi")
+    invisible(lapply(c("robust", "observed"), \(type) {
+      table <- get_results(entry$fit, "separation", vcov_type = type)
+      judge <- function(actual, expected, quantity, tolerance, measure, known) {
+        if (known) {
+          expect_known_difference(
+            actual, expected, reference = "mclust", covers = covers, key = labels, quantity = quantity,
+            tolerance = tolerance, measure = measure,
+            reason = paste("The observed information takes the profiles as normal; the petal width of setosa",
+                           "is not (ten distinct values), and the bootstrap and the sandwich do not assume it."),
+            agrees_with = "vcov_type = \"robust\"")
+        } else {
+          expect_reference(actual, expected, reference = "mclust", covers = covers, key = labels,
+                           quantity = quantity, tolerance = tolerance, measure = measure)
+        }
+      }
+      known <- normal_theory && identical(type, "observed")
+      judge(table$standard_error, spread,
+            sprintf("delta-method standard errors (%s) against the bootstrap standard deviation, %s", type, name),
+            0.25, "relative", known)
+      # In units of the bootstrap standard deviation.
+      judge((table$conf_low - low) / spread, rep(0, length(low)),
+            sprintf("lower 95%% limit (%s) less the bootstrap percentile limit, in bootstrap standard deviations, %s",
+                    type, name), 0.75, "absolute", known)
+      judge((table$conf_high - high) / spread, rep(0, length(high)),
+            sprintf("upper 95%% limit (%s) less the bootstrap percentile limit, in bootstrap standard deviations, %s",
+                    type, name), 0.75, "absolute", FALSE)
+    }))
+  }))
+})

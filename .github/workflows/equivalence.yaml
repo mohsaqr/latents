@@ -76,6 +76,7 @@ jobs:
             any::nlme
             any::lme4
             any::psych
+            any::effectsize
             any::multilevel
             any::misty
             any::mvtnorm
