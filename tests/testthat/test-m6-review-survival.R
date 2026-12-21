@@ -445,7 +445,9 @@ test_that("classes are numbered by size whatever the seed, and take labels (find
 # ---- Finding 20 --------------------------------------------------------------
 test_that("every abbreviation of an earlier family still names it (finding 20)", {
   choices <- eval(formals(mixture_regression)$family)
-  earlier <- setdiff(choices, .survmix_families())
+  # "beta" came after the survival families and is no earlier family:
+  # "b" still names "binomial".
+  earlier <- setdiff(choices, c(.survmix_families(), "beta"))
   expect_identical(earlier, c("gaussian", "binomial", "poisson", "negative_binomial",
                               "zero_inflated_poisson", "zero_inflated_negative_binomial",
                               "ordinal", "censored_normal", "nominal", "two_part"))
