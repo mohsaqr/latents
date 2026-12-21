@@ -1,0 +1,3799 @@
+{
+  "fit": [
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "log_likelihood": -440.0271,
+      "n_parameters": 9,
+      "n": 319
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13,
+      "n": 1202
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "log_likelihood": -504.4677,
+      "n_parameters": 9,
+      "n": 216
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "log_likelihood": -440.0271,
+      "n_parameters": 9,
+      "n": 319
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "log_likelihood": -2364.1372,
+      "n_parameters": 20,
+      "n": 145
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "log_likelihood": -1130.264,
+      "n_parameters": 11,
+      "n": 272
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "log_likelihood": -361.4255,
+      "n_parameters": 18,
+      "n": 150
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "log_likelihood": -386.1853,
+      "n_parameters": 17,
+      "n": 150
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "log_likelihood": -504.4677,
+      "n_parameters": 9,
+      "n": 216
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "log_likelihood": -1130.264,
+      "n_parameters": 11,
+      "n": 272
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13,
+      "n": 1202
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "log_likelihood": -386.1853,
+      "n_parameters": 17,
+      "n": 150
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "log_likelihood": -504.4677,
+      "n_parameters": 9,
+      "n": 216
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "log_likelihood": -440.0271,
+      "n_parameters": 9,
+      "n": 319
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "log_likelihood": -2364.1372,
+      "n_parameters": 20,
+      "n": 145
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "log_likelihood": -1130.264,
+      "n_parameters": 11,
+      "n": 272
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13,
+      "n": 1202
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "log_likelihood": -361.4255,
+      "n_parameters": 18,
+      "n": 150
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "log_likelihood": -386.1853,
+      "n_parameters": 17,
+      "n": 150
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "log_likelihood": -504.4677,
+      "n_parameters": 9,
+      "n": 216
+    }
+  ],
+  "errors": [
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1606,
+      "se": 0.0774
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8394,
+      "se": 0.0774
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.4231,
+      "se": 0.1814
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.9834,
+      "se": 0.0301
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.5769,
+      "se": 0.1814
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.0166,
+      "se": 0.0301
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.4109,
+      "se": 0.1763
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.9708,
+      "se": 0.0319
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.5891,
+      "se": 0.1763
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.0292,
+      "se": 0.0319
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.784,
+      "se": 0.085
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.9629,
+      "se": 0.0144
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.216,
+      "se": 0.085
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.0371,
+      "se": 0.0144
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.6236,
+      "se": 0.0965
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.818,
+      "se": 0.0262
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.3764,
+      "se": 0.0965
+    },
+    {
+      "case": "cheating",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.182,
+      "se": 0.0262
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8077,
+      "se": 0.0373
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1923,
+      "se": 0.0373
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.8953,
+      "se": 0.0181
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.2154,
+      "se": 0.1021
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.0579,
+      "se": 0.0099
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.2066,
+      "se": 0.0399
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.0468,
+      "se": 0.0134
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.578,
+      "se": 0.0856
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.6367,
+      "se": 0.0268
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.0297,
+      "se": 0.0509
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.3633,
+      "se": 0.0268
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.9703,
+      "se": 0.0509
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.8327,
+      "se": 0.0131
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.7422,
+      "se": 0.0351
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.1673,
+      "se": 0.0131
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.2578,
+      "se": 0.0351
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.884,
+      "se": 0.013
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.6478,
+      "se": 0.0413
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.1043,
+      "se": 0.0116
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.2498,
+      "se": 0.0351
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.0117,
+      "se": 0.0045
+    },
+    {
+      "case": "gss82",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.1024,
+      "se": 0.0238
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2792,
+      "se": 0.0565
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.7208,
+      "se": 0.0565
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.0068,
+      "se": 0.0258
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.2864,
+      "se": 0.04
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.9932,
+      "se": 0.0258
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.7136,
+      "se": 0.04
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.0602,
+      "se": 0.065
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.6704,
+      "se": 0.049
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.9398,
+      "se": 0.065
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.3296,
+      "se": 0.049
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.0735,
+      "se": 0.0629
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.646,
+      "se": 0.0486
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.9265,
+      "se": 0.0629
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.354,
+      "se": 0.0486
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.2309,
+      "se": 0.0929
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.8676,
+      "se": 0.0383
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.7691,
+      "se": 0.0929
+    },
+    {
+      "case": "values",
+      "variant": "expected",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.1324,
+      "se": 0.0383
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1606,
+      "se": 0.0883
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8394,
+      "se": 0.0883
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.4231,
+      "se": 0.2005
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.9834,
+      "se": 0.0317
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.5769,
+      "se": 0.2005
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.0166,
+      "se": 0.0317
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.4109,
+      "se": 0.1927
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.9708,
+      "se": 0.0334
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.5891,
+      "se": 0.1927
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.0292,
+      "se": 0.0334
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.784,
+      "se": 0.0925
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.9629,
+      "se": 0.0159
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.216,
+      "se": 0.0925
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.0371,
+      "se": 0.0159
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.6236,
+      "se": 0.1143
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.818,
+      "se": 0.0269
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.3764,
+      "se": 0.1143
+    },
+    {
+      "case": "cheating",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.182,
+      "se": 0.0269
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.5373,
+      "se": 0.0477
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2793,
+      "se": 0.0448
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 3,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1834,
+      "se": 0.0333
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 90.6798,
+      "se": 0.902
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 105.2155,
+      "se": 2.8362
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 239.2108,
+      "se": 15.4795
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 356.1956,
+      "se": 6.4126
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 501.3714,
+      "se": 23.0841
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 1141.4399,
+      "se": 59.4777
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 164.3029,
+      "se": 6.331
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 300.4503,
+      "se": 26.385
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 75.9552,
+      "se": 9.5306
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 53.5487,
+      "se": 9.3495
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 185.1595,
+      "se": 60.3671
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 4647.0816,
+      "se": 828.875
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 1966.7971,
+      "se": 406.3347
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 12777.8043,
+      "se": 6272.497
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 64691.5523,
+      "se": 11799.7155
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 2474.7847,
+      "se": 441.8613
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 23936.3154,
+      "se": 6317.8428
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 2059.1962,
+      "se": 450.4003
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3559,
+      "se": 0.0292
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6441,
+      "se": 0.0292
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 2.0364,
+      "se": 0.0289
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 4.2897,
+      "se": 0.0321
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 54.4785,
+      "se": 0.6017
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 79.9681,
+      "se": 0.4625
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.0692,
+      "se": 0.0143
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.17,
+      "se": 0.0191
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 33.6973,
+      "se": 4.395
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 36.0462,
+      "se": 4.1494
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "covariance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.4352,
+      "se": 0.1702
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "jackknife",
+      "parameter": "covariance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.9406,
+      "se": 0.2556
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3659,
+      "se": 0.0959
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3333,
+      "se": 0.0386
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 3,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3007,
+      "se": 0.0984
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.9201,
+      "se": 0.0823
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.006,
+      "se": 0.0502
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 6.678,
+      "se": 0.2651
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 2.7478,
+      "se": 0.0532
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.428,
+      "se": 0.054
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.0232,
+      "se": 0.0884
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 4.3266,
+      "se": 0.194
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 1.462,
+      "se": 0.0247
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 5.611,
+      "se": 0.2562
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 1.3523,
+      "se": 0.1286
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.246,
+      "se": 0.015
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 2.0699,
+      "se": 0.0918
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.2357,
+      "se": 0.0593
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1075,
+      "se": 0.0152
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.1874,
+      "se": 0.0341
+    },
+    {
+      "case": "iris_eei",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.0377,
+      "se": 0.0146
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6667,
+      "se": 0.0386
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3333,
+      "se": 0.0386
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 6.262,
+      "se": 0.0664
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.006,
+      "se": 0.0502
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 2.872,
+      "se": 0.0333
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.428,
+      "se": 0.054
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 4.906,
+      "se": 0.0827
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 1.462,
+      "se": 0.0247
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 1.676,
+      "se": 0.0425
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.246,
+      "se": 0.015
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.435,
+      "se": 0.0603
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.1218,
+      "se": 0.023
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1096,
+      "se": 0.0173
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1408,
+      "se": 0.0342
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.6748,
+      "se": 0.0877
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.0296,
+      "se": 0.0073
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.1786,
+      "se": 0.0179
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "jackknife",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.0109,
+      "se": 0.003
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2792,
+      "se": 0.0604
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.7208,
+      "se": 0.0604
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.0068,
+      "se": 0.0105
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.2864,
+      "se": 0.0419
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.9932,
+      "se": 0.0105
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.7136,
+      "se": 0.0419
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.0602,
+      "se": 0.0686
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.6704,
+      "se": 0.0518
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.9398,
+      "se": 0.0686
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.3296,
+      "se": 0.0518
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.0735,
+      "se": 0.0691
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.646,
+      "se": 0.0497
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.9265,
+      "se": 0.0691
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.354,
+      "se": 0.0497
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.2309,
+      "se": 0.0997
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.8676,
+      "se": 0.04
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.7691,
+      "se": 0.0997
+    },
+    {
+      "case": "values",
+      "variant": "jackknife",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.1324,
+      "se": 0.04
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3559,
+      "se": 0.0289
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6441,
+      "se": 0.0289
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 2.0364,
+      "se": 0.0289
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 4.2897,
+      "se": 0.0315
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 54.4785,
+      "se": 0.6146
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 79.9681,
+      "se": 0.4881
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.0692,
+      "se": 0.0145
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.17,
+      "se": 0.0198
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 33.6973,
+      "se": 4.4343
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 36.0462,
+      "se": 4.2571
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "covariance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.4352,
+      "se": 0.1744
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "npbootstrap",
+      "parameter": "covariance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.9406,
+      "se": 0.2752
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8077,
+      "se": 0.0424
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1923,
+      "se": 0.0424
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.8953,
+      "se": 0.0221
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.2154,
+      "se": 0.1014
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.0579,
+      "se": 0.0116
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.2066,
+      "se": 0.0401
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.0468,
+      "se": 0.0149
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.578,
+      "se": 0.0887
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.6367,
+      "se": 0.026
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.0297,
+      "se": 0.0572
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.3633,
+      "se": 0.026
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.9703,
+      "se": 0.0572
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.8327,
+      "se": 0.0163
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.7422,
+      "se": 0.0433
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.1673,
+      "se": 0.0163
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.2578,
+      "se": 0.0433
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.884,
+      "se": 0.0162
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.6478,
+      "se": 0.0457
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.1043,
+      "se": 0.014
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.2498,
+      "se": 0.0396
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.0117,
+      "se": 0.005
+    },
+    {
+      "case": "gss82",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.1024,
+      "se": 0.026
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6667,
+      "se": 0.0383
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3333,
+      "se": 0.0383
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 6.262,
+      "se": 0.0659
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.006,
+      "se": 0.0507
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 2.872,
+      "se": 0.0333
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.428,
+      "se": 0.0547
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 4.906,
+      "se": 0.0826
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 1.462,
+      "se": 0.0242
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 1.676,
+      "se": 0.0436
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.246,
+      "se": 0.0153
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.435,
+      "se": 0.0593
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.1218,
+      "se": 0.0218
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1096,
+      "se": 0.0166
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1408,
+      "se": 0.0321
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.6748,
+      "se": 0.0878
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.0296,
+      "se": 0.0073
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.1786,
+      "se": 0.0186
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "npbootstrap",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.0109,
+      "se": 0.0028
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2792,
+      "se": 0.0649
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.7208,
+      "se": 0.0649
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.0068,
+      "se": 0.0202
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.2864,
+      "se": 0.0465
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.9932,
+      "se": 0.0202
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.7136,
+      "se": 0.0465
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.0602,
+      "se": 0.0589
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.6704,
+      "se": 0.0587
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.9398,
+      "se": 0.0589
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.3296,
+      "se": 0.0587
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.0735,
+      "se": 0.07
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.646,
+      "se": 0.0496
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.9265,
+      "se": 0.07
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.354,
+      "se": 0.0496
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.2309,
+      "se": 0.1054
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.8676,
+      "se": 0.0374
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.7691,
+      "se": 0.1054
+    },
+    {
+      "case": "values",
+      "variant": "npbootstrap",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.1324,
+      "se": 0.0374
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1606,
+      "se": 0.0775
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8394,
+      "se": 0.0775
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.4231,
+      "se": 0.1803
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "1",
+      "estimate": 0.9834,
+      "se": 0.0287
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.5769,
+      "se": 0.1803
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "lieexam",
+      "category": "2",
+      "estimate": 0.0166,
+      "se": 0.0287
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.4109,
+      "se": 0.1749
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "1",
+      "estimate": 0.9708,
+      "se": 0.0305
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.5891,
+      "se": 0.1749
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "liepaper",
+      "category": "2",
+      "estimate": 0.0292,
+      "se": 0.0305
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.784,
+      "se": 0.0845
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "1",
+      "estimate": 0.9629,
+      "se": 0.0152
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.216,
+      "se": 0.0845
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "fraud",
+      "category": "2",
+      "estimate": 0.0371,
+      "se": 0.0152
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.6236,
+      "se": 0.1003
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "1",
+      "estimate": 0.818,
+      "se": 0.0263
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.3764,
+      "se": 0.1003
+    },
+    {
+      "case": "cheating",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "copyexam",
+      "category": "2",
+      "estimate": 0.182,
+      "se": 0.0263
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.5373,
+      "se": 0.0457
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2793,
+      "se": 0.0422
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 3,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1834,
+      "se": 0.0327
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 90.6798,
+      "se": 0.8808
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 105.2155,
+      "se": 2.3613
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 239.2108,
+      "se": 13.6584
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 356.1956,
+      "se": 5.6641
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 501.3714,
+      "se": 19.3159
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 1141.4399,
+      "se": 51.8937
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 164.3029,
+      "se": 6.0042
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 300.4503,
+      "se": 25.9733
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 75.9552,
+      "se": 8.93
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 53.5487,
+      "se": 9.2094
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 185.1595,
+      "se": 45.4885
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "glucose",
+      "category": null,
+      "estimate": 4647.0816,
+      "se": 1292.4707
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 1966.7971,
+      "se": 381.9346
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 12777.8043,
+      "se": 2937.5239
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "insulin",
+      "category": null,
+      "estimate": 64691.5523,
+      "se": 18737.3504
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 2474.7847,
+      "se": 443.6979
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 23936.3154,
+      "se": 5432.3218
+    },
+    {
+      "case": "diabetes_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 3,
+      "indicator": "sspg",
+      "category": null,
+      "estimate": 2059.1962,
+      "se": 577.6064
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3559,
+      "se": 0.0291
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6441,
+      "se": 0.0291
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 2.0364,
+      "se": 0.0271
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 4.2897,
+      "se": 0.0314
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 54.4785,
+      "se": 0.5919
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 79.9681,
+      "se": 0.4562
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.0692,
+      "se": 0.0106
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": null,
+      "estimate": 0.17,
+      "se": 0.0189
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 33.6973,
+      "se": 4.8547
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "waiting",
+      "category": null,
+      "estimate": 36.0462,
+      "se": 3.9251
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "covariance",
+      "class": 1,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.4352,
+      "se": 0.166
+    },
+    {
+      "case": "faithful_vvv",
+      "variant": "standard",
+      "parameter": "covariance",
+      "class": 2,
+      "indicator": "eruptions",
+      "category": "waiting",
+      "estimate": 0.9406,
+      "se": 0.2104
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.8077,
+      "se": 0.0389
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.1923,
+      "se": 0.0389
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.8953,
+      "se": 0.0207
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "1",
+      "estimate": 0.2154,
+      "se": 0.092
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.0579,
+      "se": 0.0109
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "2",
+      "estimate": 0.2066,
+      "se": 0.0389
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.0468,
+      "se": 0.0144
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "purpose",
+      "category": "3",
+      "estimate": 0.578,
+      "se": 0.0806
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.6367,
+      "se": 0.0251
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "1",
+      "estimate": 0.0297,
+      "se": 0.0622
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.3633,
+      "se": 0.0251
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "accuracy",
+      "category": "2",
+      "estimate": 0.9703,
+      "se": 0.0622
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.8327,
+      "se": 0.0134
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "1",
+      "estimate": 0.7422,
+      "se": 0.0356
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.1673,
+      "se": 0.0134
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "understa",
+      "category": "2",
+      "estimate": 0.2578,
+      "se": 0.0356
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.884,
+      "se": 0.0136
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "1",
+      "estimate": 0.6478,
+      "se": 0.0411
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.1043,
+      "se": 0.0122
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "2",
+      "estimate": 0.2498,
+      "se": 0.035
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.0117,
+      "se": 0.0045
+    },
+    {
+      "case": "gss82",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "cooperat",
+      "category": "3",
+      "estimate": 0.1024,
+      "se": 0.0242
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3659,
+      "se": 0.0442
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3333,
+      "se": 0.0385
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 3,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3007,
+      "se": 0.0425
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.9201,
+      "se": 0.0668
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.006,
+      "se": 0.0687
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 6.678,
+      "se": 0.0833
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 2.7478,
+      "se": 0.0453
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.428,
+      "se": 0.0464
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.0232,
+      "se": 0.0501
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 4.3266,
+      "se": 0.0671
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 1.462,
+      "se": 0.0612
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 5.611,
+      "se": 0.0795
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 1.3523,
+      "se": 0.0362
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.246,
+      "se": 0.0275
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 3,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 2.0699,
+      "se": 0.0344
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.2357,
+      "se": 0.0285
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1075,
+      "se": 0.0125
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.1874,
+      "se": 0.0222
+    },
+    {
+      "case": "iris_eei",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": null,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.0377,
+      "se": 0.0054
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.6667,
+      "se": 0.0385
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.3333,
+      "se": 0.0385
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 6.262,
+      "se": 0.066
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 5.006,
+      "se": 0.0493
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 2.872,
+      "se": 0.0331
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 3.428,
+      "se": 0.0531
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 4.906,
+      "se": 0.0821
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 1.462,
+      "se": 0.0243
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 1.676,
+      "se": 0.0423
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "mean",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.246,
+      "se": 0.0148
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.435,
+      "se": 0.0615
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sl",
+      "category": null,
+      "estimate": 0.1218,
+      "se": 0.0244
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1096,
+      "se": 0.0155
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "sw",
+      "category": null,
+      "estimate": 0.1408,
+      "se": 0.0282
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.6748,
+      "se": 0.0954
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pl",
+      "category": null,
+      "estimate": 0.0296,
+      "se": 0.0059
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 1,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.1786,
+      "se": 0.0253
+    },
+    {
+      "case": "iris_vvi",
+      "variant": "standard",
+      "parameter": "variance",
+      "class": 2,
+      "indicator": "pw",
+      "category": null,
+      "estimate": 0.0109,
+      "se": 0.0022
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 1,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.2792,
+      "se": 0.0581
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "share",
+      "class": 2,
+      "indicator": null,
+      "category": null,
+      "estimate": 0.7208,
+      "se": 0.0581
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.0068,
+      "se": 0.0253
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "1",
+      "estimate": 0.2864,
+      "se": 0.0404
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.9932,
+      "se": 0.0253
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "a",
+      "category": "2",
+      "estimate": 0.7136,
+      "se": 0.0404
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.0602,
+      "se": 0.066
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "1",
+      "estimate": 0.6704,
+      "se": 0.0497
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.9398,
+      "se": 0.066
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "b",
+      "category": "2",
+      "estimate": 0.3296,
+      "se": 0.0497
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.0735,
+      "se": 0.0657
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "1",
+      "estimate": 0.646,
+      "se": 0.0486
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.9265,
+      "se": 0.0657
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "c",
+      "category": "2",
+      "estimate": 0.354,
+      "se": 0.0486
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.2309,
+      "se": 0.0952
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "1",
+      "estimate": 0.8676,
+      "se": 0.0383
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 1,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.7691,
+      "se": 0.0952
+    },
+    {
+      "case": "values",
+      "variant": "standard",
+      "parameter": "probability",
+      "class": 2,
+      "indicator": "d",
+      "category": "2",
+      "estimate": 0.1324,
+      "se": 0.0383
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-se-identification-references.R",
+    "generated_at": "2026-12-21T23:06:39+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/gss82.csv",
+        "sha256": "53133958cb10204d06002c9307740f6fe2a890e8393d36631be36400c92a8c7f"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/cheating.csv",
+        "sha256": "165ec0d14a53fc2cc29257f8d7ba4f58271a4b9239b8c3f547e6c0d496b7474c"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/faithful.csv",
+        "sha256": "2da9ef67231ab7542d2ec3e5a741a8d53ada92a24103195ce7d1f9b8e36a986d"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/iris.csv",
+        "sha256": "2e02f49a34ef4dec9584f42401dc2f440b7bb27600a1cc18865e41c0d503d6b6"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/diabetes.csv",
+        "sha256": "213689e5bcaa18cf3f13beec8bcac0c0a7646ecb3d5fc4653fa627588aa90eba"
+      }
+    ],
+    "source": "Latent GOLD 6.1 Syntax module under Wine on the syntaxes kit/latentgold/{std,exp,jk,np}_*.lgs of equivalence/se-identification: ML (Bayes constants 0), tolerance 1e-12, 50 start sets; standarderrors (observed information), standarderrors=expected, =jackknife (delete one case) and =npbootstrap (1000 resamples, seed 20261221, each refitted from the sample's estimates). Stored as printed (four decimals): class sizes, response probabilities and means of the Profile output and the variances and covariances of the Parameters output, each with its standard error"
+  }
+}

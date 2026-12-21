@@ -15,8 +15,14 @@ testthat::local_edition(3)
 #                 summary.MclustBootstrap for type = "jk")
 #   recovery      the standard deviation of the estimates over data sets
 #                 drawn by simulab, and the coverage of the intervals
-#   Latent GOLD 6.1, Mplus 9.1.1   fixtures/standard-error-variants-*.json
-#                 (kit equivalence/se-identification)
+#   mclust        MclustBootstrap(type = "jk", "bs", "wlbs") from the same
+#                 maximum: the jackknife and the bootstrap errors
+#   Latent GOLD 6.1   fixtures/standard-error-variants-latentgold.json (kit
+#                 equivalence/se-identification): standarderrors (observed
+#                 information), =expected, =jackknife and =npbootstrap.
+#                 Mplus 9.1.1 has neither an expected information nor a
+#                 jackknife for a mixture (the kit's README) and is no
+#                 reference of this file.
 # Data (data/se-identification/): poLCA's cheating (Dayton, 319 students),
 # values (Goodman's Stouffer-Toby items, 216 respondents) and gss82
 # (McCutcheon, 1202 respondents); faithful, iris and mclust's diabetes.
@@ -316,5 +322,175 @@ test_that("bootstrap errors agree with MclustBootstrap(type = \"bs\" and \"wlbs\
                        note = paste("Seeded Monte Carlo: four standard deviations of the relative difference of two",
                                     "bootstrap standard errors (kurtosis 5), fixed before the run."))
     }))
+  }))
+})
+
+# ---- Latent GOLD 6.1 --------------------------------------------------------
+# fixtures/standard-error-variants-latentgold.json (kit
+# equivalence/se-identification): the same models on the same data with
+# `standarderrors` (observed information), `standarderrors=expected`,
+# `=jackknife` and `=npbootstrap` (1000 resamples). Latent GOLD's parameters
+# are logits; its Profile output gives the class sizes, response
+# probabilities and means with standard errors, and its Parameters output the
+# variances and covariances: the quantities of parameter_inference().
+# Mplus 9.1.1 is no reference here: it refuses INFORMATION = EXPECTED with
+# TYPE = MIXTURE and has no jackknife for a mixture (kit README).
+# Tolerances, fixed before the first comparison. Latent GOLD prints four
+# decimals, half a unit of the last is 5e-5; `scaled` is the difference over
+# max(1, |reference|), so a variance of 64691.55 is held to 5e-5 of itself.
+#   estimates, log likelihood                5e-5 scaled
+#   observed and expected information        1e-4 scaled (a printed error of
+#                                            0.0258 is known to 5e-5)
+#   jackknife                                5e-4 scaled (n refits on each side,
+#                                            each stopped by its own rule)
+#   nonparametric bootstrap                  0.219 relative: four standard
+#     deviations of the relative difference of two bootstrap errors from 499
+#     (latents) and 1000 (Latent GOLD) resamples, kurtosis 5:
+#     4 * sqrt((5 - 1) / 4 * (1 / 499 + 1 / 1000))
+latentgold_errors <- reference_fixture("fixtures/standard-error-variants-latentgold.json")
+# One row per parameter of a parameter_inference() table: what it is, the
+# profile it belongs to (NA when shared) and a key within the profile.
+keyed_rows <- function(table) {
+  table <- varying(as.data.frame(table))
+  pair <- strsplit(ifelse(is.na(table$term), "", table$term), ":", fixed = TRUE)
+  diagonal <- table$parameter == "covariance" & vapply(pair, \(p) length(p) == 2L && p[[1L]] == p[[2L]], logical(1))
+  kind <- ifelse(table$level == "profile", "share",
+                 ifelse(table$parameter == "response", "probability",
+                        ifelse(diagonal, "variance", table$parameter)))
+  key <- ifelse(kind == "share", "share",
+                ifelse(kind == "variance", vapply(pair, `[[`, character(1), 1L),
+                       ifelse(kind == "covariance", vapply(pair, \(p) paste(sort(p), collapse = ":"), character(1)),
+                              table$term)))
+  data.frame(kind = kind, key = key, profile = suppressWarnings(as.integer(sub("^profile_", "", table$outcome))),
+             estimate = table$estimate, error = table$standard_error, stringsAsFactors = FALSE)
+}
+# Latent GOLD's rows of a case in the order of `ours`, its classes matched to
+# the profiles by the estimates.
+latentgold_rows <- function(case, variant, ours) {
+  rows <- latentgold_errors$errors[latentgold_errors$errors$case == case &
+                                     latentgold_errors$errors$variant == variant, ]
+  rows$key <- ifelse(rows$parameter == "share", "share",
+                     ifelse(rows$parameter == "probability", paste(rows$indicator, rows$category, sep = ":"),
+                            ifelse(rows$parameter == "covariance",
+                                   vapply(seq_len(nrow(rows)), \(row) {
+                                     paste(sort(c(rows$indicator[[row]], rows$category[[row]])), collapse = ":")
+                                   }, character(1)), rows$indicator)))
+  classes <- sort(unique(stats::na.omit(rows$class)))
+  orders <- gm_orders(length(classes))
+  pick <- function(order) {
+    # order[class] is the profile of Latent GOLD's class.
+    match(paste(ours$kind, ours$key, ours$profile),
+          paste(rows$parameter, rows$key, ifelse(is.na(rows$class), NA, order[rows$class])))
+  }
+  distance <- vapply(orders, \(order) {
+    at <- pick(order)
+    if (anyNA(at)) return(Inf)
+    sum(((ours$estimate - rows$estimate[at]) / (abs(ours$estimate) + abs(rows$estimate[at]) + 1e-8))^2)
+  }, numeric(1))
+  stopifnot("every row of the table has its row in the listing" = is.finite(min(distance)))
+  rows[pick(orders[[which.min(distance)]]), ]
+}
+# Every ordering of 1..k.
+gm_orders <- function(k) {
+  if (k == 1L) return(list(1L))
+  do.call(c, lapply(seq_len(k), \(first) lapply(gm_orders(k - 1L), \(rest) c(first, setdiff(seq_len(k), first)[rest]))))
+}
+latentgold_fit_row <- function(case, variant) {
+  latentgold_errors$fit[latentgold_errors$fit$case == case & latentgold_errors$fit$variant == variant, ]
+}
+# The fit of a case, kept for the blocks that follow.
+fit_of_case <- local({
+  kept <- list()
+  function(case) {
+    if (case %in% names(class_fits)) return(class_fits[[case]]$fit)
+    if (is.null(kept[[case]])) kept[[case]] <<- profile_fit(profile_cases[[case]])
+    kept[[case]]
+  }
+})
+compare_with_latentgold <- function(case, variant, table, tolerance, measure, note = NULL, known = NULL) {
+  covers <- c("parameter_inference()", "parameter_inference.multilpa()")
+  ours <- keyed_rows(table)
+  theirs <- latentgold_rows(case, variant, ours)
+  labels <- paste(ours$kind, ours$key, ifelse(is.na(ours$profile), "shared", paste("class", theirs$class)))
+  fit <- fit_of_case(case)
+  expect_reference(as.numeric(logLik(fit)), latentgold_fit_row(case, variant)$log_likelihood,
+                   reference = latentgold_errors, covers = c("lca()", "lpa()", "logLik.multilpa()"),
+                   quantity = sprintf("log likelihood, %s (%s listing)", case, variant), tolerance = 5e-5,
+                   measure = "scaled")
+  expect_reference(ours$estimate, theirs$estimate, reference = latentgold_errors,
+                   covers = c("lca()", "lpa()", "parameter_inference()"), key = labels,
+                   quantity = sprintf("estimates, %s (%s listing)", case, variant), tolerance = 5e-5,
+                   measure = "scaled")
+  quantity <- sprintf("standard errors, %s, %s", variant, case)
+  if (is.null(known)) {
+    expect_reference(ours$error, theirs$se, reference = latentgold_errors, covers = covers, key = labels,
+                     quantity = quantity, tolerance = tolerance, measure = measure, note = note)
+  } else {
+    expect_known_difference(ours$error, theirs$se, reference = latentgold_errors, covers = covers, key = labels,
+                            quantity = quantity, tolerance = tolerance, measure = measure, note = note,
+                            reason = known$reason, agrees_with = known$agrees_with)
+  }
+}
+
+test_that("observed-information errors match Latent GOLD's standard errors", {
+  cases <- c("values", "gss82", "cheating", "faithful_vvv", "iris_vvi", "diabetes_vvi", "iris_eei")
+  invisible(lapply(cases, \(case) {
+    compare_with_latentgold(case, "standard", parameter_inference(fit_of_case(case)), 1e-4, "scaled")
+  }))
+})
+
+test_that("expected-information errors match Latent GOLD's standarderrors=expected", {
+  invisible(lapply(c("values", "gss82", "cheating"), \(case) {
+    compare_with_latentgold(case, "expected", parameter_inference(fit_of_case(case), vcov_type = "expected"),
+                            1e-4, "scaled")
+  }))
+})
+
+# The first run of this block found 9 of the 19 jackknife errors of iris_eei
+# outside the bound (the largest: 0.2620 against Latent GOLD's 0.2651); the
+# other five models agree. The bound was kept and the difference declared.
+iris_eei_jackknife_difference <- list(
+  reason = paste("Latent GOLD's jackknife errors of this model (three classes with shared variances, two of them",
+                 "overlapping) differ by up to 1.2% from those of delete-one refits run to convergence, which",
+                 "latents' reproduce. Its listing does not say how far each delete-one estimate is iterated."),
+  agrees_with = paste("mclust: delete-one refits by me() and MclustBootstrap(type = \"jk\") on the same model, at",
+                      "1e-4 relative (the mclust blocks of this file)"))
+
+test_that("jackknife errors match Latent GOLD's standarderrors=jackknife", {
+  skip_on_cran()
+  cases <- c("values", "cheating", "faithful_vvv", "iris_vvi", "diabetes_vvi", "iris_eei")
+  invisible(lapply(cases, \(case) {
+    compare_with_latentgold(case, "jackknife", quietly(parameter_inference(fit_of_case(case), method = "jackknife")),
+                            5e-4, "scaled", known = if (identical(case, "iris_eei")) iris_eei_jackknife_difference)
+  }))
+})
+
+# The two classes of gss82 are weakly separated (shares 0.81 and 0.19), and
+# the two programs refit a resample differently. The first run of this block
+# found 8 of the 22 errors of gss82 outside the bound (the largest: 0.097
+# against 0.046 for a response probability of the smaller class); the bound
+# was kept and the difference declared.
+gss82_bootstrap_difference <- list(
+  reason = paste("Latent GOLD refits every resample from the estimates of the sample, so each replicate is the",
+                 "maximum nearest them; latents refits from random starts (3 here) and keeps the best. On this",
+                 "weakly separated model a refit from random starts ends at another maximum in some resamples: a",
+                 "better one in a few, and with only 3 starts also an inferior one (a response probability of the",
+                 "smaller class at 0). Both widen the spread of the replicates, most for the smaller class."),
+  agrees_with = paste("poLCA on 299 resamples (kit equivalence/se-identification, probe-bootstrap-gss82.R): refits",
+                      "from the sample's estimates reproduce Latent GOLD (0.0435 against 0.0457 for cooperat:1 of",
+                      "the smaller class) and the best of 5 random starts gives 0.0649; latents with its default",
+                      "10 starts gives 0.0609 on 199 resamples (probe-bootstrap-gss82-starts.R)"))
+
+test_that("bootstrap errors agree with Latent GOLD's standarderrors=npbootstrap within Monte Carlo error", {
+  skip_on_cran()
+  seeds <- c(values = 20261227L, gss82 = 20261228L, faithful_vvv = 20261229L, iris_vvi = 20261230L)
+  invisible(lapply(names(seeds), \(case) {
+    boot <- parameter_inference(fit_of_case(case), method = "bootstrap", iter = 499, n_starts = 3, max_iter = 10000,
+                                tol = 1e-10, seed = seeds[[case]])
+    compare_with_latentgold(case, "npbootstrap", boot, 0.219, "relative",
+                            note = paste("Seeded Monte Carlo: four standard deviations of the relative difference of",
+                                         "two bootstrap standard errors (499 and 1000 resamples, kurtosis 5),",
+                                         "fixed before the run."),
+                            known = if (identical(case, "gss82")) gss82_bootstrap_difference)
   }))
 })
