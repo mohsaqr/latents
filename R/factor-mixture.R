@@ -719,6 +719,7 @@
 #' @param n_group_classes With `cluster`, the number of classes of clusters;
 #'   1 (default) gives the clusters a continuous factor instead.
 #' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the rows. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. `cluster` (the two-level model), `rotation` and the bootstrap are refused (`latents_bad_argument`).
+#' @param replicate_weights,replicate_scale Replicate weights of a complex sample, as in [multilpa()], which documents `replicate_scale` for each replication method: `replicate_weights` names the columns holding one set of sampling weights per replicate, beside the full-sample `weights`, which is then required. The model is fitted again under each set with the starts and controls of the fit, each refit's profiles are matched to the fit's, and the covariance of the estimates is `sum_r scale_r (theta_r - theta)(theta_r - theta)'`, which [vcov()], [confint()] and [parameter_inference()] then report (`vcov_type` `"replicate"`). For continuous indicators, the factor mixture that takes `weights`; `strata` and `fpc` are not given with them (`subpopulation` is), and `categorical`, `ordinal` or `count` indicators, covariates, `cluster` and `rotation` are refused (`latents_bad_argument`). A replicate whose fit does not converge or cannot be matched raises `latents_replicate_failed`. Mplus does not take replicate weights with a mixture model.
 #' @return A fitted model of class `multilpa`, which every verb for an
 #'   [lpa()] fit takes. Printing it shows the log likelihood, convergence,
 #'   profile sizes and profile means. [get_results()] returns the tables by
@@ -1095,14 +1096,17 @@ fmm <- function(data, vars, n_profiles = 2, n_factors = 1,
                 count = character(), profile_covariates = character(),
                 factor_regressions = character(), direct_effects = character(),
                 rotation = "none", cluster = NULL, n_group_classes = 1,
-                strata = NULL, fpc = NULL, subpopulation = NULL) {
+                strata = NULL, fpc = NULL, subpopulation = NULL,
+                replicate_weights = NULL, replicate_scale = NULL) {
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
-  # named, and its sandwich is then the design's.
-  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation)) {
+  # named, and its sandwich is then the design's. Under replicate weights
+  # (R/replicate-weights.R) the variance is that of the refits.
+  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation) ||
+      !is.null(replicate_weights) || !is.null(replicate_scale)) {
     .latents_check_data_frame(data, substitute(data))
     return(.fmm_design_fit(match.call(), parent.frame(), data, strata, fpc,
-                           subpopulation))
+                           subpopulation, replicate_weights, replicate_scale))
   }
   call <- match.call()
   # Read before `variance_model` is matched, which makes it supplied.
