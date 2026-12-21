@@ -1,0 +1,305 @@
+{
+  "fit": [
+    {
+      "case": "mp2",
+      "log_likelihood": -4022.49
+    },
+    {
+      "case": "mp3",
+      "log_likelihood": -4044.352
+    }
+  ],
+  "classes": [
+    {
+      "case": "mp2",
+      "class": 1,
+      "mean_y1": 0
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "mean_y1": 1.993
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "mean_y1": 0.037
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "mean_y1": 2.044
+    }
+  ],
+  "modindices": [
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y1",
+      "covariate": "z",
+      "mi": 0.996,
+      "epc": -0.064
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y1",
+      "covariate": "g",
+      "mi": 1.935,
+      "epc": 0.165
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y2",
+      "covariate": "z",
+      "mi": 1.006,
+      "epc": -0.063
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y2",
+      "covariate": "g",
+      "mi": 23.714,
+      "epc": 0.575
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y3",
+      "covariate": "z",
+      "mi": 0.15,
+      "epc": -0.025
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y3",
+      "covariate": "g",
+      "mi": 0.07,
+      "epc": 0.032
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y4",
+      "covariate": "z",
+      "mi": 0.526,
+      "epc": 0.045
+    },
+    {
+      "case": "mp2",
+      "class": 1,
+      "indicator": "y4",
+      "covariate": "g",
+      "mi": 1.581,
+      "epc": -0.144
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y1",
+      "covariate": "z",
+      "mi": 0.339,
+      "epc": 0.05
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y1",
+      "covariate": "g",
+      "mi": 0.573,
+      "epc": -0.118
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y2",
+      "covariate": "z",
+      "mi": 0.161,
+      "epc": 0.037
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y2",
+      "covariate": "g",
+      "mi": 2.682,
+      "epc": 0.272
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y3",
+      "covariate": "z",
+      "mi": 0.09,
+      "epc": -0.027
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y3",
+      "covariate": "g",
+      "mi": 6.103,
+      "epc": 0.403
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y4",
+      "covariate": "z",
+      "mi": 0.527,
+      "epc": 0.064
+    },
+    {
+      "case": "mp2",
+      "class": 2,
+      "indicator": "y4",
+      "covariate": "g",
+      "mi": 1.034,
+      "epc": -0.16
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y1",
+      "covariate": "z",
+      "mi": 0.505,
+      "epc": -0.048
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y1",
+      "covariate": "g",
+      "mi": 1.565,
+      "epc": 0.159
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y2",
+      "covariate": "z",
+      "mi": 0.44,
+      "epc": -0.047
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y2",
+      "covariate": "g",
+      "mi": 20.16,
+      "epc": 0.594
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y3",
+      "covariate": "z",
+      "mi": 0.029,
+      "epc": -0.012
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y3",
+      "covariate": "g",
+      "mi": 0.017,
+      "epc": 0.017
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y4",
+      "covariate": "z",
+      "mi": 0.786,
+      "epc": 0.06
+    },
+    {
+      "case": "mp3",
+      "class": 1,
+      "indicator": "y4",
+      "covariate": "g",
+      "mi": 1.503,
+      "epc": -0.154
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y1",
+      "covariate": "z",
+      "mi": 0.249,
+      "epc": 0.041
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y1",
+      "covariate": "g",
+      "mi": 0.901,
+      "epc": -0.14
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y2",
+      "covariate": "z",
+      "mi": 0.084,
+      "epc": 0.025
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y2",
+      "covariate": "g",
+      "mi": 2.425,
+      "epc": 0.236
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y3",
+      "covariate": "z",
+      "mi": 0.187,
+      "epc": -0.037
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y3",
+      "covariate": "g",
+      "mi": 8.135,
+      "epc": 0.435
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y4",
+      "covariate": "z",
+      "mi": 0.363,
+      "epc": 0.051
+    },
+    {
+      "case": "mp3",
+      "class": 2,
+      "indicator": "y4",
+      "covariate": "g",
+      "mi": 1.248,
+      "epc": -0.164
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-score-covariates-references.R",
+    "generated_at": "2026-12-21T21:38:50+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/score-covariates/s2.csv",
+        "sha256": "aba9d82fc29807e960db0e5286941a739b40c6f53dc8e7acc8f9cbd22d2138ad"
+      }
+    ],
+    "source": "equivalence/score-covariates, Mplus 9.1.1, TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 100 20, MODINDICES (ALL 0); returned/mp2.out (class-specific variances) and mp3.out (equal variances), both with c ON z g, on s2"
+  }
+}

@@ -1,0 +1,1106 @@
+{
+  "fit": [
+    {
+      "case": "lgc1",
+      "log_likelihood": -3638.5956,
+      "n_parameters": 13
+    },
+    {
+      "case": "lgc2",
+      "log_likelihood": -3592.7101,
+      "n_parameters": 15
+    },
+    {
+      "case": "lgp1",
+      "log_likelihood": -4059.6031,
+      "n_parameters": 17
+    },
+    {
+      "case": "lgp2",
+      "log_likelihood": -4022.4899,
+      "n_parameters": 19
+    },
+    {
+      "case": "lgp3",
+      "log_likelihood": -4044.3517,
+      "n_parameters": 15
+    },
+    {
+      "case": "lgt1",
+      "log_likelihood": -3956.0367,
+      "n_parameters": 11
+    },
+    {
+      "case": "lgt2",
+      "log_likelihood": -7189.6782,
+      "n_parameters": 15
+    }
+  ],
+  "score": [
+    {
+      "case": "lgc1",
+      "indicator": "u1",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 1.0344,
+      "df": 1,
+      "epc": 0.0792
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u1",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 2.1068,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 4.4024,
+      "df": 1,
+      "epc": -0.3101
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 5.7148,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u2",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 3.1631,
+      "df": 1,
+      "epc": 0.1467
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u2",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 3.5754,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 23.7508,
+      "df": 1,
+      "epc": 0.7544
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 26.9657,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u3",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 7,
+      "df": 1,
+      "epc": 0.2375
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u3",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 8.9103,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.3064,
+      "df": 1,
+      "epc": -0.0926
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 3.9767,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u4",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 5.6508,
+      "df": 1,
+      "epc": 0.1982
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u4",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 5.6509,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.5765,
+      "df": 1,
+      "epc": 0.1188
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 8.6214,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u5",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 4.2743,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u5",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 5.0877,
+      "df": 4,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u5",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 4.6296,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc1",
+      "indicator": "u5",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 9.3752,
+      "df": 4,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u1",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 1.7706,
+      "df": 1,
+      "epc": -0.1123
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u1",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 2.4756,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 4.3132,
+      "df": 1,
+      "epc": -0.3132
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 5.1986,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u2",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.7618,
+      "df": 1,
+      "epc": -0.0777
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u2",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.9569,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 25.7102,
+      "df": 1,
+      "epc": 0.8048
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 26.9911,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u3",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.307,
+      "df": 1,
+      "epc": -0.0541
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u3",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 4.9113,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.2297,
+      "df": 1,
+      "epc": -0.0828
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 3.9158,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u4",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.1354,
+      "df": 1,
+      "epc": -0.0336
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u4",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.2845,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.7365,
+      "df": 1,
+      "epc": 0.1381
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 11.174,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u5",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.1576,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u5",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.4134,
+      "df": 4,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u5",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 4.5772,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgc2",
+      "indicator": "u5",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 9.9653,
+      "df": 4,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.2146,
+      "df": 1,
+      "epc": 0.0239
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.1622,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.2836,
+      "df": 1,
+      "epc": 0.0507
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.3818,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.0917,
+      "df": 1,
+      "epc": 0.0158
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.4352,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 25.0941,
+      "df": 1,
+      "epc": 0.5028
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 28.9388,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.3461,
+      "df": 1,
+      "epc": 0.0316
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.3926,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.5097,
+      "df": 1,
+      "epc": 0.1572
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 6.231,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 3.0712,
+      "df": 1,
+      "epc": 0.087
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 3.3922,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.9341,
+      "df": 1,
+      "epc": -0.1587
+    },
+    {
+      "case": "lgp1",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.9492,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.209,
+      "df": 1,
+      "epc": -0.0236
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.3285,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.4255,
+      "df": 1,
+      "epc": 0.0622
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.5098,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.3635,
+      "df": 1,
+      "epc": -0.0314
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.1728,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 26.4764,
+      "df": 1,
+      "epc": 0.5179
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 30.114,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.2433,
+      "df": 1,
+      "epc": -0.0263
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.2436,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.9695,
+      "df": 1,
+      "epc": 0.1711
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 6.5826,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 1.0066,
+      "df": 1,
+      "epc": 0.0504
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.0369,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.612,
+      "df": 1,
+      "epc": -0.1496
+    },
+    {
+      "case": "lgp2",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.6196,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.0537,
+      "df": 1,
+      "epc": -0.0123
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y1",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.7457,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.1079,
+      "df": 1,
+      "epc": 0.0318
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.4652,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.1063,
+      "df": 1,
+      "epc": -0.0178
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y2",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.5253,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 20.3062,
+      "df": 1,
+      "epc": 0.4594
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 24.1209,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 0.1692,
+      "df": 1,
+      "epc": -0.0227
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y3",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 0.2185,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 4.0463,
+      "df": 1,
+      "epc": 0.2055
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 8.4529,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "shared",
+      "score": 1.11,
+      "df": 1,
+      "epc": 0.0548
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y4",
+      "covariate": "z",
+      "scope": "varying",
+      "score": 1.1184,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.731,
+      "df": 1,
+      "epc": -0.1576
+    },
+    {
+      "case": "lgp3",
+      "indicator": "y4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.7336,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.3739,
+      "df": 1,
+      "epc": 0.1925
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 5.7473,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u1",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 2.1843,
+      "df": 1,
+      "epc": -0.0922
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u1",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 2.2319,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 8.0987,
+      "df": 1,
+      "epc": 0.3622
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 10.4877,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u2",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 0.3744,
+      "df": 1,
+      "epc": 0.0387
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u2",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 1.1307,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 1.5241,
+      "df": 1,
+      "epc": -0.1576
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 1.5411,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u3",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 64.6653,
+      "df": 1,
+      "epc": 0.5212
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u3",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 61.9998,
+      "df": 1,
+      "epc": 1.2292
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.0266,
+      "df": 1,
+      "epc": -0.0202
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u4",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 4.7033,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u4",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 0.5545,
+      "df": 1,
+      "epc": 0.0464
+    },
+    {
+      "case": "lgt1",
+      "indicator": "u4",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 0.6364,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 2.4975,
+      "df": 1,
+      "epc": -0.0879
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y1",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 2.5994,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y1",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 0.5881,
+      "df": 1,
+      "epc": 0.0215
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y1",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 2.0156,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 43.6291,
+      "df": 1,
+      "epc": 0.3868
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y2",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 43.7034,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y2",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 0.0641,
+      "df": 1,
+      "epc": -0.0073
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y2",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 0.4834,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "shared",
+      "score": 0.8842,
+      "df": 1,
+      "epc": -0.0528
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y3",
+      "covariate": "g",
+      "scope": "varying",
+      "score": 0.8861,
+      "df": 2,
+      "epc": null
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y3",
+      "covariate": "w",
+      "scope": "shared",
+      "score": 0.1045,
+      "df": 1,
+      "epc": 0.0092
+    },
+    {
+      "case": "lgt2",
+      "indicator": "y3",
+      "covariate": "w",
+      "scope": "varying",
+      "score": 3.7411,
+      "df": 2,
+      "epc": null
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-score-covariates-references.R",
+    "generated_at": "2026-12-21T21:38:50+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/score-covariates/s1.csv",
+        "sha256": "0ad476ef1c702dce9a6c966d730216efffae6ffc32685ad1f2e1649e483ddfdb"
+      },
+      {
+        "path": "tests/equivalence/data/score-covariates/s2.csv",
+        "sha256": "aba9d82fc29807e960db0e5286941a739b40c6f53dc8e7acc8f9cbd22d2138ad"
+      },
+      {
+        "path": "tests/equivalence/data/score-covariates/s3.csv",
+        "sha256": "4e73047a6fa95ee08856cc469ea9f1a5edf9cb117d896e0ea4fe0926ebe7e061"
+      }
+    ],
+    "source": "equivalence/score-covariates, Latent GOLD 6.1 Syntax module under Wine: pure ML (Bayes constants 0), tolerance 1e-12, 50 start sets, output ScoreTest; returned/lgc1.lst, lgc2.lst (s1), lgp1.lst, lgp2.lst, lgp3.lst (s2), lgt1.lst, lgt2.lst (s3)"
+  }
+}
