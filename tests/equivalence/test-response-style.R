@@ -350,3 +350,89 @@ test_that("the response-style model is Latent GOLD 6.1's ~ers and ~mrs model", {
                    quantity = "logit of the responding style class against the other",
                    tolerance = 5e-5, key = cases)
 })
+
+# ---- Latent GOLD 6.1: every coefficient and every posterior -------------------
+# fixtures/response-style-latentgold-parameters.json (kit
+# equivalence/response-style-latentgold, maker
+# fixtures/make-response-style-latentgold-parameters.R): the Parameters output
+# and the classification file of the same three models. Latent GOLD's
+# reference class is its first (`parameters=first`) and its ordinal scores
+# are 1..K; latents' reference class is its last and its scores 0..K-1, a
+# constant that cancels within an item. With Latent GOLD's classes in their
+# own order, latents' parameters in Latent GOLD's coding are
+#   intercept of category k   a_k + (k - 1) b_1
+#   location of class c       b_c - b_1
+# Tolerances, fixed before the first comparison:
+#   coefficients   1e-4: one unit of the last printed decimal, half of it the
+#                  rounding of the listing, half the two programs' maxima
+#   posteriors     1e-4: the classification file has six significant digits;
+#                  a posterior moves with the coefficients, held to 1e-4
+rs_latentgold_parameters <- reference_fixture("fixtures/response-style-latentgold-parameters.json")
+
+# Latent GOLD's coefficients of a dataset as the matrices of rs_parts(), in
+# its own coding (first class the reference).
+rs_latentgold_parts <- function(name) {
+  rows <- rs_latentgold_parameters$coefficients
+  rows <- rows[rows$data == name, ]
+  pick <- function(term_pattern, on_pattern) {
+    rows[grepl(term_pattern, rows$term) & grepl(on_pattern, rows$on), ]
+  }
+  share <- function(logits) exp(logits) / sum(exp(logits))
+  items <- names(rs_data(name))
+  list(class_share = share(pick("^Cluster\\(", "^1$")$estimate),
+       style_share = share(pick("^Style\\(", "^1$")$estimate),
+       effect = pick(sprintf("^%s$", items[[1L]]), "^Style\\(2\\)$")$estimate,
+       same_effect = vapply(items, \(item) pick(sprintf("^%s$", item), "^Style\\(2\\)$")$estimate, numeric(1)),
+       intercepts = do.call(rbind, lapply(items, \(item) pick(sprintf("^%s\\(", item), "^1$")$estimate)),
+       locations = do.call(rbind, lapply(items, \(item) pick(sprintf("^%s$", item), "^Cluster\\(")$estimate)))
+}
+
+test_that("every coefficient and posterior of the response-style model is Latent GOLD 6.1's", {
+  invisible(lapply(names(rs_designs), \(name) {
+    style <- rs_designs[[name]]$style
+    data <- rs_data(name)
+    theirs <- rs_latentgold_parts(name)
+    stopifnot("Latent GOLD's style effect is one parameter for all items" =
+                length(unique(theirs$same_effect)) == 1L)
+    n_classes <- length(theirs$class_share)
+    k <- ncol(theirs$intercepts)
+    # Latent GOLD's solution in latents' coding (last class the reference),
+    # its classes in their own order: the target of the alignment.
+    target <- rs_named(rs_relabelled(theirs[c("class_share", "style_share", "effect", "intercepts", "locations")],
+                                     seq_len(n_classes), FALSE, style))
+    ours <- rs_aligned(rs_parts(as.data.frame(rs_fit(name))), target, style)
+    first <- ours$locations[, 1L]
+    items <- names(data)
+    expect_reference(as.vector(t(ours$intercepts + outer(first, seq_len(k) - 1))), as.vector(t(theirs$intercepts)),
+                     reference = rs_latentgold_parameters, covers = rs_covers,
+                     key = sprintf("%s(%d)", rep(items, each = k), rep(seq_len(k), length(items))),
+                     quantity = sprintf("category intercepts in Latent GOLD's coding, %s", name), tolerance = 1e-4)
+    expect_reference(as.vector(t(ours$locations - first)), as.vector(t(theirs$locations)),
+                     reference = rs_latentgold_parameters, covers = rs_covers,
+                     key = sprintf("%s <- Cluster(%d)", rep(items, each = n_classes),
+                                   rep(seq_len(n_classes), length(items))),
+                     quantity = sprintf("class locations in Latent GOLD's coding, %s", name), tolerance = 1e-4)
+    expect_reference(c(log(ours$class_share / ours$class_share[[1L]]), ours$effect,
+                       log(ours$style_share[[2L]] / ours$style_share[[1L]])),
+                     c(log(theirs$class_share / theirs$class_share[[1L]]), theirs$effect,
+                       log(theirs$style_share[[2L]] / theirs$style_share[[1L]])),
+                     reference = rs_latentgold_parameters, covers = rs_covers,
+                     key = c(sprintf("Cluster(%d) <- 1", seq_len(n_classes)), "style effect", "Style(2) <- 1"),
+                     quantity = sprintf("class logits, style effect and style logit, %s", name), tolerance = 1e-4)
+    # The posterior of every (class, style) cell at the aligned parameters:
+    # the fit's own posteriors (the block "from its definition" above) in
+    # Latent GOLD's labelling.
+    evaluated <- rs_weights(data, ours, style)
+    posterior <- evaluated$weights / rowSums(evaluated$weights)
+    stored <- as.data.frame(rs_latentgold_parameters$posteriors, stringsAsFactors = FALSE)
+    stored <- stored[stored$data == name, ]
+    expect_reference(
+      data.frame(row = rep(seq_len(nrow(data)), times = nrow(evaluated$cells)),
+                 class = rep(evaluated$cells$class, each = nrow(data)),
+                 style = rep(evaluated$cells$style, each = nrow(data)), posterior = as.vector(posterior)),
+      stored[c("row", "class", "style", "posterior")], reference = rs_latentgold_parameters,
+      covers = rs_covers,
+      quantity = sprintf("posterior of each (class, style) cell, %s", name), tolerance = 1e-4,
+      key = c("row", "class", "style"))
+  }))
+})
