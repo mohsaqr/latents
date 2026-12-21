@@ -136,7 +136,13 @@
 #' number (the next seed). The standard error is from those two rules: half
 #' the squared difference of each person's two log likelihoods, summed over
 #' the persons. A standard error above 0.1 is warned about
-#' (`latents_quadrature_inaccurate`). Likelihood-based
+#' (`latents_quadrature_inaccurate`). The observed information has the
+#' rule's error too, which `integration_se` does not measure: the standard
+#' errors of a weakly identified parameter (a variance or covariance of the
+#' random effects near its bound, say) differ from seed to seed, and the
+#' information can fail to be positive definite
+#' (`latents_singular_information`, no standard errors). More draws reduce
+#' that error. Likelihood-based
 #' comparisons of two fits (information criteria, likelihood-ratio tests)
 #' carry the Monte Carlo error of both; where a product rule is affordable
 #' it is the more accurate one. Beyond three random effects there is no
