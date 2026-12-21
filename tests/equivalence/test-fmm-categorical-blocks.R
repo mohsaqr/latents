@@ -6,7 +6,8 @@ testthat::local_edition(3)
 # second level (a block factor for each block of repeated binary items),
 # against randomLCA 1.1.5's randomLCA(random = TRUE, level2 = TRUE) (Beath,
 # 2017), stored by fixtures/make-fmm-categorical-blocks.R from the kit
-# equivalence/lca-level2/ (2026-12-13). Nothing here runs randomLCA.
+# equivalence/lca-level2/ (2026-12-13; the simulated fits run again and the
+# data set with missing blocks added 2026-12-21). Nothing here runs randomLCA.
 #
 # Cases: randomLCA's own two-level example, the symptoms data (4 six-month
 # periods of 4 symptoms, missing periods), fitted as on its help page
@@ -34,6 +35,15 @@ testthat::local_edition(3)
 #   latents' maximum stays there (the simulated_constant case, made by the
 #   kit's randomlca/run-from-latents.R). The lower point is kept for the
 #   integral and recorded as a known difference for the maximum.
+#   On the third simulated data set (simulated-c: design C, n = 1000, whole
+#   blocks missing) randomLCA's own starts stop at -4855.307, a point with
+#   an outcome logit near -15.6, 1.657 below the maximum Mplus 9.1.1 and
+#   Latent GOLD 6.1 report (below); its fitting routine started at that
+#   maximum does not move from it (the simulated_missing case: what
+#   randomLCA gives there is its integral, its stopping rule and the
+#   standard errors of its Hessian; the estimates are the start's). The
+#   lower point is kept for the integral and recorded as a known difference
+#   for the maximum.
 #   The symptoms data are left out of this part: without a penalty their
 #   likelihood rises as the Itchyrash loading grows without bound (latents'
 #   fit, equivalence/lca-level2/latents/fit-symptoms.log: loading 11, no
@@ -54,14 +64,17 @@ testthat::local_edition(3)
 
 randomlca <- reference_fixture("fixtures/fmm-categorical-blocks-randomlca.json")
 cases <- randomlca$cases
-maxima <- c("simulated_free", "simulated_constant")
-integrals <- c("simulated_free", "simulated_constant", "simulated_constant_own_starts")
+maxima <- c("simulated_free", "simulated_constant", "simulated_missing")
+integrals <- c("simulated_free", "simulated_constant", "simulated_constant_own_starts",
+               "simulated_missing", "simulated_missing_own_starts")
 
 symptoms <- utils::read.table(reference_data("data/fmm-categorical-blocks-symptoms.dat"),
                               header = TRUE)
 simulated_a <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-a.dat"),
                                  header = TRUE)
 simulated_b <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-b.dat"),
+                                 header = TRUE)
+simulated_c <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-c.dat"),
                                  header = TRUE)
 blocks_of <- function(items, size) unname(split(items, rep(seq_len(length(items) / size), each = size)))
 
@@ -74,10 +87,17 @@ fit_blocks <- function(data, size, ...) {
 symptoms_model <- fit_blocks(symptoms, 4L, missing = "fiml", max_iter = 0, n_starts = 1,
                              n_screen = 1)
 rasch_fit <- fit_blocks(simulated_b, 2L, n_starts = 4, loadings = "rasch")
+# Every fit with the same search, fmm()'s default (n_starts = 4, 20
+# screened), simulated-c included: before the starts of a model with blocks
+# were taken from the latent class model (2026-12-21) that search stopped at
+# -4857.384 on simulated-c (mini-ci run 20261220-225115), where the two
+# profiles coincide.
+missing_fit <- fit_blocks(simulated_c, 3L, n_starts = 4, missing = "fiml")
 fits <- list(
   symptoms_q21 = symptoms_model, symptoms_q41 = symptoms_model,
   simulated_free = fit_blocks(simulated_a, 3L, n_starts = 4),
-  simulated_constant = rasch_fit, simulated_constant_own_starts = rasch_fit)
+  simulated_constant = rasch_fit, simulated_constant_own_starts = rasch_fit,
+  simulated_missing = missing_fit, simulated_missing_own_starts = missing_fit)
 
 # latents' log likelihood (121 nodes a side) and marginal response
 # probabilities at randomLCA's estimates.
@@ -184,6 +204,19 @@ test_that("fmm(blocks =) reaches randomLCA's maximum of the two-level model", {
                    "logits near +-9.2; started at latents' maximum its routine stays there",
                    "(the simulated_constant case)."),
     agrees_with = "randomLCA's fitAdaptRandom2() started at latents' maximum")
+  expect_known_difference(
+    data.frame(case = "simulated_missing_own_starts",
+               log_likelihood = as.numeric(logLik(fits$simulated_missing_own_starts))),
+    data.frame(case = "simulated_missing_own_starts",
+               log_likelihood = cases$simulated_missing_own_starts$log_likelihood),
+    reference = randomlca, covers = "fmm()",
+    quantity = "log likelihood at the maximum, randomLCA's own starts (design C with missing blocks, constload = FALSE)",
+    tolerance = 1e-3, key = "case",
+    reason = paste("From its own starts randomLCA stops at a lower point, an outcome logit near",
+                   "-15.6 (Mplus 9.1.1 reaches the same point from one of its four final",
+                   "starts); started at the maximum of Mplus and Latent GOLD its routine stays",
+                   "there (the simulated_missing case)."),
+    agrees_with = "randomLCA's fitAdaptRandom2() started at the maximum of Mplus 9.1.1 and Latent GOLD 6.1")
   expect_reference(
     bind(lapply(names(cases), function(case) {
       data.frame(case = case, n_parameters = fits[[case]]$n_parameters)
@@ -260,13 +293,10 @@ test_that("the class and marginal response probabilities agree with randomLCA's"
 # integrand with Gaussian tails at a spacing of a tenth of a standard
 # deviation is exact to rounding, and fmm() settles its integral to 1e-9 per
 # observed value: 1e-5 on the log likelihood of about a thousand subjects.
-simulated_c <- utils::read.table(reference_data("data/fmm-categorical-blocks-simulated-c.dat"),
-                                 header = TRUE)
 block_data <- list(simulated_free = simulated_a, simulated_constant = simulated_b,
                    simulated_missing = simulated_c)
 block_fits <- list(simulated_free = fits$simulated_free, simulated_constant = rasch_fit,
-                   simulated_missing = fit_blocks(simulated_c, 3L, n_starts = 4,
-                                                  missing = "fiml"))
+                   simulated_missing = missing_fit)
 independent_log_likelihood <- function(fit, data, points = 201L) {
   thresholds <- get_results(fit, "thresholds")
   loadings <- get_results(fit, "loadings")
@@ -314,4 +344,173 @@ test_that("the log likelihood of fmm() with blocks is an independent nested trap
                "get_results.latents_fmm_categorical()"),
     quantity = "log likelihood at the fit's estimates (tables), three data sets, one with missing blocks",
     tolerance = 1e-5, key = "case")
+})
+
+# ---------------------------------------------------------------------------
+# Mplus 9.1.1, TYPE = TWOLEVEL MIXTURE (fixtures/make-fmm-categorical-blocks-mplus.R,
+# kit equivalence/lca-level2/mplus/, 2026-12-20). Nothing here runs Mplus.
+#
+# The same model on one row per subject and block: the subject is the
+# cluster and its class the between-level class variable, the block factor a
+# within-level factor and the subject factor a between-level factor with the
+# same loadings, an item's thresholds by block through class-specific slopes
+# on block dummies (fmm()'s thresholds are NEW parameters of the run, so
+# Mplus gives their standard errors). ESTIMATOR = ML (observed information),
+# INTEGRATION = GAUSSHERMITE(20), STARTS = 20 4.
+#
+# Cases: simulated_free and simulated_constant, the data of the randomLCA
+# comparison above; simulated_missing, a third data set (the kit's design C,
+# n = 1000) in which subjects miss whole blocks, so that Mplus's clusters
+# are of unequal size and fmm() integrates the missing blocks out.
+#
+# Tolerances, fixed before the comparison:
+# * The maximum: latents' log likelihood at its own estimates against
+#   latents' integral (121 nodes a side) at Mplus's estimates, 1e-3: Mplus's
+#   TWOLEVEL runs stop on looser criteria than a single-level run can be
+#   given (LEARNINGS, Mplus fixtures), so its point lies a little below.
+# * Mplus's printed log likelihood (three decimals, its 20-point adaptive
+#   Gauss-Hermite rule for each factor) against latents': 2e-3.
+# * Estimates on fmm()'s scale 0.01 absolute; standard errors (both from the
+#   observed information) 2% relative; free parameters exactly.
+mplus <- reference_fixture("fixtures/fmm-categorical-blocks-mplus.json")
+mplus_fits <- block_fits
+mplus_cases <- names(mplus$cases)
+
+test_that("fmm() with blocks reaches the maximum of Mplus's TWOLEVEL MIXTURE model", {
+  expect_identical(sort(mplus_cases), sort(names(mplus_fits)))
+  own <- data.frame(case = mplus_cases, log_likelihood = vapply(mplus_cases, function(case) {
+    as.numeric(logLik(mplus_fits[[case]]))
+  }, numeric(1)))
+  expect_reference(
+    own,
+    data.frame(case = mplus_cases, log_likelihood = vapply(mplus_cases, function(case) {
+      fit <- mplus_fits[[case]]
+      point <- unlist(mplus$cases[[case]]$estimates)[names(coef(fit))]
+      latents:::.fmc_at(point, fit$spec, fit$design, latents:::.quadrature_rule(121L),
+                        scores = FALSE)$log_likelihood
+    }, numeric(1))),
+    reference = mplus, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood at the maximum against latents' integral at Mplus's estimates (TYPE = TWOLEVEL MIXTURE)",
+    tolerance = 1e-3, key = "case",
+    note = "both sides are latents' integral; the points are latents' and Mplus's estimates")
+  expect_reference(
+    own,
+    data.frame(case = mplus_cases, log_likelihood = vapply(mplus_cases, function(case) {
+      mplus$cases[[case]]$log_likelihood
+    }, numeric(1))),
+    reference = mplus, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood printed by Mplus (TWOLEVEL MIXTURE, GAUSSHERMITE(20), three decimals)",
+    tolerance = 2e-3, key = "case")
+  expect_reference(
+    data.frame(case = mplus_cases, n_parameters = vapply(mplus_cases, function(case) {
+      as.numeric(mplus_fits[[case]]$n_parameters)
+    }, numeric(1))),
+    data.frame(case = mplus_cases, n_parameters = vapply(mplus_cases, function(case) {
+      as.numeric(mplus$cases[[case]]$n_parameters)
+    }, numeric(1))),
+    reference = mplus, covers = "fmm()", quantity = "number of free parameters",
+    tolerance = 0, key = "case")
+  expect_reference(
+    data.frame(case = mplus_cases, n = vapply(mplus_cases, function(case) {
+      as.numeric(mplus_fits[[case]]$n_informative)
+    }, numeric(1))),
+    data.frame(case = mplus_cases, n = vapply(mplus_cases, function(case) {
+      as.numeric(mplus$cases[[case]]$n_clusters)
+    }, numeric(1))),
+    reference = mplus, covers = "fmm()",
+    quantity = "subjects with a response (Mplus's clusters)", tolerance = 0, key = "case")
+})
+
+test_that("fmm()'s estimates and standard errors with blocks agree with Mplus's", {
+  compared <- lapply(mplus_cases, function(case) {
+    ours <- aligned(mplus_fits[[case]], mplus$cases[[case]])
+    list(estimates = keyed(case, ours$estimates, "estimate"),
+         expected = keyed(case, unlist(mplus$cases[[case]]$estimates)[names(ours$estimates)],
+                          "estimate"),
+         errors = keyed(case, ours$standard_errors, "standard_error"),
+         expected_errors = keyed(case, unlist(mplus$cases[[case]]$standard_errors)[names(ours$estimates)],
+                                 "standard_error"))
+  })
+  part <- function(name) bind(lapply(compared, `[[`, name))
+  expect_reference(part("estimates"), part("expected"), reference = mplus,
+                   covers = c("fmm()", "coef.latents_fmm_categorical()",
+                              "get_results.latents_fmm_categorical()"),
+                   quantity = "estimates on fmm()'s scale (logit, thresholds by block, loadings, log variances), Mplus TWOLEVEL MIXTURE",
+                   tolerance = 0.01, key = "key")
+  expect_reference(part("errors"), part("expected_errors"), reference = mplus,
+                   covers = c("get_results.latents_fmm_categorical()",
+                              "vcov.latents_fmm_categorical()"),
+                   quantity = "standard errors (observed information) on fmm()'s scale, Mplus ESTIMATOR = ML",
+                   tolerance = 0.02, measure = "relative", key = "key")
+})
+
+# ---------------------------------------------------------------------------
+# Latent GOLD 6.1 (fixtures/make-fmm-categorical-blocks-latentgold.R, kit
+# equivalence/lca-level2/latentgold/, 2026-12-21). Nothing here runs Latent
+# GOLD.
+#
+# The same model on one row per subject and block, in the Syntax module: the
+# subject is the group and its class a group-level class, the subject factor
+# a group-level continuous factor and the block factor a case-level one,
+# their loadings equated by a shared label, an item's intercept and its
+# slopes on block dummies by class. Bayes constants zero, 30 Gauss-Hermite
+# nodes for each factor, its own 20 start sets. The three cases of the Mplus
+# comparison.
+#
+# Tolerances, fixed as for the other programs of this file: log likelihood
+# 1e-3 (Latent GOLD writes it with full digits; its rule is 30 fixed nodes a
+# factor), free parameters exactly, estimates on fmm()'s scale 0.01
+# absolute, standard errors 2% relative. Latent GOLD's parameters are the
+# intercepts and block slopes, so the standard errors compared are those of
+# the logit, the thresholds of the first block, the loadings and the log
+# variances (delta method); a later block's threshold is a sum of two of its
+# parameters, whose covariance it does not write.
+latentgold <- reference_fixture("fixtures/fmm-categorical-blocks-latentgold.json")
+latentgold_cases <- names(latentgold$cases)
+
+test_that("fmm() with blocks reaches the maximum of Latent GOLD's two-level model", {
+  expect_identical(sort(latentgold_cases), sort(names(block_fits)))
+  expect_reference(
+    data.frame(case = latentgold_cases, log_likelihood = vapply(latentgold_cases, function(case) {
+      as.numeric(logLik(block_fits[[case]]))
+    }, numeric(1))),
+    data.frame(case = latentgold_cases, log_likelihood = vapply(latentgold_cases, function(case) {
+      latentgold$cases[[case]]$log_likelihood
+    }, numeric(1))),
+    reference = latentgold, covers = c("fmm()", "logLik.latents_fmm_categorical()"),
+    quantity = "log likelihood at the maximum, Latent GOLD (group-level class and factor, case-level factor, 30 nodes a factor)",
+    tolerance = 1e-3, key = "case")
+  expect_reference(
+    data.frame(case = latentgold_cases, n_parameters = vapply(latentgold_cases, function(case) {
+      as.numeric(block_fits[[case]]$n_parameters)
+    }, numeric(1))),
+    data.frame(case = latentgold_cases, n_parameters = vapply(latentgold_cases, function(case) {
+      as.numeric(latentgold$cases[[case]]$n_parameters)
+    }, numeric(1))),
+    reference = latentgold, covers = "fmm()", quantity = "number of free parameters (Latent GOLD's Npar)",
+    tolerance = 0, key = "case")
+})
+
+test_that("fmm()'s estimates and standard errors with blocks agree with Latent GOLD's", {
+  compared <- lapply(latentgold_cases, function(case) {
+    reference <- latentgold$cases[[case]]
+    ours <- aligned(block_fits[[case]], reference)
+    with_error <- intersect(names(ours$estimates), names(reference$standard_errors))
+    list(estimates = keyed(case, ours$estimates, "estimate"),
+         expected = keyed(case, unlist(reference$estimates)[names(ours$estimates)], "estimate"),
+         errors = keyed(case, ours$standard_errors[with_error], "standard_error"),
+         expected_errors = keyed(case, unlist(reference$standard_errors)[with_error],
+                                 "standard_error"))
+  })
+  part <- function(name) bind(lapply(compared, `[[`, name))
+  expect_reference(part("estimates"), part("expected"), reference = latentgold,
+                   covers = c("fmm()", "coef.latents_fmm_categorical()",
+                              "get_results.latents_fmm_categorical()"),
+                   quantity = "estimates on fmm()'s scale (logit, thresholds by block, loadings, log variances), Latent GOLD",
+                   tolerance = 0.01, key = "key")
+  expect_reference(part("errors"), part("expected_errors"), reference = latentgold,
+                   covers = c("get_results.latents_fmm_categorical()",
+                              "vcov.latents_fmm_categorical()"),
+                   quantity = "standard errors on fmm()'s scale of the logit, first-block thresholds, loadings and log variances, Latent GOLD",
+                   tolerance = 0.02, measure = "relative", key = "key")
 })

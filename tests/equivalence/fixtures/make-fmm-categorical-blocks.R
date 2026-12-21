@@ -25,7 +25,16 @@
 #   randomlca/simulated-b-from-latents-q21.rds  randomLCA's fitting routine
 #                                  (fitAdaptRandom2(), calcSE = TRUE) started
 #                                  at latents' maximum of design B, written by
-#                                  randomlca/run-from-latents.R.
+#                                  randomlca/run-from-latents.R;
+#   randomlca/simulated-c-q21.rds  the kit's third data set (design C,
+#                                  n = 1000, whole blocks missing), constload
+#                                  = FALSE, penalty = 0, written by
+#                                  randomlca/run-missing.R (2026-12-21): from
+#                                  randomLCA's own starts, which stop at a
+#                                  lower point (kept as a case for the
+#                                  integral), and its fitting routine started
+#                                  at the maximum Mplus 9.1.1 and Latent GOLD
+#                                  6.1 report.
 #
 # Each reference is put on fmm()'s scale: thresholds are minus randomLCA's
 # outcome logits, the profile logit is its class logit, a loading is its
@@ -44,7 +53,8 @@ stopifnot("run from the package root" = file.exists("DESCRIPTION"),
             file.exists(file.path(kit, "randomlca", "symptoms-p0.1-q21.rds")),
           "the 41-point symptoms reference is present" =
             file.exists(file.path(kit, "randomlca", "symptoms-p0.1-q41.rds")))
-data_files <- c(symptoms = "symptoms.dat", simulated_a = "simulated-a.dat", simulated_b = "simulated-b.dat")
+data_files <- c(symptoms = "symptoms.dat", simulated_a = "simulated-a.dat", simulated_b = "simulated-b.dat",
+                simulated_c = "simulated-c.dat")
 data_paths <- file.path("tests", "equivalence", "data",
                         paste0("fmm-categorical-blocks-", data_files))
 invisible(file.copy(file.path(kit, "data", data_files), data_paths, overwrite = TRUE))
@@ -114,6 +124,8 @@ simulated <- readRDS(file.path(kit, "randomlca", "simulated-q21.rds"))
 from_latents <- readRDS(file.path(kit, "randomlca", "simulated-b-from-latents-q21.rds"))
 items_a <- names(utils::read.table(data_paths[["simulated_a"]], header = TRUE, nrows = 1))
 items_b <- names(utils::read.table(data_paths[["simulated_b"]], header = TRUE, nrows = 1))
+missing <- readRDS(file.path(kit, "randomlca", "simulated-c-q21.rds"))
+items_c <- names(utils::read.table(data_paths[["simulated_c"]], header = TRUE, nrows = 1))
 blocks_of <- function(items, size) unname(split(items, rep(seq_len(length(items) / size), each = size)))
 symptoms_call <- "randomLCA(symptoms[, 1:16], freq = symptoms$Freq, nclass = 2, random = TRUE, level2 = TRUE, level2size = 4, constload = FALSE, penalty = 0.1, quadpoints = %d, cores = 1, seed = 20261213)"
 cases <- list(
@@ -131,7 +143,13 @@ cases <- list(
   simulated_constant_own_starts = reference_case(simulated$constant, items_b, blocks_of(items_b, 2L),
                                                  data_paths[["simulated_b"]],
                                                  "randomLCA(data, nclass = 2, random = TRUE, level2 = TRUE, level2size = 2, constload = TRUE, penalty = 0, quadpoints = 21, cores = 1, seed = 20261213)",
-                                                 constant = TRUE))
+                                                 constant = TRUE),
+  simulated_missing = reference_case(missing$started, items_c, blocks_of(items_c, 3L),
+                                     data_paths[["simulated_c"]],
+                                     "randomLCA:::fitAdaptRandom2(patterns, freq, nclass = 2, calcSE = TRUE, start = the maximum of Mplus 9.1.1 and Latent GOLD 6.1, gh = norm.gauss.hermite(21), constload = FALSE, level2size = 3, penalty = 0)"),
+  simulated_missing_own_starts = reference_case(missing$own, items_c, blocks_of(items_c, 3L),
+                                                data_paths[["simulated_c"]],
+                                                "randomLCA(data, nclass = 2, random = TRUE, level2 = TRUE, level2size = 3, constload = FALSE, penalty = 0, quadpoints = 21, cores = 1, seed = 20261213)"))
 fixture <- list(
   provenance = list(
     program = "randomLCA", version = simulated$version,
@@ -140,7 +158,7 @@ fixture <- list(
     data = lapply(unname(data_paths), function(path) {
       list(path = path, sha256 = unname(tools::sha256sum(path)))
     }),
-    source = "equivalence/lca-level2/randomlca/run-symptoms.R 21 0.1, run-symptoms.R 41 0.1, run-simulated.R 21 and run-from-latents.R"),
+    source = "equivalence/lca-level2/randomlca/run-symptoms.R 21 0.1, run-symptoms.R 41 0.1, run-simulated.R 21, run-from-latents.R and run-missing.R"),
   cases = cases)
 jsonlite::write_json(fixture, file.path("tests", "equivalence", "fixtures",
                                         "fmm-categorical-blocks-randomlca.json"),

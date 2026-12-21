@@ -3,7 +3,7 @@
     "program": "randomLCA",
     "version": "1.1.5",
     "generated_by": "tests/equivalence/fixtures/make-fmm-categorical-blocks.R",
-    "generated_at": "2026-12-14T01:05:04+0200",
+    "generated_at": "2026-12-21T20:41:12+0200",
     "data": [
       {
         "path": "tests/equivalence/data/fmm-categorical-blocks-symptoms.dat",
@@ -16,9 +16,13 @@
       {
         "path": "tests/equivalence/data/fmm-categorical-blocks-simulated-b.dat",
         "sha256": "2b4b4dfedb6cd22f88c1d5d6500b1abc0bd2b4f653fbe0f09d83a101b1b9234e"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-categorical-blocks-simulated-c.dat",
+        "sha256": "35f1734ab07d0bc14f1d935064d66094ae19cfa668701c7a9c69c976c10bd2db"
       }
     ],
-    "source": "equivalence/lca-level2/randomlca/run-symptoms.R 21 0.1, run-symptoms.R 41 0.1, run-simulated.R 21 and run-from-latents.R"
+    "source": "equivalence/lca-level2/randomlca/run-symptoms.R 21 0.1, run-symptoms.R 41 0.1, run-simulated.R 21, run-from-latents.R and run-missing.R"
   },
   "cases": {
     "symptoms_q21": {
@@ -286,7 +290,7 @@
         0.321451791575523
       ],
       "nlm_code": 1,
-      "elapsed_seconds": 77.855,
+      "elapsed_seconds": 83.281,
       "estimates": {
         "logit.profile_2": -0.747107944232838,
         "threshold.profile_1.b1_i1.1": 0.952811032028717,
@@ -442,7 +446,7 @@
         0.511001180297081
       ],
       "nlm_code": 1,
-      "elapsed_seconds": 15.03,
+      "elapsed_seconds": 23.163,
       "estimates": {
         "logit.profile_2": 0.044011824203564,
         "threshold.profile_1.b1_i1.1": 0.728199591188234,
@@ -502,6 +506,172 @@
         "profile_2.b3_i2": 0.604430889669849,
         "profile_2.b4_i1": 0.657104172827225,
         "profile_2.b4_i2": 0.600389608324902
+      }
+    },
+    "simulated_missing": {
+      "source": "randomLCA:::fitAdaptRandom2(patterns, freq, nclass = 2, calcSE = TRUE, start = the maximum of Mplus 9.1.1 and Latent GOLD 6.1, gh = norm.gauss.hermite(21), constload = FALSE, level2size = 3, penalty = 0)",
+      "data": "tests/equivalence/data/fmm-categorical-blocks-simulated-c.dat",
+      "log_likelihood": -4853.65008178254,
+      "penalized_log_likelihood": -4853.65008178254,
+      "n_parameters": 23,
+      "class_probabilities": [
+        0.490121068790933,
+        0.509878931209067
+      ],
+      "nlm_code": 1,
+      "elapsed_seconds": 10.52,
+      "estimates": {
+        "logit.profile_2": 0.0395208680000001,
+        "threshold.profile_1.b1_i1.1": -1.1464037,
+        "threshold.profile_2.b1_i1.1": 1.9297723,
+        "threshold.profile_1.b1_i2.1": -0.74066554,
+        "threshold.profile_2.b1_i2.1": 1.4444032,
+        "threshold.profile_1.b1_i3.1": -1.3205364,
+        "threshold.profile_2.b1_i3.1": 1.7476809,
+        "threshold.profile_1.b2_i1.1": -1.2016638,
+        "threshold.profile_2.b2_i1.1": 1.6384766,
+        "threshold.profile_1.b2_i2.1": -0.48680749,
+        "threshold.profile_2.b2_i2.1": 0.96161458,
+        "threshold.profile_1.b2_i3.1": -1.133212,
+        "threshold.profile_2.b2_i3.1": 1.5560871,
+        "threshold.profile_1.b3_i1.1": -0.91877896,
+        "threshold.profile_2.b3_i1.1": 1.4920406,
+        "threshold.profile_1.b3_i2.1": -0.59347716,
+        "threshold.profile_2.b3_i2.1": 1.0406949,
+        "threshold.profile_1.b3_i3.1": -0.82267751,
+        "threshold.profile_2.b3_i3.1": 0.96891726,
+        "loading.shared.b1_i1": 0.72414884,
+        "loading.shared.b1_i2": 0.94932954,
+        "loading.shared.b1_i3": 0.68879608,
+        "log_block_variance.shared": -0.265406883541953
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.167639294305557,
+        "threshold.profile_1.b1_i1.1": 0.213575338058152,
+        "threshold.profile_2.b1_i1.1": 0.247109578953565,
+        "threshold.profile_1.b1_i2.1": 0.197226265096804,
+        "threshold.profile_2.b1_i2.1": 0.194474556672982,
+        "threshold.profile_1.b1_i3.1": 0.21247620443217,
+        "threshold.profile_2.b1_i3.1": 0.251851743174463,
+        "threshold.profile_1.b2_i1.1": 0.210676045518197,
+        "threshold.profile_2.b2_i1.1": 0.220033984337712,
+        "threshold.profile_1.b2_i2.1": 0.184622262610737,
+        "threshold.profile_2.b2_i2.1": 0.180198803874843,
+        "threshold.profile_1.b2_i3.1": 0.198218683889007,
+        "threshold.profile_2.b2_i3.1": 0.218066824018792,
+        "threshold.profile_1.b3_i1.1": 0.172333882089701,
+        "threshold.profile_2.b3_i1.1": 0.218409223790564,
+        "threshold.profile_1.b3_i2.1": 0.171977807496927,
+        "threshold.profile_2.b3_i2.1": 0.199542112067182,
+        "threshold.profile_1.b3_i3.1": 0.180297563797351,
+        "threshold.profile_2.b3_i3.1": 0.158261816171698,
+        "loading.shared.b1_i1": 0.174712329388371,
+        "loading.shared.b1_i2": 0.187007685331837,
+        "loading.shared.b1_i3": 0.17357036044591,
+        "log_block_variance.shared": 0.419802892238694
+      },
+      "marginal_probabilities": {
+        "profile_1.b1_i1": 0.724339559968853,
+        "profile_1.b1_i2": 0.637969077842278,
+        "profile_1.b1_i3": 0.756021300422549,
+        "profile_1.b2_i1": 0.733693614899614,
+        "profile_1.b2_i2": 0.591844355538434,
+        "profile_1.b2_i3": 0.724719165341984,
+        "profile_1.b3_i1": 0.683965695437339,
+        "profile_1.b3_i2": 0.611440719812164,
+        "profile_1.b3_i3": 0.668231599737327,
+        "profile_2.b1_i1": 0.161345460789989,
+        "profile_2.b1_i2": 0.246758383646826,
+        "profile_2.b1_i3": 0.181309674017841,
+        "profile_2.b2_i1": 0.1991371224204,
+        "profile_2.b2_i2": 0.323570162840715,
+        "profile_2.b2_i3": 0.207882363303119,
+        "profile_2.b3_i1": 0.22027409116424,
+        "profile_2.b3_i2": 0.310263590583495,
+        "profile_2.b3_i3": 0.304498555878671
+      }
+    },
+    "simulated_missing_own_starts": {
+      "source": "randomLCA(data, nclass = 2, random = TRUE, level2 = TRUE, level2size = 3, constload = FALSE, penalty = 0, quadpoints = 21, cores = 1, seed = 20261213)",
+      "data": "tests/equivalence/data/fmm-categorical-blocks-simulated-c.dat",
+      "log_likelihood": -4855.30657923411,
+      "penalized_log_likelihood": -4855.30657923411,
+      "n_parameters": 23,
+      "class_probabilities": [
+        0.527644849404627,
+        0.472355150595373
+      ],
+      "nlm_code": 1,
+      "elapsed_seconds": 176.191,
+      "estimates": {
+        "logit.profile_2": -0.110692283335072,
+        "threshold.profile_1.b1_i1.1": 1.56829346093162,
+        "threshold.profile_2.b1_i1.1": -0.881196596916513,
+        "threshold.profile_1.b1_i2.1": 1.19870792665375,
+        "threshold.profile_2.b1_i2.1": -0.617239718404403,
+        "threshold.profile_1.b1_i3.1": 15.6134153252222,
+        "threshold.profile_2.b1_i3.1": -4.8016609135885,
+        "threshold.profile_1.b2_i1.1": 1.2974588997775,
+        "threshold.profile_2.b2_i1.1": -0.935380783073013,
+        "threshold.profile_1.b2_i2.1": 0.757637605611545,
+        "threshold.profile_2.b2_i2.1": -0.353912209894259,
+        "threshold.profile_1.b2_i3.1": 1.14024664616522,
+        "threshold.profile_2.b2_i3.1": -0.782679303254204,
+        "threshold.profile_1.b3_i1.1": 1.16246786512492,
+        "threshold.profile_2.b3_i1.1": -0.626350800008021,
+        "threshold.profile_1.b3_i2.1": 0.795492632091858,
+        "threshold.profile_2.b3_i2.1": -0.424456209673693,
+        "threshold.profile_1.b3_i3.1": 0.661798859057369,
+        "threshold.profile_2.b3_i3.1": -0.538712485479499,
+        "loading.shared.b1_i1": 1.31704580717554,
+        "loading.shared.b1_i2": 0.948610937932667,
+        "loading.shared.b1_i3": 1.25417298173567,
+        "log_block_variance.shared": -1.32364892751728
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.213349944448587,
+        "threshold.profile_1.b1_i1.1": 0.189875278405287,
+        "threshold.profile_2.b1_i1.1": 0.243026347471339,
+        "threshold.profile_1.b1_i2.1": 0.148785635719236,
+        "threshold.profile_2.b1_i2.1": 0.143302110158857,
+        "threshold.profile_1.b1_i3.1": null,
+        "threshold.profile_2.b1_i3.1": 5.82009410049052,
+        "threshold.profile_1.b2_i1.1": 0.183588303697651,
+        "threshold.profile_2.b2_i1.1": 0.22978489168182,
+        "threshold.profile_1.b2_i2.1": 0.122769969916854,
+        "threshold.profile_2.b2_i2.1": 0.173033690550133,
+        "threshold.profile_1.b2_i3.1": 0.166813796318602,
+        "threshold.profile_2.b2_i3.1": 0.220504235537916,
+        "threshold.profile_1.b3_i1.1": 0.148546930450316,
+        "threshold.profile_2.b3_i1.1": 0.208979409652074,
+        "threshold.profile_1.b3_i2.1": 0.118157228791393,
+        "threshold.profile_2.b3_i2.1": 0.144705163256191,
+        "threshold.profile_1.b3_i3.1": 0.139188092035111,
+        "threshold.profile_2.b3_i3.1": 0.165643784014954,
+        "loading.shared.b1_i1": 0.119503697798182,
+        "loading.shared.b1_i2": 0.095578568775332,
+        "loading.shared.b1_i3": 0.132726654778288,
+        "log_block_variance.shared": 0.330987657014298
+      },
+      "marginal_probabilities": {
+        "profile_1.b1_i1": 0.243667693213386,
+        "profile_1.b1_i2": 0.272958594068178,
+        "profile_1.b1_i3": 4.48384962231701e-07,
+        "profile_1.b2_i1": 0.282412493495207,
+        "profile_1.b2_i2": 0.350739780418898,
+        "profile_1.b2_i3": 0.302356858599825,
+        "profile_1.b3_i1": 0.302854524719155,
+        "profile_1.b3_i2": 0.343710003591102,
+        "profile_1.b3_i3": 0.381652422661718,
+        "profile_2.b1_i1": 0.652415697156485,
+        "profile_2.b1_i2": 0.622704214937733,
+        "profile_2.b1_i3": 0.98009794821337,
+        "profile_2.b2_i1": 0.661238746502365,
+        "profile_2.b2_i2": 0.571212502145959,
+        "profile_2.b2_i3": 0.639071874966754,
+        "profile_2.b3_i1": 0.609794876416277,
+        "profile_2.b3_i2": 0.58518431946393,
+        "profile_2.b3_i3": 0.596862303355298
       }
     }
   }

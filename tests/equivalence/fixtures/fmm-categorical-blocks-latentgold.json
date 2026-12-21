@@ -1,0 +1,155 @@
+{
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-fmm-categorical-blocks-latentgold.R",
+    "generated_at": "2026-12-21T20:16:46+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/fmm-categorical-blocks-simulated-a.dat",
+        "sha256": "c565ea1cc4cf456b3f2ec3b98b4fe339f0c14304779021e332345da50de736eb"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-categorical-blocks-simulated-b.dat",
+        "sha256": "2b4b4dfedb6cd22f88c1d5d6500b1abc0bd2b4f653fbe0f09d83a101b1b9234e"
+      },
+      {
+        "path": "tests/equivalence/data/fmm-categorical-blocks-simulated-c.dat",
+        "sha256": "35f1734ab07d0bc14f1d935064d66094ae19cfa668701c7a9c69c976c10bd2db"
+      }
+    ],
+    "source": "Latent GOLD 6.1 under Wine on the long layout of each data set (one row per subject and block); equivalence/lca-level2/latentgold/<case>/<case>.lgs, .lst and _write.txt; each case stores its syntax in `input`"
+  },
+  "cases": {
+    "simulated_free": {
+      "log_likelihood": -5849.55509965663,
+      "n_parameters": 23,
+      "n_groups": 1000,
+      "nodes": 30,
+      "seconds": 461,
+      "estimates": {
+        "logit.profile_2": 0.747054494289039,
+        "threshold.profile_1.b1_i1.1": -1.30394160338329,
+        "threshold.profile_2.b1_i1.1": 0.952653375165614,
+        "threshold.profile_1.b1_i2.1": -0.454353709079067,
+        "threshold.profile_2.b1_i2.1": 0.497237250255751,
+        "threshold.profile_1.b1_i3.1": -2.37501672920549,
+        "threshold.profile_2.b1_i3.1": 1.04001600500256,
+        "threshold.profile_1.b2_i1.1": -1.04101042780831,
+        "threshold.profile_2.b2_i1.1": 0.988830118155712,
+        "threshold.profile_1.b2_i2.1": -0.228361653240251,
+        "threshold.profile_2.b2_i2.1": 0.276274033722092,
+        "threshold.profile_1.b2_i3.1": -0.815340217486922,
+        "threshold.profile_2.b2_i3.1": 0.535470995210772,
+        "threshold.profile_1.b3_i1.1": -0.588585054792752,
+        "threshold.profile_2.b3_i1.1": 0.649075265944439,
+        "threshold.profile_1.b3_i2.1": 0.10401942494292,
+        "threshold.profile_2.b3_i2.1": -0.0647357952374848,
+        "threshold.profile_1.b3_i3.1": -0.808900530893664,
+        "threshold.profile_2.b3_i3.1": 0.295840357885455,
+        "loading.shared.b1_i1": 1.15071517618676,
+        "loading.shared.b1_i2": 0.877851798316486,
+        "loading.shared.b1_i3": 0.539551665969923,
+        "log_block_variance.shared": -0.452304990418399
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.425236418796207,
+        "threshold.profile_1.b1_i1.1": 0.554206465986958,
+        "threshold.profile_2.b1_i1.1": 0.209997039474274,
+        "threshold.profile_1.b1_i2.1": 0.226752887747557,
+        "threshold.profile_2.b1_i2.1": 0.146005405994303,
+        "threshold.profile_1.b1_i3.1": 1.15567791996074,
+        "threshold.profile_2.b1_i3.1": 0.410007680608551,
+        "loading.shared.b1_i1": 0.210888597033447,
+        "loading.shared.b1_i2": 0.0964222440608354,
+        "loading.shared.b1_i3": 0.148565600265218,
+        "log_block_variance.shared": 0.438910408488326
+      },
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'simulated_free';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261221 sets=20 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='simulated_free_write.txt';", "variables", "   groupid id;", "   dependent u1 ordinal, u2 ordinal, u3 ordinal;", "   independent d2 numeric, d3 numeric;", "   latent GClass group nominal 2, GF group continuous, F continuous;", "equations", "   (1) GF;", "   F;", "   GClass <- 1;", "   u1 <- 1 | GClass + d2 | GClass + d3 | GClass + (l1) GF + (l1) F;", "   u2 <- 1 | GClass + d2 | GClass + d3 | GClass + (l2) GF + (l2) F;", "   u3 <- 1 | GClass + d2 | GClass + d3 | GClass + (l3) GF + (l3) F;", "end model"]
+    },
+    "simulated_constant": {
+      "log_likelihood": -5119.79311909054,
+      "n_parameters": 19,
+      "n_groups": 1000,
+      "nodes": 30,
+      "seconds": 143,
+      "estimates": {
+        "logit.profile_2": 0.131341027522321,
+        "threshold.profile_1.b1_i1.1": 0.916531671677172,
+        "threshold.profile_2.b1_i1.1": -0.807115377421034,
+        "threshold.profile_1.b1_i2.1": 0.855560214533868,
+        "threshold.profile_2.b1_i2.1": -0.75496012331579,
+        "threshold.profile_1.b2_i1.1": 1.61569124962173,
+        "threshold.profile_2.b2_i1.1": -1.50965834629904,
+        "threshold.profile_1.b2_i2.1": 0.985558645598628,
+        "threshold.profile_2.b2_i2.1": -0.823133850502671,
+        "threshold.profile_1.b3_i1.1": 0.934926169420619,
+        "threshold.profile_2.b3_i1.1": -0.659767690925577,
+        "threshold.profile_1.b3_i2.1": 0.45667966466115,
+        "threshold.profile_2.b3_i2.1": -0.504773051534434,
+        "threshold.profile_1.b4_i1.1": 0.88311516248523,
+        "threshold.profile_2.b4_i1.1": -0.901132930235624,
+        "threshold.profile_1.b4_i2.1": 0.39701047165206,
+        "threshold.profile_2.b4_i2.1": -0.404525085057997,
+        "log_factor_variance.shared": -0.143579543994224,
+        "log_block_variance.shared": -1.13532432168863
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.440267838047132,
+        "threshold.profile_1.b1_i1.1": 0.358154456011394,
+        "threshold.profile_2.b1_i1.1": 0.280778569892216,
+        "threshold.profile_1.b1_i2.1": 0.335221972592846,
+        "threshold.profile_2.b1_i2.1": 0.249490696429535,
+        "log_factor_variance.shared": 0.412349222127519,
+        "log_block_variance.shared": 0.362175921360331
+      },
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'simulated_constant';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261221 sets=20 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='simulated_constant_write.txt';", "variables", "   groupid id;", "   dependent u1 ordinal, u2 ordinal;", "   independent d2 numeric, d3 numeric, d4 numeric;", "   latent GClass group nominal 2, GF group continuous, F continuous;", "equations", "   GF;", "   F;", "   GClass <- 1;", "   u1 <- 1 | GClass + d2 | GClass + d3 | GClass + d4 | GClass + (1) GF + (1) F;", "   u2 <- 1 | GClass + d2 | GClass + d3 | GClass + d4 | GClass + (1) GF + (1) F;", "end model"]
+    },
+    "simulated_missing": {
+      "log_likelihood": -4853.65008178144,
+      "n_parameters": 23,
+      "n_groups": 1000,
+      "nodes": 30,
+      "seconds": 194,
+      "estimates": {
+        "logit.profile_2": 0.0395255967405061,
+        "threshold.profile_1.b1_i1.1": -1.14640838718914,
+        "threshold.profile_2.b1_i1.1": 1.92976719104034,
+        "threshold.profile_1.b1_i2.1": -0.740670880800659,
+        "threshold.profile_2.b1_i2.1": 1.44440295200621,
+        "threshold.profile_1.b1_i3.1": -1.32053944669226,
+        "threshold.profile_2.b1_i3.1": 1.74767382177097,
+        "threshold.profile_1.b2_i1.1": -1.20166856194174,
+        "threshold.profile_2.b2_i1.1": 1.63847297107446,
+        "threshold.profile_1.b2_i2.1": -0.486812023993955,
+        "threshold.profile_2.b2_i2.1": 0.96161569721354,
+        "threshold.profile_1.b2_i3.1": -1.13321798323744,
+        "threshold.profile_2.b2_i3.1": 1.55608493191863,
+        "threshold.profile_1.b3_i1.1": -0.918780179033573,
+        "threshold.profile_2.b3_i1.1": 1.49203489273954,
+        "threshold.profile_1.b3_i2.1": -0.593477059786597,
+        "threshold.profile_2.b3_i2.1": 1.04069130073116,
+        "threshold.profile_1.b3_i3.1": -0.822683275649195,
+        "threshold.profile_2.b3_i3.1": 0.968917663069383,
+        "loading.shared.b1_i1": 0.724147215052104,
+        "loading.shared.b1_i2": 0.949329318222021,
+        "loading.shared.b1_i3": 0.68879223727867,
+        "log_block_variance.shared": -0.265401448658643
+      },
+      "standard_errors": {
+        "logit.profile_2": 0.167618500177042,
+        "threshold.profile_1.b1_i1.1": 0.213564109359256,
+        "threshold.profile_2.b1_i1.1": 0.247089059567612,
+        "threshold.profile_1.b1_i2.1": 0.1972104719234,
+        "threshold.profile_2.b1_i2.1": 0.19446573587569,
+        "threshold.profile_1.b1_i3.1": 0.212446598378456,
+        "threshold.profile_2.b1_i3.1": 0.251844606119903,
+        "loading.shared.b1_i1": 0.174625506631995,
+        "loading.shared.b1_i2": 0.187017010242134,
+        "loading.shared.b1_i3": 0.173484039885447,
+        "log_block_variance.shared": 0.419733241391334
+      },
+      "input": ["//LG6.1//", "version = 6.1", "infile 'data.dat'", "", "model", "title 'simulated_missing';", "options", "   maxthreads=1;", "   algorithm", "      tolerance=1e-010 emtolerance=1e-008 emiterations=10000 nriterations=1000;", "   startvalues", "      seed=20261221 sets=20 tolerance=1e-005 iterations=50;", "   bayes", "      categorical=0 variances=0 latent=0 poisson=0;", "   quadrature nodes=30;", "   missing excludeall;", "   output", "      parameters=first standarderrors estimatedvalues=model write='simulated_missing_write.txt';", "variables", "   groupid id;", "   dependent u1 ordinal, u2 ordinal, u3 ordinal;", "   independent d2 numeric, d3 numeric;", "   latent GClass group nominal 2, GF group continuous, F continuous;", "equations", "   (1) GF;", "   F;", "   GClass <- 1;", "   u1 <- 1 | GClass + d2 | GClass + d3 | GClass + (l1) GF + (l1) F;", "   u2 <- 1 | GClass + d2 | GClass + d3 | GClass + (l2) GF + (l2) F;", "   u3 <- 1 | GClass + d2 | GClass + d3 | GClass + (l3) GF + (l3) F;", "end model"]
+    }
+  }
+}
