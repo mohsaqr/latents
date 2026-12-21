@@ -15,8 +15,10 @@ testthat::local_edition(3)
 #                      dispersion sigma^2 = 1 / precision in every class),
 #                      b1 to b4, the kit equivalence/beta-indicators,
 #                      fixtures/beta-indicators-latentgold.json. On b4 Latent
-#                      GOLD ends at another, narrower maximum: a declared
-#                      known difference.
+#                      GOLD ends at a narrow maximum (a class of 3.7 cases)
+#                      that the default search does not look for (a declared
+#                      known difference) and `search = "emEM"` reaches (every
+#                      estimate compared).
 #   betareg 3.2        one class: betareg(y ~ 1) on b1, b3 and b4 (mean,
 #                      precision, their errors, log likelihood); two classes:
 #                      betamix(y ~ 1 | 1, k = 2) on b1, b3 and b4.
@@ -226,31 +228,39 @@ latentgold_cases <- list(b1 = list(proportion = "p", continuous = character(), c
 test_that("beta indicators are Latent GOLD 6.1's beta dependents", {
   invisible(lapply(names(latentgold_cases), function(case) {
     spec <- latentgold_cases[[case]]
-    fit <- lpa(beta_data(case), c(spec$proportion, spec$continuous), spec$classes,
-               proportion = spec$proportion, model = "VVI", n_starts = 20L, seed = 1L,
-               tol = 1e-14)
+    fit_with <- function(...) {
+      lpa(beta_data(case), c(spec$proportion, spec$continuous), spec$classes,
+          proportion = spec$proportion, model = "VVI", n_starts = 20L, seed = 1L,
+          tol = 1e-14, ...)
+    }
     of_case <- function(part) latentgold[[part]][latentgold[[part]]$case == case, ]
     half <- function(values) 0.5e-4 + 1e-6 * max(abs(values))
-    expect_reference(as.integer(fit$n_parameters), as.integer(of_case("fit")$n_parameters),
-                     reference = latentgold, covers = "lpa()", tolerance = 0,
-                     quantity = sprintf("%s: number of free parameters", case))
+    fit <- fit_with()
     if (identical(case, "b4")) {
-      # Latent GOLD ends at another maximum of this likelihood (32 cases): a
-      # class of 3.7 cases with precision 1003, log likelihood 30.1838. It is
-      # a maximum (the block below), and latents does not reach it from 500
-      # starts; latents and betamix end at 29.4413.
+      # Latent GOLD ends at a narrow maximum of this likelihood (32 cases): a
+      # class of 3.7 cases with precision 1003, log likelihood 30.1838. The
+      # default search (Ward's partition, then k-means from random centres)
+      # draws one partition of a single indicator, so all its starts end at
+      # the broad maximum betamix also finds (29.4413), as the default search
+      # of a normal profile model with profile-specific variances leaves the
+      # narrow maxima alone (R/search.R). The screened search over random
+      # partitions and centres reaches Latent GOLD's maximum, and every
+      # estimate is compared below.
       expect_known_difference(
         fit$log_likelihood, of_case("fit")$log_likelihood, reference = latentgold,
         covers = "lpa()", tolerance = half(of_case("fit")$log_likelihood),
-        quantity = sprintf("%s: log likelihood", case),
-        reason = paste("Latent GOLD ends at a narrower local maximum of the likelihood (a",
-                       "class of 3.7 of the 32 cases, precision 1003, log likelihood 30.1838)",
-                       "which latents' starts do not reach; latents ends at the maximum",
-                       "betamix finds (29.4413). The beta mixture likelihood is unbounded,",
-                       "so neither is a global maximum."),
-        agrees_with = "betareg::betamix(k = 2) on the same data (this file)")
-      return(invisible(NULL))
+        quantity = sprintf("%s: log likelihood, the default search", case),
+        reason = paste("Latent GOLD ends at a narrow local maximum of the likelihood (a",
+                       "class of 3.7 of the 32 cases, precision 1003, log likelihood 30.1838).",
+                       "The default search does not look for narrow maxima of a likelihood",
+                       "that is unbounded in them and ends at the broad maximum betamix finds",
+                       "(29.4413)."),
+        agrees_with = "lpa(search = \"emEM\") on the same data (this block)")
+      fit <- fit_with(search = "emEM")
     }
+    expect_reference(as.integer(fit$n_parameters), as.integer(of_case("fit")$n_parameters),
+                     reference = latentgold, covers = "lpa()", tolerance = 0,
+                     quantity = sprintf("%s: number of free parameters", case))
     expect_reference(fit$log_likelihood, of_case("fit")$log_likelihood, reference = latentgold,
                      covers = "lpa()", tolerance = half(of_case("fit")$log_likelihood),
                      quantity = sprintf("%s: log likelihood", case))
@@ -333,4 +343,36 @@ test_that("Latent GOLD's b4 solution is a maximum of the definition, above laten
   expect_lt(abs(-optimum$objective - printed("fit")$log_likelihood), 0.8e-4)
   fit <- lpa(data, "yield", 2L, proportion = "yield", n_starts = 20L, seed = 1L, tol = 1e-14)
   expect_lt(fit$log_likelihood, -optimum$objective - 0.7)
+  # The screened search reaches it.
+  searched <- lpa(data, "yield", 2L, proportion = "yield", n_starts = 20L, seed = 1L,
+                  tol = 1e-14, search = "emEM")
+  expect_reference(searched$log_likelihood, -optimum$objective,
+                   reference = "independent: stats::nlminb() on the model's definition (dbeta)",
+                   covers = "lpa()", tolerance = 1e-6,
+                   quantity = "b4, search = \"emEM\": log likelihood, the definition from Latent GOLD's estimates")
+})
+
+test_that("a profile on tied proportions is a boundary fit at the stated ceiling", {
+  skip_without_reference("betareg")
+  # betareg::StressAnxiety: 83 of the 166 anxiety scores are 0.01. A class on
+  # them has no maximum; no program has an estimate to compare. What is
+  # compared is the rule: the precision reported is the ceiling computed here
+  # from its definition, 1 + precision = 1e6 mean (1 - mean) / variance.
+  environment <- new.env()
+  utils::data("StressAnxiety", package = "betareg", envir = environment)
+  data <- environment$StressAnxiety
+  fit <- withCallingHandlers(
+    lpa(data, c("stress", "anxiety"), 2L, proportion = c("stress", "anxiety"),
+        n_starts = 50L, seed = 1L),
+    latents_boundary = function(condition) invokeRestart("muffleWarning"))
+  centre <- mean(data$anxiety)
+  ceiling <- 1e6 * centre * (1 - centre) / mean((data$anxiety - centre)^2) - 1
+  table <- as.data.frame(get_results(fit, "proportion"))
+  expect_reference(max(table$precision[table$indicator == "anxiety"]), ceiling,
+                   reference = "independent: the ceiling from its definition in base R",
+                   covers = beta_covers, tolerance = 1e-6, measure = "relative",
+                   quantity = "StressAnxiety, two classes: the precision of the class on anxiety = 0.01")
+  expect_true(fit$boundary)
+  expect_identical(fit$n_failed_starts, 0L)
+  expect_true(all(get_results(fit, "starts")$boundary))
 })
