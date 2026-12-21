@@ -1,9 +1,9 @@
-# Growth mixture models of binary, ordinal, count and censored outcomes:
-# mixture_regression(random =) with a family other than "gaussian".
+# Growth mixture models of binary, ordinal, count, censored and proportion
+# outcomes: mixture_regression(random =) with a family other than "gaussian".
 #
 # Within class k, person i's outcomes y_ij have the class's regression family
 # (logit or probit, cumulative logit or probit, Poisson, negative binomial,
-# zero-inflated, censored normal) with linear predictor
+# zero-inflated, censored normal, beta) with linear predictor
 #
 #   eta_ijk = x_ij' beta_k + c_ij' beta_c + z_ij' b_i,   b_i ~ N(0, G_k),
 #
@@ -56,7 +56,7 @@
 #' @noRd
 .gi_families <- function() {
   c("binomial", "poisson", "negative_binomial", "zero_inflated_poisson",
-    "zero_inflated_negative_binomial", "ordinal", "censored_normal", "two_part")
+    "zero_inflated_negative_binomial", "ordinal", "censored_normal", "two_part", "beta")
 }
 
 #' Default number of quadrature points per random effect
@@ -84,7 +84,7 @@
     bad(sprintf(paste(
       "Random effects within classes are not implemented for `family = \"%s\"`;",
       "they are for the gaussian, binomial, poisson, negative binomial,",
-      "zero-inflated, ordinal and censored normal families."), family))
+      "zero-inflated, ordinal, censored normal and beta families."), family))
   }
   refused <- c(
     cluster = !is.null(cluster), known_class = !is.null(known_class),
@@ -361,7 +361,52 @@
     zero_inflated_negative_binomial = .gi_zero_inflated(spec, params, eta)$log_density,
     ordinal = .gi_ordinal_log_density(spec, params, eta),
     censored_normal = .gi_censored(spec, params, eta, derivatives = FALSE)$log_density,
+    beta = .gi_beta(spec, params, eta, derivatives = FALSE)$log_density,
     two_part = .tp_log_density(spec, params, eta))
+}
+
+#' Largest logit of a beta mean the row derivatives are evaluated at
+#'
+#' At a logit of -300 the mean is 5e-131 and the first shape of a precision
+#' of order one about as small: its digamma and trigamma, of the order of the
+#' inverse shape and its square, are still doubles, and so are their products
+#' with the mean. Beyond, the trigamma overflows against a squared mean that
+#' underflows. A proportion recorded to fifteen digits has a logit within 35,
+#' so a node out there has no weight; it keeps the density and derivatives
+#' of the bound.
+#' @noRd
+.gi_beta_extreme_logit <- function() 300
+
+#' Beta log density and its derivatives in the linear predictor
+#'
+#' `.mixture_beta_pieces()` at the nodes, with what the mode search of the
+#' random effects needs besides. The log density of a beta outcome is not
+#' concave in the logit of its mean: with m = mu (1 - mu) and g its first
+#' derivative, the second is (1 - 2 mu) g - w, where w = phi^2 m^2
+#' (trigamma(mu phi) + trigamma((1 - mu) phi)) is the expected information.
+#' It is positive for an outcome far enough in the tail the mean is not on
+#' (g and 1 - 2 mu of one sign, and w small). The mode search takes Newton
+#' steps with minus that second derivative, `curvature`, and where a person's
+#' sum of them (with the prior's identity) is not positive definite, with
+#' the expected information `weight`, which always is (`.agh_mode()`).
+#' @inheritParams .gi_log_density
+#' @param derivatives Whether to compute the derivatives too.
+#' @return A list of rows-by-classes matrices: `log_density` and, with
+#'   `derivatives`, `gradient`, `weight`, `curvature` and
+#'   `score_log_precision`.
+#' @references Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for
+#'   modelling rates and proportions. Journal of Applied Statistics, 31,
+#'   799-815.
+#' @noRd
+.gi_beta <- function(spec, params, eta, derivatives = TRUE) {
+  bound <- .gi_beta_extreme_logit()
+  eta <- pmin(pmax(eta, -bound), bound)
+  pieces <- .mixture_beta_pieces(spec$y, eta, params$sigma2, derivatives = derivatives)
+  if (!derivatives) return(pieces)
+  # 1 - 2 mu, each half from its own tail.
+  pieces$curvature <- pieces$weight -
+    (stats::plogis(-eta) - stats::plogis(eta)) * pieces$gradient
+  pieces
 }
 
 #' Mean and variance of a standard normal truncated to a short interval
@@ -513,6 +558,7 @@
       (inflated %||% .gi_zero_inflated(spec, params, eta))$count_state),
     ordinal = .gi_ordinal_eta(spec, params, eta),
     censored_normal = .gi_censored(spec, params, eta)[c("gradient", "weight")],
+    beta = .gi_beta(spec, params, eta)[c("gradient", "weight", "curvature")],
     two_part = .tp_eta_derivatives(spec, params, eta))
 }
 
@@ -651,9 +697,15 @@
 #' The modes and curvatures of all persons in all classes are found together:
 #' person i of class k is unit `(k - 1) N + i`.
 #'
-#' Every family but the zero-inflated ones has a log-concave density in eta,
-#' so the posterior of u has one mode and the search may start anywhere: at
-#' `start`, the modes of the last evaluation, when given. A zero-inflated
+#' Every family but the zero-inflated ones and the beta has a log-concave
+#' density in eta, so the posterior of u has one mode and the search may
+#' start anywhere: at `start`, the modes of the last evaluation, when given.
+#' A beta outcome's density is not log-concave in eta (`.gi_beta()`), so a
+#' person's posterior may have a second, lower mode away from its data. Its
+#' search starts, at every evaluation, from the mode of a log-concave
+#' stand-in (`.gi_beta_working()`) and never from `start`: the nodes are
+#' then a function of the parameters alone, and sit at the mode nearest the
+#' person's outcomes. A zero-inflated
 #' person's posterior is a mixture over which of its zeros are structural and
 #' can have two modes (all structural: the mode of its positive counts alone;
 #' none: the mode of the count part on every row). Those two modes are of
@@ -721,7 +773,37 @@
     }
   }
   zeros <- matrix(0, n_persons * n_classes, q)
-  if (!.mixture_zero_inflated(spec$family)) {
+  if (.mixture_beta(spec$family)) {
+    # The stand-in is quadratic in u: Newton's step from zero is its mode.
+    working <- .gi_beta_working(spec, params, eta0)
+    weighted <- function(row_values) {
+      function(u) {
+        eta <- eta0 + vapply(seq_len(n_classes), function(k) {
+          b <- u[block(k), , drop = FALSE] %*% t(factors[[k]])
+          rowSums(z * b[group, , drop = FALSE])
+        }, numeric(spec$n))
+        row_values(eta)
+      }
+    }
+    stand_in <- function(u) {
+      residual <- weighted(function(eta) working$logit - eta)(u)
+      information <- do.call(rbind, lapply(seq_len(n_classes), function(k) {
+        zwz <- vapply(seq_len(nrow(pairs)), function(r) {
+          rowsum(z[, pairs$a[r]] * z[, pairs$b[r]] * working$weight[, k], group,
+                 reorder = TRUE)[, 1L]
+        }, numeric(n_persons))
+        matrix(zwz, n_persons, q * q) %*% kronecker(factors[[k]], factors[[k]])
+      })) |> matrix(ncol = q * q)
+      list(value = as.vector(rowsum(-working$weight * residual^2 / 2, group, reorder = TRUE)),
+           gradient = matrix(do.call(rbind, lapply(seq_len(n_classes), function(k) {
+             rowsum(z * (working$weight[, k] * residual[, k]), group, reorder = TRUE) %*%
+               factors[[k]]
+           })), ncol = q),
+           information = information)
+    }
+    located <- .agh_mode(derivatives_of(spec), .agh_mode(stand_in, zeros)$mode)
+    warm <- located$mode
+  } else if (!.mixture_zero_inflated(spec$family)) {
     located <- .agh_mode(derivatives_of(spec), start %||% zeros)
     warm <- located$mode
   } else {
@@ -735,6 +817,30 @@
   }
   nodes <- .agh_nodes(located$mode, located$factor, spec$rule)
   c(nodes, located[c("mode", "unit_converged", "converged")], list(warm = warm))
+}
+
+#' A log-concave stand-in for the beta rows, to start the mode search
+#'
+#' Under a beta density the logit of the outcome has mean digamma(mu phi) -
+#' digamma((1 - mu) phi) and variance trigamma(mu phi) + trigamma((1 - mu)
+#' phi). The stand-in is the normal density of the outcome's logit about the
+#' linear predictor with that variance at the class's fixed part (random
+#' effects at zero): quadratic in the random effects, so its posterior mode
+#' is one Newton step from anywhere and a function of the parameters alone.
+#' It only says where the search of the beta posterior starts.
+#' @param spec The integrated specification.
+#' @param params The parameter list.
+#' @param eta0 Rows-by-classes linear predictors without random effects.
+#' @return A list with `logit` (the outcomes' logits, one per row) and
+#'   `weight` (rows by classes, the inverse variances).
+#' @noRd
+.gi_beta_working <- function(spec, params, eta0) {
+  bound <- .gi_beta_extreme_logit()
+  eta0 <- pmin(pmax(eta0, -bound), bound)
+  phi <- matrix(params$sigma2, nrow(eta0), ncol(eta0), byrow = TRUE)
+  list(logit = stats::qlogis(spec$y),
+       weight = 1 / (trigamma(stats::plogis(eta0) * phi) +
+                       trigamma(stats::plogis(-eta0) * phi)))
 }
 
 #' Starting modes carried to a relabelling of the classes
@@ -1553,7 +1659,8 @@
 #'
 #' The regression mixture's screen (`.mixture_em()`): a class with fewer rows
 #' than its own parameters (its coefficients and an intercept, or its
-#' thresholds), or a censored-normal residual variance on its floor.
+#' thresholds), a censored-normal residual variance on its floor, or a beta
+#' precision at its ceiling.
 #' @param spec The integrated specification.
 #' @param refined A result of `.gi_maximize()`.
 #' @return `TRUE` or `FALSE`.
@@ -1569,7 +1676,12 @@
     } else 1L
   theta <- .gi_pack(spec, refined$params)
   residual <- startsWith(names(theta), "log_sigma.")
-  any(sizes < class_parameters) ||
+  # A beta class that fits its rows exactly: the precision at its ceiling
+  # (`.latents_beta_precision_ceiling()`), as in the model without random
+  # effects.
+  spike <- .mixture_beta(spec$family) &&
+    any(refined$params$sigma2 >= spec$precision_ceiling * (1 - 1e-6))
+  any(sizes < class_parameters) || spike ||
     any(theta[residual] <= .gi_lower(spec, theta)[residual] + 1e-6)
 }
 
@@ -1905,13 +2017,14 @@
 #' inflation logits and slopes
 #'
 #' The parameters the row densities read directly, in a fixed order: the
-#' threshold matrix by column (ordinal); the log variance (censored normal)
-#' or log dispersion (negative binomial) of every class, or of every
-#' occasion and class; the inflation logit of every class and the inflation
+#' threshold matrix by column (ordinal); the log variance (censored normal),
+#' log dispersion (negative binomial) or log precision (beta) of every class,
+#' or of every occasion and class; the inflation logit of every class and the inflation
 #' slopes (zero-inflated).
 #' @noRd
 .gi_family_natural <- function(spec, params) {
-  dispersion <- .gi_normal(spec$family) || .mixture_overdispersed(spec$family)
+  dispersion <- .gi_normal(spec$family) || .mixture_overdispersed(spec$family) ||
+    .mixture_beta(spec$family)
   c(if (identical(spec$family, "ordinal")) as.vector(params$thresholds),
     if (dispersion) {
       log(if (.growth_is_occasion(spec)) as.vector(params$occasion_variance) else
@@ -1954,7 +2067,8 @@
       }, numeric(n)))
     }))
   }
-  if (.gi_normal(spec$family) || .mixture_overdispersed(spec$family)) {
+  if (.gi_normal(spec$family) || .mixture_overdispersed(spec$family) ||
+      .mixture_beta(spec$family)) {
     row_score <- .gi_log_dispersion_scores(expanded, params, eta)
     occasion <- .growth_is_occasion(spec)
     n_slots <- if (occasion) length(spec$occasion_levels) else 1L
@@ -1980,11 +2094,13 @@
   do.call(cbind, unname(blocks))
 }
 
-#' Row derivatives of the log density in the log variance or log dispersion
+#' Row derivatives of the log density in the log variance, log dispersion or
+#' log precision
 #' @return A rows-by-classes matrix.
 #' @noRd
 .gi_log_dispersion_scores <- function(spec, params, eta) {
   if (.tp_is(spec)) return(.tp_log_variance_scores(spec, params, eta))
+  if (.mixture_beta(spec$family)) return(.gi_beta(spec, params, eta)$score_log_precision)
   dispersion <- .gi_dispersion(spec, params, eta)
   if (.gi_normal(spec$family)) {
     # d / d log sigma^2 = (z^2 - 1) / 2 inside the bounds and -a lambda / 2

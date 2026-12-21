@@ -2,7 +2,7 @@
 % Please edit documentation in R/growth-integrated-methods.R
 \name{growth-integration}
 \alias{growth-integration}
-\title{Growth mixtures of binary, ordinal, count and censored outcomes}
+\title{Growth mixtures of binary, ordinal, count, censored and proportion outcomes}
 \description{
 \code{mixture_regression()} with \code{random} and a \code{family} other than
 \code{"gaussian"} fits a growth mixture model whose random effects are
@@ -21,8 +21,8 @@ intercept and a slope) and \eqn{c} the \code{common} terms. The class density
 of a person is the integral over \eqn{b_i} of the product of the row
 densities: the logit or probit (\code{"binomial"}), the cumulative logit or
 probit (\code{"ordinal"}), Poisson, negative binomial, zero-inflated Poisson
-or negative binomial, or the censored normal (Tobit) density of the
-families of \code{\link[=mixture_regression]{mixture_regression()}}.
+or negative binomial, the censored normal (Tobit) or the beta density of
+the families of \code{\link[=mixture_regression]{mixture_regression()}}.
 }
 \section{Estimation}{
 
@@ -34,7 +34,10 @@ for three. The function
 maximized is this adaptive log likelihood itself: at every evaluation the
 nodes are placed afresh at the modes there (a damped Newton search with a
 line search; a zero-inflated person's posterior can have two modes, and is
-searched from both). The quasi-Newton search uses the analytic score at the
+searched from both; a beta density is not log-concave in its linear
+predictor, so the search of a beta outcome starts from the mode of a normal
+stand-in for the logits of the outcomes and steps with the expected
+information where the curvature is not positive definite). The quasi-Newton search uses the analytic score at the
 nodes; a start has converged when the gradient of the adaptive log
 likelihood itself, by differences, promises a Newton step a gain of no more
 than \code{tol} per observation (at least 1e-4 of a log-likelihood unit, 0.014

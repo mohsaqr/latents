@@ -248,6 +248,8 @@ simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
       spec$n, size = 1 / dispersion(), mu = exp(eta)) * count_state(),
     censored_normal = pmin(pmax(stats::rnorm(spec$n, eta, sqrt(dispersion())),
                                 spec$bounds[["lower"]]), spec$bounds[["upper"]]),
+    beta = stats::rbeta(spec$n, stats::plogis(eta) * dispersion(),
+                        stats::plogis(-eta) * dispersion()),
     ordinal = {
       probabilities <- Reduce(`+`, lapply(seq_len(spec$n_classes), function(k) {
         .ordinal_probabilities(eta, params$thresholds[, k], .mixture_link(spec)) *

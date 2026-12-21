@@ -2,7 +2,7 @@
 # integrated random effects (class `latents_growth_integrated`; the engine is
 # R/growth-integrated.R).
 
-#' Growth mixtures of binary, ordinal, count and censored outcomes
+#' Growth mixtures of binary, ordinal, count, censored and proportion outcomes
 #'
 #' `mixture_regression()` with `random` and a `family` other than
 #' `"gaussian"` fits a growth mixture model whose random effects are
@@ -20,8 +20,8 @@
 #' of a person is the integral over \eqn{b_i} of the product of the row
 #' densities: the logit or probit (`"binomial"`), the cumulative logit or
 #' probit (`"ordinal"`), Poisson, negative binomial, zero-inflated Poisson
-#' or negative binomial, or the censored normal (Tobit) density of the
-#' families of [mixture_regression()].
+#' or negative binomial, the censored normal (Tobit) or the beta density of
+#' the families of [mixture_regression()].
 #'
 #' @section Estimation:
 #' The integral is taken by adaptive Gauss-Hermite quadrature (Pinheiro and
@@ -33,7 +33,10 @@
 #' maximized is this adaptive log likelihood itself: at every evaluation the
 #' nodes are placed afresh at the modes there (a damped Newton search with a
 #' line search; a zero-inflated person's posterior can have two modes, and is
-#' searched from both). The quasi-Newton search uses the analytic score at the
+#' searched from both; a beta density is not log-concave in its linear
+#' predictor, so the search of a beta outcome starts from the mode of a normal
+#' stand-in for the logits of the outcomes and steps with the expected
+#' information where the curvature is not positive definite). The quasi-Newton search uses the analytic score at the
 #' nodes; a start has converged when the gradient of the adaptive log
 #' likelihood itself, by differences, promises a Newton step a gain of no more
 #' than `tol` per observation (at least 1e-4 of a log-likelihood unit, 0.014
@@ -222,12 +225,13 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
     add("coefficients", rep(owners, each = length(labels)),
         rep(paste0("threshold:", labels), length(owners)), "threshold")
   }
-  dispersion <- head_of %in% c("log_dispersion", "log_sigma") &
+  dispersion <- head_of %in% c("log_dispersion", "log_sigma", "log_precision") &
     !grepl("occasion_", names_theta, fixed = TRUE)
   if (any(dispersion)) {
+    label <- if (.gi_normal(spec$family)) "residual_sd" else
+      if (.mixture_beta(spec$family)) "precision" else "dispersion"
     add("coefficients", ifelse(owner_of[dispersion] == "all", "common", owner_of[dispersion]),
-        if (.gi_normal(spec$family)) "residual_sd" else "dispersion",
-        if (.gi_normal(spec$family)) "residual_sd" else "dispersion")
+        label, label)
   }
   inflation <- head_of == "logit_inflation"
   if (any(inflation)) {
@@ -468,7 +472,7 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
 
 #' The mean of the outcome in one class at given linear predictors
 #'
-#' The probability (binomial), the expected category score with the
+#' The probability (binomial), the mean proportion (beta), the expected category score with the
 #' categories scored 1 to C (ordinal), the latent mean (censored normal), the
 #' expected count (Poisson, negative binomial) or, zero-inflated, the
 #' expected count of the outcome, (1 - pi) exp(eta).
@@ -488,6 +492,7 @@ utils::globalVariables(c("trajectory_time", "response", "class_label"))
                                           .mixture_link(spec)) %*%
                      seq_len(nrow(params$thresholds) + 1L)),
     censored_normal = eta,
+    beta = stats::plogis(eta),
     zero_inflated_poisson = ,
     zero_inflated_negative_binomial = (1 - inflation) * exp(eta),
     exp(eta))
