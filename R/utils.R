@@ -105,8 +105,9 @@
       usable <- usable & interior
     } else {
       warning(warningCondition(paste(
-        "Every start reached a variance at its lower bound, so none could be",
-        "excluded; the best start across all of them is reported."),
+        "Every start reached a variance at its lower bound (or, for a proportion",
+        "indicator, a beta precision at its ceiling), so none could be excluded;",
+        "the best start across all of them is reported."),
         class = "latents_all_starts_boundary", call = NULL))
     }
   }
