@@ -51,6 +51,11 @@
 #'   * `time`: the occasion column, used to order each group's rows in the
 #'     sequence tables and [plot_sequences()].
 #'
+#'   * `estimator = "bayes"`: the posterior distribution by Gibbs sampling
+#'     in place of maximum likelihood, with relabelled draws at both levels;
+#'     the sampler's settings and priors are described for `estimator` in
+#'     [multilpa()], and the result has class `latents_bayes`.
+#'
 #'   `categorical` is accepted but has no further effect; its names must be in
 #'   `vars`.
 #' @return A fitted model of class `multilpa`, or `multilpa_covariates` when

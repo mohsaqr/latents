@@ -42,6 +42,10 @@ start.
 class and group-class membership.
 \item \code{time}: the occasion column, used to order each group's rows in the
 sequence tables and \code{\link[=plot_sequences]{plot_sequences()}}.
+\item \code{estimator = "bayes"}: the posterior distribution by Gibbs sampling
+in place of maximum likelihood, with relabelled draws at both levels;
+the sampler's settings and priors are described for \code{estimator} in
+\code{\link[=multilpa]{multilpa()}}, and the result has class \code{latents_bayes}.
 }
 
 \code{categorical} is accepted but has no further effect; its names must be in

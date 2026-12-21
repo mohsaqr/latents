@@ -1274,6 +1274,32 @@
 #'   overlap the fit's by less than 0.85 on average (a label switch or another
 #'   maximum) are counted in a `latents_replicate_far` warning and stay in the
 #'   covariance.
+#' @param estimator `"ml"` (default): maximum likelihood, as described above.
+#'   `"bayes"`: the posterior distribution of the two-level model of group
+#'   classes (family `"profiles"`: the class sizes differ between the group
+#'   classes, the measurement does not) by Gibbs sampling. Each sweep draws
+#'   every group's group class with the classes of its rows summed out, then
+#'   every row's class, then the parameters from their conjugate conditionals.
+#'   The priors are independent: Dirichlet(`group_prior`) on the group class
+#'   sizes, Dirichlet(`class_prior`) on the class sizes of every group class,
+#'   Dirichlet(`item_prior`) on the response probabilities of a categorical
+#'   indicator (all default 1, uniform), and on a continuous indicator the
+#'   `mean_prior` and `variance_prior` of [lpa()]. Of the arguments above the
+#'   sampler takes `id`, `n_group_classes`, `variance_model`, `missing`,
+#'   `categorical` and `seed`; any other is refused. Every draw is relabelled
+#'   at both levels: its classes to the pivot's by the measurement, then its
+#'   group classes by their class sizes. The result has class `latents_bayes`,
+#'   with the tables described for `estimator` in [lca()]: its parameters are
+#'   `group_class_size`, `class_size` (of `class` within `group_class`),
+#'   `response_probability`, `mean` and `variance`; `what = "posteriors"` has
+#'   one row per row of `data` with its class probabilities,
+#'   `what = "group_posteriors"` one row per group with the probabilities of
+#'   the group classes, and `what = "chains"` the share of draws relabelled at
+#'   each level.
+#' @param ... With `estimator = "bayes"` only, the sampler's settings:
+#'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`, `group_prior`,
+#'   `item_prior`, `mean_prior`, `variance_prior` and `pivot`, as in [lca()]
+#'   and [lpa()].
 #' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
 #' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups), `"unscaled"` or `"sample_size"` (Mplus `BWTSCALE = SAMPLE`: the products of the group weights and the scaled observation weights sum to the number of rows). The three give the same estimates and standard errors; the log likelihood, and so the information criteria, take the scale of the group weights. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
 #'
@@ -1438,9 +1464,34 @@ multilpa <- function(data, vars, id, n_profiles,
                        weight_scale_between = c("sample", "unscaled",
                                                 "sample_size"),
                        subpopulation = NULL, replicate_weights = NULL,
-                       replicate_scale = NULL) {
+                       replicate_scale = NULL,
+                       estimator = c("ml", "bayes"), ...) {
+  if (identical(.latents_match_arg(estimator, c("ml", "bayes"), "estimator"), "bayes")) {
+    # Gibbs sampling of the two-level model (R/bayes-gibbs-two-level.R). The
+    # arguments the sampler shares with the maximum likelihood engine are
+    # passed as given; any other one given in the call is refused by name.
+    .latents_check_data_frame(data, substitute(data))
+    given <- setdiff(names(as.list(match.call(expand.dots = FALSE)))[-1L],
+                     c("data", "vars", "n_profiles", "estimator", "..."))
+    shared <- intersect(given, names(formals(.latents_bayes_two_level)))
+    other <- setdiff(given, shared)
+    return(.latents_bayes_dispatch(
+      data, vars, n_profiles, c(mget(shared, envir = environment()), list(...)),
+      stats::setNames(rep(TRUE, length(other)), other), match.call(),
+      engine = .latents_bayes_two_level))
+  }
+  if (...length() > 0L) {
+    stop(errorCondition(sprintf(paste(
+      "%s: not %s of `multilpa()`. The sampler's settings (`n_chains`, `n_iter`,",
+      "the priors) are taken with `estimator = \"bayes\"` only."),
+      paste(sprintf("`%s`", ...names() %||% rep("", ...length())), collapse = ", "),
+      if (...length() == 1L) "an argument" else "arguments"),
+      class = "latents_bad_argument", call = NULL))
+  }
   # Forward only supplied arguments so setup retains every missing() check.
+  # `estimator` chooses the engine above and is no argument of the setup.
   fitting_call <- match.call()
+  fitting_call$estimator <- NULL
   # The setup runs as a call of symbols: its head is the function's name and
   # any argument that arrived as a value (through do.call()) is bound to a
   # name first, so a condition raised while validating the input never

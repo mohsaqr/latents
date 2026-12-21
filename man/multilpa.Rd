@@ -73,7 +73,9 @@ multilpa(
   weight_scale_between = c("sample", "unscaled", "sample_size"),
   subpopulation = NULL,
   replicate_weights = NULL,
-  replicate_scale = NULL
+  replicate_scale = NULL,
+  estimator = c("ml", "bayes"),
+  ...
 )
 }
 \arguments{
@@ -460,6 +462,34 @@ converge or cannot be matched to the fit raises
 overlap the fit's by less than 0.85 on average (a label switch or another
 maximum) are counted in a \code{latents_replicate_far} warning and stay in the
 covariance.}
+
+\item{estimator}{\code{"ml"} (default): maximum likelihood, as described above.
+\code{"bayes"}: the posterior distribution of the two-level model of group
+classes (family \code{"profiles"}: the class sizes differ between the group
+classes, the measurement does not) by Gibbs sampling. Each sweep draws
+every group's group class with the classes of its rows summed out, then
+every row's class, then the parameters from their conjugate conditionals.
+The priors are independent: Dirichlet(\code{group_prior}) on the group class
+sizes, Dirichlet(\code{class_prior}) on the class sizes of every group class,
+Dirichlet(\code{item_prior}) on the response probabilities of a categorical
+indicator (all default 1, uniform), and on a continuous indicator the
+\code{mean_prior} and \code{variance_prior} of \code{\link[=lpa]{lpa()}}. Of the arguments above the
+sampler takes \code{id}, \code{n_group_classes}, \code{variance_model}, \code{missing},
+\code{categorical} and \code{seed}; any other is refused. Every draw is relabelled
+at both levels: its classes to the pivot's by the measurement, then its
+group classes by their class sizes. The result has class \code{latents_bayes},
+with the tables described for \code{estimator} in \code{\link[=lca]{lca()}}: its parameters are
+\code{group_class_size}, \code{class_size} (of \code{class} within \code{group_class}),
+\code{response_probability}, \code{mean} and \code{variance}; \code{what = "posteriors"} has
+one row per row of \code{data} with its class probabilities,
+\code{what = "group_posteriors"} one row per group with the probabilities of
+the group classes, and \code{what = "chains"} the share of draws relabelled at
+each level.}
+
+\item{...}{With \code{estimator = "bayes"} only, the sampler's settings:
+\code{n_chains}, \code{n_iter}, \code{burn_in}, \code{thin}, \code{class_prior}, \code{group_prior},
+\code{item_prior}, \code{mean_prior}, \code{variance_prior} and \code{pivot}, as in \code{\link[=lca]{lca()}}
+and \code{\link[=lpa]{lpa()}}.}
 
 \item{random_membership, integration_points}{\code{random_membership = TRUE} gives the groups of \code{id} a normal random effect on the profile logits, the parametric multilevel model of \link{multilevel-random}, which lists the arguments it takes: \code{n_group_classes} then defaults to 1 and \code{group_covariates} are covariates of the random effect. \code{integration_points} is its number of adaptive quadrature points (default 15).}
 

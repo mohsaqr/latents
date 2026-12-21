@@ -367,14 +367,21 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
   }
   # Anything `multilpa()` does not take would otherwise fail inside every
   # candidate and be recorded as a grid of failures; refuse it here instead.
-  unknown_arguments <- setdiff(names(extra), names(formals(multilpa)))
+  # The sampler of `estimator = "bayes"` is not enumerated: `estimator` and
+  # its settings in `...` are refused like any other unknown argument.
+  unknown_arguments <- setdiff(names(extra), setdiff(names(formals(multilpa)),
+                                                     c("estimator", "...")))
   if (length(unknown_arguments) > 0L) {
-    hint <- if ("structure" %in% unknown_arguments)
-      " Covariance models are named with `model`." else ""
+    hint <- if ("structure" %in% unknown_arguments) {
+      " Covariance models are named with `model`."
+    } else if ("estimator" %in% unknown_arguments) {
+      " The candidates of an enumeration are fitted by maximum likelihood."
+    } else ""
     stop(errorCondition(sprintf(
-      "%s %s not an argument of multilpa().%s",
+      "%s %s not an argument of %s.%s",
       paste(sprintf("`%s`", unknown_arguments), collapse = ", "),
-      if (length(unknown_arguments) == 1L) "is" else "are", hint),
+      if (length(unknown_arguments) == 1L) "is" else "are",
+      if ("estimator" %in% unknown_arguments) "an enumeration" else "multilpa()", hint),
       class = "latents_bad_argument", call = NULL))
   }
   if (!is.null(extra$replicate_weights) || !is.null(extra$replicate_scale)) {
