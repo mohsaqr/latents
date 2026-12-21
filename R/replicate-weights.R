@@ -110,8 +110,8 @@
   design$replicates <- bind("values", names(reference))
   # How the replicates were started: from the full-sample estimates, or with
   # the starts of the fit where its engine cannot be started from estimates.
-  design$replicate_start <- if (all(vapply(drawn, `[[`, logical(1), "warm"))) "estimates" else
-    "starts"
+  design$replicate_start <- stats::setNames(
+    ifelse(vapply(drawn, `[[`, logical(1), "warm"), "estimates", "starts"), replicate_weights)
   # How far a replicate classifies the units as the fit does: the mean
   # overlap of their posterior class probabilities.
   design$replicate_agreement <- stats::setNames(
@@ -327,7 +327,7 @@
 #' @param refit A function of the replicate's column name returning its fit.
 #' @param column The column of replicate weights.
 #' @return A list: `fit`, the replicate's fit, and `warm`, whether its engine
-#'   started it from the full-sample estimates.
+#'   started it from the full-sample estimates (and that start converged).
 #' @noRd
 .latents_replicate_refit <- function(fit, refit, column) {
   .latents_replicate_state$fit <- fit
@@ -337,7 +337,16 @@
     .latents_replicate_state$taken <- FALSE
   }, add = TRUE)
   replicate <- refit(column)
-  list(fit = replicate, warm = isTRUE(.latents_replicate_state$taken))
+  warm <- isTRUE(.latents_replicate_state$taken)
+  # One start can stop short where several would not (a search that ends
+  # without its convergence test met): the replicate is then fitted with the
+  # starts of the fit, as a model that takes no start from estimates is.
+  if (warm && !isTRUE(replicate$converged)) {
+    .latents_replicate_state$fit <- NULL
+    replicate <- refit(column)
+    warm <- FALSE
+  }
+  list(fit = replicate, warm = warm)
 }
 
 #' The full-sample fit a replicate may start from

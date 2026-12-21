@@ -402,7 +402,8 @@ test_that("every replicate starts from the full-sample estimates, in every verb"
   columns <- c(jackknife_columns, "same")
   returns_the_fit <- function(fit, tolerance = 1e-5) {
     design <- fit$design
-    expect_identical(design$replicate_start, "estimates")
+    expect_identical(design$replicate_start,
+                     stats::setNames(rep("estimates", length(columns)), columns))
     expect_identical(design$replicates_far, character())
     expect_identical(names(design$replicate_agreement), columns)
     expect_gt(min(design$replicate_agreement), 0.85)
@@ -449,12 +450,23 @@ test_that("a replicate's start is offered to the fit's own engine only, and once
     expect_identical(.latents_replicate_warm("multilpa"), fit)
     .latents_replicate_taken()
     expect_null(.latents_replicate_warm("multilpa"))
-    column
+    list(converged = TRUE, column = column)
   }, "rw01")
-  expect_identical(taken, list(fit = "rw01", warm = TRUE))
+  expect_identical(taken, list(fit = list(converged = TRUE, column = "rw01"), warm = TRUE))
   expect_identical(.latents_replicate_refit(fit, identity, "rw01"),
                    list(fit = "rw01", warm = FALSE))
   expect_error(.latents_replicate_refit(fit, \(column) stop("no fit"), "rw01"), "no fit")
+  # A start from the estimates that does not converge is followed by the
+  # fit's own starts, which find no offer.
+  calls <- 0L
+  again <- .latents_replicate_refit(fit, \(column) {
+    calls <<- calls + 1L
+    offered <- !is.null(.latents_replicate_warm("multilpa"))
+    if (offered) .latents_replicate_taken()
+    list(converged = !offered, offered = offered)
+  }, "rw01")
+  expect_identical(calls, 2L)
+  expect_identical(again, list(fit = list(converged = TRUE, offered = FALSE), warm = FALSE))
   expect_null(.latents_replicate_state$fit)
   # Another model's fit is not a start: other indicators, another size.
   other <- .latents_replicate_refit(fit, \(column) {
@@ -486,7 +498,7 @@ test_that("replicates far from the full-sample fit are counted in a classed warn
   expect_identical(design$replicates_far, jackknife_columns[c(3L, 6L)])
   expect_identical(unname(design$replicate_agreement), apart)
   # The mock refit takes no start: the design says so.
-  expect_identical(design$replicate_start, "starts")
+  expect_identical(unname(design$replicate_start), rep("starts", 8L))
   expect_warning(.latents_replicate_design(fit, jackknife_columns, jackknife_scale, refit,
                                            estimates(apart)), "2 of 8 replicates")
   # The far replicates are kept in the covariance, as the warning says.
