@@ -47,8 +47,9 @@ bound); the precision is held at a ceiling, \code{1 + phi} at most 1e6 times
 \code{m * (1 - m) / v} for the outcome's mean \code{m} and variance \code{v}, and a start
 that ends there is set aside with a \code{latents_degenerate_start} warning, as
 a Gaussian class at \code{min_variance} is. Values of 0 or 1 are refused
-(\code{latents_bad_data}). Not taken with \code{random}, \code{known_class}, \code{restrict}
-or several outcomes.
+(\code{latents_bad_data}). With \code{random} the persons have normal random effects
+on the logit of the mean (\link{growth-integration}); \code{known_class}, \code{restrict}
+and a list of several outcomes take a beta outcome as they take the others.
 
 \code{"censored_normal"}: a latent normal outcome with an identity link and a
 residual standard deviation per class or one shared (\code{variance}),

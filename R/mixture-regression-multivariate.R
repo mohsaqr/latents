@@ -253,7 +253,7 @@
   }
   family_choices <- c("gaussian", "binomial", "poisson", "negative_binomial",
                       "zero_inflated_poisson", "zero_inflated_negative_binomial",
-                      "ordinal", "censored_normal", "nominal")
+                      "ordinal", "censored_normal", "nominal", "beta")
   family <- .mvr_per_outcome(if_given("family"), family_choices, "family", outcomes)
   variance <- .mvr_per_outcome(if_given("variance"),
                                c("varying", "equal", "occasion", "occasion_by_class"),
@@ -287,11 +287,11 @@
   }
   normal <- family %in% c("gaussian", "censored_normal")
   dispersed <- normal | family %in% c("negative_binomial",
-                                      "zero_inflated_negative_binomial")
+                                      "zero_inflated_negative_binomial", "beta")
   zero_inflated <- family %in% c("zero_inflated_poisson",
                                  "zero_inflated_negative_binomial")
   variance <- for_family(variance, dispersed, "variance",
-                         "Gaussian, censored-normal and negative-binomial")
+                         "Gaussian, censored-normal, negative-binomial and beta")
   thresholds <- for_family(thresholds, family == "ordinal", "thresholds", "ordinal")
   inflation <- for_family(inflation, zero_inflated, "inflation", "zero-inflated")
   censoring <- for_family(censoring, family == "censored_normal", "censoring",
@@ -590,9 +590,10 @@
       censoring = if (identical(family, "censored_normal")) options$censoring[[outcome]],
       link = options$link[[outcome]], joint = TRUE)
     # An outcome on few rows is accepted when they can carry its own
-    # parameters: a coefficient per column and a variance or dispersion.
+    # parameters: a coefficient per column and a variance, dispersion or
+    # precision.
     own <- ncol(spec$x) + ncol(spec$z) +
-      (.mixture_normal(family) || .mixture_overdispersed(family))
+      (.mixture_normal(family) || .mixture_overdispersed(family) || .mixture_beta(family))
     if (spec$n < own) {
       stop(errorCondition(sprintf(paste(
         "The outcome %s has %d complete row%s for the %d parameters of its",
@@ -956,8 +957,8 @@
                                                                  fit$expectation))
 }
 
-#' Whether a class emptied, a residual variance reached its floor or the
-#' residual covariance matrix collapsed
+#' Whether a class emptied, a residual variance reached its floor, a beta
+#' precision its ceiling, or the residual covariance matrix collapsed
 #'
 #' A residual covariance matrix is singular when a diagonal of its factor is
 #' on its floor, though every variance on its own diagonal stays positive
@@ -967,8 +968,11 @@
   sizes <- colSums(expectation$tau)
   collapsed <- vapply(spec$outcome_names, function(name) {
     outcome <- spec$outcomes[[name]]
-    .mixture_normal(outcome$family) && !isTRUE(outcome$in_block) &&
-      any(params$outcomes[[name]]$sigma2 <= outcome$min_variance * (1 + 1e-8))
+    (.mixture_normal(outcome$family) && !isTRUE(outcome$in_block) &&
+       any(params$outcomes[[name]]$sigma2 <= outcome$min_variance * (1 + 1e-8))) ||
+      # A beta class that fits its rows exactly: the precision at its ceiling.
+      (.mixture_beta(outcome$family) &&
+         any(params$outcomes[[name]]$sigma2 >= outcome$precision_ceiling * (1 - 1e-6)))
   }, logical(1))
   floored <- !is.null(spec$block) && !is.null(params$block) &&
     any(vapply(seq_along(params$block$sigma), function(class) {
@@ -1140,7 +1144,7 @@
 #'
 #' Lower bounds: a residual standard deviation, a dispersion and a factor's
 #' diagonal on their floors. A zero-inflation logit keeps the bounds EM gives
-#' it, on both sides. The typical magnitude of a coordinate (`parscale`) is
+#' it, on both sides, and a beta precision its ceiling. The typical magnitude of a coordinate (`parscale`) is
 #' the unit it is measured in: the outcome's standard deviation for the
 #' coefficients of a Gaussian or censored-normal outcome and for the elements
 #' of the covariance factors below the diagonal, one otherwise. The
@@ -1171,6 +1175,12 @@
   lower[variance] <- floors[layout$part[variance]]
   lower[of_outcome & startsWith(layout$local, "log_dispersion.")] <-
     log(.latents_min_dispersion)
+  # A beta outcome's precisions keep their ceiling
+  # (`.latents_beta_precision_ceiling()`).
+  precision <- of_outcome & startsWith(layout$local, "log_precision.")
+  upper[precision] <- vapply(spec$outcomes[layout$part[precision]], function(outcome) {
+    log(outcome$precision_ceiling)
+  }, numeric(1))
   inflation <- of_outcome & grepl("^logit_inflation\\.(class_[0-9]+|all)$", layout$local)
   lower[inflation] <- .latents_min_inflation_logit
   upper[inflation] <- -.latents_min_inflation_logit

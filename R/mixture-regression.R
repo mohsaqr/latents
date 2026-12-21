@@ -243,7 +243,7 @@
 #'   `common` term), `term` (a design column, e.g. `"(Intercept)"`), and
 #'   `value` or `equal`. See [latents-constraints].
 #' @param restrict `NULL` (default), or a named list of order restrictions on
-#'   the regression effects of a Gaussian, binomial or Poisson mixture
+#'   the regression effects of a Gaussian, binomial, Poisson or beta mixture
 #'   regression, e.g. `list(x1 = "positive", dose = "increasing")`. A design
 #'   column takes `"positive"` or `"negative"` (the sign of its coefficient);
 #'   a factor predictor takes `"increasing"` or `"decreasing"` (its effect
@@ -671,13 +671,6 @@ mixture_regression <- function(formula, data, n_classes,
       random_membership, integration_points, select_start, names(fitting_call)[-1L],
       fitting_call))
   }
-  # A beta outcome is fitted by the regression engine alone.
-  if (.mixture_beta(family) && !is.null(known_class)) {
-    stop(errorCondition(paste(
-      "`family = \"beta\"` is not fitted with `known_class`; fit each known",
-      "class's rows on their own, or drop `known_class`."),
-      class = "latents_bad_argument", call = NULL))
-  }
   # Known classes (R/known-class-regression.R): the specification is built on
   # every known class at once; "none" then fits it on each known class's
   # persons, the other levels cross it below.
@@ -777,7 +770,9 @@ mixture_regression <- function(formula, data, n_classes,
         "Every person of positive weight has only one observation.",
         if (family %in% c("gaussian", "censored_normal")) paste(
           "A random intercept variance and a residual variance are then",
-          "indistinguishable;") else paste(
+          "indistinguishable;") else if (.mixture_beta(family)) paste(
+          "One proportion tells a random intercept from the precision only by",
+          "the shape of its density;") else paste(
           "One binary or ordinal observation cannot tell a random intercept",
           "from the scale of the link;"),
         "repeated observations are needed for a growth mixture."),
@@ -1808,8 +1803,9 @@ mixture_regression <- function(formula, data, n_classes,
 #' `m * (1 - m) / v` for the outcome's mean `m` and variance `v`, and a start
 #' that ends there is set aside with a `latents_degenerate_start` warning, as
 #' a Gaussian class at `min_variance` is. Values of 0 or 1 are refused
-#' (`latents_bad_data`). Not taken with `random`, `known_class`, `restrict`
-#' or several outcomes.
+#' (`latents_bad_data`). With `random` the persons have normal random effects
+#' on the logit of the mean ([growth-integration]); `known_class`, `restrict`
+#' and a list of several outcomes take a beta outcome as they take the others.
 #'
 #' `"censored_normal"`: a latent normal outcome with an identity link and a
 #' residual standard deviation per class or one shared (`variance`),

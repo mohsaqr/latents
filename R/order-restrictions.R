@@ -38,13 +38,16 @@
                                   constraints, weights, cluster, n_group_classes,
                                   random_membership) {
   if (is.null(restrict)) return(invisible(NULL))
+  # "beta" came after the three: an abbreviation that named one of them
+  # ("b") still does, so the two are matched apart.
   supported <- c("gaussian", "binomial", "poisson")
   family <- if (length(family) > 1L) "gaussian" else family
   given <- c(
     "several outcomes (a list of formulas)" = !inherits(formula, "formula"),
-    "a family other than \"gaussian\", \"binomial\" or \"poisson\"" =
+    "a family other than \"gaussian\", \"binomial\", \"poisson\" or \"beta\"" =
       !(is.character(family) && length(family) == 1L && !is.na(family) &&
-          nzchar(family) && !is.na(pmatch(family, supported))),
+          nzchar(family) && (!is.na(pmatch(family, supported)) ||
+                               !is.na(pmatch(family, "beta")))),
     "`random` (a growth mixture)" = !is.null(random),
     "`known_class`" = !is.null(known_class),
     "`constraints`" = !is.null(constraints),
@@ -55,7 +58,7 @@
   if (!any(given)) return(invisible(NULL))
   stop(errorCondition(sprintf(paste(
     "`restrict` sets the signs and the order of the regression effects of a",
-    "Gaussian, binomial or Poisson mixture regression; it is not combined",
+    "Gaussian, binomial, Poisson or beta mixture regression; it is not combined",
     "with %s."), paste(names(given)[given], collapse = ", ")),
     class = "latents_bad_argument", call = NULL))
 }
@@ -188,6 +191,10 @@
   upper[negative] <- 0
   if (.mixture_normal(spec$family)) {
     lower[startsWith(names_theta, "log_sigma.")] <- 0.5 * log(spec$min_variance)
+  }
+  # A beta precision keeps its ceiling (`.latents_beta_precision_ceiling()`).
+  if (.mixture_beta(spec$family)) {
+    upper[startsWith(names_theta, "log_precision.")] <- log(spec$precision_ceiling)
   }
   bounded <- do.call(rbind, Map(function(block, at) {
     data.frame(coordinate = at, class = block$place, term = block$variable,
@@ -338,7 +345,8 @@
   phi <- drop(map$to_phi %*% theta)
   if (all(phi >= map$lower) && all(phi <= map$upper)) return(phi)
   # The class sizes do not enter the regression block's objective.
-  held <- !(startsWith(names(theta), "coefficient.") | startsWith(names(theta), "log_sigma."))
+  held <- !(startsWith(names(theta), "coefficient.") | startsWith(names(theta), "log_sigma.") |
+              startsWith(names(theta), "log_precision."))
   value <- function(point) {
     objective <- .mixture_regression_objective(
       spec, .mixture_unpack(spec, drop(map$to_theta %*% point), params), expectation$tau)

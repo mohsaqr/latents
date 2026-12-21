@@ -107,18 +107,21 @@
   cbind(wald[c("estimate", "std_error", "conf_low", "conf_high")], boundary = boundary)
 }
 
-#' Residual table: standard deviations, dispersions and residual covariances
+#' Residual table: standard deviations, dispersions, beta precisions and
+#' residual covariances
 #' @noRd
 .mvr_residual_table <- function(x, level, inference) {
   layout <- .mvr_layout(x$spec, x$params)
   scale_rows <- which(layout$kind == "outcome" &
-                        grepl("^log_(sigma|dispersion)\\.", layout$local))
+                        grepl("^log_(sigma|dispersion|precision)\\.", layout$local))
   outside <- if (length(scale_rows) == 0L) NULL else {
     local <- layout$local[scale_rows]
     cbind(data.frame(
       outcome = layout$part[scale_rows], with_outcome = layout$part[scale_rows],
-      class = sub("^log_(sigma|dispersion)\\.", "", local),
-      parameter = ifelse(startsWith(local, "log_sigma."), "sd", "dispersion")),
+      class = sub("^log_(sigma|dispersion|precision)\\.", "", local),
+      parameter = ifelse(startsWith(local, "log_sigma."), "sd",
+                         ifelse(startsWith(local, "log_precision."), "precision",
+                                "dispersion"))),
       .mvr_delta(inference, scale_rows, exp, level))
   }
   block <- x$spec$block
@@ -142,7 +145,7 @@
                       boundary = logical()))
   }
   table <- table[order(match(table$outcome, x$spec$outcome_names),
-                       match(table$parameter, c("sd", "dispersion", "covariance",
+                       match(table$parameter, c("sd", "dispersion", "precision", "covariance",
                                                 "correlation")),
                        seq_len(nrow(table))), , drop = FALSE]
   rownames(table) <- NULL

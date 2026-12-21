@@ -327,7 +327,7 @@ regression coefficients, one row per coefficient: \code{class} (\code{NA} for a
 \code{value} or \code{equal}. See \link{latents-constraints}.}
 
 \item{restrict}{\code{NULL} (default), or a named list of order restrictions on
-the regression effects of a Gaussian, binomial or Poisson mixture
+the regression effects of a Gaussian, binomial, Poisson or beta mixture
 regression, e.g. \code{list(x1 = "positive", dose = "increasing")}. A design
 column takes \code{"positive"} or \code{"negative"} (the sign of its coefficient);
 a factor predictor takes \code{"increasing"} or \code{"decreasing"} (its effect
