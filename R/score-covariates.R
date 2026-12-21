@@ -92,12 +92,28 @@
     stop(errorCondition(sprintf("score_tests() is not available for this fit: %s", reason),
                         class = "latents_unsupported_fit_statistic", call = NULL))
   }
-  chain <- inherits(x, "multilpa_transitions")
-  if (!inherits(x, c("multilpa", "multilpa_covariates", "multilpa_transitions")) ||
-      inherits(x, c("multilpa_lta", "multilpa_additive", "multilpa_cross_level"))) {
-    refuse(paste("with `covariates` it takes a model from lpa() or lca(), or a latent",
-                 "transition model from lta() with homogeneous transitions, measurement",
-                 "equal over the occasions and no covariates."))
+  general <- inherits(x, "multilpa_lta")
+  chain <- general || inherits(x, "multilpa_transitions")
+  if (!inherits(x, c("multilpa", "multilpa_covariates", "multilpa_transitions",
+                     "multilpa_lta")) ||
+      inherits(x, c("multilpa_additive", "multilpa_cross_level"))) {
+    refuse("with `covariates` it takes a model from lpa(), lca() or lta().")
+  }
+  if (general) {
+    if (!identical(as.integer(x$order %||% 1L), 1L) || isTRUE(x$mover_stayer) ||
+        isTRUE(x$perfect) || !is.list(x$measurement) || length(x$measurement) != 1L) {
+      refuse(paste("a latent transition model needs first-order transitions, measurement",
+                   "equal over the occasions (`measurement = \"invariant\"`) and no",
+                   "mover-stayer classes."))
+    }
+    # The measurement block of the general engine, under the names of the
+    # other fits; its continuous indicators are stored centred.
+    block <- x$measurement[[1L]]
+    x$means <- block$means
+    x$variances <- block$variances
+    x$response_probabilities <- block$response_probabilities
+    x$indicator_data <- if (ncol(x$x) > 0L) sweep(x$x, 2L, x$centers, "+") else x$x
+    x$categorical_data <- x$codes
   }
   if (x$n_group_classes > 1L || length(x$group_covariates) > 0L ||
       !identical(x$profile_slopes %||% "shared", "shared")) {
@@ -120,8 +136,8 @@
     refuse("local dependencies are not supported with `covariates`.")
   }
   if (length(.latents_fit_direct_argument(x$extra_data)) > 0L ||
-      length(x$fixed %||% character()) > 0L || .latents_has_constraints(x) ||
-      !is.null(x$transition_constraints)) {
+      length(x$arguments$direct_effects) > 0L ||
+      length(x$fixed %||% character()) > 0L || .latents_has_constraints(x)) {
     refuse("direct effects, fixed parameters and constraints are not supported.")
   }
   if (!isTRUE(x$converged)) refuse("the fit did not converge.")
@@ -166,8 +182,8 @@
     if (anyNA(codes)) refuse("missing indicator values are not supported.")
     .latents_covariate_categorical(codes, x$response_probabilities[x$vars], n_classes)
   }
-  structure <- if (chain) .latents_covariate_chain(x, refuse) else
-    .latents_covariate_shares(x, refuse)
+  structure <- if (general) .latents_covariate_moves(x, refuse) else
+    if (chain) .latents_covariate_chain(x, refuse) else .latents_covariate_shares(x, refuse)
   n_structure <- length(structure$theta)
   theta <- c(structure$theta, measurement$theta)
   log_likelihood <- function(t, omitted) {
@@ -348,6 +364,73 @@
     sum(.latents_row_log_sum(last))
   }
   list(theta = theta, steps = rep(1e-4, length(theta)), mix = mix)
+}
+
+#' The Markov chain of a latent transition model with regressions
+#'
+#' The model of the general engine of `lta()`: the initial states regressed
+#' on the initial design (the last state the reference) and, at every
+#' occasion after the first, the move out of each state regressed on that
+#' occasion's design (staying the reference). The designs hold the
+#' intercepts (one, or one per occasion with `transitions = "occasion"`) and
+#' the covariates of the model.
+#' @param x The fit of `lta()`, of class `multilpa_lta`.
+#' @param refuse The refusal of `.latents_covariate_model()`.
+#' @return A list as `.latents_covariate_shares()`.
+#' @noRd
+.latents_covariate_moves <- function(x, refuse) {
+  n_states <- as.integer(x$n_profiles)
+  n_occasions <- as.integer(x$layout$n_occasions)
+  slot <- x$layout$slot
+  n_persons <- nrow(slot)
+  if (n_states < 2L || n_occasions < 2L) refuse("it needs two or more states and occasions.")
+  if (anyNA(slot) || !all(x$layout$span == n_occasions) ||
+      length(unique(as.vector(slot))) != as.integer(x$n_observations)) {
+    refuse("every person must be observed at every occasion.")
+  }
+  start_design <- x$designs$initial
+  move_designs <- x$designs$transition
+  n_start <- ncol(start_design)
+  n_move <- ncol(move_designs[[1L]])
+  start_coefficients <- x$initial_coefficients
+  move_coefficients <- x$transition_coefficients
+  if (!identical(dim(start_coefficients), c(n_start, n_states - 1L, 1L)) ||
+      !identical(dim(move_coefficients), c(n_move, n_states - 1L, n_states, 1L)) ||
+      length(move_designs) != n_occasions - 1L) {
+    refuse("its initial and transition coefficients are not those of one group class.")
+  }
+  theta <- c(as.vector(start_coefficients), as.vector(move_coefficients))
+  n_start_theta <- n_start * (n_states - 1L)
+  # A covariate column is probed on its own scale; an intercept by 1e-4.
+  spread <- function(design) {
+    deviation <- apply(design, 2L, stats::sd)
+    ifelse(deviation > 0, deviation, 1)
+  }
+  steps <- 1e-4 / c(rep(spread(start_design), times = n_states - 1L),
+                    rep(spread(do.call(rbind, move_designs)),
+                        times = (n_states - 1L) * n_states))
+  mix <- function(t, log_density) {
+    eta <- cbind(start_design %*% matrix(t[seq_len(n_start_theta)], n_start), 0)
+    first <- eta - .latents_row_log_sum(eta) + log_density[slot[, 1L], , drop = FALSE]
+    coefficients <- array(t[-seq_len(n_start_theta)], c(n_move, n_states - 1L, n_states))
+    last <- Reduce(function(forward, s) {
+      design <- move_designs[[s - 1L]]
+      # From every state: the log probability of each destination, staying
+      # the reference of the regression.
+      moves <- lapply(seq_len(n_states), function(origin) {
+        others <- setdiff(seq_len(n_states), origin)
+        eta <- cbind(design %*% matrix(coefficients[, , origin], n_move), 0)
+        (eta - .latents_row_log_sum(eta))[, order(c(others, origin)), drop = FALSE]
+      })
+      vapply(seq_len(n_states), function(k) {
+        .latents_row_log_sum(vapply(seq_len(n_states), function(origin) {
+          forward[, origin] + moves[[origin]][, k]
+        }, vector(mode(t), n_persons)))
+      }, vector(mode(t), n_persons)) + log_density[slot[, s], , drop = FALSE]
+    }, seq_len(n_occasions)[-1L], first)
+    sum(.latents_row_log_sum(last))
+  }
+  list(theta = theta, steps = steps, mix = mix)
 }
 
 #' The log density of diagonal Gaussian indicators, with an omitted effect

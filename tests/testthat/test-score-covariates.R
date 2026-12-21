@@ -117,6 +117,22 @@ sc_chain <- function(par, rows, density) {
   forward <- (forward %*% move) * dens[rows[, 3L], ]
   sum(log(rowSums(forward)))
 }
+# The same chain with the initial state regressed on `start_design` and the
+# moves out of each state (to the other one against staying) the same at
+# every occasion (`n_moves = 1`) or separate at each (`n_moves = 2`).
+sc_chain_regressed <- function(par, rows, density, start_design, n_moves) {
+  n_start <- ncol(start_design)
+  dens <- density(par[-seq_len(n_start + 2L * n_moves)])
+  first <- stats::plogis(drop(start_design %*% par[seq_len(n_start)]))
+  move_at <- function(s) {
+    leave <- stats::plogis(par[n_start + (if (n_moves == 2L) 2L * (s - 1L) else 0L) + 1:2])
+    rbind(c(1 - leave[[1L]], leave[[1L]]), c(leave[[2L]], 1 - leave[[2L]]))
+  }
+  forward <- cbind(first, 1 - first) * dens[rows[, 1L], ]
+  forward <- (forward %*% move_at(1L)) * dens[rows[, 2L], ]
+  forward <- (forward %*% move_at(2L)) * dens[rows[, 3L], ]
+  sum(log(rowSums(forward)))
+}
 # The Lagrange-multiplier statistic of the last `size` coordinates, and the
 # change they are expected to take: g' [I^-1]_22 g and [I^-1]_22 g.
 sc_multiplier <- function(log_likelihood, restricted, size) {
@@ -140,11 +156,12 @@ sc_refit <- function(log_likelihood, restricted, size) {
   list(ratio = 2 * (freed$value - log_likelihood(at)),
        estimate = unname(freed$par[length(restricted) + seq_len(size)]))
 }
-sc_class_logits <- function(fit) {
+sc_class_logits_of <- function(probabilities) {
   unlist(lapply(seq_len(2L), function(k) {
-    vapply(fit$response_probabilities[fit$vars], function(p) stats::qlogis(p[k, 2L]), numeric(1))
+    vapply(probabilities, function(p) stats::qlogis(p[k, 2L]), numeric(1))
   }), use.names = FALSE)
 }
+sc_class_logits <- function(fit) sc_class_logits_of(fit$response_probabilities[fit$vars])
 sc_profile_parameters <- function(fit, equal = FALSE) {
   variances <- if (equal) log(fit$variances[1L, ]) else c(log(fit$variances[1L, ]),
                                                            log(fit$variances[2L, ]))
@@ -344,6 +361,59 @@ test_that("transitions: the multiplier statistic of a constant and a changing co
   sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g)
 })
 
+test_that("transitions with covariates or by occasion: the multiplier statistic", {
+  skip_if_not_installed("numDeriv")
+  panel <- sc_panel()
+  rows <- matrix(NA_integer_, 300L, 3L)
+  rows[cbind(panel$id, panel$time)] <- seq_len(nrow(panel))
+  binary <- paste0("u", seq_len(4))
+  items <- as.matrix(panel[binary])
+  g_of_person <- panel$g[rows[, 1L]]
+  # The initial state regressed on g: the direct effect of g on u2 is tested
+  # given that regression.
+  regressed <- quietly(lta(panel, binary, id = "id", n_profiles = 2, time = "time",
+                           categorical = binary, n_starts = 3, seed = 1, tol = 1e-12,
+                           initial_covariates = "g"))
+  expect_s3_class(regressed, "multilpa_lta")
+  tests <- score_tests(regressed, covariates = c("g", "w"))
+  expect_identical(nrow(tests), 32L)
+  restricted <- c(regressed$initial_coefficients[, 1L, 1L],
+                  regressed$transition_coefficients[1L, 1L, , 1L], sc_class_logits_of(
+                    regressed$measurement[[1L]]$response_probabilities[binary]))
+  start_design <- cbind(1, g_of_person)
+  log_likelihood_of <- function(effect) {
+    function(par) {
+      sc_chain_regressed(par, rows, function(rest) sc_binary_density(rest, items, effect),
+                         start_design, 1L)
+    }
+  }
+  expect_equal(log_likelihood_of(NULL)(restricted), regressed$log_likelihood, tolerance = 1e-9)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "u2", 2L, panel$g)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "w", "u3", 3L, panel$w)
+  # Transitions that differ by occasion, continuous indicators.
+  traits <- c("y1", "y2")
+  by_occasion <- quietly(lta(panel, traits, id = "id", n_profiles = 2, time = "time",
+                             n_starts = 3, seed = 1, tol = 1e-12, transitions = "occasion"))
+  tests <- score_tests(by_occasion, covariates = "g")
+  block <- by_occasion$measurement[[1L]]
+  moves <- by_occasion$transition_coefficients
+  restricted <- unname(c(by_occasion$initial_coefficients[1L, 1L, 1L],
+                         moves[1L, 1L, , 1L], moves[2L, 1L, , 1L],
+                         block$means[1L, traits], block$means[2L, traits],
+                         log(block$variances[1L, traits]), log(block$variances[2L, traits])))
+  y <- as.matrix(panel[traits])
+  start_design <- matrix(1, 300L, 1L)
+  log_likelihood_of <- function(effect) {
+    function(par) {
+      sc_chain_regressed(par, rows, function(rest) sc_normal_density(rest, y, effect),
+                         start_design, 2L)
+    }
+  }
+  expect_equal(log_likelihood_of(NULL)(restricted), by_occasion$log_likelihood,
+               tolerance = 1e-9)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g)
+})
+
 test_that("the statistic does not depend on the covariate's unit or how it is given", {
   data <- sc_data()
   fit <- sc_lca(data)
@@ -405,16 +475,17 @@ test_that("fits and covariates outside the tests are refused by class", {
   expect_error(score_tests(freed, covariates = "g"), class = "latents_unsupported_fit_statistic")
   panel <- sc_panel(n = 150)
   binary <- paste0("u", seq_len(4))
-  # A transition model without `covariates` has no table; one with
-  # transitions by occasion is outside the tests.
+  # A transition model without `covariates` has no table; one whose
+  # measurement differs by occasion is outside the tests.
   plain <- quietly(lta(panel, binary, id = "id", n_profiles = 2, time = "time",
                        categorical = binary, n_starts = 2, seed = 1))
   expect_error(score_tests(plain), class = "latents_unsupported_fit_statistic")
   by_occasion <- quietly(lta(panel, binary, id = "id", n_profiles = 2, time = "time",
                              categorical = binary, n_starts = 2, seed = 1,
-                             transitions = "occasion"))
+                             measurement = "occasion"))
   expect_error(score_tests(by_occasion, covariates = "g"),
                class = "latents_unsupported_fit_statistic")
+  expect_error(score_tests(by_occasion), class = "latents_unsupported_fit_statistic")
   short <- panel[!(panel$id <= 5 & panel$time == 3), ]
   unbalanced <- tryCatch(
     quietly(lta(short, binary, id = "id", n_profiles = 2, time = "time",

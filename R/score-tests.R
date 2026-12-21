@@ -78,10 +78,12 @@
 #' mean, or of each baseline-category logit of a categorical one, per unit of
 #' the covariate. The fit is a model of [lpa()] or [lca()] under the
 #' conditions of `x` below, with or without `profile_covariates`, or a latent
-#' transition model of [lta()] with homogeneous transitions, measurement
-#' equal over the occasions (the defaults), diagonal covariances, every
-#' person observed at every occasion and no covariates in the model; there a
-#' covariate may change over the occasions, and `"profile_k"` is state `k`.
+#' transition model of [lta()] with first-order transitions (the same at
+#' every occasion or `transitions = "occasion"`, with or without
+#' `initial_covariates` and `transition_covariates`), measurement equal over
+#' the occasions, diagonal covariances, one group class and every person
+#' observed at every occasion; there a covariate may change over the
+#' occasions, and `"profile_k"` is state `k`.
 #'
 #' @param x A fitted model. A single-level model from [lpa()] (diagonal covariance,
 #'   `"EEI"` or `"VVI"`, every indicator continuous) or [lca()] (every

@@ -135,10 +135,12 @@ index of \verb{y ON x} in a class), one effect common to every class
 mean, or of each baseline-category logit of a categorical one, per unit of
 the covariate. The fit is a model of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} under the
 conditions of \code{x} below, with or without \code{profile_covariates}, or a latent
-transition model of \code{\link[=lta]{lta()}} with homogeneous transitions, measurement
-equal over the occasions (the defaults), diagonal covariances, every
-person observed at every occasion and no covariates in the model; there a
-covariate may change over the occasions, and \code{"profile_k"} is state \code{k}.
+transition model of \code{\link[=lta]{lta()}} with first-order transitions (the same at
+every occasion or \code{transitions = "occasion"}, with or without
+\code{initial_covariates} and \code{transition_covariates}), measurement equal over
+the occasions, diagonal covariances, one group class and every person
+observed at every occasion; there a covariate may change over the
+occasions, and \code{"profile_k"} is state \code{k}.
 }
 \examples{
 # Three scores that depend on each other only through the profile.
