@@ -397,7 +397,7 @@ test_that("unsupported options and data are refused by class", {
     lta(data, vars = vars, id = "id", time = "time", n_profiles = 2,
         categorical = categorical, random_intercept = TRUE, n_starts = 1, ...)
   }
-  expect_error(fit_with(order = 2), class = "latents_bad_argument")
+  expect_error(fit_with(order = 2, transitions = "occasion"), class = "latents_bad_argument")
   expect_error(fit_with(measurement = "occasion"), class = "latents_bad_argument")
   expect_error(fit_with(n_group_classes = 2), class = "latents_bad_argument")
   expect_error(fit_with(search = "emEM"), class = "latents_bad_argument")

@@ -413,3 +413,145 @@ test_that("a stayer class with initial covariates is refused by class", {
   expect_error(stayer_fit_with(mover_stayer = TRUE, initial_covariates = "x"),
                class = "latents_bad_argument")
 })
+
+# Binary panel data from a second-order chain: after the first move, the
+# probability of leaving a profile depends on the profile before it too.
+second_simulate <- function(n, n_occasions, seed) {
+  .latents_local_seed(seed)
+  eta <- stats::rnorm(n)
+  first <- 1L + (stats::runif(n) > 0.55)
+  second <- ifelse(stats::runif(n) < c(0.30, 0.25)[first], 3L - first, first)
+  # Rows: the profile before; columns: the current profile.
+  leave <- rbind(c(0.15, 0.55), c(0.50, 0.20))
+  states <- Reduce(function(history, occasion) {
+    current <- history[[occasion - 1L]]
+    moving <- stats::runif(n) < leave[cbind(history[[occasion - 2L]], current)]
+    c(history, list(ifelse(moving, 3L - current, current)))
+  }, seq_len(n_occasions)[-(1:2)], init = list(first, second))
+  long <- do.call(rbind, lapply(seq_len(n_occasions), function(occasion) {
+    logit <- chain_truth$intercepts[states[[occasion]], , drop = FALSE] +
+      outer(eta, chain_truth$loadings)
+    responses <- matrix(stats::rbinom(length(logit), 1L, stats::plogis(logit)),
+                        n, ncol(logit), dimnames = list(NULL, chain_items))
+    data.frame(id = seq_len(n), time = occasion, responses)
+  }))
+  long[order(long$id, long$time), ]
+}
+
+# The log likelihood of a second-order fit by the model's definition, from
+# its named coefficients: every person's sum over the paths of states (the
+# first move by `transition.<origin>-><destination>`, the later ones by
+# `transition2.<before>.<origin>-><destination>`), the intercept integrated
+# on a grid of 0.01 from -9 to 9. Uses nothing of the package.
+second_brute_force <- function(data, coefficients, items = chain_items) {
+  grid <- seq(-9, 9, by = 0.01)
+  weight <- stats::dnorm(grid) * 0.01
+  value <- function(name) unname(coefficients[[name]])
+  first_profile <- stats::plogis(value("initial.profile_1"))
+  # The probability of the destination from the origin, given the logit of
+  # leaving the origin.
+  step <- function(leaving, origin, destination) {
+    if (origin == destination) 1 - stats::plogis(leaving) else stats::plogis(leaving)
+  }
+  first_move <- function(origin, destination) {
+    step(value(sprintf("transition.profile_%d->profile_%d", origin, 3L - origin)),
+         origin, destination)
+  }
+  later_move <- function(before, origin, destination) {
+    step(value(sprintf("transition2.profile_%d.profile_%d->profile_%d", before, origin,
+                       3L - origin)), origin, destination)
+  }
+  sum(vapply(split(data, data$id), function(person) {
+    person <- person[order(person$time), ]
+    n_occasions <- nrow(person)
+    emission <- lapply(seq_len(n_occasions), function(occasion) {
+      vapply(1:2, function(profile) {
+        Reduce(`*`, lapply(items, function(item) {
+          response <- person[[item]][occasion]
+          probability <- stats::plogis(
+            value(sprintf("intercept.profile_%d.%s", profile, item)) +
+              value(sprintf("loading.%s", item)) * grid)
+          if (is.na(response)) 1 else if (response == 1) probability else 1 - probability
+        }), 1)
+      }, numeric(length(grid)))
+    })
+    paths <- as.matrix(expand.grid(rep(list(1:2), n_occasions)))
+    likelihood <- Reduce(`+`, lapply(seq_len(nrow(paths)), function(row) {
+      path <- paths[row, ]
+      prior <- c(first_profile, 1 - first_profile)[path[1L]] *
+        first_move(path[1L], path[2L]) *
+        prod(vapply(seq_len(n_occasions)[-(1:2)], function(occasion) {
+          later_move(path[occasion - 2L], path[occasion - 1L], path[occasion])
+        }, numeric(1)))
+      prior * Reduce(`*`, lapply(seq_len(n_occasions), function(occasion) {
+        emission[[occasion]][, path[occasion]]
+      }))
+    }))
+    log(sum(weight * likelihood))
+  }, numeric(1)))
+}
+
+second_data <- second_simulate(250L, 4L, seed = 8)
+second_fit_with <- function(...) {
+  lta(second_data, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+      categorical = chain_items, random_intercept = TRUE, n_starts = 2, seed = 4, ...)
+}
+second_fit <- second_fit_with(order = 2)
+second_names <- c("transition2.profile_1.profile_1->profile_2",
+                  "transition2.profile_1.profile_2->profile_1",
+                  "transition2.profile_2.profile_1->profile_2",
+                  "transition2.profile_2.profile_2->profile_1")
+
+test_that("second order: the likelihood is the sum over paths with a logit per pair", {
+  expect_true(second_fit$converged)
+  plain <- second_fit_with()
+  expect_identical(setdiff(names(coef(second_fit)), names(coef(plain))), second_names)
+  expect_identical(second_fit$n_parameters, plain$n_parameters + 4L)
+  expect_equal(as.numeric(logLik(second_fit)),
+               second_brute_force(second_data, coef(second_fit)), tolerance = 1e-8)
+  expect_lt(second_fit$max_score, 1e-4)
+  expect_score_is_derivative(second_fit, second_data)
+  # Invariant: with the later moves given the logits of the first, the model
+  # is the first-order one, whose maximum it therefore reaches or passes.
+  nested <- c(coef(plain), stats::setNames(
+    rep(coef(plain)[c("transition.profile_1->profile_2",
+                      "transition.profile_2->profile_1")], times = 2L), second_names))
+  design <- chain_design(second_fit, second_data)
+  at_nested <- .lta_ri_at(nested[names(coef(second_fit))], design,
+                          .quadrature_rule(as.integer(plain$n_nodes)), 2L)
+  expect_equal(at_nested$log_likelihood, as.numeric(logLik(plain)), tolerance = 1e-9)
+  expect_gte(as.numeric(logLik(second_fit)), as.numeric(logLik(plain)) - 1e-6)
+})
+
+test_that("second order: tables, simulate() and get_tna()", {
+  table <- get_results(second_fit, "second_order_transitions")
+  expect_identical(names(table)[1:4], c("previous", "from", "to", "probability"))
+  expect_identical(nrow(table), 8L)
+  expect_equal(as.vector(tapply(table$probability, list(table$from, table$previous), sum)),
+               rep(1, 4L), tolerance = 1e-12)
+  # The table holds the probabilities the coefficients give.
+  leaving <- table[table$from != table$to, ]
+  expect_equal(leaving$probability, unname(stats::plogis(coef(second_fit)[second_names])),
+               tolerance = 1e-12)
+  expect_true(all(is.finite(leaving$standard_error)))
+  # Every person makes one first move and two later ones.
+  expect_equal(sum(get_results(second_fit, "transitions")$expected_count), 250,
+               tolerance = 1e-6)
+  expect_equal(sum(table$expected_count), 500, tolerance = 1e-6)
+  expect_true("transition2" %in% get_results(second_fit, "coefficients")$block)
+  expect_output(print(second_fit), "second order")
+  expect_s3_class(summary(second_fit), "summary_multilpa_ri_lta")
+  expect_identical(nrow(simulate(second_fit, seed = 3)), nrow(second_data))
+  skip_if_not_installed("tna")
+  expect_error(get_tna(second_fit), class = "latents_unsupported_tna")
+})
+
+test_that("second order with a stayer class or covariates is refused by class", {
+  expect_error(second_fit_with(order = 2, mover_stayer = TRUE),
+               class = "latents_bad_argument")
+  second_data$x <- as.numeric(second_data$id %% 7L)
+  expect_error(lta(second_data, vars = chain_items, id = "id", time = "time",
+                   n_profiles = 2, categorical = chain_items, random_intercept = TRUE,
+                   order = 2, transition_covariates = "x", n_starts = 1),
+               class = "latents_bad_argument")
+})

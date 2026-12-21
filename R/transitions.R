@@ -817,7 +817,8 @@
 #'   observed information or, with `vcov_type = "robust"` or `"opg"` in
 #'   [get_results()], the sandwich or the outer product of the scores:
 #'   * `"transitions"` (also `as.data.frame(fit)`) and `"initial"`: the
-#'     transition and initial probabilities;
+#'     transition and initial probabilities; with `mover_stayer = TRUE` also
+#'     `"group_classes"`, and with `order = 2` `"second_order_transitions"`;
 #'   * `"loadings"`: the loading of each indicator on the random intercept;
 #'   * `"responses"`, `"ordinal"`, `"count_means"` and `"profiles"`, each for
 #'     the indicators of its kind (binary, ordinal, count, continuous): the
@@ -1281,7 +1282,11 @@ lta <- function(data, vars, id, n_profiles, time,
       "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
       "`group_covariates`" = length(group_covariates) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
-      "`order = 2`" = order == 2,
+      # A second-order chain has one transition model here, without
+      # covariates or a stayer class.
+      "`order = 2` with `transitions = \"occasion\"`, covariates or `mover_stayer`" =
+        order == 2 && (!identical(transitions, "homogeneous") || mover_stayer ||
+                         length(transition_covariates) + length(initial_covariates) > 0L),
       # The stayers' initial distribution has no covariates here.
       "`mover_stayer = TRUE` with `initial_covariates`" =
         mover_stayer && length(initial_covariates) > 0L,
@@ -1306,7 +1311,7 @@ lta <- function(data, vars, id, n_profiles, time,
                          transitions = transitions,
                          transition_covariates = transition_covariates,
                          initial_covariates = initial_covariates,
-                         mover_stayer = mover_stayer))
+                         mover_stayer = mover_stayer, order = order))
   }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate
@@ -1903,7 +1908,7 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' of parameters the print method and the `"fit"` table show beside the
 #' fit's own.
 #'
-#' The model has one group class, first-order transitions and invariant
+#' The model has one group class and invariant
 #' measurement (`weights` are taken), `drop_empty` and
 #' `min_probability` at defaults. With `transitions = "occasion"` each move
 #' has its own transition matrix, and the `"transitions"` table a block per
@@ -1924,7 +1929,14 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' `"group_classes"` table gives the two shares, the `"initial"` table the
 #' initial distribution of each class (`group_class`), and the
 #' `"transitions"` table the movers' transitions. A stayer class does not
-#' combine with `initial_covariates`. An
+#' combine with `initial_covariates`. With `order = 2` the moves after the
+#' first have a logit, against staying, per pair of the profile before and
+#' the current one (`transition2.<before>.<origin>-><destination>` in
+#' `"coefficients"`); the `"transitions"` table then holds the first move
+#' and `"second_order_transitions"` the later ones, with the expected moves.
+#' A second-order chain has one transition model: it does not combine with
+#' `transitions = "occasion"`, covariates or a stayer class, and has no
+#' [get_tna()] network. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

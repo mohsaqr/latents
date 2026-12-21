@@ -576,7 +576,11 @@ simulate.multilpa_cross_level <- simulate.multilpa
   invisible(lapply(seq_len(layout$n_occasions)[-1L], function(t) {
     origin <- states[, t - 1L]
     move <- chain$transition[[t - 1L]]
-    states[, t] <<- .latents_draw_rows(if (is.null(chain)) {
+    states[, t] <<- .latents_draw_rows(if (!is.null(parameters$log_second) && t > 2L) {
+      # Second order: from the pair of the profile before and the current one.
+      exp(parameters$log_second[(states[, t - 2L] - 1L) * n_profiles + origin, ,
+                                drop = FALSE])
+    } else if (is.null(chain)) {
       exp(parameters$log_transition[origin, , drop = FALSE])
     } else if (ncol(move) == n_profiles) {
       move[origin, , drop = FALSE]

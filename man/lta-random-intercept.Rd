@@ -28,7 +28,7 @@ is the one fitted without the intercept, whose log likelihood and number
 of parameters the print method and the \code{"fit"} table show beside the
 fit's own.
 
-The model has one group class, first-order transitions and invariant
+The model has one group class and invariant
 measurement (\code{weights} are taken), \code{drop_empty} and
 \code{min_probability} at defaults. With \code{transitions = "occasion"} each move
 has its own transition matrix, and the \code{"transitions"} table a block per
@@ -49,7 +49,14 @@ added, with its own initial distribution: \code{stayer.class} in
 \code{"group_classes"} table gives the two shares, the \code{"initial"} table the
 initial distribution of each class (\code{group_class}), and the
 \code{"transitions"} table the movers' transitions. A stayer class does not
-combine with \code{initial_covariates}. An
+combine with \code{initial_covariates}. With \code{order = 2} the moves after the
+first have a logit, against staying, per pair of the profile before and
+the current one (\verb{transition2.<before>.<origin>-><destination>} in
+\code{"coefficients"}); the \code{"transitions"} table then holds the first move
+and \code{"second_order_transitions"} the later ones, with the expected moves.
+A second-order chain has one transition model: it does not combine with
+\code{transitions = "occasion"}, covariates or a stayer class, and has no
+\code{\link[=get_tna]{get_tna()}} network. An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

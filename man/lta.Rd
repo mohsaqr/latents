@@ -422,7 +422,8 @@ observed information or, with \code{vcov_type = "robust"} or \code{"opg"} in
 \code{\link[=get_results]{get_results()}}, the sandwich or the outer product of the scores:
 \itemize{
 \item \code{"transitions"} (also \code{as.data.frame(fit)}) and \code{"initial"}: the
-transition and initial probabilities;
+transition and initial probabilities; with \code{mover_stayer = TRUE} also
+\code{"group_classes"}, and with \code{order = 2} \code{"second_order_transitions"};
 \item \code{"loadings"}: the loading of each indicator on the random intercept;
 \item \code{"responses"}, \code{"ordinal"}, \code{"count_means"} and \code{"profiles"}, each for
 the indicators of its kind (binary, ordinal, count, continuous): the

@@ -11,7 +11,8 @@
     fit$spec$family
   measurement <- c(binary = "responses", ordinal = "ordinal", count = "count_means",
                    continuous = "profiles")
-  c("transitions", "initial", if (isTRUE(fit$mover_stayer)) "group_classes",
+  c("transitions", if (identical(fit$order, 2L)) "second_order_transitions",
+    "initial", if (isTRUE(fit$mover_stayer)) "group_classes",
     unname(measurement[names(measurement) %in% family]),
     "loadings", "coefficients", "random_intercepts", "assignments", "posteriors",
     "entropy", "information_criteria", "fit", "starts",
@@ -102,6 +103,13 @@
               occasion = if (by_occasion) rep(moves + 1L, each = n_profiles^2) else
                 NA_integer_),
          rows("initial", profiles, NA_integer_),
+         # At order 2 the moves after the first: `item` is the profile
+         # before, `profile` the current one and `category` the destination.
+         if (identical(fit$order, 2L)) {
+           rows("transition2", rep(rep(profiles, times = n_profiles), times = n_profiles),
+                rep(rep(profiles, each = n_profiles), times = n_profiles),
+                rep(profiles, each = n_profiles^2))
+         },
          # With a stayer class: the shares of movers and stayers, and the
          # stayers' initial distribution.
          if (isTRUE(fit$mover_stayer)) {
@@ -141,6 +149,8 @@
     c(if (by_occasion) unlist(lapply(averaged$transition, as.vector)) else
         as.vector(averaged$pooled %||% exp(parameters$log_transition)),
       averaged$initial %||% exp(parameters$log_initial),
+      # Pairs by destinations, the pair of `i` and `j` in row (i - 1) K + j.
+      if (!is.null(parameters$log_second)) as.vector(exp(parameters$log_second)),
       if (isTRUE(fit$mover_stayer)) {
         exp(c(parameters$log_classes, parameters$log_stayer_initial))
       },
@@ -207,7 +217,8 @@
   profiles <- seq_len(n_profiles)
   items <- fit$vars
   spec <- fit$spec
-  inference <- if (what %in% c("transitions", "initial", "group_classes", "responses", "ordinal",
+  inference <- if (what %in% c("transitions", "second_order_transitions", "initial",
+                               "group_classes", "responses", "ordinal",
                                "count_means", "profiles", "loadings",
                                "coefficients")) {
     .lta_ri_inference(fit, level, vcov_type, defaulted)
@@ -249,6 +260,21 @@
                    rep(rowSums(count), each = n_profiles)
                  })),
                  stable = cells$from == cells$to, row.names = NULL)
+    },
+    second_order_transitions = {
+      # One row per profile before, current profile and destination, as in
+      # the table of the other transition fits.
+      cells <- derived("transition2", "probability")
+      names(cells)[match(c("item", "profile", "category"), names(cells))] <-
+        c("previous", "from", "to")
+      pair <- (cells$previous - 1L) * n_profiles + cells$from
+      table <- data.frame(
+        cells[c("previous", "from", "to", "probability", measured)],
+        expected_count = fit$second_order_counts[cbind(pair, cells$to)],
+        origin_expected_count = rowSums(fit$second_order_counts)[pair],
+        stable = cells$from == cells$to, row.names = NULL)
+      table[order(table$previous, table$from, table$to), , drop = FALSE] |>
+        `rownames<-`(NULL)
     },
     group_classes = {
       # The share of each class and, for the stayers, the posterior count.
@@ -314,9 +340,9 @@
     coefficients = data.frame(
       parameter = names(fit$coefficients),
       block = rep(c("intercept", "loading", "initial", "transition", "category",
-                    "variance", "stayer"),
+                    "variance", "stayer", "transition2"),
                   lengths(blocks[c("intercepts", "loadings", "initial", "transition",
-                                   "category", "variance", "stayer")])),
+                                   "category", "variance", "stayer", "second")])),
       inference$coefficients, row.names = NULL),
     random_intercepts = stats::setNames(
       data.frame(fit$group_values, fit$random_intercepts, row.names = NULL),
@@ -409,7 +435,8 @@ print.multilpa_ri_lta <- function(x, ...) {
     } else "transitions per occasion",
     if (length(x$transition_covariates) > 0L) "transition covariates",
     if (length(x$initial_covariates) > 0L) "initial covariates",
-    if (isTRUE(x$mover_stayer)) "a stayer class")
+    if (isTRUE(x$mover_stayer)) "a stayer class",
+    if (identical(x$order, 2L)) "second order")
   cat(sprintf(paste0(
     "Latent transition model with a random intercept: %d profiles ",
     "(", paste(described, collapse = ", "), ")\n",
@@ -553,6 +580,12 @@ get_tna.multilpa_ri_lta <- function(x, ...) {
     stop(errorCondition(paste(
       "get_tna() gives one network of the fitted transitions, which are the",
       "movers' alone; the stayer class has none."),
+      class = "latents_unsupported_tna", call = NULL))
+  }
+  if (identical(x$order, 2L)) {
+    stop(errorCondition(paste(
+      "get_tna() gives one network of first-order transitions; a second-order",
+      "chain has none. Read get_results(fit, \"second_order_transitions\")."),
       class = "latents_unsupported_tna", call = NULL))
   }
   totals <- rowSums(x$transition_counts)
