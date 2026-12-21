@@ -669,6 +669,8 @@
       "as.data.frame.latents_discrete_factors()",
       "logLik.latents_lpa_distribution()",
       "get_results.latents_lpa_distribution()",
+      "as.data.frame.latents_distribution_enumeration()",
+      "summary.latents_distribution_enumeration()",
       "as.data.frame.latents_fmm_two_level()",
       "coef.latents_fmm_two_level()",
       "get_results.latents_fmm_two_level()",
