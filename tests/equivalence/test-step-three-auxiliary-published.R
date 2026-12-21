@@ -2,15 +2,15 @@
 # of this file outside the package finds no DESCRIPTION and would fall back to edition 2.
 testthat::local_edition(3)
 
-# The former Mplus AUXILIARY settings (E) and (DCAT) against the
+# The former Mplus AUXILIARY settings (E), (R) and (DCAT) against the
 # simulation results Mplus's authors published for them (ledger row STEP-04):
 # Asparouhov and Muthen (2014), "Auxiliary variables in mixture modeling:
-# three-step approaches using Mplus", Mplus Web Note 15 version 8, Tables 6
-# (distal outcome, pseudo-class column) and 8 (categorical distal outcome,
-# Lanza's method).
+# three-step approaches using Mplus", Mplus Web Note 15 version 8, Tables 2
+# (latent class predictor, pseudo-class column), 6 (distal outcome,
+# pseudo-class column) and 8 (categorical distal outcome, Lanza's method).
 # Mplus 9.1.1 no longer runs these settings, so its published results are
 # the Mplus reference left. Each design is repeated here with fewer
-# replications than the note's (the full designs: kit
+# replications than the note's, one cell of Table 2 excepted (the full designs: kit
 # equivalence/step-three-auxiliary/simulate.R, results in its README).
 #
 # Tolerances, fixed before the runs, are the note's rounding (0.005) plus
@@ -98,12 +98,58 @@ test_that("pseudo-class distal means have the bias and coverage of Mplus's (E), 
   }
 })
 
-# Table 2 (R, r3step(draws = )) is not declared here yet: in mini-ci run
-# 20261220-235724 the three biases and the coverages at entropy 0.7 and 0.6
-# agreed, and the coverage at entropy 0.5 was 0.367 against the note's 0.24,
-# 0.003 outside this file's rule (0.124). The block is kept, unchanged, in
-# the kit (equivalence/step-three-auxiliary/test-published-with-table2.R)
-# until the difference is settled with more replications.
+# Table 2 (R): r3step(draws = 20). The cell at entropy 0.5 is repeated 500
+# times, as in the note; the other two 150 times, as the rest of this file.
+# At 150 its coverage was 0.367 against the note's 0.24, 0.003 outside this
+# file's rule (mini-ci run 20261220-235724). 800 replications of the kit's
+# simulation with other seeds (equivalence/step-three-auxiliary/simulate.R,
+# mini-ci run 20261221-202632-latents-p3-cmpb) gave bias 0.280 and mean
+# squared error 0.083, the note's .28 and .083, and coverage 0.284 (0.274
+# with the normal quantile in place of the t quantile of Rubin's rules): 1.8
+# standard errors of the difference of two simulation studies from 0.24. So
+# 150 replications could not tell chance from a difference, and the cell has
+# the note's number of them. The number was set before this block was run
+# with it; the rule of the tolerance is unchanged. With 500 the coverage is
+# 0.294, 0.054 from the note's against a tolerance of 0.086 (mini-ci run
+# 20261221-204946-latents-p3-cmpb).
+replications_predictor <- c(150L, 150L, 500L)
+
+test_that("the pseudo-class membership regression has the bias and coverage of Mplus's (R), Web Note 15 Table 2", {
+  published <- data.frame(entropy = entropies, bias = c(0.13, 0.20, 0.28),
+                          coverage = c(0.84, 0.59, 0.24))
+  results <- lapply(seq_along(taus), function(cell) {
+    summarise(lapply(seq_len(replications_predictor[[cell]]), function(replication) {
+      seed <- 210000L + 1000L * cell + replication
+      data <- two_class(500L, taus[[cell]], seed, predictor = TRUE)
+      fit <- fit_two(data)
+      set.seed(seed)
+      table <- as.data.frame(r3step(fit, data, "x", draws = 20))
+      slope <- table[table$term == "x", , drop = FALSE]
+      # The table has the logit of class 1 against class 2; the design's
+      # slope is that of its class 2 against its class 1.
+      sign <- if (second_class(fit) == 2L) -1 else 1
+      bounds <- sort(sign * c(slope$conf_low, slope$conf_high))
+      c(estimate = sign * slope$estimate, low = bounds[[1L]], high = bounds[[2L]])
+    }), 0.5)
+  })
+  for (cell in seq_along(taus)) {
+    expect_reference(results[[cell]]$bias, published$bias[[cell]],
+                     reference = "published: Asparouhov & Muthen (2014), Mplus Web Note 15, Table 2 (PC)",
+                     covers = "r3step()", key = paste0("entropy_", entropies[[cell]]),
+                     quantity = sprintf("absolute bias of the slope of class on the predictor, pseudo-class draws, N = 500, entropy %s", entropies[[cell]]),
+                     tolerance = tolerance_bias(results[[cell]]$sd, replications_predictor[[cell]], 500L),
+                     measure = "absolute",
+                     note = sprintf("%d replications here, 500 in the note; 20 draws in both.",
+                                    replications_predictor[[cell]]))
+    expect_reference(results[[cell]]$coverage, published$coverage[[cell]],
+                     reference = "published: Asparouhov & Muthen (2014), Mplus Web Note 15, Table 2 (PC)",
+                     covers = "r3step()", key = paste0("entropy_", entropies[[cell]]),
+                     quantity = sprintf("coverage of the 95%% interval of the slope, pseudo-class draws, N = 500, entropy %s", entropies[[cell]]),
+                     tolerance = tolerance_coverage(published$coverage[[cell]],
+                                                    replications_predictor[[cell]], 500L),
+                     measure = "absolute")
+  }
+})
 
 test_that("DCAT has the bias and coverage of Mplus's, Web Note 15 Table 8", {
   # Three classes of 32%, 44% and 24%, ten binary items with P(U = 0 | C = 1)
