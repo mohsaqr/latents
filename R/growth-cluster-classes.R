@@ -594,10 +594,11 @@
 
 #' Maximize the likelihood from one start
 #'
-#' Quasi-Newton (BFGS). The value at a point is the likelihood on nodes placed
-#' there; its gradient is that of the likelihood on those nodes, held
-#' (`.gcc_score()`): on held nodes the likelihood is a smooth function of the
-#' coordinates. `.gcc_polish()` finishes.
+#' Quasi-Newton (BFGS), restarted from its end until a restart gains nothing.
+#' The value at a point is the likelihood on nodes placed there; its gradient
+#' is that of the likelihood on those nodes, held (`.gcc_score()`): on held
+#' nodes the likelihood is a smooth function of the coordinates.
+#' `.gcc_polish()` finishes.
 #' @param model The model of `.gcc_fit()`.
 #' @param start Starting coordinates.
 #' @param max_iter Largest number of quasi-Newton iterations.
@@ -627,11 +628,30 @@
       .gcc_evaluate(model, par, start = state$location)$location
     -.gcc_score(model, par, location)$gradient
   }
-  found <- stats::optim(start, negative, gradient, method = "BFGS",
-                        control = list(maxit = max_iter, reltol = min(tol, 1e-10)))
+  run <- function(from) {
+    stats::optim(from, negative, gradient, method = "BFGS",
+                 control = list(maxit = max_iter, reltol = min(tol, 1e-10)))
+  }
+  found <- run(start)
+  iterations <- unname(found$counts[["gradient"]])
+  # The search can stop on a short step where its curvature estimate is poor,
+  # short of a maximum (seen 0.06 below one). It is started again from where
+  # it stopped, with a fresh curvature estimate, until a restart gains less
+  # than 1e-8: at most five times, each from the end of the one before.
+  restarts <- 0L
+  gain <- Inf
+  while (gain >= 1e-8 && restarts < 5L) {
+    restarts <- restarts + 1L
+    again <- run(found$par)
+    iterations <- iterations + unname(again$counts[["gradient"]])
+    gain <- found$value - again$value
+    if (gain > 0) found <- again
+  }
+  # The nodes of the point returned.
+  end <- placed(found$par)
   list(par = stats::setNames(found$par, names(start)), value = -found$value,
-       stopped = found$convergence == 0L,
-       iterations = unname(found$counts[["gradient"]]), location = state$location)
+       stopped = found$convergence == 0L, iterations = iterations,
+       location = if (is.null(end)) state$location else end$location)
 }
 
 #' Newton steps on the held-node likelihood, and its derivatives at the end

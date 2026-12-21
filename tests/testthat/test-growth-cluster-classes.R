@@ -262,3 +262,33 @@ test_that("the gradient on held nodes is the numerical one", {
   expect_gradient(n_group_classes = 2, group_membership = ~ z)
   expect_gradient(random_membership = TRUE, n_group_classes = 2, group_membership = ~ z)
 })
+
+test_that("a search that stops short of the maximum is started again", {
+  # 30 clusters of 3 and 4 whose maximum has a loading of zero. From the
+  # estimates with the loading moved to 0.5, one quasi-Newton search stopped at
+  # a loading of 0.37, 0.06 below the maximum (kit ug-two-level-growth,
+  # r3/d-probe.log).
+  set.seed(1711)
+  sizes <- rep(c(3L, 4L), 15L)
+  school <- rep(seq_along(sizes), sizes)
+  n <- length(school)
+  # One cluster class: the draw of the classes is kept for the random stream.
+  sample(1L, length(sizes), replace = TRUE)
+  effect <- stats::rnorm(length(sizes), 0, 0.5)
+  logit_effect <- stats::rnorm(length(sizes))
+  class <- 1L + (stats::runif(n) < stats::plogis(1.2 * logit_effect[school]))
+  level <- c(0, 4)[class] + stats::rnorm(n, 0, 0.6) + effect[school]
+  data <- data.frame(person = rep(seq_len(n), each = 4L), school = rep(school, each = 4L),
+                     time = rep(0:3, n))
+  data$y <- rep(level, each = 4L) + rep(c(1, -0.5)[class], each = 4L) * data$time +
+    stats::rnorm(nrow(data), 0, 0.7)
+  expect_warning(fit <- gcc_fit(data, random_membership = TRUE, vcov_type = "none"),
+                 class = "latents_random_boundary")
+  model <- gcc_model(data, random_membership = TRUE)$model
+  start <- replace(fit$coordinates, model$index$loadings, 0.5)
+  found <- .gcc_maximize(model, start, 1000L, 1e-8)
+  expect_gt(found$value, as.numeric(logLik(fit)) - 1e-4)
+  # The nodes returned are those of the point returned.
+  expect_equal(.gcc_evaluate(model, found$par, location = found$location)$log_likelihood,
+               found$value, tolerance = 1e-8)
+})
