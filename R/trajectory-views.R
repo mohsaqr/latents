@@ -29,6 +29,7 @@
   # Every family is named: a missing one would give NULL without a word.
   inverse_link <- switch(family, gaussian = identity,
                          binomial = function(eta) .mixture_inverse_link(eta, link),
+                         beta = stats::plogis,
                          poisson = exp, negative_binomial = exp,
                          zero_inflated_poisson = exp,
                          zero_inflated_negative_binomial = exp,
@@ -123,6 +124,7 @@
                                   binomial = if (identical(.mixture_link(spec), "probit")) {
                                     stats::dnorm(estimate)
                                   } else response * (1 - response),
+                                  beta = response * (1 - response),
                                   poisson = , negative_binomial = response)
     data.frame(class = class, estimate = response,
                std_error = std_error * response_derivative,

@@ -128,12 +128,13 @@
 #' was unique before the survival families ambiguous (`"c"` named
 #' `"censored_normal"` and now also begins `"cox"`). The value is matched
 #' among the earlier families first and, failing that, among all of them.
+#' `"beta"` came after them too (`"b"` named `"binomial"`).
 #' @param family The caller's value.
 #' @param choices Every family of mixture_regression(), in its formal's order.
 #' @return The family's full name; `latents_bad_argument` otherwise.
 #' @noRd
 .survmix_match_family <- function(family, choices) {
-  earlier <- setdiff(choices, .survmix_families())
+  earlier <- setdiff(choices, c(.survmix_families(), "beta"))
   single <- is.character(family) && length(family) == 1L && !is.na(family)
   if (single && !is.na(pmatch(family, earlier))) return(earlier[[pmatch(family, earlier)]])
   .latents_match_arg(family, choices, "family")

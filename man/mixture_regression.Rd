@@ -12,7 +12,7 @@ mixture_regression(
   family = c("gaussian", "binomial", "poisson", "negative_binomial",
     "zero_inflated_poisson", "zero_inflated_negative_binomial", "ordinal",
     "censored_normal", "nominal", "two_part", "exponential", "weibull", "lognormal",
-    "loglogistic", "cox", "discrete_survival", "piecewise_exponential"),
+    "loglogistic", "cox", "discrete_survival", "piecewise_exponential", "beta"),
   id = NULL,
   class_level = c("observation", "group"),
   n_group_classes = 1L,
@@ -82,7 +82,8 @@ Poisson), \code{"zero_inflated_poisson"} and
 \code{"ordinal"} for ordered categories, \code{"censored_normal"} for a continuous
 outcome with a floor or ceiling (Tobit; see \code{censoring}), \code{"nominal"} for
 unordered categories, \code{"two_part"} for an amount with zeros
-(\link{growth-two-part}); or a survival family of \link{survival-mixtures}.
+(\link{growth-two-part}), \code{"beta"} for a proportion strictly between 0 and 1;
+or a survival family of \link{survival-mixtures}.
 \emph{Families} gives each link and the accepted outcome codings.}
 
 \item{id}{\code{NULL} (default), or the column identifying the units (persons,
@@ -114,11 +115,11 @@ one-sided formula (\code{~ 1}, the default, for none); constant within the
 units that carry group classes (the \code{id} units, or the clusters under
 \code{cluster}).}
 
-\item{variance}{For the Gaussian and negative-binomial families (an error
-with the others), whether the classes share their residual variation.
+\item{variance}{For the Gaussian, negative-binomial and beta families (an
+error with the others), whether the classes share their residual variation.
 \code{"varying"} (default) gives each class its own residual standard
-deviation (or negative-binomial dispersion); \code{"equal"} shares one, so the
-classes differ only in their coefficients. With \code{random} only,
+deviation (or negative-binomial dispersion, or beta precision); \code{"equal"}
+shares one, so the classes differ only in their coefficients. With \code{random} only,
 \code{"occasion"} gives one residual variance per occasion (a distinct value
 of \code{residual_time}) shared by the classes, Mplus's default for a growth
 mixture, and \code{"occasion_by_class"} one per occasion and class (see
@@ -508,6 +509,8 @@ arguments, are described in \link{mixture-regression-families}.
 Allman, E. S., Matias, C., & Rhodes, J. A. (2009). Identifiability of parameters in latent structure models with many observed variables. The Annals of Statistics, 37(6A), 3099-3132.
 
 Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
+
+Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates and proportions. Journal of Applied Statistics, 31(7), 799-815.
 
 Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
 

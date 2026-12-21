@@ -29,7 +29,11 @@
 # Accounting for excess zeros and sample selection in Poisson and negative
 # binomial regression models (Working Paper EC-94-10). New York University.
 # Vermunt, J. K. (2003). Multilevel latent class models. Sociological
-# Methodology, 33, 213-239.
+# Methodology, 33, 213-239. Ferrari, S., & Cribari-Neto, F. (2004). Beta
+# regression for modelling rates and proportions. Journal of Applied
+# Statistics, 31, 799-815. Gruen, B., Kosmidis, I., & Zeileis, A. (2012).
+# Extended beta regression in R: Shaken, stirred, mixed, and partitioned.
+# Journal of Statistical Software, 48(11), 1-25.
 
 #' Stable log(1 + exp(x))
 #' @param x Numeric vector.
@@ -95,6 +99,7 @@
     poisson = matrix(stats::dpois(y, exp(eta), log = TRUE), nrow(eta), ncol(eta)),
     negative_binomial = .mixture_negative_binomial_log_density(
       y, exp(eta), matrix(params$sigma2, nrow(eta), ncol(eta), byrow = TRUE)),
+    beta = .mixture_beta_pieces(y, eta, params$sigma2, derivatives = FALSE)$log_density,
     zero_inflated_poisson = ,
     zero_inflated_negative_binomial = .mixture_zero_inflated_log_density(
       y, .mixture_count_log_density(spec, params, eta),
@@ -159,6 +164,59 @@
     pieces$curvature_log_sigma[rows, ] <- a * mills * (1 - a * excess)
     pieces
   }, censored, out)
+}
+
+#' Beta log density and its derivatives, mean on the logit scale
+#'
+#' A proportion y in (0, 1) with mean mu = plogis(eta) and precision phi
+#' (Ferrari and Cribari-Neto, 2004): y ~ Beta(mu phi, (1 - mu) phi), variance
+#' mu (1 - mu) / (1 + phi). With y* = logit(y), mu* = digamma(mu phi) -
+#' digamma((1 - mu) phi) and m = mu (1 - mu), d log f / d eta = phi m (y* -
+#' mu*). The second derivative in eta changes sign with y, so the curvature
+#' weight is the expected information, phi^2 m^2 (trigamma(mu phi) +
+#' trigamma((1 - mu) phi)), which is positive: Fisher scoring, each step an
+#' ascent direction. In s = log phi the score is phi (digamma(phi) - mu
+#' digamma(mu phi) - (1 - mu) digamma((1 - mu) phi) + mu log y + (1 - mu)
+#' log(1 - y)), and the second derivative that score plus phi^2
+#' (trigamma(phi) - mu^2 trigamma(mu phi) - (1 - mu)^2 trigamma((1 - mu)
+#' phi)); the bracket is negative (the density is log-concave in its two
+#' shapes, hence along the ray of a fixed mean).
+#'
+#' @param y Proportions, one per row.
+#' @param eta Logits of the means, rows by classes.
+#' @param precision Precisions, one per class.
+#' @param derivatives Whether to compute the derivatives too.
+#' @return A list of rows-by-classes matrices: `log_density` and, with
+#'   `derivatives`, `gradient` and `weight` (in eta) and `score_log_precision`
+#'   and `curvature_log_precision`.
+#' @references Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for
+#'   modelling rates and proportions. Journal of Applied Statistics, 31,
+#'   799-815.
+#' @noRd
+.mixture_beta_pieces <- function(y, eta, precision, derivatives = TRUE) {
+  phi <- matrix(precision, nrow(eta), ncol(eta), byrow = TRUE)
+  mu <- stats::plogis(eta)
+  # 1 - plogis(eta) loses the upper tail to rounding; plogis(-eta) keeps it.
+  other <- stats::plogis(-eta)
+  log_y <- matrix(log(y), nrow(eta), ncol(eta))
+  log_other <- matrix(log1p(-y), nrow(eta), ncol(eta))
+  first <- mu * phi
+  second <- other * phi
+  # `stats::dbeta()` evaluates the density from the binomial deviance: the
+  # log gammas of a large precision would cancel and lose its last digits.
+  out <- list(log_density = matrix(
+    stats::dbeta(matrix(y, nrow(eta), ncol(eta)), first, second, log = TRUE),
+    nrow(eta), ncol(eta)))
+  if (!derivatives) return(out)
+  slope <- mu * other
+  out$gradient <- phi * slope * (log_y - log_other - digamma(first) + digamma(second))
+  out$weight <- phi^2 * slope^2 * (trigamma(first) + trigamma(second))
+  out$score_log_precision <- phi * (digamma(phi) - mu * digamma(first) -
+                                      other * digamma(second) + mu * log_y +
+                                      other * log_other)
+  out$curvature_log_precision <- out$score_log_precision +
+    phi^2 * (trigamma(phi) - mu^2 * trigamma(first) - other^2 * trigamma(second))
+  out
 }
 
 #' Score and curvature of a (zero-inflated) NB2 log density in log alpha
@@ -384,6 +442,10 @@
   family %in% c("negative_binomial", "zero_inflated_negative_binomial")
 }
 
+#' The family with a beta precision per class, held in `sigma2`
+#' @noRd
+.mixture_beta <- function(family) identical(family, "beta")
+
 #' Whether the zero-inflation logit has covariates
 #' @param spec The model specification.
 #' @noRd
@@ -512,7 +574,8 @@
 #' @return A list of `gradient` (d loglik / d eta) and `weight`
 #'   (-d2 loglik / d eta2), both `n x K`. The zero-inflated weight is that of
 #'   the complete-data likelihood given the structural-zero probabilities,
-#'   which is positive where the observed information need not be.
+#'   which is positive where the observed information need not be; the beta
+#'   weight is the expected information, for the same reason.
 #' @noRd
 .mixture_family_derivatives <- function(family, y, trials, eta, sigma2,
                                         inflation = NULL, bounds = NULL,
@@ -548,6 +611,7 @@
       list(gradient = count_state * size * (y - mu) / (size + mu),
            weight = count_state * size * mu * (size + y) / (size + mu)^2)
     },
+    beta = .mixture_beta_pieces(y, eta, sigma2)[c("gradient", "weight")],
     negative_binomial = {
       # The observed information, r mu (r + y) / (r + mu)^2, is positive for
       # every count, so the log-link objective is concave.
@@ -834,7 +898,8 @@
 #'
 #' `sigma2` holds each class's dispersion parameter: the residual variance of
 #' the Gaussian family, the dispersion alpha of the negative binomial
-#' (variance mu + alpha mu^2); binomial and Poisson classes have none.
+#' (variance mu + alpha mu^2), the precision phi of the beta family (variance
+#' mu (1 - mu) / (1 + phi)); binomial and Poisson classes have none.
 #'
 #' @param spec The model specification.
 #' @param params The parameter list.
@@ -845,6 +910,7 @@
   if (.mixture_overdispersed(spec$family)) {
     params <- .mixture_update_dispersion(spec, params, tau)
   }
+  if (.mixture_beta(spec$family)) return(.mixture_update_precision(spec, params, tau))
   if (.mixture_zero_inflated(spec$family)) {
     params <- .mixture_update_inflation(spec, params, tau)
   }
@@ -924,6 +990,72 @@
     if (sum(current) - sum(previous) <= 1e-13 * (1 + abs(sum(current)))) break
   }
   params$sigma2[] <- exp(2 * rep_len(log_sigma, spec$n_classes))
+  params
+}
+
+#' M-step for the beta precisions
+#'
+#' Newton in s = log phi on the posterior-weighted log likelihood, the means
+#' held: one coordinate per class, or one shared under `variance = "equal"`.
+#' The objective is concave in phi, not in s, so where the curvature in s is
+#' not negative its size is used and the direction still ascends; a step is
+#' halved until the objective does not fall. A precision is held at the
+#' ceiling `spec$precision_ceiling` (`.latents_beta_precision_ceiling()`) when
+#' its gradient points above it: a class that fits its rows exactly has no
+#' maximum.
+#'
+#' @param spec The model specification.
+#' @param params The parameter list (`sigma2` holds the precisions).
+#' @param tau Row posteriors.
+#' @param max_newton Most Newton steps.
+#' @return The parameter list with `sigma2` updated.
+#' @noRd
+.mixture_update_precision <- function(spec, params, tau, max_newton = 50L) {
+  eta <- .mixture_linear_predictors(spec, params)
+  shared <- identical(spec$variance, "equal")
+  collapse <- function(columns) if (shared) sum(columns) else columns
+  pieces_at <- function(log_precision) {
+    .mixture_beta_pieces(spec$y, eta, exp(rep_len(log_precision, spec$n_classes)))
+  }
+  objective <- function(pieces) collapse(colSums(tau * pieces$log_density))
+  ceiling <- log(spec$precision_ceiling)
+  log_precision <- pmin(log(if (shared) params$sigma2[[1L]] else params$sigma2), ceiling)
+  pieces <- pieces_at(log_precision)
+  current <- objective(pieces)
+  weight <- collapse(colSums(tau))
+  iteration <- 0L
+  # Newton steps refine one estimate in sequence; nothing to vectorize.
+  while (iteration < max_newton) {
+    gradient <- collapse(colSums(tau * pieces$score_log_precision))
+    held <- log_precision >= ceiling - 1e-12 & gradient > 0
+    moving <- !held & abs(gradient) > 1e-10 * (1 + weight)
+    if (!any(moving)) break
+    curvature <- collapse(colSums(tau * pieces$curvature_log_precision))
+    direction <- ifelse(moving, gradient / pmax(abs(curvature),
+                                                1e-10 * (1 + abs(gradient))), 0)
+    direction <- direction * pmin(1, 5 / pmax(abs(direction), .Machine$double.xmin))
+    step <- rep(1, length(log_precision))
+    accepted <- log_precision
+    # Halve each class's step until its own objective does not fall.
+    while (any(moving)) {
+      candidate <- ifelse(moving, pmin(log_precision + step * direction, ceiling),
+                          log_precision)
+      value <- objective(pieces_at(candidate))
+      good <- moving & is.finite(value) & value >= current - 1e-12 * (1 + abs(current))
+      accepted[good] <- candidate[good]
+      moving <- moving & !good
+      step[moving] <- step[moving] / 2
+      moving <- moving & step > 1e-10
+    }
+    if (all(accepted == log_precision)) break
+    log_precision <- accepted
+    pieces <- pieces_at(log_precision)
+    previous <- current
+    current <- objective(pieces)
+    iteration <- iteration + 1L
+    if (sum(current) - sum(previous) <= 1e-13 * (1 + abs(sum(current)))) break
+  }
+  params$sigma2[] <- exp(rep_len(log_precision, spec$n_classes))
   params
 }
 
@@ -1226,7 +1358,8 @@
 #' unconstrained, so an extrapolated point is a parameter list as long as it
 #' is finite and respects the bounds EM itself keeps: a Gaussian variance at
 #' least `min_variance`, a dispersion at least `.latents_min_dispersion`, an
-#' inflation logit within `.latents_min_inflation_logit` and its negative.
+#' inflation logit within `.latents_min_inflation_logit` and its negative, a
+#' beta precision at most `spec$precision_ceiling`.
 #' The kernel keeps an extrapolated point only when an EM step from it ends
 #' no lower than two plain steps (`.latents_squarem_cycle()`; Varadhan and
 #' Roland, 2008).
@@ -1245,7 +1378,9 @@
         all(theta[dispersion] >= log(.latents_min_dispersion) - 1e-12) &&
         all(abs(theta[inflation]) <= -.latents_min_inflation_logit + 1e-12) &&
         (!.mixture_normal(spec$family) ||
-           all(point$sigma2 >= spec$min_variance * (1 - 1e-12)))
+           all(point$sigma2 >= spec$min_variance * (1 - 1e-12))) &&
+        (!.mixture_beta(spec$family) ||
+           all(point$sigma2 <= spec$precision_ceiling * (1 + 1e-12)))
     })
 }
 
@@ -1265,7 +1400,8 @@
 #' @param max_iter Maximum EM iterations.
 #' @param tol Relative convergence tolerance on the log likelihood.
 #' @return A list with `params`, `expectation`, `converged`, `iterations`,
-#'   `history` and `degenerate` (a class emptied or a variance hit the floor).
+#'   `history` and `degenerate` (a class emptied, a variance hit the floor or
+#'   a beta precision its ceiling).
 #' @noRd
 .mixture_em <- function(spec, params, max_iter, tol) {
   accelerator <- if (identical(spec$acceleration, "squarem")) .mixture_accelerator(spec)
@@ -1295,7 +1431,9 @@
     } else 1L
   degenerate <- any(sizes < class_parameters) ||
     (.mixture_normal(spec$family) &&
-       any(params$sigma2 <= spec$min_variance * (1 + 1e-8)))
+       any(params$sigma2 <= spec$min_variance * (1 + 1e-8))) ||
+    (.mixture_beta(spec$family) &&
+       any(params$sigma2 >= spec$precision_ceiling * (1 - 1e-6)))
   list(params = params, expectation = expectation, converged = converged,
        iterations = iteration, history = history, degenerate = degenerate)
 }

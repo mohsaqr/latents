@@ -37,6 +37,19 @@ table gives each class's probability averaged over its rows.
 \code{"zero_inflated_negative_binomial"}: the same structural zero over NB2
 counts (Greene, 1994), with the dispersion of \code{"negative_binomial"}.
 
+\code{"beta"}: a proportion strictly between 0 and 1 with mean \code{mu = plogis(eta)} (logit link) and a precision \code{phi} per class or one shared
+(\code{variance = "equal"}): \code{y ~ Beta(mu * phi, (1 - mu) * phi)}, variance \code{mu * (1 - mu) / (1 + phi)} (Ferrari and Cribari-Neto, 2004), the model of
+\code{betareg::betareg()} and, with classes, \code{betareg::betamix()}. With \code{id} and
+\code{class_level = "group"} it is a group-based trajectory model of
+proportions. The classes table gives each class's \code{precision}. A class
+that fits its rows exactly has no maximum (its precision rises without
+bound); the precision is held at a ceiling, \code{1 + phi} at most 1e6 times
+\code{m * (1 - m) / v} for the outcome's mean \code{m} and variance \code{v}, and a start
+that ends there is set aside with a \code{latents_degenerate_start} warning, as
+a Gaussian class at \code{min_variance} is. Values of 0 or 1 are refused
+(\code{latents_bad_data}). Not taken with \code{random}, \code{known_class}, \code{restrict}
+or several outcomes.
+
 \code{"censored_normal"}: a latent normal outcome with an identity link and a
 residual standard deviation per class or one shared (\code{variance}),
 observed at the censoring point when it lies beyond it (Tobin, 1958): a

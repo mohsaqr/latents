@@ -2,7 +2,8 @@
 #
 # The free parameters are packed into one unconstrained vector: the class
 # regression coefficients, the shared coefficients, the log residual standard
-# deviations (Gaussian), and the free columns of every multinomial-logit block
+# deviations (Gaussian), log dispersions (negative binomial) or log
+# precisions (beta), and the free columns of every multinomial-logit block
 # (the first class and the first group class are the references).
 #
 # Scores are analytic. By Fisher's identity the score of a unit's observed-data
@@ -41,6 +42,9 @@
     zero_inflated_negative_binomial = if (identical(spec$variance, "equal")) {
       c(log_dispersion.all = log(params$sigma2[[1L]]))
     } else stats::setNames(log(params$sigma2), paste0("log_dispersion.", class_names)),
+    beta = if (identical(spec$variance, "equal")) {
+      c(log_precision.all = log(params$sigma2[[1L]]))
+    } else stats::setNames(log(params$sigma2), paste0("log_precision.", class_names)),
     ordinal = .ordinal_pack(spec, params),
     numeric())
   inflation <- if (!.mixture_zero_inflated(spec$family)) numeric() else if (
@@ -75,7 +79,7 @@
   equations <- .mixture_n_equations(spec)
   params$beta[] <- take(p * equations * k)
   params$common[] <- take(q * equations)
-  if (.mixture_overdispersed(spec$family)) {
+  if (.mixture_overdispersed(spec$family) || .mixture_beta(spec$family)) {
     params$sigma2 <- if (identical(spec$variance, "equal")) rep(exp(take(1L)), k) else
       exp(take(k))
   }
@@ -161,6 +165,12 @@
     standardized <- tau * .latents_negative_binomial_dispersion_derivatives(
       spec$y, exp(eta), params$sigma2)$score
     if (!is.null(structural)) standardized <- standardized * (1 - structural)
+    if (identical(spec$variance, "equal")) {
+      matrix(rowSums(standardized), ncol = 1L)
+    } else standardized
+  } else if (.mixture_beta(spec$family)) {
+    standardized <- tau * .mixture_beta_pieces(spec$y, eta,
+                                               params$sigma2)$score_log_precision
     if (identical(spec$variance, "equal")) {
       matrix(rowSums(standardized), ncol = 1L)
     } else standardized

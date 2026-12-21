@@ -33,7 +33,8 @@
 #'   `"ordinal"` for ordered categories, `"censored_normal"` for a continuous
 #'   outcome with a floor or ceiling (Tobit; see `censoring`), `"nominal"` for
 #'   unordered categories, `"two_part"` for an amount with zeros
-#'   ([growth-two-part]); or a survival family of [survival-mixtures].
+#'   ([growth-two-part]), `"beta"` for a proportion strictly between 0 and 1;
+#'   or a survival family of [survival-mixtures].
 #'   *Families* gives each link and the accepted outcome codings.
 #' @param id `NULL` (default), or the column identifying the units (persons,
 #'   schools) the rows belong to.
@@ -58,11 +59,11 @@
 #'   one-sided formula (`~ 1`, the default, for none); constant within the
 #'   units that carry group classes (the `id` units, or the clusters under
 #'   `cluster`).
-#' @param variance For the Gaussian and negative-binomial families (an error
-#'   with the others), whether the classes share their residual variation.
+#' @param variance For the Gaussian, negative-binomial and beta families (an
+#'   error with the others), whether the classes share their residual variation.
 #'   `"varying"` (default) gives each class its own residual standard
-#'   deviation (or negative-binomial dispersion); `"equal"` shares one, so the
-#'   classes differ only in their coefficients. With `random` only,
+#'   deviation (or negative-binomial dispersion, or beta precision); `"equal"`
+#'   shares one, so the classes differ only in their coefficients. With `random` only,
 #'   `"occasion"` gives one residual variance per occasion (a distinct value
 #'   of `residual_time`) shared by the classes, Mplus's default for a growth
 #'   mixture, and `"occasion_by_class"` one per occasion and class (see
@@ -396,6 +397,8 @@
 #'
 #' Bliss, C. I. (1934). The method of probits. Science, 79(2037), 38-39.
 #'
+#' Ferrari, S., & Cribari-Neto, F. (2004). Beta regression for modelling rates and proportions. Journal of Applied Statistics, 31(7), 799-815.
+#'
 #' Greene, W. H. (1994). Accounting for excess zeros and sample selection in Poisson and negative binomial regression models. NYU Working Paper EC-94-10.
 #'
 #' Kruskal, J. B. (1977). Three-way arrays: Rank and uniqueness of trilinear decompositions, with application to arithmetic complexity and statistics. Linear Algebra and its Applications, 18(2), 95-138.
@@ -441,7 +444,7 @@ mixture_regression <- function(formula, data, n_classes,
                               "zero_inflated_negative_binomial", "ordinal",
                               "censored_normal", "nominal", "two_part", "exponential",
                               "weibull", "lognormal", "loglogistic", "cox",
-                              "discrete_survival", "piecewise_exponential"),
+                              "discrete_survival", "piecewise_exponential", "beta"),
                    id = NULL, class_level = c("observation", "group"),
                    n_group_classes = 1L, common = NULL, membership = ~1,
                    group_membership = ~1,
@@ -569,7 +572,8 @@ mixture_regression <- function(formula, data, n_classes,
   preset <- .latents_preset_resolve(
     defaults, "growth",
     c(names(match.call())[-1L],
-      if (!(.gi_normal(family) || .mixture_overdispersed(family))) "variance"))
+      if (!(.gi_normal(family) || .mixture_overdispersed(family) ||
+              .mixture_beta(family))) "variance"))
   list2env(preset$arguments, envir = environment())
   thresholds <- .latents_match_formal(thresholds)
   inflation <- .latents_match_formal(inflation)
@@ -661,6 +665,13 @@ mixture_regression <- function(formula, data, n_classes,
       as.integer(max_iter), tol, min_variance, seed, missing, random,
       random_membership, integration_points, select_start, names(fitting_call)[-1L],
       fitting_call))
+  }
+  # A beta outcome is fitted by the regression engine alone.
+  if (.mixture_beta(family) && !is.null(known_class)) {
+    stop(errorCondition(paste(
+      "`family = \"beta\"` is not fitted with `known_class`; fit each known",
+      "class's rows on their own, or drop `known_class`."),
+      class = "latents_bad_argument", call = NULL))
   }
   # Known classes (R/known-class-regression.R): the specification is built on
   # every known class at once; "none" then fits it on each known class's
@@ -1088,9 +1099,14 @@ mixture_regression <- function(formula, data, n_classes,
                        "needs `family = \"censored_normal\"`."))
   }
   if (!identical(variance, "varying") &&
-      !(.mixture_normal(family) || .mixture_overdispersed(family))) {
-    bad_argument(paste("`variance` applies to the gaussian, censored normal and",
-                       "negative binomial families only."))
+      !(.mixture_normal(family) || .mixture_overdispersed(family) ||
+          .mixture_beta(family))) {
+    bad_argument(paste("`variance` applies to the gaussian, censored normal,",
+                       "negative binomial and beta families only."))
+  }
+  if (.mixture_beta(family) && !variance %in% c("varying", "equal")) {
+    bad_argument(paste("A beta outcome has one precision per class",
+                       "(`variance = \"varying\"`) or one shared (`\"equal\"`)."))
   }
   if (!is.null(id) && !id %in% names(data)) {
     bad_argument(sprintf("`id` names column `%s`, which `data` does not have.",
@@ -1267,6 +1283,11 @@ mixture_regression <- function(formula, data, n_classes,
                         class = "latents_bad_data", call = NULL))
   }
 
+  if (.mixture_beta(family) && max(response$y[carried]) == min(response$y[carried])) {
+    stop(errorCondition(paste(
+      "The beta outcome takes one value in every row of positive weight: it has",
+      "no spread for a precision to describe."), class = "latents_bad_data", call = NULL))
+  }
   bounds <- if (identical(family, "censored_normal")) {
     # Rows of zero weight neither set nor move a bound.
     .mixture_censoring_bounds(response$y[carried], censoring)
@@ -1297,6 +1318,7 @@ mixture_regression <- function(formula, data, n_classes,
       zero_inflated_poisson = ,
       zero_inflated_negative_binomial = ,
       negative_binomial = -lgamma(response$y + 1),
+      beta = ,
       ordinal = ,
       nominal = rep(0, n)),
     x = x, z = z, offset = as.numeric(offset),
@@ -1329,6 +1351,10 @@ mixture_regression <- function(formula, data, n_classes,
     if (identical(link, "probit")) list(link = "probit"),
     if (!is.null(response$binary_levels)) list(binary_levels = response$binary_levels),
     if (!is.null(bounds)) list(censoring = censoring, bounds = bounds),
+    # The largest precision of a beta class, from the rows of positive weight
+    # (R/positive-indicators.R): a class that fits its rows exactly has none.
+    if (.mixture_beta(family)) list(
+      precision_ceiling = .latents_beta_precision_ceiling(response$y[carried])),
     if (.mixture_zero_inflated(family)) list(
       inflation = inflation, inflation_covariates = inflation_covariates,
       inflation_design = inflation_design,
@@ -1694,6 +1720,10 @@ mixture_regression <- function(formula, data, n_classes,
       (any(y < 0) || !whole(y))) {
     bad_data(sprintf("A %s outcome must be non-negative whole numbers.", family))
   }
+  if (identical(family, "beta") && any(y <= 0 | y >= 1)) {
+    bad_data(paste("A beta outcome must hold numbers strictly between 0 and 1;",
+                   "a beta density has no mass at 0 or 1."))
+  }
   list(y = y, trials = rep(1, length(y)))
 }
 
@@ -1751,6 +1781,21 @@ mixture_regression <- function(formula, data, n_classes,
 #' table gives each class's probability averaged over its rows.
 #' `"zero_inflated_negative_binomial"`: the same structural zero over NB2
 #' counts (Greene, 1994), with the dispersion of `"negative_binomial"`.
+#'
+#' `"beta"`: a proportion strictly between 0 and 1 with mean `mu =
+#' plogis(eta)` (logit link) and a precision `phi` per class or one shared
+#' (`variance = "equal"`): `y ~ Beta(mu * phi, (1 - mu) * phi)`, variance `mu
+#' * (1 - mu) / (1 + phi)` (Ferrari and Cribari-Neto, 2004), the model of
+#' `betareg::betareg()` and, with classes, `betareg::betamix()`. With `id` and
+#' `class_level = "group"` it is a group-based trajectory model of
+#' proportions. The classes table gives each class's `precision`. A class
+#' that fits its rows exactly has no maximum (its precision rises without
+#' bound); the precision is held at a ceiling, `1 + phi` at most 1e6 times
+#' `m * (1 - m) / v` for the outcome's mean `m` and variance `v`, and a start
+#' that ends there is set aside with a `latents_degenerate_start` warning, as
+#' a Gaussian class at `min_variance` is. Values of 0 or 1 are refused
+#' (`latents_bad_data`). Not taken with `random`, `known_class`, `restrict`
+#' or several outcomes.
 #'
 #' `"censored_normal"`: a latent normal outcome with an identity link and a
 #' residual standard deviation per class or one shared (`variance`),

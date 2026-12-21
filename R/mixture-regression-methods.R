@@ -71,6 +71,7 @@
     gaussian = eta,
     censored_normal = .mixture_censored_mean(eta, params$sigma2, spec$bounds),
     binomial = spec$trials * .mixture_inverse_link(eta, .mixture_link(spec)),
+    beta = stats::plogis(eta),
     poisson = ,
     negative_binomial = exp(eta),
     zero_inflated_poisson = ,
@@ -214,6 +215,16 @@
     })
     table$dispersion <- delta$estimate
     table$dispersion_std_error <- delta$std_error
+  }
+  if (.mixture_beta(spec$family)) {
+    precision_names <- if (identical(spec$variance, "equal")) {
+      rep("log_precision.all", spec$n_classes)
+    } else paste0("log_precision.", class_names)
+    delta <- .mixture_delta(inference$theta, inference$vcov, function(t) {
+      exp(t[precision_names])
+    })
+    table$precision <- delta$estimate
+    table$precision_std_error <- delta$std_error
   }
   if (.mixture_zero_inflated(spec$family)) {
     inflation_names <- if (identical(spec$inflation, "equal")) {
@@ -626,7 +637,7 @@
                      column("Estimate", "estimate"),
                      interval("conf_low", "conf_high", "estimate"),
                      column("p", "p_value", "p"),
-                     ratio(if (x$spec$family %in% c("binomial", "ordinal", "nominal")) "Odds ratio" else
+                     ratio(if (x$spec$family %in% c("binomial", "ordinal", "nominal", "beta")) "Odds ratio" else
                        "Rate ratio", "exp_estimate"))),
     classes = list(
       title = "Classes",
@@ -636,6 +647,7 @@
                      column("Avg. posterior", "mean_posterior", "share"),
                      column("Residual SD", "sigma"),
                      column("Dispersion", "dispersion"),
+                     column("Precision", "precision"),
                      column("Zero inflation", "inflation", "share"))),
     membership = list(
       title = sprintf("Class membership (log odds, %s%% CI)", percent),

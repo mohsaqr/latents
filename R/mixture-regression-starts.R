@@ -40,7 +40,8 @@
     beta = matrix(0, length(rows), n_classes, dimnames = list(rows, class_names)),
     common = stats::setNames(numeric(length(common)), common),
     sigma2 = rep(if (.mixture_normal(spec$family))
-      max(stats::var(spec$y), spec$min_variance) else 1, n_classes))
+      max(stats::var(spec$y), spec$min_variance) else if (.mixture_beta(spec$family))
+        .mixture_beta_moment_precision(spec$y) else 1, n_classes))
   if (.mixture_zero_inflated(spec$family)) {
     # Half the observed zeros as structural: a start inside the bounds.
     params$inflation <- stats::setNames(
@@ -61,6 +62,18 @@
     params$gamma <- matrix(0, ncol(spec$w), n_classes)
   }
   params
+}
+
+#' The precision of a beta sample by moments
+#'
+#' `mean (1 - mean) / variance - 1`, the precision at which a beta variable
+#' of that mean has that variance; at least one, so a start is unimodal.
+#' @param y Proportions.
+#' @return One number.
+#' @noRd
+.mixture_beta_moment_precision <- function(y) {
+  centre <- mean(y)
+  max(centre * (1 - centre) / mean((y - centre)^2) - 1, 1)
 }
 
 #' Soften a hard partition into posterior-like weights
@@ -105,6 +118,7 @@
            censored_normal = drop(.mixture_linear_predictors(pooled, params)),
            binomial = .mixture_inverse_link(
              drop(.mixture_linear_predictors(pooled, params)), .mixture_link(spec)),
+           beta = stats::plogis(drop(.mixture_linear_predictors(pooled, params))),
            poisson = ,
            zero_inflated_poisson = ,
            zero_inflated_negative_binomial = ,
@@ -141,7 +155,8 @@
 #' Gaussian: the outcome less its offset; binomial: the empirical logit of
 #' the proportion, `log((y + 0.5) / (trials - y + 0.5))` (its probit,
 #' `qnorm((y + 0.5) / (trials + 1))`, under `link = "probit"`); Poisson and negative
-#' binomial: `log(y + 0.5)` less the offset; ordinal: the category's number.
+#' binomial: `log(y + 0.5)` less the offset; beta: the logit of the outcome
+#' less the offset; ordinal: the category's number.
 #' The halves keep zero counts and proportions of zero or one finite.
 #'
 #' @param spec The model specification.
@@ -158,6 +173,7 @@
          zero_inflated_poisson = ,
          zero_inflated_negative_binomial = ,
          negative_binomial = log(spec$y + 0.5) - spec$offset,
+         beta = stats::qlogis(spec$y) - spec$offset,
          ordinal = spec$y - spec$offset)
 }
 
@@ -478,7 +494,10 @@
   if (any(degenerate)) {
     warning(warningCondition(sprintf(paste(
       "%d of %d starts degenerated (an emptied class or a collapsed",
-      "variance) and were set aside."), sum(degenerate), length(results)),
+      "%s) and were set aside."), sum(degenerate), length(results),
+      if (.mixture_beta(spec$family)) paste(
+        "class: a beta precision at its ceiling, a class that fits its rows",
+        "exactly, where the likelihood has no maximum") else "variance"),
       class = "latents_degenerate_start", call = NULL))
   }
   replication_tolerance <- .latents_replication_tolerance(.mixture_observed(spec))
@@ -587,7 +606,8 @@
   k <- spec$n_classes
   regression <- (ncol(spec$x) * k + ncol(spec$z)) * .mixture_n_equations(spec)
   dispersion <- if (.mixture_normal(spec$family) ||
-                    .mixture_overdispersed(spec$family)) {
+                    .mixture_overdispersed(spec$family) ||
+                    .mixture_beta(spec$family)) {
     if (identical(spec$variance, "equal")) 1L else k
   } else if (identical(spec$family, "ordinal")) {
     .ordinal_n_coordinates(spec)
