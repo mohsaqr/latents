@@ -593,6 +593,11 @@
   # make the information singular for every coefficient (R2-LTA-2). The
   # others get NA rows and columns.
   identified <- .lta_identified_coordinates(fit)
+  # Replicate weights (R/replicate-weights.R): the covariance is the
+  # replicates', and no information is differenced.
+  if (.latents_has_replicates(fit)) {
+    return(.lta_replicate_inference(fit, theta, identified))
+  }
   if (!is.null(fit$ties) || !is.null(fit$designs$cluster)) {
     return(.lta_group_inference(fit, theta, identified, vcov_type, step))
   }

@@ -60,7 +60,9 @@ lta(
   fpc = NULL,
   subpopulation = NULL,
   estimator = c("ml", "bayes"),
-  ...
+  ...,
+  replicate_weights = NULL,
+  replicate_scale = NULL
 )
 }
 \arguments{
@@ -331,6 +333,8 @@ free in every known class and the measurement is shared (see
 \item{transition_structure}{The pattern of the transition matrix (homogeneous transitions, one group class): \code{"free"} (default), \code{"symmetric"} (the probability of moving from profile i to j equals that of moving from j to i), \code{"tridiagonal"} (moves to a non-adjacent profile fixed at \code{min_probability}) or \code{"equal_moves"} (every off-diagonal probability equal: one probability of moving, spread evenly). A structure is fitted as the \code{constraints} table it stands for and is not combined with \code{constraints}. \code{"tridiagonal"} refers to the profiles as the fit numbers them, which depends on the start: use several starts.}
 
 \item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the persons of \code{id}, or their clusters when \code{cluster} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted with one group class; \code{random_intercept}, \code{random_logits}, \code{known_class}, \code{time_model = "continuous"}, a number of profiles per occasion and the bootstrap are refused (\code{latents_bad_argument}).}
+
+\item{replicate_weights, replicate_scale}{Replicate weights of a complex sample, as in \code{\link[=multilpa]{multilpa()}}, which documents \code{replicate_scale} for each replication method: \code{replicate_weights} names the columns holding one set of sampling weights per replicate, beside the full-sample \code{weights} (one weight per person of \code{id}), which is then required. The model is fitted again under each set with the starts and controls of the fit, each refit's profiles are matched to the fit's on the measurement, and the covariance of the coefficients is \code{sum_r scale_r (theta_r - theta)(theta_r - theta)'}: \code{\link[=vcov]{vcov()}}, \code{\link[=parameter_inference]{parameter_inference()}} and the coefficient tables of \code{\link[=get_results]{get_results()}} then report it (\code{vcov_type} \code{"replicate"}). The replicate weights carry the design, so \code{strata}, \code{fpc} and \code{cluster} are not given with them; \code{subpopulation} is. Fitted with one group class, for continuous indicators with diagonal covariance matrices and for categorical ones; \code{ordinal}, \code{count}, \code{censored}, \code{direct_effects}, \code{group_covariates}, \code{mover_stayer}, \code{constraints} and the options the design refuses are refused (\code{latents_bad_argument}). A replicate whose fit does not converge or cannot be matched raises \code{latents_replicate_failed}. Mplus does not take replicate weights with a mixture model.}
 
 \item{group_covariates}{Unit-level columns, constant within a unit, that
 predict its group class by a multinomial logit (group class 1 the

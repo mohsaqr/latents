@@ -716,7 +716,8 @@ parameter_inference.multilpa_lta <-function(x, data = NULL, level = 0.95,
   ordered <- append(setdiff(names(table), "p_adjusted"), "p_adjusted",
                     after = match("p_value", names(table)))
   structure(table[, ordered], covariance_unconstrained = inference$vcov,
-            group_scores = inference$group_scores, vcov_type = vcov_type, level = level,
+            group_scores = inference$group_scores, vcov_type = inference$vcov_type,
+            level = level,
             adjust = adjust)
 }
 
