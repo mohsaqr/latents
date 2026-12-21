@@ -1,0 +1,13 @@
+"case","data","classes","continuous","shared"
+"values_2","values",2,"",FALSE
+"gss82_2","gss82",2,"",FALSE
+"gss82_3","gss82",3,"",FALSE
+"cheating_2","cheating",2,"",FALSE
+"iris_vvi_2","iris",2,"sl sw pl pw",FALSE
+"iris_eei_3","iris",3,"sl sw pl pw",TRUE
+"diabetes_vvi_3","diabetes",3,"glucose insulin sspg",FALSE
+"diabetes_eei_3","diabetes",3,"glucose insulin sspg",TRUE
+"pima_eei_2","pima",2,"glu bp bmi",TRUE
+"pima_vvi_2","pima",2,"glu bp bmi",FALSE
+"mixsim_eei_2","mixsim",2,"y1 y2",TRUE
+"mixsim_vvi_2","mixsim",2,"y1 y2",FALSE

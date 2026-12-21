@@ -1,0 +1,599 @@
+{
+  "fit": [
+    {
+      "case": "values_2",
+      "log_likelihood": -504.4677,
+      "n_parameters": 9
+    },
+    {
+      "case": "gss82_2",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13
+    },
+    {
+      "case": "gss82_3",
+      "log_likelihood": -2754.5454,
+      "n_parameters": 20
+    },
+    {
+      "case": "cheating_2",
+      "log_likelihood": -440.0271,
+      "n_parameters": 9
+    },
+    {
+      "case": "iris_vvi_2",
+      "log_likelihood": -386.1853,
+      "n_parameters": 17
+    },
+    {
+      "case": "iris_eei_3",
+      "log_likelihood": -361.4255,
+      "n_parameters": 18
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "log_likelihood": -2364.1372,
+      "n_parameters": 20
+    },
+    {
+      "case": "diabetes_eei_3",
+      "log_likelihood": -2464.3828,
+      "n_parameters": 14
+    },
+    {
+      "case": "pima_eei_2",
+      "log_likelihood": -2591.2177,
+      "n_parameters": 14
+    },
+    {
+      "case": "pima_vvi_2",
+      "log_likelihood": -2582.7097,
+      "n_parameters": 17
+    },
+    {
+      "case": "mixsim_eei_2",
+      "log_likelihood": -4373.1229,
+      "n_parameters": 15
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "log_likelihood": -4371.4895,
+      "n_parameters": 17
+    }
+  ],
+  "residuals": [
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "b",
+      "bvr": 1.1722
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "c",
+      "bvr": 0.0033
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "b",
+      "indicator_2": "c",
+      "bvr": 0.0379
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "d",
+      "bvr": 0.0101
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "b",
+      "indicator_2": "d",
+      "bvr": 0.0165
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "c",
+      "indicator_2": "d",
+      "bvr": 0.0559
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "accuracy",
+      "bvr": 0.057
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "understa",
+      "bvr": 0.6941
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "accuracy",
+      "indicator_2": "understa",
+      "bvr": 1.0303
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "cooperat",
+      "bvr": 0.0646
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "accuracy",
+      "indicator_2": "cooperat",
+      "bvr": 0.3477
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "understa",
+      "indicator_2": "cooperat",
+      "bvr": 32.683
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "accuracy",
+      "bvr": 0.1062
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "understa",
+      "bvr": 0.0948
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "accuracy",
+      "indicator_2": "understa",
+      "bvr": 0.0018
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "cooperat",
+      "bvr": 0.1331
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "accuracy",
+      "indicator_2": "cooperat",
+      "bvr": 0.2286
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "understa",
+      "indicator_2": "cooperat",
+      "bvr": 2.1132
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "liepaper",
+      "bvr": 0.0363
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "fraud",
+      "bvr": 0.0791
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "liepaper",
+      "indicator_2": "fraud",
+      "bvr": 0.1658
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "copyexam",
+      "bvr": 0.1313
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "liepaper",
+      "indicator_2": "copyexam",
+      "bvr": 0.0855
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "fraud",
+      "indicator_2": "copyexam",
+      "bvr": 6.4291
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "bvr": 29.1221
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "bvr": 36.1037
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "bvr": 14.2992
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "bvr": 19.5581
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "bvr": 17.3836
+    },
+    {
+      "case": "iris_vvi_2",
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "bvr": 36.645
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "bvr": 12.8011
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "bvr": 41.1867
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "bvr": 5.2046
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "bvr": 4.7914
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "bvr": 8.6714
+    },
+    {
+      "case": "iris_eei_3",
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "bvr": 31.1312
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "bvr": 19.2179
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "bvr": 4.7645
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "bvr": 5.6403
+    },
+    {
+      "case": "diabetes_eei_3",
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "bvr": 56.5839
+    },
+    {
+      "case": "diabetes_eei_3",
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "bvr": 1.9165
+    },
+    {
+      "case": "diabetes_eei_3",
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "bvr": 4.4542
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "bvr": 0.4808
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "bvr": 0.289
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "bvr": 1.7352
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "glu",
+      "indicator_2": "type",
+      "bvr": 0.7786
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "bp",
+      "indicator_2": "type",
+      "bvr": 1.0359
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "bmi",
+      "indicator_2": "type",
+      "bvr": 0.0001
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "glu",
+      "indicator_2": "older",
+      "bvr": 0.2484
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "bp",
+      "indicator_2": "older",
+      "bvr": 6.8448
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "bmi",
+      "indicator_2": "older",
+      "bvr": 0.2995
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "type",
+      "indicator_2": "older",
+      "bvr": 0.0304
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "bvr": 0.9861
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "bvr": 0.2568
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "bvr": 1.0314
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "glu",
+      "indicator_2": "type",
+      "bvr": 1.8342
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "bp",
+      "indicator_2": "type",
+      "bvr": 0.6884
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "bmi",
+      "indicator_2": "type",
+      "bvr": 0.026
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "glu",
+      "indicator_2": "older",
+      "bvr": 0.0798
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "bp",
+      "indicator_2": "older",
+      "bvr": 5.9992
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "bmi",
+      "indicator_2": "older",
+      "bvr": 0.8265
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "type",
+      "indicator_2": "older",
+      "bvr": 0.0003
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "bvr": 49.0283
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y1",
+      "indicator_2": "u1",
+      "bvr": 0.0603
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y2",
+      "indicator_2": "u1",
+      "bvr": 0.5647
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y1",
+      "indicator_2": "u2",
+      "bvr": 0.2637
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y2",
+      "indicator_2": "u2",
+      "bvr": 2.1205
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u1",
+      "indicator_2": "u2",
+      "bvr": 24.004
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y1",
+      "indicator_2": "u3",
+      "bvr": 1.7429
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "y2",
+      "indicator_2": "u3",
+      "bvr": 1.1098
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u1",
+      "indicator_2": "u3",
+      "bvr": 0.8052
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u2",
+      "indicator_2": "u3",
+      "bvr": 0.3436
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "bvr": 49.909
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y1",
+      "indicator_2": "u1",
+      "bvr": 0.0823
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y2",
+      "indicator_2": "u1",
+      "bvr": 0.5803
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y1",
+      "indicator_2": "u2",
+      "bvr": 0.1828
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y2",
+      "indicator_2": "u2",
+      "bvr": 2.0306
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u1",
+      "indicator_2": "u2",
+      "bvr": 23.1634
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y1",
+      "indicator_2": "u3",
+      "bvr": 1.9086
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "y2",
+      "indicator_2": "u3",
+      "bvr": 1.0917
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u1",
+      "indicator_2": "u3",
+      "bvr": 0.8666
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u2",
+      "indicator_2": "u3",
+      "bvr": 0.3597
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-bivariate-residuals-references.R",
+    "generated_at": "2026-12-21T21:49:54+0200",
+    "data": {
+      "values": {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      },
+      "gss82": {
+        "path": "tests/equivalence/data/se-identification/gss82.csv",
+        "sha256": "53133958cb10204d06002c9307740f6fe2a890e8393d36631be36400c92a8c7f"
+      },
+      "cheating": {
+        "path": "tests/equivalence/data/se-identification/cheating.csv",
+        "sha256": "165ec0d14a53fc2cc29257f8d7ba4f58271a4b9239b8c3f547e6c0d496b7474c"
+      },
+      "iris": {
+        "path": "tests/equivalence/data/se-identification/iris.csv",
+        "sha256": "2e02f49a34ef4dec9584f42401dc2f440b7bb27600a1cc18865e41c0d503d6b6"
+      },
+      "diabetes": {
+        "path": "tests/equivalence/data/se-identification/diabetes.csv",
+        "sha256": "213689e5bcaa18cf3f13beec8bcac0c0a7646ecb3d5fc4653fa627588aa90eba"
+      },
+      "pima": {
+        "path": "tests/equivalence/data/bivariate-residuals/pima.csv",
+        "sha256": "c327501e812295d259132a0a8bec7688400acae9e0f32bbde42a94c099201bfa"
+      },
+      "mixsim": {
+        "path": "tests/equivalence/data/bivariate-residuals/mixsim.csv",
+        "sha256": "4e4e339836776a03c65a93d59a45dd0df7c677b1da47df81c169081a97cf0c19"
+      },
+      "8": {
+        "path": "tests/equivalence/data/bivariate-residuals/cases.csv",
+        "sha256": "adbda204b94ea65336c0b4fd53d7090d3f12a38d7b13beab4c77b54b9fa0ef83"
+      }
+    },
+    "source": "Latent GOLD 6.1 Syntax module under Wine on kit/latentgold/bvr_*.lgs of equivalence/bivariate-residuals: ML (Bayes constants 0), tolerance 1e-12, 100 start sets, output option `bvr`; the log likelihood, the number of parameters and the Bivariate Residuals of the dependent variables as printed, four decimals"
+  }
+}

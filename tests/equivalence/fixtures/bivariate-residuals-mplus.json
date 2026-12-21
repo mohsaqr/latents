@@ -1,0 +1,1279 @@
+{
+  "fit": [
+    {
+      "case": "values_2",
+      "log_likelihood": -504.468,
+      "n_parameters": 9
+    },
+    {
+      "case": "gss82_2",
+      "log_likelihood": -2783.268,
+      "n_parameters": 13
+    },
+    {
+      "case": "gss82_3",
+      "log_likelihood": -2754.545,
+      "n_parameters": 20
+    },
+    {
+      "case": "cheating_2",
+      "log_likelihood": -440.027,
+      "n_parameters": 9
+    },
+    {
+      "case": "iris_vvi_2",
+      "log_likelihood": -386.185,
+      "n_parameters": 17
+    },
+    {
+      "case": "iris_eei_3",
+      "log_likelihood": -361.426,
+      "n_parameters": 18
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "log_likelihood": -2364.137,
+      "n_parameters": 20
+    },
+    {
+      "case": "diabetes_eei_3",
+      "log_likelihood": -2464.383,
+      "n_parameters": 14
+    },
+    {
+      "case": "pima_eei_2",
+      "log_likelihood": -2591.218,
+      "n_parameters": 14
+    },
+    {
+      "case": "pima_vvi_2",
+      "log_likelihood": -2582.71,
+      "n_parameters": 17
+    },
+    {
+      "case": "mixsim_eei_2",
+      "log_likelihood": -4373.123,
+      "n_parameters": 15
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "log_likelihood": -4371.489,
+      "n_parameters": 17
+    }
+  ],
+  "pearson": [
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "b",
+      "pearson": 1.172
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "c",
+      "pearson": 0.003
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "a",
+      "indicator_2": "d",
+      "pearson": 0.01
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "b",
+      "indicator_2": "c",
+      "pearson": 0.038
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "b",
+      "indicator_2": "d",
+      "pearson": 0.017
+    },
+    {
+      "case": "values_2",
+      "indicator_1": "c",
+      "indicator_2": "d",
+      "pearson": 0.056
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "accuracy",
+      "pearson": 0.114
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "understa",
+      "pearson": 1.388
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "purpose",
+      "indicator_2": "cooperat",
+      "pearson": 0.258
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "accuracy",
+      "indicator_2": "understa",
+      "pearson": 1.03
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "accuracy",
+      "indicator_2": "cooperat",
+      "pearson": 0.695
+    },
+    {
+      "case": "gss82_2",
+      "indicator_1": "understa",
+      "indicator_2": "cooperat",
+      "pearson": 65.366
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "accuracy",
+      "pearson": 0.212
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "understa",
+      "pearson": 0.19
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "purpose",
+      "indicator_2": "cooperat",
+      "pearson": 0.532
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "accuracy",
+      "indicator_2": "understa",
+      "pearson": 0.002
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "accuracy",
+      "indicator_2": "cooperat",
+      "pearson": 0.457
+    },
+    {
+      "case": "gss82_3",
+      "indicator_1": "understa",
+      "indicator_2": "cooperat",
+      "pearson": 4.226
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "liepaper",
+      "pearson": 0.036
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "fraud",
+      "pearson": 0.079
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "lieexam",
+      "indicator_2": "copyexam",
+      "pearson": 0.131
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "liepaper",
+      "indicator_2": "fraud",
+      "pearson": 0.166
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "liepaper",
+      "indicator_2": "copyexam",
+      "pearson": 0.085
+    },
+    {
+      "case": "cheating_2",
+      "indicator_1": "fraud",
+      "indicator_2": "copyexam",
+      "pearson": 6.429
+    },
+    {
+      "case": "pima_eei_2",
+      "indicator_1": "type",
+      "indicator_2": "older",
+      "pearson": 0.03
+    },
+    {
+      "case": "pima_vvi_2",
+      "indicator_1": "type",
+      "indicator_2": "older",
+      "pearson": 0
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u1",
+      "indicator_2": "u2",
+      "pearson": 24.004
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u1",
+      "indicator_2": "u3",
+      "pearson": 1.61
+    },
+    {
+      "case": "mixsim_eei_2",
+      "indicator_1": "u2",
+      "indicator_2": "u3",
+      "pearson": 0.687
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u1",
+      "indicator_2": "u2",
+      "pearson": 23.163
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u1",
+      "indicator_2": "u3",
+      "pearson": 1.733
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "indicator_1": "u2",
+      "indicator_2": "u3",
+      "pearson": 0.719
+    }
+  ],
+  "moments": [
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator": "sl",
+      "mean": 5.006,
+      "variance": 0.122,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator": "sw",
+      "mean": 3.428,
+      "variance": 0.141,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator": "pl",
+      "mean": 1.462,
+      "variance": 0.03,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator": "pw",
+      "mean": 0.246,
+      "variance": 0.011,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator": "sl",
+      "mean": 6.262,
+      "variance": 0.435,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator": "sw",
+      "mean": 2.872,
+      "variance": 0.11,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator": "pl",
+      "mean": 4.906,
+      "variance": 0.675,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator": "pw",
+      "mean": 1.676,
+      "variance": 0.179,
+      "residual_variance": 0
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator": "sl",
+      "mean": 5.92,
+      "variance": 0.236,
+      "residual_variance": 0.016
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator": "sw",
+      "mean": 2.748,
+      "variance": 0.107,
+      "residual_variance": -0.014
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator": "pl",
+      "mean": 4.327,
+      "variance": 0.187,
+      "residual_variance": 0.067
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator": "pw",
+      "mean": 1.352,
+      "variance": 0.038,
+      "residual_variance": 0.007
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator": "sl",
+      "mean": 6.678,
+      "variance": 0.236,
+      "residual_variance": 0.107
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator": "sw",
+      "mean": 3.023,
+      "variance": 0.107,
+      "residual_variance": -0.02
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator": "pl",
+      "mean": 5.611,
+      "variance": 0.187,
+      "residual_variance": 0.094
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator": "pw",
+      "mean": 2.07,
+      "variance": 0.038,
+      "residual_variance": 0.021
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator": "sl",
+      "mean": 5.006,
+      "variance": 0.236,
+      "residual_variance": -0.114
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator": "sw",
+      "mean": 3.428,
+      "variance": 0.107,
+      "residual_variance": 0.033
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator": "pl",
+      "mean": 1.462,
+      "variance": 0.187,
+      "residual_variance": -0.158
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator": "pw",
+      "mean": 0.246,
+      "variance": 0.038,
+      "residual_variance": -0.027
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator": "glucose",
+      "mean": 105.216,
+      "variance": 185.159,
+      "residual_variance": 0
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator": "insulin",
+      "mean": 501.371,
+      "variance": 12777.801,
+      "residual_variance": 0.003
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator": "sspg",
+      "mean": 300.45,
+      "variance": 23936.314,
+      "residual_variance": 0.002
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator": "glucose",
+      "mean": 90.68,
+      "variance": 53.549,
+      "residual_variance": 0
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator": "insulin",
+      "mean": 356.196,
+      "variance": 1966.797,
+      "residual_variance": 0
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator": "sspg",
+      "mean": 164.303,
+      "variance": 2474.785,
+      "residual_variance": 0
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator": "glucose",
+      "mean": 239.211,
+      "variance": 4647.082,
+      "residual_variance": -0.001
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator": "insulin",
+      "mean": 1141.44,
+      "variance": 64691.56,
+      "residual_variance": -0.008
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator": "sspg",
+      "mean": 75.955,
+      "variance": 2059.196,
+      "residual_variance": 0
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator": "glucose",
+      "mean": 183.966,
+      "variance": 279.283,
+      "residual_variance": 535.093
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator": "insulin",
+      "mean": 941.909,
+      "variance": 10695.828,
+      "residual_variance": 880.281
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator": "sspg",
+      "mean": 102.474,
+      "variance": 11805.639,
+      "residual_variance": -9819.036
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator": "glucose",
+      "mean": 95.643,
+      "variance": 279.283,
+      "residual_variance": -134.224
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator": "insulin",
+      "mean": 405.493,
+      "variance": 10695.828,
+      "residual_variance": -517.422
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator": "sspg",
+      "mean": 210.226,
+      "variance": 11805.639,
+      "residual_variance": 2261.66
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator": "glucose",
+      "mean": 306.824,
+      "variance": 279.283,
+      "residual_variance": 675.642
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator": "insulin",
+      "mean": 1389.572,
+      "variance": 10695.828,
+      "residual_variance": 4039.547
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator": "sspg",
+      "mean": 49.628,
+      "variance": 11805.639,
+      "residual_variance": -10410.296
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator": "glu",
+      "mean": 106.723,
+      "variance": 632.167,
+      "residual_variance": -152.76
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator": "bp",
+      "mean": 67.297,
+      "variance": 111.818,
+      "residual_variance": -14.001
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator": "bmi",
+      "mean": 30.131,
+      "variance": 31.556,
+      "residual_variance": 3.967
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator": "glu",
+      "mean": 145.17,
+      "variance": 632.167,
+      "residual_variance": 187.77
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator": "bp",
+      "mean": 76.131,
+      "variance": 111.818,
+      "residual_variance": 17.21
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator": "bmi",
+      "mean": 34.988,
+      "variance": 31.556,
+      "residual_variance": -4.876
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator": "glu",
+      "mean": 105.448,
+      "variance": 366.469,
+      "residual_variance": 0
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator": "bp",
+      "mean": 66.532,
+      "variance": 89.761,
+      "residual_variance": 0
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator": "bmi",
+      "mean": 29.737,
+      "variance": 35.305,
+      "residual_variance": 0
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator": "glu",
+      "mean": 141.522,
+      "variance": 962.88,
+      "residual_variance": 0
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator": "bp",
+      "mean": 75.74,
+      "variance": 129.061,
+      "residual_variance": 0
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator": "bmi",
+      "mean": 34.748,
+      "variance": 27.149,
+      "residual_variance": 0
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "indicator": "y1",
+      "mean": 1.91,
+      "variance": 1.111,
+      "residual_variance": 0.082
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "indicator": "y2",
+      "mean": -0.822,
+      "variance": 1.244,
+      "residual_variance": 0.031
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "indicator": "y1",
+      "mean": 0.038,
+      "variance": 1.111,
+      "residual_variance": -0.062
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "indicator": "y2",
+      "mean": 0.883,
+      "variance": 1.244,
+      "residual_variance": -0.023
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "indicator": "y1",
+      "mean": 1.877,
+      "variance": 1.269,
+      "residual_variance": 0
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "indicator": "y2",
+      "mean": -0.798,
+      "variance": 1.312,
+      "residual_variance": 0
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "indicator": "y1",
+      "mean": 0.025,
+      "variance": 1.011,
+      "residual_variance": 0
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "indicator": "y2",
+      "mean": 0.901,
+      "variance": 1.192,
+      "residual_variance": 0
+    }
+  ],
+  "residuals": [
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "covariance": 0,
+      "residual_covariance": 0.097
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.016
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.01
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.011
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.009
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 1,
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.006
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "covariance": 0,
+      "residual_covariance": 0.121
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.449
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.165
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.141
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.079
+    },
+    {
+      "case": "iris_vvi_2",
+      "class": 2,
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.286
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "covariance": 0,
+      "residual_covariance": 0.077
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.164
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.043
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.06
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.032
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 1,
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.079
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "covariance": 0,
+      "residual_covariance": 0.06
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.261
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.016
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.046
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.028
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 2,
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.031
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "sl",
+      "indicator_2": "sw",
+      "covariance": 0,
+      "residual_covariance": 0.097
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "sl",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.016
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "sl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.01
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "sw",
+      "indicator_2": "pl",
+      "covariance": 0,
+      "residual_covariance": 0.011
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "sw",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.009
+    },
+    {
+      "case": "iris_eei_3",
+      "class": 3,
+      "indicator_1": "pl",
+      "indicator_2": "pw",
+      "covariance": 0,
+      "residual_covariance": 0.006
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 1124.98
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -527.597
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 1,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -3026.864
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 58.205
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": 4.09
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 2,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": 267.499
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 16313.526
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -1960.895
+    },
+    {
+      "case": "diabetes_vvi_3",
+      "class": 3,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -8048.056
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 2821.204
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -691.996
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 1,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -2733.932
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 876.896
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": 244.116
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 2,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": 3426.806
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator_1": "glucose",
+      "indicator_2": "insulin",
+      "covariance": 0,
+      "residual_covariance": 1872.832
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator_1": "glucose",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -548.059
+    },
+    {
+      "case": "diabetes_eei_3",
+      "class": 3,
+      "indicator_1": "insulin",
+      "indicator_2": "sspg",
+      "covariance": 0,
+      "residual_covariance": -3822.449
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "covariance": 0,
+      "residual_covariance": 4.294
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 0.191
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 1,
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 9.163
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "covariance": 0,
+      "residual_covariance": 24.645
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": -9.856
+    },
+    {
+      "case": "pima_eei_2",
+      "class": 2,
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 2.354
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "covariance": 0,
+      "residual_covariance": 21.713
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 3.22
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 1,
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 6.215
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator_1": "glu",
+      "indicator_2": "bp",
+      "covariance": 0,
+      "residual_covariance": 7.57
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator_1": "glu",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": -9.459
+    },
+    {
+      "case": "pima_vvi_2",
+      "class": 2,
+      "indicator_1": "bp",
+      "indicator_2": "bmi",
+      "covariance": 0,
+      "residual_covariance": 4.226
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "covariance": 0,
+      "residual_covariance": 0.319
+    },
+    {
+      "case": "mixsim_eei_2",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "covariance": 0,
+      "residual_covariance": 0.398
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 1,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "covariance": 0,
+      "residual_covariance": 0.298
+    },
+    {
+      "case": "mixsim_vvi_2",
+      "class": 2,
+      "indicator_1": "y1",
+      "indicator_2": "y2",
+      "covariance": 0,
+      "residual_covariance": 0.405
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-bivariate-residuals-references.R",
+    "generated_at": "2026-12-21T21:49:54+0200",
+    "data": {
+      "values": {
+        "path": "tests/equivalence/data/se-identification/values.csv",
+        "sha256": "4497e6350e5133a2ccdb90460b94fb9e41bfc8277f27648903c81bfa0a3909ee"
+      },
+      "gss82": {
+        "path": "tests/equivalence/data/se-identification/gss82.csv",
+        "sha256": "53133958cb10204d06002c9307740f6fe2a890e8393d36631be36400c92a8c7f"
+      },
+      "cheating": {
+        "path": "tests/equivalence/data/se-identification/cheating.csv",
+        "sha256": "165ec0d14a53fc2cc29257f8d7ba4f58271a4b9239b8c3f547e6c0d496b7474c"
+      },
+      "iris": {
+        "path": "tests/equivalence/data/se-identification/iris.csv",
+        "sha256": "2e02f49a34ef4dec9584f42401dc2f440b7bb27600a1cc18865e41c0d503d6b6"
+      },
+      "diabetes": {
+        "path": "tests/equivalence/data/se-identification/diabetes.csv",
+        "sha256": "213689e5bcaa18cf3f13beec8bcac0c0a7646ecb3d5fc4653fa627588aa90eba"
+      },
+      "pima": {
+        "path": "tests/equivalence/data/bivariate-residuals/pima.csv",
+        "sha256": "c327501e812295d259132a0a8bec7688400acae9e0f32bbde42a94c099201bfa"
+      },
+      "mixsim": {
+        "path": "tests/equivalence/data/bivariate-residuals/mixsim.csv",
+        "sha256": "4e4e339836776a03c65a93d59a45dd0df7c677b1da47df81c169081a97cf0c19"
+      },
+      "8": {
+        "path": "tests/equivalence/data/bivariate-residuals/cases.csv",
+        "sha256": "adbda204b94ea65336c0b4fd53d7090d3f12a38d7b13beab4c77b54b9fa0ef83"
+      }
+    },
+    "source": "Mplus run on kit/mplus/bvr_*.inp of equivalence/bivariate-residuals: TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 400 100. TECH10: the bivariate Pearson chi-square of every pair of categorical indicators. RESIDUAL: in each class the estimated means and variances of the continuous indicators and the residuals (observed - estimated) of their variances and covariances. As printed, three decimals; variable names in lower case"
+  }
+}
