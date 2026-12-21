@@ -26,8 +26,13 @@ testthat::local_edition(3)
 #            deviations; for the regression mixture the loop and the
 #            covariance are survey's withReplicates().
 # Tolerances: coefficients of one-class and fixed-posterior models 1e-7 (both
-# programs iterate to their own tolerance), their replicate errors 1e-7;
-# errors against the independent loop 1e-8 (the same refits, read twice).
+# programs iterate to their own tolerance), their replicate errors 1e-7.
+# Against the replicate loops: the package starts each replicate from the
+# full-sample estimates, the loop fits it with the verb's own starts, so the
+# two reach one maximum from two sides and differ by what the convergence
+# rule of each model leaves: regression mixture 1e-6 (seen 2.5e-8), factor
+# mixture 5e-6 (seen 1.0e-7), transition model 5e-5 (seen 2.9e-6), growth
+# mixture 1e-8 (seen 1.9e-11); mini-ci run 20261222-005402-latents-p3-repw.
 
 clustered <- utils::read.csv(reference_data("data/strata-clustered.csv"))
 clustered$inside <- clustered$y3 > -0.8
@@ -345,7 +350,7 @@ test_that("a two-class regression mixture's replicate errors are survey's withRe
            "log sigma high", "class logit")
   expect_reference(ours, as.vector(survey::SE(loop)), reference = "survey",
                    covers = c("mixture_regression()", "vcov.latents_mixture_regression()"),
-                   tolerance = 1e-8, key = key,
+                   tolerance = 1e-6, key = key,
                    quantity = paste("JKn replicate errors of a two-class regression mixture:",
                                     "withReplicates() around the weighted refits, classes",
                                     "ordered by intercept"))
@@ -355,7 +360,7 @@ test_that("a two-class regression mixture's replicate errors are survey's withRe
   expect_reference(sort(table$std_error), sort(as.vector(survey::SE(loop))[1:4]),
                    reference = "survey",
                    covers = c("mixture_regression()", "get_results.latents_mixture_regression()"),
-                   tolerance = 1e-8,
+                   tolerance = 1e-6,
                    quantity = paste("JKn replicate errors in the coefficient table of a",
                                     "two-class regression mixture"))
 })
@@ -480,7 +485,7 @@ test_that("a transition model's replicate errors are those of an independent rep
                                  profiles, rev(profiles))]))
   expect_reference(ours, independent_errors(replicated, transition, canonical),
                    reference = independent, covers = c("lta()", "vcov.multilpa_lta()"),
-                   tolerance = 1e-8,
+                   tolerance = 5e-5,
                    key = c("mean y1 low", "mean y1 high", "mean y2 low", "mean y2 high",
                            "log variance y1 low", "log variance y1 high", "log variance y2 low",
                            "log variance y2 high", "initial logit", "move from low",
@@ -526,7 +531,7 @@ test_that("a factor mixture's replicate errors are those of an independent repli
   expect_reference(table$standard_error[rows_of],
                    independent_errors(replicated, factor_mixture, canonical),
                    reference = independent,
-                   covers = c("fmm()", "parameter_inference.multilpa()"), tolerance = 1e-8,
+                   covers = c("fmm()", "parameter_inference.multilpa()"), tolerance = 5e-6,
                    key = c(paste("mean low", vars), paste("mean high", vars),
                            paste("covariance", table$term[covariance_rows]), "share low"),
                    quantity = paste("jackknife replicate errors of a two-profile factor",
