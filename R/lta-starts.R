@@ -48,6 +48,9 @@
 #' @return A fitted transition model.
 #' @noRd
 .lta_run_plan <- function(plan, cores) {
+  # A plan whose setup is refused raises that refusal here, once: inside the
+  # handler below it would be evaluated a second time to report on it.
+  force(plan)
   starts <- tryCatch(.latents_run_starts(
     plan$n_starts, plan$run, plan$select_start, initial = plan$initial,
     cores = cores, screen = plan$screen, tie = plan$tie), error = function(error) {
