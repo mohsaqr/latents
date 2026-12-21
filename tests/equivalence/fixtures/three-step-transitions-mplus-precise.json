@@ -1,0 +1,365 @@
+{
+  "parameters": [
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "key": "1",
+      "estimate": -0.067037875,
+      "se": 0.073610826
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "key": "2",
+      "estimate": 1.0174061,
+      "se": 0.13672243
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "key": "3",
+      "estimate": 2.1034278,
+      "se": 0.094673216
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "plain",
+      "key": "4",
+      "estimate": 2.9617296,
+      "se": 0.084244115
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "key": "1",
+      "estimate": -0.067037875,
+      "se": 0.073672245
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "key": "2",
+      "estimate": 1.0174061,
+      "se": 0.13683651
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "key": "3",
+      "estimate": 2.1034278,
+      "se": 0.094752209
+    },
+    {
+      "case": "t1",
+      "model": "bch",
+      "design": "cluster",
+      "key": "4",
+      "estimate": 2.9617296,
+      "se": 0.084314406
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "key": "1",
+      "estimate": 2.9907665,
+      "se": 0.080280372
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "key": "2",
+      "estimate": 2.1548851,
+      "se": 0.12642118
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "key": "3",
+      "estimate": 0.96213133,
+      "se": 0.14844148
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "plain",
+      "key": "4",
+      "estimate": -0.07274201,
+      "se": 0.058378292
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "key": "1",
+      "estimate": 2.9907665,
+      "se": 0.077035537
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "key": "2",
+      "estimate": 2.1548851,
+      "se": 0.12995972
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "key": "3",
+      "estimate": 0.96213133,
+      "se": 0.15322261
+    },
+    {
+      "case": "t2",
+      "model": "bch",
+      "design": "cluster",
+      "key": "4",
+      "estimate": -0.07274201,
+      "se": 0.059876274
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "1",
+      "estimate": -0.042428194,
+      "se": 0.075320551
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "2",
+      "estimate": 0.98889473,
+      "se": 0.2027426
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "3",
+      "estimate": 2.2654695,
+      "se": 0.21341402
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "4",
+      "estimate": 2.933551,
+      "se": 0.17565098
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "5",
+      "estimate": 3.8538839,
+      "se": 0.10658437
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "6",
+      "estimate": 4.9603715,
+      "se": 0.23647097
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "7",
+      "estimate": 5.8849419,
+      "se": 0.15961575
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "8",
+      "estimate": 6.6312326,
+      "se": 0.28826566
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "plain",
+      "key": "9",
+      "estimate": 7.9996375,
+      "se": 0.10280058
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "1",
+      "estimate": -0.042428194,
+      "se": 0.076559541
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "2",
+      "estimate": 0.98889473,
+      "se": 0.20271212
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "3",
+      "estimate": 2.2654695,
+      "se": 0.21359266
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "4",
+      "estimate": 2.933551,
+      "se": 0.17424655
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "5",
+      "estimate": 3.8538839,
+      "se": 0.10628136
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "6",
+      "estimate": 4.9603715,
+      "se": 0.23663596
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "7",
+      "estimate": 5.8849419,
+      "se": 0.15961898
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "8",
+      "estimate": 6.6312326,
+      "se": 0.29002207
+    },
+    {
+      "case": "t3",
+      "model": "bch_equal",
+      "design": "cluster",
+      "key": "9",
+      "estimate": 7.9996375,
+      "se": 0.10319674
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "key": "1",
+      "estimate": 0.60763873,
+      "se": 0.06303361
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "key": "2",
+      "estimate": -0.72980339,
+      "se": 0.20229582
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "key": "3",
+      "estimate": 0.48174215,
+      "se": 0.18347525
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "plain",
+      "key": "4",
+      "estimate": -0.7831078,
+      "se": 0.065600216
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "key": "1",
+      "estimate": 0.60763873,
+      "se": 0.058064441
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "key": "2",
+      "estimate": -0.72980339,
+      "se": 0.19514633
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "key": "3",
+      "estimate": 0.48174215,
+      "se": 0.18324489
+    },
+    {
+      "case": "t5",
+      "model": "bch",
+      "design": "cluster",
+      "key": "4",
+      "estimate": -0.7831078,
+      "se": 0.064749127
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-three-step-transitions-mplus-precise.py",
+    "generated_at": "2026-12-21T20:14:43+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t1.csv",
+        "sha256": "b8a4de2445aafc5aa119a926b864c538bb1125c5f8264e98383d26acc3051a40"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t2.csv",
+        "sha256": "dd619a9531558a6e5e77636ab328ca148f5879005b5861c48864ad9a4f17bcb6"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t3.csv",
+        "sha256": "586321230667283a2e382232b132b99b37cd4aebc33c63604a2cf6479118ed73"
+      },
+      {
+        "path": "tests/equivalence/data/three-step-transitions-t5.csv",
+        "sha256": "d2a0ab67264d0047d49e98cdc608323e182bebadb02f9304445b6bf8779bc727"
+      }
+    ],
+    "source": "equivalence/three-step-transitions-mplus/mplus-precise/*.out and *.res: Mplus 9.1.1, TRAINING = (BCH) weights of the pair of profiles, MLR; plain and TYPE = COMPLEX with the person as cluster; estimates and standard errors in full precision from SAVEDATA: RESULTS"
+  }
+}

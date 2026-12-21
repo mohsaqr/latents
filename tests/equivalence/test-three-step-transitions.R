@@ -22,11 +22,25 @@ testthat::local_edition(3)
 #                 pairs as independent (ML with the observed information; BCH
 #                 and the binary outcome under MLR); `cluster` runs are TYPE = COMPLEX with the
 #                 person as cluster.
-# The fixture also holds Mplus's BCH runs and the binary outcome of t4; their
-# comparisons are not in this file yet (kit README, "Status").
+#                 The BCH runs once more with SAVEDATA: RESULTS, which
+#                 writes eight digits (kit folder mplus-precise;
+#                 fixtures/three-step-transitions-mplus-precise.json).
 # Tolerances: step two 1e-10 (pair shares 1e-6: the package's EM stops at a
 # change of 1e-10 in a share); Mplus's estimates and standard errors half a
-# unit of the last printed place (three decimals) plus 1e-6 of the value.
+# unit of the last printed place (three decimals) plus 1e-6 of the value;
+# the full-precision BCH means and standard errors 1e-6.
+#
+# The finite-sample factor of the sandwich. `vcov_type = "independent"`
+# multiplies the variance by n / (n - 1), n the number of pairs, and
+# `"cluster"` by G / (G - 1), G the number of persons
+# (`.multilpa_step_clusters()`). Mplus applies G / (G - 1) under TYPE =
+# COMPLEX and no factor under plain MLR: on t1, where every person has one
+# pair, its two standard errors of a mean are 0.073610826 and 0.073672245,
+# whose ratio is sqrt(600 / 599). The comparison with a plain MLR run
+# therefore takes the package's standard error times sqrt((n - 1) / n); the
+# cluster runs are compared as they are. Without that, five plain BCH errors
+# round to another third decimal than Mplus's (kit README, run
+# 20261221-000834: 0.14852 against 0.148, whose eight digits are 0.14844148).
 
 transitions_mplus_covers <- "three_step()"
 transitions_cases <- list(
@@ -107,6 +121,15 @@ test_that("step two of a transition outcome is the base R computation", {
   }))
 })
 
+# What takes the package's sandwich error to Mplus's plain MLR one: the
+# square root of (n - 1) / n, n the number of pairs (the head of this file);
+# one for the observed information and for the cluster runs.
+transitions_mlr_factor <- function(name, vcov_type) {
+  if (!identical(vcov_type, "independent")) return(1)
+  pairs <- nrow(latents:::.lta_pair_pieces(transitions_fits[[name]], transitions_data(name))$posteriors)
+  sqrt((pairs - 1) / pairs)
+}
+
 # One Mplus run against three_step(): `model` "ml", "ml_equal" or "bch";
 # `design` "plain" or "cluster".
 transitions_compare <- function(name, model, design) {
@@ -121,14 +144,20 @@ transitions_compare <- function(name, model, design) {
   vcov_type <- if (design == "cluster") "cluster" else
     if (startsWith(model, "bch") || is.factor(transitions_data(name)[[case$outcome]])) "independent" else
       "observed"
-  result <- three_step(transitions_fits[[name]], transitions_data(name), case$outcome,
-                       level = "transitions",
-                       method = if (startsWith(model, "bch")) "bch" else "ml",
-                       variance = if (model == "ml_equal") "equal" else "varying",
-                       vcov_type = vcov_type)
+  # `variance` belongs to the ML model of a numeric outcome only.
+  result <- if (startsWith(model, "ml") && !is.factor(transitions_data(name)[[case$outcome]])) {
+    three_step(transitions_fits[[name]], transitions_data(name), case$outcome,
+               level = "transitions", method = "ml",
+               variance = if (model == "ml_equal") "equal" else "varying", vcov_type = vcov_type)
+  } else {
+    three_step(transitions_fits[[name]], transitions_data(name), case$outcome,
+               level = "transitions", method = if (startsWith(model, "bch")) "bch" else "ml",
+               vcov_type = vcov_type)
+  }
   class <- (result$from - 1L) * case$k + result$to
   key <- if ("category" %in% names(result)) paste(class, result$category) else as.character(class)
-  ours <- data.frame(key = key, estimate = result$estimate, se = result$standard_error,
+  ours <- data.frame(key = key, estimate = result$estimate,
+                     se = result$standard_error * transitions_mlr_factor(name, vcov_type),
                      stringsAsFactors = FALSE)
   expected <- data.frame(key = rows$key, estimate = rows$estimate, se = rows$se,
                          stringsAsFactors = FALSE)
@@ -163,6 +192,57 @@ test_that("the ML means of a transition are those of Mplus's manual three-step",
     transitions_compare(name, "ml_equal", "plain")
     transitions_compare(name, "ml_equal", "cluster")
   }))
+})
+
+test_that("the BCH means of a transition are those of Mplus's BCH weights", {
+  invisible(lapply(c("t1", "t2", "t5"), function(name) {
+    transitions_compare(name, "bch", "plain")
+    transitions_compare(name, "bch", "cluster")
+  }))
+  # Mplus did not finish t3 with a variance by class (a negative variance);
+  # its BCH means are those of the run with one variance.
+  transitions_compare("t3", "bch_equal", "plain")
+  transitions_compare("t3", "bch_equal", "cluster")
+})
+
+test_that("the BCH means and standard errors of a transition are Mplus's at eight digits", {
+  fixture <- reference_fixture("fixtures/three-step-transitions-mplus-precise.json")
+  runs <- list(t1 = "bch", t2 = "bch", t3 = "bch_equal", t5 = "bch")
+  invisible(lapply(names(runs), function(name) {
+    case <- transitions_cases[[name]]
+    invisible(lapply(c("plain", "cluster"), function(design) {
+      vcov_type <- if (design == "cluster") "cluster" else "independent"
+      rows <- fixture$parameters[fixture$parameters$case == name &
+                                   fixture$parameters$design == design, ]
+      stopifnot("the fixture holds the run" = nrow(rows) == case$k^2)
+      result <- three_step(transitions_fits[[name]], transitions_data(name), case$outcome,
+                           level = "transitions", method = "bch", vcov_type = vcov_type)
+      at <- match(rows$key, as.character((result$from - 1L) * case$k + result$to))
+      label <- sprintf("%s, %s, %s (Mplus, SAVEDATA: RESULTS)", name, runs[[name]], design)
+      expect_reference(data.frame(key = rows$key, estimate = result$estimate[at]),
+                       rows[c("key", "estimate")], reference = fixture,
+                       covers = transitions_mplus_covers, key = "key", tolerance = 1e-6,
+                       quantity = sprintf("BCH means by transition at full precision, %s", label))
+      expect_reference(data.frame(key = rows$key,
+                                  se = result$standard_error[at] *
+                                    transitions_mlr_factor(name, vcov_type)),
+                       rows[c("key", "se")], reference = fixture,
+                       covers = transitions_mplus_covers, key = "key", tolerance = 1e-6,
+                       quantity = sprintf("BCH standard errors (%s) at full precision, %s",
+                                          vcov_type, label),
+                       note = if (design == "plain") paste(
+                         "The package's error times sqrt((n - 1) / n), n the number of pairs:",
+                         "Mplus's plain MLR sandwich has no finite-sample factor.") else paste(
+                         "As they are: both programs multiply the cluster sandwich by G / (G - 1)."))
+    }))
+  }))
+})
+
+test_that("the probabilities of a binary outcome by transition are Mplus's", {
+  transitions_compare("t4", "ml", "plain")
+  transitions_compare("t4", "ml", "cluster")
+  transitions_compare("t4", "bch", "plain")
+  transitions_compare("t4", "bch", "cluster")
 })
 
 # Recovery: data drawn in base R from a chain of two profiles whose distal
