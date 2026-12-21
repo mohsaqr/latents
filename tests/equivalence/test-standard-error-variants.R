@@ -223,3 +223,98 @@ test_that("jackknife errors recover the sampling variation of lpa() estimates", 
                    quantity = "coverage of the 95% jackknife interval over 100 data sets, n = 150",
                    tolerance = 0.07, measure = "absolute")
 })
+
+# ---- mclust::MclustBootstrap ------------------------------------------------
+# MclustBootstrap() (Scrucca et al., 2023, section 3.5) with type = "jk"
+# (delete-one refits), "bs" (rows resampled) and "wlbs" (the weighted
+# likelihood bootstrap of Newton and Raftery, 1994: each row weighted by a
+# standard exponential draw). Each refit is mclust's me() from the posteriors
+# of the fit it is given, here the maximum reached from latents' posteriors,
+# with the EM tolerance of mclust_tight() placed in the object.
+# Tolerances, fixed before the first run:
+#   type = "jk"   1e-4 relative, as for the delete-one refits above (the same
+#                 refits, summarised by summary.MclustBootstrap())
+#   type = "bs", "wlbs"   Monte Carlo: latents draws 499 resamples, mclust
+#                 4999, with different seeds. Four standard deviations of the
+#                 relative difference of two bootstrap standard errors whose
+#                 replicates have kurtosis 5 are
+#                 4 * sqrt((5 - 1) / 4 * (1 / 499 + 1 / 4999)) = 0.188, the
+#                 bound of test-bootstrap-inference.R. The weighted likelihood
+#                 bootstrap estimates the same sampling error by another
+#                 resampling rule (weights of variance 1 against multinomial
+#                 counts of variance 1 - 1/n), so it is judged by the same bound.
+mclust_maximum <- function(name) {
+  case <- profile_cases[[name]]
+  data <- as.matrix(error_data(case$data))
+  fit <- profile_fit(case)
+  shared <- startsWith(case$model, "E")
+  full <- identical(case$model, "VVV")
+  posterior <- gm_posterior(gm_theta_of_fit(fit, shared, full), data, case$profiles, shared, full)
+  whole <- mclust_em(case$model)(data = data, z = posterior, control = mclust_tight())
+  # Mclust() evaluates mclustBIC() in its caller's frame, so it is called
+  # from mclust's namespace; its own maximum is replaced by the one above.
+  object <- do.call(mclust::Mclust, list(data = data, G = case$profiles, modelNames = case$model,
+                                         verbose = FALSE), envir = asNamespace("mclust"))
+  object$z <- whole$z
+  object$parameters <- whole$parameters
+  object$loglik <- whole$loglik
+  object$control <- mclust_tight()
+  list(fit = fit, object = object, shared = shared, full = full)
+}
+# The standard errors of summary.MclustBootstrap() in the row order of
+# parameter_inference().
+mclust_resampled_errors <- function(maximum, type, nboot, seed) {
+  set.seed(seed)
+  boot <- mclust::MclustBootstrap(maximum$object, nboot = nboot, type = type, verbose = FALSE)
+  errors <- summary(boot, what = "se")
+  gm_table_order_of_mclust(list(pro = errors$pro, mean = errors$mean,
+                                variance = list(sigma = errors$variance)), maximum$shared, maximum$full)
+}
+
+test_that("jackknife errors of profile fits are those of MclustBootstrap(type = \"jk\")", {
+  skip_on_cran()
+  skip_without_reference("mclust")
+  covers <- c("parameter_inference()", "parameter_inference.multilpa()")
+  invisible(lapply(names(profile_cases), \(name) {
+    maximum <- mclust_maximum(name)
+    table <- varying(quietly(parameter_inference(maximum$fit, method = "jackknife")))
+    expect_reference(table$estimate,
+                     gm_table_order_of_mclust(maximum$object$parameters, maximum$shared, maximum$full),
+                     reference = "mclust", covers = c("lpa()", "parameter_inference()"),
+                     quantity = sprintf("estimates in the order of the reference, %s", name),
+                     tolerance = 1e-5, measure = "scaled")
+    expect_reference(table$standard_error, mclust_resampled_errors(maximum, "jk", nrow(maximum$object$data), 1L),
+                     reference = "mclust", covers = covers,
+                     quantity = sprintf("jackknife standard errors, MclustBootstrap(type = \"jk\"), %s", name),
+                     tolerance = 1e-4, measure = relative)
+  }))
+})
+
+test_that("bootstrap errors agree with MclustBootstrap(type = \"bs\" and \"wlbs\") within Monte Carlo error", {
+  skip_on_cran()
+  skip_without_reference("mclust")
+  covers <- c("parameter_inference()", "as.data.frame.latents_bootstrap()")
+  seeds <- list(faithful_vvv = c(latents = 20261221L, bs = 20261222L, wlbs = 20261223L),
+                iris_vvi = c(latents = 20261224L, bs = 20261225L, wlbs = 20261226L))
+  invisible(lapply(names(seeds), \(name) {
+    maximum <- mclust_maximum(name)
+    boot <- parameter_inference(maximum$fit, method = "bootstrap", iter = 499, n_starts = 3, max_iter = 10000,
+                                tol = 1e-10, seed = seeds[[name]][["latents"]])
+    table <- varying(as.data.frame(boot))
+    expect_reference(table$estimate,
+                     gm_table_order_of_mclust(maximum$object$parameters, maximum$shared, maximum$full),
+                     reference = "mclust", covers = c("lpa()", "parameter_inference()"),
+                     quantity = sprintf("estimates in the order of the reference, bootstrap table, %s", name),
+                     tolerance = 1e-5, measure = "scaled")
+    invisible(lapply(c("bs", "wlbs"), \(type) {
+      expect_reference(table$standard_error,
+                       mclust_resampled_errors(maximum, type, 4999L, seeds[[name]][[type]]),
+                       reference = "mclust", covers = covers,
+                       quantity = sprintf("bootstrap standard errors (B = 499) against MclustBootstrap(type = \"%s\", B = 4999), %s",
+                                          type, name),
+                       tolerance = 0.188, measure = relative,
+                       note = paste("Seeded Monte Carlo: four standard deviations of the relative difference of two",
+                                    "bootstrap standard errors (kurtosis 5), fixed before the run."))
+    }))
+  }))
+})
