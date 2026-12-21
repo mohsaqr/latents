@@ -255,3 +255,56 @@ test_that("delta-method errors and intervals agree with mclust's bootstrap of th
     }))
   }))
 })
+
+# ---- Mplus 9.1.1 ------------------------------------------------------------
+# fixtures/separation-mplus.json (kit equivalence/se-identification): the
+# same profile models with labelled means and variances and the effect sizes
+# written as NEW parameters of MODEL CONSTRAINT, whose standard errors Mplus
+# takes by the delta method from the observed information (ESTIMATOR = ML).
+
+# Mplus prints three decimals: half a unit of the last place.
+test_that("effect sizes and their errors match Mplus's NEW parameters", {
+  mplus <- reference_fixture("fixtures/separation-mplus.json")
+  cases <- intersect(names(separation_fits), sub("^sep_", "", unique(mplus$parameters$case)))
+  expect_gte(length(cases), 3L)
+  invisible(lapply(cases, \(name) {
+    entry <- separation_fits[[name]]
+    rows <- mplus$parameters[mplus$parameters$case == paste0("sep_", name), ]
+    fit_row <- mplus$fit[mplus$fit$case == paste0("sep_", name), ]
+    expect_reference(as.numeric(logLik(entry$fit)), fit_row$log_likelihood, reference = mplus, authority = NULL,
+                     covers = c("lpa()", "logLik.multilpa()"),
+                     quantity = sprintf("log likelihood, %s", name), tolerance = 5e-4, measure = "absolute")
+    # Mplus's class of each latents profile: the nearest means, in units of
+    # the indicators' standard deviations.
+    means <- rows[rows$block == "Means" & !is.na(rows$class), ]
+    dimension <- ncol(entry$data)
+    mplus_means <- matrix(means$estimate, ncol = dimension, byrow = TRUE)
+    scale <- apply(entry$data, 2L, stats::sd)
+    profile_of_class <- vapply(seq_len(nrow(mplus_means)), \(class) {
+      which.min(colSums((t(entry$fit$means) - mplus_means[class, ])^2 / scale^2))
+    }, integer(1))
+    stopifnot("every Mplus class is one latents profile" = !anyDuplicated(profile_of_class))
+    new <- rows[is.na(rows$class) & grepl("^D", rows$name), ]
+    table <- entry$table
+    ours <- do.call(rbind, lapply(seq_len(nrow(new)), \(row) {
+      label <- new$name[[row]]
+      distance <- startsWith(label, "DM")
+      classes <- as.integer(strsplit(sub("^DM?([0-9])([0-9]).*$", "\\1 \\2", label), " ")[[1L]])
+      profiles <- profile_of_class[classes]
+      indicator <- if (distance) NA_character_ else colnames(entry$data)[[as.integer(sub("^.*_", "", label))]]
+      at <- which(table$from == min(profiles) & table$to == max(profiles) &
+                    (if (distance) table$measure == "mahalanobis" else table$indicator %in% indicator))
+      stopifnot("one row of the table per NEW parameter" = length(at) == 1L)
+      # Mplus's difference is its second class minus its first.
+      sign <- if (distance || profiles[[1L]] < profiles[[2L]]) 1 else -1
+      data.frame(estimate = sign * table$estimate[[at]], se = table$standard_error[[at]])
+    }))
+    expect_reference(ours$estimate, new$estimate, reference = mplus, authority = NULL, covers = covers,
+                     key = new$name,
+                     quantity = sprintf("standardised mean differences and Mahalanobis distances, %s", name),
+                     tolerance = 5e-4, measure = "absolute")
+    expect_reference(ours$se, new$se, reference = mplus, authority = NULL, covers = covers, key = new$name,
+                     quantity = sprintf("delta-method standard errors, %s", name),
+                     tolerance = 5e-4, measure = "absolute")
+  }))
+})

@@ -1,0 +1,971 @@
+{
+  "fit": [
+    {
+      "case": "sep_faithful_vvv",
+      "log_likelihood": -1130.264,
+      "n_parameters": 11,
+      "terminated_normally": true,
+      "not_identified": false,
+      "errors_not_computed": false
+    },
+    {
+      "case": "sep_iris_vvi",
+      "log_likelihood": -386.185,
+      "n_parameters": 17,
+      "terminated_normally": true,
+      "not_identified": false,
+      "errors_not_computed": false
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "log_likelihood": -2364.137,
+      "n_parameters": 20,
+      "terminated_normally": true,
+      "not_identified": false,
+      "errors_not_computed": false
+    },
+    {
+      "case": "sep_iris_eei",
+      "log_likelihood": -361.426,
+      "n_parameters": 18,
+      "terminated_normally": true,
+      "not_identified": false,
+      "errors_not_computed": false
+    }
+  ],
+  "parameters": [
+    {
+      "case": "sep_faithful_vvv",
+      "class": 1,
+      "block": "Y1 WITH",
+      "name": "Y2",
+      "estimate": 0.435,
+      "se": 0.166
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 2.036,
+      "se": 0.027
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 54.479,
+      "se": 0.592
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.069,
+      "se": 0.011
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 33.697,
+      "se": 4.855
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 2,
+      "block": "Y1 WITH",
+      "name": "Y2",
+      "estimate": 0.941,
+      "se": 0.21
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 4.29,
+      "se": 0.031
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 79.968,
+      "se": 0.456
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.17,
+      "se": 0.019
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 36.046,
+      "se": 3.925
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#1",
+      "estimate": -0.593,
+      "se": 0.127
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_1",
+      "estimate": 6.516,
+      "se": 0.307
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_2",
+      "estimate": 4.316,
+      "se": 0.23
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "S11",
+      "estimate": 0.12,
+      "se": 0.01
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "S22",
+      "estimate": 34.872,
+      "se": 3.11
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "S12",
+      "estimate": 0.688,
+      "se": 0.13
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "E1",
+      "estimate": 2.253,
+      "se": 0.041
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "E2",
+      "estimate": 25.49,
+      "se": 0.744
+    },
+    {
+      "case": "sep_faithful_vvv",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM12",
+      "estimate": 6.895,
+      "se": 0.322
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.006,
+      "se": 0.049
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.428,
+      "se": 0.053
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 1.462,
+      "se": 0.024
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 0.246,
+      "se": 0.015
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.122,
+      "se": 0.024
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 0.141,
+      "se": 0.028
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 0.03,
+      "se": 0.006
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y4",
+      "estimate": 0.011,
+      "se": 0.002
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 6.262,
+      "se": 0.066
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 2.872,
+      "se": 0.033
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 4.906,
+      "se": 0.082
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 1.676,
+      "se": 0.042
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.435,
+      "se": 0.062
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 0.11,
+      "se": 0.016
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 0.675,
+      "se": 0.095
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y4",
+      "estimate": 0.179,
+      "se": 0.025
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#1",
+      "estimate": -0.693,
+      "se": 0.173
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_1",
+      "estimate": 2.381,
+      "se": 0.211
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_2",
+      "estimate": -1.571,
+      "se": 0.204
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_3",
+      "estimate": 5.804,
+      "se": 0.42
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_4",
+      "estimate": 4.646,
+      "se": 0.343
+    },
+    {
+      "case": "sep_iris_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM12",
+      "estimate": 7.962,
+      "se": 0.373
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 239.211,
+      "se": 13.658
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 1141.44,
+      "se": 51.894
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 75.955,
+      "se": 8.93
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 4647.082,
+      "se": 1292.471
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 64691.551,
+      "se": 18737.35
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 2059.196,
+      "se": 577.606
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 90.68,
+      "se": 0.881
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 356.196,
+      "se": 5.664
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 164.303,
+      "se": 6.004
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 53.549,
+      "se": 9.209
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 1966.797,
+      "se": 381.935
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 2474.785,
+      "se": 443.698
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 105.216,
+      "se": 2.361
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 501.371,
+      "se": 19.316
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 300.45,
+      "se": 25.973
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 185.159,
+      "se": 45.489
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 12777.803,
+      "se": 2937.523
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 23936.314,
+      "se": 5432.321
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#1",
+      "estimate": -0.42,
+      "se": 0.264
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#2",
+      "estimate": 0.654,
+      "se": 0.221
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_1",
+      "estimate": -3.064,
+      "se": 0.517
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_2",
+      "estimate": -4.301,
+      "se": 0.694
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_3",
+      "estimate": 1.856,
+      "se": 0.268
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM12",
+      "estimate": 5.597,
+      "se": 0.639
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_1",
+      "estimate": -2.726,
+      "se": 0.465
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_2",
+      "estimate": -3.252,
+      "se": 0.499
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_3",
+      "estimate": 1.969,
+      "se": 0.318
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM13",
+      "estimate": 4.678,
+      "se": 0.469
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_1",
+      "estimate": 1.331,
+      "se": 0.257
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_2",
+      "estimate": 1.691,
+      "se": 0.288
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_3",
+      "estimate": 1.185,
+      "se": 0.264
+    },
+    {
+      "case": "sep_diabetes_vvi",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM23",
+      "estimate": 2.456,
+      "se": 0.276
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.006,
+      "se": 0.069
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.428,
+      "se": 0.046
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 1.462,
+      "se": 0.061
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 0.246,
+      "se": 0.027
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.236,
+      "se": 0.028
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 0.107,
+      "se": 0.012
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 0.187,
+      "se": 0.022
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 1,
+      "block": "Variances",
+      "name": "Y4",
+      "estimate": 0.038,
+      "se": 0.005
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 5.92,
+      "se": 0.067
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 2.748,
+      "se": 0.045
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 4.327,
+      "se": 0.067
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 1.352,
+      "se": 0.036
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.236,
+      "se": 0.028
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 0.107,
+      "se": 0.012
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 0.187,
+      "se": 0.022
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 2,
+      "block": "Variances",
+      "name": "Y4",
+      "estimate": 0.038,
+      "se": 0.005
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y1",
+      "estimate": 6.678,
+      "se": 0.083
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y2",
+      "estimate": 3.023,
+      "se": 0.05
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y3",
+      "estimate": 5.611,
+      "se": 0.08
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Means",
+      "name": "Y4",
+      "estimate": 2.07,
+      "se": 0.034
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y1",
+      "estimate": 0.236,
+      "se": 0.028
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y2",
+      "estimate": 0.107,
+      "se": 0.012
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y3",
+      "estimate": 0.187,
+      "se": 0.022
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": 3,
+      "block": "Variances",
+      "name": "Y4",
+      "estimate": 0.038,
+      "se": 0.005
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#1",
+      "estimate": 0.103,
+      "se": 0.216
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "Means",
+      "name": "CLS#2",
+      "estimate": 0.196,
+      "se": 0.235
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_1",
+      "estimate": 1.883,
+      "se": 0.228
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_2",
+      "estimate": -2.075,
+      "se": 0.232
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_3",
+      "estimate": 6.618,
+      "se": 0.45
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D12_4",
+      "estimate": 5.698,
+      "se": 0.41
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM12",
+      "estimate": 9.171,
+      "se": 0.408
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_1",
+      "estimate": 3.444,
+      "se": 0.32
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_2",
+      "estimate": -1.235,
+      "se": 0.22
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_3",
+      "estimate": 9.585,
+      "se": 0.626
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D13_4",
+      "estimate": 9.394,
+      "se": 0.68
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM13",
+      "estimate": 13.91,
+      "se": 0.598
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_1",
+      "estimate": 1.561,
+      "se": 0.243
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_2",
+      "estimate": 0.84,
+      "se": 0.211
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_3",
+      "estimate": 2.967,
+      "se": 0.275
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "D23_4",
+      "estimate": 3.696,
+      "se": 0.363
+    },
+    {
+      "case": "sep_iris_eei",
+      "class": null,
+      "block": "New/Additional Parameters",
+      "name": "DM23",
+      "estimate": 5.06,
+      "se": 0.295
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-se-identification-references.R",
+    "generated_at": "2026-12-21T21:49:53+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/se-identification/faithful.csv",
+        "sha256": "2da9ef67231ab7542d2ec3e5a741a8d53ada92a24103195ce7d1f9b8e36a986d"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/iris.csv",
+        "sha256": "2e02f49a34ef4dec9584f42401dc2f440b7bb27600a1cc18865e41c0d503d6b6"
+      },
+      {
+        "path": "tests/equivalence/data/se-identification/diabetes.csv",
+        "sha256": "213689e5bcaa18cf3f13beec8bcac0c0a7646ecb3d5fc4653fa627588aa90eba"
+      }
+    ],
+    "source": "Mplus run on the inputs kit/mplus/sep_*.inp of equivalence/se-identification: TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 200 50, labelled means and variances, the standardised mean differences and Mahalanobis distances as NEW parameters of MODEL CONSTRAINT; estimates and standard errors as printed (three decimals)"
+  }
+}
