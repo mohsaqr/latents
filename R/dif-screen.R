@@ -85,8 +85,9 @@
 #' @param model The list of `.latents_dif_model()`.
 #' @param cell One of its cells.
 #' @param inverse The inverse information of the free parameters.
-#' @return A list with `statistic` and `epc` (`NA` with more than one freed
-#'   parameter, and both `NA` for a cell that is not identified).
+#' @return A list with `statistic`, `epc` and `epc_z`, the EPC over its
+#'   standard error under the extended model (both `NA` with more than one
+#'   freed parameter, and all `NA` for a cell that is not identified).
 #' @noRd
 .latents_dif_cell <- function(model, cell, inverse) {
   p <- length(model$theta)
@@ -106,13 +107,14 @@
   schur <- (schur + t(schur)) / 2
   curvature <- eigen(schur, symmetric = TRUE, only.values = TRUE)$values
   identified <- min(curvature) > sqrt(.Machine$double.eps) * max(abs(curvature))
-  if (!identified) return(list(statistic = NA_real_, epc = NA_real_))
+  if (!identified) return(list(statistic = NA_real_, epc = NA_real_, epc_z = NA_real_))
   sigma <- chol2inv(chol(schur))
   change <- drop(sigma %*% gradient)
   list(statistic = drop(crossprod(gradient, sigma %*% gradient)),
        # The freed effect enters unit free (`cell$unit`); the change is
        # reported in the effect's own units.
-       epc = if (size == 1L) change * cell$unit else NA_real_)
+       epc = if (size == 1L) change * cell$unit else NA_real_,
+       epc_z = if (size == 1L) change / sqrt(sigma[1L, 1L]) else NA_real_)
 }
 
 #' The extended log likelihood of a fit with membership covariates

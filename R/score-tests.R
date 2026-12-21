@@ -67,14 +67,31 @@
 #' `direct_effects = "indicator ~ covariate"` would estimate it. Such a fit
 #' meets the conditions of `x` below other than the membership covariates.
 #'
-#' @param x A single-level fitted model from [lpa()] (diagonal covariance,
+#' With `covariates` the rows are the omitted direct effects of the named
+#' covariates on every indicator, whether or not the covariates are in the
+#' model: the effect in one class alone (`"profile_k"`; Mplus's modification
+#' index of `y ON x` in a class), one effect common to every class
+#' (`"shared"`, uniform differential item functioning; Latent GOLD's
+#' `y <- x`) and a separate effect in every class, tested jointly
+#' (`"varying"`, non-uniform differential item functioning; Latent GOLD's
+#' `y <- x | Class`). The effect is the shift of a continuous indicator's
+#' mean, or of each baseline-category logit of a categorical one, per unit of
+#' the covariate. The fit is a model of [lpa()] or [lca()] under the
+#' conditions of `x` below, with or without `profile_covariates`, or a latent
+#' transition model of [lta()] with homogeneous transitions, measurement
+#' equal over the occasions (the defaults), diagonal covariances, every
+#' person observed at every occasion and no covariates in the model; there a
+#' covariate may change over the occasions, and `"profile_k"` is state `k`.
+#'
+#' @param x A fitted model. A single-level model from [lpa()] (diagonal covariance,
 #'   `"EEI"` or `"VVI"`, every indicator continuous) or [lca()] (every
 #'   indicator categorical), converged, without missing values, membership
 #'   covariates, direct effects, local dependencies, constraints of any kind,
 #'   fixed parameters, a parameter on its bound, sampling weights, a survey
 #'   design (`strata`, `fpc`), a prior (other than
 #'   `bayes_constants(0, 0, 0)`, which is maximum likelihood) or a noise
-#'   component.
+#'   component. With `covariates`, also such a model with membership
+#'   covariates, or a latent transition model from [lta()] (see Details).
 #' @param adjust Multiplicity correction across the rows, any
 #'   [stats::p.adjust()] method (default `"BH"`).
 #' @param alpha For a fit with `profile_covariates`: the level a direct
@@ -84,6 +101,11 @@
 #'   of the two fits instead of the screen (for categorical indicators:
 #'   direct effects on continuous indicators are not fitted together with
 #'   `profile_covariates`, and such a refit raises `latents_refit_failed`).
+#' @param covariates The covariates whose omitted direct effects on the
+#'   indicators are tested: names of columns of the data the model was fitted
+#'   to, or a data frame (or a matrix with column names) with one row per row
+#'   of that data, in its order. Numeric, without missing values. `NULL` (the
+#'   default) gives the tables described above.
 #' @return A data frame of class `latents_table`, one row per pair of
 #'   indicators and scope (`"profile_1"`, ..., `"shared"`, `"varying"`; one
 #'   `"profile_1"` row per pair for a one-class model):
@@ -102,10 +124,19 @@
 #'   `refitted` and `change`; `latents_no_flagged_effects` is raised when
 #'   no effect is flagged.
 #'
+#'   With `covariates`, one row per covariate, indicator and scope
+#'   (`"profile_1"`, ..., `"shared"`, `"varying"`): `class`, `covariate`,
+#'   `indicator`, `df` (the categories of a categorical indicator minus one,
+#'   times the number of classes for `"varying"`), `statistic`, `p_value`,
+#'   `p_adjusted`, `epc` and `epc_z` (the expected direct effect and its z
+#'   value, `NA` when `df > 1`) and `flagged` (`p_adjusted < alpha`).
+#'
 #'   Errors: `latents_unsupported_fit_statistic` for a fit outside the
 #'   models above; `latents_not_a_fit` for an object that is not a fit;
 #'   `latents_singular_information` when the information of the free
-#'   parameters is singular. Warning: `latents_unidentified_dependence`
+#'   parameters is singular; `latents_bad_argument` for `covariates` that are
+#'   not in the data, not numeric, constant, or of another number of rows.
+#'   Warning: `latents_unidentified_dependence`
 #'   when a freed set is not identified at the fitted estimates (its
 #'   information given the free parameters is not positive definite, as for
 #'   a dependence in every class of a pair with many categories); its
@@ -140,13 +171,23 @@
 #'            n_starts = 2, seed = 1)
 #' score_tests(fit)
 #' @export
-score_tests <- function(x, adjust = "BH", alpha = 0.05, refit = FALSE) {
+score_tests <- function(x, adjust = "BH", alpha = 0.05, refit = FALSE, covariates = NULL) {
   adjust <- .latents_match_arg(adjust, .multilpa_p_adjust_methods, "adjust")
   if (!(is.numeric(alpha) && length(alpha) == 1L && is.finite(alpha) && alpha > 0 && alpha < 1) ||
       !(isTRUE(refit) || isFALSE(refit))) {
     stop(errorCondition(
       "`alpha` must be a single number between 0 and 1, and `refit` `TRUE` or `FALSE`.",
       class = "latents_bad_argument", call = NULL))
+  }
+  # Named covariates: their omitted direct effects on the indicators, in one
+  # class, shared and class-varying (R/score-covariates.R).
+  if (!is.null(covariates)) {
+    if (refit) {
+      stop(errorCondition(paste(
+        "`refit = TRUE` refits the screen of a fit with `profile_covariates` and is",
+        "not combined with `covariates`."), class = "latents_bad_argument", call = NULL))
+    }
+    return(.latents_covariate_scores(x, covariates, adjust, alpha))
   }
   # A fit with membership covariates is screened for their direct effects on
   # the indicators (R/dif-screen.R).
