@@ -97,7 +97,12 @@
   }
   at <- c(model$theta, numeric(size))
   omitted <- p + seq_len(size)
-  gradient <- .latents_complex_gradient(extended, at)[omitted]
+  # The complex-step derivative along the omitted coordinates only.
+  gradient <- vapply(omitted, function(j) {
+    point <- complex(real = at, imaginary = 0)
+    point[j] <- complex(real = at[j], imaginary = 1e-20)
+    Im(extended(point)) / 1e-20
+  }, numeric(1))
   columns <- -.latents_gradient_jacobian(extended, at, omitted,
                                          c(model$steps, rep(1e-4, size)))
   cross <- columns[seq_len(p), , drop = FALSE]

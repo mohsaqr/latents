@@ -4,17 +4,18 @@
 \alias{score_tests}
 \title{Score tests and expected parameter changes for omitted local dependencies}
 \usage{
-score_tests(x, adjust = "BH", alpha = 0.05, refit = FALSE)
+score_tests(x, adjust = "BH", alpha = 0.05, refit = FALSE, covariates = NULL)
 }
 \arguments{
-\item{x}{A single-level fitted model from \code{\link[=lpa]{lpa()}} (diagonal covariance,
+\item{x}{A fitted model. A single-level model from \code{\link[=lpa]{lpa()}} (diagonal covariance,
 \code{"EEI"} or \code{"VVI"}, every indicator continuous) or \code{\link[=lca]{lca()}} (every
 indicator categorical), converged, without missing values, membership
 covariates, direct effects, local dependencies, constraints of any kind,
 fixed parameters, a parameter on its bound, sampling weights, a survey
 design (\code{strata}, \code{fpc}), a prior (other than
 \code{bayes_constants(0, 0, 0)}, which is maximum likelihood) or a noise
-component.}
+component. With \code{covariates}, also such a model with membership
+covariates, or a latent transition model from \code{\link[=lta]{lta()}} (see Details).}
 
 \item{adjust}{Multiplicity correction across the rows, any
 \code{\link[stats:p.adjust]{stats::p.adjust()}} method (default \code{"BH"}).}
@@ -27,6 +28,12 @@ again with the flagged direct effects freed and returns the comparison
 of the two fits instead of the screen (for categorical indicators:
 direct effects on continuous indicators are not fitted together with
 \code{profile_covariates}, and such a refit raises \code{latents_refit_failed}).}
+
+\item{covariates}{The covariates whose omitted direct effects on the
+indicators are tested: names of columns of the data the model was fitted
+to, or a data frame (or a matrix with column names) with one row per row
+of that data, in its order. Numeric, without missing values. \code{NULL} (the
+default) gives the tables described above.}
 }
 \value{
 A data frame of class \code{latents_table}, one row per pair of
@@ -47,10 +54,19 @@ membership coefficient as \code{"<term> -> <class>"}), \code{screened},
 \code{refitted} and \code{change}; \code{latents_no_flagged_effects} is raised when
 no effect is flagged.
 
+With \code{covariates}, one row per covariate, indicator and scope
+(\code{"profile_1"}, ..., \code{"shared"}, \code{"varying"}): \code{class}, \code{covariate},
+\code{indicator}, \code{df} (the categories of a categorical indicator minus one,
+times the number of classes for \code{"varying"}), \code{statistic}, \code{p_value},
+\code{p_adjusted}, \code{epc} and \code{epc_z} (the expected direct effect and its z
+value, \code{NA} when \code{df > 1}) and \code{flagged} (\code{p_adjusted < alpha}).
+
 Errors: \code{latents_unsupported_fit_statistic} for a fit outside the
 models above; \code{latents_not_a_fit} for an object that is not a fit;
 \code{latents_singular_information} when the information of the free
-parameters is singular. Warning: \code{latents_unidentified_dependence}
+parameters is singular; \code{latents_bad_argument} for \code{covariates} that are
+not in the data, not numeric, constant, or of another number of rows.
+Warning: \code{latents_unidentified_dependence}
 when a freed set is not identified at the fitted estimates (its
 information given the free parameters is not positive definite, as for
 a dependence in every class of a pair with many categories); its
@@ -107,6 +123,22 @@ indicator's mean, or of each baseline-category logit of a categorical one
 (\code{df} is its categories minus one), per unit of the covariate, as
 \code{direct_effects = "indicator ~ covariate"} would estimate it. Such a fit
 meets the conditions of \code{x} below other than the membership covariates.
+
+With \code{covariates} the rows are the omitted direct effects of the named
+covariates on every indicator, whether or not the covariates are in the
+model: the effect in one class alone (\code{"profile_k"}; Mplus's modification
+index of \verb{y ON x} in a class), one effect common to every class
+(\code{"shared"}, uniform differential item functioning; Latent GOLD's
+\verb{y <- x}) and a separate effect in every class, tested jointly
+(\code{"varying"}, non-uniform differential item functioning; Latent GOLD's
+\verb{y <- x | Class}). The effect is the shift of a continuous indicator's
+mean, or of each baseline-category logit of a categorical one, per unit of
+the covariate. The fit is a model of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} under the
+conditions of \code{x} below, with or without \code{profile_covariates}, or a latent
+transition model of \code{\link[=lta]{lta()}} with homogeneous transitions, measurement
+equal over the occasions (the defaults), diagonal covariances, every
+person observed at every occasion and no covariates in the model; there a
+covariate may change over the occasions, and \code{"profile_k"} is state \code{k}.
 }
 \examples{
 # Three scores that depend on each other only through the profile.
