@@ -1,0 +1,1205 @@
+{
+  "fit": [
+    {
+      "case": "sym_a",
+      "structure": "symmetric",
+      "log_likelihood": -5336.765,
+      "n_parameters": 17
+    },
+    {
+      "case": "tri_a",
+      "structure": "tridiagonal",
+      "log_likelihood": -5261.424,
+      "n_parameters": 18
+    },
+    {
+      "case": "eqm_a",
+      "structure": "equal_moves",
+      "log_likelihood": -5348.014,
+      "n_parameters": 15
+    },
+    {
+      "case": "sym_b",
+      "structure": "symmetric",
+      "log_likelihood": -6702.708,
+      "n_parameters": 17
+    },
+    {
+      "case": "tri_b",
+      "structure": "tridiagonal",
+      "log_likelihood": -6545.318,
+      "n_parameters": 18
+    },
+    {
+      "case": "eqm_b",
+      "structure": "equal_moves",
+      "log_likelihood": -6622.963,
+      "n_parameters": 15
+    },
+    {
+      "case": "eqm_real",
+      "structure": "equal_moves",
+      "log_likelihood": -1095.516,
+      "n_parameters": 15
+    }
+  ],
+  "parameters": [
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -3.046,
+      "se": 0.045
+    },
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 3.009,
+      "se": 0.046
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 1.007,
+      "se": 0.065
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.049,
+      "se": 0.068
+    },
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.019,
+      "se": 0.049
+    },
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": -0.023,
+      "se": 0.048
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.035,
+      "se": 0.072
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.964,
+      "se": 0.071
+    },
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 3.026,
+      "se": 0.047
+    },
+    {
+      "case": "sym_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -3.046,
+      "se": 0.044
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 1.074,
+      "se": 0.07
+    },
+    {
+      "case": "sym_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.929,
+      "se": 0.061
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.814,
+      "se": 0.014
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.119,
+      "se": 0.012
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.066,
+      "se": 0.009
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.119,
+      "se": 0.012
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.743,
+      "se": 0.017
+    },
+    {
+      "case": "sym_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.137,
+      "se": 0.013
+    },
+    {
+      "case": "sym_a",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.336,
+      "se": 0.028
+    },
+    {
+      "case": "sym_a",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.283,
+      "se": 0.027
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -2.966,
+      "se": 0.046
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 3.119,
+      "se": 0.046
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.989,
+      "se": 0.064
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.976,
+      "se": 0.065
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.062,
+      "se": 0.049
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": -0.077,
+      "se": 0.047
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.146,
+      "se": 0.073
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.018,
+      "se": 0.066
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 3.021,
+      "se": 0.048
+    },
+    {
+      "case": "tri_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -3.046,
+      "se": 0.05
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.959,
+      "se": 0.067
+    },
+    {
+      "case": "tri_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 1.065,
+      "se": 0.075
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.837,
+      "se": 0.019
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.126,
+      "se": 0.016
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.163,
+      "se": 0.019
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.731,
+      "se": 0.021
+    },
+    {
+      "case": "tri_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.172,
+      "se": 0.021
+    },
+    {
+      "case": "tri_a",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.342,
+      "se": 0.028
+    },
+    {
+      "case": "tri_a",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.344,
+      "se": 0.028
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -3.133,
+      "se": 0.049
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 2.982,
+      "se": 0.049
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 1.103,
+      "se": 0.074
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.12,
+      "se": 0.074
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.022,
+      "se": 0.049
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": -0.023,
+      "se": 0.049
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.021,
+      "se": 0.071
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.046,
+      "se": 0.073
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 2.902,
+      "se": 0.044
+    },
+    {
+      "case": "eqm_a",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -2.971,
+      "se": 0.043
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 1.016,
+      "se": 0.065
+    },
+    {
+      "case": "eqm_a",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.972,
+      "se": 0.061
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.809,
+      "se": 0.012
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.095,
+      "se": 0.006
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.095,
+      "se": 0.006
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.095,
+      "se": 0.006
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.809,
+      "se": 0.012
+    },
+    {
+      "case": "eqm_a",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.095,
+      "se": 0.006
+    },
+    {
+      "case": "eqm_a",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.327,
+      "se": 0.027
+    },
+    {
+      "case": "eqm_a",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.337,
+      "se": 0.028
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.522,
+      "se": 0.054
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.52,
+      "se": 0.056
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 1.039,
+      "se": 0.07
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.092,
+      "se": 0.075
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": -0.091,
+      "se": 0.064
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.06,
+      "se": 0.066
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.916,
+      "se": 0.077
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.118,
+      "se": 0.088
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 1.471,
+      "se": 0.048
+    },
+    {
+      "case": "sym_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -1.447,
+      "se": 0.051
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.964,
+      "se": 0.062
+    },
+    {
+      "case": "sym_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 1.079,
+      "se": 0.07
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.795,
+      "se": 0.022
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.13,
+      "se": 0.022
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.075,
+      "se": 0.013
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.13,
+      "se": 0.022
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.77,
+      "se": 0.032
+    },
+    {
+      "case": "sym_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.1,
+      "se": 0.021
+    },
+    {
+      "case": "sym_b",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.331,
+      "se": 0.027
+    },
+    {
+      "case": "sym_b",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.303,
+      "se": 0.032
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 1.564,
+      "se": 0.057
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -1.582,
+      "se": 0.054
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.975,
+      "se": 0.069
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.991,
+      "se": 0.069
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.016,
+      "se": 0.066
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": -0.052,
+      "se": 0.071
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.995,
+      "se": 0.068
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.134,
+      "se": 0.081
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.543,
+      "se": 0.051
+    },
+    {
+      "case": "tri_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.451,
+      "se": 0.048
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.999,
+      "se": 0.068
+    },
+    {
+      "case": "tri_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.975,
+      "se": 0.061
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "3",
+      "estimate": 0.837,
+      "se": 0.025
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "3",
+      "estimate": 0.11,
+      "se": 0.022
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "3",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.163,
+      "se": 0.025
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.79,
+      "se": 0.03
+    },
+    {
+      "case": "tri_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.146,
+      "se": 0.023
+    },
+    {
+      "case": "tri_b",
+      "kind": "initial",
+      "from": null,
+      "to": "3",
+      "estimate": 0.32,
+      "se": 0.027
+    },
+    {
+      "case": "tri_b",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.341,
+      "se": 0.03
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -1.554,
+      "se": 0.044
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.426,
+      "se": 0.046
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.916,
+      "se": 0.058
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 1.004,
+      "se": 0.061
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.1,
+      "se": 0.061
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": -0.083,
+      "se": 0.054
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 1.142,
+      "se": 0.084
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.962,
+      "se": 0.071
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 1.574,
+      "se": 0.048
+    },
+    {
+      "case": "eqm_b",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": -1.571,
+      "se": 0.052
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.884,
+      "se": 0.061
+    },
+    {
+      "case": "eqm_b",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.946,
+      "se": 0.067
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "1",
+      "estimate": 0.814,
+      "se": 0.015
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "1",
+      "estimate": 0.093,
+      "se": 0.007
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "1",
+      "estimate": 0.093,
+      "se": 0.007
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.093,
+      "se": 0.007
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.814,
+      "se": 0.015
+    },
+    {
+      "case": "eqm_b",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.093,
+      "se": 0.007
+    },
+    {
+      "case": "eqm_b",
+      "kind": "initial",
+      "from": null,
+      "to": "1",
+      "estimate": 0.332,
+      "se": 0.025
+    },
+    {
+      "case": "eqm_b",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0.367,
+      "se": 0.03
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 2,
+      "to": "y1",
+      "estimate": -0.346,
+      "se": 0.208
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 2,
+      "to": "y2",
+      "estimate": 0.242,
+      "se": 0.281
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 2,
+      "to": "y1",
+      "estimate": 0.579,
+      "se": 0.19
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 2,
+      "to": "y2",
+      "estimate": 1.408,
+      "se": 0.352
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.595,
+      "se": 0.075
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.681,
+      "se": 0.057
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 3,
+      "to": "y1",
+      "estimate": 0.77,
+      "se": 0.09
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 3,
+      "to": "y2",
+      "estimate": 0.518,
+      "se": 0.064
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 1,
+      "to": "y1",
+      "estimate": -0.498,
+      "se": 0.06
+    },
+    {
+      "case": "eqm_real",
+      "kind": "mean",
+      "from": 1,
+      "to": "y2",
+      "estimate": -0.895,
+      "se": 0.052
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 1,
+      "to": "y1",
+      "estimate": 0.456,
+      "se": 0.057
+    },
+    {
+      "case": "eqm_real",
+      "kind": "variance",
+      "from": 1,
+      "to": "y2",
+      "estimate": 0.321,
+      "se": 0.044
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 2,
+      "to": "2",
+      "estimate": 0.817,
+      "se": 0.038
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 3,
+      "to": "2",
+      "estimate": 0.092,
+      "se": 0.019
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 1,
+      "to": "2",
+      "estimate": 0.092,
+      "se": 0.019
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 2,
+      "to": "3",
+      "estimate": 0.092,
+      "se": 0.019
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 3,
+      "to": "3",
+      "estimate": 0.817,
+      "se": 0.038
+    },
+    {
+      "case": "eqm_real",
+      "kind": "transition",
+      "from": 1,
+      "to": "3",
+      "estimate": 0.092,
+      "se": 0.019
+    },
+    {
+      "case": "eqm_real",
+      "kind": "initial",
+      "from": null,
+      "to": "2",
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "eqm_real",
+      "kind": "initial",
+      "from": null,
+      "to": "3",
+      "estimate": 0.613,
+      "se": 0.053
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-transition-structure-mplus.R",
+    "generated_at": "2026-12-21T00:11:46+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/transition-structure-sym_a.csv",
+        "sha256": "ae2bc155e3552a6acece3f70499586629cd89673b3cb8acf7cc05f99beff897b"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-tri_a.csv",
+        "sha256": "a4bff62578a26f123495aa8d6f41784b96e4200472ab20dc82c90a4a87f399d3"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-eqm_a.csv",
+        "sha256": "e6f8f63ce0fc9ec48b0b699ef40f2c8b7e1490e8b24932420271c2e9e97bb240"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-sym_b.csv",
+        "sha256": "78e9d9bce204b6468c31403967391de3c71ea7a2d301b8c25fb2d8c065107cf3"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-tri_b.csv",
+        "sha256": "cfa907e0f249ab4368a28b7a7e867ab730bbc63dfaabe40e4e3a5d2ba79a26c7"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-eqm_b.csv",
+        "sha256": "2dcb223c535370c7420d775fef6adb0c2830e92167a8619843207e38abeea0e0"
+      },
+      {
+        "path": "tests/equivalence/data/transition-structure-eqm_real.csv",
+        "sha256": "fa95b15350fc5dc3e075627d34285d15d7a009440b9579740ec3a87152cd4b7d"
+      }
+    ],
+    "source": "equivalence/transition-structure-references/mplus/*.out: Mplus 9.1.1, PARAMETERIZATION = PROBABILITY, the structure in MODEL CONSTRAINT, ESTIMATOR = ML with the observed information, STARTS 60 15"
+  }
+}

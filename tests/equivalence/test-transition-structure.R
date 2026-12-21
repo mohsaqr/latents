@@ -9,12 +9,24 @@ testthat::local_edition(3)
 # profiles (300 units, 5 occasions) and on three overlapping ones (500
 # units, 4 occasions), and equal moves on the first four sequences of
 # `course_engagement`. References:
+#   Mplus 9.1.1   the same model with PARAMETERIZATION = PROBABILITY: the
+#                 transition probabilities of every occasion one set of
+#                 labels, the structure written in MODEL CONSTRAINT
+#                 (symmetric: p21 = p12, p31 = 1 - p11 - p12, p32 = 1 - p21 -
+#                 p22; tridiagonal: p31 @0 and p12 = 1 - p11; equal moves:
+#                 every move m, staying 1 - 2 m), ESTIMATOR = ML with the
+#                 observed information, STARTS 60 15;
+#                 fixtures/transition-structure-mplus.json.
 #   depmixS4      as a hidden Markov model: its likelihood at latents'
 #                 estimate, and its maximum over the free parameters of the
 #                 structure (stats::nlminb()).
-# Tolerances: depmixS4's likelihood at the estimate 1e-8, its maximum 1e-6,
-# its parameters there 1e-4; the number of free parameters exactly.
+# Tolerances: half a unit of Mplus's last printed place (three decimals)
+# plus 1e-6 of the value; counts exactly; depmixS4's likelihood at the
+# estimate 1e-8, its maximum 1e-6, its parameters there 1e-4. Standard
+# errors against the observed information. Profiles are matched by their
+# mean of the first indicator, increasing, in both programs.
 
+structure_covers <- c("lta()", "parameter_inference.multilpa_transitions()")
 structure_cases <- c(sym_a = "symmetric", tri_a = "tridiagonal", eqm_a = "equal_moves",
                      sym_b = "symmetric", tri_b = "tridiagonal", eqm_b = "equal_moves",
                      eqm_real = "equal_moves")
@@ -23,9 +35,104 @@ structure_data <- function(case) {
   utils::read.csv(reference_data(sprintf("data/transition-structure-%s.csv", case)))
 }
 
+# The fits, with the boundary warnings each one raised. On eqm_real (106
+# persons) no person starts in one of the three profiles: its initial
+# probability is at the package's bound (1e-10), lta() says so with
+# a `latents_boundary` warning, and Mplus reports the same ("ONE OR MORE
+# PROBABILITY PARAMETERS WERE FIXED ...: Parameter 13, [ C1#1 ]", share
+# 0.00007). The warning is recorded here and asserted below; the standard
+# errors of that case are those with the probability held at its bound
+# (`boundary = "fix"`), which is what Mplus prints after fixing it.
+structure_boundary <- new.env()
 structure_fits <- lapply(stats::setNames(nm = names(structure_cases)), function(case) {
-  lta(structure_data(case), c("y1", "y2"), "id", 3L, "time", n_starts = 40L, seed = 1L,
-      tol = 1e-12, transition_structure = structure_cases[[case]])
+  withCallingHandlers(
+    lta(structure_data(case), c("y1", "y2"), "id", 3L, "time", n_starts = 40L, seed = 1L,
+        tol = 1e-12, transition_structure = structure_cases[[case]]),
+    latents_boundary = function(condition) {
+      assign(case, conditionMessage(condition), envir = structure_boundary)
+      invokeRestart("muffleWarning")
+    })
+})
+
+test_that("only the real-data fit is on a boundary, the one Mplus reports too", {
+  expect_identical(ls(structure_boundary), "eqm_real")
+  fit <- structure_fits$eqm_real
+  expect_lt(min(fit$initial_probabilities), 1e-8)
+  expect_gt(min(fit$transition_probabilities), 0.05)
+  expect_error(parameter_inference(fit, vcov_type = "observed"), class = "latents_boundary_fit")
+})
+
+# latents' estimates and errors in the reference's rows; `order` holds the
+# fit's profile for each reference class.
+structure_rows <- function(fit, rows) {
+  order <- order(fit$means[, "y1"])
+  held <- min(fit$initial_probabilities) < 1e-8
+  inference <- parameter_inference(fit, vcov_type = "observed",
+                                   boundary = if (held) "fix" else "error")
+  profile <- function(class) sprintf("profile_%d", order[as.integer(class)])
+  values <- t(vapply(seq_len(nrow(rows)), function(i) {
+    row <- rows[i, ]
+    at <- switch(row$kind,
+      mean = inference$parameter == "mean" & inference$outcome == profile(row$from) &
+        inference$term == row$to,
+      variance = inference$parameter == "variance" & inference$outcome == profile(row$from) &
+        inference$term == row$to,
+      initial = inference$parameter == "initial_probability" &
+        inference$outcome == profile(row$to),
+      transition = inference$parameter == "transition_probability" &
+        inference$outcome == profile(row$to) &
+        inference$term == paste0("group_class_1:", profile(row$from)))
+    estimate <- switch(row$kind,
+      mean = fit$means[order[row$from], row$to],
+      variance = fit$variances[order[row$from], row$to],
+      initial = fit$initial_probabilities[1L, order[as.integer(row$to)]],
+      transition = fit$transition_probabilities[order[row$from], order[as.integer(row$to)], 1L])
+    c(estimate, if (any(at)) inference$standard_error[at] else NA_real_)
+  }, numeric(2)))
+  data.frame(key = sprintf("%s %s %s", rows$kind, rows$from, rows$to),
+             estimate = values[, 1L], se = values[, 2L], stringsAsFactors = FALSE)
+}
+
+structure_compare <- function(case) {
+  fit <- structure_fits[[case]]
+  fixture <- reference_fixture("fixtures/transition-structure-mplus.json")
+  expected_fit <- fixture$fit[fixture$fit$case == case, ]
+  rows <- fixture$parameters[fixture$parameters$case == case, ]
+  label <- sprintf("Mplus %s (%s)", case, structure_cases[[case]])
+  expect_reference(as.integer(fit$n_parameters), as.integer(expected_fit$n_parameters),
+                   reference = fixture, covers = structure_covers,
+                   quantity = sprintf("number of free parameters, %s", label), tolerance = 0)
+  expect_reference(fit$log_likelihood, expected_fit$log_likelihood, reference = fixture,
+                   covers = structure_covers, quantity = sprintf("log likelihood, %s", label),
+                   tolerance = 0.5e-3 + 1e-6 * abs(expected_fit$log_likelihood))
+  ours <- structure_rows(fit, rows)
+  expect_reference(ours[c("key", "estimate")],
+                   data.frame(key = ours$key, estimate = rows$estimate),
+                   reference = fixture, covers = structure_covers,
+                   quantity = sprintf("estimates, %s", label),
+                   tolerance = 0.5e-3 + 1e-6 * max(abs(rows$estimate)), key = "key")
+  free <- !is.na(rows$se)
+  expect_reference(ours[free, c("key", "se")],
+                   data.frame(key = ours$key[free], se = rows$se[free]),
+                   reference = fixture, covers = structure_covers,
+                   quantity = sprintf("standard errors, %s", label),
+                   tolerance = 0.5e-3 + 1e-6, key = "key")
+}
+
+test_that("a symmetric transition matrix is Mplus 9.1.1's", {
+  structure_compare("sym_a")
+  structure_compare("sym_b")
+})
+
+test_that("a tridiagonal transition matrix is Mplus 9.1.1's", {
+  structure_compare("tri_a")
+  structure_compare("tri_b")
+})
+
+test_that("a matrix of equal moves is Mplus 9.1.1's", {
+  structure_compare("eqm_a")
+  structure_compare("eqm_b")
+  structure_compare("eqm_real")
 })
 
 test_that("the structured maximum is that of depmixS4's likelihood", {
