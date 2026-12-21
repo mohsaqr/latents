@@ -44,6 +44,12 @@
 #' Inference at the requested covariance type, reusing the stored one
 #' @noRd
 .mixture_resolve_inference <- function(x, vcov_type) {
+  # Replicate weights (R/replicate-weights.R): the covariance is the
+  # replicates', stored with the fit.
+  if (.latents_has_replicates(x)) {
+    .latents_replicate_vcov_type(x, vcov_type)
+    return(x$inference)
+  }
   if (is.null(vcov_type)) {
     if (!is.null(x$inference)) return(x$inference)
     vcov_type <- if (.latents_is_weighted(x) || .latents_has_design(x)) "robust" else

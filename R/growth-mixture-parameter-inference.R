@@ -318,6 +318,9 @@ parameter_inference.latents_growth_mixture <-function(
       class = "latents_boundary_fit", call = NULL))
   }
   if (identical(method, "bootstrap")) {
+    # The person bootstrap resamples without regard to the strata or the
+    # replicate weights of a sampling design, as for the other fits.
+    .latents_refuse_design_bootstrap(x)
     result <- .mixture_with_seed(seed, .growth_bootstrap_inference(
       x, natural, level, as.integer(iter), n_starts, max_iter, tol, adjust))
   } else {

@@ -59,7 +59,9 @@ mixture_regression(
   breaks = NULL,
   strata = NULL,
   fpc = NULL,
-  subpopulation = NULL
+  subpopulation = NULL,
+  replicate_weights = NULL,
+  replicate_scale = NULL
 )
 }
 \arguments{
@@ -348,6 +350,8 @@ interval, a constant baseline hazard. Refused with any other family
 (\code{latents_bad_argument}).}
 
 \item{strata, fpc, subpopulation}{A complex sampling design, as in \code{\link[=multilpa]{multilpa()}}: \code{strata} names the column of each unit's stratum, \code{fpc} the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as \code{survey::svydesign()} reads them) and \code{subpopulation} the column marking the rows of the analysed subpopulation (\code{TRUE} or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus \code{TYPE = COMPLEX} with \code{STRATIFICATION}, \code{FINITE} and \code{SUBPOPULATION}). The sampled units are the rows, or the \code{id} groups when \code{id} is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only \code{vcov_type} being \code{"robust"}. Fitted for a regression mixture and for a growth mixture with normal random effects (\code{random}, \code{family = "gaussian"}), with one group class; \code{known_class}, \code{constraints}, \code{restrict}, \code{training}, \code{cluster}, \code{dropout}, several outcomes, the survival and two-part families and the bootstrap are refused (\code{latents_bad_argument}).}
+
+\item{replicate_weights, replicate_scale}{Replicate weights of a complex sample, as in \code{\link[=multilpa]{multilpa()}}, which documents \code{replicate_scale} for each replication method: \code{replicate_weights} names the columns holding one set of sampling weights per replicate, beside the full-sample \code{weights}, which is then required. The model is fitted again under each set with the starts and controls of the fit, each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is \code{sum_r scale_r (theta_r - theta)(theta_r - theta)'}, taken on the scale \code{\link[=coef]{coef()}} reports: \code{\link[=vcov]{vcov()}}, \code{\link[=confint]{confint()}}, \code{\link[=summary]{summary()}} and the tables of \code{\link[=get_results]{get_results()}} then report it (\code{vcov_type} \code{"replicate"}), and no other covariance is formed. The replicate weights carry the design, so \code{strata} and \code{fpc} are not given with them; \code{subpopulation} is. The models and the refusals are those of \code{strata}. A replicate whose fit does not converge or cannot be matched raises \code{latents_replicate_failed}. Mplus does not take replicate weights with a mixture model.}
 
 \item{positive, binary_random}{The two parts of a \code{family = "two_part"}
 outcome (an error with the others); see \link{growth-two-part}.}

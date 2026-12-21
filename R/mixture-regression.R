@@ -278,6 +278,7 @@
 #'   interval, a constant baseline hazard. Refused with any other family
 #'   (`latents_bad_argument`).
 #' @param strata,fpc,subpopulation A complex sampling design, as in [multilpa()]: `strata` names the column of each unit's stratum, `fpc` the column of each stratum's finite population correction (sampling fractions when all are at most 1, else population sizes, as `survey::svydesign()` reads them) and `subpopulation` the column marking the rows of the analysed subpopulation (`TRUE` or 1); the model is then estimated from those rows while every sampled unit stays in the design (Mplus `TYPE = COMPLEX` with `STRATIFICATION`, `FINITE` and `SUBPOPULATION`). The sampled units are the rows, or the `id` groups when `id` is given. The estimates are those of the fit without the design; the standard errors are design-based (the sandwich, unit scores centred within strata), the only `vcov_type` being `"robust"`. Fitted for a regression mixture and for a growth mixture with normal random effects (`random`, `family = "gaussian"`), with one group class; `known_class`, `constraints`, `restrict`, `training`, `cluster`, `dropout`, several outcomes, the survival and two-part families and the bootstrap are refused (`latents_bad_argument`).
+#' @param replicate_weights,replicate_scale Replicate weights of a complex sample, as in [multilpa()], which documents `replicate_scale` for each replication method: `replicate_weights` names the columns holding one set of sampling weights per replicate, beside the full-sample `weights`, which is then required. The model is fitted again under each set with the starts and controls of the fit, each refit's classes are matched to the fit's by their posterior memberships, and the covariance of the estimates is `sum_r scale_r (theta_r - theta)(theta_r - theta)'`, taken on the scale [coef()] reports: [vcov()], [confint()], [summary()] and the tables of [get_results()] then report it (`vcov_type` `"replicate"`), and no other covariance is formed. The replicate weights carry the design, so `strata` and `fpc` are not given with them; `subpopulation` is. The models and the refusals are those of `strata`. A replicate whose fit does not converge or cannot be matched raises `latents_replicate_failed`. Mplus does not take replicate weights with a mixture model.
 #' @param positive,binary_random The two parts of a `family = "two_part"`
 #'   outcome (an error with the others); see [growth-two-part].
 #' @param residual_covariance,random_cross_covariance With several outcomes, how the Gaussian ones covary: [multivariate-outcomes].
@@ -475,7 +476,8 @@ mixture_regression <- function(formula, data, n_classes,
                    training = NULL,
                    dropout = c("none", "class", "trend", "selection"),
                    cluster_random = c("none", "intercept"), breaks = NULL,
-                   strata = NULL, fpc = NULL, subpopulation = NULL) {
+                   strata = NULL, fpc = NULL, subpopulation = NULL,
+                   replicate_weights = NULL, replicate_scale = NULL) {
   # Cut points of a baseline hazard belong to the piecewise exponential family.
   .survmix_breaks_scope(breaks, family, eval(formals()$family))
   # A transformation of the outcome (R/growth-link.R) belongs to a Gaussian
@@ -487,8 +489,9 @@ mixture_regression <- function(formula, data, n_classes,
     "`family = \"gaussian\"`" = identical(family, "gaussian") ||
       identical(family, eval(formals()$family)),
     "persons classified (`class_level = \"group\"`)" = identical(class_level, "group"),
-    "no sampling design (`strata`, `fpc`, `subpopulation`)" =
-      is.null(strata) && is.null(fpc) && is.null(subpopulation),
+    "no sampling design (`strata`, `fpc`, `subpopulation`, `replicate_weights`)" =
+      is.null(strata) && is.null(fpc) && is.null(subpopulation) &&
+      is.null(replicate_weights) && is.null(replicate_scale),
     "no `cluster`" = is.null(cluster), "no `weights`" = is.null(weights),
     "no `known_class`" = is.null(known_class), "no `constraints`" = is.null(constraints),
     "no `restrict`" = is.null(restrict), "no `training`" = is.null(training),
@@ -507,11 +510,13 @@ mixture_regression <- function(formula, data, n_classes,
   # A sampling design (R/survey-design.R) changes the variance only: the
   # model is fitted without it, to the rows of the subpopulation when one is
   # named, and its sandwich is then the design's.
-  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation)) {
+  if (!is.null(strata) || !is.null(fpc) || !is.null(subpopulation) ||
+      !is.null(replicate_weights) || !is.null(replicate_scale)) {
     .latents_check_data_frame(data, substitute(data))
     return(.mixture_design_fit(match.call(), parent.frame(), data, strata, fpc,
                                subpopulation,
-                               if (missing(vcov_type)) NULL else vcov_type))
+                               if (missing(vcov_type)) NULL else vcov_type,
+                               replicate_weights, replicate_scale))
   }
   # Order restrictions (R/order-restrictions.R) belong to the plain mixture
   # regression; every other engine refuses them here, before it is chosen.

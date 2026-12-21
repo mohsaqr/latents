@@ -212,6 +212,12 @@
 #' The inference of a growth fit at a requested covariance type
 #' @noRd
 .growth_resolve_inference <- function(x, vcov_type = NULL) {
+  # Replicate weights (R/replicate-weights.R): the covariance is the
+  # replicates', stored with the fit.
+  if (.latents_has_replicates(x)) {
+    .latents_replicate_vcov_type(x, vcov_type)
+    return(x$inference)
+  }
   stored <- x$inference
   if (!is.null(vcov_type)) {
     vcov_type <- .latents_match_arg(vcov_type, c("observed", "robust", "opg"), "vcov_type")
