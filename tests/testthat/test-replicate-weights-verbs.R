@@ -89,7 +89,8 @@ test_that("a two-class regression keeps its estimates and matches every replicat
   swapped$params <- .mixture_permute(plain$spec, plain$params, 2:1)
   swapped$expectation$tau <- plain$expectation$tau[, 2:1]
   expect_false(isTRUE(all.equal(coef(swapped), coef(plain))))
-  expect_equal(.mixture_replicate_estimates(swapped, plain), coef(plain), tolerance = 1e-12)
+  expect_equal(c(.mixture_replicate_estimates(swapped, plain)), coef(plain), tolerance = 1e-12)
+  expect_identical(attr(.mixture_replicate_estimates(swapped, plain), "agreement"), 1)
   # A subpopulation is fitted from its rows under the replicate weights.
   domain <- mixture_regression(y ~ x, data, n_classes = 1, weights = "w",
                                subpopulation = "inside", replicate_weights = jackknife_columns,
@@ -387,4 +388,114 @@ test_that("the enumeration verbs of transition, factor and regression mixtures t
                                  weights = "w", replicate_weights = jackknife_columns,
                                  replicate_scale = jackknife_scale),
                class = "latents_bad_argument")
+})
+
+# The replicates start from the full-sample estimates (one start, continued
+# to convergence): a replicate under the full-sample weights is then the fit
+# itself, which places the start in the right coordinates in every engine.
+same_weights <- function(data, weight) {
+  data$same <- data[[weight]]
+  data
+}
+
+test_that("every replicate starts from the full-sample estimates, in every verb", {
+  columns <- c(jackknife_columns, "same")
+  returns_the_fit <- function(fit, tolerance = 1e-5) {
+    design <- fit$design
+    expect_identical(design$replicate_start, "estimates")
+    expect_identical(design$replicates_far, character())
+    expect_identical(names(design$replicate_agreement), columns)
+    expect_gt(min(design$replicate_agreement), 0.85)
+    expect_equal(design$replicate_agreement[["same"]], 1, tolerance = 1e-3)
+    expect_equal(design$replicates["same", ], coef(fit)[colnames(design$replicates)],
+                 tolerance = tolerance)
+  }
+  regression <- same_weights(replicate_regression_data(), "w")
+  returns_the_fit(mixture_regression(y ~ x, regression, n_classes = 2, weights = "w",
+                                     n_starts = 3, seed = 1, replicate_weights = columns,
+                                     replicate_scale = jackknife_scale))
+  returns_the_fit(lpa(regression, c("y1", "y2"), 2, model = "VVI", weights = "w", n_starts = 2,
+                      seed = 1, replicate_weights = columns, replicate_scale = jackknife_scale))
+  factors <- same_weights(replicate_factor_data(), "w")
+  returns_the_fit(fmm(factors, paste0("v", 1:4), 2, n_starts = 2, seed = 1, weights = "w",
+                      replicate_weights = columns, replicate_scale = jackknife_scale))
+  items <- withr::with_seed(31L, {
+    n <- 200L
+    class <- sample(1:2, n, replace = TRUE)
+    data <- as.data.frame(vapply(c(0.15, 0.2, 0.25, 0.1), \(low) {
+      as.integer(stats::runif(n) < c(low, 1 - low)[class])
+    }, integer(n)))
+    names(data) <- paste0("b", 1:4)
+    data$w <- stats::runif(n, 0.5, 2)
+    same_weights(with_jackknife(data, "w", seq_len(n)), "w")
+  })
+  returns_the_fit(lca(items, paste0("b", 1:4), 2, n_starts = 2, seed = 1, weights = "w",
+                      replicate_weights = columns, replicate_scale = jackknife_scale),
+                  tolerance = 1e-3)
+  transitions <- same_weights(replicate_transition_data(), "weight")
+  returns_the_fit(lta(transitions, c("y1", "u"), id = "id", n_profiles = 2, time = "time",
+                      categorical = "u", n_starts = 2, seed = 1, weights = "weight",
+                      replicate_weights = columns, replicate_scale = jackknife_scale))
+  # Nothing is left for a later fit to start from.
+  expect_null(.latents_replicate_state$fit)
+  expect_null(.latents_replicate_warm("multilpa"))
+})
+
+test_that("a replicate's start is offered to the fit's own engine only, and once", {
+  data <- replicate_regression_data()
+  fit <- lpa(data, c("y1", "y2"), 2, weights = "w", n_starts = 2, seed = 1)
+  taken <- .latents_replicate_refit(fit, \(column) {
+    expect_null(.latents_replicate_warm("latents_mixture_regression"))
+    expect_identical(.latents_replicate_warm("multilpa"), fit)
+    .latents_replicate_taken()
+    expect_null(.latents_replicate_warm("multilpa"))
+    column
+  }, "rw01")
+  expect_identical(taken, list(fit = "rw01", warm = TRUE))
+  expect_identical(.latents_replicate_refit(fit, identity, "rw01"),
+                   list(fit = "rw01", warm = FALSE))
+  expect_error(.latents_replicate_refit(fit, \(column) stop("no fit"), "rw01"), "no fit")
+  expect_null(.latents_replicate_state$fit)
+  # Another model's fit is not a start: other indicators, another size.
+  other <- .latents_replicate_refit(fit, \(column) {
+    lpa(data, c("y1", "y2"), 3, weights = column, n_starts = 2, seed = 1)
+  }, "rw01")
+  expect_false(other$warm)
+  expect_identical(nrow(other$fit$means), 3L)
+})
+
+test_that("replicates far from the full-sample fit are counted in a classed warning", {
+  expect_identical(.latents_replicate_far(c(1, 0.84, NA, 0.86, 0.85, 0.5)),
+                   c(FALSE, TRUE, FALSE, FALSE, FALSE, TRUE))
+  expect_identical(.latents_replicate_far(numeric()), logical())
+  data <- replicate_regression_data()
+  fit <- lpa(data, c("y1", "y2"), 2, weights = "w", n_starts = 2, seed = 1,
+             replicate_weights = jackknife_columns, replicate_scale = jackknife_scale)
+  expect_identical(fit$design$replicates_far, character())
+  # Replicates 3 and 6 classify the units otherwise than the fit.
+  estimates <- function(agreement) function(replicate, fit) {
+    row <- match(replicate$column %||% NA_character_, jackknife_columns)
+    structure(c(a = 1, b = -2) + if (is.na(row)) 0 else row / 100,
+              agreement = if (is.na(row)) 1 else agreement[[row]])
+  }
+  refit <- \(column) list(converged = TRUE, column = column)
+  apart <- c(1, 0.99, 0.6, 0.97, 1, 0.71, 0.9, 1)
+  expect_warning(design <- .latents_replicate_design(fit, jackknife_columns, jackknife_scale,
+                                                     refit, estimates(apart)),
+                 class = "latents_replicate_far")
+  expect_identical(design$replicates_far, jackknife_columns[c(3L, 6L)])
+  expect_identical(unname(design$replicate_agreement), apart)
+  # The mock refit takes no start: the design says so.
+  expect_identical(design$replicate_start, "starts")
+  expect_warning(.latents_replicate_design(fit, jackknife_columns, jackknife_scale, refit,
+                                           estimates(apart)), "2 of 8 replicates")
+  # The far replicates are kept in the covariance, as the warning says.
+  expect_identical(nrow(design$replicates), 8L)
+  expect_no_warning(quiet <- .latents_replicate_design(
+    fit, jackknife_columns, jackknife_scale, refit, estimates(rep(0.9, 8L))))
+  expect_identical(quiet$replicates_far, character())
+  # Estimates that report no agreement are not judged.
+  expect_no_warning(unjudged <- .latents_replicate_design(
+    fit, jackknife_columns, jackknife_scale, refit, \(replicate, fit) c(a = 1, b = -2)))
+  expect_true(all(is.na(unjudged$replicate_agreement)))
 })
