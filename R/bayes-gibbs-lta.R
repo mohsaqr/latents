@@ -1,7 +1,8 @@
 # Bayesian latent transition analysis by Gibbs sampling, `lta(estimator = "bayes")`.
 #
 # The model is the basic model of `lta()`: one first-order Markov chain of
-# profiles per unit, the same transition matrix at every occasion, the same
+# profiles per unit, the same transition matrix at every occasion or, with
+# `transitions = "occasion"`, one matrix per step, the same
 # measurement at every occasion (categorical indicators with free response
 # probabilities, Gaussian indicators with profile means and variances that
 # differ between profiles or are shared by them). Priors, all independent:
@@ -15,6 +16,7 @@
 # their conjugate full conditionals given the sequences:
 #   initial      ~ Dirichlet(class_prior + units starting in each profile)
 #   row i        ~ Dirichlet(transition_prior + moves from profile i)
+#                  (of every step, or of the one step the matrix belongs to)
 #   measurement  the conditionals of lca() and lpa(), the rows of the data
 #                taking the place of the units.
 # A missing value adds nothing to a conditional; a skipped occasion (a row
@@ -66,12 +68,25 @@
   1L + as.integer(Reduce(`+`, below, accumulate = FALSE, 0L))
 }
 
+#' The transition matrix of one step
+#'
+#' @param transition One profiles-by-profiles matrix (the same at every step),
+#'   or a list with one matrix per step, the first from the first occasion to
+#'   the second.
+#' @param step The step.
+#' @return The profiles-by-profiles matrix of the step.
+#' @noRd
+.latents_gibbs_lta_step <- function(transition, step) {
+  if (is.list(transition)) transition[[step]] else transition
+}
+
 #' Forward filtering over the occasions, all units at once
 #'
 #' @param emission Rows-by-profiles log densities.
 #' @param layout The list of `.latents_gibbs_lta_layout()`.
 #' @param initial Initial probabilities.
-#' @param transition Profiles-by-profiles transition matrix, rows summing to one.
+#' @param transition Profiles-by-profiles transition matrix, rows summing to
+#'   one, or a list of them, one per step (`.latents_gibbs_lta_step()`).
 #' @return A list with `filtered` (one units-by-profiles matrix per occasion:
 #'   the probability of each profile given the unit's data up to the occasion;
 #'   beyond a unit's last occasion, that of its last occasion) and
@@ -97,7 +112,9 @@
     }
     log_likelihood <- log_likelihood + sum((highest + log(total))[inside])
     filtered[[occasion]] <- current
-    predicted <- current %*% transition
+    if (occasion < layout$n_occasions) {
+      predicted <- current %*% .latents_gibbs_lta_step(transition, occasion)
+    }
   }
   list(filtered = filtered, log_likelihood = log_likelihood)
 }
@@ -116,13 +133,13 @@
 #' @noRd
 .latents_gibbs_lta_sequences <- function(filtered, layout, transition) {
   states <- matrix(NA_integer_, nrow(layout$index), layout$n_occasions)
-  to_columns <- t(transition)
   # A `for` loop backwards over occasions: each draw conditions on the next.
   for (occasion in rev(seq_len(layout$n_occasions))) {
     active <- which(layout$span >= occasion)
     weights <- filtered[[occasion]][active, , drop = FALSE]
     later <- layout$span[active] > occasion
     if (any(later)) {
+      to_columns <- t(.latents_gibbs_lta_step(transition, occasion))
       weights[later, ] <- weights[later, , drop = FALSE] *
         to_columns[states[active[later], occasion + 1L], , drop = FALSE]
     }
@@ -148,8 +165,9 @@
   for (occasion in rev(seq_len(layout$n_occasions))) {
     current <- filtered[[occasion]]
     if (!is.null(later)) {
-      predicted <- current %*% transition
-      continued <- current * tcrossprod(later / predicted, transition)
+      step <- .latents_gibbs_lta_step(transition, occasion)
+      predicted <- current %*% step
+      continued <- current * tcrossprod(later / predicted, step)
       inside <- layout$span > occasion
       current[inside, ] <- continued[inside, , drop = FALSE]
     }
@@ -166,19 +184,27 @@
 #' @param states Units-by-occasions sampled profiles.
 #' @param layout The list of `.latents_gibbs_lta_layout()`.
 #' @param n_classes Number of profiles.
+#' @param by_step Whether the moves are counted step by step.
 #' @return A list with `initial` (units starting in each profile), `moves`
-#'   (profiles by profiles: moves from the row's profile to the column's) and
-#'   `membership` (the profile of every row of the data).
+#'   (profiles by profiles: moves from the row's profile to the column's; with
+#'   `by_step`, a list of such matrices, one per step) and `membership` (the
+#'   profile of every row of the data).
 #' @noRd
-.latents_gibbs_lta_counts <- function(states, layout, n_classes) {
+.latents_gibbs_lta_counts <- function(states, layout, n_classes, by_step = FALSE) {
   from <- states[, -ncol(states), drop = FALSE]
   to <- states[, -1L, drop = FALSE]
   moved <- !is.na(to)
   membership <- integer(layout$n_rows)
   membership[layout$slot[layout$cells]] <- states[layout$cells]
+  count <- function(from, to) {
+    matrix(tabulate((to - 1L) * n_classes + from, n_classes^2), n_classes)
+  }
   list(initial = tabulate(states[, 1L], n_classes),
-       moves = matrix(tabulate((to[moved] - 1L) * n_classes + from[moved],
-                               n_classes^2), n_classes),
+       moves = if (by_step) {
+         lapply(seq_len(ncol(to)), function(step) {
+           count(from[moved[, step], step], to[moved[, step], step])
+         })
+       } else count(from[moved], to[moved]),
        membership = membership)
 }
 
@@ -198,6 +224,57 @@
        n_rows = layout$n_observations)
 }
 
+#' Draw the measurement parameters given the sampled profiles
+#'
+#' The conjugate full conditionals of `lca()` and `lpa()`, the rows of the
+#' data taking the place of the units: the response probabilities, then the
+#' means given the current variances, then the variances given the new means.
+#'
+#' @param design,parts The categorical design and the Gaussian data, or `NULL`.
+#' @param membership The profile of every row.
+#' @param n_classes Number of profiles.
+#' @param means,variances The current profiles-by-items values.
+#' @param priors A list with `item`, `mean` and `variance`.
+#' @param equal_variances Whether the profiles share each indicator's variance.
+#' @return A list with `probabilities` (`NULL` without categorical
+#'   indicators), `means` and `variances`.
+#' @noRd
+.latents_gibbs_measurement <- function(design, parts, membership, n_classes, means,
+                                       variances, priors, equal_variances) {
+  n_items <- ncol(means)
+  probabilities <- if (!is.null(design)) {
+    .latents_gibbs_dirichlet(
+      .latents_gibbs_conditional(design, membership, n_classes, 0,
+                                 priors$item)$items, attr(design, "item"))
+  }
+  if (n_items > 0L) {
+    for_means <- .latents_gibbs_gaussian_conditional(
+      parts, membership, n_classes, means, variances, priors$mean,
+      priors$variance)
+    means <- matrix(stats::rnorm(n_classes * n_items, for_means$mean_location,
+                                 sqrt(for_means$mean_variance)), n_classes)
+    for_variances <- .latents_gibbs_gaussian_conditional(
+      parts, membership, n_classes, means, variances, priors$mean,
+      priors$variance)
+    shape <- for_variances$variance_shape
+    scale <- for_variances$variance_scale
+    if (equal_variances) {
+      # One variance per indicator: the profiles' counts and sums of
+      # squares add, and the prior enters once.
+      shape <- matrix(colSums(shape) - (n_classes - 1L) * priors$variance$shape,
+                      n_classes, n_items, byrow = TRUE)
+      scale <- matrix(colSums(scale) - (n_classes - 1L) * priors$variance$scale,
+                      n_classes, n_items, byrow = TRUE)
+      gamma <- matrix(stats::rgamma(n_items, shape[1L, ]), n_classes, n_items,
+                      byrow = TRUE)
+    } else {
+      gamma <- stats::rgamma(n_classes * n_items, shape)
+    }
+    variances <- matrix(scale / pmax(gamma, .Machine$double.xmin), n_classes)
+  }
+  list(probabilities = probabilities, means = means, variances = variances)
+}
+
 #' Run one chain of the latent transition Gibbs sampler
 #'
 #' @param design,parts The categorical design and the Gaussian data, or `NULL`.
@@ -210,23 +287,27 @@
 #' @param equal_variances Whether the profiles share each indicator's variance.
 #' @param centre,spread The Gaussian indicators' means and variances, for the
 #'   start.
+#' @param by_step Whether every step has its own transition matrix
+#'   (`transitions = "occasion"`).
 #' @return A list with `draws` (kept sweeps by parameters: the initial
 #'   probabilities, the response probabilities, the means and, when they
 #'   differ between profiles, the variances, each profiles by columns; then
-#'   the transition matrix column by column; then the shared variances),
+#'   the transition matrix column by column, with `by_step` one matrix after
+#'   another in the order of the steps; then the shared variances),
 #'   `shares` (kept sweeps by profiles: the share of the rows sampled in each
 #'   profile) and `log_likelihood`.
 #' @noRd
 .latents_gibbs_lta_chain <- function(design, parts, layout, n_classes, n_iter,
                                      burn_in, thin, priors, equal_variances,
-                                     centre, spread) {
+                                     centre, spread, by_step = FALSE) {
   item <- attr(design, "item")
   n_columns <- if (is.null(design)) 0L else ncol(design)
   n_items <- length(centre)
   kept <- seq.int(burn_in + thin, n_iter, by = thin)
   slot <- match(seq_len(n_iter), kept)
+  n_steps <- if (by_step) layout$n_occasions - 1L else 1L
   width <- n_classes * (1L + n_columns + n_items * (2L - equal_variances)) +
-    n_classes^2 + n_items * equal_variances
+    n_steps * n_classes^2 + n_items * equal_variances
   draws <- matrix(NA_real_, length(kept), width)
   shares <- matrix(NA_real_, length(kept), n_classes)
   log_likelihood <- rep(NA_real_, length(kept))
@@ -235,6 +316,7 @@
   # indicators' means by one standard deviation. Chains start apart.
   initial <- rep(1 / n_classes, n_classes)
   transition <- matrix(1 / n_classes, n_classes, n_classes)
+  if (by_step) transition <- rep(list(transition), n_steps)
   probabilities <- if (n_columns > 0L) {
     .latents_gibbs_dirichlet(matrix(priors$item, n_classes, n_columns), item)
   }
@@ -254,43 +336,24 @@
       log_likelihood[slot[sweep - 1L]] <- forward$log_likelihood
     }
     states <- .latents_gibbs_lta_sequences(forward$filtered, layout, transition)
-    counts <- .latents_gibbs_lta_counts(states, layout, n_classes)
+    counts <- .latents_gibbs_lta_counts(states, layout, n_classes, by_step)
     initial <- .latents_gibbs_dirichlet(
       matrix(priors$class + counts$initial, 1L), one_block)[1L, ]
-    transition <- .latents_gibbs_dirichlet(priors$transition + counts$moves, one_block)
-    if (n_columns > 0L) {
-      probabilities <- .latents_gibbs_dirichlet(
-        .latents_gibbs_conditional(design, counts$membership, n_classes, 0,
-                                   priors$item)$items, item)
-    }
-    if (n_items > 0L) {
-      for_means <- .latents_gibbs_gaussian_conditional(
-        parts, counts$membership, n_classes, means, variances, priors$mean,
-        priors$variance)
-      means <- matrix(stats::rnorm(n_classes * n_items, for_means$mean_location,
-                                   sqrt(for_means$mean_variance)), n_classes)
-      for_variances <- .latents_gibbs_gaussian_conditional(
-        parts, counts$membership, n_classes, means, variances, priors$mean,
-        priors$variance)
-      shape <- for_variances$variance_shape
-      scale <- for_variances$variance_scale
-      if (equal_variances) {
-        # One variance per indicator: the profiles' counts and sums of
-        # squares add, and the prior enters once.
-        shape <- matrix(colSums(shape) - (n_classes - 1L) * priors$variance$shape,
-                        n_classes, n_items, byrow = TRUE)
-        scale <- matrix(colSums(scale) - (n_classes - 1L) * priors$variance$scale,
-                        n_classes, n_items, byrow = TRUE)
-        gamma <- matrix(stats::rgamma(n_items, shape[1L, ]), n_classes, n_items,
-                        byrow = TRUE)
-      } else {
-        gamma <- stats::rgamma(n_classes * n_items, shape)
-      }
-      variances <- matrix(scale / pmax(gamma, .Machine$double.xmin), n_classes)
-    }
+    transition <- if (by_step) {
+      lapply(counts$moves, function(moves) {
+        .latents_gibbs_dirichlet(priors$transition + moves, one_block)
+      })
+    } else .latents_gibbs_dirichlet(priors$transition + counts$moves, one_block)
+    measured <- .latents_gibbs_measurement(design, parts, counts$membership,
+                                           n_classes, means, variances, priors,
+                                           equal_variances)
+    probabilities <- measured$probabilities
+    means <- measured$means
+    variances <- measured$variances
     if (!is.na(slot[sweep])) {
       draws[slot[sweep], ] <- c(initial, probabilities, means,
-                                if (!equal_variances) variances, transition,
+                                if (!equal_variances) variances,
+                                unlist(transition, use.names = FALSE),
                                 if (equal_variances) variances[1L, ])
       shares[slot[sweep], ] <- tabulate(counts$membership, n_classes) / layout$n_rows
     }
@@ -329,6 +392,9 @@
 #'
 #' @param data,vars,id,time,variance_model,missing,categorical,occasions As in
 #'   [lta()].
+#' @param transitions `"homogeneous"` (default): one transition matrix.
+#'   `"occasion"`: one matrix per step, each row of each with the prior
+#'   Dirichlet(`transition_prior`).
 #' @param n_classes The number of profiles.
 #' @param n_chains,n_iter,burn_in,thin,seed,pivot,call As in
 #'   `.latents_bayes_lca()`.
@@ -346,6 +412,7 @@
                                missing = c("error", "fiml"),
                                categorical = character(),
                                occasions = c("observed", "grid"),
+                               transitions = c("homogeneous", "occasion"),
                                n_chains = 4L, n_iter = 2000L,
                                burn_in = floor(n_iter / 2), thin = 1L, seed = NULL,
                                class_prior = 1, transition_prior = 1, item_prior = 1,
@@ -362,6 +429,9 @@
                                        "variance_model")
   missing <- .latents_match_arg(missing, c("error", "fiml"), "missing")
   occasions <- .latents_match_arg(occasions, c("observed", "grid"), "occasions")
+  transitions <- .latents_match_arg(transitions, c("homogeneous", "occasion"),
+                                    "transitions")
+  by_step <- identical(transitions, "occasion")
   .multilpa_check_columns(data, vars, id)
   if (anyDuplicated(categorical) || !all(categorical %in% vars)) {
     stop(errorCondition("`categorical` must name distinct indicators listed in `vars`.",
@@ -417,9 +487,12 @@
   settings$mean_prior <- priors$mean
   settings$variance_prior <- priors$variance
   settings$variance_model <- variance_model
+  settings$transitions <- transitions
 
   # The pivot is found before the sampler's seed is set, so the ML search
-  # does not move the chains' stream.
+  # does not move the chains' stream. It is the measurement of the model with
+  # one transition matrix, whatever `transitions` is: the profiles are told
+  # apart by their measurement alone.
   pivot_signature <- if (identical(settings$pivot, "ml")) {
     .latents_bayes_lta_pivot(
       list(data = data, vars = vars, id = id, time = time,
@@ -432,7 +505,7 @@
   chains <- lapply(seq_len(settings$n_chains), function(chain) {
     .latents_gibbs_lta_chain(design, parts, layout, n_classes, settings$n_iter,
                              settings$burn_in, settings$thin, priors,
-                             equal_variances, centre, spread)
+                             equal_variances, centre, spread, by_step)
   })
 
   classes <- seq_len(n_classes)
@@ -440,15 +513,30 @@
   probability_columns <- n_classes + seq_len(n_classes * n_columns)
   mean_columns <- n_classes * (1L + n_columns) + seq_len(block)
   class_width <- n_classes * (1L + n_columns + n_items * (2L - equal_variances))
+  n_steps <- if (by_step) layout$n_occasions - 1L else 1L
   variance_columns <- if (equal_variances) {
-    class_width + n_classes^2 + seq_len(n_items)
+    class_width + n_steps * n_classes^2 + seq_len(n_items)
   } else max(mean_columns, n_classes) + seq_len(block)
-  transition_columns <- class_width + seq_len(n_classes^2)
+  transition_columns <- class_width + seq_len(n_steps * n_classes^2)
+  # The transition matrices of a draw: one matrix, or one per step.
+  transition_at <- function(draw) {
+    if (!by_step) return(matrix(draw[transition_columns], n_classes))
+    lapply(seq_len(n_steps), function(step) {
+      matrix(draw[transition_columns[(step - 1L) * n_classes^2 + seq_len(n_classes^2)]],
+             n_classes)
+    })
+  }
   missing_text <- NA_character_
+  # With a matrix per step the table names the occasion moved into, as the
+  # "transitions" table of the maximum likelihood fit does.
   label <- function(parameter, class, to = NA_integer_, indicator = missing_text,
-                    category = missing_text) {
-    data.frame(parameter = parameter, class = class, to = to, indicator = indicator,
-               category = category, stringsAsFactors = FALSE)
+                    category = missing_text, occasion = NA_integer_) {
+    row <- data.frame(parameter = parameter, class = class, to = to,
+                      indicator = indicator, category = category,
+                      stringsAsFactors = FALSE)
+    if (by_step) row <- cbind(row[c("parameter", "class", "to")], occasion = occasion,
+                              row[c("indicator", "category")])
+    row
   }
   class_labels <- rbind(
     label("initial", classes),
@@ -468,12 +556,16 @@
     })
   labels <- rbind(
     class_labels,
-    label("transition", rep(classes, times = n_classes),
-          to = rep(classes, each = n_classes)),
+    label("transition", rep(classes, times = n_classes * n_steps),
+          to = rep(rep(classes, each = n_classes), times = n_steps),
+          occasion = if (by_step) rep(seq_len(n_steps) + 1L, each = n_classes^2) else
+            NA_integer_),
     if (equal_variances) label("variance", NA_integer_, indicator = continuous))
   draw_names <- ifelse(
     labels$parameter == "transition",
-    sprintf("transition[%d,%d]", labels$class, labels$to),
+    if (by_step) {
+      sprintf("transition[%d,%d,%d]", labels$occasion, labels$class, labels$to)
+    } else sprintf("transition[%d,%d]", labels$class, labels$to),
     ifelse(is.na(labels$indicator), sprintf("%s[%d]", labels$parameter, labels$class),
            ifelse(is.na(labels$class), sprintf("variance[%s]", labels$indicator),
                   ifelse(is.na(labels$category),
@@ -497,8 +589,8 @@
   }
   log_prior <- function(raw) {
     density <- log_dirichlet(raw[, classes, drop = FALSE], priors$class, n_classes) +
-      n_classes * (lgamma(n_classes * priors$transition) -
-                     n_classes * lgamma(priors$transition)) +
+      n_steps * n_classes * (lgamma(n_classes * priors$transition) -
+                               n_classes * lgamma(priors$transition)) +
       (priors$transition - 1) * rowSums(log(raw[, transition_columns, drop = FALSE]))
     if (n_columns > 0L) {
       density <- density +
@@ -531,12 +623,13 @@
     scale = c(rep(1, n_columns), sqrt(spread)), labels = labels,
     conditional = function(draw) {
       .latents_gibbs_lta_smoothed(measurement_at(draw), layout, draw[classes],
-                                  matrix(draw[transition_columns], n_classes))
+                                  transition_at(draw))
     },
     model = "lta", vars = vars,
     priors = paste(c(
-      sprintf("initial probabilities Dirichlet(%s), transition rows Dirichlet(%s)",
-              format(priors$class), format(priors$transition)),
+      sprintf("initial probabilities Dirichlet(%s), transition rows Dirichlet(%s)%s",
+              format(priors$class), format(priors$transition),
+              if (by_step) sprintf(" (%d matrices, one per step)", n_steps) else ""),
       if (n_columns > 0L) sprintf("response probabilities Dirichlet(%s)",
                                   format(priors$item)),
       if (n_items > 0L) sprintf(

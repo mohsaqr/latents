@@ -734,8 +734,8 @@
 #'   `multilpa_ct_lta`. See [lta-continuous-time].
 #' @param cluster,random_logits `cluster`: `NULL` (default), or a column of `data` naming each unit's cluster. With group classes they are then classes of clusters, shared by all units of a cluster (Mplus `BETWEEN = cb`); with one group class the clusters are only the units of the robust covariance (see [lta-options]). With `random_logits`, any of `"initial"` and one of `"transition"` and `"destination"`, the clusters move those logits by normal random effects and the fit is a `multilpa_random_lta` (see [lta-random-logits]).
 #' @param estimator `"ml"` (default): maximum likelihood, as described above.
-#'   `"bayes"`: the posterior distribution of the basic model (homogeneous
-#'   first-order transitions, invariant measurement, one group class) by
+#'   `"bayes"`: the posterior distribution of the basic model (first-order
+#'   transitions, invariant measurement, one group class) by
 #'   Gibbs sampling, each unit's sequence of profiles drawn by forward
 #'   filtering and backward sampling. The priors are independent:
 #'   Dirichlet(`class_prior`) on the initial probabilities and
@@ -744,13 +744,16 @@
 #'   probabilities of a categorical indicator, and on a continuous indicator
 #'   the `mean_prior` and `variance_prior` of [lpa()]. Of the arguments above
 #'   the sampler takes `id`, `time`, `variance_model`, `missing`,
-#'   `categorical`, `occasions` and `seed`; any other is refused. The result
-#'   has class `latents_bayes`, with the tables described for `estimator` in
-#'   [lca()]: its parameters are `initial`, `transition` (from profile `class`
-#'   to profile `to`), `response_probability`, `mean` and `variance`, and
-#'   `what = "posteriors"` has one row per row of `data` with the
-#'   probabilities of the profiles at that occasion given all of the unit's
-#'   occasions.
+#'   `categorical`, `occasions`, `transitions` and `seed`; any other is
+#'   refused. A categorical indicator may have any number of categories. The
+#'   result has class `latents_bayes`, with the tables described for
+#'   `estimator` in [lca()]: its parameters are `initial`, `transition` (from
+#'   profile `class` to profile `to`), `response_probability`, `mean` and
+#'   `variance`, and `what = "posteriors"` has one row per row of `data` with
+#'   the probabilities of the profiles at that occasion given all of the
+#'   unit's occasions. With `transitions = "occasion"` every step has its own
+#'   transition matrix, each row of each with the Dirichlet(`transition_prior`)
+#'   prior, and the table names the occasion moved into in `occasion`.
 #' @param ... With `estimator = "bayes"` only, the sampler's settings:
 #'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`,
 #'   `transition_prior`, `item_prior`, `mean_prior`, `variance_prior` and

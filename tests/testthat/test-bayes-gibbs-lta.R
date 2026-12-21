@@ -306,3 +306,170 @@ test_that("the sampler's settings are refused by the maximum likelihood estimato
   expect_error(lta(panel, items, id = "id", n_profiles = 2, time = "time",
                    categorical = c("u1", "u2"), estimator = "mcmc"), class = "latents_bad_argument")
 })
+
+# ---- a transition matrix per step: transitions = "occasion" ------------------------
+
+small_steps <- list(small_transition,
+                    rbind(c(0.2, 0.5, 0.3), c(0.4, 0.4, 0.2), c(0.1, 0.1, 0.8)))
+# As enumerate_unit(), each move with the matrix of its step.
+enumerate_unit_steps <- function(rows, emission, initial, steps) {
+  occasions <- length(rows)
+  sequences <- as.matrix(expand.grid(rep(list(seq_along(initial)), occasions)))
+  joint <- apply(sequences, 1L, function(sequence) {
+    density <- vapply(seq_len(occasions), function(occasion) {
+      if (is.na(rows[occasion])) 1 else exp(emission[rows[occasion], sequence[occasion]])
+    }, numeric(1))
+    moves <- vapply(seq_len(occasions - 1L), function(step) {
+      steps[[step]][sequence[step], sequence[step + 1L]]
+    }, numeric(1))
+    initial[sequence[1L]] * prod(moves) * prod(density)
+  })
+  list(sequences = sequences, joint = joint)
+}
+
+test_that("with a matrix per step the filter and the smoother equal the enumeration", {
+  layout <- small_layout()
+  emission <- small_emission()
+  units <- list(c(1L, 2L, 3L), c(4L, 5L), c(6L, NA, 7L))
+  by_hand <- lapply(units, enumerate_unit_steps, emission = emission, initial = small_initial,
+                    steps = small_steps)
+  forward <- latents:::.latents_gibbs_lta_forward(emission, layout, small_initial, small_steps)
+  expect_equal(forward$log_likelihood,
+               sum(log(vapply(by_hand, function(unit) sum(unit$joint), numeric(1)))),
+               tolerance = 1e-12)
+  smoothed <- latents:::.latents_gibbs_lta_smoothed(emission, layout, small_initial, small_steps)
+  invisible(lapply(seq_along(units), function(unit) {
+    rows <- units[[unit]]
+    invisible(lapply(which(!is.na(rows)), function(occasion) {
+      expected <- as.vector(tapply(by_hand[[unit]]$joint, by_hand[[unit]]$sequences[, occasion], sum)) /
+        sum(by_hand[[unit]]$joint)
+      expect_equal(smoothed[rows[occasion], ], expected, tolerance = 1e-12)
+    }))
+  }))
+  # A list of equal matrices is the homogeneous model.
+  same <- latents:::.latents_gibbs_lta_forward(emission, layout, small_initial,
+                                               list(small_transition, small_transition))
+  expect_equal(same$log_likelihood,
+               latents:::.latents_gibbs_lta_forward(emission, layout, small_initial,
+                                                    small_transition)$log_likelihood,
+               tolerance = 1e-14)
+})
+
+test_that("with a matrix per step backward sampling draws the enumeration's sequences", {
+  copies <- 30000L
+  emission <- small_emission()
+  slot <- matrix(c(1L, 2L, 3L), copies, 3L, byrow = TRUE)
+  layout <- latents:::.latents_gibbs_lta_layout(list(slot = slot, span = rep(3L, copies),
+                                                     n_occasions = 3L, n_observations = 7L))
+  forward <- latents:::.latents_gibbs_lta_forward(emission, layout, small_initial, small_steps)
+  states <- withr::with_seed(6, latents:::.latents_gibbs_lta_sequences(
+    forward$filtered, layout, small_steps))
+  unit <- enumerate_unit_steps(c(1L, 2L, 3L), emission, small_initial, small_steps)
+  expected <- unit$joint / sum(unit$joint)
+  key <- function(sequences) {
+    sequences[, 1L] + 3L * (sequences[, 2L] - 1L) + 9L * (sequences[, 3L] - 1L)
+  }
+  observed <- tabulate(key(states), 27L)[key(unit$sequences)] / copies
+  # 27 shares of 30000 draws: each within five binomial standard errors.
+  expect_true(all(abs(observed - expected) < 5 * sqrt(expected * (1 - expected) / copies)))
+})
+
+test_that("the moves are counted step by step", {
+  layout <- small_layout()
+  states <- rbind(c(1L, 1L, 2L), c(3L, 1L, NA), c(2L, 2L, 3L))
+  counts <- latents:::.latents_gibbs_lta_counts(states, layout, 3L, by_step = TRUE)
+  first <- matrix(0, 3L, 3L)
+  first[cbind(c(1L, 3L, 2L), c(1L, 1L, 2L))] <- 1
+  second <- matrix(0, 3L, 3L)
+  second[cbind(c(1L, 2L), c(2L, 3L))] <- 1
+  expect_identical(counts$moves, list(first, second))
+  pooled <- latents:::.latents_gibbs_lta_counts(states, layout, 3L)
+  expect_identical(pooled$moves, first + second)
+})
+
+test_that("relabelling permutes every one of several transition matrices", {
+  draws <- withr::with_seed(22, {
+    means <- matrix(rep(c(-4, 0, 4), each = 100L), 100L) + stats::rnorm(300, 0, 0.1)
+    list(means = means, transition = array(stats::rgamma(1800, 2), c(100L, 3L, 3L, 2L)))
+  })
+  pack <- function(order) {
+    do.call(rbind, lapply(seq_len(100L), function(draw) {
+      c(draws$means[draw, order], as.vector(draws$transition[draw, order, order, ]))
+    }))
+  }
+  chains <- list(list(draws = pack(1:3), log_likelihood = rep(0, 100L)),
+                 list(draws = pack(c(2L, 3L, 1L)), log_likelihood = rep(0, 100L)))
+  labels <- data.frame(parameter = rep(c("mean", "transition"), c(3, 18)),
+                       class = c(1:3, rep(1:3, 6)), to = c(rep(NA, 3), rep(rep(1:3, each = 3), 2)),
+                       indicator = c(rep("y", 3), rep(NA, 18)), category = NA_character_)
+  fit <- latents:::.latents_bayes_result(
+    chains, list(n_classes = 3L, n_chains = 2L, n_iter = 100L, burn_in = 0L, thin = 1L, pivot = "ml"),
+    log_prior = function(raw) rep(0, nrow(raw)), pivot = matrix(c(-4, 0, 4), 3L), columns = 1:3,
+    scale = 1, labels = labels,
+    conditional = function(draw) matrix(1 / 3, 2L, 3L),
+    model = "lta", vars = "y", priors = "none", call = NULL, class_columns = 1:3,
+    transition_columns = 4:21, shares = matrix(1 / 3, 200L, 3L), draw_names = sprintf("p%d", 1:21))
+  relabelled <- unname(as.matrix(fit$draws[sprintf("p%d", 1:21)]))
+  expect_equal(relabelled[101:200, ], pack(1:3), tolerance = 1e-14)
+  expect_equal(relabelled[1:100, ], pack(1:3), tolerance = 1e-14)
+})
+
+test_that("transitions = \"occasion\" gives one transition matrix per step", {
+  stepped <- bayes_lta(panel, items, id = "id", n_profiles = 2, time = "time",
+                       categorical = c("u1", "u2"), transitions = "occasion", n_chains = 2,
+                       n_iter = 800, burn_in = 300, seed = 1)
+  expect_s3_class(stepped, "latents_bayes")
+  table <- as.data.frame(stepped)
+  moves <- table[table$parameter == "transition", ]
+  # Two steps of a two-profile model: eight transition probabilities, named
+  # by the occasion moved into; no other parameter has an occasion.
+  expect_identical(moves$occasion, rep(2:3, each = 4L))
+  expect_true(all(is.na(table$occasion[table$parameter != "transition"])))
+  expect_identical(nrow(table), nrow(as.data.frame(shared)) + 4L)
+  draws <- as.data.frame(stepped, what = "draws")
+  # Invariant: in every draw, every row of every step's matrix sums to one.
+  invisible(lapply(2:3, function(occasion) {
+    invisible(lapply(1:2, function(from) {
+      expect_equal(draws[[sprintf("transition[%d,%d,1]", occasion, from)]] +
+                     draws[[sprintf("transition[%d,%d,2]", occasion, from)]],
+                   rep(1, nrow(draws)), tolerance = 1e-12)
+    }))
+  }))
+  # The data were drawn with one matrix: both steps' posteriors lie near it
+  # and near the homogeneous fit, whose posterior is the narrower.
+  pooled <- as.data.frame(shared)
+  pooled <- pooled[pooled$parameter == "transition", ]
+  expect_true(all(abs(moves$mean - rep(pooled$mean, 2L)) < 4 * moves$sd))
+  expect_true(all(moves$sd > rep(pooled$sd, 2L)))
+  expect_output(print(stepped), "one per step")
+  expect_error(bayes_lta(panel, items, id = "id", n_profiles = 2, time = "time",
+                         categorical = c("u1", "u2"), transitions = "daily"),
+               class = "latents_bad_argument", regexp = "transitions")
+})
+
+test_that("with two occasions the stepped and the homogeneous samplers draw the same chain", {
+  two <- panel[panel$time <= 2L, ]
+  arguments <- list(two, items, id = "id", n_profiles = 2, time = "time", categorical = c("u1", "u2"),
+                    n_chains = 2, n_iter = 300, burn_in = 100, seed = 4)
+  homogeneous <- as.data.frame(do.call(bayes_lta, arguments))
+  stepped <- as.data.frame(do.call(bayes_lta, c(arguments, list(transitions = "occasion"))))
+  expect_identical(stepped$occasion[stepped$parameter == "transition"], rep(2L, 4L))
+  stepped$occasion <- NULL
+  expect_equal(stepped, homogeneous, tolerance = 1e-12)
+})
+
+test_that("items of three categories have a response probability per category", {
+  withr::local_seed(31)
+  polytomous <- panel
+  state <- 1L + (panel$y1 > 1.25)
+  polytomous$u3 <- vapply(state, function(one) {
+    sample(c("low", "mid", "high"), 1L, prob = list(c(0.7, 0.2, 0.1), c(0.1, 0.2, 0.7))[[one]])
+  }, character(1))
+  fit <- bayes_lta(polytomous, c("u1", "u3"), id = "id", n_profiles = 2, time = "time",
+                   categorical = c("u1", "u3"), transitions = "occasion", n_chains = 2, n_iter = 600,
+                   burn_in = 200, seed = 2)
+  table <- as.data.frame(fit)
+  third <- table[table$parameter == "response_probability" & table$indicator == "u3", ]
+  expect_setequal(third$category, c("low", "mid", "high"))
+  expect_equal(as.vector(tapply(third$mean, third$class, sum)), c(1, 1), tolerance = 1e-12)
+})

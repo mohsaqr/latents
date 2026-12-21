@@ -455,18 +455,28 @@
 #'   (default: all of them); the signature's `columns` lie among them.
 #' @param transition_columns The columns that hold a classes-by-classes
 #'   matrix, column by column, whose rows and columns are both relabelled
-#'   (a transition matrix); none by default. Any other column is kept as
-#'   drawn (a parameter shared by the classes).
+#'   (a transition matrix), or several such matrices one after another; none
+#'   by default. Any other column is kept as drawn (a parameter shared by the
+#'   classes).
 #' @param shares `NULL`, or draws by classes: the share of the data sampled
 #'   in each class, relabelled like the draws and used for the smallest
 #'   class of a chain in place of the first parameter block.
 #' @param draw_names `NULL`, or the names of the columns of the draws.
+#' @param second_level `NULL`, or the second level of classes of a two-level
+#'   model, relabelled after the first: a list with `n` (the number of group
+#'   classes), `columns` (the columns of a group-classes-by-classes matrix,
+#'   column by column, whose columns follow the classes' order and whose rows
+#'   are the group classes' signature), `size_columns` (the group class
+#'   sizes), `pivot` (group classes by classes, or `NULL` for the draw of
+#'   highest posterior density) and `shares` (draws by group classes: the
+#'   share of the groups sampled in each).
 #' @return An object of class `latents_bayes`.
 #' @noRd
 .latents_bayes_result <- function(chains, settings, log_prior, pivot, columns, scale,
                                   labels, conditional, model, vars, priors, call,
                                   class_columns = NULL, transition_columns = integer(),
-                                  shares = NULL, draw_names = NULL) {
+                                  shares = NULL, draw_names = NULL,
+                                  second_level = NULL) {
   n_classes <- settings$n_classes
   classes <- seq_len(n_classes)
   raw <- do.call(rbind, lapply(chains, `[[`, "draws"))
@@ -484,10 +494,35 @@
     # (order[i], order[j]); the matrix is stored column by column.
     from <- relabelled$orders[, rep(classes, times = n_classes), drop = FALSE]
     to <- relabelled$orders[, rep(classes, each = n_classes), drop = FALSE]
+    stopifnot("the transition columns hold whole matrices" =
+                length(transition_columns) %% n_classes^2 == 0L)
+    # The same permutation in every matrix: the position within a matrix,
+    # moved on by the matrices before it.
+    within <- (to - 1L) * n_classes + from
+    offsets <- seq.int(0L, length(transition_columns) - n_classes^2, by = n_classes^2)
     draws[, transition_columns] <- matrix(
       raw[, transition_columns, drop = FALSE][cbind(
-        rep(seq_len(nrow(raw)), times = n_classes^2),
-        as.vector((to - 1L) * n_classes + from))], nrow(raw))
+        rep(seq_len(nrow(raw)), times = length(transition_columns)),
+        as.vector(within) + rep(offsets, each = length(within)))], nrow(raw))
+  }
+  group_orders <- NULL
+  if (!is.null(second_level)) {
+    n_second <- second_level$n
+    # The draw of highest posterior density is its own pivot at the first
+    # level, so its group classes are the pivot as they were drawn.
+    second_pivot <- second_level$pivot %||%
+      matrix(raw[which.max(log_posterior), second_level$columns], n_second)
+    second <- t(vapply(seq_len(nrow(raw)), function(draw) {
+      signature <- matrix(raw[draw, second_level$columns],
+                          n_second)[, relabelled$orders[draw, ], drop = FALSE]
+      order <- .multilpa_match_order(second_pivot, signature)
+      c(order, signature[order, ], raw[draw, second_level$size_columns][order])
+    }, numeric(n_second * (n_classes + 2L))))
+    group_orders <- matrix(as.integer(second[, seq_len(n_second)]), nrow(raw))
+    draws[, second_level$columns] <-
+      second[, n_second + seq_len(n_second * n_classes), drop = FALSE]
+    draws[, second_level$size_columns] <-
+      second[, n_second * (n_classes + 1L) + seq_len(n_second), drop = FALSE]
   }
   sizes <- if (is.null(shares)) draws[, classes, drop = FALSE] else {
     matrix(shares[cbind(rep(seq_len(nrow(raw)), times = n_classes),
@@ -524,6 +559,22 @@
       min(colMeans(sizes[chain == one, , drop = FALSE]))
     }, numeric(1)),
     log_posterior = as.vector(tapply(log_posterior, chain, mean)))
+  moved_groups <- NULL
+  if (!is.null(group_orders)) {
+    second <- seq_len(second_level$n)
+    moved_groups <- rowSums(group_orders != matrix(second, nrow(draws), length(second),
+                                                   byrow = TRUE)) > 0L
+    group_sizes <- matrix(second_level$shares[cbind(
+      rep(seq_len(nrow(raw)), times = length(second)), as.vector(group_orders))],
+      nrow(raw))
+    chain_table <- cbind(
+      chain_table[c("chain", "draws", "relabelled", "switched", "smallest_class")],
+      relabelled_groups = as.vector(tapply(moved_groups, chain, mean)),
+      smallest_group_class = vapply(seq_len(settings$n_chains), function(one) {
+        min(colMeans(group_sizes[chain == one, , drop = FALSE]))
+      }, numeric(1)),
+      chain_table["log_posterior"])
+  }
 
   fit <- structure(list(
     parameters = parameters, posteriors = posteriors, chains = chain_table,
@@ -535,6 +586,7 @@
     relabelled = mean(moved), pivot = settings$pivot, model = model,
     n_classes = n_classes, vars = vars, n = nrow(membership),
     settings = settings, priors = priors, call = call), class = "latents_bayes")
+  if (!is.null(moved_groups)) fit$relabelled_groups <- mean(moved_groups)
   worst <- .latents_bayes_extreme(parameters$rhat, max)
   if (is.finite(worst) && worst > 1.1) {
     warning(warningCondition(sprintf(paste(
@@ -626,13 +678,18 @@
 #' @export
 print.latents_bayes <- function(x, ...) {
   settings <- x$settings
+  two_level <- x$model %in% c("multilca", "multilpa")
   cat(sprintf(
-    "Bayesian latent %s analysis (Gibbs sampling): %d %s, %d indicators, %d units%s\n",
-    c(lca = "class", lpa = "profile", lta = "transition")[[x$model]],
+    "Bayesian %slatent %s analysis (Gibbs sampling): %d %s, %d indicators, %d %s%s\n",
+    if (two_level) "two-level " else "",
+    c(lca = "class", lpa = "profile", lta = "transition", multilca = "class",
+      multilpa = "profile")[[x$model]],
     x$n_classes, if (identical(x$model, "lta")) "profiles" else "classes",
-    length(x$vars), x$n,
+    length(x$vars), x$n, if (two_level) "rows" else "units",
     if (identical(x$model, "lta")) {
       sprintf(", %d rows, up to %d occasions", x$n_rows, x$n_occasions)
+    } else if (two_level) {
+      sprintf(", %d group classes of %d groups", x$n_group_classes, x$n_groups)
     } else ""))
   cat(sprintf(
     "%d chains of %d sweeps, burn-in %d, thinning %d: %d draws kept\n",
@@ -643,17 +700,26 @@ print.latents_bayes <- function(x, ...) {
               if (identical(x$pivot, "ml")) "maximum likelihood" else
                 "highest posterior density",
               100 * x$relabelled))
+  if (two_level) {
+    cat(sprintf("Group classes relabelled: %.1f%% of the draws\n",
+                100 * x$relabelled_groups))
+  }
   cat(sprintf("Largest R-hat %.3f, smallest effective sample size %.0f\n\n",
               .latents_bayes_extreme(x$parameters$rhat, max),
               .latents_bayes_extreme(x$parameters$ess, min)))
   shown <- c("mean", "median", "sd", "lower", "upper", "rhat", "ess")
   sizes <- if (identical(x$model, "lta")) {
     x$parameters[x$parameters$parameter %in% c("initial", "transition"),
-                 c("parameter", "class", "to", shown)]
+                 c("parameter", "class", "to",
+                   intersect("occasion", names(x$parameters)), shown)]
+  } else if (two_level) {
+    x$parameters[x$parameters$parameter %in% c("group_class_size", "class_size"),
+                 c("parameter", "group_class", "class", shown)]
   } else x$parameters[x$parameters$parameter == "class_size", c("class", shown)]
   print(sizes, row.names = FALSE, digits = 3L)
   cat("\nas.data.frame() gives every parameter; what = \"posteriors\", \"chains\"",
       "or \"draws\" the other tables.\n")
+  if (two_level) cat("what = \"group_posteriors\" gives the groups' group classes.\n")
   invisible(x)
 }
 
@@ -661,8 +727,16 @@ print.latents_bayes <- function(x, ...) {
 #' @export
 as.data.frame.latents_bayes <- function(x, row.names = NULL, optional = FALSE,
                                         what = c("parameters", "posteriors",
-                                                 "chains", "draws"), ...) {
-  what <- .latents_match_arg(what, c("parameters", "posteriors", "chains", "draws"))
+                                                 "chains", "draws",
+                                                 "group_posteriors"), ...) {
+  what <- .latents_match_arg(what, c("parameters", "posteriors", "chains", "draws",
+                                     "group_posteriors"))
+  if (identical(what, "group_posteriors") && is.null(x$group_posteriors)) {
+    stop(errorCondition(paste(
+      "`what = \"group_posteriors\"` is the table of a two-level fit",
+      "(`multilca()` or `multilpa()` with `estimator = \"bayes\"`)."),
+      class = "latents_bad_argument", call = NULL))
+  }
   x[[what]]
 }
 
