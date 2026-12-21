@@ -1,0 +1,998 @@
+{
+  "fit": [
+    {
+      "case": "g1",
+      "log_likelihood": 698.5706,
+      "n_parameters": 4
+    },
+    {
+      "case": "g2",
+      "log_likelihood": 916.4461,
+      "n_parameters": 9
+    },
+    {
+      "case": "g2e",
+      "log_likelihood": 897.1129,
+      "n_parameters": 8
+    },
+    {
+      "case": "k1",
+      "log_likelihood": 809.4939,
+      "n_parameters": 8
+    },
+    {
+      "case": "k2",
+      "log_likelihood": 818.7419,
+      "n_parameters": 12
+    },
+    {
+      "case": "o1",
+      "log_likelihood": 213.5295,
+      "n_parameters": 8
+    },
+    {
+      "case": "m1",
+      "log_likelihood": -1492.7641,
+      "n_parameters": 17
+    }
+  ],
+  "parameters": [
+    {
+      "case": "g1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": -0.4861,
+      "se": 0.058
+    },
+    {
+      "case": "g1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 0,
+      "estimate": 0.3061,
+      "se": 0.0094
+    },
+    {
+      "case": "g1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "F0",
+      "with": "",
+      "class": 0,
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "g1",
+      "section": "variances",
+      "lhs": "F0",
+      "term": "",
+      "with": "(chol)",
+      "class": 0,
+      "estimate": 0.7257,
+      "se": 0.0406
+    },
+    {
+      "case": "g1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 0,
+      "estimate": 0.0682,
+      "se": 0.003
+    },
+    {
+      "case": "g1",
+      "section": "latent",
+      "lhs": "F0",
+      "term": "",
+      "with": "",
+      "class": 0,
+      "estimate": 0.5266,
+      "se": 0.0589
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": -0.4321,
+      "se": 0.119
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": -0.9955,
+      "se": 0.0449
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.9116,
+      "se": 0.0941
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 1,
+      "estimate": 0.4031,
+      "se": 0.0089
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 2,
+      "estimate": -0.3034,
+      "se": 0.0155
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "F0",
+      "with": "",
+      "class": 1,
+      "estimate": -0.4884,
+      "se": 0.0301
+    },
+    {
+      "case": "g2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "F0",
+      "with": "",
+      "class": 2,
+      "estimate": 0.8802,
+      "se": 0.0637
+    },
+    {
+      "case": "g2",
+      "section": "variances",
+      "lhs": "F0",
+      "term": "",
+      "with": "(chol)",
+      "class": 0,
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "g2",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0498,
+      "se": 0.0023
+    },
+    {
+      "case": "g2",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.1007,
+      "se": 0.0058
+    },
+    {
+      "case": "g2",
+      "section": "latent",
+      "lhs": "F0",
+      "term": "",
+      "with": "",
+      "class": 0,
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": -0.4284,
+      "se": 0.119
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": -1.0029,
+      "se": 0.0548
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.8944,
+      "se": 0.0765
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 1,
+      "estimate": 0.4061,
+      "se": 0.0088
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 2,
+      "estimate": -0.297,
+      "se": 0.0155
+    },
+    {
+      "case": "g2e",
+      "section": "regression",
+      "lhs": "y",
+      "term": "F0",
+      "with": "",
+      "class": 0,
+      "estimate": 1,
+      "se": null
+    },
+    {
+      "case": "g2e",
+      "section": "variances",
+      "lhs": "F0",
+      "term": "",
+      "with": "(chol)",
+      "class": 0,
+      "estimate": 0.6507,
+      "se": 0.0312
+    },
+    {
+      "case": "g2e",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0489,
+      "se": 0.0023
+    },
+    {
+      "case": "g2e",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.106,
+      "se": 0.0063
+    },
+    {
+      "case": "g2e",
+      "section": "latent",
+      "lhs": "F0",
+      "term": "",
+      "with": "",
+      "class": 0,
+      "estimate": 0.4234,
+      "se": 0.0406
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": -0.7687,
+      "se": 0.1974
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "g(1)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "g(1)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "g(2)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "g(2)",
+      "with": "",
+      "class": 0,
+      "estimate": 1.4159,
+      "se": 0.2835
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": -0.935,
+      "se": 0.0328
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.708,
+      "se": 0.0415
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 1,
+      "estimate": 0.3292,
+      "se": 0.0129
+    },
+    {
+      "case": "k1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 2,
+      "estimate": -0.2806,
+      "se": 0.0168
+    },
+    {
+      "case": "k1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0434,
+      "se": 0.0025
+    },
+    {
+      "case": "k1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.0689,
+      "se": 0.004
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0.7573,
+      "se": 0.1974
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "g(1)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "g(1)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "g(2)",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "g(2)",
+      "with": "",
+      "class": 0,
+      "estimate": -1.2846,
+      "se": 0.2785
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": 0.605,
+      "se": 0.0666
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": -1.0078,
+      "se": 0.0382
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 1,
+      "estimate": -0.2562,
+      "se": 0.027
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "time",
+      "with": "",
+      "class": 2,
+      "estimate": 0.353,
+      "se": 0.0152
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "g2",
+      "with": "",
+      "class": 1,
+      "estimate": 0.192,
+      "se": 0.0834
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "g2",
+      "with": "",
+      "class": 2,
+      "estimate": 0.2556,
+      "se": 0.0659
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "g2t",
+      "with": "",
+      "class": 1,
+      "estimate": -0.0516,
+      "se": 0.0337
+    },
+    {
+      "case": "k2",
+      "section": "regression",
+      "lhs": "y",
+      "term": "g2t",
+      "with": "",
+      "class": 2,
+      "estimate": -0.0838,
+      "se": 0.0262
+    },
+    {
+      "case": "k2",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.067,
+      "se": 0.004
+    },
+    {
+      "case": "k2",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.0432,
+      "se": 0.0024
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0.2422,
+      "se": 0.1209
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": 0.7829,
+      "se": 0.0606
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": -0.8179,
+      "se": 0.0328
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x1",
+      "with": "",
+      "class": 1,
+      "estimate": -0.3342,
+      "se": 0.0444
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.5796,
+      "se": 0.0301
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x2",
+      "with": "",
+      "class": 1,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "o1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x2",
+      "with": "",
+      "class": 2,
+      "estimate": 0.4783,
+      "se": 0.0391
+    },
+    {
+      "case": "o1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0888,
+      "se": 0.0118
+    },
+    {
+      "case": "o1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.0383,
+      "se": 0.0045
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "Cluster(1)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0,
+      "se": null
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "Cluster(2)",
+      "term": "1",
+      "with": "",
+      "class": 0,
+      "estimate": 0.6102,
+      "se": 0.1
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "p",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": 0.8061,
+      "se": 0.0524
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "p",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": -0.8821,
+      "se": 0.0285
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "p",
+      "term": "x",
+      "with": "",
+      "class": 1,
+      "estimate": -0.2885,
+      "se": 0.0504
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "p",
+      "term": "x",
+      "with": "",
+      "class": 2,
+      "estimate": 0.4911,
+      "se": 0.027
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": 1.547,
+      "se": 0.0756
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.0896,
+      "se": 0.0373
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x",
+      "with": "",
+      "class": 1,
+      "estimate": -0.156,
+      "se": 0.0811
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "y",
+      "term": "x",
+      "with": "",
+      "class": 2,
+      "estimate": 0.4247,
+      "se": 0.0366
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "c",
+      "term": "1",
+      "with": "",
+      "class": 1,
+      "estimate": 1.0521,
+      "se": 0.0431
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "c",
+      "term": "1",
+      "with": "",
+      "class": 2,
+      "estimate": 0.2804,
+      "se": 0.0475
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "c",
+      "term": "x",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0622,
+      "se": 0.0468
+    },
+    {
+      "case": "m1",
+      "section": "regression",
+      "lhs": "c",
+      "term": "x",
+      "with": "",
+      "class": 2,
+      "estimate": 0.2604,
+      "se": 0.0455
+    },
+    {
+      "case": "m1",
+      "section": "variances",
+      "lhs": "p",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.0846,
+      "se": 0.0101
+    },
+    {
+      "case": "m1",
+      "section": "variances",
+      "lhs": "p",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.0519,
+      "se": 0.0042
+    },
+    {
+      "case": "m1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 1,
+      "estimate": 0.9976,
+      "se": 0.1027
+    },
+    {
+      "case": "m1",
+      "section": "variances",
+      "lhs": "y",
+      "term": "",
+      "with": "",
+      "class": 2,
+      "estimate": 0.4633,
+      "se": 0.0364
+    }
+  ],
+  "sizes": [
+    {
+      "case": "g2",
+      "class": 1,
+      "size": 0.6064,
+      "se": 0.0284
+    },
+    {
+      "case": "g2",
+      "class": 2,
+      "size": 0.3936,
+      "se": 0.0284
+    },
+    {
+      "case": "g2e",
+      "class": 1,
+      "size": 0.6055,
+      "se": 0.0284
+    },
+    {
+      "case": "g2e",
+      "class": 2,
+      "size": 0.3945,
+      "se": 0.0284
+    },
+    {
+      "case": "k1",
+      "class": 1,
+      "size": 0.5134,
+      "se": 0.0315
+    },
+    {
+      "case": "k1",
+      "class": 2,
+      "size": 0.4866,
+      "se": 0.0315
+    },
+    {
+      "case": "k2",
+      "class": 1,
+      "size": 0.474,
+      "se": 0.0314
+    },
+    {
+      "case": "k2",
+      "class": 2,
+      "size": 0.526,
+      "se": 0.0314
+    },
+    {
+      "case": "o1",
+      "class": 1,
+      "size": 0.4397,
+      "se": 0.0298
+    },
+    {
+      "case": "o1",
+      "class": 2,
+      "size": 0.5603,
+      "se": 0.0298
+    },
+    {
+      "case": "m1",
+      "class": 1,
+      "size": 0.352,
+      "se": 0.0228
+    },
+    {
+      "case": "m1",
+      "class": 2,
+      "size": 0.648,
+      "se": 0.0228
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-beta-structures-latentgold.R",
+    "generated_at": "2026-12-21T23:48:45+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/beta-regression-g1.csv",
+        "sha256": "2890f3ff3ed245d9de770ee4957bdbe407a239c518e016abdada8a32238758a2"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-g2.csv",
+        "sha256": "7afdbb28629be4d822f31ebe0820467b7f12e0c7d6b2af0e12887c3840dd836c"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-g3.csv",
+        "sha256": "91da9203560a8bbcf99ac8d0b87cc877a907265ceb2324f543a69348fd7af103"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-k1.csv",
+        "sha256": "e2d7db756664d1ceee2aed369992626101f1e4fecd32283cc05ff73577cdb857"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-o1.csv",
+        "sha256": "329ac4134b5a44e307f87b92611580c966c2864ffd660045dbef57a61fe5e9c1"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-m1.csv",
+        "sha256": "a2ccc2928552e0fc89efe86b37a8fe49b530dc90289102da5835ead3d52629ba"
+      }
+    ],
+    "source": "equivalence/beta-regression/latentgold/*.lst: Latent GOLD 6.1 Syntax under Wine, beta dependents with continuous factors (50 quadrature nodes), a known class in the class model, a sign restriction, and beside Gaussian and Poisson dependents; pure ML (Bayes constants 0), tolerance 1e-12"
+  }
+}
