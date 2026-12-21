@@ -672,3 +672,130 @@ test_that("predictions of two classes of counts with a random intercept are the 
                                   conditioned = if (identical(family, "poisson")) 1e-7 else 5e-6)
   }))
 })
+
+# ---- Classes divided by a membership covariate ------------------------------
+#
+# Two classes of example 8.5's counts (the first 300 persons) with a random
+# intercept and x on the classes only. In both programs the best solution has
+# the classes divided by a value of x: the class logits run off, every person
+# has prior and posterior class probabilities of 0 or 1, and the likelihood
+# approaches a limit. Mplus 9.1.1 (STARTS = 400 100, 15 integration points;
+# kit equivalence/membership-separation-counts,
+# fixtures/membership-separation-counts-mplus.json, estimates at eight digits
+# from SAVEDATA: RESULTS) names the two logits as fixed "to avoid singularity
+# of the information matrix" and reports the other parameters' errors;
+# mixture_regression() says so with a `latents_separation` warning, sets
+# `params$membership_separation`, and holds the two coefficients in its
+# information matrix in the same way. Tolerances are compare_run()'s: the log
+# likelihood 0.05 (two adaptive rules), an estimate half a unit of the third
+# decimal plus 2% of Mplus's error, a standard error (observed information,
+# ESTIMATOR = ML) half a unit plus 3%; counts exactly.
+separation_mplus <- reference_fixture("fixtures/membership-separation-counts-mplus.json")
+separation_covers <- c("mixture_regression()", "logLik.latents_growth_integrated()",
+                       "get_results.latents_growth_integrated()",
+                       "vcov.latents_growth_integrated()")
+separation_data <- function() {
+  subset(ug_long("growth-integrated-ex8.5a.dat", "u", 8L, seq(0, 0.7, by = 0.1)), id <= 300)
+}
+# The fit with the warnings it raised.
+separation_fit <- function(counts, family, n_starts) {
+  arguments <- list(counts, data = separation_data(), n_classes = 2, family = family, id = "id",
+                    class_level = "group", membership = ~ x, random = ~ 1,
+                    random_covariance = "equal", integration_points = 15,
+                    n_starts = n_starts, seed = 1, vcov_type = "observed")
+  if (identical(family, "zero_inflated_poisson")) arguments$inflation <- "equal"
+  raised <- character()
+  fit <- withCallingHandlers(do.call(mixture_regression, arguments), warning = function(w) {
+    raised <<- c(raised, class(w)[[1L]])
+    invokeRestart("muffleWarning")
+  })
+  list(fit = fit, raised = raised)
+}
+# latents' rows in the fixture's keys, the classes in Mplus's order (matched
+# by the intercept).
+separation_rows <- function(fit, rows) {
+  coefficients <- as.data.frame(get_results(fit, "coefficients", vcov_type = "observed"))
+  random <- subset(as.data.frame(get_results(fit, "random", vcov_type = "observed")),
+                   parameter == "Variance")
+  intercept <- function(class) {
+    coefficients$estimate[coefficients$class == class & coefficients$term == "(Intercept)"]
+  }
+  ours <- c(intercept("class_1"), intercept("class_2"))
+  theirs <- rows$estimate[rows$key == "mean_i"][order(rows$class[rows$key == "mean_i"])]
+  order <- if (sum(abs(ours - theirs)) <= sum(abs(rev(ours) - theirs))) 1:2 else 2:1
+  terms <- c(mean_i = "(Intercept)", mean_s = "time", i_on_x = "x",
+             inflation = "inflation:(Intercept)")
+  found <- t(vapply(seq_len(nrow(rows)), function(i) {
+    if (rows$key[[i]] == "variance_i") {
+      return(c(random$estimate[[1L]], random$std_error[[1L]]))
+    }
+    term <- terms[[rows$key[[i]]]]
+    owner <- if (rows$key[[i]] == "inflation") "common" else
+      sprintf("class_%d", order[[rows$class[[i]]]])
+    at <- coefficients$class == owner & coefficients$term == term
+    stopifnot("one row of the coefficient table" = sum(at) == 1L)
+    c(coefficients$estimate[at], coefficients$std_error[at])
+  }, numeric(2)))
+  list(key = sprintf("class %d %s", rows$class, rows$key), estimate = found[, 1L],
+       se = found[, 2L], order = order)
+}
+
+test_that("classes divided by a membership covariate are Mplus's solution with its logits fixed", {
+  invisible(lapply(c("poisson2nox", "zip2nox"), function(run) {
+    expected <- separation_mplus$fit[separation_mplus$fit$run == run, ]
+    rows <- separation_mplus$parameters[separation_mplus$parameters$run == run, ]
+    # The divided solutions are one local maximum per dividing value of x;
+    # the zero-inflated model needs more starts to reach Mplus's.
+    result <- separation_fit(u ~ time, expected$family,
+                             n_starts = if (run == "poisson2nox") 10 else 40)
+    fit <- result$fit
+    # Mplus names both class logits; latents warns and flags.
+    expect_setequal(unlist(expected$named_parameters), c("[ C#1 ]", "C#1 ON X"))
+    expect_true("latents_separation" %in% result$raised)
+    expect_true(fit$params$membership_separation)
+    ours <- separation_rows(fit, rows)
+    classes <- as.data.frame(get_results(fit, "classes"))
+    expect_reference(as.integer(classes$assigned_persons[ours$order]),
+                     as.integer(unlist(expected$most_likely)), reference = separation_mplus,
+                     covers = separation_covers, tolerance = 0,
+                     quantity = sprintf("persons by most likely class, %s", run))
+    expect_reference(length(coef(fit)), as.integer(expected$n_parameters),
+                     reference = separation_mplus, covers = separation_covers, tolerance = 0,
+                     quantity = sprintf("number of free parameters, %s", run))
+    expect_reference(as.numeric(logLik(fit)), expected$log_likelihood,
+                     reference = separation_mplus, covers = separation_covers, tolerance = 0.05,
+                     quantity = sprintf("log likelihood, %s", run),
+                     note = "Mplus's adaptive integration moves its value by up to 0.033")
+    expect_reference(ours$estimate, rows$estimate, reference = separation_mplus,
+                     covers = separation_covers, key = ours$key,
+                     tolerance = 0.5e-3 + 0.02 * max(rows$se),
+                     quantity = sprintf("estimates beside the fixed logits, %s", run))
+    expect_reference(ours$se, rows$se, reference = separation_mplus,
+                     covers = separation_covers, key = ours$key,
+                     tolerance = 0.5e-3 + 0.03 * max(rows$se),
+                     quantity = sprintf("standard errors with the logits held, observed information, %s", run))
+    # The held coefficients have no standard error.
+    errors <- sqrt(diag(vcov(fit, type = "observed")))
+    expect_true(all(is.na(errors[startsWith(names(errors), "membership.")])))
+  }))
+})
+
+test_that("with x on the counts too, Mplus's divided classes are above latents' interior maximum", {
+  expected <- separation_mplus$fit[separation_mplus$fit$run == "poisson2", ]
+  result <- separation_fit(u ~ time + x, "poisson", n_starts = 40)
+  expect_false("latents_separation" %in% result$raised)
+  expect_false(result$fit$params$membership_separation)
+  expect_reference(length(coef(result$fit)), as.integer(expected$n_parameters),
+                   reference = separation_mplus, covers = separation_covers, tolerance = 0,
+                   quantity = "number of free parameters, poisson2")
+  expect_known_difference(as.numeric(logLik(result$fit)), expected$log_likelihood,
+                          reference = separation_mplus, covers = separation_covers,
+                          tolerance = 0.05,
+                          quantity = "log likelihood from latents' starts, poisson2",
+                          reason = paste("Mplus's best of 400 starts (11 of its 100 final-stage",
+                                         "runs) has the classes divided by a value of x, the class",
+                                         "logits at 41989 + 135052 x and fixed by Mplus; latents'",
+                                         "starts (40 or 100) end at the maximum with finite class",
+                                         "logits (-1.44 + 1.44 x), 1.17 below it. Mplus's other",
+                                         "final-stage maxima are at -2836.344 and -2836.741."))
+})

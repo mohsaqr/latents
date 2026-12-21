@@ -1,0 +1,311 @@
+{
+  "fit": [
+    {
+      "run": "poisson2nox",
+      "family": "poisson",
+      "counts": "time",
+      "log_likelihood": -2835.8379,
+      "n_parameters": 7,
+      "most_likely": [
+        121,
+        179
+      ],
+      "named_parameters": [
+        "C#1 ON X",
+        "[ C#1 ]"
+      ],
+      "class_logit_intercept": -13710.727,
+      "class_logit_slope": -44626.469
+    },
+    {
+      "run": "zip2nox",
+      "family": "zero_inflated_poisson",
+      "counts": "time",
+      "log_likelihood": -2707.0127,
+      "n_parameters": 8,
+      "most_likely": [
+        179,
+        121
+      ],
+      "named_parameters": [
+        "C#1 ON X",
+        "[ C#1 ]"
+      ],
+      "class_logit_intercept": 1331.6302,
+      "class_logit_slope": 4302.5321
+    },
+    {
+      "run": "poisson2",
+      "family": "poisson",
+      "counts": "time + x",
+      "log_likelihood": -2835.5395,
+      "n_parameters": 9,
+      "most_likely": [
+        179,
+        121
+      ],
+      "named_parameters": [
+        "C#1 ON X",
+        "[ C#1 ]"
+      ],
+      "class_logit_intercept": 41989.441,
+      "class_logit_slope": 135051.79
+    },
+    {
+      "run": "zip2",
+      "family": "zero_inflated_poisson",
+      "counts": "time + x",
+      "log_likelihood": -2706.4276,
+      "n_parameters": 10,
+      "most_likely": [
+        179,
+        121
+      ],
+      "named_parameters": [
+        "C#1 ON X",
+        "[ C#1 ]"
+      ],
+      "class_logit_intercept": 2340.1452,
+      "class_logit_slope": 7562.4283
+    }
+  ],
+  "parameters": [
+    {
+      "run": "poisson2nox",
+      "class": 1,
+      "key": "mean_i",
+      "estimate": -0.32860588,
+      "se": 0.10085249
+    },
+    {
+      "run": "poisson2nox",
+      "class": 1,
+      "key": "mean_s",
+      "estimate": -0.16075247,
+      "se": 0.14693401
+    },
+    {
+      "run": "poisson2nox",
+      "class": 1,
+      "key": "variance_i",
+      "estimate": 0.70325217,
+      "se": 0.085428918
+    },
+    {
+      "run": "poisson2nox",
+      "class": 2,
+      "key": "mean_i",
+      "estimate": -0.90978222,
+      "se": 0.093842795
+    },
+    {
+      "run": "poisson2nox",
+      "class": 2,
+      "key": "mean_s",
+      "estimate": 0.19647114,
+      "se": 0.14540837
+    },
+    {
+      "run": "poisson2nox",
+      "class": 2,
+      "key": "variance_i",
+      "estimate": 0.70325217,
+      "se": 0.085428918
+    },
+    {
+      "run": "zip2nox",
+      "class": 1,
+      "key": "mean_i",
+      "estimate": -0.48180987,
+      "se": 0.11307159
+    },
+    {
+      "run": "zip2nox",
+      "class": 1,
+      "key": "mean_s",
+      "estimate": 0.21711226,
+      "se": 0.20706805
+    },
+    {
+      "run": "zip2nox",
+      "class": 1,
+      "key": "inflation",
+      "estimate": -0.73739571,
+      "se": 0.098477738
+    },
+    {
+      "run": "zip2nox",
+      "class": 1,
+      "key": "variance_i",
+      "estimate": 0.62993894,
+      "se": 0.084263825
+    },
+    {
+      "run": "zip2nox",
+      "class": 2,
+      "key": "mean_i",
+      "estimate": 0.041223198,
+      "se": 0.11489694
+    },
+    {
+      "run": "zip2nox",
+      "class": 2,
+      "key": "mean_s",
+      "estimate": -0.051648576,
+      "se": 0.20862199
+    },
+    {
+      "run": "zip2nox",
+      "class": 2,
+      "key": "inflation",
+      "estimate": -0.73739571,
+      "se": 0.098477738
+    },
+    {
+      "run": "zip2nox",
+      "class": 2,
+      "key": "variance_i",
+      "estimate": 0.62993894,
+      "se": 0.084263825
+    },
+    {
+      "run": "poisson2",
+      "class": 1,
+      "key": "i_on_x",
+      "estimate": -0.0044924223,
+      "se": 0.11100393
+    },
+    {
+      "run": "poisson2",
+      "class": 1,
+      "key": "mean_s",
+      "estimate": 0.19647114,
+      "se": 0.14540838
+    },
+    {
+      "run": "poisson2",
+      "class": 1,
+      "key": "mean_i",
+      "estimate": -0.9065676,
+      "se": 0.1158439
+    },
+    {
+      "run": "poisson2",
+      "class": 1,
+      "key": "variance_i",
+      "estimate": 0.70139065,
+      "se": 0.085234171
+    },
+    {
+      "run": "poisson2",
+      "class": 2,
+      "key": "i_on_x",
+      "estimate": 0.11573283,
+      "se": 0.15004105
+    },
+    {
+      "run": "poisson2",
+      "class": 2,
+      "key": "mean_s",
+      "estimate": -0.16075247,
+      "se": 0.14693403
+    },
+    {
+      "run": "poisson2",
+      "class": 2,
+      "key": "mean_i",
+      "estimate": -0.20682879,
+      "se": 0.18675848
+    },
+    {
+      "run": "poisson2",
+      "class": 2,
+      "key": "variance_i",
+      "estimate": 0.70139065,
+      "se": 0.085234171
+    },
+    {
+      "run": "zip2",
+      "class": 1,
+      "key": "i_on_x",
+      "estimate": 0.011087098,
+      "se": 0.10964051
+    },
+    {
+      "run": "zip2",
+      "class": 1,
+      "key": "mean_s",
+      "estimate": 0.21688928,
+      "se": 0.20707131
+    },
+    {
+      "run": "zip2",
+      "class": 1,
+      "key": "inflation",
+      "estimate": -0.73581313,
+      "se": 0.098433386
+    },
+    {
+      "run": "zip2",
+      "class": 1,
+      "key": "mean_i",
+      "estimate": -0.48688193,
+      "se": 0.13101537
+    },
+    {
+      "run": "zip2",
+      "class": 1,
+      "key": "variance_i",
+      "estimate": 0.6253249,
+      "se": 0.083868905
+    },
+    {
+      "run": "zip2",
+      "class": 2,
+      "key": "i_on_x",
+      "estimate": 0.15813855,
+      "se": 0.14673768
+    },
+    {
+      "run": "zip2",
+      "class": 2,
+      "key": "mean_s",
+      "estimate": -0.052299555,
+      "se": 0.20878306
+    },
+    {
+      "run": "zip2",
+      "class": 2,
+      "key": "inflation",
+      "estimate": -0.73581313,
+      "se": 0.098433386
+    },
+    {
+      "run": "zip2",
+      "class": 2,
+      "key": "mean_i",
+      "estimate": 0.20870141,
+      "se": 0.19203316
+    },
+    {
+      "run": "zip2",
+      "class": 2,
+      "key": "variance_i",
+      "estimate": 0.6253249,
+      "se": 0.083868905
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-membership-separation-counts-mplus.py",
+    "generated_at": "2026-12-21T20:26:02+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/growth-integrated-ex8.5a.dat",
+        "sha256": "969dda2ae6a85725606027ad893618258d53e14bba9c85af720c7bd3c52cb174"
+      }
+    ],
+    "source": "equivalence/membership-separation-counts/mplus/*.out and *.res: Mplus 9.1.1, TYPE = MIXTURE, ALGORITHM = INTEGRATION (15 points), ESTIMATOR = ML, STARTS = 400 100, the first 300 rows of the data"
+  }
+}
