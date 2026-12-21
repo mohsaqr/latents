@@ -653,7 +653,16 @@ marks <- regmatches(part[rows], regexpr("`[+]+( P+)?`", part[rows]))
 regmatches(part[rows], regexpr("`[+]+( P+)?`", part[rows])) <-
   vapply(strsplit(gsub("`", "", marks), " "), function(x) paste(breakable(x), collapse = " "),
          character(1))
-cat(part, sep = "\n")
+# The widths of the columns follow the dashes under the header: the function
+# names need the most room.
+dashes <- c(32, 7, 7, 7, 8, 13, 8, 7, 8, 7, 6, 11)
+rule <- grep("^\\|[-|]+\\|$", part)[[1L]]
+part[[rule]] <- paste0("|", paste(strrep("-", dashes), collapse = "|"), "|")
+small <- knitr::is_latex_output()
+if (small) cat("\\footnotesize\n\n")
+cat(part[seq_len(grep("^## Legend", part) - 1L)], sep = "\n")
+if (small) cat("\n\\normalsize\n\n")
+cat(part[grep("^## Legend", part):length(part)], sep = "\n")
 ```
 
 # References
