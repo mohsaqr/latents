@@ -928,7 +928,12 @@ lca <- function(data, vars, n_classes, ..., known_class = NULL,
 #'   (also [summary()]) has one row per criterion and scope: `criterion`,
 #'   `among` (`"all"`, or a distribution: the candidate that criterion
 #'   prefers among the candidates of that distribution), `candidate`,
-#'   `n_profiles`, `distribution`, `model` and `value`. [plot()] draws BIC
+#'   `n_profiles`, `distribution`, `model`, `value` and `unfinished_below`. The
+#'   choice is among the converged candidates; a candidate that ran out of
+#'   iterations has criteria above their final values, and `unfinished_below`
+#'   names the lowest one that is below the chosen value all the same (the
+#'   chosen candidate is then not the best of its scope; raise `max_iter`),
+#'   `NA` when there is none. [plot()] draws BIC
 #'   against the number of profiles, a line per distribution, and
 #'   [get_candidate()] returns one fit by its name.
 #' @section Conditions:

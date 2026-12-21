@@ -92,7 +92,12 @@ candidate), \code{converged}, \code{n_best_replicated} and \code{error}. \code{\
 (also \code{\link[=summary]{summary()}}) has one row per criterion and scope: \code{criterion},
 \code{among} (\code{"all"}, or a distribution: the candidate that criterion
 prefers among the candidates of that distribution), \code{candidate},
-\code{n_profiles}, \code{distribution}, \code{model} and \code{value}. \code{\link[=plot]{plot()}} draws BIC
+\code{n_profiles}, \code{distribution}, \code{model}, \code{value} and \code{unfinished_below}. The
+choice is among the converged candidates; a candidate that ran out of
+iterations has criteria above their final values, and \code{unfinished_below}
+names the lowest one that is below the chosen value all the same (the
+chosen candidate is then not the best of its scope; raise \code{max_iter}),
+\code{NA} when there is none. \code{\link[=plot]{plot()}} draws BIC
 against the number of profiles, a line per distribution, and
 \code{\link[=get_candidate]{get_candidate()}} returns one fit by its name.
 }

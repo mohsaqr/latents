@@ -211,7 +211,8 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
   if (length(unfinished) > 0L) {
     warning(warningCondition(sprintf(paste(
       "%d of %d candidates did not converge within `max_iter` iterations and are left out of",
-      "get_best(): %s. Raise `max_iter`."), length(unfinished), nrow(table),
+      "get_best(), whose `unfinished_below` names one that is lower than the candidate chosen",
+      "all the same: %s. Raise `max_iter`."), length(unfinished), nrow(table),
       paste(unfinished, collapse = ", ")), class = "latents_no_converge", call = NULL))
   }
   structure(list(table = table, fits = fits, vars = vars, n_observations = nrow(data),
@@ -223,28 +224,45 @@ utils::globalVariables(c("n_profiles", "bic", "distribution", "model"))
 #'
 #' Over the whole grid, and within each distribution: the second is the
 #' over-extraction check, the number of profiles each distribution prefers.
+#' The choice is among the converged candidates. A candidate that ran out of
+#' iterations has a log likelihood below its maximum, so its criteria are
+#' above their final values: when one is lower than the chosen value all the
+#' same, the chosen candidate is not the best of its scope, and
+#' `unfinished_below` names the lowest such candidate.
 #'
 #' @param x A `latents_distribution_enumeration`.
 #' @return A data frame, one row per criterion and scope.
 #' @noRd
 .lpa_distribution_best <- function(x) {
   table <- x$table
-  usable <- table[!is.na(table$converged) & table$converged, , drop = FALSE]
+  fitted <- !is.na(table$converged)
+  usable <- table[fitted & table$converged, , drop = FALSE]
+  pending <- table[fitted & !table$converged, , drop = FALSE]
   scopes <- c("all", x$distributions)
   criteria <- c("aic", "bic", "sabic")
+  inside <- function(part, scope) {
+    if (identical(scope, "all")) part else part[part$distribution == scope, , drop = FALSE]
+  }
   rows <- lapply(scopes, function(scope) {
-    within <- if (identical(scope, "all")) usable else
-      usable[usable$distribution == scope, , drop = FALSE]
+    within <- inside(usable, scope)
+    open <- inside(pending, scope)
     do.call(rbind, lapply(criteria, function(criterion) {
+      chosen <- if (nrow(within) == 0L) Inf else min(within[[criterion]])
+      lower <- open[open[[criterion]] < chosen, , drop = FALSE]
+      unfinished_below <- if (nrow(lower) == 0L) NA_character_ else {
+        lower$candidate[[which.min(lower[[criterion]])]]
+      }
       if (nrow(within) == 0L) {
         return(data.frame(criterion = criterion, among = scope, candidate = NA_character_,
                           n_profiles = NA_integer_, distribution = NA_character_,
-                          model = NA_character_, value = NA_real_))
+                          model = NA_character_, value = NA_real_,
+                          unfinished_below = unfinished_below))
       }
       at <- which.min(within[[criterion]])
       data.frame(criterion = criterion, among = scope, candidate = within$candidate[at],
                  n_profiles = within$n_profiles[at], distribution = within$distribution[at],
-                 model = within$model[at], value = within[[criterion]][at])
+                 model = within$model[at], value = within[[criterion]][at],
+                 unfinished_below = unfinished_below)
     }))
   })
   best <- do.call(rbind, rows)
@@ -315,12 +333,19 @@ print.latents_distribution_enumeration <- function(x, digits = NULL, ...) {
                      "converged", "n_best_replicated")]
   print(.latents_result(shown), digits = digits, row.names = FALSE)
   best <- .lpa_distribution_best(x)
-  best <- best[best$criterion == "bic" & !is.na(best$candidate), , drop = FALSE]
+  best <- best[best$criterion == "bic", , drop = FALSE]
+  open <- best[!is.na(best$unfinished_below), , drop = FALSE]
+  best <- best[!is.na(best$candidate), , drop = FALSE]
   if (nrow(best) > 0L) {
     cat("\nLowest BIC:\n")
     cat(sprintf("  %-12s %s (%d profile%s, BIC %.2f)\n",
                 ifelse(best$among == "all", "all", best$among), best$candidate, best$n_profiles,
                 ifelse(best$n_profiles == 1L, "", "s"), best$value), sep = "")
+  }
+  if (nrow(open) > 0L) {
+    cat("\nNot converged, and lower in BIC than the candidate chosen all the same",
+        "(raise `max_iter`):\n")
+    cat(sprintf("  %-12s %s\n", open$among, open$unfinished_below), sep = "")
   }
   failed <- !is.na(x$table$error)
   if (any(failed)) {

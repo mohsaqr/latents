@@ -100,7 +100,7 @@ test_that("get_best() names the lowest converged candidate overall and within ea
   table <- get_candidates(grid)
   best <- get_best(grid)
   expect_named(best, c("criterion", "among", "candidate", "n_profiles", "distribution", "model",
-                       "value"))
+                       "value", "unfinished_below"))
   expect_identical(best$among, rep(c("all", "skew_t", "normal"), each = 3L))
   expect_identical(best$criterion, rep(c("aic", "bic", "sabic"), 3L))
   invisible(lapply(seq_len(nrow(best)), function(row) {
@@ -109,6 +109,13 @@ test_that("get_best() names the lowest converged candidate overall and within ea
     expect_identical(best$value[[row]], min(within[[best$criterion[[row]]]]))
     expect_identical(best$candidate[[row]],
                      within$candidate[[which.min(within[[best$criterion[[row]]]])]])
+    # `unfinished_below`: the lowest unfinished candidate under the chosen value.
+    open <- table[!table$converged & (scope == "all" | table$distribution == scope), ]
+    open <- open[open[[best$criterion[[row]]]] < best$value[[row]], ]
+    expect_identical(best$unfinished_below[[row]],
+                     if (nrow(open) == 0L) NA_character_ else {
+                       open$candidate[[which.min(open[[best$criterion[[row]]]])]]
+                     })
   }))
   expect_identical(as.data.frame(summary(grid)), as.data.frame(best))
   # Invariant: the order of `distribution` moves rows, not numbers.
@@ -243,7 +250,14 @@ test_that("candidates out of iterations are named in one warning and left out of
   table <- get_candidates(grid)
   expect_identical(table$converged, rep(FALSE, 4L))
   expect_false(anyNA(table$log_likelihood))
-  expect_true(all(is.na(get_best(grid)$candidate)))
+  best <- get_best(grid)
+  expect_true(all(is.na(best$candidate)))
+  # With no converged candidate, the lowest unfinished one of each scope is named.
+  expect_identical(best$unfinished_below, vapply(seq_len(nrow(best)), function(row) {
+    within <- table[best$among[[row]] == "all" | table$distribution == best$among[[row]], ]
+    within$candidate[[which.min(within[[best$criterion[[row]]]])]]
+  }, character(1)))
+  expect_output(print(grid), "Not converged, and lower in BIC")
   expect_warning(
     enumerate_lpa(data, grid_vars, n_profiles = 1:2, model = "VVI",
                   distribution = c("skew_normal", "skew_t"), n_starts = 1, seed = 3, max_iter = 2),
@@ -262,4 +276,35 @@ test_that("the grid's plot is BIC by profiles with a line per distribution", {
   expect_warning(plot(grid, what = "aic"), class = "latents_unused_argument")
   # The verbs of the other grids say what this grid is, by class.
   expect_error(plot_enumeration(grid), class = "latents_bad_argument")
+})
+
+test_that("an unfinished candidate below the chosen one is named, and none when all converged", {
+  # Two separated skew-normal groups: every candidate converges in the default
+  # iterations; with five iterations no skew-normal candidate does, and the
+  # two-profile one is already far below the one-profile one in BIC.
+  set.seed(4)
+  half <- abs(rnorm(300))
+  data <- data.frame(a = rep(c(0, 9), each = 150L) + 2 * half + rnorm(300, sd = 0.5),
+                     b = rep(c(0, -9), each = 150L) + 1.5 * half + rnorm(300, sd = 0.5))
+  finished <- enumerate_lpa(data, c("a", "b"), n_profiles = 1:2, model = "VVI",
+                            distribution = c("normal", "skew_normal"), n_starts = 2, seed = 1)
+  expect_true(all(get_candidates(finished)$converged))
+  expect_true(all(is.na(get_best(finished)$unfinished_below)))
+  expect_warning(
+    cut <- enumerate_lpa(data, c("a", "b"), n_profiles = 1:2, model = "VVI",
+                         distribution = c("normal", "skew_normal"), n_starts = 1, seed = 1,
+                         max_iter = 5),
+    "unfinished_below", class = "latents_no_converge")
+  table <- get_candidates(cut)
+  best <- get_best(cut)
+  bic <- best[best$criterion == "bic", ]
+  skewed <- table[table$distribution == "skew_normal", ]
+  expect_identical(skewed$converged, c(FALSE, FALSE))
+  expect_true(is.na(bic$candidate[bic$among == "skew_normal"]))
+  expect_identical(bic$unfinished_below[bic$among == "skew_normal"],
+                   skewed$candidate[[which.min(skewed$bic)]])
+  expect_identical(bic$unfinished_below[bic$among == "skew_normal"], "profiles2_VVI_skew_normal")
+  # Invariant: the column never names a converged candidate, nor one above the chosen value.
+  named <- best[!is.na(best$unfinished_below), ]
+  expect_false(any(table$converged[match(named$unfinished_below, table$candidate)]))
 })
