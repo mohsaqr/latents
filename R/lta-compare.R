@@ -633,6 +633,31 @@
                                 if (length(unknown) == 1L) "is" else "are"),
                         class = "latents_bad_argument", call = NULL))
   }
+  # A sampling design (R/survey-design.R) changes the variance only: the
+  # candidates are fitted without it, to the rows of the subpopulation when
+  # one is named, and each is given the design afterwards, as lta() does.
+  if (!is.null(extra$replicate_weights) || !is.null(extra$replicate_scale)) {
+    stop(errorCondition(paste(
+      "`enumerate_classes()` does not take `replicate_weights`: they give the",
+      "covariance of one model's estimates, and the candidates are compared on",
+      "their likelihoods. Pass them to lta() for the model chosen."),
+      class = "latents_bad_argument", call = NULL))
+  }
+  design <- extra[intersect(names(extra), c("strata", "fpc", "subpopulation"))]
+  design <- design[!vapply(design, is.null, logical(1))]
+  sampled_data <- data
+  domain <- NULL
+  if (length(design) > 0L) {
+    domain <- .latents_design_columns(data, design$strata, design$fpc,
+                                      design$subpopulation)
+    if (!is.null(extra$random_logits)) .latents_refuse_design("`random_logits`")
+    if (any(n_group_classes != 1)) {
+      .latents_refuse_design(
+        "more than one group class (the design is that of `n_group_classes = 1`)")
+    }
+    if (!is.null(domain)) data <- sampled_data[domain, , drop = FALSE]
+  }
+  fitted_extra <- extra[setdiff(names(extra), c("strata", "fpc", "subpopulation"))]
   if (!is.null(extra$known_class)) {
     stop(errorCondition(paste(
       "`enumerate_classes()` does not enumerate transition models with",
@@ -681,7 +706,7 @@
     list(candidate = i, arguments = c(
       list(data = data, vars = vars, id = id, time = time,
            n_profiles = grid$n_profiles[i], n_group_classes = grid$n_group_classes[i],
-           seed = seed, model = model_i, call = fit_call), extra))
+           seed = seed, model = model_i, call = fit_call), fitted_extra))
   })
   .latents_pool_progress(verbose, "Preparing %s on %s.",
                          .latents_count(length(indices), "candidate"),
@@ -749,7 +774,9 @@
     warnings <- vapply(Filter(function(condition) inherits(condition, "warning"),
                                conditions), conditionMessage, character(1))
     failed <- inherits(final$value, "error")
-    fit <- if (failed) NULL else final$value
+    fit <- if (failed) NULL else if (length(design) == 0L) final$value else
+      .lta_attach_design(final$value, sampled_data, design$strata, design$fpc,
+                         design$subpopulation, domain, extra$cluster)
     error_text <- if (failed) conditionMessage(final$value) else NA_character_
     # Weighted for a weighted fit, as every other classification estimate is.
     entropy <- if (is.null(fit)) NA_real_ else

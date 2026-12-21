@@ -41,7 +41,10 @@ left out.}
 \item{...}{Further arguments for \code{\link[=fmm]{fmm()}}, used for every candidate: the
 switches above, or the controls \code{n_starts}, \code{seed}, \code{max_iter}, \code{tol},
 \code{min_variance}, \code{missing}, \code{weights}, \code{search}, \code{n_screen},
-\code{screen_iter}, \code{select_start}, \code{boundary}, \code{acceleration} and \code{cores}.}
+\code{screen_iter}, \code{select_start}, \code{boundary}, \code{acceleration} and \code{cores};
+and the sampling design \code{strata}, \code{fpc} and \code{subpopulation}, which every
+candidate then carries (its estimates from the rows of the
+subpopulation, its standard errors design-based).}
 }
 \value{
 An object of class \code{multilpa_enumeration}, as \code{\link[=enumerate_classes]{enumerate_classes()}}

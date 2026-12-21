@@ -42,7 +42,10 @@
 #' @param ... Further arguments for [fmm()], used for every candidate: the
 #'   switches above, or the controls `n_starts`, `seed`, `max_iter`, `tol`,
 #'   `min_variance`, `missing`, `weights`, `search`, `n_screen`,
-#'   `screen_iter`, `select_start`, `boundary`, `acceleration` and `cores`.
+#'   `screen_iter`, `select_start`, `boundary`, `acceleration` and `cores`;
+#'   and the sampling design `strata`, `fpc` and `subpopulation`, which every
+#'   candidate then carries (its estimates from the rows of the
+#'   subpopulation, its standard errors design-based).
 #' @return An object of class `multilpa_enumeration`, as [enumerate_classes()]
 #'   returns. [get_candidates()] (also [as.data.frame()]) gives one row per
 #'   candidate with its log likelihood, information criteria, entropy,
@@ -99,7 +102,10 @@ enumerate_fmm <- function(data, vars, n_profiles = 1:4, n_factors = 1, model = N
                         class = "latents_bad_argument", call = NULL))
   }
   switch_names <- c("loadings", "variance_model", "intercepts", "factor_variances")
-  refused <- setdiff(names(extra), c(switch_names, .latents_factor_controls()))
+  # The sampling design of the candidates (`strata`, `fpc`, `subpopulation`)
+  # is that of enumerate_classes(), which fits them.
+  refused <- setdiff(names(extra), c(switch_names, .latents_factor_controls(),
+                                     "strata", "fpc", "subpopulation"))
   if (length(refused) > 0L) {
     stop(errorCondition(sprintf(
       "`enumerate_fmm()` does not take %s; it takes the switches and controls of fmm().",

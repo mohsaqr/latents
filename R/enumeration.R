@@ -377,6 +377,13 @@ enumerate_classes <- function(data, vars, id, n_profiles = 1:4,
       if (length(unknown_arguments) == 1L) "is" else "are", hint),
       class = "latents_bad_argument", call = NULL))
   }
+  if (!is.null(extra$replicate_weights) || !is.null(extra$replicate_scale)) {
+    stop(errorCondition(paste(
+      "`enumerate_classes()` does not take `replicate_weights`: they give the",
+      "covariance of one model's estimates, and the candidates are compared on",
+      "their likelihoods. Pass them to multilpa(), lpa() or lca() for the model",
+      "chosen."), class = "latents_bad_argument", call = NULL))
+  }
   # A sampling design changes the variance only: the candidates are fitted
   # without it, as multilpa() fits them, and given it afterwards.
   strata <- extra$strata

@@ -240,6 +240,13 @@ enumerate_regressions <- function(formula, data, n_classes = 1:4,
       "Leave `bootstrap` at 0 and compare the models on BIC."), without_draws),
       class = "latents_bad_argument", call = NULL))
   }
+  if (!is.null(arguments$replicate_weights) || !is.null(arguments$replicate_scale)) {
+    stop(errorCondition(paste(
+      "enumerate_regressions() does not take `replicate_weights`: they give the",
+      "covariance of one model's estimates, and the candidates are compared on",
+      "their likelihoods. Pass them to mixture_regression() for the model chosen."),
+      class = "latents_bad_argument", call = NULL))
+  }
   if (any(c("n_classes", "n_group_classes", "vcov_type") %in% names(arguments))) {
     stop(errorCondition(paste(
       "Pass the class counts as `n_classes` and `n_group_classes` of",
