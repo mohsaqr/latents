@@ -836,8 +836,14 @@ mixture_regression <- function(formula, data, n_classes,
       # and its stopping rules do not depend on the outcome's units (G2).
       standard <- .growth_standardize(spec)
       .growth_check_covariance_design(standard$spec)
+      # A replicate of a fit with replicate weights has one start, the fit's
+      # estimates in this fit's standard coordinates (R/replicate-weights.R).
+      warm <- if (is.null(known) && identical(residual_correlation, "none")) {
+        .growth_replicate_start(spec, standard)
+      }
       fit <- .mixture_with_seed(seed, .growth_fit(
-        standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search))
+        standard$spec, as.integer(n_starts), as.integer(max_iter), tol, select_start, search,
+        start = warm))
       if (!identical(residual_correlation, "none")) {
         # The model without the process places the classes; the process is then
         # estimated with everything else (growth-mixture-correlated.R).
@@ -883,7 +889,10 @@ mixture_regression <- function(formula, data, n_classes,
     # them, sees the units of positive weight only (as the growth mixture does).
     # Its posterior is then restored from the selected estimates.
     carrying <- .mixture_carrying_spec(spec)
-    results <- .mixture_with_seed(seed, .mixture_run_starts(
+    # A replicate of a fit with replicate weights has one start, the fit's
+    # estimates (R/replicate-weights.R).
+    warm <- if (is.null(known)) .mixture_replicate_start(carrying, as.integer(max_iter), tol)
+    results <- if (!is.null(warm)) list(warm) else .mixture_with_seed(seed, .mixture_run_starts(
       carrying, as.integer(n_starts), as.integer(max_iter), tol, search))
     fit <- .mixture_select(carrying, results, select_start,
                           tie = tol * max(1, .mixture_observed(carrying)))

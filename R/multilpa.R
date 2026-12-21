@@ -2167,6 +2167,18 @@ multilpa <- function(data, vars, id, n_profiles,
                                     covariance_model, n_categories, min_probability,
                                     categorical, encoded$levels)
   }
+  # A replicate of a fit with replicate weights starts from that fit's
+  # estimates, once (R/replicate-weights.R).
+  if (is.null(start)) {
+    start <- .multilpa_replicate_start(
+      vars, n_profiles, n_group_classes, !is.null(.factor_structure),
+      eligible = length(c(ordinal, count, censored, positive, proportion)) == 0L &&
+        length(direct_effects) == 0L && !isTRUE(noise) && !known && length(fixed) == 0L,
+      validate = \(values) .multilpa_validate_start(
+        values, n_profiles, n_group_classes, ncol(x), variance_model, min_variance,
+        covariance_model, n_categories, min_probability, categorical, encoded$levels))
+    if (!is.null(start)) n_starts <- 1L
+  }
   .latents_local_seed(seed)
   # Center to reduce cancellation in weighted means when indicators have large
   # offsets. This is a translation, with no density Jacobian or scale change.

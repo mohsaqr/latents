@@ -269,11 +269,11 @@
 #' @return The fitted `latents_growth_mixture` object (without inference).
 #' @noRd
 .growth_fit <- function(spec, n_starts, max_iter, tol, select_start,
-                        search = c("informed", "random")) {
+                        search = c("informed", "random"), start = NULL) {
   search <- match.arg(search)
   if (!is.null(spec$sampling_weights) && any(spec$sampling_weights <= 0)) {
     fit <- .growth_fit(.growth_carrying_spec(spec), n_starts, max_iter, tol, select_start,
-                       search)
+                       search, start)
     fit$spec <- spec
     fit$stats <- .growth_statistics(spec)
     fit$expectation <- .growth_expectation(spec, fit$stats, fit$params)
@@ -291,18 +291,24 @@
   # (With occasion variances, the seeds share one variance or keep one per
   # class: the model without random effects has no occasions.)
   seed_spec <- .growth_seed_spec(spec)
-  seeds <- .mixture_run_starts(seed_spec, n_starts, min(max_iter, 200L), 1e-6, search)
-  informed <- vapply(seeds, function(seed) identical(seed$kind, "informed"), logical(1))
-  trajectories <- .growth_trajectory_seed(seed_spec)
-  trajectories$kind <- "trajectories"
-  seeds <- c(seeds[!informed], list(trajectories), seeds[informed])
+  # Given `start` (a replicate's: the full-sample estimates), that is the one
+  # start.
+  given <- start
+  seeds <- if (!is.null(given)) list(list(kind = "trajectories")) else {
+    seeds <- .mixture_run_starts(seed_spec, n_starts, min(max_iter, 200L), 1e-6, search)
+    informed <- vapply(seeds, function(seed) identical(seed$kind, "informed"), logical(1))
+    trajectories <- .growth_trajectory_seed(seed_spec)
+    trajectories$kind <- "trajectories"
+    c(seeds[!informed], list(trajectories), seeds[informed])
+  }
   kinds <- vapply(seeds, `[[`, character(1), "kind")
   screening <- min(max_iter, 50L)
   screened <- lapply(seq_along(seeds), function(index) {
     # A start that cannot be built is kept, marked failed with its message, and
     # reported by a `latents_failed_starts` warning once the fit is selected.
-    start <- tryCatch(.growth_start(spec, stats, seeds[[index]], first = index == 1L),
-                      error = function(e) e)
+    start <- if (!is.null(given)) given else
+      tryCatch(.growth_start(spec, stats, seeds[[index]], first = index == 1L),
+               error = function(e) e)
     if (inherits(start, "error")) {
       return(list(failed = conditionMessage(start)))
     }

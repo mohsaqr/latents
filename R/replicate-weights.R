@@ -77,9 +77,13 @@
   stopifnot("the coefficients of a fit have distinct names" =
               !is.null(names(reference)) && anyDuplicated(names(reference)) == 0L)
   drawn <- lapply(replicate_weights, \(column) {
-    replicate <- tryCatch(refit(column), error = \(condition) {
+    # The fit is offered to the engine as the replicate's starting point
+    # (`.latents_replicate_offer()`): one start from the full-sample
+    # estimates, continued to convergence.
+    started <- tryCatch(.latents_replicate_refit(fit, refit, column), error = \(condition) {
       failed(column, sprintf("failed (%s)", conditionMessage(condition)))
     })
+    replicate <- started$fit
     if (!isTRUE(replicate$converged)) failed(column, "did not converge")
     values <- tryCatch(estimates(replicate, fit), error = \(condition) {
       failed(column, sprintf("could not be matched to the fit (%s)",
@@ -91,7 +95,8 @@
       failed(column, "has other parameters than the fit (a category without weight)")
     }
     list(values = unname(values[names(reference)]),
-         unconstrained = unname(other[names(attr(reference, "unconstrained"))]))
+         unconstrained = unname(other[names(attr(reference, "unconstrained"))]),
+         warm = started$warm, agreement = attr(values, "agreement") %||% NA_real_)
   })
   bind <- function(element, names) {
     structure(do.call(rbind, lapply(drawn, `[[`, element)),
@@ -103,6 +108,26 @@
   design$replicate_weights <- replicate_weights
   design$replicate_scale <- rep_len(replicate_scale, length(replicate_weights))
   design$replicates <- bind("values", names(reference))
+  # How the replicates were started: from the full-sample estimates, or with
+  # the starts of the fit where its engine cannot be started from estimates.
+  design$replicate_start <- if (all(vapply(drawn, `[[`, logical(1), "warm"))) "estimates" else
+    "starts"
+  # The share of the units a replicate puts in the class the fit puts them
+  # in, where the model's estimates report it.
+  design$replicate_agreement <- stats::setNames(
+    vapply(drawn, `[[`, numeric(1), "agreement"), replicate_weights)
+  far <- .latents_replicate_far(unname(design$replicate_agreement))
+  design$replicates_far <- replicate_weights[far]
+  if (any(far)) {
+    warning(warningCondition(sprintf(paste(
+      "%d of %d replicates ended far from the full-sample estimates (%s): they",
+      "put fewer than 85%% of the units in the class the fit puts them in. That",
+      "is a switch of class labels or another maximum of the likelihood, and",
+      "their deviations are in the replicate covariance, which is then too",
+      "large; see `replicates` and `replicate_agreement` in the fit's design."),
+      sum(far), length(far), .latents_some(replicate_weights[far])),
+      class = "latents_replicate_far", call = NULL))
+  }
   # The same replicates on the estimation scale, where a fit has one beside
   # its natural parameters (a profile model).
   if (!is.null(attr(reference, "unconstrained"))) {
@@ -127,7 +152,12 @@
   if (is.null(names(unconstrained)) || anyDuplicated(names(unconstrained)) > 0L) {
     unconstrained <- NULL
   }
-  structure(.multilpa_coefficients(aligned, "natural"), unconstrained = unconstrained)
+  same <- if (length(aligned$subject_profiles) > 0L &&
+              length(aligned$subject_profiles) == length(fit$subject_profiles)) {
+    mean(aligned$subject_profiles == fit$subject_profiles, na.rm = TRUE)
+  } else NA_real_
+  structure(.multilpa_coefficients(aligned, "natural"), unconstrained = unconstrained,
+            agreement = same)
 }
 
 #' Refit under replicate weights without repeating the fit's notices
@@ -287,4 +317,102 @@
     method = "wald", vcov_type = "replicate",
     replicates = design$replicates[, names(point), drop = FALSE]))
   result
+}
+
+# The full-sample fit, while one of its replicates is being fitted: the one
+# channel from `.latents_replicate_design()` to the engines' starts. No user
+# argument carries it, and outside a replicate's fit it is empty.
+.latents_replicate_state <- new.env(parent = emptyenv())
+
+#' Fit one replicate, offering the full-sample fit as its starting point
+#' @param fit The full-sample fit.
+#' @param refit A function of the replicate's column name returning its fit.
+#' @param column The column of replicate weights.
+#' @return A list: `fit`, the replicate's fit, and `warm`, whether its engine
+#'   started it from the full-sample estimates.
+#' @noRd
+.latents_replicate_refit <- function(fit, refit, column) {
+  .latents_replicate_state$fit <- fit
+  .latents_replicate_state$taken <- FALSE
+  on.exit({
+    .latents_replicate_state$fit <- NULL
+    .latents_replicate_state$taken <- FALSE
+  }, add = TRUE)
+  replicate <- refit(column)
+  list(fit = replicate, warm = isTRUE(.latents_replicate_state$taken))
+}
+
+#' The full-sample fit a replicate may start from
+#'
+#' An engine asks for it where it builds its starts, and calls
+#' `.latents_replicate_taken()` once it has made its one start from the fit:
+#' a fit nested in the replicate's (a start from another model) then finds
+#' nothing.
+#' @param class The class a fit of this engine has first.
+#' @return The fit, or `NULL` outside a replicate's fit, after the offer was
+#'   taken, or when the fit is another engine's.
+#' @noRd
+.latents_replicate_warm <- function(class) {
+  fit <- .latents_replicate_state$fit
+  if (is.null(fit) || isTRUE(.latents_replicate_state$taken) ||
+      !identical(class(fit)[1L], class)) return(NULL)
+  fit
+}
+
+#' Record that the replicate was started from the full-sample estimates
+#' @return `NULL`, invisibly.
+#' @noRd
+.latents_replicate_taken <- function() {
+  .latents_replicate_state$taken <- TRUE
+  invisible(NULL)
+}
+
+#' The replicates that ended far from the full-sample fit
+#'
+#' A replicate is far when it puts fewer than 85% of the units in the class
+#' the fit puts them in (classes matched): a switch of labels that the
+#' matching did not undo, or another maximum of the likelihood. With
+#' replicates started from the fit's estimates the shares seen were 0.86 and
+#' more; replicates at another maximum had 0.60 to 0.83 (a weakly identified
+#' factor mixture, mini-ci run 20261221-233424).
+#' @param agreement Each replicate's share of units in the fit's class, `NA`
+#'   where the model's estimates do not report it.
+#' @return A logical vector, one per replicate.
+#' @noRd
+.latents_replicate_far <- function(agreement) !is.na(agreement) & agreement < 0.85
+
+#' Up to five names, for a message
+#' @param names A character vector.
+#' @return One string.
+#' @noRd
+.latents_some <- function(names) {
+  paste(c(utils::head(names, 5L), if (length(names) > 5L) "..."), collapse = ", ")
+}
+
+#' A profile model's replicate start: the full-sample fit's estimates
+#' @param vars,n_profiles,n_group_classes,factor The model being fitted: its
+#'   indicators, its numbers of profiles and group classes, and whether it
+#'   has a factor structure.
+#' @param eligible Whether this model can be started from given estimates.
+#' @param validate The engine's check of a starting list, returning it in
+#'   the engine's form.
+#' @return The starting list, or `NULL`: outside a replicate's fit, for a
+#'   model that is not the fit's own, and where the fit's estimates are not
+#'   a start the engine takes (a probability at zero); the replicate then
+#'   has the starts of the fit.
+#' @noRd
+.multilpa_replicate_start <- function(vars, n_profiles, n_group_classes, factor, eligible,
+                                      validate) {
+  fit <- .latents_replicate_warm("multilpa")
+  if (is.null(fit) || !eligible || !identical(fit$vars, vars) ||
+      !identical(as.integer(fit$n_profiles), as.integer(n_profiles)) ||
+      !identical(as.integer(fit$n_group_classes %||% 1L), as.integer(n_group_classes)) ||
+      !identical(.latents_is_factor_structure(fit$covariance_structure), factor)) {
+    return(NULL)
+  }
+  start <- tryCatch(validate(unclass(starting_values(fit))),
+                    latents_bad_start = \(condition) NULL,
+                    latents_bad_argument = \(condition) NULL)
+  if (!is.null(start)) .latents_replicate_taken()
+  start
 }

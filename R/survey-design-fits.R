@@ -165,7 +165,13 @@
 #' @noRd
 .mixture_replicate_estimates <- function(replicate, fit) {
   if (inherits(fit, "latents_growth_mixture")) {
-    return(.growth_pack(replicate$spec, .growth_align_refit(fit, replicate)))
+    matched <- .growth_match_classes(fit, replicate)
+    return(structure(
+      .growth_pack(replicate$spec,
+                   .growth_permute_params(replicate$spec, replicate$params, matched$order)),
+      agreement = mean(match(max.col(matched$posterior, ties.method = "first"),
+                             matched$order) ==
+                         max.col(fit$expectation$posterior, ties.method = "first"))))
   }
   posterior <- function(x) {
     if (identical(x$spec$nesting, "group")) x$expectation$group_tau else x$expectation$tau
@@ -177,7 +183,10 @@
   stopifnot("a replicate classifies the units of the fit" =
               identical(dim(ours), dim(theirs)))
   order <- .multilpa_match_order(t(ours), t(theirs))
-  .mixture_pack(replicate$spec, .mixture_permute(replicate$spec, replicate$params, order))
+  structure(
+    .mixture_pack(replicate$spec, .mixture_permute(replicate$spec, replicate$params, order)),
+    agreement = mean(max.col(theirs[, order, drop = FALSE], ties.method = "first") ==
+                       max.col(ours, ties.method = "first")))
 }
 
 #' The stored inference of a regression or growth mixture with replicate weights
@@ -314,7 +323,13 @@
   order <- if (isTRUE(fit$perfect)) seq_len(fit$n_profiles) else
     .multilpa_match_order(.lta_profile_signature(fit, fit),
                           .lta_profile_signature(replicate, fit))
-  .lta_reorder_coefficients(stats::coef(replicate), order)
+  ours <- fit$expectation$subject_posteriors
+  theirs <- replicate$expectation$subject_posteriors
+  same <- if (!is.null(ours) && identical(dim(ours), dim(theirs))) {
+    mean(match(max.col(theirs, ties.method = "first"), order) ==
+           max.col(ours, ties.method = "first"))
+  } else NA_real_
+  structure(.lta_reorder_coefficients(stats::coef(replicate), order), agreement = same)
 }
 
 #' A general transition fit's coefficients with its profiles reordered
@@ -439,4 +454,104 @@
         call, caller, data, domain, list(weights = column))))
   }
   fit
+}
+
+#' A regression mixture's replicate start: EM from the full-sample estimates
+#' @param spec The replicate's specification (its units of positive weight).
+#' @param max_iter,tol The EM controls of the fit.
+#' @return One start's result as `.mixture_run_starts()` gives them, or
+#'   `NULL`: outside a replicate's fit, for a model with order restrictions,
+#'   and for a specification whose parameters are not the fit's.
+#' @noRd
+.mixture_replicate_start <- function(spec, max_iter, tol) {
+  fit <- .latents_replicate_warm("latents_mixture_regression")
+  if (is.null(fit) || !is.null(spec$restrictions) || is.null(fit$params)) return(NULL)
+  same <- tryCatch(identical(names(.mixture_pack(spec, fit$params)),
+                             names(.mixture_pack(fit$spec, fit$params))),
+                   error = \(condition) FALSE)
+  if (!same) return(NULL)
+  result <- .mixture_em(spec, fit$params, max_iter, tol)
+  result$stage <- "completed"
+  result$kind <- "residuals"
+  .latents_replicate_taken()
+  result
+}
+
+#' A growth mixture's replicate start: the full-sample estimates
+#' @param spec The replicate's specification, in the data's units.
+#' @param standard Its standard coordinates (`.growth_standardize()`).
+#' @return The fit's parameters in the replicate's standard coordinates, or
+#'   `NULL`: outside a replicate's fit, and for a specification whose
+#'   parameters are not the fit's.
+#' @noRd
+.growth_replicate_start <- function(spec, standard) {
+  fit <- .latents_replicate_warm("latents_growth_mixture")
+  if (is.null(fit) || is.null(fit$params)) return(NULL)
+  start <- tryCatch({
+    stopifnot(identical(names(.growth_pack(spec, fit$params)),
+                        names(.growth_pack(fit$spec, fit$params))))
+    .growth_standardize_params(fit$params, standard, spec)
+  }, error = \(condition) NULL)
+  if (!is.null(start)) .latents_replicate_taken()
+  start
+}
+
+#' A transition model's replicate start: the full-sample estimates
+#'
+#' The fit's parameters are moved to the replicate's coordinates (its own
+#' centres of the indicators, its own chart of the covariates) and placed in
+#' the form of one of its starts.
+#' @param fresh A function of a start index giving one of the replicate's
+#'   own starts, the form a start has.
+#' @param centers The replicate's centres of the continuous indicators.
+#' @param chart The replicate's chart of the designs.
+#' @return The start, or `NULL`: outside a replicate's fit, and where the
+#'   fit's parameters do not have the form of the replicate's starts.
+#' @noRd
+.lta_replicate_start <- function(fresh, centers, chart) {
+  fit <- .latents_replicate_warm("multilpa_lta")
+  if (is.null(fit)) return(NULL)
+  start <- tryCatch({
+    parameters <- .lta_parameters(fit)
+    if (length(fit$continuous) > 0L) {
+      parameters$measurement <- lapply(parameters$measurement, \(block) {
+        block$means <- sweep(block$means, 2L, fit$centers - centers, "+")
+        block
+      })
+    }
+    .latents_fill_start(fresh(1L), .lta_map_coefficients(parameters, chart, "to_chart"))
+  }, error = \(condition) NULL)
+  if (!is.null(start)) .latents_replicate_taken()
+  start
+}
+
+#' Values placed in the form of a start
+#' @param template A start: a numeric array, or a list of them (nested).
+#' @param values The same structure holding the values to start from; it may
+#'   hold more.
+#' @return `template` with every number taken from `values`; an error when a
+#'   part is absent from `values` or has another size.
+#' @noRd
+.latents_fill_start <- function(template, values) {
+  if (is.null(template)) return(NULL)
+  if (is.list(template)) {
+    keys <- if (is.null(names(template))) seq_along(template) else names(template)
+    stopifnot("a start and the estimates have the same parts" =
+                is.list(values) && (is.character(keys) || length(values) == length(template)))
+    filled <- lapply(keys, \(key) {
+      stopifnot("the estimates hold every part of a start" =
+                  is.null(template[[key]]) || !is.null(values[[key]]))
+      .latents_fill_start(template[[key]], values[[key]])
+    })
+    attributes(filled) <- attributes(template)
+    return(filled)
+  }
+  if (!is.numeric(template)) return(template)
+  stopifnot("a start and the estimates have the same sizes" =
+              is.numeric(values) && length(values) == length(template) &&
+              identical(as.integer(dim(values) %||% length(values)),
+                        as.integer(dim(template) %||% length(template))),
+            "the estimates to start from are finite" = all(is.finite(values)))
+  template[] <- values
+  template
 }

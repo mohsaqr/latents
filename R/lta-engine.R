@@ -1310,7 +1310,7 @@
   # the draws are those of preparing and running each start in turn.
   screen <- .latents_search_screen(search, n_starts, n_screen, max_iter,
                                    screen_iter = screen_iter)
-  prepare <- function(start_index) {
+  fresh <- function(start_index) {
     start <- .lta_initialize(x, groups$index, layout, designs, n_profiles,
                              n_group_classes, variance_model, min_variance,
                              start_index, codes, n_categories, min_probability,
@@ -1322,10 +1322,19 @@
     start <- .lta_start_group(start, designs$group)
     if (is.null(designs$ties)) start else .lta_project_ties(start, designs$ties)
   }
+  # A replicate of a fit with replicate weights has one start, the fit's
+  # estimates in this fit's coordinates (R/replicate-weights.R).
+  warm <- if (is.null(extra) && !perfect && is.null(designs$ties) && n_group_classes == 1L &&
+              !isTRUE(as.logical(mover_stayer))) .lta_replicate_start(fresh, centers, chart)
+  if (!is.null(warm)) {
+    n_starts <- 1L
+    screen <- NULL
+  }
+  prepare <- function(start_index) if (is.null(warm)) fresh(start_index) else warm
   initial <- .latents_prepare_starts(
     if (is.null(screen)) n_starts else screen$n_pool, prepare)
   context <- as.list(environment())
-  context[c("prepare", "initial")] <- NULL
+  context[c("prepare", "initial", "fresh", "warm")] <- NULL
   .lta_plan(context, initial, .lta_run_general_start, .lta_finalise_general,
              c("x", "codes", "layout", "designs", "occasion_of_row",
                "variance_model", "min_variance", "n_categories", "min_probability",
