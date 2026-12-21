@@ -1141,7 +1141,17 @@
 #'   per profile (Ferrari and Cribari-Neto, 2004), so that the variance is
 #'   `mean * (1 - mean) / (1 + precision)`. `get_results(fit, "proportion")`
 #'   returns them. A value outside the support of a `positive` or `proportion`
-#'   indicator is refused (`latents_bad_data`).
+#'   indicator is refused (`latents_bad_data`). A profile on one repeated
+#'   value of a proportion has no maximum (its precision and the likelihood
+#'   rise without bound), as a normal profile on one point has none: the
+#'   precision is held at a ceiling, `1 + precision` at most 1e6 times `m *
+#'   (1 - m) / v` for the indicator's mean `m` and variance `v` (the rule of
+#'   the default `min_variance`), and a fit that ends there is a boundary fit,
+#'   reported with `latents_boundary` and the `boundary` column of the starts
+#'   and of [enumerate_classes()]; `boundary = "exclude"` sets such starts
+#'   aside. Profiles with their own precisions have narrow local maxima on a
+#'   few cases besides; `search = "emEM"` looks for them, the default search
+#'   does not (see `search`).
 #' @param censored Indicators modelled as censored normal (Tobit; Tobin,
 #'   1958): a normal variable with a mean per profile, observed only within
 #'   bounds, so that a value at a bound stands for every value beyond it.
@@ -2280,7 +2290,8 @@ multilpa <- function(data, vars, id, n_profiles,
         sampling_weights[group_index]))
   plan$interior <- if (exclude_boundary) .lta_bind_context(
     .multilpa_start_interior, list(min_variance = min_variance,
-                                   parameter_constraints = parameter_constraints))
+                                   parameter_constraints = parameter_constraints,
+                                   extra = fitting_extra))
   plan$cores <- cores
   # The translation the starting values were drawn on, so a caller that
   # supplies its own values (R/known-class.R) can put them on the same scale;

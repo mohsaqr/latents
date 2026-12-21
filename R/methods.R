@@ -119,7 +119,11 @@ print.multilpa <- function(x, rows = 20L, ...) {
                 x$n_parameters,
                 x$n_parameters_with_measurement %||% x$n_parameters))
   }
-  if (x$boundary) cat("A variance is at its specified lower bound.\n")
+  if (x$boundary) {
+    cat(if (.latents_proportion_at_ceiling(x, x$extra_data)) paste(
+      "A beta precision is at its ceiling: a profile sits on one repeated value.\n") else
+      "A variance is at its specified lower bound.\n")
+  }
   if (x$small_classes) cat("An effective class membership is below one.\n")
   .latents_print_gaussian_diagnostics(.latents_relabel(x$gaussian_diagnostics, x))
   .multilpa_print_primary(x, rows = rows)

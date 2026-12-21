@@ -23,14 +23,16 @@
   })
 }
 
-#' Identify a start clear of the covariance lower bound
+#' Identify a start clear of the covariance lower bound and of the precision
+#' ceiling of a beta indicator
 #' @param attempt One completed EM attempt.
-#' @param context Forced variance-bound setting.
+#' @param context Forced variance-bound setting and prepared extra indicators.
 #' @return TRUE when the start is interior.
 #' @noRd
 .multilpa_start_interior <- function(attempt, context) {
   !.latents_variance_boundary(attempt$parameters, context$min_variance,
-                              context$parameter_constraints)
+                              context$parameter_constraints) &&
+    !.latents_proportion_at_ceiling(attempt$parameters, context$extra)
 }
 
 #' Run the starts of a prepared profile fit with the shared search
@@ -169,7 +171,9 @@
                  error = if (valid[start_index]) NA_character_ else attempt$error,
                  boundary = if (valid[start_index])
                    .latents_variance_boundary(attempt$parameters %||% attempt$state,
-                                              min_variance, parameter_constraints) else NA,
+                                              min_variance, parameter_constraints) ||
+                   .latents_proportion_at_ceiling(attempt$parameters %||% attempt$state,
+                                                  extra) else NA,
                  log_posterior = scores[start_index])[
                    c("start", "log_likelihood", if (bayes) "log_posterior",
                      "converged", "iterations", "error", "boundary")]
@@ -201,9 +205,11 @@
       .latents_censored_unsupported(extra, weighted_expectation$subject_posteriors)
     inflation_boundary <- .latents_inflation_unsupported(
       extra, weighted_expectation$subject_posteriors)
+    proportion_boundary <- .latents_proportion_at_ceiling(parameters, extra)
     boundary <- .latents_variance_boundary(parameters, min_variance, parameter_constraints) ||
       censored_boundary ||
-      inflation_boundary
+      inflation_boundary ||
+      proportion_boundary
     # Effective memberships are the counts the fit reports: weighted for a
     # weighted fit, so the flag, its warning and the printed counts agree.
     # Under `drop_empty`, the counts are of the rows and groups that were
@@ -334,6 +340,7 @@
         "one censored value inside the censoring bounds, so its censored mean",
         "runs off; this is a bound-active fit.") else
         if (inflation_boundary) .latents_inflation_unsupported_message else
+        if (proportion_boundary) .latents_proportion_ceiling_message else
         if (covariance_model == "full")
         "A covariance eigenvalue reached min_variance; this is a bound-active constrained fit." else
         "A variance reached min_variance; this is a bound-active constrained fit.",

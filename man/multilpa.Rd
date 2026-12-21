@@ -309,7 +309,16 @@ modelled as beta-distributed with one mean (logit link) and one precision
 per profile (Ferrari and Cribari-Neto, 2004), so that the variance is
 \code{mean * (1 - mean) / (1 + precision)}. \code{get_results(fit, "proportion")}
 returns them. A value outside the support of a \code{positive} or \code{proportion}
-indicator is refused (\code{latents_bad_data}).}
+indicator is refused (\code{latents_bad_data}). A profile on one repeated
+value of a proportion has no maximum (its precision and the likelihood
+rise without bound), as a normal profile on one point has none: the
+precision is held at a ceiling, \code{1 + precision} at most 1e6 times \code{m * (1 - m) / v} for the indicator's mean \code{m} and variance \code{v} (the rule of
+the default \code{min_variance}), and a fit that ends there is a boundary fit,
+reported with \code{latents_boundary} and the \code{boundary} column of the starts
+and of \code{\link[=enumerate_classes]{enumerate_classes()}}; \code{boundary = "exclude"} sets such starts
+aside. Profiles with their own precisions have narrow local maxima on a
+few cases besides; \code{search = "emEM"} looks for them, the default search
+does not (see \code{search}).}
 
 \item{censored}{Indicators modelled as censored normal (Tobit; Tobin,
 1958): a normal variable with a mean per profile, observed only within

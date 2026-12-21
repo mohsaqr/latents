@@ -324,3 +324,74 @@ test_that("print names the positive and proportion indicators and their tables",
   expect_output(print(fit), "positive gamma \\(gamma; get_results\\(x, \"positive\"\\)\\)")
   expect_output(print(fit), "proportion beta \\(beta; get_results\\(x, \"proportion\"\\)\\)")
 })
+
+# ---- The precision ceiling of a beta indicator --------------------------------
+
+# Half of the values are one repeated value: a class on them has no maximum.
+tied_proportions <- function() {
+  set.seed(1416)
+  data.frame(beta = c(rep(0.01, 60L), rbeta(60L, 0.3 * 8, 0.7 * 8)))
+}
+
+test_that("a beta profile on one repeated value ends at the ceiling and is flagged", {
+  data <- tied_proportions()
+  expect_warning(
+    fit <- lpa(data, "beta", 2L, proportion = "beta", n_starts = 5, tol = 1e-10, seed = 1),
+    class = "latents_boundary")
+  ceiling <- .latents_beta_precision_ceiling(data$beta)
+  centre <- mean(data$beta)
+  # The rule: 1 + precision is 1e6 times mean (1 - mean) / variance.
+  expect_equal(ceiling + 1, 1e6 * centre * (1 - centre) / mean((data$beta - centre)^2),
+               tolerance = 1e-12)
+  expect_true(fit$boundary)
+  expect_true(fit$converged)
+  expect_true(is.finite(fit$log_likelihood))
+  expect_equal(max(fit$proportion_precision), ceiling, tolerance = 1e-6)
+  expect_lte(max(fit$proportion_precision), ceiling)
+  starts <- get_results(fit, "starts")
+  # No start fails, and every start that reaches the ceiling says so.
+  expect_identical(fit$n_failed_starts, 0L)
+  expect_true(starts$boundary[fit$best_start])
+  expect_output(print(fit), "A beta precision is at its ceiling", fixed = TRUE)
+  # Wald inference is refused for a bound-active fit.
+  expect_error(parameter_inference(fit, data), class = "latents_boundary_fit")
+})
+
+test_that("boundary = \"exclude\" sets the starts at the ceiling aside", {
+  data <- tied_proportions()
+  expect_warning(
+    fit <- withCallingHandlers(
+      lpa(data, "beta", 2L, proportion = "beta", n_starts = 5, tol = 1e-10, seed = 1,
+          boundary = "exclude"),
+      latents_boundary = function(condition) invokeRestart("muffleWarning")),
+    class = "latents_all_starts_boundary")
+  expect_true(fit$boundary)
+})
+
+test_that("the ceiling leaves a fit that does not reach it as it was", {
+  # Invariant: the maximum of a sample with distinct values is far below the
+  # ceiling, and the solve with a ceiling is the solve without one.
+  data <- positive_two_class()
+  fit <- fit_proportion(data, 2L)
+  expect_false(fit$boundary)
+  expect_lt(max(fit$proportion_precision),
+            1e-3 * .latents_beta_precision_ceiling(data$beta))
+  weight <- fit$subject_posteriors[, 1L]
+  expect_identical(
+    .latents_positive_solve(data$beta, weight, "beta",
+                            ceiling = .latents_beta_precision_ceiling(data$beta)),
+    .latents_positive_solve(data$beta, weight, "beta"))
+})
+
+test_that("the bounded solve is the maximum of the likelihood on precision = ceiling", {
+  y <- c(rep(0.2, 30L), 0.2000001)
+  weight <- rep(1, length(y))
+  solved <- .latents_positive_solve(y, weight, "beta", ceiling = 1e5)
+  expect_identical(solved[[2L]], 1e5)
+  log_likelihood <- function(centre) {
+    sum(stats::dbeta(y, centre * 1e5, (1 - centre) * 1e5, log = TRUE))
+  }
+  best <- stats::optimize(log_likelihood, c(0.1, 0.3), maximum = TRUE, tol = 1e-12)
+  expect_equal(solved[[1L]], best$maximum, tolerance = 1e-7)
+  expect_gte(log_likelihood(solved[[1L]]), best$objective - 1e-8)
+})

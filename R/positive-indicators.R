@@ -20,6 +20,10 @@
 #   proportion  beta in the mean-precision parametrisation of Ferrari and
 #               Cribari-Neto (2004): y ~ Beta(mu phi, (1 - mu) phi), the mean
 #               estimated on the logit scale and the precision on the log scale.
+#               A profile that sits on one repeated value has no maximum (its
+#               precision runs to infinity and the likelihood with it), so the
+#               precision is held at a ceiling (`.latents_proportion_ceiling()`)
+#               and a fit that reaches it is a boundary fit.
 #
 # Parameter blocks, each profiles x indicators: `positive_shape`,
 # `positive_scale`, `positive_location` (truncated normal, in place of the
@@ -188,10 +192,79 @@
 .latents_positive_rows <- function(extra, rows) {
   if (!is.null(extra$positive)) extra$positive <- extra$positive[rows, , drop = FALSE]
   if (!is.null(extra$proportion)) {
+    extra$proportion_ceiling <- .latents_proportion_ceiling(extra)
     extra$proportion <- extra$proportion[rows, , drop = FALSE]
   }
   extra
 }
+
+#' How much more concentrated than the sample a beta profile may be
+#' @noRd
+.latents_max_concentration <- 1e6
+
+#' The largest precision of a beta sample's classes
+#'
+#' A class that holds one repeated value of a proportion (tied data: 83 of
+#' the 166 anxiety scores of `betareg::StressAnxiety` are 0.01) has a
+#' likelihood that rises without bound as its precision grows, as a normal
+#' class on one point has as its variance shrinks; `min_variance` stops the
+#' second, this ceiling the first. A beta variable with mean `m` and
+#' precision `p` has variance `m (1 - m) / (1 + p)`. The ceiling is the
+#' precision at which that variance, at the sample's mean, is
+#' `1 / .latents_max_concentration` (1e-6) of the sample's variance:
+#' `1 + p = 1e6 m (1 - m) / v`, the rule of the default `min_variance` of the
+#' continuous indicators (`.latents_resolve_min_variance()`: a millionth of
+#' the sample variance). A class a thousand times narrower than the sample
+#' is a class on tied values, not a profile, so a fit that does not reach
+#' the ceiling is the fit it was without it.
+#' @param y Values in (0, 1); `NA` allowed.
+#' @return One positive number.
+#' @noRd
+.latents_beta_precision_ceiling <- function(y) {
+  y <- y[!is.na(y)]
+  centre <- mean(y)
+  spread <- mean((y - centre)^2)
+  .latents_max_concentration * centre * (1 - centre) / spread - 1
+}
+
+#' The precision ceiling of each proportion indicator
+#'
+#' That of every row the indicators were prepared on: a subset of the rows
+#' (`.latents_positive_rows()`) carries the ceiling of the whole data in
+#' `proportion_ceiling`, as the censored floor is carried.
+#' @param extra Prepared indicators.
+#' @return One number per proportion indicator (none without any).
+#' @noRd
+.latents_proportion_ceiling <- function(extra) {
+  if (is.null(extra$proportion)) return(numeric())
+  if (!is.null(extra$proportion_ceiling)) return(extra$proportion_ceiling)
+  vapply(seq_len(ncol(extra$proportion)), function(j) {
+    .latents_beta_precision_ceiling(extra$proportion[, j])
+  }, numeric(1))
+}
+
+#' Is a beta precision at its ceiling?
+#'
+#' A boundary of the fit, as a normal variance at `min_variance` is: the
+#' profile sits on one value and its likelihood has no maximum.
+#' @param parameters Carrying `proportion_precision` (C x J), or `NULL`.
+#' @param extra Prepared indicators.
+#' @return A single logical.
+#' @noRd
+.latents_proportion_at_ceiling <- function(parameters, extra) {
+  precision <- parameters$proportion_precision
+  if (is.null(extra$proportion) || is.null(precision)) return(FALSE)
+  ceilings <- matrix(.latents_proportion_ceiling(extra), nrow(precision),
+                     ncol(precision), byrow = TRUE)
+  any(precision >= ceilings * (1 - 1e-6))
+}
+
+#' The `latents_boundary` message of a beta precision at its ceiling
+#' @noRd
+.latents_proportion_ceiling_message <- paste(
+  "A profile's beta precision reached its ceiling: the profile sits on one",
+  "repeated value of a proportion indicator, where the beta likelihood has no",
+  "maximum (it rises without bound); this is a bound-active fit.")
 
 #' Log density of a positive or proportion family, rows by profiles
 #'
@@ -217,9 +290,28 @@
     truncated_normal = stats::dnorm(matrix(y, length(y), length(first)), shape, scale,
                                     log = TRUE) -
       stats::pnorm(shape / scale, log.p = TRUE),
-    beta = lgamma(scale) - lgamma(shape * scale) - lgamma((1 - shape) * scale) +
-      (shape * scale - 1) * log_y + ((1 - shape) * scale - 1) * log1p(-y))
+    beta = {
+      out <- lgamma(scale) - lgamma(shape * scale) - lgamma((1 - shape) * scale) +
+        (shape * scale - 1) * log_y + ((1 - shape) * scale - 1) * log1p(-y)
+      # The three log gammas of a large precision cancel to a number of
+      # ordinary size and lose its last digits (about 1e-16 times the
+      # precision times its logarithm, per value); `stats::dbeta()` evaluates
+      # the same density from the binomial deviance, without the
+      # cancellation. Below this precision the two agree to rounding and the
+      # density is the one it has always been.
+      large <- scale > .latents_large_precision
+      if (any(large)) {
+        out[large] <- stats::dbeta(matrix(y, length(y), length(first))[large],
+                                   (shape * scale)[large], ((1 - shape) * scale)[large],
+                                   log = TRUE)
+      }
+      out
+    })
 }
+
+#' The beta precision above which the log density is `stats::dbeta()`'s
+#' @noRd
+.latents_large_precision <- 1e5
 
 #' Scores of a positive or proportion family in its unconstrained coordinates
 #'
@@ -447,12 +539,19 @@
 #'
 #' The log-likelihood is concave in the two shape parameters (the natural
 #' parameters of the exponential family), so Newton-Raphson with the exact
-#' Hessian and step halving climbs it monotonically.
+#' Hessian and step halving climbs it monotonically. A sample of one repeated
+#' value has no maximum: the precision (the sum of the shapes) grows at every
+#' step. Newton stops once it passes `ceiling`, and the estimate is then the
+#' maximum on `precision = ceiling` (`.latents_beta_mean_at()`), which is the
+#' constrained maximum of a concave function whenever the derivative in the
+#' precision there is not negative; were it negative (Newton overshot a
+#' maximum below the ceiling) Newton goes on from that point without the stop.
 #' @param mean_log,mean_log_other Weighted means of `log(y)` and `log(1 - y)`.
 #' @param start The starting `c(mean, precision)`.
+#' @param ceiling The largest precision; `Inf` for none.
 #' @return `c(mean, precision)`.
 #' @noRd
-.latents_beta_solve <- function(mean_log, mean_log_other, start) {
+.latents_beta_solve <- function(mean_log, mean_log_other, start, ceiling = Inf) {
   objective <- function(point) {
     lgamma(sum(point)) - sum(lgamma(point)) +
       (point[[1L]] - 1) * mean_log + (point[[2L]] - 1) * mean_log_other
@@ -461,7 +560,7 @@
   value <- objective(point)
   iteration <- 0L
   # Newton steps refine one estimate in sequence; nothing to vectorize.
-  while (iteration < 200L) {
+  while (iteration < 200L && sum(point) <= ceiling) {
     gradient <- digamma(sum(point)) - digamma(point) + c(mean_log, mean_log_other)
     if (max(abs(gradient)) <= 1e-12) break
     information <- diag(trigamma(point)) - trigamma(sum(point))
@@ -480,7 +579,35 @@
     value <- candidate_value
     iteration <- iteration + 1L
   }
-  c(point[[1L]] / sum(point), sum(point))
+  if (sum(point) <= ceiling) return(c(point[[1L]] / sum(point), sum(point)))
+  bounded <- c(.latents_beta_mean_at(mean_log, mean_log_other, ceiling), ceiling)
+  shapes <- c(bounded[[1L]], 1 - bounded[[1L]]) * ceiling
+  outward <- digamma(ceiling) - sum(shapes / ceiling * digamma(shapes)) +
+    bounded[[1L]] * mean_log + (1 - bounded[[1L]]) * mean_log_other
+  if (outward >= 0) return(bounded)
+  inside <- .latents_beta_solve(mean_log, mean_log_other, bounded, ceiling = Inf)
+  if (inside[[2L]] <= ceiling) inside else bounded
+}
+
+#' The maximum-likelihood mean of a beta sample at a given precision
+#'
+#' With the precision `p` held, the log likelihood per unit of weight is
+#' concave in the mean `m`, and its derivative, `p (digamma((1 - m) p) -
+#' digamma(m p) + mean_log - mean_log_other)`, falls from plus to minus
+#' infinity over (0, 1): one root, which Brent's method finds.
+#' @inheritParams .latents_beta_solve
+#' @param precision The precision held.
+#' @return The mean.
+#' @noRd
+.latents_beta_mean_at <- function(mean_log, mean_log_other, precision) {
+  slope <- function(centre) {
+    digamma((1 - centre) * precision) - digamma(centre * precision) +
+      mean_log - mean_log_other
+  }
+  edge <- 1e-12
+  if (slope(edge) <= 0) return(edge)
+  if (slope(1 - edge) >= 0) return(1 - edge)
+  stats::uniroot(slope, c(edge, 1 - edge), tol = 1e-15, maxiter = 1000L)$root
 }
 
 #' Weighted maximum likelihood of one profile's positive or proportion family
@@ -491,10 +618,12 @@
 #'   or `"beta"`.
 #' @param previous The profile's current pair, kept when the profile carries
 #'   no weight; `NULL` at a start.
+#' @param ceiling The largest precision of the beta family; `Inf` for none.
 #' @return The pair: shape and scale, location and scale, or mean and
 #'   precision.
 #' @noRd
-.latents_positive_solve <- function(y, weight, model, previous = NULL) {
+.latents_positive_solve <- function(y, weight, model, previous = NULL,
+                                    ceiling = Inf) {
   total <- sum(weight)
   if (!(total > 0)) {
     return(previous %||% switch(model, beta = c(0.5, 2),
@@ -526,7 +655,8 @@
       variance <- sum(weight * (y - mean_y)^2) / total
       moment <- mean_y * (1 - mean_y) / max(variance, 1e-12) - 1
       .latents_beta_solve(mean_log, sum(weight * log1p(-y)) / total,
-                          previous %||% c(mean_y, if (moment > 0) moment else 1))
+                          previous %||% c(mean_y, if (moment > 0) moment else 1),
+                          ceiling)
     })
 }
 
@@ -535,7 +665,8 @@
 #' Each profile's pair is its posterior-weighted maximum-likelihood estimate:
 #' closed form for the lognormal family, a one-dimensional Newton solve for
 #' the gamma and Weibull shapes, a two-dimensional one for the beta and the
-#' truncated normal families.
+#' truncated normal families. A beta precision is held at or below its
+#' ceiling (`.latents_proportion_ceiling()`).
 #'
 #' @param extra Prepared indicators.
 #' @param posteriors n x C posterior weights.
@@ -548,15 +679,17 @@
 .latents_positive_maximize <- function(extra, posteriors, previous) {
   n_profiles <- ncol(posteriors)
   entries <- .latents_positive_entries(extra)
+  ceilings <- .latents_proportion_ceiling(extra)
   solved <- lapply(entries, function(entry) {
     value <- extra[[entry$block]][, entry$column]
     observed <- !is.na(value)
+    ceiling <- if (identical(entry$block, "proportion")) ceilings[[entry$column]] else Inf
     vapply(seq_len(n_profiles), function(profile) {
       current <- if (is.null(previous[[entry$first]])) NULL else
         c(previous[[entry$first]][profile, entry$column],
           previous[[entry$second]][profile, entry$column])
       .latents_positive_solve(value[observed], posteriors[observed, profile],
-                              entry$model, current)
+                              entry$model, current, ceiling)
     }, numeric(2))
   })
   .latents_positive_assemble(entries, lapply(solved, function(pair) {
