@@ -442,8 +442,9 @@ subset alone.}
 sample (\code{survey::svrepdesign()}): \code{replicate_weights}
 names the columns holding one set of sampling weights per replicate,
 beside the full-sample \code{weights}, which is then required. The model is
-fitted again under each set, with the starts and controls of the fit,
-and the covariance of the estimates is \verb{sum_r scale_r (theta_r - theta) (theta_r - theta)'}, the deviations taken from the full-sample estimates
+fitted again under each set, from the fit's estimates as its one start
+(with the fit's own starts where a model takes no such start, or that
+start does not converge), and the covariance of the estimates is \verb{sum_r scale_r (theta_r - theta) (theta_r - theta)'}, the deviations taken from the full-sample estimates
 \code{theta} (\code{mse = TRUE} in \code{survey}). \code{replicate_scale} is \code{scale_r},
 one number or one per replicate, and has no default because the columns
 do not say how they were made: \code{1 / R} for balanced repeated replication
@@ -455,7 +456,10 @@ The replicate weights carry the design, so \code{strata} and \code{fpc} are not
 given with them; \code{\link[=parameter_inference]{parameter_inference()}} returns the replicate standard
 errors with Wald tests and intervals. A replicate whose fit does not
 converge or cannot be matched to the fit raises
-\code{latents_replicate_failed}.}
+\code{latents_replicate_failed}; replicates whose posterior class probabilities
+overlap the fit's by less than 0.85 on average (a label switch or another
+maximum) are counted in a \code{latents_replicate_far} warning and stay in the
+covariance.}
 
 \item{random_membership, integration_points}{\code{random_membership = TRUE} gives the groups of \code{id} a normal random effect on the profile logits, the parametric multilevel model of \link{multilevel-random}, which lists the arguments it takes: \code{n_group_classes} then defaults to 1 and \code{group_covariates} are covariates of the random effect. \code{integration_points} is its number of adaptive quadrature points (default 15).}
 

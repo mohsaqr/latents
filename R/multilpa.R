@@ -1255,8 +1255,9 @@
 #'   sample (`survey::svrepdesign()`): `replicate_weights`
 #'   names the columns holding one set of sampling weights per replicate,
 #'   beside the full-sample `weights`, which is then required. The model is
-#'   fitted again under each set, with the starts and controls of the fit,
-#'   and the covariance of the estimates is `sum_r scale_r (theta_r - theta)
+#'   fitted again under each set, from the fit's estimates as its one start
+#'   (with the fit's own starts where a model takes no such start, or that
+#'   start does not converge), and the covariance of the estimates is `sum_r scale_r (theta_r - theta)
 #'   (theta_r - theta)'`, the deviations taken from the full-sample estimates
 #'   `theta` (`mse = TRUE` in `survey`). `replicate_scale` is `scale_r`,
 #'   one number or one per replicate, and has no default because the columns
@@ -1269,7 +1270,10 @@
 #'   given with them; [parameter_inference()] returns the replicate standard
 #'   errors with Wald tests and intervals. A replicate whose fit does not
 #'   converge or cannot be matched to the fit raises
-#'   `latents_replicate_failed`.
+#'   `latents_replicate_failed`; replicates whose posterior class probabilities
+#'   overlap the fit's by less than 0.85 on average (a label switch or another
+#'   maximum) are counted in a `latents_replicate_far` warning and stay in the
+#'   covariance.
 #' @param random_membership,integration_points `random_membership = TRUE` gives the groups of `id` a normal random effect on the profile logits, the parametric multilevel model of [multilevel-random], which lists the arguments it takes: `n_group_classes` then defaults to 1 and `group_covariates` are covariates of the random effect. `integration_points` is its number of adaptive quadrature points (default 15).
 #' @param weights_within,weight_scale,weight_scale_between `weights_within` names a column of positive observation-level sampling weights (one per row, within its `id` group) for a two-level fit with two or more group classes; `weights` stays the weight of the groups. `weight_scale` scales them inside each group (Mplus `WTSCALE`): `"cluster"` (default) to sum to the group's number of rows, `"ecluster"` to its effective sample size `(sum w)^2 / sum w^2`, `"unscaled"` as given. `weight_scale_between` (Mplus `BWTSCALE`) is `"sample"` (default: group weights sum to the number of groups), `"unscaled"` or `"sample_size"` (Mplus `BWTSCALE = SAMPLE`: the products of the group weights and the scaled observation weights sum to the number of rows). The three give the same estimates and standard errors; the log likelihood, and so the information criteria, take the scale of the group weights. Covariates, `family`, `centering`, `scaling`, `prior`, `noise`, `time`, `fixed`, `constraints`, `local_dependence`, `direct_effects` and ordinal, count or censored indicators are refused (`latents_unsupported_weights`), as is a weight of zero (`latents_bad_weights`).
 #'
