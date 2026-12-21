@@ -146,6 +146,42 @@ test_that("a skew-t fit has its parameter count, its tables and its limits", {
   expect_equal(wide$log_likelihood, normal_skew$log_likelihood, tolerance = 1e-6)
 })
 
+test_that("a skew-t profile without heavy tails ends on the upper bound of its degrees of freedom", {
+  # One skewing variable and uniform errors, whose tails are lighter than
+  # normal ones: the likelihood rises in the degrees of freedom up to the
+  # bound (200), where the profile is all but skew-normal.
+  set.seed(31)
+  n <- 400L
+  half <- abs(rnorm(n))
+  data <- data.frame(a = 2 * half + runif(n, -1, 1), b = 1.5 * half + runif(n, -1, 1))
+  fit <- lpa(data, c("a", "b"), 1, distribution = "skew_t", seed = 1)
+  # The limit: the same fit with the degrees of freedom fixed far out.
+  limit <- lpa(data, c("a", "b"), 1, distribution = "skew_t", df = 1e8, seed = 1)
+  expect_true(fit$converged)
+  expect_identical(fit$parameters$df, 200)
+  # The bound keeps the fit a little below its limit, and not above it.
+  difference <- as.numeric(logLik(limit)) - as.numeric(logLik(fit))
+  expect_gt(difference, 0)
+  expect_lt(difference, 2)
+  # A fixed value at the bound is the same model with one parameter fewer.
+  fixed <- lpa(data, c("a", "b"), 1, distribution = "skew_t", df = 200, seed = 1)
+  expect_equal(as.numeric(logLik(fixed)), as.numeric(logLik(fit)), tolerance = 1e-6)
+  expect_identical(fit$n_parameters - fixed$n_parameters, 1L)
+})
+
+test_that("one skew-t profile is started from both directions of its skew", {
+  data <- skew_t_design()
+  fit <- lpa(data, c("a", "b", "c"), 1, distribution = "skew_t", seed = 1)
+  starts <- as.data.frame(fit, what = "starts")
+  expect_identical(nrow(starts), 2L)
+  expect_identical(as.numeric(logLik(fit)), max(starts$log_likelihood))
+  one <- lpa(data, c("a", "b", "c"), 1, distribution = "skew_t", n_starts = 1, seed = 1)
+  expect_identical(nrow(as.data.frame(one, what = "starts")), 1L)
+  expect_gte(as.numeric(logLik(fit)), as.numeric(logLik(one)))
+  # The first start is the single start, so more starts never lower the fit.
+  expect_identical(starts$log_likelihood[[1L]], as.numeric(logLik(one)))
+})
+
 test_that("the skew-t fit is invariant to row and column order and equivariant to scale", {
   data <- skew_t_design()
   vars <- c("a", "b", "c")

@@ -430,7 +430,8 @@
 #' @noRd
 .lpa_mixture_rows <- function(log_density, proportions) {
   joint <- log_density + rep(log(proportions), each = nrow(log_density))
-  top <- apply(joint, 1L, max)
+  # The largest term of each row (max.col() finds it without a loop in R).
+  top <- joint[cbind(seq_len(nrow(joint)), max.col(joint, ties.method = "first"))]
   row_log <- top + log(rowSums(exp(joint - top)))
   list(row_log = row_log, posteriors = exp(joint - row_log), log_likelihood = sum(row_log))
 }
@@ -512,11 +513,11 @@
   parts <- lapply(profiles, function(k) {
     .lpa_st_parts(y, parameters$means[k, ], parameters$skews[k, ], parameters$scales[[k]])
   })
-  log_likelihood <- function(df) {
-    log_density <- vapply(profiles, function(k) .lpa_st_log_density(parts[[k]], df[[k]], p),
-                          numeric(nrow(y)))
-    dim(log_density) <- c(nrow(y), length(profiles))
-    .lpa_mixture_rows(log_density, parameters$proportions)$log_likelihood
+  densities <- function(df, which) {
+    columns <- vapply(which, function(k) .lpa_st_log_density(parts[[k]], df[[k]], p),
+                      numeric(nrow(y)))
+    dim(columns) <- c(nrow(y), length(which))
+    columns
   }
   # `changed`: the profiles that take the candidate value.
   improve <- function(df, changed) {
@@ -527,9 +528,29 @@
     bracket <- c(max(design$df_bounds[[1L]], current / 1.5),
                  min(design$df_bounds[[2L]], current * 1.5))
     if (bracket[[2L]] <= bracket[[1L]]) return(df)
-    found <- stats::optimize(function(value) log_likelihood(replace(df, changed, value)),
-                             bracket, maximum = TRUE, tol = 1e-6)
-    if (is.finite(found$objective) && found$objective >= log_likelihood(df)) {
+    # Only the densities of the changed profiles depend on the candidate value.
+    log_density <- densities(df, profiles)
+    log_likelihood <- function(value) {
+      log_density[, changed] <- densities(replace(df, changed, value), changed)
+      .lpa_mixture_rows(log_density, parameters$proportions)$log_likelihood
+    }
+    at_current <- log_likelihood(current)
+    # At the upper bound with the likelihood still rising towards it (a profile
+    # without heavy tails): the value stays, and the search is not run.
+    upper <- design$df_bounds[[2L]]
+    if (current >= upper && is.finite(at_current) && at_current >= log_likelihood(0.95 * upper)) {
+      return(df)
+    }
+    found <- stats::optimize(log_likelihood, bracket, maximum = TRUE, tol = 1e-6)
+    # optimize() stops a tolerance short of the end of its bracket: the upper
+    # bound itself is taken when the likelihood there is no lower.
+    if (bracket[[2L]] >= upper && upper - found$maximum < 1e-4) {
+      at_upper <- log_likelihood(upper)
+      if (is.finite(at_upper) && at_upper >= found$objective) {
+        found <- list(maximum = upper, objective = at_upper)
+      }
+    }
+    if (is.finite(found$objective) && found$objective >= at_current) {
       replace(df, changed, found$maximum)
     } else df
   }
@@ -742,7 +763,12 @@
   .latents_local_seed(design$seed)
   # Start 1 is k-means from its best of five; the others are random partitions
   # refined by one k-means run each.
-  partitions <- if (n_profiles == 1L) list(rep(1L, nrow(y))) else {
+  # One skew-t profile has a maximum for each direction of its skew, and is
+  # started from both (the t and skew-normal fits of one profile have the one
+  # start they always had).
+  single <- rep(list(rep(1L, nrow(y))),
+                if (identical(distribution, "skew_t")) min(design$n_starts, 2L) else 1L)
+  partitions <- if (n_profiles == 1L) single else {
     lapply(seq_len(design$n_starts), function(start) {
       stats::kmeans(y, centers = n_profiles, nstart = if (start == 1L) 5L else 1L,
                     iter.max = 50L)$cluster

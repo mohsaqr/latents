@@ -94,7 +94,9 @@ degrees of freedom (Peel and McLachlan 2000), which keeps heavy tails from
 being fitted as extra profiles. A \code{"t"} fit takes \code{variance_model},
 \code{covariance_model}, \code{n_starts}, \code{max_iter}, \code{tol} and \code{seed} through \code{...},
 and \code{df}: \code{"varying"} (default; one value per profile), \code{"equal"}, or a
-number that fixes it; estimated values stay within 2 and 200. It needs
+number that fixes it; estimated values stay within 2 and 200 (a profile
+at 200 is all but normal, and its log likelihood can lie a little below
+that of the normal fit, which is the limit at infinity). It needs
 complete data and returns a fit of class \code{latents_lpa_distribution} whose
 tables are \code{"profiles"} (mean, scale, implied variance and degrees of
 freedom per profile and indicator), \code{"covariances"}, \code{"degrees_of_freedom"},
