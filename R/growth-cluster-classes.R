@@ -21,10 +21,15 @@
 # sum over its persons and classes. The two effects are integrated by the
 # product of two equally spaced rules (R/quadrature.R), each placed at the
 # cluster's posterior mean and spread by its posterior standard deviation in
-# that effect, separately for every cluster class. The search differentiates
+# that effect, separately for every cluster class. Left to the fit, the rule
+# has 31 points an effect and is doubled while doubling still moves the log
+# likelihood at the estimates by more than 1e-5: on User's Guide example
+# 10.10 one cluster of the hundred is 6e-3 off at 31 points, and 61 points
+# agree with a fixed grid of 401 by 401 to 1e-6. The search differentiates
 # the likelihood on nodes held where the placement put them at the point of
 # differentiation: on fixed nodes the likelihood is a smooth function of the
-# parameters, and the nodes move again at every new point.
+# parameters, with the gradient of `.gcc_score()`, and the nodes move again at
+# every new point.
 #
 # Reference: Muthen, B., & Asparouhov, T. (2009). Multilevel regression
 # mixture analysis. Journal of the Royal Statistical Society, Series A, 172,
@@ -42,7 +47,8 @@
 }
 
 #' The quadrature rule of each of the two cluster effects
-#' @param integration_points `NULL` (31) or an odd whole number from 5 to 101.
+#' @param integration_points `NULL` (31, the rule the fit starts from and
+#'   refines) or an odd whole number from 5 to 101.
 #' @return A rule of `.quadrature_rule()`; raises `latents_bad_argument`.
 #' @noRd
 .gcc_rule <- function(integration_points) {
@@ -152,6 +158,60 @@
          second$log_weight[, iv, drop = FALSE])
 }
 
+#' The persons-by-product-nodes terms of a block of persons
+#'
+#' @param pieces Result of `.gcr_pieces()`.
+#' @param parts Result of `.gcc_parts()`.
+#' @param shift The intercept shift of the cluster class.
+#' @param grid Result of `.gcc_grid()`.
+#' @param cluster_index Each person's cluster.
+#' @param persons The persons of the block.
+#' @return A list with `value` (the log likelihood of each person at each
+#'   product node), `joint` (a list by class: the class's part of that
+#'   likelihood, scaled by the person's reference), `total` (their sum),
+#'   `effect` (the cluster's intercept effect at the nodes of the first
+#'   effect, shift included), `u` and `v` (the persons' nodes of the two
+#'   effects) and `prior` (a list by class: the class probabilities at the
+#'   nodes of the second effect).
+#' @noRd
+.gcc_terms <- function(pieces, parts, shift, grid, cluster_index, persons) {
+  classes <- seq_len(ncol(pieces$a))
+  u <- grid$u[cluster_index[persons], , drop = FALSE]
+  v <- grid$v[cluster_index[persons], , drop = FALSE]
+  effect <- parts$tau * u + shift
+  log_density <- lapply(classes, function(k) {
+    pieces$a[persons, k] + pieces$b[persons, k] * effect - pieces$c[persons, k] * effect^2 / 2
+  })
+  scores <- lapply(classes, function(k) {
+    pieces$log_prior[persons, k] + parts$loadings[[k]] * v
+  })
+  top_score <- do.call(pmax, scores)
+  normalizer <- top_score +
+    log(Reduce(`+`, lapply(scores, function(one) exp(one - top_score))))
+  prior <- lapply(scores, function(one) exp(one - normalizer))
+  # One reference per person: its largest log density over classes and nodes.
+  top <- .multilpa_row_max(do.call(pmax, log_density))
+  joint <- lapply(classes, function(k) {
+    exp(log_density[[k]] - top)[, grid$iu, drop = FALSE] * prior[[k]][, grid$iv, drop = FALSE]
+  })
+  total <- Reduce(`+`, joint)
+  list(value = log(total) + top, joint = joint, total = total, effect = effect, u = u, v = v,
+       prior = prior)
+}
+
+#' Blocks of persons of at most two million cells a matrix
+#'
+#' A fine rule on many persons would otherwise hold several matrices of
+#' gigabytes at once.
+#' @param n_persons Number of persons.
+#' @param n_nodes Number of product nodes.
+#' @return A list of integer vectors: the persons of each block.
+#' @noRd
+.gcc_blocks <- function(n_persons, n_nodes) {
+  size <- max(1L, as.integer(2e6 %/% n_nodes))
+  unname(split(seq_len(n_persons), (seq_len(n_persons) - 1L) %/% size))
+}
+
 #' Cluster log likelihoods given the two effects, at the product nodes
 #'
 #' @param pieces Result of `.gcr_pieces()`.
@@ -165,30 +225,142 @@
 #'   the person's class probabilities given the data and the two effects).
 #' @noRd
 .gcc_conditional <- function(pieces, parts, shift, grid, cluster_index, detail = FALSE) {
+  n_clusters <- nrow(grid$u)
+  n_persons <- length(cluster_index)
+  if (detail) {
+    found <- .gcc_terms(pieces, parts, shift, grid, cluster_index, seq_len(n_persons))
+    return(list(cluster = unname(rowsum(found$value, cluster_index, reorder = TRUE)),
+                share = lapply(found$joint, function(one) {
+                  # A node where the person's likelihood vanished carries no weight.
+                  ifelse(found$total > 0, one / found$total, 0)
+                })))
+  }
+  sums <- lapply(.gcc_blocks(n_persons, length(grid$iu)), function(persons) {
+    block <- rowsum(.gcc_terms(pieces, parts, shift, grid, cluster_index, persons)$value,
+                    cluster_index[persons], reorder = TRUE)
+    out <- matrix(0, n_clusters, ncol(block))
+    out[as.integer(rownames(block)), ] <- block
+    out
+  })
+  list(cluster = Reduce(`+`, sums), share = NULL)
+}
+
+#' Posterior moments of the persons in one cluster class, on held nodes
+#'
+#' What the derivatives of the log likelihood need (Fisher's identity): with
+#' `w` the posterior weight of a product node (times the cluster's posterior
+#' probability of the cluster class), `r` the person's class probabilities
+#' given the data and the node, `e` the intercept effect and `u`, `v` the
+#' standard effects at the node, and `p` the class probabilities given the
+#' node alone.
+#' @param pieces,parts,shift,grid,cluster_index As for `.gcc_conditional()`.
+#' @param weight Clusters-by-product-nodes weights.
+#' @return A list of persons-by-classes matrices: `r` (sum of `w r`), `e1`
+#'   (`w r e`), `e2` (`w r e^2`), `u1` (`w r u`), `u2` (`w r e u`), `rv`
+#'   (`w r v`), `p` (`w p`) and `pv` (`w p v`).
+#' @noRd
+.gcc_moments <- function(pieces, parts, shift, grid, cluster_index, weight) {
   classes <- seq_len(ncol(pieces$a))
-  effect <- parts$tau * grid$u[cluster_index, , drop = FALSE] + shift
-  logit_effect <- grid$v[cluster_index, , drop = FALSE]
-  log_density <- lapply(classes, function(k) {
-    pieces$a[, k] + pieces$b[, k] * effect - pieces$c[, k] * effect^2 / 2
+  n_u <- ncol(grid$u)
+  n_v <- ncol(grid$v)
+  over_u <- function(values) rowSums(array(values, c(nrow(values), n_u, n_v)), dims = 2L)
+  over_v <- function(values) {
+    if (n_v == 1L) return(matrix(rowSums(values), ncol = 1L))
+    rowSums(aperm(array(values, c(nrow(values), n_u, n_v)), c(1L, 3L, 2L)), dims = 2L)
+  }
+  weight_v <- over_v(weight)
+  blocks <- lapply(.gcc_blocks(length(cluster_index), length(grid$iu)), function(persons) {
+    found <- .gcc_terms(pieces, parts, shift, grid, cluster_index, persons)
+    # A node where the person's likelihood vanished carries no weight.
+    scaled <- weight[cluster_index[persons], , drop = FALSE] /
+      ifelse(found$total > 0, found$total, Inf)
+    node_v <- weight_v[cluster_index[persons], , drop = FALSE]
+    by_class <- lapply(classes, function(k) {
+      cell <- found$joint[[k]] * scaled
+      first <- over_u(cell)
+      second <- over_v(cell)
+      c(r = list(rowSums(first)), e1 = list(rowSums(first * found$effect)),
+        e2 = list(rowSums(first * found$effect^2)), u1 = list(rowSums(first * found$u)),
+        u2 = list(rowSums(first * found$effect * found$u)),
+        rv = list(rowSums(second * found$v)),
+        p = list(rowSums(found$prior[[k]] * node_v)),
+        pv = list(rowSums(found$prior[[k]] * node_v * found$v)))
+    })
+    lapply(stats::setNames(nm = names(by_class[[1L]])), function(name) {
+      vapply(by_class, `[[`, numeric(length(persons)), name) |>
+        matrix(length(persons), length(classes))
+    })
   })
-  scores <- lapply(classes, function(k) {
-    pieces$log_prior[, k] + parts$loadings[[k]] * logit_effect
+  lapply(stats::setNames(nm = names(blocks[[1L]])), function(name) {
+    do.call(rbind, lapply(blocks, `[[`, name))
   })
-  top_score <- do.call(pmax, scores)
-  normalizer <- top_score +
-    log(Reduce(`+`, lapply(scores, function(one) exp(one - top_score))))
-  # One reference per person: its largest log density over classes and nodes.
-  top <- .multilpa_row_max(do.call(pmax, log_density))
-  joint <- lapply(classes, function(k) {
-    exp(log_density[[k]] - top)[, grid$iu, drop = FALSE] *
-      exp(scores[[k]] - normalizer)[, grid$iv, drop = FALSE]
+}
+
+#' The log likelihood and its derivatives on held nodes
+#'
+#' The derivative of the log likelihood in a coordinate is the posterior mean
+#' of the derivative of the complete-data log likelihood (Fisher's identity).
+#' The person's log density in class `k` at an intercept effect `e` is
+#' `a + b e - c e^2 / 2` (R/growth-cluster-random.R), so the coordinates of the
+#' growth engine enter through the derivatives of `a`, `b`, `c` and of the log
+#' class probabilities: central differences of `.gcr_pieces()`, which needs no
+#' quadrature, weighted by the moments of `.gcc_moments()`. The other
+#' coordinates have closed forms.
+#' @param model The model of `.gcc_fit()`.
+#' @param par The coordinates.
+#' @param location A list by cluster class of node placements, held.
+#' @return A list with `log_likelihood` and `gradient` (of the log likelihood
+#'   on those nodes, in the order of `par`).
+#' @noRd
+.gcc_score <- function(model, par, location) {
+  parts <- .gcc_parts(model, par)
+  spec <- model$spec
+  pieces <- .gcr_pieces(spec, model$stats, parts$params)
+  cluster_index <- model$cluster_index
+  index <- model$index
+  groups <- seq_len(model$n_group)
+  log_group <- .mixture_log_softmax(model$group_design, parts$group)
+  found <- lapply(groups, function(g) {
+    .gcc_integrate(function(grid) {
+      .gcc_conditional(pieces, parts, parts$shifts[[g]], grid, cluster_index)$cluster
+    }, location[[g]], model$rule, model$active)
   })
-  total <- Reduce(`+`, joint)
-  list(cluster = unname(rowsum(log(total) + top, cluster_index, reorder = TRUE)),
-       share = if (detail) lapply(joint, function(one) {
-         # A node where the person's likelihood vanished carries no weight.
-         ifelse(total > 0, one / total, 0)
-       }))
+  by_group <- log_group + vapply(found, `[[`, numeric(model$n_clusters), "log_likelihood")
+  cluster <- .latents_log_sum_exp(by_group)
+  group_posterior <- exp(by_group - cluster)
+  moments <- lapply(groups, function(g) {
+    .gcc_moments(pieces, parts, parts$shifts[[g]], found[[g]]$grid, cluster_index,
+                 found[[g]]$posterior * group_posterior[, g])
+  })
+  total <- function(name) Reduce(`+`, lapply(moments, `[[`, name))
+  responsibility <- total("r")
+  first <- total("e1")
+  second <- total("e2")
+  beyond_prior <- responsibility - total("p")
+  theta <- unname(par[index$theta])
+  step <- 1e-5 * pmax(abs(theta), 1)
+  pieces_at <- function(values) {
+    .gcr_pieces(spec, model$stats, .growth_unpack(spec, values, model$template))
+  }
+  d_theta <- vapply(seq_along(theta), function(j) {
+    up <- pieces_at(replace(theta, j, theta[[j]] + step[[j]]))
+    down <- pieces_at(replace(theta, j, theta[[j]] - step[[j]]))
+    sum(responsibility * (up$a - down$a) + first * (up$b - down$b) -
+          second * (up$c - down$c) / 2 +
+          beyond_prior * (up$log_prior - down$log_prior)) / (2 * step[[j]])
+  }, numeric(1))
+  # log(tau): the effect is tau u + shift.
+  d_tau <- parts$tau * sum(pieces$b * total("u1") - pieces$c * total("u2"))
+  d_loadings <- if (length(index$loadings)) colSums(total("rv") - total("pv"))[-1L]
+  d_shifts <- vapply(groups[-1L], function(g) {
+    sum(pieces$b * moments[[g]]$r - pieces$c * moments[[g]]$e1)
+  }, numeric(1))
+  d_group <- if (model$n_group > 1L) {
+    as.vector(crossprod(model$group_design,
+                        (group_posterior - exp(log_group))[, -1L, drop = FALSE]))
+  }
+  list(log_likelihood = sum(cluster),
+       gradient = stats::setNames(c(d_theta, d_tau, d_loadings, d_shifts, d_group), names(par)))
 }
 
 #' Move one effect's nodes to its posterior mean and standard deviation
@@ -422,11 +594,10 @@
 
 #' Maximize the likelihood from one start
 #'
-#' Quasi-Newton (BFGS). Its gradients are forward differences of the
-#' likelihood on the nodes placed at the point of differentiation: on held
-#' nodes the likelihood is smooth to rounding, so a step of 1e-6 serves, at
-#' half the evaluations of a central difference. `.gcc_polish()` finishes
-#' with central differences.
+#' Quasi-Newton (BFGS). The value at a point is the likelihood on nodes placed
+#' there; its gradient is that of the likelihood on those nodes, held
+#' (`.gcc_score()`): on held nodes the likelihood is a smooth function of the
+#' coordinates. `.gcc_polish()` finishes.
 #' @param model The model of `.gcc_fit()`.
 #' @param start Starting coordinates.
 #' @param max_iter Largest number of quasi-Newton iterations.
@@ -437,6 +608,7 @@
 .gcc_maximize <- function(model, start, max_iter, tol) {
   state <- new.env(parent = emptyenv())
   state$location <- NULL
+  state$par <- NULL
   placed <- function(par) {
     if (!.gcc_computable(model, par)) return(NULL)
     tryCatch(.gcc_evaluate(model, par, start = state$location),
@@ -446,15 +618,14 @@
     found <- placed(par)
     if (is.null(found) || !is.finite(found$log_likelihood)) return(1e300)
     state$location <- found$location
+    state$par <- par
     -found$log_likelihood
   }
   gradient <- function(par) {
-    held <- .gcc_held(model, par, state$location)
-    centre <- held(par)
-    step <- 1e-6 * pmax(abs(par), 1)
-    vapply(seq_along(par), function(j) {
-      (held(replace(par, j, par[j] + step[j])) - centre) / step[j]
-    }, numeric(1))
+    # The nodes of the last value, when it was taken at this point.
+    location <- if (identical(par, state$par)) state$location else
+      .gcc_evaluate(model, par, start = state$location)$location
+    -.gcc_score(model, par, location)$gradient
   }
   found <- stats::optim(start, negative, gradient, method = "BFGS",
                         control = list(maxit = max_iter, reltol = min(tol, 1e-10)))
@@ -463,26 +634,12 @@
        iterations = unname(found$counts[["gradient"]]), location = state$location)
 }
 
-#' The negative log likelihood on nodes held where they are placed at a point
-#'
-#' @param model The model of `.gcc_fit()`.
-#' @param par The point at which the nodes are placed.
-#' @param start Placements to start from, or `NULL`.
-#' @return A function of the coordinates; 1e300 where the likelihood cannot
-#'   be computed.
-#' @noRd
-.gcc_held <- function(model, par, start = NULL) {
-  location <- .gcc_evaluate(model, par, start = start)$location
-  function(point) {
-    if (!.gcc_computable(model, point)) return(1e300)
-    value <- tryCatch(-.gcc_evaluate(model, point, location = location)$log_likelihood,
-                      latents_vanished_density = function(e) Inf)
-    if (is.finite(value)) value else 1e300
-  }
-}
-
 #' Newton steps on the held-node likelihood, and its derivatives at the end
 #'
+#' The Hessian is the central difference of the gradient of `.gcc_score()` on
+#' the nodes placed at the point: two gradients a coordinate. The steps use
+#' the Hessian of the first point, which changes little so near the maximum;
+#' the Hessian returned is that of the last point.
 #' @param model The model of `.gcc_fit()`.
 #' @param par The coordinates the quasi-Newton search returned.
 #' @return A list with `par`, `value` (the log likelihood on the held nodes),
@@ -491,35 +648,50 @@
 #'   definite).
 #' @noRd
 .gcc_polish <- function(model, par) {
-  derivatives <- function(point) {
-    held <- .gcc_held(model, point)
-    list(par = point, value = held(point), gradient = .gcr_gradient(held, point),
-         hessian = .gcr_hessian(held, point), held = held)
+  at <- function(point) {
+    location <- .gcc_evaluate(model, point)$location
+    score <- .gcc_score(model, point, location)
+    list(par = point, value = -score$log_likelihood, gradient = -score$gradient,
+         location = location)
   }
-  current <- derivatives(par)
-  # At most five Newton steps, each taken only where the Hessian is positive
+  hessian_at <- function(current) {
+    step <- 1e-4 * pmax(abs(current$par), 1)
+    columns <- vapply(seq_along(step), function(j) {
+      moved <- function(sign) {
+        .gcc_score(model, replace(current$par, j, current$par[[j]] + sign * step[[j]]),
+                   current$location)$gradient
+      }
+      -(moved(1) - moved(-1)) / (2 * step[[j]])
+    }, numeric(length(step)))
+    unname((columns + t(columns)) / 2)
+  }
+  # The value on the nodes of a point, at another point.
+  held <- function(current, point) {
+    if (!.gcc_computable(model, point)) return(Inf)
+    tryCatch(-.gcc_evaluate(model, point, location = current$location)$log_likelihood,
+             latents_vanished_density = function(e) Inf)
+  }
+  current <- at(par)
+  current$hessian <- hessian_at(current)
+  first <- tryCatch(chol(current$hessian), error = function(e) NULL)
+  # At most five steps, each taken only where the first Hessian is positive
   # definite and the step lowers the objective on the current nodes.
   steps <- 0L
-  improving <- TRUE
+  improving <- !is.null(first)
   while (improving && steps < 5L) {
     steps <- steps + 1L
-    factor <- tryCatch(chol(current$hessian), error = function(e) NULL)
-    improving <- FALSE
-    if (!is.null(factor)) {
-      proposal <- current$par -
-        backsolve(factor, forwardsolve(t(factor), current$gradient))
-      gain <- current$value - current$held(proposal)
-      if (gain > 0) {
-        improving <- gain > 1e-12 * max(1, abs(current$value))
-        current <- derivatives(stats::setNames(proposal, names(par)))
-      }
-    }
+    proposal <- stats::setNames(
+      current$par - backsolve(first, forwardsolve(t(first), current$gradient)), names(par))
+    gain <- current$value - held(current, proposal)
+    improving <- is.finite(gain) && gain > 1e-12 * max(1, abs(current$value))
+    if (is.finite(gain) && gain > 0) current <- at(proposal)
   }
+  if (is.null(current$hessian)) current$hessian <- hessian_at(current)
   factor <- tryCatch(chol(current$hessian), error = function(e) NULL)
   current$decrement <- if (is.null(factor)) Inf else
     sum(backsolve(factor, current$gradient, transpose = TRUE)^2)
   current$value <- -current$value
-  current$held <- NULL
+  current$location <- NULL
   current
 }
 
@@ -585,17 +757,19 @@
   par
 }
 
-#' Fit a two-level growth mixture with a cluster effect on the class logits
-#' or with classes of clusters
+#' The model of a two-level growth mixture with a cluster effect on the class
+#' logits or with classes of clusters
 #'
-#' [mixture_regression()] with `cluster_random = "intercept"` and
-#' `random_membership = TRUE`, `n_group_classes` above 1, or both.
+#' Checks the arguments, fits the single-level growth mixture that starts the
+#' search and lays out the coordinates.
 #' @param arguments The evaluated arguments of the caller.
 #' @param supplied Names of the arguments the caller gave.
-#' @param call The caller's call.
-#' @return A `latents_growth_cluster_random` fit.
+#' @return A list with `model` (the model as asked for), `setup` (result of
+#'   `.gcr_setup()`), `theta` (the coordinates of the single-level estimates)
+#'   and `automatic` (whether the caller left the integration rule to the
+#'   fit); raises `latents_bad_argument` or `latents_bad_data`.
 #' @noRd
-.gcc_fit <- function(arguments, supplied, call) {
+.gcc_model <- function(arguments, supplied) {
   random_membership <- arguments$random_membership
   .latents_require(
     "`random_membership` must be TRUE or FALSE" =
@@ -610,7 +784,6 @@
   setup <- .gcr_setup(arguments, supplied,
                       c("random_membership", "n_group_classes", "group_membership"))
   spec <- setup$spec
-  baseline <- setup$baseline
   cluster_index <- setup$cluster_index
   n_clusters <- length(setup$cluster_levels)
   .latents_require(
@@ -624,12 +797,11 @@
   } else {
     matrix(1, n_clusters, 1L, dimnames = list(NULL, "(Intercept)"))
   }
-  theta <- .growth_pack(spec, baseline$params)
+  theta <- .growth_pack(spec, setup$baseline$params)
   stopifnot("the single-level parameters must be finite" = all(is.finite(theta)))
-  n_theta <- length(theta)
   free <- seq_len(spec$n_classes)[-1L]
   groups <- seq_len(n_group)[-1L]
-  counts <- c(theta = n_theta, tau = 1L,
+  counts <- c(theta = length(theta), tau = 1L,
               loadings = if (random_membership) length(free) else 0L,
               shifts = length(groups), group = length(groups) * ncol(group_design))
   ends <- cumsum(counts)
@@ -640,15 +812,53 @@
     sprintf("cluster_class_shift.class_%d", groups),
     sprintf("cluster_class_membership.class_%d.%s", rep(groups, each = ncol(group_design)),
             rep(colnames(group_design), length(groups))))
-  model <- list(spec = spec, stats = setup$stats, template = baseline$params,
-                cluster_index = cluster_index, n_clusters = n_clusters, rule = rule,
-                active = isTRUE(random_membership), n_group = 1L,
-                group_design = matrix(1, n_clusters, 1L,
-                                      dimnames = list(NULL, "(Intercept)")),
-                index = replace(index, c("shifts", "group"), list(integer(0), integer(0))),
-                n_parameters = unname(ends[["loadings"]]),
-                names = names_of[seq_len(ends[["loadings"]])],
-                spread = stats::var(spec$y))
+  list(model = list(spec = spec, stats = setup$stats, template = setup$baseline$params,
+                    cluster_index = cluster_index, n_clusters = n_clusters, rule = rule,
+                    active = isTRUE(random_membership), n_group = n_group,
+                    group_design = group_design, index = index,
+                    n_parameters = unname(ends[["group"]]), names = names_of,
+                    spread = stats::var(spec$y)),
+       setup = setup, theta = theta, automatic = is.null(arguments$integration_points))
+}
+
+#' The same model with one class of clusters
+#' @param model A model of `.gcc_model()`.
+#' @return The model without the shifts and the coefficients of the cluster
+#'   classes: its coordinates are the first of `model`'s.
+#' @noRd
+.gcc_single <- function(model) {
+  kept <- length(unlist(model$index[c("theta", "tau", "loadings")]))
+  utils::modifyList(model, list(
+    n_group = 1L,
+    group_design = matrix(1, model$n_clusters, 1L, dimnames = list(NULL, "(Intercept)")),
+    index = replace(model$index, c("shifts", "group"), list(integer(0), integer(0))),
+    n_parameters = kept, names = model$names[seq_len(kept)]))
+}
+
+#' Fit a two-level growth mixture with a cluster effect on the class logits
+#' or with classes of clusters
+#'
+#' [mixture_regression()] with `cluster_random = "intercept"` and
+#' `random_membership = TRUE`, `n_group_classes` above 1, or both.
+#' @param arguments The evaluated arguments of the caller.
+#' @param supplied Names of the arguments the caller gave.
+#' @param call The caller's call.
+#' @return A `latents_growth_cluster_random` fit.
+#' @noRd
+.gcc_fit <- function(arguments, supplied, call) {
+  built <- .gcc_model(arguments, supplied)
+  full <- built$model
+  setup <- built$setup
+  theta <- built$theta
+  spec <- full$spec
+  baseline <- setup$baseline
+  cluster_index <- full$cluster_index
+  n_clusters <- full$n_clusters
+  n_group <- full$n_group
+  rule <- full$rule
+  random_membership <- full$active
+  counts <- lengths(full$index)
+  model <- .gcc_single(full)
   max_iter <- as.integer(arguments$max_iter %||% 1000L)
   tol <- arguments$tol %||% 1e-8
   value_at <- function(model, par) {
@@ -685,9 +895,7 @@
     # Then the cluster classes, from the clusters' posterior mean intercepts
     # under one class, at two distances between the classes.
     single <- .gcc_evaluate(model, best$par, start = best$location, detail = TRUE)
-    model <- utils::modifyList(model, list(
-      n_group = n_group, group_design = group_design, index = index,
-      n_parameters = unname(ends[["group"]]), names = names_of))
+    model <- full
     found <- lapply(c(1, 2), function(stretch) {
       start <- .gcc_group_start(model, best$par, single$effect_mean, stretch)
       if (!is.finite(value_at(model, start))) return(NULL)
@@ -700,6 +908,21 @@
     # The better of the two on the coarse rule is finished on the model's own.
     best <- .gcc_maximize(
       model, found[[which.max(vapply(found, `[[`, numeric(1), "value"))]]$par, max_iter, tol)
+  }
+  # A rule too coarse for the data is refined: without `integration_points`
+  # from the caller the rule is doubled (31, 61, 121 points an effect) and the
+  # search continued on it, for as long as doubling moves the log likelihood
+  # at the estimates by more than 1e-5. Each round needs the estimates of the
+  # one before, hence the loop.
+  if (built$automatic) {
+    while (length(model$rule$nodes) < 121L &&
+           isTRUE(abs(value_at(utils::modifyList(
+             model, list(rule = .quadrature_double(model$rule))), best$par) -
+               value_at(model, best$par)) > 1e-5)) {
+      model <- utils::modifyList(model, list(rule = .quadrature_double(model$rule)))
+      best <- .gcc_maximize(model, best$par, max_iter, tol)
+    }
+    rule <- model$rule
   }
   polished <- .gcc_polish(model, .gcc_canonical(model, best$par))
   par <- polished$par
@@ -761,7 +984,7 @@
                       error = abs(finer - log_likelihood)),
     baseline = list(log_likelihood = baseline$log_likelihood,
                     n_parameters = baseline$n_parameters),
-    estimates = estimates, posterior = expectation$posterior,
+    estimates = estimates, coordinates = par, posterior = expectation$posterior,
     person_values = spec$group_levels,
     person_cluster = setup$cluster_levels[cluster_index],
     cluster_values = setup$cluster_levels, cluster_effects = expectation$effect_mean,

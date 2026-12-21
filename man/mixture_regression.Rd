@@ -347,9 +347,11 @@ the first 0; with two classes its square is the variance of the class
 logit between clusters), and \code{n_group_classes} above 1 gives the clusters
 classes that shift the growth intercept (the first, with the lowest
 intercept, by 0), with \code{group_membership} their covariates. Both effects
-are then integrated by a product rule (default 31 points each), and a
-cluster covariate of the class logits goes in \code{membership}. \code{variance}
-may be any of its values.}
+are then integrated by a product rule of \code{integration_points} points
+each; without \code{integration_points} the rule starts at 31 points and is
+doubled (61, 121) for as long as doubling moves the log likelihood at the
+estimates by more than 1e-5. A cluster covariate of the class logits goes
+in \code{membership}. \code{variance} may be any of its values.}
 
 \item{breaks}{The cut points of the piecewise-constant baseline hazard of
 \code{family = "piecewise_exponential"} (\link{survival-mixtures}): positive

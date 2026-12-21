@@ -189,3 +189,76 @@ test_that("occasion residual variances are fitted with a cluster random intercep
   expect_identical(fit$n_parameters, equal$n_parameters + 3L)
   expect_gt(as.numeric(logLik(fit)), as.numeric(logLik(equal)) - 1e-6)
 })
+
+test_that("the integration rule is the caller's, or doubled until doubling changes nothing", {
+  data <- gcc_simulate(1706, rep(c(3L, 4L), 15L), loading = 1.2)
+  given <- gcc_fit(data, random_membership = TRUE, integration_points = 15, vcov_type = "none")
+  expect_identical(given$quadrature$points, 15L)
+  automatic <- gcc_fit(data, random_membership = TRUE, vcov_type = "none")
+  expect_true(automatic$quadrature$points %in% c(31L, 61L, 121L))
+  expect_true(automatic$quadrature$error <= 1e-5 || automatic$quadrature$points == 121L)
+  expect_lt(abs(as.numeric(logLik(automatic)) - gcc_dense(automatic, data)), 1e-5)
+  # The reported estimates are those of the stored coordinates.
+  expect_identical(length(automatic$coordinates), automatic$n_parameters)
+})
+
+test_that("the cluster sums do not depend on the blocks of persons they are computed in", {
+  # 400 persons in 40 clusters on a product rule of 101 by 101 points: blocks
+  # of 196 persons; with `detail` all persons are one block.
+  set.seed(1707)
+  n <- 400L
+  cluster_index <- rep(seq_len(40L), each = 10L)
+  pieces <- list(a = matrix(stats::rnorm(2L * n, -5), n, 2L),
+                 b = matrix(stats::rnorm(2L * n), n, 2L),
+                 c = matrix(stats::runif(2L * n, 0.5, 2), n, 2L),
+                 log_prior = log(cbind(rep(0.4, n), 0.6)))
+  parts <- list(tau = 0.7, loadings = c(0, 1.1))
+  grid <- .gcc_grid(.gcc_location(40L), .quadrature_rule(101L), TRUE)
+  blocked <- .gcc_conditional(pieces, parts, 0.3, grid, cluster_index)
+  whole <- .gcc_conditional(pieces, parts, 0.3, grid, cluster_index, detail = TRUE)
+  expect_identical(dim(blocked$cluster), c(40L, 101L * 101L))
+  expect_equal(blocked$cluster, whole$cluster, tolerance = 1e-12)
+  expect_null(blocked$share)
+  # The class terms of a person sum to one at every node that carries weight.
+  expect_equal(whole$share[[1L]] + whole$share[[2L]],
+               matrix(1, n, 101L * 101L), tolerance = 1e-12)
+})
+
+# The model of the engine for a call of gcc_fit(), without fitting.
+gcc_model <- function(data, ...) {
+  local_mocked_bindings(.gcr_fit = function(arguments, supplied, call) {
+    list(arguments = arguments, supplied = supplied)
+  })
+  captured <- gcc_fit(data, ...)
+  .gcc_model(captured$arguments, captured$supplied)
+}
+
+test_that("the gradient on held nodes is the numerical one", {
+  data <- gcc_simulate(1708, rep(c(3L, 4L), 12L), loading = 1, shifts = c(0, 3),
+                       group_share = c(0.5, 0.5), cluster_sd = 0.5)
+  data$z <- (data$school %% 2L) - 0.5
+  expect_gradient <- function(...) {
+    built <- gcc_model(data, integration_points = 15, ...)
+    model <- built$model
+    # A point away from any maximum: the single-level estimates, a cluster
+    # standard deviation of 0.6, loadings of 0.7, shifts of 1.5, logits of 0.3.
+    par <- stats::setNames(numeric(model$n_parameters), model$names)
+    par[model$index$theta] <- built$theta
+    par[model$index$tau] <- log(0.6)
+    par[model$index$loadings] <- 0.7
+    par[model$index$shifts] <- 1.5
+    par[model$index$group] <- 0.3
+    location <- .gcc_evaluate(model, par)$location
+    score <- .gcc_score(model, par, location)
+    held <- function(point) .gcc_evaluate(model, point, location = location)$log_likelihood
+    expect_equal(score$log_likelihood, held(par), tolerance = 1e-12)
+    numerical <- .gcr_gradient(held, par)
+    expect_identical(names(score$gradient), model$names)
+    expect_lt(max(abs(unname(score$gradient) - numerical)), 1e-5 * max(1, max(abs(numerical))))
+    # Not at a maximum: the comparison is of derivatives that are not zero.
+    expect_gt(max(abs(numerical)), 1)
+  }
+  expect_gradient(random_membership = TRUE)
+  expect_gradient(n_group_classes = 2, group_membership = ~ z)
+  expect_gradient(random_membership = TRUE, n_group_classes = 2, group_membership = ~ z)
+})

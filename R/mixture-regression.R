@@ -277,9 +277,11 @@
 #'   logit between clusters), and `n_group_classes` above 1 gives the clusters
 #'   classes that shift the growth intercept (the first, with the lowest
 #'   intercept, by 0), with `group_membership` their covariates. Both effects
-#'   are then integrated by a product rule (default 31 points each), and a
-#'   cluster covariate of the class logits goes in `membership`. `variance`
-#'   may be any of its values.
+#'   are then integrated by a product rule of `integration_points` points
+#'   each; without `integration_points` the rule starts at 31 points and is
+#'   doubled (61, 121) for as long as doubling moves the log likelihood at the
+#'   estimates by more than 1e-5. A cluster covariate of the class logits goes
+#'   in `membership`. `variance` may be any of its values.
 #' @param breaks The cut points of the piecewise-constant baseline hazard of
 #'   `family = "piecewise_exponential"` ([survival-mixtures]): positive
 #'   numbers in increasing order. The hazard is constant on `(0, a_1]`,
