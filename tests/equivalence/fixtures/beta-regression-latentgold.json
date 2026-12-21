@@ -1,0 +1,250 @@
+{
+  "fit": [
+    {
+      "case": "r1",
+      "log_likelihood": 276.4526,
+      "n_parameters": 7
+    },
+    {
+      "case": "r1e",
+      "log_likelihood": 142.2371,
+      "n_parameters": 5
+    },
+    {
+      "case": "r2",
+      "log_likelihood": 633.1698,
+      "n_parameters": 7
+    },
+    {
+      "case": "r4",
+      "log_likelihood": 52.7868,
+      "n_parameters": 7
+    }
+  ],
+  "coefficients": [
+    {
+      "case": "r1",
+      "term": "1",
+      "class": 1,
+      "estimate": 0.918,
+      "se": 0.0514
+    },
+    {
+      "case": "r1",
+      "term": "1",
+      "class": 2,
+      "estimate": -1.0051,
+      "se": 0.0292
+    },
+    {
+      "case": "r1",
+      "term": "x",
+      "class": 1,
+      "estimate": -0.4514,
+      "se": 0.0499
+    },
+    {
+      "case": "r1",
+      "term": "x",
+      "class": 2,
+      "estimate": 0.8283,
+      "se": 0.0287
+    },
+    {
+      "case": "r1e",
+      "term": "1",
+      "class": 1,
+      "estimate": -0.804,
+      "se": 0.034
+    },
+    {
+      "case": "r1e",
+      "term": "1",
+      "class": 2,
+      "estimate": 1.8857,
+      "se": 0.0831
+    },
+    {
+      "case": "r1e",
+      "term": "x",
+      "class": 0,
+      "estimate": 0.6423,
+      "se": 0.03
+    },
+    {
+      "case": "r2",
+      "term": "1",
+      "class": 1,
+      "estimate": 0.2364,
+      "se": 0.0308
+    },
+    {
+      "case": "r2",
+      "term": "1",
+      "class": 2,
+      "estimate": -1.175,
+      "se": 0.042
+    },
+    {
+      "case": "r2",
+      "term": "time",
+      "class": 1,
+      "estimate": -0.2824,
+      "se": 0.013
+    },
+    {
+      "case": "r2",
+      "term": "time",
+      "class": 2,
+      "estimate": 0.4873,
+      "se": 0.0169
+    },
+    {
+      "case": "r4",
+      "term": "1",
+      "class": 1,
+      "estimate": -4.2902,
+      "se": 0.3385
+    },
+    {
+      "case": "r4",
+      "term": "1",
+      "class": 2,
+      "estimate": -5.8962,
+      "se": 0.5846
+    },
+    {
+      "case": "r4",
+      "term": "temp100",
+      "class": 1,
+      "estimate": 0.9299,
+      "se": 0.099
+    },
+    {
+      "case": "r4",
+      "term": "temp100",
+      "class": 2,
+      "estimate": 1.122,
+      "se": 0.1498
+    }
+  ],
+  "variances": [
+    {
+      "case": "r1",
+      "class": 1,
+      "estimate": 0.0727,
+      "se": 0.0088
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "estimate": 0.0358,
+      "se": 0.0034
+    },
+    {
+      "case": "r1e",
+      "class": 0,
+      "estimate": 0.0832,
+      "se": 0.0058
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "estimate": 0.0262,
+      "se": 0.002
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "estimate": 0.0518,
+      "se": 0.0035
+    },
+    {
+      "case": "r4",
+      "class": 1,
+      "estimate": 0.0122,
+      "se": 0.0038
+    },
+    {
+      "case": "r4",
+      "class": 2,
+      "estimate": 0.0092,
+      "se": 0.0038
+    }
+  ],
+  "sizes": [
+    {
+      "case": "r1",
+      "class": 1,
+      "size": 0.3615,
+      "se": 0.0249
+    },
+    {
+      "case": "r1",
+      "class": 2,
+      "size": 0.6385,
+      "se": 0.0249
+    },
+    {
+      "case": "r1e",
+      "class": 1,
+      "size": 0.7767,
+      "se": 0.02
+    },
+    {
+      "case": "r1e",
+      "class": 2,
+      "size": 0.2233,
+      "se": 0.02
+    },
+    {
+      "case": "r2",
+      "class": 1,
+      "size": 0.4399,
+      "se": 0.0405
+    },
+    {
+      "case": "r2",
+      "class": 2,
+      "size": 0.5601,
+      "se": 0.0405
+    },
+    {
+      "case": "r4",
+      "class": 1,
+      "size": 0.6,
+      "se": 0.1549
+    },
+    {
+      "case": "r4",
+      "class": 2,
+      "size": 0.4,
+      "se": 0.1549
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-beta-regression-latentgold.R",
+    "generated_at": "2026-12-21T21:07:45+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/beta-regression-r1.csv",
+        "sha256": "478e4d010d090d97a551cd7bb10b3028624ad0481770b580f7202649bdbdad74"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-r2.csv",
+        "sha256": "5f32563c2c7c8bf446e92cff10cdc78e1aa5891d3f4a56827a927bc710598cc8"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-r3.csv",
+        "sha256": "ddd66d6f7c8be15413064563202bd895350e4cbe114b12b14f237e60fc7e1a22"
+      },
+      {
+        "path": "tests/equivalence/data/beta-regression-r4.csv",
+        "sha256": "e731ac9d6cd8bac5cc78a69f420053b38a4a3965c510c356bf9169cadfb5f428"
+      }
+    ],
+    "source": "equivalence/beta-regression/latentgold/*.lst: Latent GOLD 6.1 Syntax under Wine, `dependent <y> beta` regressed on a predictor, pure ML (Bayes constants 0), tolerance 1e-12, 100 start sets"
+  }
+}
