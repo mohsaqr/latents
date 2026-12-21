@@ -30,18 +30,10 @@
 #' @noRd
 .latents_covariate_scores <- function(x, covariates, adjust, alpha) {
   model <- .latents_covariate_model(x, covariates)
-  theta <- model$theta
-  p <- length(theta)
   restricted <- function(t) model$log_likelihood(t, NULL)
-  information <- -.latents_gradient_jacobian(restricted, theta, seq_len(p), model$steps)
-  information <- (information + t(information)) / 2
-  if (inherits(tryCatch(chol(information), error = identity), "error")) {
-    stop(errorCondition(paste(
-      "The observed information of the fitted parameters is not positive",
-      "definite, so the score tests cannot be computed."),
-      class = "latents_singular_information", call = NULL))
-  }
-  inverse <- chol2inv(chol(information))
+  maximum <- .latents_covariate_maximum(restricted, model$theta, model$steps)
+  model$theta <- maximum$theta
+  inverse <- maximum$inverse
   rows <- lapply(model$cells, function(cell) {
     score <- .latents_dif_cell(model, cell, inverse)
     data.frame(class = cell$label, covariate = cell$covariate, indicator = cell$indicator,
@@ -53,8 +45,10 @@
   unidentified <- is.na(table$statistic)
   if (any(unidentified)) {
     warning(warningCondition(sprintf(paste(
-      "The direct effect is not identified at the fitted estimates for %d",
-      "row%s (%s); their statistic is NA."), sum(unidentified),
+      "The observed information of the freed effect is not positive definite at",
+      "the fitted estimates for %d row%s (%s): the effect is not identified there,",
+      "or too strong for the score approximation; their statistic is NA."),
+      sum(unidentified),
       if (sum(unidentified) == 1L) "" else "s",
       toString(sprintf("%s %s ~ %s", table$class[unidentified], table$indicator[unidentified],
                        table$covariate[unidentified]))),
@@ -67,6 +61,52 @@
   .latents_table(table, title = sprintf(paste(
     "Score tests for omitted direct effects of covariates on indicators",
     "(p adjusted by %s, flagged below %s)"), adjust, format(alpha)))
+}
+
+#' The maximum of the restricted likelihood, and its inverse information
+#'
+#' EM stops a little short of the maximum (by about 1e-5 in an estimate where
+#' the classes overlap), and the score of an omitted effect is of first order
+#' in that distance. Newton steps with the observed information put the free
+#' parameters on the maximum, so the tests do not depend on where the fit
+#' stopped; a fit already there is left as it is.
+#' @param restricted The log likelihood of the fitted model, of its free
+#'   coordinates.
+#' @param theta The fitted estimates.
+#' @param steps The probe of each coordinate (1e-4 of its natural scale).
+#' @return A list: `theta` and `inverse`, the inverse of the observed
+#'   information there. Raises `latents_singular_information`.
+#' @noRd
+.latents_covariate_maximum <- function(restricted, theta, steps) {
+  p <- length(theta)
+  inverse_at <- function(t) {
+    information <- -.latents_gradient_jacobian(restricted, t, seq_len(p), steps)
+    information <- (information + t(information)) / 2
+    if (inherits(tryCatch(chol(information), error = identity), "error")) {
+      stop(errorCondition(paste(
+        "The observed information of the fitted parameters is not positive",
+        "definite, so the score tests cannot be computed."),
+        class = "latents_singular_information", call = NULL))
+    }
+    chol2inv(chol(information))
+  }
+  # A step below 1e-8 of a coordinate's scale changes no reported digit. At
+  # most three steps: the first removes what EM left, and Newton's method
+  # converges quadratically from there.
+  Reduce(function(state, iteration) {
+    if (state$done) return(state)
+    move <- drop(state$inverse %*% .latents_complex_gradient(restricted, state$theta))
+    if (!all(is.finite(move)) || max(abs(move) / (1e4 * steps)) < 1e-8) {
+      return(c(state[c("theta", "inverse")], list(done = TRUE)))
+    }
+    moved <- state$theta + move
+    # A step that lowers the log likelihood is not taken: the tests are then
+    # those at the fitted estimates.
+    if (!isTRUE(restricted(moved) >= restricted(state$theta))) {
+      return(c(state[c("theta", "inverse")], list(done = TRUE)))
+    }
+    list(theta = moved, inverse = inverse_at(moved), done = FALSE)
+  }, seq_len(3L), list(theta = theta, inverse = inverse_at(theta), done = FALSE))
 }
 
 #' The extended log likelihood of a fit for the direct effects of covariates
@@ -215,6 +255,7 @@
           covariate = colnames(tested)[[column]], indicator = vars[[index]],
           index = index, column = column, values = tested[, column],
           block = measurement$sizes[[index]],
+          scaled = !scope$varying && length(scope$classes) == 1L,
           size = measurement$sizes[[index]] * if (scope$varying) n_classes else 1L,
           # A shift of one (pooled) standard deviation of the indicator, or
           # of one logit, per standard deviation of the covariate is the
@@ -439,6 +480,16 @@
 #' indicator, or one per indicator when equal across classes). An omitted
 #' cell shifts its indicator by `value * unit * covariate` in its classes,
 #' by a separate value in each when it varies.
+#'
+#' With the observed information a score statistic depends on the chart of
+#' the omitted parameter when its score is not zero. An effect common to the
+#' classes, and the class-varying set, are the regression slopes themselves,
+#' as Latent GOLD tests `y <- x` and `y <- x | Class`. An effect in one class
+#' alone (`cell$scaled`) is the slope over that class's residual variance,
+#' `b / variance`, the natural parameter of the normal density: the chart
+#' that reproduces Mplus's modification index of `y ON x` in a class (as the
+#' precision element reproduces its index of `WITH`, R/score-tests.R). The
+#' gradient and the reported change are those of the slope either way.
 #' @param y Rows by indicators.
 #' @param means,variances Classes by indicators.
 #' @param equal Whether the variances are equal across classes.
@@ -460,6 +511,9 @@
       if (!is.null(omitted) && k %in% omitted$cell$classes) {
         cell <- omitted$cell
         effect <- omitted$value[[if (cell$varying) match(k, cell$classes) else 1L]] * cell$unit
+        # The effect in one class alone enters over the class's residual
+        # variance (see the chart above): the factor is 1 at the fit.
+        if (cell$scaled) effect <- effect * variance[k, cell$index] / variances[k, cell$index]
         residual[, cell$index] <- residual[, cell$index] - effect * cell$values
       }
       -0.5 * rowSums(log(2 * pi * matrix(variance[k, ], rows, n_vars, byrow = TRUE)) +

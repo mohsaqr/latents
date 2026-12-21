@@ -89,10 +89,15 @@ sc_normal_density <- function(par, y, effect, equal = FALSE) {
   free <- par[-seq_len(2L * n_vars + n_variances)]
   vapply(seq_len(2L), function(k) {
     mean <- matrix(par[(k - 1L) * n_vars + seq_len(n_vars)], nrow(y), n_vars, byrow = TRUE)
-    if (!is.null(effect)) {
-      mean[, effect$index] <- mean[, effect$index] + sc_effect_of(effect, free, k)
-    }
     at <- 2L * n_vars + (if (equal) 0L else (k - 1L) * n_vars) + seq_len(n_vars)
+    if (!is.null(effect)) {
+      # The effect in one class alone is the slope over the class's residual
+      # variance (Mplus's chart), in units of the fitted variance.
+      chart <- if (length(effect$classes) == 1L) {
+        exp(par[[at[[effect$index]]]]) / effect$fitted_variance[[k]]
+      } else 1
+      mean[, effect$index] <- mean[, effect$index] + chart * sc_effect_of(effect, free, k)
+    }
     deviation <- matrix(exp(par[at] / 2), nrow(y), n_vars, byrow = TRUE)
     exp(rowSums(stats::dnorm(y, mean, deviation, log = TRUE)))
   }, numeric(nrow(y)))
@@ -173,9 +178,10 @@ sc_scopes <- list(profile_1 = list(classes = 1L, varying = FALSE),
                   varying = list(classes = 1:2, varying = TRUE))
 # Every scope of one covariate and indicator against the multiplier statistic.
 sc_expect_multiplier <- function(table, log_likelihood_of, restricted, covariate, indicator,
-                                 index, values, tolerance = 1e-4) {
+                                 index, values, tolerance = 1e-4, fitted_variance = NULL) {
   invisible(lapply(names(sc_scopes), function(scope) {
-    effect <- c(sc_scopes[[scope]], list(index = index, values = values))
+    effect <- c(sc_scopes[[scope]], list(index = index, values = values,
+                                         fitted_variance = fitted_variance))
     size <- if (effect$varying) 2L else 1L
     expected <- sc_multiplier(log_likelihood_of(effect), restricted, size)
     ours <- sc_row(table, scope, covariate, indicator)
@@ -241,8 +247,10 @@ test_that("classes with membership covariates: the multiplier statistic, and the
   shared <- as.data.frame(tests)
   shared <- shared[shared$class == "shared", ]
   cells <- screen[screen$covariate == "g", ]
-  expect_equal(shared$statistic, cells$statistic, tolerance = 1e-10)
-  expect_equal(shared$epc, cells$epc, tolerance = 1e-10)
+  # The screen is evaluated where EM stopped and the tests with `covariates`
+  # at the maximum Newton steps reach from there, about 1e-5 apart.
+  expect_equal(shared$statistic, cells$statistic, tolerance = 1e-3)
+  expect_equal(shared$epc, cells$epc, tolerance = 1e-3)
 })
 
 test_that("the class-varying test finds an effect in one class that the shared EPC averages", {
@@ -293,7 +301,8 @@ test_that("profiles: every scope equals the multiplier statistic, VVI and EEI", 
     function(par) sc_mixture(par, design, function(rest) sc_normal_density(rest, y, effect))
   }
   expect_equal(log_likelihood_of(NULL)(restricted), free$log_likelihood, tolerance = 1e-9)
-  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, data$g)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, data$g,
+                       fitted_variance = unname(free$variances[, 2L]))
   equal <- sc_lpa(data, model = "EEI", profile_covariates = c("z", "g"))
   tests <- score_tests(equal, covariates = c("z", "g"))
   restricted <- c(equal$profile_coefficients[, 1L], sc_profile_parameters(equal, equal = TRUE))
@@ -303,8 +312,10 @@ test_that("profiles: every scope equals the multiplier statistic, VVI and EEI", 
       sc_mixture(par, design, function(rest) sc_normal_density(rest, y, effect, equal = TRUE))
     }
   }
-  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, data$g)
-  sc_expect_multiplier(tests, log_likelihood_of, restricted, "z", "y3", 3L, data$z)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, data$g,
+                       fitted_variance = rep(unname(equal$variances[1L, 2L]), 2L))
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "z", "y3", 3L, data$z,
+                       fitted_variance = rep(unname(equal$variances[1L, 3L]), 2L))
   # EPC of the true effect against the estimate of the refit.
   refit <- sc_refit(log_likelihood_of(c(sc_scopes$shared, list(index = 2L, values = data$g))),
                     restricted, 1L)
@@ -358,7 +369,8 @@ test_that("transitions: the multiplier statistic of a constant and a changing co
     function(par) sc_chain(par, rows, function(rest) sc_normal_density(rest, y, effect))
   }
   expect_equal(log_likelihood_of(NULL)(restricted), profiles$log_likelihood, tolerance = 1e-9)
-  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g,
+                       fitted_variance = unname(profiles$variances[, 2L]))
 })
 
 test_that("transitions with covariates or by occasion: the multiplier statistic", {
@@ -411,7 +423,8 @@ test_that("transitions with covariates or by occasion: the multiplier statistic"
   }
   expect_equal(log_likelihood_of(NULL)(restricted), by_occasion$log_likelihood,
                tolerance = 1e-9)
-  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g)
+  sc_expect_multiplier(tests, log_likelihood_of, restricted, "g", "y2", 2L, panel$g,
+                       fitted_variance = unname(block$variances[, 2L]))
 })
 
 test_that("the statistic does not depend on the covariate's unit or how it is given", {

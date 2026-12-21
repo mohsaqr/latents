@@ -133,14 +133,22 @@ index of \verb{y ON x} in a class), one effect common to every class
 (\code{"varying"}, non-uniform differential item functioning; Latent GOLD's
 \verb{y <- x | Class}). The effect is the shift of a continuous indicator's
 mean, or of each baseline-category logit of a categorical one, per unit of
-the covariate. The fit is a model of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} under the
+the covariate. Each scope follows the program that reports it: for a
+continuous indicator the effect in one class alone enters over that
+class's variance (the natural parameter of the normal density, which
+reproduces Mplus's index), the other two as the slope itself (Latent
+GOLD's); the statistics differ in the second order when the effect is
+large, and the EPC is the slope in every scope. The fit is a model of \code{\link[=lpa]{lpa()}} or \code{\link[=lca]{lca()}} under the
 conditions of \code{x} below, with or without \code{profile_covariates}, or a latent
 transition model of \code{\link[=lta]{lta()}} with first-order transitions (the same at
 every occasion or \code{transitions = "occasion"}, with or without
 \code{initial_covariates} and \code{transition_covariates}), measurement equal over
 the occasions, diagonal covariances, one group class and every person
 observed at every occasion; there a covariate may change over the
-occasions, and \code{"profile_k"} is state \code{k}.
+occasions, and \code{"profile_k"} is state \code{k}. These tests are evaluated at
+the maximum of the fitted model's likelihood, which Newton steps reach
+from the fitted estimates (EM stops about 1e-5 short of it, and a score is
+of first order in that distance).
 }
 \examples{
 # Three scores that depend on each other only through the profile.
@@ -152,6 +160,13 @@ scores <- data.frame(y1 = stats::rnorm(300, 2 * profile),
 fit <- lpa(scores, c("y1", "y2", "y3"), n_profiles = 2, model = "VVI",
            n_starts = 2, seed = 1)
 score_tests(fit)
+
+# Does a covariate shift a score beyond what the profile explains?
+scores$g <- stats::rbinom(300, 1, 0.5)
+scores$y2 <- scores$y2 + 0.6 * scores$g
+shifted <- lpa(scores, c("y1", "y2", "y3"), n_profiles = 2, model = "VVI",
+               n_starts = 2, seed = 1)
+score_tests(shifted, covariates = "g")
 }
 \references{
 Oberski, D. L., van Kollenburg, G. H., & Vermunt, J. K. (2013). A Monte
