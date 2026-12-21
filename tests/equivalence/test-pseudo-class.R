@@ -144,6 +144,9 @@ test_that("pseudo-class slopes within class are tidySEM's pooled lm() slopes", {
 
 test_that("the pseudo-class membership regression is tidySEM's pooled logit of the draws", {
   skip_without_reference(c("tidySEM", "mice", "nnet"))
+  # tidySEM before 0.3.0 pools the multinomial logit with other degrees of
+  # freedom and another row order: the comparison is with 0.3.0 or later.
+  testthat::skip_if(utils::packageVersion("tidySEM") < "0.3.0", "tidySEM is older than 0.3.0")
   invisible(lapply(.pc_cases, \(name) {
     case <- .pc_case(name)
     set.seed(.pc_seed)
