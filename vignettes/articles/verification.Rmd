@@ -36,7 +36,12 @@ external <- c("commercial program", "R package", "published")
 by_origin <- function(origin) checks_of(evidence[evidence$origin == origin &
                                                    evidence$kind %in% external, ])
 by_reference <- function(reference) checks_of(evidence[evidence$reference == reference, ])
-version <- read.dcf(at("DESCRIPTION"), fields = "Version")[[1L]]
+# The version the stored evidence was run on, and the day the matrix was built,
+# as the matrix states them.
+matrix_lines <- readLines(file.path(matrix_dir, "VERIFICATION-MATRIX.md"), warn = FALSE)
+matrix_head <- grep("^Package ", matrix_lines, value = TRUE)[[1L]]
+version <- sub("^Package ([0-9.]+),.*$", "\\1", matrix_head)
+matrix_built <- sub("^Package [0-9.]+, built ([0-9-]+) .*$", "\\1", matrix_head)
 
 test_files <- function(dir) list.files(at(dir), "^test-.*[.]R$", full.names = TRUE)
 files <- list(unit = test_files("tests/testthat"), numerical = test_files("tests/equivalence"),
@@ -327,30 +332,6 @@ papers and books from the corresponding data. These analyses include
 Goodman's latent class models and the worked examples published with poLCA,
 mclust, LMest and lcmm. Published results anchor the comparison to analyses
 that their authors have already presented and defended.
-
-### Summary of reference sources
-
-```{r references}
-programs <- c("Mplus", "Latent GOLD", "Stata", "SAS")
-label_of <- function(reference, kind) {
-  named <- programs[vapply(programs, function(p) grepl(p, reference, fixed = TRUE), logical(1))]
-  if (kind == "commercial program" && length(named) == 1L) named else
-    if (kind == "published") "Published analyses" else
-      if (kind == "simulation recovery") "simulab (known parameters)" else reference
-}
-source_checks$label <- mapply(label_of, source_checks$source, source_checks$kind)
-rows <- lapply(split(source_checks, source_checks$label), function(x) data.frame(
-  Reference = x$label[[1L]], Kind = x$kind[[1L]],
-  `Function families` = max(x$functions), `Current checks` = sum(x$checks),
-  check.names = FALSE))
-table <- do.call(rbind, rows)
-kind_order <- c("commercial program", "R package", "published", "simulation recovery")
-table <- table[order(match(table$Kind, kind_order), -table$`Current checks`), ]
-table$`Current checks` <- number(table$`Current checks`)
-rownames(table) <- NULL
-knitr::kable(table, align = c("l", "l", "r", "r"),
-             caption = "References against which latents is verified and validated.")
-```
 
 ## 4. Recovery of known parameters
 
@@ -649,6 +630,32 @@ retained as a case that contains the code of both implementations, the data,
 the raw output of both programs, and every compared number with its tolerance.
 Each reported figure can therefore be traced to the two values behind it.
 
+# Appendix: the verification matrix
+
+The matrix was built on `r matrix_built` from the saved evidence of version
+`r version`: `r number(total("checks"))` current checks
+(`r number(total("values"))` values) against other programs, packages and
+papers.
+
+```{r matrix-appendix, results = "asis"}
+# The table by function and its legend, as the matrix states them.
+from <- grep("^## Verification by function", matrix_lines)
+to <- grep("^## By function", matrix_lines) - 1L
+part <- matrix_lines[from:to]
+# The strength marks are long unbroken strings: plain text that may break
+# every six signs, so that the table fits a page.
+breakable <- function(marks) {
+  vapply(regmatches(marks, gregexpr(".{1,6}", marks)), paste, character(1),
+         collapse = "\u200b")
+}
+rows <- grepl("^\\| `", part)
+marks <- regmatches(part[rows], regexpr("`[+]+( P+)?`", part[rows]))
+regmatches(part[rows], regexpr("`[+]+( P+)?`", part[rows])) <-
+  vapply(strsplit(gsub("`", "", marks), " "), function(x) paste(breakable(x), collapse = " "),
+         character(1))
+cat(part, sep = "\n")
+```
+
 # References
 
 Bakk, Z., Oberski, D. L., & Vermunt, J. K. (2014). Relating latent class
@@ -698,3 +705,7 @@ Basic, advanced, and syntax*. Belmont, MA: Statistical Innovations Inc.
 Vermunt, J. K. (2010). Latent class modeling with covariates: Two improved
 three-step approaches. *Political Analysis*, 18(4), 450–469.
 https://doi.org/10.1093/pan/mpq025
+
+# How to cite this article
+
+Saqr, M., & López-Pernas, S. (2026). *Verification and validation of finite mixture models within the latents R package*. latents. <https://doi.org/10.5281/zenodo.24726159>
