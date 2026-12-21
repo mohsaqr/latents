@@ -165,10 +165,11 @@ test_that("the grid over distributions agrees with Mplus cell by cell", {
     expect_reference(table$bic[compared], expected$bic[compared], reference = mplus, covers = covers,
                      tolerance = 2e-3, key = table$case[compared],
                      quantity = sprintf("BIC of each cell, %s", label))
-    if (any(!compared)) {
+    left <- !compared & !local_maximum
+    if (any(left)) {
       expect_not_comparable(
-        table$log_likelihood[!compared], expected$log_likelihood[!compared], reference = mplus,
-        covers = covers, key = table$case[!compared],
+        table$log_likelihood[left], expected$log_likelihood[left], reference = mplus,
+        covers = covers, key = table$case[left],
         quantity = sprintf("log likelihood of each cell, %s", label),
         reason = paste("Mplus did not replicate its best log likelihood, did not end normally (or was",
                        "stopped at the fixture's time limit) or warned about the estimates of these",
