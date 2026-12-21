@@ -72,7 +72,10 @@ bayes_renumbered <- function(ours, theirs) {
   measured <- \(table) table[table$parameter %in% c("response_probability", "mean"), ]
   cell <- \(table) paste(table$parameter, table$indicator, table$category)
   classes <- sort(unique(ours$class[!is.na(ours$class)]))
-  cells <- unique(cell(measured(ours)))
+  # The cells both tables have: a table of generating values may name one
+  # category of a binary item only.
+  cells <- intersect(unique(cell(measured(ours))), cell(measured(theirs)))
+  stopifnot("the two tables share cells of the measurement" = length(cells) > 0L)
   wide <- \(table) vapply(classes, \(class) {
     rows <- measured(table)
     rows <- rows[rows$class == class, ]
