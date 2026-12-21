@@ -5,17 +5,18 @@
 # g_b ~ N(0, omega); item j at position l of block b has
 # logit P(u = 1) = lambda_l (f + g_b) - tau_kj.
 
-# Two profiles, `n_blocks` blocks of the same `length(loadings)` items.
+# Two profiles, `n_blocks` blocks of the same `length(loadings)` items; the
+# profiles' thresholds two logits apart, and `apart` more.
 fmb_sample <- function(n = 400, seed = 21, n_blocks = 2, loadings = c(1.2, 0.8),
-                       omega = 0.8, psi = 1) {
+                       omega = 0.8, psi = 1, apart = 0) {
   old <- if (exists(".Random.seed", globalenv())) get(".Random.seed", globalenv())
   on.exit(if (!is.null(old)) assign(".Random.seed", old, globalenv()), add = TRUE)
   set.seed(seed)
   size <- length(loadings)
   profile <- rbinom(n, 1, 0.4) + 1L
   f <- rnorm(n, 0, sqrt(psi))
-  thresholds <- rbind(rep(seq(-1.5, -0.5, length.out = size), n_blocks),
-                      rep(seq(0.5, 1.5, length.out = size), n_blocks))
+  thresholds <- rbind(rep(seq(-1.5, -0.5, length.out = size), n_blocks) - apart / 2,
+                      rep(seq(0.5, 1.5, length.out = size), n_blocks) + apart / 2)
   columns <- lapply(seq_len(n_blocks), function(block) {
     g <- rnorm(n, 0, sqrt(omega))
     vapply(seq_len(size), function(position) {
@@ -101,7 +102,11 @@ fmb_check <- function(fit, data) {
   }, numeric(1))))
 }
 
-small <- fmb_sample(n = 500, n_blocks = 3)
+# The profiles four logits apart: with them two apart the likelihood of 500
+# subjects has its maximum on a boundary (a threshold near 17, also the end
+# of a climb from the generating values; mini-ci run 20261221-224449), which
+# the starts of the one-level model did not reach.
+small <- fmb_sample(n = 500, n_blocks = 3, apart = 2)
 small_fit <- fmb_fit(small, n_blocks = 3)
 
 test_that("the marginal likelihood equals nested integration over both factors", {
@@ -348,7 +353,7 @@ test_that("a start with blocks is the latent class model's, perturbed, with weak
                expected + noise, tolerance = 1e-10)
   expect_equal(exp(parameters$log_pi),
                colSums(design$weights * shares) / sum(design$weights), tolerance = 1e-10)
-  # The profiles of a start are apart (the sample's classes are two logits
+  # The profiles of a start are apart (the sample's classes are four logits
   # apart), not the same up to the partition's noise.
   expect_gt(mean(abs(expected[1, ] - expected[2, ])), 0.5)
   # With Rasch loadings the factor's variance is the weak one.
@@ -381,7 +386,7 @@ test_that("the search is not below a climb from the generating values", {
   truth <- coef(small_fit)
   truth[] <- 0
   truth[["logit.profile_2"]] <- qlogis(0.4)
-  thresholds <- rbind(rep(c(-1.5, -0.5), 3), rep(c(0.5, 1.5), 3))
+  thresholds <- rbind(rep(c(-2.5, -1.5), 3), rep(c(1.5, 2.5), 3))
   truth[sprintf("threshold.profile_%d.%s.1", rep(1:2, 6), rep(names(small), each = 2))] <-
     as.vector(thresholds)
   truth[c("loading.shared.t1_i1", "loading.shared.t1_i2")] <- c(1.2, 0.8)
