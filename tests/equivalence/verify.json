@@ -628,6 +628,12 @@
       "simulate.latents_known_mixture()",
       "simulate.latents_multivariate_regression()",
       "simulate.latents_survival_mixture()",
+      "simulate.latents_joint_survival()",
+      "simulate.multilpa_random_lta()",
+      "simulate.latents_fmm_two_level()",
+      "simulate.latents_sequential_growth()",
+      "simulate.latents_multilevel_random()",
+      "simulate.latents_discrete_survival()",
       "predict.multilpa_known_class()",
       "as.data.frame.latents_multivariate_regression()",
       "coef.latents_multivariate_regression()",
@@ -756,7 +762,6 @@
     ],
     "not_numeric": {
       "simulate.multilpa_cross_level()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-simulate.R); it returns no numbers",
-      "simulate.latents_joint_survival()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-m6-review-joint-survival.R); it returns no numbers",
       "predict.latents_joint_survival()": "refuses every fit with latents_unsupported_prediction (tests/testthat/test-m6-review-joint-survival.R); it returns no numbers",
       ".DollarNames.latents_family_enumeration()": "completion of field names in the console",
       ".DollarNames.latents_transition_enumeration()": "completion of field names in the console",
@@ -799,7 +804,6 @@
       "plot_views()": "draws a plot (ggplot2); returns no numbers",
       "predict.multilpa_covariates()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "predict.multilpa_random_lta()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
-      "simulate.multilpa_random_lta()": "refuses (latents_unsupported_simulation): drawing from a fit with random logits is not implemented",
       "predict.multilpa_lta()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "predict.multilpa_transitions()": "refuses by design (latents_unsupported_prediction): no prediction is defined for these models",
       "prior_control()": "returns a list of prior settings for a later fit",
@@ -814,10 +818,7 @@
       "plot_group_means()": "draws a plot (ggplot2); returns no numbers",
       "plot_group_series()": "draws a plot (ggplot2); returns no numbers",
       "plot_icc()": "draws a plot (ggplot2); returns no numbers",
-      "simulate.latents_fmm_two_level()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "simulate.latents_sequential_growth()": "refuses every fit with latents_unsupported_simulation (R/simulate-families.R); it returns no numbers",
-      "predict.latents_multilevel_random()": "refuses every fit with latents_unsupported_prediction (tests/testthat/test-m5-review-multilevel.R): a new row's class depends on its cluster's random effect; it returns no numbers",
-      "simulate.latents_multilevel_random()": "refuses every fit with latents_unsupported_simulation (tests/testthat/test-m5-review-multilevel.R); it returns no numbers"
+      "predict.latents_multilevel_random()": "refuses every fit with latents_unsupported_prediction (tests/testthat/test-m5-review-multilevel.R): a new row's class depends on its cluster's random effect; it returns no numbers"
     },
     "not_yet": {
     }

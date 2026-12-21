@@ -28,8 +28,9 @@ testthat::local_edition(3)
 #   of each fit).
 #
 # Recovery. The data are drawn in base R from the model's definition
-# (fmr_simulate_two_level(); simulab has no two-level factor mixture, and
-# simulate() refuses this fit), three seeds per design. Each estimate must lie
+# (fmr_simulate_two_level(); simulab has no two-level factor mixture; the
+# package's own simulate() is tested in test-simulate-clusters-survival.R),
+# three seeds per design. Each estimate must lie
 # within four of its standard errors (observed information, vcov()) of the
 # value that generated the data: a two-sided test at about 6e-5 per
 # parameter, fixed before the first run. The designs (2000 persons in 200
