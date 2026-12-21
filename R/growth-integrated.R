@@ -1598,6 +1598,8 @@
     separated <- separation$held
   }
   .gi_warn_separation(spec, params, evaluation$posterior)
+  params$membership_separation <- .gi_membership_separated(spec, params)
+  .gi_warn_membership_separation(params$membership_separation)
   if (length(boundary) || length(singular)) {
     described <- c(
       if (length(boundary)) sprintf(paste(
@@ -1694,6 +1696,72 @@
   invisible(NULL)
 }
 
+#' Whether the membership covariates separate the classes
+#'
+#' The membership coefficients of an integrated model are coordinates of the
+#' quasi-Newton search, not the result of the multinomial M step whose fitter
+#' reports separation for a regression mixture without random effects
+#' (`.mixture_multinomial()`), so the flag is set here, by that fitter's rule:
+#' a person whose prior probability of some class is below `exp(-30)`. When a
+#' value of a covariate divides the persons into the classes, the likelihood
+#' rises towards a limit as the membership coefficients run to infinity and
+#' the search stops somewhere on the flat part (Mplus fixes such logits and
+#' says so).
+#' @param spec The integrated specification.
+#' @param params The parameter list.
+#' @return `TRUE` or `FALSE`; `FALSE` without membership covariates.
+#' @noRd
+.gi_membership_separated <- function(spec, params) {
+  if (isTRUE(spec$intercept_only) || spec$n_classes < 2L) return(FALSE)
+  any(.mixture_log_softmax(spec$w, params$gamma) < -30)
+}
+
+#' Membership coefficients without a finite estimate
+#'
+#' Under `.gi_membership_separated()` the coefficients of a class whose logit
+#' against the first class is beyond 30 in size for some person have run off
+#' along a flat direction: the scores of those coordinates are zero and the
+#' information matrix is singular. They are held where the search stopped,
+#' with no standard error, and the standard errors of the other parameters
+#' are conditional on them, which is what Mplus reports for such a solution
+#' ("multinomial logit parameters were fixed to avoid singularity of the
+#' information matrix"). Without it no parameter would have a standard error.
+#' @param spec The integrated specification.
+#' @param params The parameter list.
+#' @param coordinates The names of the packed parameter vector.
+#' @return The names of the held membership coordinates; none without
+#'   separation.
+#' @noRd
+.gi_membership_held <- function(spec, params, coordinates) {
+  if (!isTRUE(params$membership_separation)) return(character())
+  logits <- abs(spec$w %*% params$gamma)
+  classes <- which(apply(logits, 2L, max) > 30)
+  unlist(lapply(classes, function(k) {
+    grep(sprintf("^membership\\.class_%d\\.", k), coordinates, value = TRUE)
+  })) %||% character()
+}
+
+#' Warn that the membership covariates separate the classes
+#'
+#' The warning changes nothing: the estimates and the choice of the solution
+#' are those of the fit without it. The standard errors follow the flag
+#' (`.gi_membership_held()`), not the warning.
+#' @param separated The value of `.gi_membership_separated()`.
+#' @return `NULL`, invisibly.
+#' @noRd
+.gi_warn_membership_separation <- function(separated) {
+  if (!isTRUE(separated)) return(invisible(NULL))
+  warning(warningCondition(paste(
+    "The membership covariates separate the classes almost perfectly: some",
+    "person's prior probability of a class is below exp(-30), so the membership",
+    "coefficients have no finite estimate. Their reported size is only where",
+    "the search stopped; other values fit equally well. They are reported",
+    "without standard errors, and the standard errors of the other parameters",
+    "hold them fixed."),
+    class = "latents_separation", call = NULL))
+  invisible(NULL)
+}
+
 #' Largest change of the log likelihood under a finer rule that goes unremarked
 #'
 #' A hundredth of a log-likelihood unit: below it no information criterion or
@@ -1748,9 +1816,10 @@
   theta <- .gi_pack(spec, params)
   scores <- .gi_evaluate(spec, params, nodes, scores = TRUE, expanded = expanded)$scores
   n_units <- nrow(scores)
-  # Held: on a lower bound, or of a two-part class without zeros or without
-  # positive amounts (`.tp_separation()`).
-  held <- c(fit$boundary, fit$separated)
+  # Held: on a lower bound, of a two-part class without zeros or without
+  # positive amounts (`.tp_separation()`), or the membership coefficients of
+  # a class the covariates separate (`.gi_membership_held()`).
+  held <- c(fit$boundary, fit$separated, .gi_membership_held(spec, params, names(theta)))
   free <- !names(theta) %in% held
   if (identical(vcov_type, "robust")) {
     # The coordinates held on a bound have no variance and are not counted.
