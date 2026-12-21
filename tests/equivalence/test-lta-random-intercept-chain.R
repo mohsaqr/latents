@@ -415,3 +415,158 @@ test_that("the published life-satisfaction model with transitions per occasion: 
     tolerance = 1e-4, measure = "relative", reason = reason,
     agrees_with = "Mplus INTEGRATION = GAUSSHERMITE(69) (this test)")
 })
+
+# The standard errors of a second-order model with two profiles from its
+# definition: each response pattern's sum over the paths of states (the first
+# move first order, the later ones by the two states before), the intercept
+# integrated on a grid of 0.05 from -8 to 8, and the numDeriv Hessian of that
+# log likelihood at `theta` (latents' coefficients, by name). Uses nothing
+# else of the package. A grid of 0.025 from -9 to 9 gives the same log
+# likelihood and standard errors (equivalence/ri-lta-chain/sec-dense.R).
+second_dense_errors <- function(data, items, theta) {
+  data <- data[order(data$id, data$time), ]
+  occasions <- length(unique(data$time))
+  wide <- matrix(t(as.matrix(data[items])), ncol = occasions * length(items), byrow = TRUE)
+  key <- apply(wide, 1L, paste, collapse = "")
+  patterns <- wide[match(unique(key), key), , drop = FALSE]
+  counts <- as.vector(table(key)[unique(key)])
+  paths <- as.matrix(expand.grid(rep(list(1:2), occasions)))
+  grid <- seq(-8, 8, by = 0.05)
+  weight <- stats::dnorm(grid) * 0.05
+  log_likelihood <- function(theta) {
+    emission <- lapply(seq_len(occasions), function(occasion) {
+      lapply(1:2, function(state) {
+        Reduce(`*`, lapply(seq_along(items), function(item) {
+          probability <- stats::plogis(
+            theta[[sprintf("intercept.profile_%d.%s", state, items[item])]] +
+              theta[[sprintf("loading.%s", items[item])]] * grid)
+          response <- patterns[, (occasion - 1L) * length(items) + item]
+          outer(response, probability) + outer(1 - response, 1 - probability)
+        }))
+      })
+    })
+    move <- function(name, origin, destination) {
+      leaving <- stats::plogis(theta[[name]])
+      if (origin == destination) 1 - leaving else leaving
+    }
+    first <- stats::plogis(theta[["initial.profile_1"]])
+    prior <- apply(paths, 1L, function(path) {
+      c(first, 1 - first)[path[1L]] *
+        move(sprintf("transition.profile_%d->profile_%d", path[1L], 3L - path[1L]),
+             path[1L], path[2L]) *
+        prod(vapply(seq_len(occasions)[-(1:2)], function(occasion) {
+          move(sprintf("transition2.profile_%d.profile_%d->profile_%d", path[occasion - 2L],
+                       path[occasion - 1L], 3L - path[occasion - 1L]),
+               path[occasion - 1L], path[occasion])
+        }, numeric(1)))
+    })
+    likelihood <- Reduce(`+`, lapply(seq_len(nrow(paths)), function(row) {
+      prior[row] * Reduce(`*`, lapply(seq_len(occasions), function(occasion) {
+        emission[[occasion]][[paths[row, occasion]]]
+      }))
+    }))
+    sum(counts * log(drop(likelihood %*% weight)))
+  }
+  list(log_likelihood = log_likelihood(theta),
+       errors = stats::setNames(sqrt(diag(solve(-numDeriv::hessian(log_likelihood, theta)))),
+                                names(theta)))
+}
+
+test_that("a second-order random-intercept model equals Mplus's", {
+  # A simulated panel of 2000 persons at 4 occasions whose moves after the
+  # first depend on the class before the current one. Mplus: `c2 ON c1`; for
+  # the moves into occasions 3 and 4, held equal, the class mean (`a`, the
+  # logit of class 1 after two occasions in class 2), its regression on the
+  # class two occasions back (`b`) and a regression on the class before that
+  # is specific to the class two back (`g1`, `g2`); `ab` is `a + b` (MODEL
+  # CONSTRAINT), the logit of class 1 from class 2 when the class before was 1.
+  skip_without_reference("numDeriv")
+  mplus <- reference_fixture("fixtures/lta-random-intercept-chain-sec-logit-mplus.json")
+  sec <- utils::read.csv(reference_data("data/lta-random-intercept-chain-sec.csv"))
+  fit <- lta(sec, chain_sim_items, id = "id", time = "time", n_profiles = 2,
+             categorical = chain_sim_items, random_intercept = TRUE, order = 2,
+             n_starts = 6, seed = 1)
+  classes <- chain_classes(fit, mplus, "u1")
+  data_name <- "simulated second-order panel"
+  estimate <- unlist(mplus$estimate)
+  error <- unlist(mplus$standard_error)
+  errors <- sqrt(diag(vcov(fit)))
+  expect_reference(as.numeric(logLik(fit)), mplus$log_likelihood, reference = "Mplus",
+                   covers = c("lta()", "logLik.multilpa_ri_lta()"),
+                   quantity = paste("log likelihood,", data_name), tolerance = 1e-3)
+  expect_reference(length(coef(fit)), mplus$n_parameters, reference = "Mplus",
+                   covers = chain_covers,
+                   quantity = paste("number of free parameters,", data_name), tolerance = 0)
+  loadings <- sprintf("loading_%s", chain_sim_items)
+  thresholds <- c(sprintf("threshold_c1_%s", chain_sim_items),
+                  sprintf("threshold_c2_%s", chain_sim_items))
+  measured <- c(sprintf("loading.%s", chain_sim_items),
+                sprintf("intercept.profile_%d.%s", classes[1L], chain_sim_items),
+                sprintf("intercept.profile_%d.%s", classes[2L], chain_sim_items))
+  expect_reference(unname(coef(fit)[measured]),
+                   unname(c(sign(sum(estimate[loadings])) * estimate[loadings],
+                            -estimate[thresholds])),
+                   reference = "Mplus", covers = chain_covers,
+                   quantity = paste("loadings of the random intercept and logit intercepts",
+                                    "of the items by profile,", data_name),
+                   tolerance = 1e-4)
+  # The first move, then the later moves after class 2 and after class 1:
+  # each as a class mean and a regression on the class before.
+  moves <- list(chain_move(fit, classes, "transition."),
+                chain_move(fit, classes, sprintf("transition2.profile_%d.", classes[2L])),
+                chain_move(fit, classes, sprintf("transition2.profile_%d.", classes[1L])))
+  names_of <- c("c2_mean", "c2_on_c1", "a", "g2", "ab", "g1")
+  expect_reference(unlist(lapply(moves, `[[`, "estimate")), unname(estimate[names_of]),
+                   reference = "Mplus",
+                   covers = c(chain_covers, "get_results.multilpa_ri_lta()"),
+                   quantity = paste("first-order logits of the first move and second-order",
+                                    "logits of the later moves,", data_name),
+                   tolerance = 1e-4)
+  # Standard errors. Against the Hessian of the definition's log likelihood
+  # (numDeriv), which uses nothing of latents' recursion or scores.
+  definition <- second_dense_errors(sec, chain_sim_items, coef(fit))
+  independent <- "independent: path sum on a dense grid and its numDeriv Hessian, base R"
+  expect_reference(as.numeric(logLik(fit)), definition$log_likelihood, reference = independent,
+                   covers = c("lta()", "logLik.multilpa_ri_lta()"),
+                   quantity = paste("log likelihood at latents' estimates,", data_name),
+                   tolerance = 2.4e-5)
+  expect_reference(unname(errors), unname(definition$errors[names(errors)]),
+                   reference = independent, covers = c("lta()", "vcov.multilpa_ri_lta()"),
+                   quantity = paste("standard errors of every coefficient,", data_name),
+                   tolerance = 1e-5, measure = "relative")
+  # Mplus's standard errors are lower than both: the loadings' by 3.2e-4
+  # (relative) at 30 Gauss-Hermite points, 2.7e-4 at 50 and 2.3e-4 at 69, the
+  # most it takes, where latents' are within 1.3e-7 of the definition's
+  # (equivalence/ri-lta-chain/sec-dense.R, ci run
+  # 20261221-225131-latents-p2-e3). The estimates and the log likelihood
+  # agree; what in Mplus's standard errors of this model differs is not
+  # established.
+  reason <- paste(
+    "Mplus's standard errors of this model are up to 3.2e-4 (relative) below latents' at",
+    "30 Gauss-Hermite points, 2.7e-4 at 50 and 2.3e-4 at 69 (loadings), while latents'",
+    "equal those of the numDeriv Hessian of the definition's log likelihood to 1.3e-7;",
+    "the cause in Mplus is not established.")
+  expect_known_difference(
+    unname(errors[measured]), unname(error[c(loadings, thresholds)]), reference = "Mplus",
+    covers = c("lta()", "vcov.multilpa_ri_lta()"),
+    quantity = paste("standard errors of the loadings and intercepts,", data_name),
+    tolerance = 1e-4, measure = "relative", reason = reason, agrees_with = independent)
+  expect_known_difference(
+    unlist(lapply(moves, `[[`, "error")), unname(error[names_of]), reference = "Mplus",
+    covers = c("lta()", "vcov.multilpa_ri_lta()"),
+    quantity = paste("standard errors of the first- and second-order logits,", data_name),
+    tolerance = 1e-4, measure = "relative", reason = reason, agrees_with = independent)
+  direction <- if (classes[1L] == 1L) 1 else -1
+  expect_reference(direction * coef(fit)[["initial.profile_1"]], estimate[["c1_mean"]],
+                   reference = "Mplus", covers = chain_covers,
+                   quantity = paste("initial logit,", data_name), tolerance = 1e-4)
+  # The table of the later moves holds the probabilities of those logits.
+  later <- get_results(fit, "second_order_transitions")
+  entering <- later[later$from == classes[2L] & later$to == classes[1L], ]
+  expect_reference(entering$probability[match(classes[2:1], entering$previous)],
+                   unname(stats::plogis(estimate[c("a", "ab")])), reference = "Mplus",
+                   covers = "get_results.multilpa_ri_lta()",
+                   quantity = paste("probabilities of entering class 1 by the class before,",
+                                    data_name),
+                   tolerance = 1e-5)
+})
