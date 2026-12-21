@@ -12,7 +12,10 @@ testthat::local_edition(3)
 #   two classes    the mixture likelihood written here in base R and
 #                  maximized by stats::optim() from a start of its own;
 #                  Mplus 9.1.1 (SURVIVAL = t (...) with BASEHAZARD = ON) and
-#                  Latent GOLD 6.1 (exponential upper = (...)), stored in
+#                  Latent GOLD 6.1 (its log-rate form of the model: the event
+#                  indicators of the records split at the breaks as Poisson
+#                  counts with the time at risk as exposure and the interval
+#                  as a nominal predictor), stored in
 #                  fixtures/survival-piecewise-{mplus,latentgold}.json
 #
 # Data: the Weibull and log-logistic sets of the survival-mixtures kit (n = 800,
@@ -264,5 +267,100 @@ test_that("a two-class piecewise exponential mixture is Mplus's parametric basel
                      tolerance = 0.0005, key = ours$key,
                      quantity = sprintf("standard errors, %s information (%s)",
                                         case$vcov_type, case$run))
+  }))
+})
+
+# ---- Latent GOLD 6.1 --------------------------------------------------------
+#
+# Latent GOLD states the piecewise exponential model as a log-rate model (its
+# example demolgs/jobchange_continuous_time.lgs, "piecewise exponential model
+# with 3 time categories"): one record per case and interval entered, the
+# event indicator `d` a Poisson count with the time at risk in the interval as
+# `exposure`, the interval a nominal predictor, the case's records joined by
+# `caseid`. The kit splits the records without the package
+# (equivalence/piecewise-exponential/make-latentgold.py). Its `exponential`
+# dependent variable with `upper=` is another model (a bounded continuous
+# variable) and is not used.
+#
+# With indicators of 0 and 1 the Poisson likelihood of the records is the
+# survival likelihood times the product of the event records' exposures, so
+# Latent GOLD's log likelihood less the sum of their logs is the package's.
+# Latent GOLD's parameters (dummy coding, first category the reference): the
+# log hazard of the first interval in each cluster, the differences of the
+# later intervals' log hazards from the first, the slope of x by cluster, and
+# the logit of cluster 2 with its slope on z. The package's estimates are put
+# in that layout, its standard errors by the linear map of vcov(); when
+# Latent GOLD's cluster 1 is the package's class 2 the classes are swapped.
+# Robust errors: both programs' sandwich over the 800 cases with n / (n - 1).
+#
+# Tolerances, stated before the runs: log likelihood 1e-6, estimates 1e-5,
+# standard errors 1e-5, the number of parameters exactly.
+latentgold <- reference_fixture("fixtures/survival-piecewise-latentgold.json")
+
+# The sum of the logs of the time at risk in the interval of each event.
+event_exposure_constant <- function(data, breaks) {
+  lower <- c(0, breaks)[findInterval(data$time, breaks, left.open = TRUE) + 1L]
+  sum(log(data$time - lower)[data$event == 1])
+}
+
+in_latentgold_layout <- function(fit, rows) {
+  estimates <- coef(fit)
+  covariance <- vcov(fit)
+  value <- function(term) rows$estimate[match(term, rows$term)]
+  theirs_x1 <- rows$estimate[grepl("^d <- x .*Cluster\\(1\\)$", rows$term)]
+  stopifnot("Latent GOLD's slope of x in cluster 1 is found" = length(theirs_x1) == 1L)
+  first <- which.min(abs(estimates[c("class_1:x", "class_2:x")] - theirs_x1))
+  baseline <- grep("^log_baseline:", names(estimates), value = TRUE)
+  names <- names(estimates)
+  row <- function(...) {
+    weights <- c(...)
+    out <- stats::setNames(numeric(length(names)), names)
+    out[names(weights)] <- weights
+    out
+  }
+  one <- function(name, sign = 1) stats::setNames(sign, name)
+  intercepts <- list(c(one(baseline[[1L]])), c(one(baseline[[1L]]), one("class_2:(Intercept)")))
+  sign <- if (first == 1L) 1 else -1
+  map <- rbind(
+    row(one("membership:class_2:(Intercept)", sign)),
+    row(one("membership:class_2:z", sign)),
+    row(intercepts[[first]]),
+    row(intercepts[[3L - first]]),
+    do.call(rbind, lapply(baseline[-1L], \(name) row(one(name), one(baseline[[1L]], -1)))),
+    row(one(sprintf("class_%d:x", first))),
+    row(one(sprintf("class_%d:x", 3L - first))))
+  list(key = c("logit of cluster 2", "logit of cluster 2 on z", "log hazard of interval 1, cluster 1",
+               "log hazard of interval 1, cluster 2",
+               sprintf("log hazard of interval %d less interval 1", seq_along(baseline)[-1L]),
+               "x, cluster 1", "x, cluster 2"),
+       estimate = as.vector(map %*% estimates[names]),
+       se = sqrt(diag(map %*% covariance[names, names] %*% t(map))))
+}
+
+test_that("a two-class piecewise exponential mixture is Latent GOLD's log-rate model", {
+  invisible(lapply(seq_len(nrow(latentgold$fit)), function(i) {
+    run <- latentgold$fit[i, ]
+    rows <- latentgold$parameters[latentgold$parameters$run == run$run, ]
+    data <- piecewise_data(run$data)
+    fit <- two_class_piecewise(run$data, vcov_type = if (run$standard_errors == "robust")
+      "robust" else "observed")
+    ours <- in_latentgold_layout(fit, rows)
+    stopifnot("Latent GOLD's rows are in the layout's order" = nrow(rows) == length(ours$key),
+              "one case per person" = run$n_cases == nobs(fit))
+    expect_reference(as.numeric(logLik(fit)),
+                     run$log_likelihood - event_exposure_constant(data, piecewise_breaks[[run$data]]),
+                     reference = latentgold, covers = fit_covers, tolerance = 1e-6,
+                     quantity = sprintf("log likelihood (%s)", run$run),
+                     note = paste("Latent GOLD's Poisson log likelihood of the split records less the",
+                                  "sum of the logs of the event records' exposures."))
+    expect_reference(length(coef(fit)), as.integer(run$n_parameters), reference = latentgold,
+                     covers = estimate_covers, tolerance = 0,
+                     quantity = sprintf("number of free parameters (%s)", run$run))
+    expect_reference(ours$estimate, rows$estimate, reference = latentgold,
+                     covers = estimate_covers, tolerance = 1e-5, key = ours$key,
+                     quantity = sprintf("estimates in Latent GOLD's layout (%s)", run$run))
+    expect_reference(ours$se, rows$se, reference = latentgold, covers = error_covers,
+                     tolerance = 1e-5, key = ours$key,
+                     quantity = sprintf("standard errors, %s (%s)", run$standard_errors, run$run))
   }))
 })

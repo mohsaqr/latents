@@ -1,0 +1,283 @@
+{
+  "fit": [
+    {
+      "run": "pwl2weibull",
+      "data": "weibull",
+      "log_likelihood": -1682.068169584113,
+      "n_parameters": 9,
+      "n_cases": 800,
+      "standard_errors": "standard"
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "data": "weibull",
+      "log_likelihood": -1682.068169584113,
+      "n_parameters": 9,
+      "n_cases": 800,
+      "standard_errors": "robust"
+    },
+    {
+      "run": "pwl2loglogistic",
+      "data": "loglogistic",
+      "log_likelihood": -1911.758137863028,
+      "n_parameters": 10,
+      "n_cases": 800,
+      "standard_errors": "standard"
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "data": "loglogistic",
+      "log_likelihood": -1911.758137863028,
+      "n_parameters": 10,
+      "n_cases": 800,
+      "standard_errors": "robust"
+    }
+  ],
+  "parameters": [
+    {
+      "run": "pwl2weibull",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.1999802753408711,
+      "se": 0.09373855351798491
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "Cluster(2) <- z",
+      "estimate": 0.8497039132051197,
+      "se": 0.1028757972686028
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- 1 | Cluster(1)",
+      "estimate": -1.253131557308834,
+      "se": 0.09706294658618143
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- 1 | Cluster(2)",
+      "estimate": -5.074219264908855,
+      "se": 0.2096717112984238
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- piece(2)",
+      "estimate": 1.380814984108524,
+      "se": 0.1300620743716595
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- piece(3)",
+      "estimate": 2.231447903648673,
+      "se": 0.1956622273982226
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- piece(4)",
+      "estimate": 3.500151320381772,
+      "se": 0.2243159698559511
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- x | Cluster(1)",
+      "estimate": -1.156552516682587,
+      "se": 0.06336233800671193
+    },
+    {
+      "run": "pwl2weibull",
+      "term": "d <- x | Cluster(2)",
+      "estimate": 0.8142632584113323,
+      "se": 0.07876537022625855
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.1999802753408711,
+      "se": 0.09254463541388733
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "Cluster(2) <- z",
+      "estimate": 0.8497039132051197,
+      "se": 0.1003243721132319
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- 1 | Cluster(1)",
+      "estimate": -1.253131557308834,
+      "se": 0.09366906786368488
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- 1 | Cluster(2)",
+      "estimate": -5.074219264908855,
+      "se": 0.1832121331182767
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- piece(2)",
+      "estimate": 1.380814984108524,
+      "se": 0.1243660755250618
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- piece(3)",
+      "estimate": 2.231447903648673,
+      "se": 0.1726452557382726
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- piece(4)",
+      "estimate": 3.500151320381772,
+      "se": 0.197875284116502
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- x | Cluster(1)",
+      "estimate": -1.156552516682587,
+      "se": 0.06307974155540179
+    },
+    {
+      "run": "pwl2weibullrobust",
+      "term": "d <- x | Cluster(2)",
+      "estimate": 0.8142632584113323,
+      "se": 0.06148755466250914
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.07765131581126503,
+      "se": 0.1406693903359082
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "Cluster(2) <- z",
+      "estimate": 1.093153849705247,
+      "se": 0.1705821786721965
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- 1 | Cluster(1)",
+      "estimate": -1.230915795119338,
+      "se": 0.0992335947918989
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- 1 | Cluster(2)",
+      "estimate": -3.495789518586611,
+      "se": 0.214577651343682
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- piece(2)",
+      "estimate": 0.4975233346926205,
+      "se": 0.1331948798821534
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- piece(3)",
+      "estimate": 0.7066246793247166,
+      "se": 0.1497754229386522
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- piece(4)",
+      "estimate": 0.8028128000028574,
+      "se": 0.2082458922776974
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- piece(5)",
+      "estimate": 0.8921968846666333,
+      "se": 0.227281596832909
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- x | Cluster(1)",
+      "estimate": -0.7667485864211642,
+      "se": 0.07104243380679272
+    },
+    {
+      "run": "pwl2loglogistic",
+      "term": "d <- x | Cluster(2)",
+      "estimate": 0.4293295916014699,
+      "se": 0.07649050244120609
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "Cluster(2) <- 1",
+      "estimate": -0.07765131581126503,
+      "se": 0.1326951830649781
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "Cluster(2) <- z",
+      "estimate": 1.093153849705247,
+      "se": 0.1923518745627951
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- 1 | Cluster(1)",
+      "estimate": -1.230915795119338,
+      "se": 0.09435668950852781
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- 1 | Cluster(2)",
+      "estimate": -3.495789518586611,
+      "se": 0.2293439626333418
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- piece(2)",
+      "estimate": 0.4975233346926205,
+      "se": 0.1320971060249782
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- piece(3)",
+      "estimate": 0.7066246793247166,
+      "se": 0.1500589339746473
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- piece(4)",
+      "estimate": 0.8028128000028574,
+      "se": 0.236435742772414
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- piece(5)",
+      "estimate": 0.8921968846666333,
+      "se": 0.2484691348971416
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- x | Cluster(1)",
+      "estimate": -0.7667485864211642,
+      "se": 0.07652313179058232
+    },
+    {
+      "run": "pwl2loglogisticrobust",
+      "term": "d <- x | Cluster(2)",
+      "estimate": 0.4293295916014699,
+      "se": 0.08582639883803946
+    }
+  ],
+  "provenance": {
+    "program": "Latent GOLD",
+    "version": "6.1",
+    "generated_by": "tests/equivalence/fixtures/make-survival-piecewise-latentgold.py",
+    "generated_at": "2026-12-21T20:30:57+0200",
+    "data": [
+      {
+        "path": "tests/equivalence/data/survival-aft-weibull.csv",
+        "sha256": "f1439be698c79bb1a4b450d0b9653c4dd6f63c10dee4f5dbed65f8cbfb4acdac"
+      },
+      {
+        "path": "tests/equivalence/data/survival-aft-loglogistic.csv",
+        "sha256": "8853aef5560c9159824ee61af43c24609f7708ee2104b6efdb2e23d6c0a7d65b"
+      }
+    ],
+    "source": "Latent GOLD 6.1 (Syntax, under Wine), kit equivalence/piecewise-exponential/latentgold (pwl2*.lgs, *_long.csv, returned/*.lst and *_write.txt): dependent d poisson exposure=exposure on the records split at the breaks, bayes constants 0"
+  }
+}
