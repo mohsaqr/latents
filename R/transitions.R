@@ -848,7 +848,9 @@
 #'     residual variance of a continuous indicator;
 #'   * `"coefficients"`: every parameter on its estimation scale (intercepts,
 #'     loadings, initial and transition logits, category intercepts and log
-#'     variances);
+#'     variances, direct effects and group-class logits);
+#'   * `"direct_effects"` (with `direct_effects`), `"group_classes"` and
+#'     `"group_coefficients"` (with two or more group classes);
 #'   * `"random_intercepts"`: the posterior mean and standard deviation of
 #'     each unit's intercept;
 #'   * `"assignments"`, `"posteriors"`, `"entropy"`,
@@ -1297,12 +1299,9 @@ lta <- function(data, vars, id, n_profiles, time,
   }
   if (random_intercept) {
     .lta_ri_check_options(c(
-      "`n_group_classes` above 1" = n_group_classes > 1L,
       "`cluster`" = !is.null(cluster),
       "a `constraints` table of logits" = logit_constraints,
-      "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
-      "`group_covariates`" = length(group_covariates) > 0L,
-      "`direct_effects`" = length(direct_effects) > 0L,
+      "`measurement = \"perfect\"`" = identical(measurement_model, "perfect"),
       # A second-order chain has one transition model here, without
       # covariates or a stayer class.
       "`order = 2` with `transitions = \"occasion\"`, covariates or `mover_stayer`" =
@@ -1311,6 +1310,20 @@ lta <- function(data, vars, id, n_profiles, time,
       # The stayers' initial distribution has no covariates here.
       "`mover_stayer = TRUE` with `initial_covariates`" =
         mover_stayer && length(initial_covariates) > 0L,
+      # The stayer class and the second-order chain are written for one
+      # group class, invariant measurement and no direct effects: the model
+      # with those options (R/lta-random-intercept-options.R) has neither.
+      "`mover_stayer = TRUE` with `measurement` other than \"invariant\"" =
+        mover_stayer && !identical(measurement_model, "invariant"),
+      "`mover_stayer = TRUE` with `direct_effects`" =
+        mover_stayer && length(direct_effects) > 0L,
+      "`mover_stayer = TRUE` with `n_group_classes` above 1 or `group_covariates`" =
+        mover_stayer && (n_group_classes > 1L || length(group_covariates) > 0L),
+      "`order = 2` with `measurement` other than \"invariant\"" =
+        order == 2 && !identical(measurement_model, "invariant"),
+      "`order = 2` with `direct_effects`" = order == 2 && length(direct_effects) > 0L,
+      "`order = 2` with `n_group_classes` above 1 or `group_covariates`" =
+        order == 2 && (n_group_classes > 1L || length(group_covariates) > 0L),
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
       "a `count_model` other than \"poisson\"" = !identical(count_model, "poisson"),
@@ -1332,7 +1345,12 @@ lta <- function(data, vars, id, n_profiles, time,
                          transitions = transitions,
                          transition_covariates = transition_covariates,
                          initial_covariates = initial_covariates,
-                         mover_stayer = mover_stayer, order = order))
+                         mover_stayer = mover_stayer, order = order,
+                         measurement_model = measurement_model,
+                         occasion_items = partial$items,
+                         direct_effects = direct_effects,
+                         group_covariates = group_covariates,
+                         n_group_classes = as.integer(n_group_classes)))
   }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate
@@ -1929,9 +1947,37 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' of parameters the print method and the `"fit"` table show beside the
 #' fit's own.
 #'
-#' The model has one group class and invariant
-#' measurement (`weights` are taken), `drop_empty` and
-#' `min_probability` at defaults. With `transitions = "occasion"` each move
+#' `weights` are taken, and `drop_empty` and `min_probability` are at their
+#' defaults. With
+#' `measurement = "occasion"` the intercepts \eqn{\nu_{sd}}, an ordinal
+#' indicator's category intercepts and a continuous one's residual variances
+#' are estimated at each occasion, and with
+#' `measurement = list(occasion = c("y1", "y2"))` those of the named
+#' indicators only; the loadings stay one per indicator, the intercept being
+#' the unit's. The measurement tables then have a block per occasion
+#' (`occasion`, `NA` for an invariant indicator). When every indicator is
+#' measured per occasion nothing in the model ties profile 1 of one occasion
+#' to profile 1 of another: the profiles of each occasion are numbered on
+#' their own, as in the model without the intercept, and are to be read from
+#' that occasion's measurement. `measurement = "perfect"` is refused, and
+#' `direct_effects` with a list for `measurement`, as without the intercept.
+#' With `direct_effects` a term `"y ~ z"` adds
+#' \eqn{\gamma_d z} to the linear predictor of indicator `y` at each row's
+#' value of `z`, the same in every profile or, given as
+#' `list("y ~ z" = "varying")`, one per profile, and per occasion for an
+#' indicator measured per occasion; the `"direct_effects"` table holds them
+#' (`direct.<indicator>.<covariate>` in `"coefficients"`) and the
+#' measurement tables are then at covariate values of zero. With
+#' `n_group_classes` above 1 each unit belongs to one group class with its own
+#' initial and transition logits
+#' (`transition.group_class_<g>.<origin>-><destination>`), the measurement
+#' and the intercept shared; the class is a multinomial logit, against
+#' the first class, of the `group_covariates`
+#' (`group.<covariate>.group_class_<g>`). The `"transitions"` and
+#' `"initial"` tables are then by `group_class`, `"group_classes"` holds the
+#' classes' shares and `"group_coefficients"` their logits, [get_tna()]
+#' pools the classes by their expected moves and [get_group_tna()] gives one
+#' network per class. With `transitions = "occasion"` each move
 #' has its own transition matrix, and the `"transitions"` table a block per
 #' occasion moved into (`occasion`); [get_tna()] pools the moves by their
 #' expected counts. With `initial_covariates` the initial logits (against
@@ -1957,7 +2003,10 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' and `"second_order_transitions"` the later ones, with the expected moves.
 #' A second-order chain has one transition model: it does not combine with
 #' `transitions = "occasion"`, covariates or a stayer class, and has no
-#' [get_tna()] network. An
+#' [get_tna()] network. A stayer class and a second-order chain are
+#' fitted with one group class, invariant measurement and no direct effects:
+#' either with `measurement` other than `"invariant"`, `direct_effects`,
+#' `n_group_classes` above 1 or `group_covariates` is refused. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

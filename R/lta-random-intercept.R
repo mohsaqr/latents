@@ -111,6 +111,10 @@
 #'   or the designs of the initial and transition logits by person, from
 #'   `.lta_ri_chain_design()`. Persons who differ in a covariate are different
 #'   patterns.
+#' @param extension `NULL`, or the designs by person of a model with options
+#'   (`.lta_rix_designs()`): the covariates of the direct effects per occasion
+#'   and the design of the group-class logits. Persons who differ in one are
+#'   different patterns; the result holds them by pattern in `extension`.
 #' @return A list with one entry per occasion, patterns by items, in `scored`
 #'   (the statistic the linear predictor multiplies: the code less one, or
 #'   the value; 0 where missing), `observed` (1 where the item is observed)
@@ -125,7 +129,7 @@
 #'   `chain` is).
 #' @noRd
 .lta_ri_design <- function(values, layout, spec = NULL, unit_weights = NULL,
-                           chain = NULL) {
+                           chain = NULL, extension = NULL) {
   spec <- .lta_ri_as_spec(spec %||% ncol(values))
   coded <- spec$family %in% c("binary", "ordinal")
   stopifnot(
@@ -148,6 +152,8 @@
     c(if (!chain$initial_shared) list(chain$initial),
       if (!chain$transition_shared) chain$transition)
   }
+  covariates <- c(covariates, extension$direct,
+                  if (!is.null(extension$group)) list(extension$group))
   pattern_of_group <- .lta_distinct_rows(c(
     as.data.frame(do.call(cbind, cells)), as.data.frame(layout$within),
     if (length(covariates) > 0L) as.data.frame(unname(do.call(cbind, covariates)))))
@@ -188,7 +194,8 @@
        weights = summed(unit_weights %||% rep(1, length(pattern_of_group))),
        square_weights = summed((unit_weights %||% rep(1, length(pattern_of_group)))^2),
        pattern_of_group = pattern_of_group, spec = spec, n_units = length(first),
-       n_occasions = layout$n_occasions, n_items = spec$n_items, chain = chain)
+       n_occasions = layout$n_occasions, n_items = spec$n_items, chain = chain,
+       extension = .lta_rix_take(extension, first))
 }
 
 #' The designs of the initial and transition logits of a random-intercept model
@@ -438,6 +445,7 @@
 #' @noRd
 .lta_ri_blocks <- function(n_profiles, spec) {
   spec <- .lta_ri_as_spec(spec)
+  if (!is.null(spec$extension)) return(.lta_rix_blocks(n_profiles, spec))
   n_items <- spec$n_items
   profiles <- seq_len(n_profiles)
   cells <- cbind(rep(profiles, each = n_items), rep(seq_len(n_items), times = n_profiles))
@@ -512,6 +520,7 @@
 #' @noRd
 .lta_ri_names <- function(n_profiles, spec) {
   spec <- .lta_ri_as_spec(spec)
+  if (!is.null(spec$extension)) return(.lta_rix_names(n_profiles, spec))
   items <- spec$items
   blocks <- .lta_ri_blocks(n_profiles, spec)
   profiles <- paste0("profile_", seq_len(n_profiles))
@@ -571,6 +580,7 @@
 #' @noRd
 .lta_ri_unpack <- function(theta, n_profiles, spec) {
   spec <- .lta_ri_as_spec(spec)
+  if (!is.null(spec$extension)) return(.lta_rix_unpack(theta, n_profiles, spec))
   blocks <- .lta_ri_blocks(n_profiles, spec)
   stopifnot("`theta` must hold one value per parameter" =
               is.numeric(theta) && length(theta) == blocks$n)
@@ -695,6 +705,7 @@
 #' @noRd
 .lta_ri_forward <- function(parameters, design, eta) {
   spec <- design$spec
+  if (!is.null(spec$extension)) return(.lta_rix_forward(parameters, design, eta))
   n_profiles <- nrow(parameters$intercepts)
   profiles <- seq_len(n_profiles)
   unit <- rep(seq_len(design$n_units), ncol(eta))
@@ -832,6 +843,9 @@
 #' @noRd
 .lta_ri_moments <- function(forward, node_posterior, parameters, design) {
   spec <- design$spec
+  if (!is.null(spec$extension)) {
+    return(.lta_rix_moments(forward, node_posterior, parameters, design))
+  }
   n_profiles <- nrow(parameters$intercepts)
   n_items <- spec$n_items
   n_units <- design$n_units
@@ -1125,6 +1139,7 @@
     design$chain$initial <- design$chain$initial[units, , drop = FALSE]
     design$chain$transition <- rows(design$chain$transition)
   }
+  design$extension <- .lta_rix_take(design$extension, units)
   design
 }
 
@@ -1189,7 +1204,13 @@
       lapply(seq_len(design$n_occasions - 1L), function(move) {
         do.call(rbind, lapply(parts, function(part) part$moves_by_occasion[[move]]))
       })
-    }))
+    }),
+    # A model with options: its other matrices by pattern.
+    if (!is.null(parts[[1L]]$extra)) {
+      list(extra = lapply(stats::setNames(nm = names(parts[[1L]]$extra)), function(name) {
+        do.call(rbind, lapply(parts, function(part) part$extra[[name]]))
+      }))
+    })
 }
 
 #' Place each pattern's nodes for the current parameters
@@ -1525,8 +1546,8 @@
               is.logical(unsupported) && !is.null(names(unsupported)))
   if (!any(unsupported)) return(invisible(NULL))
   stop(errorCondition(sprintf(paste(
-    "`random_intercept = TRUE` fits one group class with first-order",
-    "transitions and invariant measurement; it does not combine with %s."),
+    "`random_intercept = TRUE` fits transitions of latent profiles; it does",
+    "not combine with %s."),
     paste(names(unsupported)[unsupported], collapse = ", ")),
     class = "latents_bad_argument", call = NULL))
 }
@@ -1712,6 +1733,9 @@
   theta[blocks$initial] <- moved(blocks$initial, chart$initial, blocks$n_initial_terms)
   theta[blocks$transition] <- moved(blocks$transition, chart$transition,
                                     blocks$n_transition_terms)
+  if (!is.null(spec$extension)) {
+    theta <- .lta_rix_chart_theta(theta, n_profiles, spec, chart, direction)
+  }
   theta
 }
 
@@ -1753,6 +1777,9 @@
 #' @noRd
 .lta_ri_start <- function(baseline, spec, n_profiles, start_index, chart = NULL) {
   spec <- .lta_ri_as_spec(spec)
+  if (!is.null(spec$extension)) {
+    return(.lta_rix_start(baseline, spec, n_profiles, start_index, chart))
+  }
   n_items <- spec$n_items
   plain <- .lta_ri_baseline(baseline, spec, n_profiles, chart)
   intercepts <- plain$intercepts
@@ -1841,6 +1868,9 @@
 #' @param ordinal,count,variance_model,min_variance As for [lta()].
 #' @param transitions,transition_covariates,initial_covariates,mover_stayer,order As
 #'   for [lta()].
+#' @param measurement_model `"invariant"`, `"occasion"` or `"partial"`; with
+#'   `"partial"`, `occasion_items` names the indicators measured per occasion.
+#' @param direct_effects,group_covariates,n_group_classes As for [lta()].
 #' @param call The public fitting call.
 #' @return A prepared start plan for `.lta_run_plan()`.
 #' @noRd
@@ -1852,7 +1882,10 @@
                           weights = NULL, transitions = "homogeneous",
                           transition_covariates = character(),
                           initial_covariates = character(), mover_stayer = FALSE,
-                          order = 1L) {
+                          order = 1L,
+                          measurement_model = "invariant", occasion_items = NULL,
+                          direct_effects = character(),
+                          group_covariates = character(), n_group_classes = 1L) {
   if (n_profiles < 2L) {
     stop(errorCondition(
       "`n_profiles` must be at least two; a single profile has nothing to move between.",
@@ -1921,8 +1954,18 @@
   # One initial distribution and one transition matrix need no design;
   # transitions per move and covariates take those of the model without the
   # intercept, which checks them (rank, gaps inside a span).
+  # Measurement per occasion, direct effects and group classes
+  # (R/lta-random-intercept-options.R) are written on the designs too.
+  options <- .lta_rix_prepare(data, vars, layout, groups, measurement_model,
+                              occasion_items, direct_effects, group_covariates,
+                              n_group_classes, values, contributing)
+  # lta() refuses the combinations; the model with options has neither a
+  # stayer class nor a second-order chain, and would fit without them.
+  stopifnot("a stayer class or a second-order chain is not combined with the options" =
+              is.null(options) || (!isTRUE(mover_stayer) && order == 1L))
   designed <- !identical(transitions, "homogeneous") || isTRUE(mover_stayer) ||
-    length(transition_covariates) + length(initial_covariates) > 0L
+    length(transition_covariates) + length(initial_covariates) > 0L ||
+    !is.null(options)
   sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
   chain <- NULL
   chart <- NULL
@@ -1932,12 +1975,18 @@
     raw <- .lta_designs(layout, .lta_covariate_matrix(data, transition_covariates),
                         .lta_covariate_matrix(data, initial_covariates), transitions,
                         used = used)
+    raw$group <- options$designs$group
     chart <- .lta_design_chart(raw, layout, used)
+    chart$direct <- options$direct_chart
     chain <- .lta_ri_chain_design(raw)
     spec <- .lta_ri_spec(vars, family, n_categories, variance_model, min_variance,
                          initial_terms = colnames(raw$initial),
                          transition_terms = colnames(raw$transition[[1L]]),
                          mover_stayer = mover_stayer)
+    if (!is.null(options)) {
+      spec$extension <- options$extension
+      spec$extension$blocks <- .lta_rix_blocks(n_profiles, spec)
+    }
   }
   n_parameters <- as.integer(.lta_ri_blocks(n_profiles, spec)$n)
   # Indicators with categories give the longest sequence a finite number of
@@ -1957,11 +2006,13 @@
   # positive weight: the pseudo log likelihood stays on the sample's scale.
   # The designs as supplied; the search runs on their covariate columns
   # centred and scaled, the same model in a chart quasi-Newton handles.
-  design_raw <- .lta_ri_design(values, layout, spec, sampling_weights, chain)
+  design_raw <- .lta_ri_design(values, layout, spec, sampling_weights, chain,
+                               options$designs)
   design <- design_raw
   if (designed) {
     fitted <- .lta_chart_designs(design_raw$chain[c("initial", "transition")], chart)
     design$chain[c("initial", "transition")] <- fitted[c("initial", "transition")]
+    design$extension <- .lta_rix_chart_design(design_raw$extension, chart)
   }
   # The model without the intercept gives the first start and the fit the
   # intercept is compared with. Its warnings describe that auxiliary fit, not
@@ -1981,7 +2032,11 @@
       count = count, drop_empty = drop_empty, weights = weights, call = call,
       transitions = transitions, transition_covariates = transition_covariates,
       initial_covariates = initial_covariates, mover_stayer = mover_stayer,
-      order = order), 1L),
+      order = order,
+      measurement = switch(measurement_model, partial = list(occasion = occasion_items),
+                           measurement_model),
+      direct_effects = direct_effects, group_covariates = group_covariates,
+      n_group_classes = n_group_classes), 1L),
     warning = function(condition) {
       if (any(grepl("^latents_", class(condition)))) invokeRestart("muffleWarning")
     })
@@ -1998,6 +2053,8 @@
     transitions = transitions, transition_covariates = transition_covariates,
     initial_covariates = initial_covariates, mover_stayer = isTRUE(mover_stayer),
     order = as.integer(order),
+    measurement_model = measurement_model, occasion_items = occasion_items,
+    direct_effects = direct_effects, group_covariates = group_covariates,
     n_profiles = as.integer(n_profiles), max_iter = max_iter,
     tol = max(tol, .lta_ri_search_accuracy()), requested_tol = tol,
     n_observed = n_observed, n_starts = n_starts, screen = NULL,
@@ -2107,7 +2164,9 @@
   loadings <- stats::setNames(parameters$loadings, items)
   # With designs, the probabilities averaged over the persons: the initial
   # ones over all, those of a move over the persons who make it.
-  averaged <- if (!is.null(design$chain)) {
+  averaged <- if (!is.null(design$spec$extension)) {
+    .lta_rix_chain_average(parameters, design)
+  } else if (!is.null(design$chain)) {
     .lta_ri_chain_average(parameters, design$chain, design$weights, design$within)
   }
   by_occasion <- !is.null(design$chain) &&
@@ -2168,7 +2227,12 @@
                selected = start_index == starts$best_start)
   }))
   replication_tolerance <- .latents_replication_tolerance(context$n_observed)
+  # A model with options: what its fit holds beyond the others.
+  options <- if (!is.null(design$spec$extension)) {
+    .lta_rix_finish(parameters, design, at$evaluation, context)
+  }
   probability_boundary <- any(c(initial, transition, unlist(averaged$transition),
+                                options$probabilities,
                                 if (isTRUE(context$mover_stayer)) {
                                   exp(c(parameters$log_classes,
                                         parameters$log_stayer_initial))
@@ -2277,6 +2341,7 @@
     n_starts = as.integer(context$n_starts), select_start = context$select_start,
     max_iter = as.integer(context$max_iter), tol = context$requested_tol,
     min_probability = context$min_probability), class = "multilpa_ri_lta")
+  result[names(options$fields)] <- options$fields
   if (any(!valid)) {
     warning(warningCondition(sprintf(
       paste("%d of %d starts failed; read their messages with",

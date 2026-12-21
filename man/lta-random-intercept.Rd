@@ -28,9 +28,37 @@ is the one fitted without the intercept, whose log likelihood and number
 of parameters the print method and the \code{"fit"} table show beside the
 fit's own.
 
-The model has one group class and invariant
-measurement (\code{weights} are taken), \code{drop_empty} and
-\code{min_probability} at defaults. With \code{transitions = "occasion"} each move
+\code{weights} are taken, and \code{drop_empty} and \code{min_probability} are at their
+defaults. With
+\code{measurement = "occasion"} the intercepts \eqn{\nu_{sd}}, an ordinal
+indicator's category intercepts and a continuous one's residual variances
+are estimated at each occasion, and with
+\code{measurement = list(occasion = c("y1", "y2"))} those of the named
+indicators only; the loadings stay one per indicator, the intercept being
+the unit's. The measurement tables then have a block per occasion
+(\code{occasion}, \code{NA} for an invariant indicator). When every indicator is
+measured per occasion nothing in the model ties profile 1 of one occasion
+to profile 1 of another: the profiles of each occasion are numbered on
+their own, as in the model without the intercept, and are to be read from
+that occasion's measurement. \code{measurement = "perfect"} is refused, and
+\code{direct_effects} with a list for \code{measurement}, as without the intercept.
+With \code{direct_effects} a term \code{"y ~ z"} adds
+\eqn{\gamma_d z} to the linear predictor of indicator \code{y} at each row's
+value of \code{z}, the same in every profile or, given as
+\code{list("y ~ z" = "varying")}, one per profile, and per occasion for an
+indicator measured per occasion; the \code{"direct_effects"} table holds them
+(\verb{direct.<indicator>.<covariate>} in \code{"coefficients"}) and the
+measurement tables are then at covariate values of zero. With
+\code{n_group_classes} above 1 each unit belongs to one group class with its own
+initial and transition logits
+(\verb{transition.group_class_<g>.<origin>-><destination>}), the measurement
+and the intercept shared; the class is a multinomial logit, against
+the first class, of the \code{group_covariates}
+(\verb{group.<covariate>.group_class_<g>}). The \code{"transitions"} and
+\code{"initial"} tables are then by \code{group_class}, \code{"group_classes"} holds the
+classes' shares and \code{"group_coefficients"} their logits, \code{\link[=get_tna]{get_tna()}}
+pools the classes by their expected moves and \code{\link[=get_group_tna]{get_group_tna()}} gives one
+network per class. With \code{transitions = "occasion"} each move
 has its own transition matrix, and the \code{"transitions"} table a block per
 occasion moved into (\code{occasion}); \code{\link[=get_tna]{get_tna()}} pools the moves by their
 expected counts. With \code{initial_covariates} the initial logits (against
@@ -56,7 +84,10 @@ the current one (\verb{transition2.<before>.<origin>-><destination>} in
 and \code{"second_order_transitions"} the later ones, with the expected moves.
 A second-order chain has one transition model: it does not combine with
 \code{transitions = "occasion"}, covariates or a stayer class, and has no
-\code{\link[=get_tna]{get_tna()}} network. An
+\code{\link[=get_tna]{get_tna()}} network. A stayer class and a second-order chain are
+fitted with one group class, invariant measurement and no direct effects:
+either with \code{measurement} other than \code{"invariant"}, \code{direct_effects},
+\code{n_group_classes} above 1 or \code{group_covariates} is refused. An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

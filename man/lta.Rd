@@ -432,7 +432,9 @@ each profile, averaged over the random intercept, and the mean and
 residual variance of a continuous indicator;
 \item \code{"coefficients"}: every parameter on its estimation scale (intercepts,
 loadings, initial and transition logits, category intercepts and log
-variances);
+variances, direct effects and group-class logits);
+\item \code{"direct_effects"} (with \code{direct_effects}), \code{"group_classes"} and
+\code{"group_coefficients"} (with two or more group classes);
 \item \code{"random_intercepts"}: the posterior mean and standard deviation of
 each unit's intercept;
 \item \code{"assignments"}, \code{"posteriors"}, \code{"entropy"},

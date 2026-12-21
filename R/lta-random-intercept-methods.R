@@ -14,7 +14,8 @@
   c("transitions", if (identical(fit$order, 2L)) "second_order_transitions",
     "initial", if (isTRUE(fit$mover_stayer)) "group_classes",
     unname(measurement[names(measurement) %in% family]),
-    "loadings", "coefficients", "random_intercepts", "assignments", "posteriors",
+    "loadings", if (!is.null(fit)) .lta_rix_tables(fit), "coefficients",
+    "random_intercepts", "assignments", "posteriors",
     "entropy", "information_criteria", "fit", "starts",
     if (!is.null(fit[["data"]])) "data")
 }
@@ -80,6 +81,7 @@
 #'   packed vector returning the quantities in that order.
 #' @noRd
 .lta_ri_derived <- function(fit) {
+  if (!is.null(fit$spec$extension)) return(.lta_rix_derived(fit))
   n_profiles <- fit$n_profiles
   profiles <- seq_len(n_profiles)
   spec <- fit$spec
@@ -220,8 +222,14 @@
   inference <- if (what %in% c("transitions", "second_order_transitions", "initial",
                                "group_classes", "responses", "ordinal",
                                "count_means", "profiles", "loadings",
-                               "coefficients")) {
+                               "coefficients", "direct_effects", "group_classes",
+                               "group_coefficients")) {
     .lta_ri_inference(fit, level, vcov_type, defaulted)
+  }
+  # A model with options builds the tables its options change.
+  if (!is.null(spec$extension)) {
+    table <- .lta_rix_table(fit, what, inference)
+    if (!is.null(table)) return(table)
   }
   interval <- c("estimate", "standard_error", "conf_low", "conf_high")
   # The rows of one kind of derived quantity, the estimate under its name.
@@ -436,7 +444,12 @@ print.multilpa_ri_lta <- function(x, ...) {
     if (length(x$transition_covariates) > 0L) "transition covariates",
     if (length(x$initial_covariates) > 0L) "initial covariates",
     if (isTRUE(x$mover_stayer)) "a stayer class",
-    if (identical(x$order, 2L)) "second order")
+    if (identical(x$order, 2L)) "second order",
+    if (identical(x$measurement, "occasion")) "measurement per occasion",
+    if (identical(x$measurement, "partial")) "partial measurement invariance",
+    if (length(x$direct_effects) > 0L) "direct effects",
+    if (isTRUE(x$n_group_classes > 1L)) sprintf("%d group classes", x$n_group_classes),
+    if (length(x$group_covariates) > 0L) "group covariates")
   cat(sprintf(paste0(
     "Latent transition model with a random intercept: %d profiles ",
     "(", paste(described, collapse = ", "), ")\n",
@@ -595,7 +608,7 @@ get_tna.multilpa_ri_lta <- function(x, ...) {
   }
   states <- rownames(x$transition_probabilities)
   probabilities <- x$transition_probabilities
-  if (isTRUE(x$by_occasion)) {
+  if (isTRUE(x$by_occasion) || isTRUE(x$n_group_classes > 1L)) {
     probabilities[totals > 0, ] <- (x$transition_counts / ifelse(totals > 0, totals, 1))[
       totals > 0, , drop = FALSE]
   }

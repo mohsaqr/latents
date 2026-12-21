@@ -547,6 +547,7 @@ simulate.multilpa_cross_level <- simulate.multilpa
 #' @noRd
 .lta_ri_simulate <- function(object, design) {
   spec <- object$spec
+  if (!is.null(spec$extension)) return(.lta_rix_simulate(object, design))
   n_profiles <- object$n_profiles
   parameters <- .lta_ri_unpack(object$coefficients, n_profiles, spec)
   layout <- .multilpa_sequence_layout(object$group_index, object$time_values,
