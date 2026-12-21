@@ -1,3 +1,13 @@
+# latents 1.8.7
+
+* `mixture_regression(list(y ~ time, Surv(period, event) ~ x), family =
+  "discrete_survival")` fits trajectory classes that predict a discrete-time
+  event (Muthén and Masyn 2005; Mplus User's Guide example 8.16), with period
+  logits shared by the classes and a level per class; `variance = c(y =
+  "occasion")` gives a joint model a residual variance per occasion.
+* The verification article has the verification matrix by function as an
+  appendix and states the version its evidence was run on.
+
 # latents 1.8.6
 
 Refit if a model has
