@@ -43,6 +43,8 @@
 #' @param initial_terms,transition_terms Names of the columns of the designs
 #'   of the initial and of the transition logits: `"(Intercept)"`, or one
 #'   `"occasion_t"` per move, followed by the covariates.
+#' @param mover_stayer Whether a class of units that never change profile is
+#'   added, with its own initial distribution.
 #' @return A list with the arguments and the positions of the indicators
 #'   that are `tabled` (every family but continuous: their likelihood needs a
 #'   term per pattern-node pair), `gaussian` and `ordinal`.
@@ -50,7 +52,7 @@
 .lta_ri_spec <- function(items, family = rep("binary", length(items)),
                          n_categories = NULL, variance_model = "varying",
                          min_variance = 0, initial_terms = "(Intercept)",
-                         transition_terms = "(Intercept)") {
+                         transition_terms = "(Intercept)", mover_stayer = FALSE) {
   stopifnot(
     "`initial_terms` and `transition_terms` must name at least one column each" =
       is.character(initial_terms) && length(initial_terms) >= 1L &&
@@ -72,7 +74,7 @@
   list(items = items, family = family, n_categories = n_categories,
        variance_model = variance_model, min_variance = min_variance,
        initial_terms = initial_terms, transition_terms = transition_terms,
-       n_items = length(items),
+       mover_stayer = isTRUE(mover_stayer), n_items = length(items),
        tabled = which(family != "continuous"),
        gaussian = which(family == "continuous"),
        ordinal = which(family == "ordinal"))
@@ -425,7 +427,11 @@
       }
   }
   n_variance <- per_item * length(gaussian)
-  list(intercepts = seq_len(n_intercepts),
+  # The stayer class: its logit against the movers, then its initial logits
+  # against the last profile.
+  n_stayer <- if (isTRUE(spec$mover_stayer)) n_profiles else 0L
+  list(stayer = chain + n_category + n_variance + seq_len(n_stayer),
+       intercepts = seq_len(n_intercepts),
        loadings = n_intercepts + seq_len(n_items),
        initial = n_intercepts + n_items + seq_len(n_initial),
        transition = n_intercepts + n_items + n_initial +
@@ -435,7 +441,8 @@
        variance = chain + n_category + seq_len(n_variance),
        free_moves = (destination - 1L) * n_profiles + origin,
        intercept_cells = cells[free, , drop = FALSE], category_of = category_of,
-       variance_index = variance_index, n = chain + n_category + n_variance)
+       variance_index = variance_index,
+       n = chain + n_category + n_variance + n_stayer)
 }
 
 #' Names of the packed parameters
@@ -480,7 +487,10 @@
     by_term("initial", spec$initial_terms, profiles[-n_profiles]),
     by_term("transition", spec$transition_terms, sub("^transition\\.", "", moves)),
     category,
-    if (length(gaussian) > 0L) variance)
+    if (length(gaussian) > 0L) variance,
+    if (isTRUE(spec$mover_stayer)) {
+      c("stayer.class", sprintf("stayer.initial.%s", profiles[-n_profiles]))
+    })
 }
 
 #' Unpack a parameter vector
@@ -522,7 +532,15 @@
          if (length(positions) > 0L) c(0, unname(theta[positions]))
        }),
        variance = matrix(spec$min_variance + exp(unname(theta[blocks$variance_index])),
-                         n_profiles, spec$n_items))
+                         n_profiles, spec$n_items),
+       # The logs of the shares of movers and stayers, and of the stayers'
+       # initial distribution; `NULL` without a stayer class.
+       log_classes = if (length(blocks$stayer) > 0L) {
+         log_softmax(c(0, unname(theta[blocks$stayer[1L]])))
+       },
+       log_stayer_initial = if (length(blocks$stayer) > 0L) {
+         log_softmax(c(unname(theta[blocks$stayer[-1L]]), 0))
+       })
 }
 
 #' Category probabilities of an ordinal indicator along its linear predictor
@@ -689,7 +707,23 @@
         if (ncol(move) == n_profiles) move else move[unit, , drop = FALSE]
       }))
   }
-  list(chain = chain,log_likelihood = matrix(pass$log_scaled + Reduce(`+`, offsets),
+  log_likelihood <- pass$log_scaled
+  mover_share <- NULL
+  stayer_state <- NULL
+  if (!is.null(parameters$log_classes)) {
+    # A stayer keeps one profile: its likelihood is the initial distribution
+    # times the densities of every occasion in that profile. The pair's
+    # likelihood is the two classes' mixed, and each class's share of it and
+    # the stayers' profile are kept for the scores.
+    stay <- sweep(Reduce(`+`, emission), 2L, parameters$log_stayer_initial, "+") +
+      parameters$log_classes[2L]
+    move <- parameters$log_classes[1L] + pass$log_scaled
+    log_likelihood <- .latents_log_sum_exp(cbind(move, stay))
+    mover_share <- exp(move - log_likelihood)
+    stayer_state <- exp(stay - log_likelihood)
+  }
+  list(chain = chain, mover_share = mover_share, stayer_state = stayer_state,
+       log_likelihood = matrix(log_likelihood + Reduce(`+`, offsets),
                                design$n_units, ncol(eta)) + design$constant,
        linear = linear, emission = emission, pass = pass, within = within,
        unit = unit, effect = effect)
@@ -712,8 +746,10 @@
 #' @return A list with `unit_scores` (patterns by parameters), `states` (per
 #'   occasion, patterns by profiles: the posterior state probabilities),
 #'   `moves` (patterns by origin-destination cells, column-major: the expected
-#'   moves of one person with the pattern) and `moves_by_occasion` (the same
-#'   per move; `NULL` without designs).
+#'   moves of one person with the pattern), `moves_by_occasion` (the same
+#'   per move; `NULL` without designs) and `stayer_states` (patterns by
+#'   profiles: the posterior of being a stayer in each profile; `NULL`
+#'   without a stayer class).
 #' @noRd
 .lta_ri_moments <- function(forward, node_posterior, parameters, design) {
   spec <- design$spec
@@ -729,10 +765,25 @@
   pass <- forward$pass
   node_weight <- as.vector(node_posterior)
   per_unit <- function(values) unname(rowsum(values, unit, reorder = TRUE))
+  # With a stayer class the chain's messages are those of a mover: they are
+  # weighted by the pair's share of movers, and the stayers' profile is
+  # added to the profiles occupied at every occasion.
+  stayers <- !is.null(forward$mover_share)
+  chain_weight <- if (stayers) node_weight * forward$mover_share else node_weight
   occupancy <- Map(function(alpha, beta) {
-    node_weight * exp(alpha + beta - pass$log_scaled)
+    chain_weight * exp(alpha + beta - pass$log_scaled)
   }, pass$alpha, pass$beta)
+  mover_first <- if (stayers) per_unit(occupancy[[1L]])
+  stayer_states <- if (stayers) per_unit(node_weight * forward$stayer_state)
+  if (stayers) {
+    occupancy <- lapply(occupancy, function(occupied) {
+      occupied + node_weight * forward$stayer_state
+    })
+  }
   states <- lapply(occupancy, per_unit)
+  # The initial profile of a mover, and the pattern's share of movers.
+  first <- mover_first %||% states[[1L]]
+  mover_total <- if (stayers) rowSums(mover_first) else 1
   shifted_states <- lapply(occupancy, function(occupied) per_unit(effect * occupied))
   # A pattern's posterior of the profiles at each occasion, times a statistic
   # of its responses there, summed over the occasions.
@@ -848,14 +899,15 @@
   moves_by_occasion <- NULL
   if (is.null(chain)) {
     log_move <- as.vector(parameters$log_transition)
-    moves <- per_unit(node_weight * Reduce(`+`, lapply(occasions[-1L], function(occasion) {
+    moves <- per_unit(chain_weight * Reduce(`+`, lapply(occasions[-1L], function(occasion) {
       moves_into(occasion, matrix(log_move, length(unit), length(log_move), byrow = TRUE))
     })))
     move_score <- excess(moves, matrix(exp(log_move), n_units, length(log_move),
                                        byrow = TRUE))[, blocks$free_moves, drop = FALSE]
     initial <- exp(parameters$log_initial)
-    initial_score <- sweep(states[[1L]][, -n_profiles, drop = FALSE], 2L,
-                           initial[-n_profiles], "-")
+    initial_score <- if (stayers) {
+      first[, -n_profiles, drop = FALSE] - outer(mover_total, initial[-n_profiles])
+    } else sweep(first[, -n_profiles, drop = FALSE], 2L, initial[-n_profiles], "-")
   } else {
     # One set of cells per pattern, whether or not the patterns share it.
     by_pattern <- lapply(chain$transition, function(move) {
@@ -864,7 +916,7 @@
       } else move
     })
     moves_by_occasion <- Map(function(occasion, probability) {
-      per_unit(node_weight * moves_into(occasion, log(probability)[unit, , drop = FALSE]))
+      per_unit(chain_weight * moves_into(occasion, log(probability)[unit, , drop = FALSE]))
     }, occasions[-1L], by_pattern)
     moves <- Reduce(`+`, moves_by_occasion)
     residual <- Map(function(counted, probability) {
@@ -875,9 +927,9 @@
       Reduce(`+`, Map(function(block, part) block[, term] * part,
                       design$chain$transition, residual))
     }))
-    initial_excess <- states[[1L]][, -n_profiles, drop = FALSE] -
-      matrix(chain$initial, n_units, n_profiles,
-             byrow = nrow(chain$initial) == 1L)[, -n_profiles, drop = FALSE]
+    initial_excess <- first[, -n_profiles, drop = FALSE] -
+      mover_total * matrix(chain$initial, n_units, n_profiles,
+                           byrow = nrow(chain$initial) == 1L)[, -n_profiles, drop = FALSE]
     initial_score <- do.call(cbind, lapply(seq_len(blocks$n_initial_terms), function(term) {
       design$chain$initial[, term] * initial_excess
     }))
@@ -894,8 +946,16 @@
          # With equal variances one parameter is the sum of its profiles' cells.
          matrix(vapply(blocks$variance, function(position) {
            rowSums(by_cell[, which(cell_position == position), drop = FALSE])
-         }, numeric(n_units)), n_units)),
-       states = states, moves = moves, moves_by_occasion = moves_by_occasion)
+         }, numeric(n_units)), n_units),
+         # The stayer class against the movers, and its initial profiles.
+         if (stayers) {
+           stayer_total <- rowSums(stayer_states)
+           cbind(stayer_total - exp(parameters$log_classes[2L]),
+                 stayer_states[, -n_profiles, drop = FALSE] -
+                   outer(stayer_total, exp(parameters$log_stayer_initial)[-n_profiles]))
+         }),
+       states = states, moves = moves, moves_by_occasion = moves_by_occasion,
+       stayer_states = stayer_states)
 }
 
 #' Pattern-node pairs evaluated at once
@@ -997,6 +1057,7 @@
       do.call(rbind, lapply(parts, function(part) part$states[[occasion]]))
     }),
     moves = stacked("moves"),
+    stayer_states = if (isTRUE(design$spec$mover_stayer)) stacked("stayer_states"),
     moves_by_occasion = if (!is.null(design$chain)) {
       lapply(seq_len(design$n_occasions - 1L), function(move) {
         do.call(rbind, lapply(parts, function(part) part$moves_by_occasion[[move]]))
@@ -1356,10 +1417,13 @@
 #' @param variance Profiles-by-items matrix of residual variances above
 #'   the bound (`NA` unless continuous; with equal variances the first row
 #'   is used).
+#' @param stayer With a stayer class, its logit against the movers and its
+#'   initial logits against the last profile.
 #' @return The named packed vector.
 #' @noRd
 .lta_ri_pack <- function(n_profiles, spec, intercepts, loadings, initial_logits,
-                         move_logits, category = NULL, variance = NULL) {
+                         move_logits, category = NULL, variance = NULL,
+                         stayer = NULL) {
   blocks <- .lta_ri_blocks(n_profiles, spec)
   theta <- numeric(blocks$n)
   theta[blocks$intercepts] <- intercepts[blocks$intercept_cells]
@@ -1373,6 +1437,7 @@
   }))
   first_cell <- match(blocks$variance, blocks$variance_index)
   theta[blocks$variance] <- log(variance[first_cell] - spec$min_variance)
+  theta[blocks$stayer] <- stayer
   stats::setNames(theta, .lta_ri_names(n_profiles, spec))
 }
 
@@ -1428,7 +1493,8 @@
 #' @inheritParams .lta_ri_baseline
 #' @param bound A function that keeps probabilities off zero and one.
 #' @return A list with `initial_logits` and `move_logits`, as
-#'   `.lta_ri_baseline()` returns them.
+#'   `.lta_ri_baseline()` returns them, and with a stayer class `stayer`: its
+#'   logit against the movers and its initial logits.
 #' @noRd
 .lta_ri_baseline_chain <- function(baseline, spec, n_profiles, chart, bound) {
   profiles <- paste0("profile_", seq_len(n_profiles))
@@ -1454,13 +1520,29 @@
     out[position[kept, , drop = FALSE]] <- table$estimate[kept]
     out
   }
-  initial <- .lta_ri_baseline_table(baseline, "initial_coefficients")
-  moves <- .lta_ri_baseline_table(baseline, "transition_coefficients")
+  # With a stayer class, the movers' logits; the stayers have their share
+  # and initial distribution.
+  class_of <- function(table, stayers) {
+    table[(table$group_class == "stayers") == stayers, , drop = FALSE]
+  }
+  initial_all <- .lta_ri_baseline_table(baseline, "initial_coefficients")
+  initial <- class_of(initial_all, FALSE)
+  moves <- class_of(.lta_ri_baseline_table(baseline, "transition_coefficients"), FALSE)
+  stayer <- if (isTRUE(spec$mover_stayer)) {
+    shares <- .lta_ri_baseline_table(baseline, "group_classes")
+    share <- bound(shares$weight[shares$group_class == "stayers"])
+    staying <- class_of(initial_all, TRUE)
+    kept <- staying$estimate[match(profiles[-n_profiles], staying$profile)]
+    # A logit that model does not report starts at zero.
+    c(stats::qlogis(share),
+      pmin(pmax(ifelse(is.finite(kept), kept, 0), -limit), limit))
+  }
   move_cells <- unlist(lapply(seq_len(n_profiles), function(origin) {
     sprintf("%s->%s", profiles[origin], profiles[-origin])
   }))
   clip <- function(values) pmin(pmax(values, -limit), limit)
-  list(initial_logits = clip(.lta_chart_matrix(chart$initial, "to_chart") %*%
+  list(stayer = stayer,
+       initial_logits = clip(.lta_chart_matrix(chart$initial, "to_chart") %*%
                                logits(initial, spec$initial_terms, initial$profile,
                                       profiles[-n_profiles])),
        move_logits = clip(.lta_chart_matrix(chart$transition, "to_chart") %*%
@@ -1589,8 +1671,14 @@
     }
   })
   reference <- ifelse(spec$family == "ordinal", intercepts[n_profiles, ], 0)
+  # The stayers' share and initial distribution, moved a little in the
+  # starts that perturb the chain.
+  stayer <- plain$stayer
+  if (!is.null(stayer) && start_index > 2L) {
+    stayer <- stayer + stats::rnorm(length(stayer), sd = 0.5)
+  }
   .lta_ri_pack(n_profiles, spec, sweep(intercepts, 2L, reference, "-"), loadings,
-               initial_logits, move_logits, category, variance)
+               initial_logits, move_logits, category, variance, stayer)
 }
 
 #' Prepare a random-intercept transition fit without running its starts
@@ -1601,7 +1689,8 @@
 #' @inheritParams lta
 #' @param time_values The ordering values `.lta_setup()` read from `time`.
 #' @param ordinal,count,variance_model,min_variance As for [lta()].
-#' @param transitions,transition_covariates,initial_covariates As for [lta()].
+#' @param transitions,transition_covariates,initial_covariates,mover_stayer As
+#'   for [lta()].
 #' @param call The public fitting call.
 #' @return A prepared start plan for `.lta_run_plan()`.
 #' @noRd
@@ -1612,7 +1701,7 @@
                           variance_model = "varying", min_variance = NULL,
                           weights = NULL, transitions = "homogeneous",
                           transition_covariates = character(),
-                          initial_covariates = character()) {
+                          initial_covariates = character(), mover_stayer = FALSE) {
   if (n_profiles < 2L) {
     stop(errorCondition(
       "`n_profiles` must be at least two; a single profile has nothing to move between.",
@@ -1680,7 +1769,7 @@
   # One initial distribution and one transition matrix need no design;
   # transitions per move and covariates take those of the model without the
   # intercept, which checks them (rank, gaps inside a span).
-  designed <- !identical(transitions, "homogeneous") ||
+  designed <- !identical(transitions, "homogeneous") || isTRUE(mover_stayer) ||
     length(transition_covariates) + length(initial_covariates) > 0L
   sampling_weights <- .latents_sampling_weights(data, weights, groups$index, groups$n)
   chain <- NULL
@@ -1695,7 +1784,8 @@
     chain <- .lta_ri_chain_design(raw)
     spec <- .lta_ri_spec(vars, family, n_categories, variance_model, min_variance,
                          initial_terms = colnames(raw$initial),
-                         transition_terms = colnames(raw$transition[[1L]]))
+                         transition_terms = colnames(raw$transition[[1L]]),
+                         mover_stayer = mover_stayer)
   }
   n_parameters <- as.integer(.lta_ri_blocks(n_profiles, spec)$n)
   # Indicators with categories give the longest sequence a finite number of
@@ -1738,7 +1828,7 @@
       occasions = occasions, select_start = select_start, ordinal = ordinal,
       count = count, drop_empty = drop_empty, weights = weights, call = call,
       transitions = transitions, transition_covariates = transition_covariates,
-      initial_covariates = initial_covariates), 1L),
+      initial_covariates = initial_covariates, mover_stayer = mover_stayer), 1L),
     warning = function(condition) {
       if (any(grepl("^latents_", class(condition)))) invokeRestart("muffleWarning")
     })
@@ -1753,7 +1843,7 @@
   context <- list(
     design = design, design_raw = design_raw, chart = chart,
     transitions = transitions, transition_covariates = transition_covariates,
-    initial_covariates = initial_covariates,
+    initial_covariates = initial_covariates, mover_stayer = isTRUE(mover_stayer),
     n_profiles = as.integer(n_profiles), max_iter = max_iter,
     tol = max(tol, .lta_ri_search_accuracy()), requested_tol = tol,
     n_observed = n_observed, n_starts = n_starts, screen = NULL,
@@ -1924,7 +2014,11 @@
                selected = start_index == starts$best_start)
   }))
   replication_tolerance <- .latents_replication_tolerance(context$n_observed)
-  probability_boundary <- any(c(initial, transition, unlist(averaged$transition)) <= 1e-6)
+  probability_boundary <- any(c(initial, transition, unlist(averaged$transition),
+                                if (isTRUE(context$mover_stayer)) {
+                                  exp(c(parameters$log_classes,
+                                        parameters$log_stayer_initial))
+                                }) <= 1e-6)
   # Within twice the bound: a profile fits one value of an indicator.
   floor <- design$spec$min_variance
   variance_boundary <- floor > 0 &&
@@ -1957,6 +2051,18 @@
     transition_covariates = context$transition_covariates %||% character(),
     initial_covariates = context$initial_covariates %||% character(),
     chain = design$chain, by_occasion = by_occasion,
+    mover_stayer = isTRUE(context$mover_stayer),
+    stayer_probability = if (isTRUE(context$mover_stayer)) {
+      exp(parameters$log_classes[2L])
+    },
+    stayer_initial_probabilities = if (isTRUE(context$mover_stayer)) {
+      stats::setNames(exp(parameters$log_stayer_initial), profile_names)
+    },
+    # Each unit's posterior probability of being a stayer.
+    stayer_posteriors = if (isTRUE(context$mover_stayer)) {
+      ifelse(informative_group,
+             rowSums(at$evaluation$stayer_states)[design$pattern_of_group], NA_real_)
+    },
     pattern_within = design$within, pattern_of_group = design$pattern_of_group,
     transition_probabilities_by_occasion = if (by_occasion) {
       lapply(averaged$transition, function(cells) {

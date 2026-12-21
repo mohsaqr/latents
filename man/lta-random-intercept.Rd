@@ -28,8 +28,8 @@ is the one fitted without the intercept, whose log likelihood and number
 of parameters the print method and the \code{"fit"} table show beside the
 fit's own.
 
-The model has one group class, first-order transitions, invariant
-measurement and no stayer class (\code{weights} are taken), \code{drop_empty} and
+The model has one group class, first-order transitions and invariant
+measurement (\code{weights} are taken), \code{drop_empty} and
 \code{min_probability} at defaults. With \code{transitions = "occasion"} each move
 has its own transition matrix, and the \code{"transitions"} table a block per
 occasion moved into (\code{occasion}); \code{\link[=get_tna]{get_tna()}} pools the moves by their
@@ -42,7 +42,14 @@ staying, are linear in the covariates read at the destination occasion,
 with a slope per origin and destination
 (\verb{transition.<covariate>.<origin>-><destination>} in \code{"coefficients"});
 the \code{"transitions"} table then holds, per occasion moved into, the
-probabilities averaged over the units that make the move. An
+probabilities averaged over the units that make the move. With
+\code{mover_stayer = TRUE} a class of units that never change profile is
+added, with its own initial distribution: \code{stayer.class} in
+\code{"coefficients"} is the logit of its share against the movers', the
+\code{"group_classes"} table gives the two shares, the \code{"initial"} table the
+initial distribution of each class (\code{group_class}), and the
+\code{"transitions"} table the movers' transitions. A stayer class does not
+combine with \code{initial_covariates}. An
 indicator in \code{categorical} has two categories, counts are Poisson, and
 continuous indicators are uncorrelated within a profile, without \code{model},
 their variances bounded below by \code{min_variance} as without the intercept.

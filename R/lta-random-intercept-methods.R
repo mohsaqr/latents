@@ -11,7 +11,8 @@
     fit$spec$family
   measurement <- c(binary = "responses", ordinal = "ordinal", count = "count_means",
                    continuous = "profiles")
-  c("transitions", "initial", unname(measurement[names(measurement) %in% family]),
+  c("transitions", "initial", if (isTRUE(fit$mover_stayer)) "group_classes",
+    unname(measurement[names(measurement) %in% family]),
     "loadings", "coefficients", "random_intercepts", "assignments", "posteriors",
     "entropy", "information_criteria", "fit", "starts",
     if (!is.null(fit[["data"]])) "data")
@@ -101,6 +102,12 @@
               occasion = if (by_occasion) rep(moves + 1L, each = n_profiles^2) else
                 NA_integer_),
          rows("initial", profiles, NA_integer_),
+         # With a stayer class: the shares of movers and stayers, and the
+         # stayers' initial distribution.
+         if (isTRUE(fit$mover_stayer)) {
+           rbind(rows("group_class", 1:2, NA_integer_),
+                 rows("stayer_initial", profiles, NA_integer_))
+         },
          rows("response", rep(profiles, times = length(binary)),
               rep(binary, each = n_profiles), 2L)),
     lapply(spec$ordinal, function(item) {
@@ -134,6 +141,9 @@
     c(if (by_occasion) unlist(lapply(averaged$transition, as.vector)) else
         as.vector(averaged$pooled %||% exp(parameters$log_transition)),
       averaged$initial %||% exp(parameters$log_initial),
+      if (isTRUE(fit$mover_stayer)) {
+        exp(c(parameters$log_classes, parameters$log_stayer_initial))
+      },
       as.vector(.lta_ri_marginal_probability(
         parameters$intercepts[, binary, drop = FALSE], parameters$loadings[binary])),
       ordinal,
@@ -197,7 +207,7 @@
   profiles <- seq_len(n_profiles)
   items <- fit$vars
   spec <- fit$spec
-  inference <- if (what %in% c("transitions", "initial", "responses", "ordinal",
+  inference <- if (what %in% c("transitions", "initial", "group_classes", "responses", "ordinal",
                                "count_means", "profiles", "loadings",
                                "coefficients")) {
     .lta_ri_inference(fit, level, vcov_type, defaulted)
@@ -240,7 +250,23 @@
                  })),
                  stable = cells$from == cells$to, row.names = NULL)
     },
-    initial = data.frame(
+    group_classes = {
+      # The share of each class and, for the stayers, the posterior count.
+      shares <- derived("group_class", "probability")
+      weight <- fit$sampling_weights %||% rep(1, fit$n_groups)
+      staying <- sum((weight * fit$stayer_posteriors)[!is.na(fit$stayer_posteriors)])
+      total <- sum(weight[!is.na(fit$stayer_posteriors)])
+      data.frame(group_class = c("movers", "stayers"),
+                 shares[c("probability", measured)],
+                 count = c(total - staying, staying), row.names = NULL)
+    },
+    initial = if (isTRUE(fit$mover_stayer)) {
+      # The movers' initial distribution, then the stayers'.
+      cells <- rbind(derived("initial", "probability"),
+                     derived("stayer_initial", "probability"))
+      data.frame(group_class = rep(c("movers", "stayers"), each = n_profiles),
+                 cells[c("profile", "probability", measured)], row.names = NULL)
+    } else data.frame(
       derived("initial", "probability")[c("profile", "probability", measured)],
       prevalence = {
         # Of the sample: each row by its person's sampling weight.
@@ -288,9 +314,9 @@
     coefficients = data.frame(
       parameter = names(fit$coefficients),
       block = rep(c("intercept", "loading", "initial", "transition", "category",
-                    "variance"),
+                    "variance", "stayer"),
                   lengths(blocks[c("intercepts", "loadings", "initial", "transition",
-                                   "category", "variance")])),
+                                   "category", "variance", "stayer")])),
       inference$coefficients, row.names = NULL),
     random_intercepts = stats::setNames(
       data.frame(fit$group_values, fit$random_intercepts, row.names = NULL),
@@ -382,7 +408,8 @@ print.multilpa_ri_lta <- function(x, ...) {
       "homogeneous transitions"
     } else "transitions per occasion",
     if (length(x$transition_covariates) > 0L) "transition covariates",
-    if (length(x$initial_covariates) > 0L) "initial covariates")
+    if (length(x$initial_covariates) > 0L) "initial covariates",
+    if (isTRUE(x$mover_stayer)) "a stayer class")
   cat(sprintf(paste0(
     "Latent transition model with a random intercept: %d profiles ",
     "(", paste(described, collapse = ", "), ")\n",
@@ -522,6 +549,12 @@ plot.multilpa_ri_lta <- function(x, main = NULL, subtitle = NULL, ...) {
 #' @export
 get_tna.multilpa_ri_lta <- function(x, ...) {
   .multilpa_require_tna()
+  if (isTRUE(x$mover_stayer)) {
+    stop(errorCondition(paste(
+      "get_tna() gives one network of the fitted transitions, which are the",
+      "movers' alone; the stayer class has none."),
+      class = "latents_unsupported_tna", call = NULL))
+  }
   totals <- rowSums(x$transition_counts)
   if (any(totals <= 0)) {
     .multilpa_warn_tna_empty_rows(

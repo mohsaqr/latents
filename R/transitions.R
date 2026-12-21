@@ -1281,7 +1281,10 @@ lta <- function(data, vars, id, n_profiles, time,
       "`measurement` other than \"invariant\"" = !identical(measurement_model, "invariant"),
       "`group_covariates`" = length(group_covariates) > 0L,
       "`direct_effects`" = length(direct_effects) > 0L,
-      "`order = 2`" = order == 2, "`mover_stayer = TRUE`" = mover_stayer,
+      "`order = 2`" = order == 2,
+      # The stayers' initial distribution has no covariates here.
+      "`mover_stayer = TRUE` with `initial_covariates`" =
+        mover_stayer && length(initial_covariates) > 0L,
       "`covariance_model = \"full\"`" = !identical(covariance_model, "diagonal"),
       "`model`" = !is.null(structure),
       "a `count_model` other than \"poisson\"" = !identical(count_model, "poisson"),
@@ -1302,7 +1305,8 @@ lta <- function(data, vars, id, n_profiles, time,
                          min_variance = min_variance, weights = weights,
                          transitions = transitions,
                          transition_covariates = transition_covariates,
-                         initial_covariates = initial_covariates))
+                         initial_covariates = initial_covariates,
+                         mover_stayer = mover_stayer))
   }
   if (general) {
     # The general engine: transitions per occasion or covariate, covariate
@@ -1899,8 +1903,8 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' of parameters the print method and the `"fit"` table show beside the
 #' fit's own.
 #'
-#' The model has one group class, first-order transitions, invariant
-#' measurement and no stayer class (`weights` are taken), `drop_empty` and
+#' The model has one group class, first-order transitions and invariant
+#' measurement (`weights` are taken), `drop_empty` and
 #' `min_probability` at defaults. With `transitions = "occasion"` each move
 #' has its own transition matrix, and the `"transitions"` table a block per
 #' occasion moved into (`occasion`); [get_tna()] pools the moves by their
@@ -1913,7 +1917,14 @@ plot.multilpa_transitions <-function(x, what = c("transitions", "profiles",
 #' with a slope per origin and destination
 #' (`transition.<covariate>.<origin>-><destination>` in `"coefficients"`);
 #' the `"transitions"` table then holds, per occasion moved into, the
-#' probabilities averaged over the units that make the move. An
+#' probabilities averaged over the units that make the move. With
+#' `mover_stayer = TRUE` a class of units that never change profile is
+#' added, with its own initial distribution: `stayer.class` in
+#' `"coefficients"` is the logit of its share against the movers', the
+#' `"group_classes"` table gives the two shares, the `"initial"` table the
+#' initial distribution of each class (`group_class`), and the
+#' `"transitions"` table the movers' transitions. A stayer class does not
+#' combine with `initial_covariates`. An
 #' indicator in `categorical` has two categories, counts are Poisson, and
 #' continuous indicators are uncorrelated within a profile, without `model`,
 #' their variances bounded below by `min_variance` as without the intercept.

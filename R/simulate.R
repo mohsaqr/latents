@@ -563,6 +563,14 @@ simulate.multilpa_cross_level <- simulate.multilpa
   } else if (nrow(chain$initial) == 1L) {
     matrix(chain$initial, n_groups, n_profiles, byrow = TRUE)
   } else chain$initial[pattern, , drop = FALSE])
+  # A stayer starts from the stayers' distribution and keeps its profile.
+  stayer <- if (isTRUE(object$mover_stayer)) {
+    stats::runif(n_groups) < object$stayer_probability
+  } else rep(FALSE, n_groups)
+  if (any(stayer)) {
+    states[stayer, 1L] <- .latents_draw_rows(matrix(
+      exp(parameters$log_stayer_initial), sum(stayer), n_profiles, byrow = TRUE))
+  }
   # Each occasion's state depends on the previous one: the draw is
   # vectorized over persons and sequential over occasions.
   invisible(lapply(seq_len(layout$n_occasions)[-1L], function(t) {
@@ -578,6 +586,7 @@ simulate.multilpa_cross_level <- simulate.multilpa
                         (rep(seq_len(n_profiles), each = n_groups) - 1L) * n_profiles +
                           rep(origin, times = n_profiles))], n_groups, n_profiles)
     })
+    states[stayer, t] <<- origin[stayer]
   }))
   observed <- !is.na(layout$slot)
   rows <- layout$slot[observed]

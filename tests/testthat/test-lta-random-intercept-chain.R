@@ -44,7 +44,10 @@ chain_simulate <- function(n, n_occasions, seed) {
 # intercept integrated on a grid of 0.01 from -9 to 9. A logit of a design
 # column is named after it (`transition.occasion_3.profile_1->profile_2`,
 # `initial.x.profile_1`); the columns are an intercept, or one per occasion
-# moved into, and the covariates. Uses nothing of the package.
+# moved into, and the covariates. With a stayer class (`stayer.class`, its
+# logit against the movers, and `stayer.initial.profile_1`) a person is a
+# mover with that sum over paths or a stayer who keeps one profile. Uses
+# nothing of the package.
 chain_brute_force <- function(data, coefficients, items = chain_items,
                               initial_covariates = character(),
                               transition_covariates = character()) {
@@ -103,6 +106,15 @@ chain_brute_force <- function(data, coefficients, items = chain_items,
         emission[[occasion]][, path[occasion]]
       }))
     }))
+    if ("stayer.class" %in% names(coefficients)) {
+      share <- stats::plogis(value("stayer.class"))
+      first <- stats::plogis(value("stayer.initial.profile_1"))
+      kept <- function(profile) {
+        Reduce(`*`, lapply(emission, function(block) block[, profile]))
+      }
+      likelihood <- (1 - share) * likelihood +
+        share * (first * kept(1L) + (1 - first) * kept(2L))
+    }
     log(sum(weight * likelihood))
   }, numeric(1)))
 }
@@ -116,11 +128,11 @@ homogeneous_fit <- chain_fit()
 
 # The design of a fit, rebuilt from what the fit keeps: its patterns with
 # their weights, spans and chain designs.
-chain_design <- function(fit) {
+chain_design <- function(fit, data = chain_data) {
   layout <- .multilpa_sequence_layout(fit$group_index, fit$time_values, fit$n_groups,
                                       fit$occasions)
-  codes <- vapply(chain_items, function(item) 1 + as.numeric(chain_data[[item]]),
-                  numeric(nrow(chain_data)))
+  codes <- vapply(chain_items, function(item) 1 + as.numeric(data[[item]]),
+                  numeric(nrow(data)))
   design <- .lta_ri_design(codes, layout, fit$spec)
   # The fit's patterns also tell the persons apart by their covariates: each
   # is the response pattern of its first person.
@@ -133,8 +145,8 @@ chain_design <- function(fit) {
 
 # The analytic score beside central differences of the log likelihood on the
 # same nodes, away from the maximum.
-expect_score_is_derivative <- function(fit) {
-  design <- chain_design(fit)
+expect_score_is_derivative <- function(fit, data = chain_data) {
+  design <- chain_design(fit, data)
   theta <- coef(fit) + 0.05 * cos(seq_along(coef(fit)))
   at <- .lta_ri_at(theta, design, .quadrature_rule(61L), fit$n_profiles)
   on_grid <- function(point) {
@@ -206,8 +218,6 @@ test_that("transitions per occasion: simulate() and get_tna() follow the fit", {
 })
 
 test_that("options a random intercept still does not take are refused by class", {
-  expect_error(chain_fit(transitions = "occasion", mover_stayer = TRUE),
-               class = "latents_bad_argument")
   expect_error(chain_fit(transitions = "occasion", order = 2),
                class = "latents_bad_argument")
 })
@@ -323,4 +333,83 @@ test_that("transition covariates: an incomplete covariate is refused by class", 
     lta(incomplete, vars = chain_items, id = "id", time = "time", n_profiles = 2,
         categorical = chain_items, random_intercept = TRUE, n_starts = 1,
         transition_covariates = "z"), class = "latents_bad_data")
+})
+
+# Binary panel data with a class of stayers: three in ten persons keep their
+# first profile; the others move with probabilities that differ by occasion.
+stayer_simulate <- function(n, n_occasions, seed) {
+  .latents_local_seed(seed)
+  eta <- stats::rnorm(n)
+  stayer <- stats::runif(n) < 0.3
+  first <- 1L + (stats::runif(n) > ifelse(stayer, 0.7, 0.45))
+  leave <- rbind(c(0.35, 0.30), c(0.20, 0.45), c(0.30, 0.25))
+  states <- Reduce(function(previous, occasion) {
+    moving <- !stayer & stats::runif(n) < leave[occasion - 1L, previous]
+    ifelse(moving, 3L - previous, previous)
+  }, seq_len(n_occasions)[-1L], accumulate = TRUE, init = first)
+  long <- do.call(rbind, lapply(seq_len(n_occasions), function(occasion) {
+    logit <- chain_truth$intercepts[states[[occasion]], , drop = FALSE] +
+      outer(eta, chain_truth$loadings)
+    responses <- matrix(stats::rbinom(length(logit), 1L, stats::plogis(logit)),
+                        n, ncol(logit), dimnames = list(NULL, chain_items))
+    data.frame(id = seq_len(n), time = occasion, responses, x = eta + stats::rnorm(n))
+  }))
+  long[order(long$id, long$time), ]
+}
+
+stayer_data <- stayer_simulate(400L, 4L, seed = 12)
+stayer_fit_with <- function(...) {
+  lta(stayer_data, vars = chain_items, id = "id", time = "time", n_profiles = 2,
+      categorical = chain_items, random_intercept = TRUE, n_starts = 3, seed = 4, ...)
+}
+stayer_fit <- stayer_fit_with(mover_stayer = TRUE)
+
+test_that("a stayer class: the likelihood mixes the movers' paths and the stayers' profiles", {
+  expect_true(stayer_fit$converged)
+  plain <- stayer_fit_with()
+  expect_identical(setdiff(names(coef(stayer_fit)), names(coef(plain))),
+                   c("stayer.class", "stayer.initial.profile_1"))
+  expect_identical(stayer_fit$n_parameters, plain$n_parameters + 2L)
+  expect_equal(as.numeric(logLik(stayer_fit)),
+               chain_brute_force(stayer_data, coef(stayer_fit)), tolerance = 1e-8)
+  # Invariant: the model contains the one without stayers (a share of zero).
+  expect_gte(as.numeric(logLik(stayer_fit)), as.numeric(logLik(plain)) - 1e-6)
+  expect_score_is_derivative(stayer_fit, stayer_data)
+})
+
+test_that("a stayer class combines with transitions per occasion and their covariates", {
+  # Eleven chain parameters on 400 persons: a transition probability of this
+  # fit is at zero, which the fit says (`latents_boundary`); the likelihood
+  # and the scores are checked all the same.
+  full <- quietly(stayer_fit_with(mover_stayer = TRUE, transitions = "occasion",
+                                  transition_covariates = "x"), "latents_boundary")
+  expect_equal(as.numeric(logLik(full)),
+               chain_brute_force(stayer_data, coef(full), transition_covariates = "x"),
+               tolerance = 1e-8)
+  expect_gte(as.numeric(logLik(full)), as.numeric(logLik(stayer_fit)) - 1e-6)
+  expect_score_is_derivative(full, stayer_data)
+})
+
+test_that("a stayer class: tables, simulate() and get_tna()", {
+  classes <- get_results(stayer_fit, "group_classes")
+  expect_identical(classes$group_class, c("movers", "stayers"))
+  expect_equal(sum(classes$probability), 1, tolerance = 1e-12)
+  expect_equal(classes$probability[2L], stats::plogis(coef(stayer_fit)[["stayer.class"]]),
+               tolerance = 1e-12)
+  expect_equal(sum(classes$count), 400, tolerance = 1e-8)
+  initial <- get_results(stayer_fit, "initial")
+  expect_identical(initial$group_class, rep(c("movers", "stayers"), each = 2L))
+  expect_equal(as.vector(tapply(initial$probability, initial$group_class, sum)), c(1, 1),
+               tolerance = 1e-12)
+  expect_true(all(stayer_fit$stayer_posteriors >= 0 & stayer_fit$stayer_posteriors <= 1))
+  expect_output(print(stayer_fit), "a stayer class")
+  expect_s3_class(summary(stayer_fit), "summary_multilpa_ri_lta")
+  expect_identical(nrow(simulate(stayer_fit, seed = 3)), nrow(stayer_data))
+  skip_if_not_installed("tna")
+  expect_error(get_tna(stayer_fit), class = "latents_unsupported_tna")
+})
+
+test_that("a stayer class with initial covariates is refused by class", {
+  expect_error(stayer_fit_with(mover_stayer = TRUE, initial_covariates = "x"),
+               class = "latents_bad_argument")
 })
