@@ -273,3 +273,145 @@ test_that("a random-intercept model with a stayer class equals Mplus's", {
                      data_name),
     tolerance = 1e-4, measure = "relative")
 })
+
+# The log likelihood of the life-satisfaction model by its definition, in
+# Mplus's parameters: a sum over the 32 paths of classes, the intercept
+# integrated on a grid of 0.005 from -10 to 10 (grids of 0.01 to 0.001 give
+# the same value to 1e-9: equivalence/ri-lta-chain/life-investigate.R). Uses
+# nothing of the package.
+life_dense_likelihood <- function(life, parameters) {
+  grid <- seq(-10, 10, by = 0.005)
+  weight <- stats::dnorm(grid) * 0.005
+  responses <- vapply(1:5, function(occasion) {
+    part <- life[life$time == occasion, ]
+    part$satisf[order(part$id)]
+  }, numeric(length(unique(life$id))))
+  pattern <- apply(responses, 1L, paste, collapse = "")
+  counted <- table(pattern)
+  # Grid points by classes: the probability of a response of 1.
+  positive <- vapply(parameters$thresholds, function(threshold) {
+    stats::plogis(-threshold + parameters$loading * grid)
+  }, numeric(length(grid)))
+  first <- stats::plogis(parameters$initial)
+  # Per move, row `origin`: the probabilities of classes 1 and 2.
+  moves <- lapply(1:4, function(move) {
+    into_first <- stats::plogis(parameters$means[move] + c(parameters$slopes[move], 0))
+    cbind(into_first, 1 - into_first)
+  })
+  paths <- as.matrix(expand.grid(rep(list(1:2), 5L)))
+  prior <- apply(paths, 1L, function(path) {
+    c(first, 1 - first)[path[1L]] *
+      prod(vapply(1:4, function(move) moves[[move]][path[move], path[move + 1L]],
+                  numeric(1)))
+  })
+  sum(vapply(names(counted), function(key) {
+    observed <- as.integer(strsplit(key, "")[[1L]])
+    likelihood <- Reduce(`+`, lapply(seq_len(nrow(paths)), function(row) {
+      prior[row] * Reduce(`*`, lapply(1:5, function(occasion) {
+        probability <- positive[, paths[row, occasion]]
+        if (observed[occasion] == 1L) probability else 1 - probability
+      }))
+    }))
+    counted[[key]] * log(sum(weight * likelihood))
+  }, numeric(1)))
+}
+
+test_that("the published life-satisfaction model with transitions per occasion: Mplus", {
+  # Muthen & Asparouhov (2022), life satisfaction: 5147 persons, one binary
+  # item at five occasions, two classes, a transition matrix per move. The
+  # authors' input, with the criteria of this kit and Gauss-Hermite
+  # integration at 69 points (the most Mplus takes) and at 30.
+  #
+  # The loading is 2.28 and the likelihood nearly flat (standard errors of
+  # 0.4 to 0.9 on the thresholds and class logits), so the integration rule
+  # shows in the estimates. What was run (2026-12-21, kit
+  # equivalence/ri-lta-chain/, life-investigate.R on ci run
+  # 20261221-222920-latents-p2-e3): the maximum of the definition's
+  # likelihood itself (Newton steps on numDeriv derivatives of the dense
+  # sum) is -15267.386836; latents is within 2.0e-5 of its estimates and
+  # 7.6e-5 (relative) of its standard errors; Mplus at 30 points is 1.2e-3
+  # and 2.5e-3 away and prints a log likelihood 1.6e-4 below the definition's
+  # at its own estimates, at 50 points 6.4e-6 and 1.8e-5, at 15 points 0.064
+  # and 0.11.
+  # Mplus at 69 points is therefore the reference, at the tolerances of the
+  # other comparisons of this file, and its 30-point run a known difference.
+  mplus <- reference_fixture("fixtures/lta-random-intercept-chain-life-occasion-gh69-mplus.json")
+  coarse <- reference_fixture("fixtures/lta-random-intercept-chain-life-occasion-mplus.json")
+  life <- utils::read.csv(reference_data("data/lta-random-intercept-chain-life.csv"))
+  fit <- lta(life, "satisf", id = "id", time = "time", n_profiles = 2,
+             categorical = "satisf", random_intercept = TRUE, transitions = "occasion",
+             n_starts = 6, seed = 1)
+  classes <- chain_classes(fit, mplus, "satisf", "threshold_c1", "threshold_c2")
+  data_name <- "life satisfaction (Muthen & Asparouhov 2022)"
+  errors <- sqrt(diag(vcov(fit)))
+  measured <- c("loading.satisf", sprintf("intercept.profile_%d.satisf", classes))
+  moves <- lapply(2:5, function(occasion) {
+    chain_move(fit, classes, sprintf("transition.occasion_%d.", occasion))
+  })
+  direction <- if (classes[1L] == 1L) 1 else -1
+  means <- c("cb_mean", "cc_mean", "cd_mean", "ce_mean")
+  slopes <- c("cb_on_ca", "cc_on_cb", "cd_on_cc", "ce_on_cd")
+  ours_estimate <- unname(c(coef(fit)[measured], unlist(lapply(moves, `[[`, "estimate")),
+                            direction * coef(fit)[["initial.profile_1"]]))
+  ours_error <- unname(c(errors[measured], unlist(lapply(moves, `[[`, "error"))))
+  # Mplus's values in the same order; its loading with latents' sign.
+  theirs_estimate <- function(run) {
+    estimate <- unlist(run$estimate)
+    unname(c(abs(estimate[["loading"]]), -estimate[c("threshold_c1", "threshold_c2")],
+             estimate[as.vector(rbind(means, slopes))], estimate[["ca_mean"]]))
+  }
+  theirs_error <- function(run) {
+    unname(unlist(run$standard_error)[c("loading", "threshold_c1", "threshold_c2",
+                                        as.vector(rbind(means, slopes)))])
+  }
+  expect_reference(as.numeric(logLik(fit)), mplus$log_likelihood, reference = "Mplus",
+                   covers = c("lta()", "logLik.multilpa_ri_lta()"),
+                   quantity = paste("log likelihood,", data_name), tolerance = 1e-3)
+  expect_reference(length(coef(fit)), mplus$n_parameters, reference = "Mplus",
+                   covers = chain_covers,
+                   quantity = paste("number of free parameters,", data_name), tolerance = 0)
+  expect_reference(ours_estimate, theirs_estimate(mplus), reference = "Mplus",
+                   covers = chain_covers,
+                   quantity = paste("loading, logit intercepts, transition logits and",
+                                    "initial logit (Mplus at 69 points),", data_name),
+                   tolerance = 1e-4)
+  expect_reference(ours_error, theirs_error(mplus), reference = "Mplus",
+                   covers = c("lta()", "vcov.multilpa_ri_lta()"),
+                   quantity = paste("standard errors of the loading, intercepts and",
+                                    "transition logits (Mplus at 69 points),", data_name),
+                   tolerance = 1e-4, measure = "relative")
+  # The definition's likelihood at both programs' estimates. latents' own log
+  # likelihood is integrated to 1e-9 per observed value (?lta): 25735 values.
+  in_mplus <- function(estimate, initial) {
+    list(loading = estimate[1L], thresholds = -estimate[2:3], initial = initial,
+         means = estimate[c(4L, 6L, 8L, 10L)], slopes = estimate[c(5L, 7L, 9L, 11L)])
+  }
+  dense_ours <- life_dense_likelihood(life, in_mplus(ours_estimate, ours_estimate[12L]))
+  coarse_estimate <- theirs_estimate(coarse)
+  dense_coarse <- life_dense_likelihood(life, in_mplus(coarse_estimate, coarse_estimate[12L]))
+  expect_reference(as.numeric(logLik(fit)), dense_ours,
+                   reference = "independent: sum over the 32 paths on a dense grid, base R",
+                   covers = c("lta()", "logLik.multilpa_ri_lta()"),
+                   quantity = paste("log likelihood at latents' estimates,", data_name),
+                   tolerance = 2.6e-5)
+  # latents' estimates are the higher point of the likelihood itself.
+  expect_gte(dense_ours, dense_coarse)
+  reason <- paste(
+    "Mplus's 30-point Gauss-Hermite rule does not resolve this likelihood (loading",
+    "2.28, nearly flat): its log likelihood is 1.6e-4 below the model's at its own",
+    "estimates, and its estimates move to latents' when it integrates on 50 or 69",
+    "points.")
+  expect_known_difference(
+    ours_estimate, coarse_estimate, reference = "Mplus", covers = chain_covers,
+    quantity = paste("loading, logit intercepts, transition logits and initial logit",
+                     "(Mplus at 30 points),", data_name),
+    tolerance = 1e-4, reason = reason,
+    agrees_with = "Mplus INTEGRATION = GAUSSHERMITE(69) (this test)")
+  expect_known_difference(
+    ours_error, theirs_error(coarse), reference = "Mplus",
+    covers = c("lta()", "vcov.multilpa_ri_lta()"),
+    quantity = paste("standard errors of the loading, intercepts and transition logits",
+                     "(Mplus at 30 points),", data_name),
+    tolerance = 1e-4, measure = "relative", reason = reason,
+    agrees_with = "Mplus INTEGRATION = GAUSSHERMITE(69) (this test)")
+})

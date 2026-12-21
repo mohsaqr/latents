@@ -1,0 +1,45 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-chain.py",
+    "generated_at": "2026-12-21",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-chain-life.csv",
+        "sha256": "9105ba65beb67736c9beb248b7c3e10a83ea1a239633d2a0f739cfff9d65228b"
+      }
+    ],
+    "source": "equivalence/ri-lta-chain/life_occasion.res: TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(30)"
+  },
+  "estimate": {
+    "loading": 2.2790369,
+    "threshold_c1": -1.4117372,
+    "threshold_c2": 1.6910935,
+    "ca_mean": 0.83284985,
+    "cb_mean": -1.0754896,
+    "cc_mean": -1.1800457,
+    "cd_mean": -1.0496181,
+    "ce_mean": -0.92426521,
+    "cb_on_ca": 1.8874738,
+    "cc_on_cb": 2.3292268,
+    "cd_on_cc": 2.7032899,
+    "ce_on_cd": 3.3126859
+  },
+  "standard_error": {
+    "loading": 0.17931195,
+    "threshold_c1": 0.40331479,
+    "threshold_c2": 0.74143945,
+    "ca_mean": 0.67330743,
+    "cb_mean": 0.59739812,
+    "cc_mean": 0.51779273,
+    "cd_mean": 0.43678408,
+    "ce_mean": 0.4372129,
+    "cb_on_ca": 0.67687685,
+    "cc_on_cb": 0.64190306,
+    "cd_on_cc": 0.63366319,
+    "ce_on_cd": 0.87875002
+  },
+  "n_parameters": 12,
+  "log_likelihood": -15267.387
+}
