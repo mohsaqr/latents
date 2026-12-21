@@ -26,6 +26,10 @@ classes <- suppressMessages(multilca(nested, binary, id = "school", n_profiles =
                                      n_group_classes = 2, estimator = "bayes", n_chains = 4,
                                      n_iter = 1200, burn_in = 400, seed = 1))
 
+test_that("a draw from weights of one column takes that column for every row", {
+  expect_identical(latents:::.latents_gibbs_lta_draw(matrix(c(0.2, 1, 3), 3L, 1L)), rep(1L, 3L))
+})
+
 test_that("the group classes' weights equal an enumeration of every row's class", {
   emission <- withr::with_seed(12, matrix(log(stats::runif(14, 0.05, 1)), 7L, 2L))
   group <- c(1L, 1L, 1L, 2L, 2L, 3L, 3L)
@@ -146,10 +150,11 @@ test_that("the posterior means are close to the maximum likelihood estimates", {
   groups <- table[table$parameter == "group_class_size", ]
   expect_true(all(abs(groups$mean - as.vector(ml$group_probabilities)) < 0.15))
   # The groups are classified as by the ML fit, but for those near the middle.
+  # (The fit's matrix of group posteriors has the groups in their order of
+  # appearance, as the sampler's table has.)
   assigned <- as.data.frame(classes, what = "group_posteriors")
-  ml_groups <- get_results(ml, "group_posteriors")
-  expect_gt(mean(assigned$group_class == ml_groups$group_class[match(assigned$school, ml_groups$school)]),
-            0.9)
+  expect_identical(nrow(ml$group_posteriors), nrow(assigned))
+  expect_gt(mean(assigned$group_class == max.col(ml$group_posteriors, ties.method = "first")), 0.9)
 })
 
 test_that("a seed reproduces the draws and leaves the caller's random stream alone", {
@@ -189,9 +194,9 @@ test_that("continuous and mixed indicators, shared variances and missing values 
 
 test_that("one group class is the single-level model", {
   one <- bayes_two(nested, binary, id = "school", n_profiles = 2, n_group_classes = 1,
-                   categorical = binary, n_chains = 2, n_iter = 1500, burn_in = 500, seed = 3)
+                   categorical = binary, n_chains = 2, n_iter = 6000, burn_in = 1000, seed = 3)
   single <- suppressMessages(lca(nested, binary, n_classes = 2, estimator = "bayes", n_chains = 2,
-                                 n_iter = 1500, burn_in = 500, seed = 3))
+                                 n_iter = 6000, burn_in = 1000, seed = 3))
   ours <- as.data.frame(one)
   theirs <- as.data.frame(single)
   expect_equal(ours$mean[ours$parameter == "group_class_size"], 1)
@@ -200,9 +205,18 @@ test_that("one group class is the single-level model", {
     rows[order(rows$class, rows$indicator, rows$category), ]
   }
   # Two samplers of one posterior: the means differ by Monte Carlo error only.
-  expect_equal(pick(ours, "class_size")$mean, pick(theirs, "class_size")$mean, tolerance = 0.02)
-  expect_equal(pick(ours, "response_probability")$mean, pick(theirs, "response_probability")$mean,
-               tolerance = 0.02)
+  # Each mean has the standard error sd / sqrt(ess); five of the two combined.
+  # (Chains of 40000 kept draws gave 0.5168 and 0.5174 for the first class
+  # size, each with a standard error of 0.0007 to 0.0008.)
+  within_error <- function(parameter) {
+    a <- pick(ours, parameter)
+    b <- pick(theirs, parameter)
+    abs(a$mean - b$mean) / sqrt(a$sd^2 / a$ess + b$sd^2 / b$ess)
+  }
+  expect_lt(max(within_error("class_size")), 5)
+  expect_lt(max(within_error("response_probability")), 5)
+  expect_equal(pick(ours, "response_probability")$sd, pick(theirs, "response_probability")$sd,
+               tolerance = 0.1)
 })
 
 test_that("arguments the sampler does not have are refused by name", {

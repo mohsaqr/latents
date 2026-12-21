@@ -137,7 +137,7 @@
   # log sum_k size_hk f_k(row), rows by group classes, then summed over the
   # rows of every group; the groups are numbered 1 to `n_groups`, so the
   # sorted sums are in the groups' order.
-  by_group <- rowsum(log(tcrossprod(density, sizes)), group, reorder = TRUE)
+  by_group <- unname(rowsum(log(tcrossprod(density, sizes)), group, reorder = TRUE))
   joint <- by_group + rep(log(group_sizes), each = n_groups)
   top <- .latents_gibbs_lta_row_max(joint)
   scaled <- exp(joint - top)
