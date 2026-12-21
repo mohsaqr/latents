@@ -505,7 +505,7 @@ NULL
 #' \describe{
 #'   \item{`latents_unsupported_simulation`}{[simulate()] cannot draw from the
 #'     fit (cross-level family, noise component, person-centred or -scaled
-#'     indicators, a joint model with a time to an event), or [monte_carlo()] cannot refit a model as specified
+#'     indicators), or [monte_carlo()] cannot refit a model as specified
 #'     (known classes, random-intercept transitions, additive or cross-level
 #'     family, [fit_staged()], sampling design, `fixed` under another number
 #'     of classes).}

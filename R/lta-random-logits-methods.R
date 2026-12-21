@@ -132,8 +132,11 @@
 #' `print()`, `summary()`, `plot()` (each cluster's deviations with their
 #' posterior intervals), `coef()`, `vcov()`, `confint()`, `logLik()` and
 #' `nobs()` apply. `bic` counts the units, as Mplus does; `bic_clusters` the
-#' clusters. `predict()` and `simulate()` are not implemented
-#' (`latents_unsupported_prediction`, `latents_unsupported_simulation`), and
+#' clusters. `simulate()` draws each cluster's effects from the standard
+#' normal distribution, each person's profiles from the logits they move,
+#' and the indicators of every row; it returns the fitted data with the
+#' indicators drawn and `true_class`, the data sets stacked under `sim`.
+#' `predict()` is not implemented (`latents_unsupported_prediction`), and
 #' the verbs written for the other transition fits ([get_viterbi()],
 #' [bootstrap_lrt()], [compare_models()], [parameter_inference()],
 #' [get_tna()], [monte_carlo()]) refuse this one (`latents_not_a_fit`,
@@ -720,15 +723,6 @@ predict.multilpa_random_lta <- function(object, ...) {
     "get_results(x, \"posteriors\") and the clusters' effects",
     "get_results(x, \"clusters\")."),
     class = "latents_unsupported_prediction", call = NULL))
-}
-
-#' @noRd
-#' @export
-simulate.multilpa_random_lta <- function(object, nsim = 1, seed = NULL, ...) {
-  stop(errorCondition(paste(
-    "simulate() is not implemented for a transition model with random effects",
-    "of the clusters (`random_logits`)."),
-    class = "latents_unsupported_simulation", call = NULL))
 }
 
 #' @noRd

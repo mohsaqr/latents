@@ -146,8 +146,11 @@ coefficient's deviation, and the cluster's log likelihood.
 \code{print()}, \code{summary()}, \code{plot()} (each cluster's deviations with their
 posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and
 \code{nobs()} apply. \code{bic} counts the units, as Mplus does; \code{bic_clusters} the
-clusters. \code{predict()} and \code{simulate()} are not implemented
-(\code{latents_unsupported_prediction}, \code{latents_unsupported_simulation}), and
+clusters. \code{simulate()} draws each cluster's effects from the standard
+normal distribution, each person's profiles from the logits they move,
+and the indicators of every row; it returns the fitted data with the
+indicators drawn and \code{true_class}, the data sets stacked under \code{sim}.
+\code{predict()} is not implemented (\code{latents_unsupported_prediction}), and
 the verbs written for the other transition fits (\code{\link[=get_viterbi]{get_viterbi()}},
 \code{\link[=bootstrap_lrt]{bootstrap_lrt()}}, \code{\link[=compare_models]{compare_models()}}, \code{\link[=parameter_inference]{parameter_inference()}},
 \code{\link[=get_tna]{get_tna()}}, \code{\link[=monte_carlo]{monte_carlo()}}) refuse this one (\code{latents_not_a_fit},

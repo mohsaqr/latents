@@ -128,8 +128,10 @@ survival function of class 1 in each period),
 \code{summary()}, \code{as.data.frame()} (the coefficients), \code{coef()}, \code{vcov()},
 \code{confint()}, \code{logLik()}, \code{nobs()} (persons) and \code{\link[=label_profiles]{label_profiles()}} apply;
 \code{plot()} draws the class trajectories and the class survival curves side
-by side. \code{predict()} and \code{simulate()} are not implemented
-(\code{latents_unsupported_prediction}, \code{latents_unsupported_simulation}),
+by side. \code{simulate()} draws the repeated outcome on the fitted rows and
+each person's time and event indicator (see \code{\link[=simulate]{simulate()}} of a mixture
+regression, \code{\link[=predict.latents_mixture_regression]{predict.latents_mixture_regression()}}). \code{predict()} is not
+implemented (\code{latents_unsupported_prediction}),
 and \code{\link[=enumerate_regressions]{enumerate_regressions()}} and \code{\link[=compare_models]{compare_models()}} do not take a joint
 model (\code{latents_bad_argument}): fit each number of classes and read
 \code{get_results(fit, "fit")}.

@@ -36,7 +36,8 @@ measurement, or known classes raises
 \code{latents_unsupported_prediction}; the additive, dispersion and
 cross-level families of \code{\link[=multilpa]{multilpa()}} have no \code{predict()} method.
 \code{simulate()} takes a mixture regression (with one outcome or several,
-with known classes, or of survival times) or a growth mixture (a
+with known classes, of survival times, a joint model with a time to an
+event, or with random effects of the clusters) or a growth mixture (a
 two-part one included); the profile, class and transition models are
 drawn by their own method, \code{\link[=simulate.multilpa]{simulate.multilpa()}}.}
 
@@ -254,7 +255,28 @@ row's time (mass beyond the last censored time is placed at the largest
 fitted time). The drawn time is the earlier of the event's and the
 censoring time. A Cox mixture draws its event times from the fitted step
 function of the baseline hazard, so they are fitted event times; a draw
-beyond the last of them is censored.
+beyond the last of them is censored. A piecewise exponential mixture
+draws its event times by inverting the fitted piecewise-linear cumulative
+baseline hazard. A discrete-time survival mixture draws, period by
+period, whether the event happens, at the class's hazard of the period;
+without an event in the fitted periods the draw is censored. These
+methods return the draws stacked: \code{sim}, \code{row} (the row of the data),
+\code{time}, \code{status} and \code{true_class}.
+
+A joint model of a trajectory and a time to an event draws each person's
+class, the repeated outcome on the person's fitted rows from the class's
+mixed model, and the time from the class's survival regression, censored
+as above; it returns \code{sim}, \code{row}, the repeated outcome under its name,
+the person's \code{time} and \code{status}, and \code{true_class}. The model conditions
+on the measurement times and has no rule by which measurement stops at
+the event, so the rows of a draw are the fitted rows whatever the drawn
+time. A mixture with a class variable per outcome (\code{n_classes} with
+several numbers) draws each person's pair of classes from the fitted
+table of the pairs and returns the class of each process,
+\code{true_<outcome>_class}. A mixture with random effects of the clusters
+(\code{random_membership}, or \code{random} with rows classified within the units)
+draws each cluster's effects from the standard normal distribution, the
+classes given them, and the outcomes with the cluster's intercept.
 }
 \section{Conditions}{
  \code{latents_bad_data} when \code{newdata} lacks an indicator

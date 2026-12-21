@@ -194,35 +194,6 @@ simulate.latents_fmm_categorical <- simulate.multilpa_ct_lta
 #' @export
 simulate.latents_fmm_structural <- simulate.multilpa_ct_lta
 
-#' Refuse a fit family simulate() has no draw for
-#'
-#' A classed refusal in place of the generic's "no applicable method": a
-#' two-level factor mixture and a mixture with a class variable per outcome
-#' have no draw yet. (The regressions with known classes, the two-part growth
-#' mixtures, the survival mixtures and the regressions with several outcomes
-#' are drawn in R/simulate-regressions.R.)
-#' @param object A fitted model.
-#' @param nsim,seed,... Unused.
-#' @return Nothing: raises `latents_unsupported_simulation`.
-#' @noRd
-.latents_simulate_unsupported <- function(object, nsim = 1, seed = NULL, ...) {
-  reason <- if (inherits(object, "latents_fmm_two_level")) {
-    "a two-level factor mixture"
-  } else {
-    "a mixture with a class variable per outcome"
-  }
-  stop(errorCondition(sprintf("simulate() is not implemented for %s.", reason),
-                      class = "latents_unsupported_simulation", call = NULL))
-}
-
-#' @noRd
-#' @export
-simulate.latents_sequential_growth <- .latents_simulate_unsupported
-
-#' @noRd
-#' @export
-simulate.latents_fmm_two_level <- .latents_simulate_unsupported
-
 #' One simulated outcome vector from a growth mixture with integrated random
 #' effects
 #'

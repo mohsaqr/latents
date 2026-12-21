@@ -207,7 +207,12 @@ class posterior and the cluster's log likelihood.
 posterior intervals), \code{coef()}, \code{vcov()}, \code{confint()}, \code{logLik()} and
 \code{nobs()} apply. \code{bic} and \code{sabic} count the clusters, as \code{nobs()} and
 \code{stats::BIC()} do; \code{bic_individual} counts the units, as Mplus does.
-\code{predict()} and \code{simulate()} are not implemented.
+\code{simulate()} draws each cluster's group class and standard normal
+effects, each unit's class given them, and the unit's data: a class or
+profile model returns the fitted data with the indicators drawn,
+\code{true_class} and, with classes of clusters, \code{true_group_class}, the data
+sets stacked under \code{sim}; a regression or a latent class growth model one
+column per draw (\code{sim_1}, ...). \code{predict()} is not implemented.
 
 }
 
@@ -225,8 +230,7 @@ cluster is a single row, or the random effect has no spread beside its
 covariates; \code{latents_too_few_groups} for no more clusters than
 cluster-level parameters, or a robust covariance with no more clusters
 than parameters; \code{latents_no_converge} from \code{vcov()} of a fit that did
-not converge; \code{latents_unsupported_prediction} and
-\code{latents_unsupported_simulation}. Warnings: \code{latents_no_converge} when
+not converge; \code{latents_unsupported_prediction}. Warnings: \code{latents_no_converge} when
 the reported start did not converge, or a higher one was passed over;
 \code{latents_random_boundary} for a random effect without spread or a
 variance on its floor; \code{latents_boundary} for response probabilities at

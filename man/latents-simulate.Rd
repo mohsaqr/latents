@@ -108,6 +108,15 @@ responses; one with membership covariates, factor regressions or direct
 effects draws the profile from its covariates' multinomial logit and the
 indicators from the profile's structural equations.
 
+Three models with effects of clusters take \code{nsim} and \code{seed} (not \code{n})
+and draw the clusters first: a class or profile model with a random class
+logit (\code{random_membership}) and a transition model with random logits
+(\code{random_logits}) draw each cluster's standard normal effects, then the
+classes given them; a two-level factor mixture (\code{\link[=fmm]{fmm()}} with \code{cluster})
+draws each cluster's factor and logit effect, or its class of clusters,
+and returns the cluster column with the drawn indicators (a binary one as
+0 and 1, 1 the higher of its two fitted values).
+
 The draws are on the scale of the data the model was fitted to: a fit with
 \code{centering = "grand"} or \code{scaling = "grand"} is drawn on its transformed
 scale and put back with the fitted offsets and scales, so that fitting the

@@ -232,6 +232,8 @@
     lower = c(rep(-Inf, p * n_classes + ncol(common)), rep(log(min_variance) / 2, n_sd)),
     beta_index = beta_index, common_index = common_index, sd_index = sd_index,
     terms = colnames(x), common_terms = colnames(common), residual = residual,
+    # The mean of every unit in every class (units by classes): simulate().
+    mean = function(par, shift = NULL) y - residual(par, shift),
     log_density = function(par, shift = NULL) {
       spread <- exp(par[sd_index])
       z <- sweep(residual(par, shift), 2L, spread, `/`)

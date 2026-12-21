@@ -189,7 +189,12 @@
 #' posterior intervals), `coef()`, `vcov()`, `confint()`, `logLik()` and
 #' `nobs()` apply. `bic` and `sabic` count the clusters, as `nobs()` and
 #' `stats::BIC()` do; `bic_individual` counts the units, as Mplus does.
-#' `predict()` and `simulate()` are not implemented.
+#' `simulate()` draws each cluster's group class and standard normal
+#' effects, each unit's class given them, and the unit's data: a class or
+#' profile model returns the fitted data with the indicators drawn,
+#' `true_class` and, with classes of clusters, `true_group_class`, the data
+#' sets stacked under `sim`; a regression or a latent class growth model one
+#' column per draw (`sim_1`, ...). `predict()` is not implemented.
 #'
 #' @section Conditions:
 #' Errors: `latents_bad_argument` for an option this model does not take
@@ -204,8 +209,7 @@
 #' covariates; `latents_too_few_groups` for no more clusters than
 #' cluster-level parameters, or a robust covariance with no more clusters
 #' than parameters; `latents_no_converge` from `vcov()` of a fit that did
-#' not converge; `latents_unsupported_prediction` and
-#' `latents_unsupported_simulation`. Warnings: `latents_no_converge` when
+#' not converge; `latents_unsupported_prediction`. Warnings: `latents_no_converge` when
 #' the reported start did not converge, or a higher one was passed over;
 #' `latents_random_boundary` for a random effect without spread or a
 #' variance on its floor; `latents_boundary` for response probabilities at
@@ -986,14 +990,6 @@ predict.latents_multilevel_random <- function(object, ...) {
     "get_results(x, \"posteriors\") and the clusters' effects",
     "get_results(x, \"clusters\")."),
     class = "latents_unsupported_prediction", call = NULL))
-}
-
-#' @noRd
-#' @export
-simulate.latents_multilevel_random <- function(object, nsim = 1, seed = NULL, ...) {
-  stop(errorCondition(paste(
-    "simulate() is not implemented for mixtures with random effects of the",
-    "clusters."), class = "latents_unsupported_simulation", call = NULL))
 }
 
 #' @noRd

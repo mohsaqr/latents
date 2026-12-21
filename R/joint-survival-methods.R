@@ -120,8 +120,10 @@
 #' `summary()`, `as.data.frame()` (the coefficients), `coef()`, `vcov()`,
 #' `confint()`, `logLik()`, `nobs()` (persons) and [label_profiles()] apply;
 #' `plot()` draws the class trajectories and the class survival curves side
-#' by side. `predict()` and `simulate()` are not implemented
-#' (`latents_unsupported_prediction`, `latents_unsupported_simulation`),
+#' by side. `simulate()` draws the repeated outcome on the fitted rows and
+#' each person's time and event indicator (see [simulate()] of a mixture
+#' regression, [predict.latents_mixture_regression()]). `predict()` is not
+#' implemented (`latents_unsupported_prediction`),
 #' and [enumerate_regressions()] and [compare_models()] do not take a joint
 #' model (`latents_bad_argument`): fit each number of classes and read
 #' `get_results(fit, "fit")`.
@@ -630,21 +632,6 @@ predict.latents_joint_survival <- function(object, ...) {
     "get_results(x, \"assignments\"); the class trajectories and survival curves",
     "are get_results(x, \"trajectories\") and get_results(x, \"survival\", times = )."),
     class = "latents_unsupported_prediction", call = NULL))
-}
-
-#' Simulation from a joint model is not implemented
-#'
-#' @param object A `latents_joint_survival` fit.
-#' @param nsim,seed,... Unused.
-#' @return Nothing: raises `latents_unsupported_simulation`.
-#' @noRd
-#' @export
-simulate.latents_joint_survival <- function(object, nsim = 1, seed = NULL, ...) {
-  stop(errorCondition(paste(
-    "simulate() is not implemented for a joint model of a trajectory and a time",
-    "to an event: a draw needs a censoring distribution and measurement times",
-    "that stop at the event, which the model does not describe."),
-    class = "latents_unsupported_simulation", call = NULL))
 }
 
 #' Plot of a joint model: class trajectories and class survival curves

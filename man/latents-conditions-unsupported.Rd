@@ -18,7 +18,7 @@ analysis.
 \describe{
 \item{\code{latents_unsupported_simulation}}{\code{\link[=simulate]{simulate()}} cannot draw from the
 fit (cross-level family, noise component, person-centred or -scaled
-indicators, a joint model with a time to an event), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
+indicators), or \code{\link[=monte_carlo]{monte_carlo()}} cannot refit a model as specified
 (known classes, random-intercept transitions, additive or cross-level
 family, \code{\link[=fit_staged]{fit_staged()}}, sampling design, \code{fixed} under another number
 of classes).}
