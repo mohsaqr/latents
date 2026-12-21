@@ -744,7 +744,8 @@
 #'   probabilities of a categorical indicator, and on a continuous indicator
 #'   the `mean_prior` and `variance_prior` of [lpa()]. Of the arguments above
 #'   the sampler takes `id`, `time`, `variance_model`, `missing`,
-#'   `categorical`, `occasions`, `transitions` and `seed`; any other is
+#'   `categorical`, `occasions`, `transitions`, `initial_covariates`,
+#'   `transition_covariates` and `seed`; any other is
 #'   refused. A categorical indicator may have any number of categories. The
 #'   result has class `latents_bayes`, with the tables described for
 #'   `estimator` in [lca()]: its parameters are `initial`, `transition` (from
@@ -753,11 +754,28 @@
 #'   the probabilities of the profiles at that occasion given all of the
 #'   unit's occasions. With `transitions = "occasion"` every step has its own
 #'   transition matrix, each row of each with the Dirichlet(`transition_prior`)
-#'   prior, and the table names the occasion moved into in `occasion`.
+#'   prior, and the table names the occasion moved into in `occasion`. With
+#'   `initial_covariates` the initial logits against the last profile are
+#'   linear in the covariates, read at each unit's first occasion; with
+#'   `transition_covariates` (not with `transitions = "occasion"`) the logits
+#'   of a move against staying are linear in the covariates read at the
+#'   occasion moved into, the same coefficients at every step. The
+#'   coefficients have normal priors of mean zero and variance
+#'   `coefficient_prior` (default 5; the initial coefficients are the
+#'   differences from the last profile of independent coefficients of half
+#'   that variance, one set per profile, so the prior does not depend on which
+#'   profile is last) and are drawn by a Metropolis-Hastings step inside the
+#'   Gibbs sampler, whose proposal is a t distribution at the mode of their
+#'   conditional density; `what = "chains"` gives the share of proposals
+#'   accepted. The table then has `initial_coefficient` (of profile `class`
+#'   against the last) and `transition_coefficient` (of the move from `class`
+#'   to `to` against staying), one row per covariate and `(Intercept)` in
+#'   `indicator`, and `initial` and `transition` are the probabilities
+#'   averaged over the units and over the moves.
 #' @param ... With `estimator = "bayes"` only, the sampler's settings:
 #'   `n_chains`, `n_iter`, `burn_in`, `thin`, `class_prior`,
-#'   `transition_prior`, `item_prior`, `mean_prior`, `variance_prior` and
-#'   `pivot`, as in [lca()] and [lpa()].
+#'   `transition_prior`, `item_prior`, `mean_prior`, `variance_prior`,
+#'   `coefficient_prior` and `pivot`, as in [lca()] and [lpa()].
 #'
 #' @return A fitted model of one of three classes (four with `known_class`).
 #'

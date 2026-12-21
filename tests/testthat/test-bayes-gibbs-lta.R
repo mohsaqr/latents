@@ -378,10 +378,10 @@ test_that("the moves are counted step by step", {
   layout <- small_layout()
   states <- rbind(c(1L, 1L, 2L), c(3L, 1L, NA), c(2L, 2L, 3L))
   counts <- latents:::.latents_gibbs_lta_counts(states, layout, 3L, by_step = TRUE)
-  first <- matrix(0, 3L, 3L)
-  first[cbind(c(1L, 3L, 2L), c(1L, 1L, 2L))] <- 1
-  second <- matrix(0, 3L, 3L)
-  second[cbind(c(1L, 2L), c(2L, 3L))] <- 1
+  first <- matrix(0L, 3L, 3L)
+  first[cbind(c(1L, 3L, 2L), c(1L, 1L, 2L))] <- 1L
+  second <- matrix(0L, 3L, 3L)
+  second[cbind(c(1L, 2L), c(2L, 3L))] <- 1L
   expect_identical(counts$moves, list(first, second))
   pooled <- latents:::.latents_gibbs_lta_counts(states, layout, 3L)
   expect_identical(pooled$moves, first + second)
@@ -472,4 +472,229 @@ test_that("items of three categories have a response probability per category", 
   third <- table[table$parameter == "response_probability" & table$indicator == "u3", ]
   expect_setequal(third$category, c("low", "mid", "high"))
   expect_equal(as.vector(tapply(third$mean, third$class, sum)), c(1, 1), tolerance = 1e-12)
+})
+
+# ---- covariates of the initial and the transition probabilities ------------------------
+
+covariate_panel <- function(n = 300, occasions = 3, seed = 4411) {
+  withr::with_seed(seed, {
+    x <- stats::rnorm(n)
+    z <- matrix(stats::rnorm(n * occasions), n)
+    states <- matrix(NA_integer_, n, occasions)
+    states[, 1L] <- 2L - (stats::runif(n) < stats::plogis(0.3 + 0.9 * x))
+    moves <- rbind(c(-1.3, 0.8), c(-0.9, -0.7))
+    for (occasion in seq_len(occasions)[-1L]) {
+      from <- states[, occasion - 1L]
+      moved <- stats::runif(n) < stats::plogis(moves[from, 1L] + moves[from, 2L] * z[, occasion])
+      states[, occasion] <- ifelse(moved, 3L - from, from)
+    }
+    state <- as.vector(states)
+    data.frame(id = rep(seq_len(n), times = occasions), time = rep(seq_len(occasions), each = n),
+               x = rep(x, times = occasions), z = as.vector(z),
+               u1 = as.integer(stats::runif(length(state)) < c(0.85, 0.15)[state]),
+               u2 = as.integer(stats::runif(length(state)) < c(0.8, 0.2)[state]),
+               u3 = as.integer(stats::runif(length(state)) < c(0.9, 0.1)[state]))
+  })
+}
+logit_problem <- function() {
+  withr::with_seed(41, {
+    design <- cbind(1, stats::rnorm(60L))
+    outcome <- sample(1:3, 60L, replace = TRUE, prob = c(0.5, 0.3, 0.2))
+    list(design = design, indicator = diag(3L)[outcome, ], precision = diag(4L) / 5)
+  })
+}
+
+test_that("the mode of the logit coefficients is the maximum of their conditional density", {
+  problem <- logit_problem()
+  fit <- latents:::.latents_gibbs_logit_mode(problem$design, problem$indicator, 2L, 3L,
+                                             problem$precision)
+  # The same density written out with the reference outcome 2: optim() from
+  # zero, and its numerical Hessian.
+  log_density <- function(value) {
+    predictor <- cbind(problem$design %*% value[1:2], 0, problem$design %*% value[3:4])
+    sum(problem$indicator * (predictor - log(rowSums(exp(predictor))))) - sum(value^2) / 10
+  }
+  best <- stats::optim(rep(0, 4L), function(value) -log_density(value), method = "BFGS",
+                       control = list(reltol = 1e-14))
+  expect_equal(as.vector(fit$mode), best$par, tolerance = 1e-5)
+  expect_equal(fit$log_density(fit$mode), log_density(as.vector(fit$mode)), tolerance = 1e-12)
+  expect_equal(unname(fit$information),
+               stats::optimHess(as.vector(fit$mode), function(value) -log_density(value)),
+               tolerance = 1e-5)
+  # No row: the density is the prior, its mode zero and its curvature the
+  # prior precision.
+  empty <- latents:::.latents_gibbs_logit_mode(problem$design[0L, , drop = FALSE],
+                                               problem$indicator[0L, , drop = FALSE], 2L, 3L,
+                                               problem$precision)
+  expect_equal(as.vector(empty$mode), rep(0, 4L))
+  expect_equal(empty$information, problem$precision)
+})
+
+test_that("the Metropolis-Hastings step leaves the conditional density of a coefficient invariant", {
+  # One coefficient (an intercept, two outcomes): its density on a grid.
+  design <- matrix(1, 12L, 1L)
+  indicator <- diag(2L)[rep(1:2, c(9L, 3L)), ]
+  precision <- matrix(1 / 5)
+  grid <- seq(-6, 8, length.out = 20001L)
+  density <- exp(9 * stats::plogis(grid, log.p = TRUE) + 3 * stats::plogis(-grid, log.p = TRUE) -
+                   grid^2 / 10)
+  density <- density / sum(density)
+  expected_mean <- sum(grid * density)
+  expected_sd <- sqrt(sum((grid - expected_mean)^2 * density))
+  draws <- withr::with_seed(7, {
+    Reduce(function(current, sweep) {
+      latents:::.latents_gibbs_logit_draw(design, indicator, 2L, 2L, precision,
+                                          current)$coefficients
+    }, seq_len(20000L), matrix(0, 1L, 1L), accumulate = TRUE)
+  })
+  values <- unlist(draws)
+  # The proposal is close to the density, so the draws are nearly independent:
+  # five standard errors of the mean of 20000 draws, and 5% on the deviation.
+  expect_lt(abs(mean(values) - expected_mean), 5 * expected_sd / sqrt(2000))
+  expect_equal(stats::sd(values), expected_sd, tolerance = 0.05)
+  expect_gt(mean(diff(values) != 0), 0.5)
+})
+
+test_that("with every unit's own probabilities the filter and the smoother equal the enumeration", {
+  layout <- small_layout()
+  emission <- small_emission()
+  units <- list(c(1L, 2L, 3L), c(4L, 5L), c(6L, NA, 7L))
+  # Three units, each with its own initial probabilities and its own matrix
+  # at each of the two steps.
+  own <- withr::with_seed(13, {
+    normalise <- function(x) x / rowSums(x)
+    list(initial = normalise(matrix(stats::runif(9), 3L)),
+         steps = lapply(1:2, function(step) {
+           raw <- array(stats::runif(27), c(3L, 3L, 3L))
+           raw / as.vector(apply(raw, c(1L, 2L), sum))
+         }))
+  })
+  forward <- latents:::.latents_gibbs_lta_forward(emission, layout, own$initial, own$steps)
+  smoothed <- latents:::.latents_gibbs_lta_smoothed(emission, layout, own$initial, own$steps)
+  by_hand <- lapply(seq_along(units), function(unit) {
+    enumerate_unit_steps(units[[unit]], emission, own$initial[unit, ],
+                         lapply(own$steps, function(step) step[unit, , ]))
+  })
+  expect_equal(forward$log_likelihood,
+               sum(log(vapply(by_hand, function(unit) sum(unit$joint), numeric(1)))),
+               tolerance = 1e-12)
+  invisible(lapply(seq_along(units), function(unit) {
+    rows <- units[[unit]]
+    invisible(lapply(which(!is.na(rows)), function(occasion) {
+      expected <- as.vector(tapply(by_hand[[unit]]$joint, by_hand[[unit]]$sequences[, occasion], sum)) /
+        sum(by_hand[[unit]]$joint)
+      expect_equal(smoothed[rows[occasion], ], expected, tolerance = 1e-12)
+    }))
+  }))
+  # Backward sampling: 30000 copies of the first unit, all with its matrices.
+  copies <- 30000L
+  slot <- matrix(c(1L, 2L, 3L), copies, 3L, byrow = TRUE)
+  repeated <- latents:::.latents_gibbs_lta_layout(list(slot = slot, span = rep(3L, copies),
+                                                       n_occasions = 3L, n_observations = 7L))
+  initial <- matrix(own$initial[1L, ], copies, 3L, byrow = TRUE)
+  steps <- lapply(own$steps, function(step) {
+    aperm(array(step[1L, , ], c(3L, 3L, copies)), c(3L, 1L, 2L))
+  })
+  filtered <- latents:::.latents_gibbs_lta_forward(emission, repeated, initial, steps)$filtered
+  states <- withr::with_seed(8, latents:::.latents_gibbs_lta_sequences(filtered, repeated, steps))
+  expected <- by_hand[[1L]]$joint / sum(by_hand[[1L]]$joint)
+  key <- function(sequences) {
+    sequences[, 1L] + 3L * (sequences[, 2L] - 1L) + 9L * (sequences[, 3L] - 1L)
+  }
+  observed <- tabulate(key(states), 27L)[key(by_hand[[1L]]$sequences)] / copies
+  expect_true(all(abs(observed - expected) < 5 * sqrt(expected * (1 - expected) / copies)))
+})
+
+test_that("relabelled logit coefficients give the relabelled probabilities", {
+  # Three profiles, two covariates with the intercept; one draw, relabelled to
+  # the order 2, 3, 1.
+  withr::local_seed(17)
+  initial <- matrix(stats::rnorm(4), 2L)
+  moves <- lapply(1:3, function(from) matrix(stats::rnorm(4), 2L))
+  raw <- matrix(c(initial, unlist(moves)), 1L)
+  order <- c(2L, 3L, 1L)
+  relabelled <- latents:::.latents_bayes_lta_relabel_logits(
+    raw, raw, matrix(order, 1L), 1:4, 5:16, 2L, 2L)
+  design <- cbind(1, stats::rnorm(5L))
+  covariates <- list(initial = design, transition = list(design))
+  before <- latents:::.latents_gibbs_lta_unit_chain(covariates, NULL, NULL, initial, moves, 3L)
+  after <- latents:::.latents_gibbs_lta_unit_chain(
+    covariates, NULL, NULL, matrix(relabelled[1L, 1:4], 2L),
+    lapply(1:3, function(from) matrix(relabelled[1L, 4L + (from - 1L) * 4L + 1:4], 2L)), 3L)
+  # Invariant: new profile k is sampled profile order[k], in the initial
+  # probabilities and in both margins of every unit's transition matrix.
+  expect_equal(after$initial, before$initial[, order], tolerance = 1e-12)
+  expect_equal(after$transition[[1L]], before$transition[[1L]][, order, order], tolerance = 1e-12)
+  expect_equal(rowSums(after$initial), rep(1, 5L), tolerance = 1e-12)
+})
+
+test_that("covariates give logit coefficients and the probabilities averaged over the units", {
+  data <- covariate_panel()
+  binary <- c("u1", "u2", "u3")
+  fit <- bayes_lta(data, binary, id = "id", n_profiles = 2, time = "time", categorical = binary,
+                   initial_covariates = "x", transition_covariates = "z", n_chains = 2,
+                   n_iter = 1200, burn_in = 400, seed = 1)
+  table <- as.data.frame(fit)
+  first <- table[table$parameter == "initial_coefficient", ]
+  expect_identical(first$indicator, c("(Intercept)", "x"))
+  expect_identical(first$class, c(1L, 1L))
+  moves <- table[table$parameter == "transition_coefficient", ]
+  expect_identical(moves$class, c(1L, 1L, 2L, 2L))
+  expect_identical(moves$to, c(2L, 2L, 1L, 1L))
+  expect_identical(moves$indicator, rep(c("(Intercept)", "z"), 2L))
+  expect_true(all(table$rhat < 1.1))
+  # The averaged probabilities are probabilities in every draw.
+  draws <- as.data.frame(fit, what = "draws")
+  expect_equal(draws[["initial[1]"]] + draws[["initial[2]"]], rep(1, nrow(draws)), tolerance = 1e-12)
+  expect_equal(draws[["transition[1,1]"]] + draws[["transition[1,2]"]], rep(1, nrow(draws)),
+               tolerance = 1e-12)
+  # The data were drawn with slopes 0.9 (initial, of the profile that answers
+  # the items with the higher probability) and 0.8 and -0.7 (the two moves).
+  high <- table$class[table$parameter == "response_probability" & table$indicator == "u1" &
+                        table$category == "1"][which.max(table$mean[
+                          table$parameter == "response_probability" & table$indicator == "u1" &
+                            table$category == "1"])]
+  slope <- first$mean[first$indicator == "x"] * if (high == 1L) 1 else -1
+  expect_lt(abs(slope - 0.9), 4 * first$sd[first$indicator == "x"])
+  out_of_high <- moves[moves$class == high & moves$indicator == "z", ]
+  expect_lt(abs(out_of_high$mean - 0.8), 4 * out_of_high$sd)
+  chains <- as.data.frame(fit, what = "chains")
+  expect_true(all(chains$accepted_initial > 0.3 & chains$accepted_initial <= 1))
+  expect_true(all(chains$accepted_transition > 0.3 & chains$accepted_transition <= 1))
+  expect_identical(nrow(as.data.frame(fit, what = "posteriors")), nrow(data))
+  expect_output(print(fit), "logit coefficients N\\(0, 5\\)")
+  # One block alone: the other keeps its Dirichlet prior.
+  only_initial <- bayes_lta(data, binary, id = "id", n_profiles = 2, time = "time",
+                            categorical = binary, initial_covariates = "x",
+                            transitions = "occasion", n_chains = 2, n_iter = 300, seed = 1)
+  parameters <- as.data.frame(only_initial)$parameter
+  expect_true("initial_coefficient" %in% parameters)
+  expect_false("transition_coefficient" %in% parameters)
+})
+
+test_that("covariates the sampler cannot read are refused", {
+  data <- covariate_panel(n = 60)
+  binary <- c("u1", "u2", "u3")
+  fit <- function(data, ...) {
+    bayes_lta(data, binary, id = "id", n_profiles = 2, time = "time", categorical = binary,
+              n_chains = 2, n_iter = 100, seed = 1, ...)
+  }
+  expect_error(fit(data, transition_covariates = "z", transitions = "occasion"),
+               class = "latents_bad_argument", regexp = "transition_covariates")
+  expect_error(fit(data, initial_covariates = "u1"), class = "latents_bad_argument")
+  expect_error(fit(data, initial_covariates = "absent"), class = "latents_bad_argument")
+  expect_error(fit(transform(data, x = as.character(x)), initial_covariates = "x"),
+               class = "latents_bad_argument", regexp = "numeric")
+  expect_error(fit(data, initial_covariates = "x", coefficient_prior = 0),
+               class = "latents_bad_argument", regexp = "coefficient_prior")
+  holes <- data
+  holes$z[holes$time == 2L][3L] <- NA
+  expect_error(fit(holes, transition_covariates = "z"), class = "latents_bad_data")
+  # A missing value where the covariate is not read (the first occasion's `z`)
+  # is no obstacle.
+  unread <- data
+  unread$z[unread$time == 1L] <- NA
+  # (100 sweeps of 60 units: the warning that they have not converged is not
+  # what is tested.)
+  expect_s3_class(suppressWarnings(fit(unread, transition_covariates = "z")), "latents_bayes")
 })

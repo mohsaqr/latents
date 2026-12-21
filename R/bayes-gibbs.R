@@ -470,13 +470,17 @@
 #'   sizes), `pivot` (group classes by classes, or `NULL` for the draw of
 #'   highest posterior density) and `shares` (draws by group classes: the
 #'   share of the groups sampled in each).
+#' @param after_relabel `NULL`, or a function of the draws relabelled so far,
+#'   the draws as sampled and the orders (draws by classes) that returns the
+#'   draws with the columns relabelled that the rules above do not cover
+#'   (logit coefficients, which change with the reference class).
 #' @return An object of class `latents_bayes`.
 #' @noRd
 .latents_bayes_result <- function(chains, settings, log_prior, pivot, columns, scale,
                                   labels, conditional, model, vars, priors, call,
                                   class_columns = NULL, transition_columns = integer(),
                                   shares = NULL, draw_names = NULL,
-                                  second_level = NULL) {
+                                  second_level = NULL, after_relabel = NULL) {
   n_classes <- settings$n_classes
   classes <- seq_len(n_classes)
   raw <- do.call(rbind, lapply(chains, `[[`, "draws"))
@@ -524,6 +528,7 @@
     draws[, second_level$size_columns] <-
       second[, n_second * (n_classes + 1L) + seq_len(n_second), drop = FALSE]
   }
+  if (!is.null(after_relabel)) draws <- after_relabel(draws, raw, relabelled$orders)
   sizes <- if (is.null(shares)) draws[, classes, drop = FALSE] else {
     matrix(shares[cbind(rep(seq_len(nrow(raw)), times = n_classes),
                         as.vector(relabelled$orders))], nrow(raw))
