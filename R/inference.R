@@ -1656,6 +1656,13 @@ vcov.multilpa <- function(object, data = NULL, scale = c("natural", "unconstrain
   # The bootstrap refits each resample in its own coordinates and reads the
   # natural parameters only, so it has no estimation-scale covariance. Saying
   # so is the answer; a NULL would flow silently into the caller's next step.
+  if (is.null(covariance) && .latents_has_replicates(object)) {
+    stop(errorCondition(paste(
+      "This fit with `replicate_weights` has its replicate covariance on the",
+      "natural scale only (fixed or equal parameters, or a structure estimated",
+      "in coordinates of its own). Use `scale = \"natural\"`."),
+      class = "latents_unsupported_inference", call = NULL))
+  }
   if (is.null(covariance)) {
     stop(errorCondition(paste(
       "The bootstrap has no covariance on the estimation scale: it reads the",

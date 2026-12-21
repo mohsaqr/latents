@@ -56,36 +56,154 @@
 #' @param fit The full-sample fit, with its `design`.
 #' @param replicate_weights,replicate_scale The arguments, checked.
 #' @param refit A function of one replicate's column name returning its fit.
+#' @param estimates A function of a replicate's fit and the full-sample fit
+#'   returning the replicate's estimates, its classes matched to the fit's
+#'   and named as the fit's own (`estimates(fit, fit)`). The natural
+#'   coefficients of a profile model by default.
+#' @param slot The element of the fit holding its `latents_survey_design`.
 #' @return The design, with `replicate_weights`, `replicate_scale` (one per
-#'   replicate) and `replicates` (replicates by natural coefficients, the
+#'   replicate) and `replicates` (replicates by coefficients, the
 #'   classes matched to the fit's); raises `latents_replicate_failed`.
 #' @noRd
-.latents_replicate_design <- function(fit, replicate_weights, replicate_scale, refit) {
+.latents_replicate_design <- function(fit, replicate_weights, replicate_scale, refit,
+                                      estimates = .multilpa_replicate_estimates,
+                                      slot = "design") {
   failed <- function(column, reason) {
     stop(errorCondition(sprintf(
       "The fit under the replicate weights `%s` %s; no replicate variance is formed.",
       column, reason), class = "latents_replicate_failed", call = NULL))
   }
-  reference <- .multilpa_coefficients(fit, "natural")
+  reference <- estimates(fit, fit)
   stopifnot("the coefficients of a fit have distinct names" =
-              anyDuplicated(names(reference)) == 0L)
-  estimates <- vapply(replicate_weights, \(column) {
+              !is.null(names(reference)) && anyDuplicated(names(reference)) == 0L)
+  drawn <- lapply(replicate_weights, \(column) {
     replicate <- tryCatch(refit(column), error = \(condition) {
       failed(column, sprintf("failed (%s)", conditionMessage(condition)))
     })
     if (!isTRUE(replicate$converged)) failed(column, "did not converge")
-    values <- .multilpa_coefficients(.multilpa_align_labels(replicate, fit), "natural")
-    if (!setequal(names(values), names(reference))) {
+    values <- tryCatch(estimates(replicate, fit), error = \(condition) {
+      failed(column, sprintf("could not be matched to the fit (%s)",
+                             conditionMessage(condition)))
+    })
+    other <- attr(values, "unconstrained")
+    if (!setequal(names(values), names(reference)) ||
+        !setequal(names(other), names(attr(reference, "unconstrained")))) {
       failed(column, "has other parameters than the fit (a category without weight)")
     }
-    unname(values[names(reference)])
-  }, numeric(length(reference)))
-  design <- fit[["design"]]
+    list(values = unname(values[names(reference)]),
+         unconstrained = unname(other[names(attr(reference, "unconstrained"))]))
+  })
+  bind <- function(element, names) {
+    structure(do.call(rbind, lapply(drawn, `[[`, element)),
+              dimnames = list(replicate_weights, names))
+  }
+  design <- fit[[slot]]
+  stopifnot("the fit carries its sampling design" =
+              inherits(design, "latents_survey_design"))
   design$replicate_weights <- replicate_weights
   design$replicate_scale <- rep_len(replicate_scale, length(replicate_weights))
-  design$replicates <- structure(t(estimates), dimnames = list(replicate_weights,
-                                                              names(reference)))
+  design$replicates <- bind("values", names(reference))
+  # The same replicates on the estimation scale, where a fit has one beside
+  # its natural parameters (a profile model).
+  if (!is.null(attr(reference, "unconstrained"))) {
+    design$replicates_unconstrained <- bind("unconstrained",
+                                            names(attr(reference, "unconstrained")))
+  }
   design
+}
+
+#' The coefficients of a profile model's replicate
+#' @param replicate The fit under one set of replicate weights.
+#' @param fit The full-sample fit.
+#' @return The replicate's natural coefficients in the fit's labels, with
+#'   the attribute `unconstrained`: the same on the estimation scale, `NULL`
+#'   for a model whose estimation scale is not a vector of named
+#'   coordinates (vcov() then says that it has the natural scale only).
+#' @noRd
+.multilpa_replicate_estimates <- function(replicate, fit) {
+  aligned <- .multilpa_align_labels(replicate, fit)
+  unconstrained <- tryCatch(.multilpa_coefficients(aligned, "unconstrained"),
+                            error = \(condition) NULL)
+  if (is.null(names(unconstrained)) || anyDuplicated(names(unconstrained)) > 0L) {
+    unconstrained <- NULL
+  }
+  structure(.multilpa_coefficients(aligned, "natural"), unconstrained = unconstrained)
+}
+
+#' Refit under replicate weights without repeating the fit's notices
+#'
+#' A replicate is judged from its fit (converged, the same parameters), so
+#' the warnings and messages of its starts, which the full-sample fit has
+#' already given once, are not repeated once per replicate.
+#' @param expression The refit.
+#' @return Its value.
+#' @noRd
+.latents_replicate_quietly <- function(expression) {
+  withCallingHandlers(expression,
+                      warning = \(condition) invokeRestart("muffleWarning"),
+                      message = \(condition) invokeRestart("muffleMessage"))
+}
+
+#' The replicate covariance of estimates
+#' @param replicates Replicates by coefficients.
+#' @param point The full-sample estimates, named as the columns.
+#' @param scale One constant per replicate.
+#' @return `sum_r scale_r (theta_r - theta)(theta_r - theta)'`.
+#' @noRd
+.latents_replicate_cross <- function(replicates, point, scale) {
+  stopifnot("one estimate per replicated coefficient" =
+              identical(names(point), colnames(replicates)),
+            "one constant per replicate" = length(scale) == nrow(replicates))
+  deviations <- sweep(replicates, 2L, point, "-")
+  covariance <- crossprod(deviations * sqrt(scale))
+  dimnames(covariance) <- list(names(point), names(point))
+  covariance
+}
+
+#' Refuse what replicate weights do not support
+#' @param what The option, as the caller should read it.
+#' @return Never returns; raises `latents_bad_argument`.
+#' @noRd
+.latents_refuse_replicates <- function(what) {
+  stop(errorCondition(sprintf(paste(
+    "`replicate_weights` refit the model under every set of weights and match",
+    "each refit's classes to the fit's, which is not supported with %s."), what),
+    class = "latents_bad_argument", call = NULL))
+}
+
+#' The arguments of a call that replicate weights refuse
+#' @param call,caller The verb's matched call and its caller's frame.
+#' @param refused Named character vector: argument names and how to name
+#'   them in the refusal.
+#' @return `NULL`, invisibly; raises `latents_bad_argument` for the first
+#'   refused argument whose value is not `NULL`, `FALSE`, `"none"` or empty.
+#' @noRd
+.latents_replicate_refuse_arguments <- function(call, caller, refused) {
+  given <- Filter(\(name) {
+    value <- eval(call[[name]], caller)
+    length(value) > 0L && !identical(value, FALSE) && !identical(value, "none")
+  }, names(refused))
+  if (length(given) > 0L) .latents_refuse_replicates(refused[[given[[1L]]]])
+  invisible(NULL)
+}
+
+#' Refuse a covariance other than the replicate one
+#' @param fit A fit with replicate estimates.
+#' @param vcov_type The requested type; `NULL` when left out.
+#' @return `NULL`, invisibly; raises `latents_bad_argument` for a type other
+#'   than `"robust"` (the design-based covariance, which the replicates give)
+#'   or `"replicate"`.
+#' @noRd
+.latents_replicate_vcov_type <- function(fit, vcov_type = NULL) {
+  if (is.null(vcov_type) || (is.character(vcov_type) && length(vcov_type) == 1L &&
+                             vcov_type %in% c("robust", "replicate"))) {
+    return(invisible(NULL))
+  }
+  stop(errorCondition(sprintf(paste(
+    "This fit was made with `replicate_weights`: its covariance is the",
+    "replicate covariance, and `%s` is not formed. Leave the covariance type",
+    "at its default."), paste(deparse(vcov_type), collapse = " ")),
+    class = "latents_bad_argument", call = NULL))
 }
 
 #' Whether a fit carries replicate estimates
@@ -152,8 +270,21 @@
   result$statistic[bounded] <- NA_real_
   result$p_value[bounded] <- NA_real_
   result <- .multilpa_adjust_p(result, adjust)
+  # The estimation scale: the replicates' own covariance there, over the
+  # coordinates the fit estimates freely. A fit with fixed or equal
+  # parameters is estimated in another chart and has none.
+  design <- .latents_fit_design(x)
+  unconstrained <- if (!is.null(design$replicates_unconstrained) &&
+                       !.latents_has_constraints(x)) {
+    estimated <- .multilpa_coefficients(x, "unconstrained")[
+      .multilpa_free_index(x, "unconstrained")]
+    .latents_replicate_cross(
+      design$replicates_unconstrained[, names(estimated), drop = FALSE], estimated,
+      design$replicate_scale)
+  }
   attributes(result) <- c(attributes(result), list(
-    covariance = covariance, level = level, method = "wald", vcov_type = "replicate",
-    replicates = .latents_fit_design(x)$replicates[, names(point), drop = FALSE]))
+    covariance = covariance, covariance_unconstrained = unconstrained, level = level,
+    method = "wald", vcov_type = "replicate",
+    replicates = design$replicates[, names(point), drop = FALSE]))
   result
 }

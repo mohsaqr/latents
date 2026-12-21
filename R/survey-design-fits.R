@@ -55,7 +55,8 @@
 #' @noRd
 .latents_design_inner_fit <- function(call, caller, data, domain, changes = list()) {
   parts <- as.list(call)
-  parts[c("strata", "fpc", "subpopulation")] <- NULL
+  parts[c("strata", "fpc", "subpopulation", "replicate_weights",
+          "replicate_scale")] <- NULL
   parts[names(changes)] <- changes
   frame <- new.env(parent = caller)
   frame$.latents_design_data <- if (is.null(domain)) data else data[domain, , drop = FALSE]
@@ -89,11 +90,26 @@
 #' @param data The sampled data.
 #' @param strata,fpc,subpopulation The design arguments.
 #' @param vcov_type The caller's `vcov_type`, `NULL` when left out.
-#' @return The fit, with `design` and the design-based `inference`.
+#' @param replicate_weights,replicate_scale The replicate-weight arguments.
+#' @return The fit, with `design` and the design-based `inference`: the
+#'   sandwich of the design, or the replicate covariance under replicate
+#'   weights (`vcov_type` `"replicate"`).
 #' @noRd
 .mixture_design_fit <- function(call, caller, data, strata, fpc, subpopulation,
-                                vcov_type) {
+                                vcov_type, replicate_weights = NULL,
+                                replicate_scale = NULL) {
   domain <- .latents_design_columns(data, strata, fpc, subpopulation)
+  replicated <- !is.null(replicate_weights) || !is.null(replicate_scale)
+  if (replicated) {
+    .latents_check_replicate_call(replicate_weights, replicate_scale, data, strata, fpc,
+                                  eval(call$weights, caller))
+    if (identical(vcov_type, "none")) {
+      stop(errorCondition(paste(
+        "`replicate_weights` are given for the covariance of the estimates;",
+        "`vcov_type = \"none\"` asks for none. Leave one of them out."),
+        class = "latents_bad_argument", call = NULL))
+    }
+  }
   vcov_type <- .latents_design_requested_vcov(vcov_type, c("robust", "none"))
   .latents_design_refuse_arguments(call, c(
     known_class = "`known_class`", constraints = "`constraints`",
@@ -121,11 +137,62 @@
     rows = (domain %||% seq_len(nrow(data)))[spec$kept_rows],
     id = spec$id, weights = fit$weights)
   fit$call <- call
+  if (replicated) {
+    # The model is fitted again under every set of replicate weights
+    # (R/replicate-weights.R), and their spread is the covariance.
+    fit[["design"]] <- .latents_replicate_design(
+      fit, replicate_weights, replicate_scale,
+      refit = \(column) .latents_replicate_quietly(.latents_design_inner_fit(
+        call, caller, data, domain, list(vcov_type = "none", weights = column))),
+      estimates = .mixture_replicate_estimates)
+    fit$inference <- .mixture_replicate_inference(fit)
+    return(fit)
+  }
   if (!identical(vcov_type, "none")) {
     fit$inference <- if (growth) .growth_inference(fit, "robust") else
       .mixture_inference(fit, "robust")
   }
   fit
+}
+
+#' The estimates of a regression or growth mixture's replicate
+#'
+#' The packed estimates [coef()] reports, the classes of the replicate
+#' matched to the fit's by their posterior memberships of the same units.
+#' @param replicate The fit under one set of replicate weights.
+#' @param fit The full-sample fit.
+#' @return A named numeric vector.
+#' @noRd
+.mixture_replicate_estimates <- function(replicate, fit) {
+  if (inherits(fit, "latents_growth_mixture")) {
+    return(.growth_pack(replicate$spec, .growth_align_refit(fit, replicate)))
+  }
+  posterior <- function(x) {
+    if (identical(x$spec$nesting, "group")) x$expectation$group_tau else x$expectation$tau
+  }
+  ours <- posterior(fit)
+  theirs <- posterior(replicate)
+  # The replicate classifies the rows the fit classifies: its data are the
+  # fit's, under other weights.
+  stopifnot("a replicate classifies the units of the fit" =
+              identical(dim(ours), dim(theirs)))
+  order <- .multilpa_match_order(t(ours), t(theirs))
+  .mixture_pack(replicate$spec, .mixture_permute(replicate$spec, replicate$params, order))
+}
+
+#' The stored inference of a regression or growth mixture with replicate weights
+#' @param fit The fit, its design holding the replicates.
+#' @return A list as `.mixture_inference()` returns: `theta`, `vcov` (the
+#'   replicate covariance), `vcov_type` (`"replicate"`) and `clustered_on`
+#'   (`NA`); no information matrix is formed.
+#' @noRd
+.mixture_replicate_inference <- function(fit) {
+  design <- .latents_fit_design(fit)
+  theta <- stats::coef(fit)[colnames(design$replicates)]
+  list(theta = theta,
+       vcov = .latents_replicate_cross(design$replicates, theta, design$replicate_scale),
+       vcov_type = "replicate", clustered_on = NA, information = NULL,
+       score_norm = NA_real_)
 }
 
 #' Refuse the bootstrap of a fit with a sampling design
@@ -147,14 +214,66 @@
 #' @param call,caller The verb's matched call and its caller's frame.
 #' @param data The sampled data.
 #' @param strata,fpc,subpopulation The design arguments.
+#' @param replicate_weights,replicate_scale The replicate-weight arguments.
 #' @return The fit, with `design`.
 #' @noRd
-.lta_design_fit <- function(call, caller, data, strata, fpc, subpopulation) {
+.lta_design_fit <- function(call, caller, data, strata, fpc, subpopulation,
+                            replicate_weights = NULL, replicate_scale = NULL) {
   domain <- .latents_design_columns(data, strata, fpc, subpopulation)
+  replicated <- !is.null(replicate_weights) || !is.null(replicate_scale)
+  if (replicated) {
+    .latents_check_replicate_call(replicate_weights, replicate_scale, data, strata, fpc,
+                                  eval(call$weights, caller))
+    .latents_replicate_refuse_arguments(call, caller, c(
+      cluster = "`cluster` (the replicate weights carry the clusters)",
+      group_covariates = "`group_covariates`", mover_stayer = "`mover_stayer`",
+      constraints = "`constraints`"))
+  }
   .latents_design_refuse_arguments(call, c(
     random_intercept = "`random_intercept`", random_logits = "`random_logits`",
     known_class = "`known_class`"))
-  fit <- .latents_design_inner_fit(call, caller, data, domain)
+  fit <- .lta_attach_design(.latents_design_inner_fit(call, caller, data, domain), data,
+                            strata, fpc, subpopulation, domain,
+                            eval(call$cluster, caller))
+  fit$call <- call
+  if (replicated) {
+    # Weights take the general engine (R/lta-engine.R), whose coefficients
+    # the replicates are read in.
+    stopifnot("a weighted transition fit is a general one" = inherits(fit, "multilpa_lta"))
+    # A replicate's profiles are matched to the fit's and its coefficients
+    # renamed (.lta_replicate_estimates()), which is defined for means, log
+    # variances, category logits and the initial and transition logits: an
+    # ordinal location is a contrast with the last profile, and a covariance
+    # matrix, a count or a direct effect has its own coordinates.
+    kinds <- unique(sub("\\..*$", "", .lta_names(fit)))
+    other <- setdiff(kinds, c("mean", "log_variance", "logit", "initial", "transition",
+                              "transition2"))
+    if (length(other) > 0L || .lta_uses_covariance_chart(fit)) {
+      .latents_refuse_replicates(paste(
+        "this transition model (`ordinal`, `count` or `censored` indicators,",
+        "`direct_effects`, or a covariance matrix other than a diagonal one)"))
+    }
+    fit[["design"]] <- .latents_replicate_design(
+      fit, replicate_weights, replicate_scale,
+      refit = \(column) .latents_replicate_quietly(.latents_design_inner_fit(
+        call, caller, data, domain, list(weights = column))),
+      estimates = .lta_replicate_estimates)
+  }
+  fit
+}
+
+#' Give a transition fit its sampling design
+#'
+#' @param fit The fit made without the design, from the rows of `domain`.
+#' @param data The sampled data, every row.
+#' @param strata,fpc,subpopulation The design arguments.
+#' @param domain The rows of the subpopulation, or `NULL`.
+#' @param cluster_column The fit's `cluster` argument, or `NULL`.
+#' @return The fit with `design`; raises `latents_bad_argument` for a
+#'   transition model or a number of group classes the design does not take.
+#' @noRd
+.lta_attach_design <- function(fit, data, strata, fpc, subpopulation, domain,
+                               cluster_column = NULL) {
   if (!class(fit)[[1L]] %in% c("multilpa_lta", "multilpa_transitions")) {
     .latents_refuse_design(paste(
       "this transition model (a number of profiles per occasion, or",
@@ -172,9 +291,91 @@
     data, fit, strata, fpc, subpopulation = subpopulation,
     units = if (clustered) cluster$index[fit$group_index] else fit$group_index,
     n_units = if (clustered) cluster$n else fit$n_groups, rows = domain,
-    id = if (clustered) eval(call$cluster, caller) else fit$id, weights = fit$weights)
-  fit$call <- call
+    id = if (clustered) cluster_column else fit$id, weights = fit$weights)
   fit
+}
+
+#' The coefficients of a transition fit's replicate, in the fit's labels
+#'
+#' The coefficients [coef()] reports. The replicate's profiles are matched to
+#' the fit's on the measurement, as the bootstrap matches them
+#' (R/lta-bootstrap.R): a mean, a log variance or a category logit of a
+#' profile takes that profile's new name, and the initial and transition
+#' logits are renamed and rebased by `.lta_relabel_profiles()`. A chain with
+#' perfect measurement has its states for profiles, which no fit reorders.
+#' @param replicate The fit under one set of replicate weights.
+#' @param fit The full-sample fit, with one group class.
+#' @return A named numeric vector.
+#' @noRd
+.lta_replicate_estimates <- function(replicate, fit) {
+  stopifnot("a general transition fit with one group class" =
+              inherits(replicate, "multilpa_lta") && inherits(fit, "multilpa_lta") &&
+              identical(as.integer(fit$n_group_classes), 1L))
+  order <- if (isTRUE(fit$perfect)) seq_len(fit$n_profiles) else
+    .multilpa_match_order(.lta_profile_signature(fit, fit),
+                          .lta_profile_signature(replicate, fit))
+  .lta_reorder_coefficients(stats::coef(replicate), order)
+}
+
+#' A general transition fit's coefficients with its profiles reordered
+#'
+#' The coefficients of the same model with the profiles relabelled: the
+#' likelihood is unchanged. A mean, a log variance or a category logit of a
+#' profile takes that profile's new name; the initial and transition logits
+#' are renamed and rebased by `.lta_relabel_profiles()`.
+#' @param estimates Named coefficients of a fit with one group class, its
+#'   measurement in means, log variances and category logits.
+#' @param order Integer permutation: new profile `j` is old profile
+#'   `order[j]`.
+#' @return The coefficients, named in the new labels.
+#' @noRd
+.lta_reorder_coefficients <- function(estimates, order) {
+  n_profiles <- length(order)
+  stopifnot("`order` must permute the profiles" =
+              identical(sort(as.integer(order)), seq_len(n_profiles)))
+  if (identical(as.integer(order), seq_len(n_profiles))) return(estimates)
+  pieces <- .lta_name_pieces(names(estimates))
+  kind <- vapply(pieces, `[`, character(1), 1L)
+  logit <- kind %in% c("initial", "transition", "transition2")
+  measurement <- kind %in% c("mean", "log_variance", "logit")
+  stopifnot("every coefficient is one whose profiles can be renamed" =
+              all(logit | measurement))
+  new_of_old <- match(seq_len(n_profiles), order)
+  # kind.block.profile.indicator[.category]; a variance shared by the
+  # profiles names no profile in that place.
+  renamed <- vapply(pieces[measurement], \(piece) {
+    if (length(piece) >= 4L && grepl("^profile_[0-9]+$", piece[[3L]])) {
+      piece[[3L]] <- paste0("profile_", new_of_old[[as.integer(sub("^profile_", "", piece[[3L]]))]])
+    }
+    paste(piece, collapse = ".")
+  }, character(1))
+  c(stats::setNames(unname(estimates[measurement]), renamed),
+    .lta_relabel_profiles(estimates[logit], order))
+}
+
+#' The replicate inference of a transition fit
+#' @param fit A general transition fit with replicate estimates.
+#' @param theta Its estimates in the engine's coordinates, named.
+#' @param identified Which of them the likelihood identifies.
+#' @return A list as `.lta_inference()` returns, `vcov` the replicate
+#'   covariance of the identified coefficients (the others `NA`),
+#'   `vcov_type` `"replicate"`; no information or scores are formed.
+#' @noRd
+.lta_replicate_inference <- function(fit, theta, identified) {
+  design <- .latents_fit_design(fit)
+  point <- stats::coef(fit)
+  stopifnot("the replicates are those of the fit's coefficients" =
+              setequal(names(point), colnames(design$replicates)) &&
+              identical(names(point), names(theta)))
+  covariance <- .latents_replicate_cross(design$replicates[, names(point), drop = FALSE],
+                                         point, design$replicate_scale)
+  covariance[!identified, ] <- NA_real_
+  covariance[, !identified] <- NA_real_
+  list(theta = theta, vcov = covariance,
+       information = matrix(NA_real_, length(theta), length(theta),
+                            dimnames = dimnames(covariance)),
+       group_scores = NULL, gradient = NULL, vcov_type = "replicate",
+       identified = stats::setNames(identified, names(theta)))
 }
 
 #' The design-based sandwich of a transition fit
@@ -200,10 +401,18 @@
 #' @param call,caller The verb's matched call and its caller's frame.
 #' @param data The sampled data.
 #' @param strata,fpc,subpopulation The design arguments.
+#' @param replicate_weights,replicate_scale The replicate-weight arguments:
+#'   for continuous indicators, the factor mixture that takes `weights`.
 #' @return The fit, with its design.
 #' @noRd
-.fmm_design_fit <- function(call, caller, data, strata, fpc, subpopulation) {
+.fmm_design_fit <- function(call, caller, data, strata, fpc, subpopulation,
+                            replicate_weights = NULL, replicate_scale = NULL) {
   domain <- .latents_design_columns(data, strata, fpc, subpopulation)
+  replicated <- !is.null(replicate_weights) || !is.null(replicate_scale)
+  if (replicated) {
+    .latents_check_replicate_call(replicate_weights, replicate_scale, data, strata, fpc,
+                                  eval(call$weights, caller))
+  }
   .latents_design_refuse_arguments(call, c(
     cluster = "`cluster` (a two-level factor mixture)", rotation = "`rotation`"))
   fit <- .latents_design_inner_fit(call, caller, data, domain)
@@ -216,5 +425,18 @@
   slot <- if (inherits(fit, "latents_fmm_categorical")) "survey_design" else "design"
   fit[[slot]] <- design
   fit$call <- call
+  if (replicated) {
+    # Replicate weights are sampling weights, which the factor mixture of
+    # continuous indicators takes (a profile model with a factor structure).
+    if (!inherits(fit, "multilpa")) {
+      .latents_refuse_replicates(paste(
+        "this factor mixture (`categorical`, `ordinal` or `count` indicators,",
+        "or covariates), which takes no sampling `weights`"))
+    }
+    fit[["design"]] <- .latents_replicate_design(
+      fit, replicate_weights, replicate_scale,
+      refit = \(column) .latents_replicate_quietly(.latents_design_inner_fit(
+        call, caller, data, domain, list(weights = column))))
+  }
   fit
 }
