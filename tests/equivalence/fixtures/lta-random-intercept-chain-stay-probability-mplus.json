@@ -1,0 +1,53 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1",
+    "generated_by": "tests/equivalence/fixtures/make-lta-random-intercept-chain.py",
+    "generated_at": "2026-12-21",
+    "data": [
+      {
+        "path": "tests/equivalence/data/lta-random-intercept-chain-stay.csv",
+        "sha256": "8ef09f695edec236a146b3b3aad82a0bf666acedaee0b2c46afec54bdde2abc4"
+      }
+    ],
+    "source": "equivalence/ri-lta-chain/stay_probability.res: TYPE = MIXTURE, ESTIMATOR = ML, ALGORITHM = INTEGRATION, INTEGRATION = GAUSSHERMITE(30), PARAMETERIZATION = PROBABILITY"
+  },
+  "estimate": {
+    "loading_u1": 0.58867412,
+    "loading_u2": 0.89928509,
+    "loading_u3": 0.68529226,
+    "threshold_c1_u1": 1.3676244,
+    "threshold_c1_u2": 1.5361367,
+    "threshold_c1_u3": 1.1487138,
+    "threshold_c2_u1": -1.3915763,
+    "threshold_c2_u2": -1.1789487,
+    "threshold_c2_u3": -1.5891715,
+    "stayer_share": 0.420502,
+    "stayer_first": 0.24844516,
+    "mover_first": 0.62657351,
+    "c2_from_c1": 0.63271805,
+    "c2_from_c2": 0.53640711,
+    "c3_from_c1": 0.5318216,
+    "c3_from_c2": 0.30117969
+  },
+  "standard_error": {
+    "loading_u1": 0.12972365,
+    "loading_u2": 0.12307485,
+    "loading_u3": 0.11997509,
+    "threshold_c1_u1": 0.11866974,
+    "threshold_c1_u2": 0.12013987,
+    "threshold_c1_u3": 0.11155915,
+    "threshold_c2_u1": 0.09840114,
+    "threshold_c2_u2": 0.09041267,
+    "threshold_c2_u3": 0.095840753,
+    "stayer_share": 0.057889587,
+    "stayer_first": 0.095981488,
+    "mover_first": 0.059800603,
+    "c2_from_c1": 0.055255468,
+    "c2_from_c2": 0.10281056,
+    "c3_from_c1": 0.06971076,
+    "c3_from_c2": 0.061427561
+  },
+  "n_parameters": 16,
+  "log_likelihood": -11088.293
+}

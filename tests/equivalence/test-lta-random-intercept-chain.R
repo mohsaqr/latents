@@ -170,3 +170,106 @@ test_that("a random-intercept model with transition covariates equals Mplus's", 
                    quantity = "standard errors of the slopes of the transition logits",
                    tolerance = 1e-4, measure = "relative")
 })
+
+test_that("a random-intercept model with a stayer class equals Mplus's", {
+  # Mplus's mover-stayer model in the form of its User's Guide example 8.15
+  # (PARAMETERIZATION = PROBABILITY) with the random intercept, on a
+  # simulated panel of 2000 persons at 3 occasions, three in ten never
+  # moving: class `c#1` are the stayers (transition probabilities fixed at 1
+  # and 0), `c#2` the movers with a transition matrix per move. Its class
+  # parameters are probabilities, which latents' tables hold: a tolerance of
+  # 1e-4 on a logit is at most 2.5e-5 on its probability. In latents:
+  # `mover_stayer = TRUE` with `transitions = "occasion"`.
+  mplus <- reference_fixture("fixtures/lta-random-intercept-chain-stay-probability-mplus.json")
+  stay <- utils::read.csv(reference_data("data/lta-random-intercept-chain-stay.csv"))
+  fit <- lta(stay, chain_sim_items, id = "id", time = "time", n_profiles = 2,
+             categorical = chain_sim_items, random_intercept = TRUE, mover_stayer = TRUE,
+             transitions = "occasion", n_starts = 6, seed = 1)
+  classes <- chain_classes(fit, mplus, "u1")
+  data_name <- "simulated panel with stayers"
+  expect_chain_measurement(fit, mplus, classes, data_name)
+  shares <- get_results(fit, "group_classes")
+  initial <- get_results(fit, "initial")
+  moves <- get_results(fit, "transitions")
+  # The rows of Mplus's class parameters: the stayers' share, the probability
+  # of its class 1 at the first occasion for the stayers and for the movers,
+  # and the movers' probabilities of entering class 1 from each class.
+  first <- function(class) {
+    initial[initial$group_class == class & initial$profile == classes[1L], ]
+  }
+  into <- function(occasion, from) {
+    moves[moves$occasion == occasion & moves$from == classes[from] &
+            moves$to == classes[1L], ]
+  }
+  columns <- c("probability", "standard_error")
+  rows <- rbind(shares[shares$group_class == "stayers", columns], first("stayers")[columns],
+                first("movers")[columns], into(2L, 1L)[columns], into(2L, 2L)[columns],
+                into(3L, 1L)[columns], into(3L, 2L)[columns])
+  names_of <- c("stayer_share", "stayer_first", "mover_first", "c2_from_c1", "c2_from_c2",
+                "c3_from_c1", "c3_from_c2")
+  expect_reference(rows$probability, unname(unlist(mplus$estimate)[names_of]),
+                   reference = "Mplus", covers = c("lta()", "get_results.multilpa_ri_lta()"),
+                   quantity = paste("share of stayers, initial probabilities of the two",
+                                    "classes and the movers' transition probabilities per",
+                                    "occasion,", data_name),
+                   tolerance = 2.5e-5)
+  expect_reference(rows$standard_error, unname(unlist(mplus$standard_error)[names_of]),
+                   reference = "Mplus",
+                   covers = c("lta()", "get_results.multilpa_ri_lta()",
+                              "vcov.multilpa_ri_lta()"),
+                   quantity = paste("standard errors of the share of stayers, the initial",
+                                    "and the transition probabilities,", data_name),
+                   tolerance = 1e-4, measure = "relative")
+  # The same model in Mplus's logit form: the movers are `c#1` and the
+  # stayers `c#2`, the reference class, whose class means of c2 and c3 are
+  # fixed at -20 and regressions on the class before at 40 (leaving with
+  # probability 2e-9, below every tolerance here). The movers' class means
+  # are that -20 plus the regression on the mover class.
+  logit <- reference_fixture("fixtures/lta-random-intercept-chain-stay-logit-mplus.json")
+  estimate <- unlist(logit$estimate)
+  error <- unlist(logit$standard_error)
+  covariance <- vcov(fit)
+  # Both Mplus runs number the classes alike.
+  expect_identical(chain_classes(fit, logit, "u1"), classes)
+  expect_reference(as.numeric(logLik(fit)), logit$log_likelihood, reference = "Mplus",
+                   covers = c("lta()", "logLik.multilpa_ri_lta()"),
+                   quantity = paste("log likelihood (Mplus's logit form),", data_name),
+                   tolerance = 1e-3)
+  by_move <- lapply(2:3, function(occasion) {
+    chain_move(fit, classes, sprintf("transition.occasion_%d.", occasion))
+  })
+  names_of <- c("c2_on_c", "c2_on_c1", "c3_on_c", "c3_on_c2")
+  expect_reference(unlist(lapply(by_move, `[[`, "estimate")),
+                   unname(estimate[names_of] + c(-20, 0, -20, 0)), reference = "Mplus",
+                   covers = chain_covers,
+                   quantity = paste("the movers' transition logits per occasion,", data_name),
+                   tolerance = 1e-4)
+  expect_reference(unlist(lapply(by_move, `[[`, "error")), unname(error[names_of]),
+                   reference = "Mplus", covers = c("lta()", "vcov.multilpa_ri_lta()"),
+                   quantity = paste("standard errors of the movers' transition logits,",
+                                    data_name),
+                   tolerance = 1e-4, measure = "relative")
+  # The movers' logit against the stayers, the stayers' initial logit (the
+  # mean of c1 in the reference class) and the movers' less the stayers'
+  # (the regression of c1 on the mover class).
+  direction <- if (classes[1L] == 1L) 1 else -1
+  mover <- "initial.profile_1"
+  stayer <- "stayer.initial.profile_1"
+  expect_reference(
+    unname(c(-coef(fit)[["stayer.class"]], direction * coef(fit)[[stayer]],
+             direction * (coef(fit)[[mover]] - coef(fit)[[stayer]]))),
+    unname(estimate[c("c_mean", "c1_mean", "c1_on_c")]), reference = "Mplus",
+    covers = chain_covers,
+    quantity = paste("logit of the movers against the stayers, the stayers' initial",
+                     "logit and the movers' less the stayers',", data_name),
+    tolerance = 1e-4)
+  expect_reference(
+    unname(sqrt(c(covariance["stayer.class", "stayer.class"], covariance[stayer, stayer],
+                  covariance[mover, mover] + covariance[stayer, stayer] -
+                    2 * covariance[mover, stayer]))),
+    unname(error[c("c_mean", "c1_mean", "c1_on_c")]), reference = "Mplus",
+    covers = c("lta()", "vcov.multilpa_ri_lta()"),
+    quantity = paste("standard errors of the class logit and the initial logits,",
+                     data_name),
+    tolerance = 1e-4, measure = "relative")
+})
