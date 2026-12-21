@@ -555,10 +555,3 @@ test_that("refitting draws of a regression with several outcomes recovers its pa
   expect_gt(length(z), 4 * 14)
   expect_lt(max(abs(z)), 4.5)
 })
-
-test_that("the families without a draw still refuse by class", {
-  invisible(lapply(c("latents_fmm_two_level", "latents_sequential_growth"), function(class) {
-    expect_error(simulate(structure(list(), class = class)),
-                 class = "latents_unsupported_simulation")
-  }))
-})

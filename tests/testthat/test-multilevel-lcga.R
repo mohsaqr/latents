@@ -274,7 +274,10 @@ test_that("requests the model does not take are refused by class", {
   single <- transform(data, school = person)
   expect_error(fit_lcga(binary ~ time, single, "binomial"), class = "latents_not_identified")
   expect_error(predict(fits$binary), class = "latents_unsupported_prediction")
-  expect_error(simulate(fits$binary), class = "latents_unsupported_simulation")
+  drawn <- simulate(fits$binary, seed = 1)
+  expect_named(drawn, "sim_1")
+  expect_identical(nrow(drawn), fits$binary$n_rows)
+  expect_true(all(drawn$sim_1 %in% 0:1))
 })
 
 test_that("the verbs that do not take the fit refuse it by class", {

@@ -363,8 +363,10 @@ test_that("lta() fits the model and returns its tables", {
   expect_identical(names(summary(fit)$tables), names(get_results(fit, "all")))
   expect_s3_class(plot(fit), "ggplot")
   expect_snapshot(print(fit))
+  drawn <- simulate(fit, seed = 1)
+  expect_named(drawn, c("sim", names(data), "true_class"))
+  expect_identical(nrow(drawn), nrow(data))
   # Verbs that do not take the fit refuse it by class.
-  expect_error(simulate(fit), class = "latents_unsupported_simulation")
   expect_error(predict(fit), class = "latents_unsupported_prediction")
   expect_error(get_viterbi(fit), class = "latents_not_a_fit")
   expect_error(parameter_inference(fit), class = "latents_not_a_fit")

@@ -346,12 +346,14 @@ test_that("L1: the enumerations refuse the random-effect models before fitting",
                class = "latents_bad_argument")
 })
 
-test_that("L2: predict() and simulate() refuse by class, and BIC() is the fit's", {
+test_that("L2: predict() refuses by class, simulate() draws, and BIC() is the fit's", {
   data <- review_data()
   fit <- multilca(data, items, "school", n_profiles = 2, random_membership = TRUE,
                   n_starts = 1, seed = 1)
   expect_error(predict(fit), class = "latents_unsupported_prediction")
-  expect_error(simulate(fit), class = "latents_unsupported_simulation")
+  drawn <- simulate(fit, seed = 1)
+  expect_named(drawn, c("sim", names(data), "true_class"))
+  expect_identical(nrow(drawn), nrow(data))
   table <- get_results(fit, "fit")
   expect_equal(stats::BIC(fit), table$bic)
   expect_equal(stats::AIC(fit), table$aic)

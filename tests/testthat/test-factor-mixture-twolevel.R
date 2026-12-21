@@ -119,7 +119,10 @@ test_that("the tables, the methods and the comparison work", {
   table <- compare_models(equal = by_factor, free = free)
   expect_identical(table$n_parameters, c(15L, 17L))
   expect_error(compare_models(by_factor, by_class), class = "latents_incomparable_models")
-  expect_error(simulate(by_factor), class = "latents_unsupported_simulation")
+  # A draw: the fitted persons' clusters, the indicators and the profiles.
+  drawn <- simulate(by_factor, seed = 1)
+  expect_named(drawn, c("sim", "school", y, "true_class"))
+  expect_identical(nrow(drawn), 720L)
 })
 
 test_that("missing answers are refused, or used under missing = \"fiml\"", {

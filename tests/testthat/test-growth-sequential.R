@@ -79,7 +79,9 @@ test_that("the tables, the methods and the comparison work", {
   table <- compare_models(two = fit, three = larger)
   expect_identical(table$n_classes, c("2, 2", "3, 2"))
   expect_identical(table$model[which.min(table$bic)], "two")
-  expect_error(simulate(fit), class = "latents_unsupported_simulation")
+  drawn <- simulate(fit, seed = 1)
+  expect_named(drawn, c("sim", "row", "early", "late", "true_early_class", "true_late_class"))
+  expect_identical(nrow(drawn), nrow(frame))
 })
 
 test_that("random effects and class-specific residual variances are tied to their process", {

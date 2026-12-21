@@ -205,11 +205,13 @@ test_that("a joint model takes `n_group_classes = 1` and refuses group classes b
   expect_match(conditionMessage(refusal), "one class variable", fixed = TRUE)
 })
 
-test_that("predict(), simulate() and compare_models() refuse a joint fit by class", {
+test_that("predict() and compare_models() refuse a joint fit by class; simulate() draws", {
   expect_error(predict(joint_two), class = "latents_unsupported_prediction")
   expect_error(predict(joint_two, newdata = joint_data),
                class = "latents_unsupported_prediction")
-  expect_error(simulate(joint_two), class = "latents_unsupported_simulation")
+  drawn <- simulate(joint_two, seed = 1)
+  expect_identical(nrow(drawn), nrow(joint_two$spec$growth$x))
+  expect_true(all(c("sim", "row", "time", "status", "true_class") %in% names(drawn)))
   joint_one <- review_joint_fit(joint_data, n_classes = 1)
   refusal <- expect_error(compare_models(joint_one, joint_two),
                           class = "latents_bad_argument")
