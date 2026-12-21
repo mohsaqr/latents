@@ -121,18 +121,25 @@ posterior and scaled by the curvature there, as the Gauss-Hermite nodes
 are: importance sampling around the mode (Kuk, 1999), with a proposal
 whose tails are wider than the posterior's, so that the weights are
 bounded, and with weights normalized to sum to one, so that a normal
-posterior is integrated exactly. They are fixed by \code{seed} (by a constant without
-one) and shared by every person and every evaluation, so the likelihood
-that is maximized is a smooth function of the parameters and a fit is
-reproducible; another seed gives another sample and estimates that differ
-by Monte Carlo error. \code{get_results(fit, "fit")} then has \code{integration}
-(\code{"montecarlo"}), the draws in \code{integration_points}, \code{integration_se},
-the Monte Carlo standard error of the log likelihood at the estimates
-(the draws are common to the persons, so their errors are summed before
-the variance over the pairs of draws is taken), and in \code{quadrature_change}
-the change of the log likelihood under an independent sample of four
-times the draws. A change beyond four standard errors of that difference
-is warned about (\code{latents_quadrature_inaccurate}). Likelihood-based
+posterior is integrated exactly. Each person has a set of draws of its
+own, so the errors of the persons' integrals are independent and average
+out in the log likelihood (with one set for all persons they share their
+sign and add up). A set is quasi-random: the Halton sequence, shifted by
+a random vector of the person's (Halton, 1960; Cranley & Patterson,
+1976), whose points fill the space more evenly than random draws do
+(beyond eleven random effects the draws are pseudo-random). The draws
+are fixed by \code{seed} (by a constant without one) and are the same at every
+evaluation, so the likelihood that is maximized is a smooth function of
+the parameters and a fit is reproducible; another seed gives other draws
+and estimates that differ by Monte Carlo error.
+\code{get_results(fit, "fit")} then has \code{integration} (\code{"montecarlo"}), the
+draws in \code{integration_points}, \code{integration_se}, the Monte Carlo standard
+error of the log likelihood at the estimates, and in \code{quadrature_change}
+the change of the log likelihood under independent draws of the same
+number (the next seed). The standard error is from those two rules: half
+the squared difference of each person's two log likelihoods, summed over
+the persons. A standard error above 0.1 is warned about
+(\code{latents_quadrature_inaccurate}). Likelihood-based
 comparisons of two fits (information criteria, likelihood-ratio tests)
 carry the Monte Carlo error of both; where a product rule is affordable
 it is the more accurate one. Beyond three random effects there is no
@@ -211,6 +218,14 @@ get_results(fit, "random")
 \references{
 Muthen, B., & Shedden, K. (1999). Finite mixture modeling with mixture
 outcomes using the EM algorithm. Biometrics, 55(2), 463-469.
+
+Cranley, R., & Patterson, T. N. L. (1976). Randomization of number
+theoretic methods for multiple integration. SIAM Journal on Numerical
+Analysis, 13(6), 904-914.
+
+Halton, J. H. (1960). On the efficiency of certain quasi-random sequences
+of points in evaluating multi-dimensional integrals. Numerische
+Mathematik, 2, 84-90.
 
 Kuk, A. Y. C. (1999). Laplace importance sampling for generalized linear
 mixed models. Journal of Statistical Computation and Simulation, 63(2),

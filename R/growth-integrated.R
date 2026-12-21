@@ -229,7 +229,8 @@
     # The draws are the fit's own: a function of its seed, or of a fixed one.
     spec$integration_points <- integration$points
     spec$integration_seed <- as.integer(seed %||% .gi_monte_carlo_seed())
-    spec$rule <- .agh_rule_monte_carlo(integration$points, n_random, spec$integration_seed)
+    spec$rule <- .agh_rule_monte_carlo(integration$points, n_random, spec$integration_seed,
+                                       n_sets = spec$n_groups)
   } else {
     spec$integration_points <- .gi_product_points(integration$points, n_random)
     spec$rule <- .agh_rule(spec$integration_points, n_random)
@@ -902,7 +903,7 @@
       every = .agh_mode(derivatives_of(part), start$every %||% zeros)$mode)
     located <- .agh_mode_best(derivatives_of(spec), unname(warm))
   }
-  nodes <- .agh_nodes(located$mode, located$factor, spec$rule)
+  nodes <- .agh_nodes(located$mode, located$factor, .gi_rule(spec))
   c(nodes, located[c("mode", "unit_converged", "converged")], list(warm = warm))
 }
 
@@ -928,6 +929,22 @@
   list(logit = stats::qlogis(spec$y),
        weight = 1 / (trigamma(stats::plogis(eta0) * phi) +
                        trigamma(stats::plogis(-eta0) * phi)))
+}
+
+#' The rule of a specification, for its persons
+#'
+#' A Monte Carlo rule has a set of draws for each person of the fit. Another
+#' set of persons (`newdata`) has draws of its own, from the same seed.
+#' @param spec The integrated specification.
+#' @return `spec$rule`, or a Monte Carlo rule of as many draws with
+#'   `spec$n_groups` sets.
+#' @noRd
+.gi_rule <- function(spec) {
+  rule <- spec$rule
+  # One set of draws serves any persons.
+  if (is.null(rule$unit_nodes) || nrow(rule$weight) == spec$n_groups) return(rule)
+  .agh_rule_monte_carlo(rule$n_points, rule$n_random, rule$seed,
+                        n_sets = spec$n_groups, sequence = rule$sequence)
 }
 
 #' Starting modes carried to a relabelling of the classes
@@ -1857,66 +1874,58 @@
 
 #' Monte Carlo standard error of the log likelihood at fixed parameters
 #'
-#' Person i's class density is sum_m w_m f_ik(t_m) with the normalized
-#' weights w_m = r_m / sum r of the rule (`.agh_rule_monte_carlo()`), a ratio
-#' of two means over the M draws. To first order the log likelihood
-#' sum_i log sum_k pi_k sum_m w_m f_ik(t_m) has the error mean_m d_m with
-#'
-#'   d_m = M (sum_i sum_k tau_ik p_ikm - n w_m),
-#'
-#' tau the class posteriors, p_ikm = w_m f_ik(t_m) / sum_m' w_m' f_ik(t_m')
-#' the node posteriors and n the number of persons. The draws are shared by
-#' the persons, so their errors are not independent and d_m is summed over
-#' them before its variance is taken; a draw and its reflection are one
-#' observation of the M / 2.
-#' @param evaluation Result of `.gi_evaluate()`.
-#' @param rule The Monte Carlo rule it was evaluated under.
-#' @return The standard error.
+#' Each person has draws of its own (`.agh_rule_monte_carlo()`), so the
+#' errors of the persons' log likelihoods are independent and the variance
+#' of their sum is the sum of their variances. A person's is estimated from
+#' two independent rules of the same number of draws, the fit's and another:
+#' half the squared difference of its two log likelihoods, which is unbiased
+#' whatever the draws are, quasi-random ones included (the sample variance
+#' of a person's weighted draws would describe random draws, and overstate
+#' the error of quasi-random ones). One difference says little about one
+#' person; the sum over the persons is the estimate.
+#' @param evaluation,other Results of `.gi_evaluate()` at the same
+#'   parameters under two independent rules of the same number of draws.
+#' @return The standard error of the log likelihood under either rule.
 #' @noRd
-.gi_monte_carlo_se <- function(evaluation, rule) {
-  n_draws <- length(rule$weight)
-  per_draw <- (Reduce(`+`, lapply(seq_along(evaluation$node_posterior), function(k) {
-    colSums(evaluation$posterior[, k] * evaluation$node_posterior[[k]])
-  })) - sum(evaluation$posterior) * rule$weight) * n_draws
-  half <- seq_len(n_draws / 2L)
-  pairs <- (per_draw[half] + per_draw[half + n_draws / 2L]) / 2
-  stats::sd(pairs) / sqrt(n_draws / 2)
+.gi_monte_carlo_se <- function(evaluation, other) {
+  stopifnot("the two evaluations must be of the same persons" =
+              length(evaluation$unit_log_likelihood) == length(other$unit_log_likelihood))
+  sqrt(sum((evaluation$unit_log_likelihood - other$unit_log_likelihood)^2) / 2)
 }
 
-#' Multiple of the Monte Carlo standard error beyond which a rule is doubted
+#' Monte Carlo standard error of the log likelihood beyond which a fit warns
+#'
+#' A tenth: information criteria and likelihood-ratio statistics are read to
+#' their first decimal, which two fits with standard errors below this
+#' leave as it is to within a few units.
 #' @noRd
-.gi_monte_carlo_bound <- function() 4
+.gi_monte_carlo_tolerance <- function() 0.1
 
 #' The accuracy of a Monte Carlo rule at the estimates
 #'
-#' The Monte Carlo standard error of the log likelihood, and its change
-#' under an independent rule of four times the draws (the next seed), nodes
-#' placed afresh. The two log likelihoods differ by Monte Carlo error alone,
-#' so a change beyond `.gi_monte_carlo_bound()` standard errors of their
-#' difference says that the standard errors themselves do not describe the
-#' rule: a posterior with tails heavier than its normal approximation.
+#' The log likelihood under an independent rule of the same number of draws
+#' (the next seed), nodes placed afresh: its change, and from the persons'
+#' differences the Monte Carlo standard error (`.gi_monte_carlo_se()`).
 #' @return A list with `change` and `se`; warns
-#'   (`latents_quadrature_inaccurate`) in that case.
+#'   (`latents_quadrature_inaccurate`) when the standard error is above
+#'   `.gi_monte_carlo_tolerance()`.
 #' @noRd
 .gi_monte_carlo_accuracy <- function(spec, params, nodes, evaluation) {
-  se <- .gi_monte_carlo_se(evaluation, spec$rule)
-  finer <- spec
-  finer$rule <- .agh_rule_monte_carlo(4L * spec$integration_points, spec$n_random,
-                                      spec$integration_seed + 1L)
-  check <- .gi_evaluate(finer, params, .gi_locate(finer, params, start = nodes$warm))
-  change <- check$log_likelihood - evaluation$log_likelihood
-  bound <- .gi_monte_carlo_bound() *
-    sqrt(se^2 + .gi_monte_carlo_se(check, finer$rule)^2)
-  if (abs(change) > max(bound, .gi_quadrature_tolerance())) {
+  other <- spec
+  other$rule <- .agh_rule_monte_carlo(spec$integration_points, spec$n_random,
+                                      spec$integration_seed + 1L, n_sets = spec$n_groups,
+                                      sequence = spec$rule$sequence)
+  check <- .gi_evaluate(other, params, .gi_locate(other, params, start = nodes$warm))
+  se <- .gi_monte_carlo_se(evaluation, check)
+  if (se > .gi_monte_carlo_tolerance()) {
     warning(warningCondition(sprintf(paste(
-      "The Monte Carlo integration is not accurate here: an independent sample of",
-      "%d draws changes the log likelihood at the estimates by %.3g, beyond %g",
-      "Monte Carlo standard errors (%.3g). Raise the draws",
-      "(`integration_points = c(montecarlo = n)`)."),
-      4L * spec$integration_points, change, .gi_monte_carlo_bound(), bound),
+      "The Monte Carlo integration is not accurate here: the log likelihood at the",
+      "estimates has a Monte Carlo standard error of %.3g with %d draws (above %g).",
+      "Raise the draws (`integration_points = c(montecarlo = n)`)."),
+      se, spec$integration_points, .gi_monte_carlo_tolerance()),
       class = "latents_quadrature_inaccurate", call = NULL))
   }
-  list(change = change, se = se)
+  list(change = check$log_likelihood - evaluation$log_likelihood, se = se)
 }
 
 #' Classes of a binary outcome whose coefficients have no finite maximum

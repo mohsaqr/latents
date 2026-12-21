@@ -357,7 +357,7 @@
 #'
 #' @param mode Units-by-q posterior modes.
 #' @param factor Units-by-q^2 lower factors R of the posterior curvature.
-#' @param rule Result of `.agh_rule()`.
+#' @param rule Result of `.agh_rule()` or of `.agh_rule_monte_carlo()`.
 #' @return A list with `u` (a list of q units-by-nodes matrices, one per
 #'   coordinate) and `log_weight` (units by nodes).
 #' @noRd
@@ -368,16 +368,29 @@
   at <- function(a, b) a + (b - 1L) * q
   log_det <- -rowSums(log(factor[, at(seq_len(q), seq_len(q)), drop = FALSE]))
   # C t for every unit and node: solve R' x = t node by node, coordinate-wise.
+  # A rule with a set of nodes for each unit (`unit_nodes`, a Monte Carlo
+  # rule) gives unit i the set (i - 1) %% n_sets + 1: the units of a mixture
+  # are persons within classes, and a person has the same set in each.
+  set <- if (!is.null(rule$unit_nodes)) {
+    stopifnot("the units must be a multiple of the rule's sets of nodes" =
+                n_units %% nrow(rule$weight) == 0L)
+    (seq_len(n_units) - 1L) %% nrow(rule$weight) + 1L
+  }
+  standard <- function(m) {
+    if (is.null(set)) return(matrix(rule$nodes[m, ], n_units, q, byrow = TRUE))
+    vapply(rule$unit_nodes, function(t) t[set, m], numeric(n_units)) |>
+      matrix(n_units, q)
+  }
   offsets <- lapply(seq_len(n_nodes), function(m) {
-    .agh_batch_solve(factor, matrix(rule$nodes[m, ], n_units, q, byrow = TRUE), q,
-                     transpose = TRUE)
+    .agh_batch_solve(factor, standard(m), q, transpose = TRUE)
   })
   u <- lapply(seq_len(q), function(a) {
     mode[, a] + vapply(offsets, function(offset) offset[, a], numeric(n_units))
   }) |> lapply(matrix, nrow = n_units, ncol = n_nodes)
   log_phi <- Reduce(`+`, lapply(u, stats::dnorm, log = TRUE))
   list(u = u, log_weight = log_det + log_phi +
-         matrix(rule$log_weight, n_units, n_nodes, byrow = TRUE))
+         (if (is.null(set)) matrix(rule$log_weight, n_units, n_nodes, byrow = TRUE)
+          else rule$log_weight[set, , drop = FALSE]))
 }
 
 #' Marginal log likelihoods and the nodes' posterior weights

@@ -1,5 +1,21 @@
 # The Monte Carlo rule for normal random effects (R/quadrature-monte-carlo.R).
 
+test_that("the Halton sequence is the radical inverse in the prime bases", {
+  found <- latents:::.agh_halton(8L, 3L)
+  expect_equal(found[, 1L], c(1, 1, 3, 1, 5, 3, 7, 1) / c(2, 4, 4, 8, 8, 8, 8, 16),
+               tolerance = 1e-15)
+  expect_equal(found[, 2L], c(1, 2, 1, 4, 7, 2, 5, 8) / c(3, 3, 9, 9, 9, 9, 9, 9),
+               tolerance = 1e-15)
+  expect_equal(found[, 3L], c(1:4 / 5, 1 / 25, 6 / 25, 11 / 25, 16 / 25), tolerance = 1e-15)
+  # Evenly spread: of the first 2^10 points, base 2 puts one in each
+  # interval of length 2^-10.
+  many <- latents:::.agh_halton(1023L, 2L)
+  expect_identical(sort(as.integer(round(many[, 1L] * 1024))), 1:1023)
+  expect_true(all(many > 0 & many < 1))
+  expect_error(latents:::.agh_halton(10L, 13L))
+  expect_error(latents:::.agh_halton(0L, 2L))
+})
+
 test_that("the rule is a seeded, antithetic Student t sample", {
   rule <- latents:::.agh_rule_monte_carlo(200L, 4L, seed = 7)
   expect_identical(dim(rule$nodes), c(200L, 4L))
@@ -31,8 +47,50 @@ test_that("the rule is a seeded, antithetic Student t sample", {
   latents:::.agh_rule_monte_carlo(10L, 2L, seed = 3)
   expect_identical(stats::runif(1), before)
   expect_error(latents:::.agh_rule_monte_carlo(11L, 2L, seed = 3))
+  expect_error(latents:::.agh_rule_monte_carlo(10L, 2L, seed = 3, n_sets = 0L))
+  expect_error(latents:::.agh_rule_monte_carlo(10L, 2L, seed = 3, sequence = "sobol"))
   expect_error(latents:::.agh_rule_monte_carlo(10L, 0L, seed = 3))
   expect_error(latents:::.agh_rule_monte_carlo(10L, 2L, seed = NA_real_))
+})
+
+test_that("a rule has a set of draws for each unit, quasi-random by default", {
+  rule <- latents:::.agh_rule_monte_carlo(100L, 3L, seed = 7, n_sets = 5L)
+  expect_identical(rule$sequence, "halton")
+  expect_identical(dim(rule$weight), c(5L, 100L))
+  expect_identical(dim(rule$log_weight), c(5L, 100L))
+  expect_identical(lengths(rule$unit_nodes), rep(500L, 3L))
+  expect_identical(dim(rule$nodes), c(100L, 3L))
+  expect_identical(rule$nodes[, 2L], rule$unit_nodes[[2L]][1L, ])
+  # Every set is a rule of its own: weights that sum to one, antithetic
+  # halves, and the normal density over the proposal's.
+  expect_equal(rowSums(rule$weight), rep(1, 5L), tolerance = 1e-12)
+  expect_identical(rule$unit_nodes[[3L]][, 51:100], -rule$unit_nodes[[3L]][, 1:50])
+  squared <- Reduce(`+`, lapply(rule$unit_nodes, \(t) t^2))
+  expect_equal(rule$log_weight + (-3 / 2 * log(2 * pi) - squared / 2), log(rule$weight),
+               tolerance = 1e-12)
+  # The sets differ: each has its own shift of the sequence.
+  expect_false(isTRUE(all.equal(rule$unit_nodes[[1L]][1L, ], rule$unit_nodes[[1L]][2L, ])))
+  # The second moments of a set of 2000 quasi-random draws are within 0.02
+  # of the normal's (stated before the run; pseudo-random ones: 0.05 at
+  # 20000).
+  large <- latents:::.agh_rule_monte_carlo(2000L, 3L, seed = 1, n_sets = 4L)
+  moments <- vapply(large$unit_nodes, \(t) rowSums(large$weight * t^2), numeric(4L))
+  expect_lt(max(abs(moments - 1)), 0.02)
+  # Pseudo-random draws on request, and beyond twelve dimensions.
+  random <- latents:::.agh_rule_monte_carlo(100L, 3L, seed = 7, n_sets = 5L,
+                                            sequence = "random")
+  expect_identical(random$sequence, "random")
+  expect_equal(rowSums(random$weight), rep(1, 5L), tolerance = 1e-12)
+  expect_identical(latents:::.agh_rule_monte_carlo(20L, 11L, seed = 1)$sequence, "halton")
+  expect_identical(latents:::.agh_rule_monte_carlo(20L, 12L, seed = 1)$sequence, "random")
+  # The nodes of the units: unit i has set (i - 1) %% n_sets + 1.
+  mode <- matrix(seq(-1, 1, length.out = 30L), 10L, 3L)
+  factor <- matrix(as.vector(diag(c(1, 2, 0.5))), 10L, 9L, byrow = TRUE)
+  placed <- latents:::.agh_nodes(mode, factor, rule)
+  expect_identical(dim(placed$log_weight), c(10L, 100L))
+  expect_equal(placed$u[[2L]][7L, ], mode[7L, 2L] + rule$unit_nodes[[2L]][2L, ] / 2,
+               tolerance = 1e-12)
+  expect_error(latents:::.agh_nodes(mode[1:7, ], factor[1:7, ], rule))
 })
 
 test_that("it is exact for a normal posterior in four dimensions", {
@@ -64,6 +122,9 @@ test_that("it is exact for a normal posterior in four dimensions", {
   rule <- latents:::.agh_rule_monte_carlo(20L, 4L, seed = 5)
   found <- latents:::.agh_integrate(conditional, derivatives, 3L, rule)
   expect_equal(found$log_likelihood, exact, tolerance = 1e-9)
+  each <- latents:::.agh_rule_monte_carlo(20L, 4L, seed = 5, n_sets = 3L)
+  expect_equal(latents:::.agh_integrate(conditional, derivatives, 3L, each)$log_likelihood,
+               exact, tolerance = 1e-9)
 })
 
 test_that("it converges to a logistic-normal integral", {
@@ -94,6 +155,17 @@ test_that("it converges to a logistic-normal integral", {
   expect_lt(errors[2L], errors[1L])
   # Monte Carlo error at 10000 draws, stated before the run: below 5e-3.
   expect_lt(errors[2L], 5e-3)
+  # Quasi-random draws are the more accurate: against pseudo-random ones at
+  # 1000 draws, root mean squared error over 40 seeds.
+  rmse <- vapply(c("halton", "random"), function(sequence) {
+    sqrt(mean(vapply(1:40, function(seed) {
+      latents:::.agh_integrate(
+        logistic, logistic_derivatives, 1L,
+        latents:::.agh_rule_monte_carlo(1000L, 1L, seed, sequence = sequence))$log_likelihood -
+        truth
+    }, 0)^2))
+  }, 0)
+  expect_lt(rmse[["halton"]], rmse[["random"]] / 2)
   # The Gauss-Hermite rule of 25 points agrees with the integral.
   product <- latents:::.agh_integrate(logistic, logistic_derivatives, 1L,
                                       latents:::.agh_rule(25L, 1L))$log_likelihood
@@ -174,17 +246,22 @@ test_that("a Monte Carlo fit agrees with a Gauss-Hermite fit of the same model",
   expect_identical(table$integration_points, 1000L)
   expect_gt(table$integration_se, 0)
   # The log likelihoods differ by the Monte Carlo error of the rule: within
-  # four of the standard errors the fit reports (and never by more than 1).
+  # four of the standard errors the fit reports (and never by more than
+  # 0.1; with one set of pseudo-random draws for all persons the bound was 1).
   expect_lt(abs(sampled$log_likelihood - product$log_likelihood),
-            min(1, 4 * table$integration_se + 1e-3))
-  expect_lt(abs(table$quadrature_change), 1)
-  # Estimates: the Monte Carlo error of 1000 adaptive draws, stated before
-  # the run, is below 0.05 on every coefficient and standard deviation.
-  expect_lt(max(abs(unlist(sampled$params) - unlist(product$params))), 0.05)
-  # Class posteriors follow the estimates: a person between the classes moves
-  # by more than a coefficient does (0.05 for one person of 150 in the first
-  # run, where 0.02 had been stated; the bound is 0.1).
-  expect_lt(max(abs(sampled$evaluation$posterior - product$evaluation$posterior)), 0.1)
+            min(0.1, 4 * table$integration_se + 1e-3))
+  expect_lt(table$integration_se, 0.05)
+  # The change under the independent rule is the difference of two values
+  # with that standard error.
+  expect_lt(abs(table$quadrature_change), 4 * sqrt(2) * table$integration_se)
+  expect_identical(sampled$spec$rule$sequence, "halton")
+  expect_identical(nrow(sampled$spec$rule$weight), 150L)
+  # Estimates: the Monte Carlo error of 1000 adaptive draws is below 0.01 on
+  # every coefficient and standard deviation (0.05 with one set of
+  # pseudo-random draws).
+  expect_lt(max(abs(unlist(sampled$params) - unlist(product$params))), 0.01)
+  # Class posteriors follow the estimates.
+  expect_lt(max(abs(sampled$evaluation$posterior - product$evaluation$posterior)), 0.02)
   expect_output(quietly(print(sampled), monte_carlo_classes),
                 "adaptive Monte Carlo integration, 1000 draws")
 })
@@ -207,30 +284,74 @@ test_that("a Monte Carlo fit is a function of its seed and leaves the stream alo
   expect_identical(first$params, again$params)
   expect_identical(first$log_likelihood, again$log_likelihood)
   expect_identical(first$spec$integration_seed, 3L)
-  other <- latents:::.gi_evaluate(
-    modifyList(first$spec, list(rule = latents:::.agh_rule_monte_carlo(200L, 2L, 4L))),
-    first$params, latents:::.gi_locate(
-      modifyList(first$spec, list(rule = latents:::.agh_rule_monte_carlo(200L, 2L, 4L))),
-      first$params))
-  expect_false(identical(other$log_likelihood, first$log_likelihood))
+  expect_identical(first$spec$rule$seed, 3L)
+  # Other draws, another value; the fit's own draws again, the fit's value.
+  under <- function(seed) {
+    spec <- first$spec
+    spec$rule <- latents:::.agh_rule_monte_carlo(200L, 2L, seed, n_sets = 150L)
+    latents:::.gi_evaluate(spec, first$params,
+                           latents:::.gi_locate(spec, first$params))$log_likelihood
+  }
+  expect_false(identical(under(4), first$log_likelihood))
+  expect_equal(under(3), first$log_likelihood, tolerance = 1e-10)
 })
 
 test_that("the reported Monte Carlo standard error describes the error of the rule", {
   # At fixed parameters: the log likelihood under 40 independent rules of
-  # 400 draws against a 25-point Gauss-Hermite rule. The errors, in units of
-  # each rule's own standard error, have a standard deviation near one.
+  # 400 draws against a 25-point Gauss-Hermite rule. The standard deviation
+  # of their errors is the standard error reported from pairs of them.
   product <- monte_carlo_fit(seed = 1, integration_points = 25)
   truth <- product$log_likelihood
-  ratios <- vapply(seq_len(40L), function(seed) {
+  under <- function(seed, n_sets = 150L, sequence = "halton") {
     spec <- product$spec
-    spec$rule <- latents:::.agh_rule_monte_carlo(400L, 2L, seed)
-    evaluation <- latents:::.gi_evaluate(spec, product$params,
-                                         latents:::.gi_locate(spec, product$params))
-    (evaluation$log_likelihood - truth) / latents:::.gi_monte_carlo_se(evaluation, spec$rule)
+    spec$rule <- latents:::.agh_rule_monte_carlo(400L, 2L, seed, n_sets = n_sets,
+                                                 sequence = sequence)
+    latents:::.gi_evaluate(spec, product$params, latents:::.gi_locate(spec, product$params))
+  }
+  found <- lapply(seq_len(40L), under)
+  errors <- vapply(found, `[[`, 0, "log_likelihood") - truth
+  reported <- vapply(seq_len(20L), function(pair) {
+    latents:::.gi_monte_carlo_se(found[[2L * pair - 1L]], found[[2L * pair]])
   }, numeric(1))
-  expect_gt(stats::sd(ratios), 0.6)
-  expect_lt(stats::sd(ratios), 1.6)
-  expect_lt(abs(mean(ratios)), 0.75)
+  expect_gt(stats::sd(errors) / mean(reported), 0.7)
+  expect_lt(stats::sd(errors) / mean(reported), 1.4)
+  # No bias to speak of: the mean error is within three of its standard errors.
+  expect_lt(abs(mean(errors)), 3 * stats::sd(errors) / sqrt(40))
+  expect_error(latents:::.gi_monte_carlo_se(found[[1L]], list(unit_log_likelihood = 1)))
+  # A set of draws for each person, against one set for all (the errors of
+  # the persons then add up): less than a quarter of its error; and
+  # quasi-random draws against pseudo-random ones: less.
+  shared <- vapply(seq_len(40L), \(seed) under(seed, n_sets = 1L)$log_likelihood, 0) - truth
+  random <- vapply(seq_len(40L), \(seed) under(seed, sequence = "random")$log_likelihood, 0) -
+    truth
+  rmse <- \(error) sqrt(mean(error^2))
+  expect_lt(rmse(errors), rmse(shared) / 4)
+  expect_lt(rmse(errors), rmse(random))
+})
+
+test_that("a rule that leaves a large error is warned about by class", {
+  # Twenty draws for each of 150 persons.
+  expect_warning(
+    coarse <- quietly(mixture_regression(
+      y ~ time + x, data = gauss_hermite_frozen_data("poisson", 150L, 4L), n_classes = 2,
+      family = "poisson", id = "id", class_level = "group", common = ~ x, random = ~ time,
+      n_starts = 1, seed = 1, vcov_type = "none", integration_points = c(montecarlo = 20),
+      max_iter = 30), monte_carlo_classes),
+    class = "latents_quadrature_inaccurate")
+  expect_gt(coarse$integration_se, latents:::.gi_monte_carlo_tolerance())
+})
+
+test_that("new persons have draws of their own", {
+  fit <- monte_carlo_fit(seed = 1, integration_points = c(montecarlo = 200), max_iter = 30)
+  data <- gauss_hermite_frozen_data("poisson", 150L, 4L)
+  some <- data[data$id %in% unique(data$id)[1:7], ]
+  found <- quietly(predict(fit, newdata = some, type = "posterior"), monte_carlo_classes)
+  expect_identical(nrow(found), 7L)
+  all <- quietly(predict(fit, type = "posterior"), monte_carlo_classes)
+  numeric_columns <- vapply(found, is.numeric, logical(1))
+  # The same persons under other draws: posteriors within Monte Carlo error.
+  expect_lt(max(abs(as.matrix(found[numeric_columns]) -
+                      as.matrix(all[1:7, numeric_columns]))), 0.02)
 })
 
 test_that("four random effects are integrated by Monte Carlo and by a stated product rule", {
@@ -244,8 +365,8 @@ test_that("four random effects are integrated by Monte Carlo and by a stated pro
   expect_identical(nrow(product$spec$rule$nodes), 2401L)
   table <- as.data.frame(get_results(sampled, "fit"))
   expect_lt(abs(sampled$log_likelihood - product$log_likelihood),
-            min(1, 4 * table$integration_se + abs(product$quadrature_change) + 1e-3))
-  expect_lt(max(abs(unlist(sampled$params) - unlist(product$params))), 0.05)
+            min(0.2, 4 * table$integration_se + abs(product$quadrature_change) + 1e-3))
+  expect_lt(max(abs(unlist(sampled$params) - unlist(product$params))), 0.02)
   random <- as.data.frame(get_results(sampled, "random"))
   expect_identical(sum(random$parameter == "Variance"), 4L)
   effects <- as.data.frame(get_results(sampled, "random_effects"))
