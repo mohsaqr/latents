@@ -169,9 +169,8 @@
     return(structure(
       .growth_pack(replicate$spec,
                    .growth_permute_params(replicate$spec, replicate$params, matched$order)),
-      agreement = mean(match(max.col(matched$posterior, ties.method = "first"),
-                             matched$order) ==
-                         max.col(fit$expectation$posterior, ties.method = "first"))))
+      agreement = .latents_posterior_overlap(
+        fit$expectation$posterior, matched$posterior[, matched$order, drop = FALSE])))
   }
   posterior <- function(x) {
     if (identical(x$spec$nesting, "group")) x$expectation$group_tau else x$expectation$tau
@@ -185,8 +184,7 @@
   order <- .multilpa_match_order(t(ours), t(theirs))
   structure(
     .mixture_pack(replicate$spec, .mixture_permute(replicate$spec, replicate$params, order)),
-    agreement = mean(max.col(theirs[, order, drop = FALSE], ties.method = "first") ==
-                       max.col(ours, ties.method = "first")))
+    agreement = .latents_posterior_overlap(ours, theirs[, order, drop = FALSE]))
 }
 
 #' The stored inference of a regression or growth mixture with replicate weights
@@ -323,13 +321,11 @@
   order <- if (isTRUE(fit$perfect)) seq_len(fit$n_profiles) else
     .multilpa_match_order(.lta_profile_signature(fit, fit),
                           .lta_profile_signature(replicate, fit))
-  ours <- fit$expectation$subject_posteriors
   theirs <- replicate$expectation$subject_posteriors
-  same <- if (!is.null(ours) && identical(dim(ours), dim(theirs))) {
-    mean(match(max.col(theirs, ties.method = "first"), order) ==
-           max.col(ours, ties.method = "first"))
-  } else NA_real_
-  structure(.lta_reorder_coefficients(stats::coef(replicate), order), agreement = same)
+  structure(.lta_reorder_coefficients(stats::coef(replicate), order),
+            agreement = .latents_posterior_overlap(
+              fit$expectation$subject_posteriors,
+              if (!is.null(theirs) && ncol(theirs) == length(order)) theirs[, order, drop = FALSE]))
 }
 
 #' A general transition fit's coefficients with its profiles reordered

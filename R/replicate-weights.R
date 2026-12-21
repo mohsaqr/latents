@@ -112,19 +112,20 @@
   # the starts of the fit where its engine cannot be started from estimates.
   design$replicate_start <- if (all(vapply(drawn, `[[`, logical(1), "warm"))) "estimates" else
     "starts"
-  # The share of the units a replicate puts in the class the fit puts them
-  # in, where the model's estimates report it.
+  # How far a replicate classifies the units as the fit does: the mean
+  # overlap of their posterior class probabilities.
   design$replicate_agreement <- stats::setNames(
     vapply(drawn, `[[`, numeric(1), "agreement"), replicate_weights)
   far <- .latents_replicate_far(unname(design$replicate_agreement))
   design$replicates_far <- replicate_weights[far]
   if (any(far)) {
     warning(warningCondition(sprintf(paste(
-      "%d of %d replicates ended far from the full-sample estimates (%s): they",
-      "put fewer than 85%% of the units in the class the fit puts them in. That",
-      "is a switch of class labels or another maximum of the likelihood, and",
-      "their deviations are in the replicate covariance, which is then too",
-      "large; see `replicates` and `replicate_agreement` in the fit's design."),
+      "%d of %d replicates ended far from the full-sample fit (%s): their",
+      "posterior class probabilities of the units overlap the fit's by less",
+      "than 0.85 on average. That is a switch of class labels or another",
+      "maximum of the likelihood, and their deviations are in the replicate",
+      "covariance, which is then too large; see `replicates` and",
+      "`replicate_agreement` in the fit's design."),
       sum(far), length(far), .latents_some(replicate_weights[far])),
       class = "latents_replicate_far", call = NULL))
   }
@@ -152,12 +153,9 @@
   if (is.null(names(unconstrained)) || anyDuplicated(names(unconstrained)) > 0L) {
     unconstrained <- NULL
   }
-  same <- if (length(aligned$subject_profiles) > 0L &&
-              length(aligned$subject_profiles) == length(fit$subject_profiles)) {
-    mean(aligned$subject_profiles == fit$subject_profiles, na.rm = TRUE)
-  } else NA_real_
   structure(.multilpa_coefficients(aligned, "natural"), unconstrained = unconstrained,
-            agreement = same)
+            agreement = .latents_posterior_overlap(fit$subject_posteriors,
+                                                   aligned$subject_posteriors))
 }
 
 #' Refit under replicate weights without repeating the fit's notices
@@ -369,14 +367,17 @@
 
 #' The replicates that ended far from the full-sample fit
 #'
-#' A replicate is far when it puts fewer than 85% of the units in the class
-#' the fit puts them in (classes matched): a switch of labels that the
-#' matching did not undo, or another maximum of the likelihood. With
-#' replicates started from the fit's estimates the shares seen were 0.86 and
-#' more; replicates at another maximum had 0.60 to 0.83 (a weakly identified
-#' factor mixture, mini-ci run 20261221-233424).
-#' @param agreement Each replicate's share of units in the fit's class, `NA`
-#'   where the model's estimates do not report it.
+#' A replicate is far when its posterior class probabilities of the units
+#' overlap the fit's by less than 0.85 on average (classes matched;
+#' `.latents_posterior_overlap()`): a switch of labels that the matching did
+#' not undo, or another maximum of the likelihood. Replicates started from
+#' the fit's estimates had overlaps of 0.89 and more in identified models;
+#' replicates at another maximum 0.60 to 0.73 and one 0.86 (a weakly
+#' identified factor mixture), and those of a two-class model of three
+#' binary items without classes 0.63 to 1 (mini-ci run
+#' 20261222-002210-latents-p3-repw).
+#' @param agreement Each replicate's mean overlap with the fit's posteriors,
+#'   `NA` where the model's estimates do not report it.
 #' @return A logical vector, one per replicate.
 #' @noRd
 .latents_replicate_far <- function(agreement) !is.na(agreement) & agreement < 0.85
@@ -415,4 +416,20 @@
                     latents_bad_argument = \(condition) NULL)
   if (!is.null(start)) .latents_replicate_taken()
   start
+}
+
+#' How far two fits classify the same units alike
+#'
+#' The overlap of a unit's two posterior distributions over the classes is
+#' `sum_k min(p_k, q_k)`, one minus their total variation distance: 1 when
+#' they are equal, 0 when they share no class. A unit between two classes
+#' that moves a little keeps its overlap, where its modal class would flip.
+#' @param ours,theirs Units-by-classes posterior probabilities of the same
+#'   units, the classes in the same order.
+#' @return The mean overlap over the units, or `NA` when either is absent or
+#'   their sizes differ.
+#' @noRd
+.latents_posterior_overlap <- function(ours, theirs) {
+  if (is.null(ours) || is.null(theirs) || !identical(dim(ours), dim(theirs))) return(NA_real_)
+  mean(rowSums(pmin(unname(ours), unname(theirs))), na.rm = TRUE)
 }
