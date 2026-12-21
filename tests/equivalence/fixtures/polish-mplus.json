@@ -1,0 +1,759 @@
+{
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-polish-mplus.R",
+    "generated_at": "2026-12-21T21:37:32+0200",
+    "data": "the package's data sets srl, course_engagement, student_esm and study_hours, written by the kit equivalence/p2-polish-mplus",
+    "cases": ["srl_eei3", "course_vvi3", "esm_lca2", "study_reg2"],
+    "source": "equivalence/p2-polish-mplus/<case>.out and <case>.res: TYPE = MIXTURE, ESTIMATOR = ML, STARTS = 200 50, MCONVERGENCE 1e-10, LOGCRITERION 1e-12, RLOGCRITERION 1e-13 (srl_eei3: 1e-8, 1e-8 and 1e-11, the tightest at which its run ends); estimates in full precision from SAVEDATA: RESULTS"
+  },
+  "fit": [
+    {
+      "case": "srl_eei3",
+      "log_likelihood": -757.693,
+      "n_parameters": 22,
+      "n_observations": 300
+    },
+    {
+      "case": "course_vvi3",
+      "log_likelihood": -8536.615,
+      "n_parameters": 32,
+      "n_observations": 1422
+    },
+    {
+      "case": "esm_lca2",
+      "log_likelihood": -7892.406,
+      "n_parameters": 17,
+      "n_observations": 2582
+    },
+    {
+      "case": "study_reg2",
+      "log_likelihood": -3143.923,
+      "n_parameters": 9,
+      "n_observations": 900
+    }
+  ],
+  "parameters": [
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y1",
+      "printed": 4.924,
+      "estimate": 4.9236195
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y2",
+      "printed": 5.356,
+      "estimate": 5.3564127
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y3",
+      "printed": 5.116,
+      "estimate": 5.1156598
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y4",
+      "printed": 4.862,
+      "estimate": 4.8615992
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y5",
+      "printed": 3.824,
+      "estimate": 3.8237923
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.071,
+      "estimate": 0.071497806
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.077,
+      "estimate": 0.076569489
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.101,
+      "estimate": 0.1005998
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.074,
+      "estimate": 0.073726831
+    },
+    {
+      "case": "srl_eei3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.407,
+      "estimate": 0.40686603
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y1",
+      "printed": 5.582,
+      "estimate": 5.5815611
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y2",
+      "printed": 6.018,
+      "estimate": 6.0182004
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y3",
+      "printed": 5.783,
+      "estimate": 5.7825095
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y4",
+      "printed": 5.416,
+      "estimate": 5.4159327
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y5",
+      "printed": 3.735,
+      "estimate": 3.7348569
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.071,
+      "estimate": 0.071497806
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.077,
+      "estimate": 0.076569489
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.101,
+      "estimate": 0.1005998
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.074,
+      "estimate": 0.073726831
+    },
+    {
+      "case": "srl_eei3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.407,
+      "estimate": 0.40686603
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y1",
+      "printed": 6.201,
+      "estimate": 6.20147
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y2",
+      "printed": 6.571,
+      "estimate": 6.5714385
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y3",
+      "printed": 6.452,
+      "estimate": 6.4517781
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y4",
+      "printed": 5.994,
+      "estimate": 5.9937096
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y5",
+      "printed": 3.607,
+      "estimate": 3.6065903
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.071,
+      "estimate": 0.071497806
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.077,
+      "estimate": 0.076569489
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.101,
+      "estimate": 0.1005998
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.074,
+      "estimate": 0.073726831
+    },
+    {
+      "case": "srl_eei3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.407,
+      "estimate": 0.40686603
+    },
+    {
+      "case": "srl_eei3",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#1",
+      "printed": -0.761,
+      "estimate": -0.76094174
+    },
+    {
+      "case": "srl_eei3",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#2",
+      "printed": 0.02,
+      "estimate": 0.020270556
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y1",
+      "printed": -0.792,
+      "estimate": -0.79231751
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y2",
+      "printed": -0.63,
+      "estimate": -0.63007256
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y3",
+      "printed": -0.911,
+      "estimate": -0.91087508
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y4",
+      "printed": -0.779,
+      "estimate": -0.77921831
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Means",
+      "name": "Y5",
+      "printed": -0.977,
+      "estimate": -0.97746903
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.52,
+      "estimate": 0.52006289
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.525,
+      "estimate": 0.52517442
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.352,
+      "estimate": 0.35189746
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.397,
+      "estimate": 0.39673308
+    },
+    {
+      "case": "course_vvi3",
+      "class": "1",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.336,
+      "estimate": 0.3360872
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y1",
+      "printed": 0.325,
+      "estimate": 0.32470728
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y2",
+      "printed": 0.136,
+      "estimate": 0.13636549
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y3",
+      "printed": 0.372,
+      "estimate": 0.3716681
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y4",
+      "printed": 0.272,
+      "estimate": 0.27170873
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Means",
+      "name": "Y5",
+      "printed": 0.197,
+      "estimate": 0.1971652
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.638,
+      "estimate": 0.63772657
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.756,
+      "estimate": 0.75645615
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.483,
+      "estimate": 0.48334918
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.729,
+      "estimate": 0.72896431
+    },
+    {
+      "case": "course_vvi3",
+      "class": "2",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.189,
+      "estimate": 0.1887881
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y1",
+      "printed": 0.693,
+      "estimate": 0.69254639
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y2",
+      "printed": 0.683,
+      "estimate": 0.6825568
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y3",
+      "printed": 0.798,
+      "estimate": 0.7982843
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y4",
+      "printed": 0.733,
+      "estimate": 0.73267447
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Means",
+      "name": "Y5",
+      "printed": 1.075,
+      "estimate": 1.0749489
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y1",
+      "printed": 0.527,
+      "estimate": 0.52738364
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y2",
+      "printed": 0.803,
+      "estimate": 0.80288722
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y3",
+      "printed": 0.457,
+      "estimate": 0.45657766
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y4",
+      "printed": 0.595,
+      "estimate": 0.59478562
+    },
+    {
+      "case": "course_vvi3",
+      "class": "3",
+      "header": "Variances",
+      "name": "Y5",
+      "printed": 0.219,
+      "estimate": 0.21917423
+    },
+    {
+      "case": "course_vvi3",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#1",
+      "printed": 0.276,
+      "estimate": 0.27595656
+    },
+    {
+      "case": "course_vvi3",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#2",
+      "printed": 0.079,
+      "estimate": 0.079190474
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "printed": 2.184,
+      "estimate": 2.183519
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "printed": 0.179,
+      "estimate": 0.17938559
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "printed": 0.663,
+      "estimate": 0.66253356
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "printed": 1.199,
+      "estimate": 1.1990655
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "printed": 2.698,
+      "estimate": 2.6977306
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "printed": 2.363,
+      "estimate": 2.3633008
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U7$1",
+      "printed": 1.818,
+      "estimate": 1.8180547
+    },
+    {
+      "case": "esm_lca2",
+      "class": "1",
+      "header": "Thresholds",
+      "name": "U8$1",
+      "printed": 4.701,
+      "estimate": 4.7006386
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U1$1",
+      "printed": 1.304,
+      "estimate": 1.3036135
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U2$1",
+      "printed": 4.249,
+      "estimate": 4.2492327
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U3$1",
+      "printed": 5.92,
+      "estimate": 5.9200147
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U4$1",
+      "printed": 4.036,
+      "estimate": 4.0363995
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U5$1",
+      "printed": 2.367,
+      "estimate": 2.3671601
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U6$1",
+      "printed": 1.421,
+      "estimate": 1.42069
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U7$1",
+      "printed": 2.613,
+      "estimate": 2.6128111
+    },
+    {
+      "case": "esm_lca2",
+      "class": "2",
+      "header": "Thresholds",
+      "name": "U8$1",
+      "printed": 2.305,
+      "estimate": 2.3047691
+    },
+    {
+      "case": "esm_lca2",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#1",
+      "printed": 0.498,
+      "estimate": 0.49839142
+    },
+    {
+      "case": "study_reg2",
+      "class": "1",
+      "header": "SCORE ON",
+      "name": "HOURS",
+      "printed": 4.565,
+      "estimate": 4.5649505
+    },
+    {
+      "case": "study_reg2",
+      "class": "1",
+      "header": "SCORE ON",
+      "name": "SLEEP",
+      "printed": 0.036,
+      "estimate": 0.036362556
+    },
+    {
+      "case": "study_reg2",
+      "class": "1",
+      "header": "Intercepts",
+      "name": "SCORE",
+      "printed": 34.103,
+      "estimate": 34.102801
+    },
+    {
+      "case": "study_reg2",
+      "class": "1",
+      "header": "Residual Variances",
+      "name": "SCORE",
+      "printed": 27.455,
+      "estimate": 27.455417
+    },
+    {
+      "case": "study_reg2",
+      "class": "2",
+      "header": "SCORE ON",
+      "name": "HOURS",
+      "printed": 0.808,
+      "estimate": 0.80841652
+    },
+    {
+      "case": "study_reg2",
+      "class": "2",
+      "header": "SCORE ON",
+      "name": "SLEEP",
+      "printed": 0.163,
+      "estimate": 0.1628901
+    },
+    {
+      "case": "study_reg2",
+      "class": "2",
+      "header": "Intercepts",
+      "name": "SCORE",
+      "printed": 53.783,
+      "estimate": 53.783269
+    },
+    {
+      "case": "study_reg2",
+      "class": "2",
+      "header": "Residual Variances",
+      "name": "SCORE",
+      "printed": 47.474,
+      "estimate": 47.473939
+    },
+    {
+      "case": "study_reg2",
+      "class": "Categorical Latent Variables",
+      "header": "Means",
+      "name": "C#1",
+      "printed": 0.258,
+      "estimate": 0.25806555
+    }
+  ]
+}

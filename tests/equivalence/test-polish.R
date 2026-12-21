@@ -21,6 +21,9 @@ testthat::local_edition(3)
 #   independent   each model's log likelihood written here in base R from its
 #                 definition, differentiated by numDeriv::grad(): the scores
 #                 vanish at the polished estimates and not at the fitted ones
+#   Mplus 9.1.1   the four models with tight criteria, estimates in full
+#                 precision from SAVEDATA: RESULTS (fixtures/polish-mplus.json,
+#                 kit equivalence/p2-polish-mplus); at the end of this file
 #
 # Every estimate is read from coef() as classes by quantities (means,
 # variances, thresholds or coefficients, and the class share).
@@ -209,5 +212,90 @@ test_that("the scores of the independent log likelihood vanish at the polished e
     started <- max(abs(numDeriv::grad(model$log_likelihood, before)))
     expect_gt(started, 1000 * max(abs(scores)))
     expect_gte(as.numeric(logLik(polished[[case]])), as.numeric(logLik(fitted[[case]])))
+  }))
+})
+
+# ---- Mplus 9.1.1 at full precision ---------------------------------------------
+#
+# The four models run in Mplus with tight criteria (STARTS = 200 50,
+# MCONVERGENCE 1e-10, LOGCRITERION 1e-12, RLOGCRITERION 1e-13; srl_eei3 with
+# 1e-8, 1e-8 and 1e-11, since none of its 50 final runs ends under tighter
+# ones in 100000 iterations), their
+# estimates read from the file Mplus writes with SAVEDATA: RESULTS, which
+# holds about ten significant digits (fixtures/polish-mplus.json, written by
+# fixtures/make-polish-mplus.R from the kit equivalence/p2-polish-mplus). An
+# Mplus threshold is the logit of the first category, and its class logits
+# give the shares. The classes are matched by the nearest estimates.
+
+mplus_polish <- reference_fixture("fixtures/polish-mplus.json")
+mplus_cases <- names(cases)
+polish_rows <- function(case) mplus_polish$parameters[mplus_polish$parameters$case == case, ]
+polish_fit_row <- function(case) mplus_polish$fit[mplus_polish$fit$case == case, ]
+variables <- sprintf("Y%d", 1:5)
+mplus_quantities <- list(
+  srl_eei3 = c(paste("Means", variables), paste("Variances", variables)),
+  course_vvi3 = c(paste("Means", variables), paste("Variances", variables)),
+  esm_lca2 = paste("Thresholds", sprintf("U%d$1", 1:8)),
+  study_reg2 = c("SCORE ON HOURS", "SCORE ON SLEEP", "Intercepts SCORE",
+                 "Residual Variances SCORE"))
+
+# Mplus's rows of a case as classes by quantities, with the class shares
+# from its logits (the last class the reference).
+mplus_classes <- function(case) {
+  rows <- polish_rows(case)
+  quantities <- mplus_quantities[[case]]
+  classes <- sort(unique(rows$class[rows$class != "Categorical Latent Variables"]))
+  values <- t(vapply(classes, \(class) {
+    of_class <- rows[rows$class == class, ]
+    at <- match(quantities, paste(of_class$header, of_class$name))
+    stopifnot("every quantity is printed for the class" = !anyNA(at))
+    of_class$estimate[at]
+  }, numeric(length(quantities))))
+  logits <- rows[rows$class == "Categorical Latent Variables", ]
+  cbind(values, share = shares_of(logits$estimate[order(logits$name)]))
+}
+# latents' classes in the order nearest Mplus's.
+orders_of <- function(n) {
+  if (n == 1L) return(list(1L))
+  unlist(lapply(seq_len(n), \(first) {
+    lapply(orders_of(n - 1L), \(rest) c(first, seq_len(n)[-first][rest]))
+  }), recursive = FALSE)
+}
+compared <- lapply(stats::setNames(nm = mplus_cases), \(case) {
+  theirs <- mplus_classes(case)
+  after <- cases[[case]]$ours(polished[[case]])
+  orders <- orders_of(nrow(after))
+  order <- orders[[which.min(vapply(orders, \(order) sum((after[order, , drop = FALSE] - theirs)^2),
+                                    numeric(1)))]]
+  list(theirs = unname(theirs), polished = unname(after[order, , drop = FALSE]),
+       fitted = unname(cases[[case]]$ours(fitted[[case]])[order, , drop = FALSE]),
+       key = as.vector(outer(sprintf("class %d", seq_len(nrow(theirs))),
+                             c(mplus_quantities[[case]], "share"), paste)))
+})
+
+test_that("the polished fits have Mplus's log likelihood and parameter count", {
+  invisible(lapply(mplus_cases, \(case) {
+    covers <- c("polish()", cases[[case]]$verb)
+    printed <- polish_fit_row(case)
+    expect_reference(as.numeric(logLik(polished[[case]])), printed$log_likelihood,
+                     reference = mplus_polish, covers = covers,
+                     quantity = sprintf("log likelihood of the polished fit, %s", case),
+                     tolerance = 5e-4 + 1e-6)
+    expect_reference(attr(logLik(polished[[case]]), "df"), printed$n_parameters,
+                     reference = mplus_polish, covers = covers,
+                     quantity = sprintf("free parameters of the polished fit, %s", case),
+                     tolerance = 0)
+  }))
+})
+
+test_that("the polished estimates are Mplus's full-precision estimates", {
+  invisible(lapply(mplus_cases, \(case) {
+    values <- compared[[case]]
+    message(sprintf("polish %s vs Mplus: before %.3g, after %.3g", case,
+                    max(abs(values$fitted - values$theirs)), max(abs(values$polished - values$theirs))))
+    expect_reference(as.vector(values$polished), as.vector(values$theirs),
+                     reference = mplus_polish, covers = c("polish()", cases[[case]]$verb),
+                     quantity = sprintf("estimates of the polished fit, %s", case),
+                     tolerance = 1e-6, key = values$key)
   }))
 })
