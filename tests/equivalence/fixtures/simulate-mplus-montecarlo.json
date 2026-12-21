@@ -1,0 +1,242 @@
+{
+  "population": {
+    "latents": "1.8.7",
+    "replications": 200,
+    "sequential": {
+      "early.coefficient.class_1.(Intercept)": 0.01547238838599163,
+      "early.coefficient.class_1.time": 0.1733438942773587,
+      "early.coefficient.class_2.(Intercept)": 2.965154039769601,
+      "early.coefficient.class_2.time": 0.9971920331309975,
+      "early.log_sigma.all": -0.3657030617252037,
+      "late.coefficient.class_1.(Intercept)": -0.01733667008322147,
+      "late.coefficient.class_1.time": 0.01567519591660263,
+      "late.coefficient.class_2.(Intercept)": -2.018453599456624,
+      "late.coefficient.class_2.time": -0.6718371982092102,
+      "late.log_sigma.all": -0.2068233863157742,
+      "membership.early_2.late_2": -0.6931283213088234,
+      "membership.early_1.late_2": -1.739141318830797,
+      "membership.early_2.late_1": -2.070566617287457
+    },
+    "discrete": {
+      "score:class_1:(Intercept)": 0.0830805467758281,
+      "score:class_1:time": 0.4396964874365992,
+      "score:class_2:(Intercept)": 2.282824561020013,
+      "score:class_2:time": 1.690440619994138,
+      "log_sigma.score.all": -0.2899370036752433,
+      "random_cholesky.all.score:(Intercept).score:(Intercept)": -0.4740967105193107,
+      "random_cholesky.all.score:time.score:(Intercept)": 0.09775976799036709,
+      "random_cholesky.all.score:time.score:time": -1.155468767451472,
+      "event:class_2:(Intercept)": -1.106260010913329,
+      "membership:class_2:(Intercept)": -0.7380486467647481,
+      "event:period:1": -0.4730661109827199,
+      "event:period:2": -0.1599342912063202,
+      "event:period:3": 0.1692738247452918,
+      "event:period:4": 0.3171098482873088
+    },
+    "classes": {
+      "membership.(Intercept).class_1": -0.9750008474663456,
+      "random.membership.class_1": 1.275097360218301,
+      "response.u1.class_1.1": 1.556239249891058,
+      "response.u1.class_2.1": -1.601954563263864,
+      "response.u2.class_1.1": 1.907866342984434,
+      "response.u2.class_2.1": -1.399077631962321,
+      "response.u3.class_1.1": 2.691308037100857,
+      "response.u3.class_2.1": -1.140022105798576
+    }
+  },
+  "sequential": [
+    {
+      "summary": "early_0",
+      "mean": 1.035132530262494,
+      "sd": 1.564217298141659,
+      "units": 80000
+    },
+    {
+      "summary": "early_1",
+      "mean": 1.486281773362504,
+      "sd": 1.925554431437969,
+      "units": 80000
+    },
+    {
+      "summary": "early_2",
+      "mean": 1.943127104050027,
+      "sd": 2.28885660910359,
+      "units": 80000
+    },
+    {
+      "summary": "late_0",
+      "mean": -0.7631876944374992,
+      "sd": 1.264391804773314,
+      "units": 80000
+    },
+    {
+      "summary": "late_1",
+      "mean": -0.9999698414875016,
+      "sd": 1.530491268525018,
+      "units": 80000
+    },
+    {
+      "summary": "late_2",
+      "mean": -1.239635192537493,
+      "sd": 1.829084109499262,
+      "units": 80000
+    },
+    {
+      "summary": "early_0_squared",
+      "mean": 3.518244526316261,
+      "sd": 4.899483817593868,
+      "units": 80000
+    },
+    {
+      "summary": "late_2_squared",
+      "mean": 4.882202270841646,
+      "sd": 6.495001424593919,
+      "units": 80000
+    },
+    {
+      "summary": "early_0_early_2",
+      "mean": 5.065154799312547,
+      "sd": 7.397161167578032,
+      "units": 80000
+    },
+    {
+      "summary": "early_0_late_0",
+      "mean": -1.653028944275703,
+      "sd": 3.190988874774267,
+      "units": 80000
+    },
+    {
+      "summary": "early_2_late_2",
+      "mean": -4.685476315964935,
+      "sd": 7.918835634063998,
+      "units": 80000
+    },
+    {
+      "summary": "early_0_late_2",
+      "mean": -2.746032778913017,
+      "sd": 4.92280286372776,
+      "units": 80000
+    }
+  ],
+  "discrete": [
+    {
+      "summary": "score_0",
+      "mean": 0.7973106093875036,
+      "sd": 1.421037331629696,
+      "units": 80000
+    },
+    {
+      "summary": "score_1",
+      "mean": 1.640720628025002,
+      "sd": 1.948293054926829,
+      "units": 80000
+    },
+    {
+      "summary": "score_2",
+      "mean": 2.486840428887509,
+      "sd": 2.541299510665539,
+      "units": 80000
+    },
+    {
+      "summary": "score_0_squared",
+      "mean": 2.655026063888418,
+      "sd": 3.780644861143155,
+      "units": 80000
+    },
+    {
+      "summary": "score_2_squared",
+      "mean": 12.642497794118242,
+      "sd": 17.01447203953829,
+      "units": 80000
+    },
+    {
+      "summary": "score_0_score_2",
+      "mean": 4.766466349459856,
+      "sd": 7.473668195741487,
+      "units": 80000
+    },
+    {
+      "summary": "event_1",
+      "mean": 0.31375,
+      "sd": 0.4640189962924668,
+      "units": 80000
+    },
+    {
+      "summary": "event_2",
+      "mean": 0.2485625,
+      "sd": 0.4321822744664378,
+      "units": 80000
+    },
+    {
+      "summary": "event_3",
+      "mean": 0.1808875,
+      "sd": 0.3849273495829654,
+      "units": 80000
+    },
+    {
+      "summary": "score_0_event_1",
+      "mean": 0.1479495142999999,
+      "sd": 0.7569287038677334,
+      "units": 80000
+    },
+    {
+      "summary": "score_2_no_event",
+      "mean": 0.9649673859749937,
+      "sd": 2.115043817349164,
+      "units": 80000
+    }
+  ],
+  "classes": [
+    {
+      "summary": "u1",
+      "mean": 0.3835500000000003,
+      "sd": 0.207869185065692,
+      "units": 16000
+    },
+    {
+      "summary": "u2",
+      "mean": 0.4172999999999975,
+      "sd": 0.2112575427276916,
+      "units": 16000
+    },
+    {
+      "summary": "u3",
+      "mean": 0.4677499999999989,
+      "sd": 0.2158653512391815,
+      "units": 16000
+    },
+    {
+      "summary": "u1_u2",
+      "mean": 0.2575374999999877,
+      "sd": 0.2013969243529342,
+      "units": 16000
+    },
+    {
+      "summary": "u1_pair",
+      "mean": 0.169625,
+      "sd": 0.3753147521716864,
+      "units": 16000
+    },
+    {
+      "summary": "u3_pair",
+      "mean": 0.2396875,
+      "sd": 0.426906070340245,
+      "units": 16000
+    }
+  ],
+  "provenance": {
+    "program": "Mplus",
+    "version": "9.1.1 (Mac)",
+    "generated_by": "tests/equivalence/fixtures/make-simulate-mplus-montecarlo.R",
+    "generated_at": "2026-12-21T21:23:28+0200",
+    "data": {
+      "embedded": "population"
+    },
+    "source": "equivalence/simulate-round3/mplus: MONTECARLO runs sequential, discrete and classes (NREP = 200, SEED = 20261221, REPSAVE = ALL); the data are generated by Mplus from MODEL POPULATION, which holds the estimates of latents (`population`). The runs are for their data: the analysis of each data set is stopped after one iteration (MITERATIONS = 1), so the listings report 0, 0 and 0 completed replications; all 200 data sets of each run were saved and read",
+    "inputs_sha256": {
+      "sequential.inp": "722d81545654e8e5cbe2c4c10c033128b2ec7079ae897bbb0a3eca3e9fe89191",
+      "discrete.inp": "f51ac177f068685218a11b5361639f9886a2661620e56860d675a456138486bd",
+      "classes.inp": "f1682df05cb8e68d91d7234ecc1d783c6e9e2cc45e3faa333ac3959ef9957b6a"
+    }
+  }
+}
